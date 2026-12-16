@@ -3,6 +3,7 @@
     sudo python3 backup.py quiesce PROJECT
     sudo python3 backup.py reopen PROJECT
     sudo python3 backup.py capture PROJECT DATA_DIR DEST
+    sudo python3 backup.py keep PROJECT DATA_DIR DEST
     sudo python3 backup.py restore-test PROJECT DEST
     sudo python3 backup.py verify PROJECT DEST
     sudo python3 backup.py restore PROJECT CHAIN_ID DATA_DIR DEST
@@ -20,6 +21,10 @@ the database a killed node leaves, which it opens by itself. Restore-test brings
 without a network, compares the restored chain's block at the captured head with the one the node served when it was
 captured, restores both Postgres copies, and writes `restore-test/result.json`; it exits non-zero unless everything
 matches. It needs nothing of the shard itself, so it runs on any machine with Docker, the box being lost or not.
+
+Keep is capture and restore-test made safe to run again: it captures DEST unless a capture finished there, tests the
+restore unless a test of that capture passed, and exits non-zero unless one did. A deployment runs it before a new node
+image migrates the chain, so the copy the older node opens is proven before anything changes.
 
 Send puts DEST in the bucket under its own name, encrypted to the owner's public key (offsite.py), and is safe to run
 again: only what the bucket lacks is sent. Fetch is its way back, on the machine whose keyring holds the private key,
@@ -117,14 +122,25 @@ def fetch(name, bucket_file, dest):
     return {"backup": name, "fetched": str(dest)}
 
 
+def keep(project, data, dest):
+    capture_once(project, data, dest)
+    tested = dest / "restore-test" / "result.json"
+    earlier = json.loads(tested.read_text()) if tested.exists() else {"passed": False}
+    return earlier if earlier["passed"] else restore_test(project, dest)
+
+
 def nightly(project, data, root, bucket_file, public_key):
     dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
     with box_lock("nightly", project):
-        if not captured(dest):
-            shutil.rmtree(dest, ignore_errors=True)
-            capture(project, data, dest)
+        capture_once(project, data, dest)
         remove_old_nightly(root)
     return send(dest, bucket_file, public_key)
+
+
+def capture_once(project, data, dest):
+    if not captured(dest):
+        shutil.rmtree(dest, ignore_errors=True)
+        capture(project, data, dest)
 
 
 def box_lock(command, project):
@@ -705,6 +721,11 @@ def main(argv):
         with box_lock("capture", argv[1]):
             record = capture(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve())
         print(json.dumps(record, indent=2))
+    elif argv[:1] == ["keep"] and len(argv) == 4:
+        with box_lock("keep", argv[1]):
+            result = keep(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve())
+        print(json.dumps(result, indent=2))
+        sys.exit(0 if result["passed"] else 1)
     elif argv[:1] == ["restore-test"] and len(argv) == 3:
         with box_lock("restore-test", argv[1]):
             result = restore_test(argv[1], Path(argv[2]).resolve())

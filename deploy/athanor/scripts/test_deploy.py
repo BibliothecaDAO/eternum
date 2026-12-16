@@ -193,6 +193,7 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "running", side_effect=lambda _, service: list(running_herald) if service == "herald" else []),
                 patch.object(deploy, "wait_for_identity"),
                 patch.object(deploy, "publish_releases"),
+                patch.object(deploy, "node_on_another_image", return_value=None),
             ):
                 try:
                     return deploy.main("test", root), commands, None
@@ -223,6 +224,56 @@ class ReleasePreflightTest(unittest.TestCase):
         ):
             deploy.start(Path(directory), {})
         self.assertNotIn("release", [call.args[0][-1] for call in run.call_args_list])
+
+    def test_a_new_node_image_is_preceded_by_a_proven_copy_the_running_node_opens(self):
+        steps = []
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(deploy, "node_on_another_image", side_effect=["0123456789abcdef", None]),
+            patch.object(deploy.shard, "run_identity", return_value={"project": "realms-dev", "chain_id": "REALMS_DEV"}),
+            patch.object(deploy.subprocess, "run", side_effect=lambda command, **_: steps.append(command)),
+        ):
+            root = Path(temporary)
+            deploy.keep_a_copy_the_running_node_opens(root)
+            deploy.keep_a_copy_the_running_node_opens(root)
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0][:2], ["sudo", "-n"])
+        self.assertEqual(steps[0][3:], [str(deploy.shard.ROOT / "deploy/shard/backup.py"), "keep", "realms-dev",
+                                        str(root / "data"), "/backup/realms-dev-before-node-0123456789ab"])
+
+    def test_the_node_on_another_image_stops_and_leaves_no_compiled_class_before_the_new_one_starts(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(deploy.subprocess, "run") as run,
+            patch.object(deploy.subprocess, "check_output", return_value="0"),
+            patch.object(deploy, "running", return_value=[]),
+            patch.object(deploy, "wait_for_identity"),
+            patch.object(deploy, "node_on_another_image", return_value="0123456789abcdef"),
+        ):
+            (Path(directory) / "data").mkdir()
+            (Path(directory) / "data/initialized.json").write_text("{}")
+            deploy.start(Path(directory), {})
+        steps = [call.args[0][call.args[0].index("--project-directory") + 2:] for call in run.call_args_list]
+        release = steps.index(["run", "--rm", "--no-deps", "init", "release"])
+        stop = steps.index(["stop", "madara"])
+        clear = steps.index(["run", "--rm", "--no-deps", "--entrypoint", "rm", "madara", "-rf", "/data/native_classes"])
+        services = steps.index(["up", "-d", "--remove-orphans"])
+        self.assertLess(release, stop)
+        self.assertLess(stop, clear)
+        self.assertLess(clear, services)
+
+    def test_the_node_is_on_another_image_only_while_its_container_holds_another_image_than_the_checkout_pins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertIsNone(deploy.node_on_another_image(root))
+            (root / ".env").write_text("")
+            for image, older in ((deploy.pinned_node_image(), None), ("ghcr.io/madara-alliance/madara@sha256:old", "c1")):
+                answers = {"ps": "c1\n", "inspect": image}
+                with self.subTest(image=image), patch.object(
+                        deploy.subprocess, "check_output",
+                        side_effect=lambda command, **_: answers["inspect" if "inspect" in command else "ps"]):
+                    self.assertEqual(deploy.node_on_another_image(root), older)
+        self.assertRegex(deploy.pinned_node_image(), r"^ghcr\.io/madara-alliance/madara@sha256:[0-9a-f]{64}$")
 
     def test_an_accepted_release_is_checked_before_the_services_start(self):
         code, commands, refusal = self.deploy_with_preflight(0)

@@ -184,7 +184,7 @@ def read_guardian_identity(url, chain_id):
     return identity
 
 
-def initialize_shard_identity(config, directory, deployer_address):
+def initialize_shard_identity(config, directory):
     validate_runtime_configuration(config)
     chain_id = "0x" + config["chain_id"].encode("ascii").hex()
     identity = read_guardian_identity(config["guardian_url"], chain_id)
@@ -193,12 +193,21 @@ def initialize_shard_identity(config, directory, deployer_address):
     write_json(directory / "native-world.json", {"shard": {
         "chainId": chain_id, **identity, "l2GasBound": bound, "vrfPublicKey": host["vrfPublicKey"],
     }})
+
+
+def write_chain_config(config, directory, deployer_address):
+    """The template, rendered on every start so a running chain takes its changes, with the shard's identity and the
+    block time the chain was first given."""
+    path = directory / "chain-config.yaml"
+    first = re.search(r'^block_time: "(.+)"$', path.read_text() if path.exists() else "", re.MULTILINE)
+    block_time = first.group(1) if first else config["block_time"]
     template = (ROOT / config["chain_config"]).read_text()
     # The initialized shard owns identity and cadence; the template is shared by environments.
-    template = re.sub(r"^(chain_id|sequencer_address|block_time):.*\n?", "", template, flags=re.MULTILINE)
-    (directory / "chain-config.yaml").write_text(
-        template + f'\nblock_time: "{config["block_time"]}"\n'
+    template = re.sub(r"^(chain_id|sequencer_address|block_time|declare_allowlist):.*\n?", "", template, flags=re.MULTILINE)
+    path.write_text(
+        template + f'\nblock_time: "{block_time}"\n'
         + f'chain_id: "{config["chain_id"]}"\nsequencer_address: "{deployer_address}"\n'
+        + f'declare_allowlist: ["{deployer_address}"]\n'
     )
 
 

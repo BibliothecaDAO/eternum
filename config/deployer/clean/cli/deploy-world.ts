@@ -2,7 +2,7 @@
 import { openBlitzSeason, readRoster, recordBlitzRoster } from "../world/native/blitz-roster";
 import type { NativeWorldManifest } from "../world/native/types";
 import { resolve } from "node:path";
-import { RpcProvider } from "starknet";
+import { nodeProvider } from "../shared/node-provider";
 import { readShardManifest } from "@realms-world/chain/shard-manifest";
 import { assertProviderChain } from "@realms-world/chain";
 import { parseArgs, type CliArgs } from "./args";
@@ -50,7 +50,7 @@ async function openGameAsOwner(args: CliArgs) {
   const address = process.env.DEPLOYER_ACCOUNT_ADDRESS;
   const privateKey = process.env.DEPLOYER_PRIVATE_KEY;
   if (!address || !privateKey) throw new Error("Native credentials are required");
-  const provider = new RpcProvider({ nodeUrl: args["rpc-url"] });
+  const provider = nodeProvider(args["rpc-url"]);
   const manifest = readShardManifest<NativeWorldManifest>(args.manifest);
   await assertProviderChain(provider, manifest, "--rpc-url");
   return {

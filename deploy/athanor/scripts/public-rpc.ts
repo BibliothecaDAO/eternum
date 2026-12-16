@@ -22,11 +22,7 @@ export const READ_METHODS = new Set([
 ]);
 
 /** The writes a shard accepts through its proxy: a play or an account operation, judged there. */
-export const WRITE_METHODS = new Set([
-  "starknet_addInvokeTransaction",
-  "starknet_addDeployAccountTransaction",
-  "starknet_addDeclareTransaction",
-]);
+export const WRITE_METHODS = new Set(["starknet_addInvokeTransaction", "starknet_addDeployAccountTransaction"]);
 
 /** The file backup.py quiesce writes into the proxy's /config volume, and the refusal every write then gets. */
 export const WRITES_CLOSED_FILE = "/config/writes-closed";

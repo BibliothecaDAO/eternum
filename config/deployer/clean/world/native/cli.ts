@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { RpcProvider } from "starknet";
+import { nodeProvider } from "../../shared/node-provider";
 import { readShardManifest } from "@realms-world/chain/shard-manifest";
 import { assertProviderChain } from "@realms-world/chain";
 import type { CliArgs } from "../../cli/args";
@@ -42,7 +42,7 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
   const manifestPath = args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST");
   const seed = required(args, "seed");
   const authority = requiredEnvironment("DEPLOYER_ACCOUNT_ADDRESS");
-  const provider = new RpcProvider({ nodeUrl: args["rpc-url"] ?? requiredEnvironment("RPC_URL") });
+  const provider = nodeProvider(args["rpc-url"] ?? requiredEnvironment("RPC_URL"));
   const manifest = readShardManifest<NativeWorldManifest>(manifestPath);
   await assertProviderChain(provider, manifest, "RPC_URL");
   if (!manifest.native && Object.keys(manifest).some((key) => key !== "shard"))

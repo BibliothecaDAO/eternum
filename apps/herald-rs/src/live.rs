@@ -360,11 +360,9 @@ impl Drop for Capturing {
     }
 }
 
-pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: RingRequests) {
+pub async fn read_rings(shared: Arc<Shared>, rpc: Rpc, mut requests: RingRequests) {
     while let Some((day, timestamp)) = requests.recv().await {
-        let shared = shared.clone();
-        let rpc = rpc.clone();
-        tokio::spawn(async move { shared.read_ring(&rpc, day, timestamp).await });
+        shared.read_ring(&rpc, day, timestamp).await;
     }
 }
 

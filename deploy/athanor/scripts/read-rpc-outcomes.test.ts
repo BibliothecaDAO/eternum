@@ -4,6 +4,7 @@ import { hash } from "starknet";
 import { accountFrame, identity, invoke } from "../vrf/fixtures";
 import { STAMP_TAG, type PlayInvoke } from "../vrf/transaction";
 import { startReadRpc } from "./read-rpc";
+import { WRITE_METHODS } from "./public-rpc";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -618,11 +619,7 @@ test("mixed read/write batches refuse at the gate before lookup, stamp or forwar
   });
   try {
     const read = { jsonrpc: "2.0", id: 41, method: "starknet_getTransactionStatus", params: ["0x777"] };
-    for (const method of [
-      "starknet_addInvokeTransaction",
-      "starknet_addDeployAccountTransaction",
-      "starknet_addDeclareTransaction",
-    ]) {
+    for (const method of WRITE_METHODS) {
       const write = { jsonrpc: "2.0", id: 42, method, params: [invoke()] };
       for (const payload of [
         [read, write],

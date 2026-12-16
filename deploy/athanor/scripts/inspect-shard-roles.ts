@@ -1,7 +1,8 @@
 import { launcherAccountAddress, relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ec, hash, RpcProvider } from "starknet";
+import { ec, hash, type RpcProvider } from "starknet";
+import { nodeProvider } from "../../../config/deployer/clean/shared/node-provider";
 import type { NativeWorldManifest } from "../../../config/deployer/clean/world/native/types";
 import { assertProviderChain } from "../../../packages/chain/chain-guard.js";
 import { readShardManifest } from "../../../packages/chain/shard-manifest.js";
@@ -18,7 +19,7 @@ interface RoleInspection {
 async function main(): Promise<void> {
   const [directory, rpcUrl] = process.argv.slice(2);
   if (!directory || !rpcUrl) throw new Error("Usage: bun inspect-shard-roles.ts RUN_DIRECTORY RPC_URL");
-  const provider = new RpcProvider({ nodeUrl: rpcUrl });
+  const provider = nodeProvider(rpcUrl);
   const manifest = readShardManifest<NativeWorldManifest>(resolve(directory, "native-world.json"));
   const readJson = <T>(name: string): T => JSON.parse(readFileSync(resolve(directory, name), "utf8"));
   const host = readJson<HostIdentity>("host-accounts.json");

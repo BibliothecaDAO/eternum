@@ -1,6 +1,6 @@
 import { accountFrame, identity as playIdentity, invoke } from "../vrf/fixtures";
 import { expect, test } from "bun:test";
-import { startReadRpc } from "./read-rpc";
+import { PROXY_EXECUTION_SLOTS, startReadRpc } from "./read-rpc";
 import { WRITE_METHODS, WRITES_CLOSED_MESSAGE } from "./public-rpc";
 import { hash, shortString } from "starknet";
 import { playerAccountOn } from "../../../packages/identity/src/account";
@@ -14,7 +14,7 @@ const noStamp = {
   },
 };
 
-test("public RPC forwards reads but never forwards writes, mixed batches, escaped methods or upgrades", async () => {
+test("public RPC forwards reads but never forwards writes, declares, mixed batches, escaped methods or upgrades", async () => {
   const received: unknown[] = [];
   const node = Bun.serve({
     hostname: "127.0.0.1",
@@ -38,6 +38,7 @@ test("public RPC forwards reads but never forwards writes, mixed batches, escape
         expect.objectContaining({ code: -32600, message: "Mixed read and write batch refused" }),
       );
     }
+    expect((await post(call("starknet_addDeclareTransaction"))).error.code).toBe(-32601);
     const upgrade = await fetch(url, {
       headers: {
         Connection: "Upgrade",
@@ -66,6 +67,92 @@ test("public RPC forwards reads but never forwards writes, mixed batches, escape
       ).json(),
     ).toEqual({ jsonrpc: "2.0", id: 2, result: "0x123" });
     expect(received).toHaveLength(2);
+  } finally {
+    proxy.stop(true);
+    node.stop(true);
+  }
+});
+
+test("execution calls past the node's slots wait in line, and one whose caller leaves frees its place", async () => {
+  const held: (() => void)[] = [];
+  let running = 0;
+  let most = 0;
+  const node = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const call = await request.json();
+      most = Math.max(most, ++running);
+      await new Promise<void>((resolve) => held.push(resolve));
+      running--;
+      return Response.json({ jsonrpc: "2.0", id: call.id, result: [`0x${call.id.toString(16)}`] });
+    },
+  });
+  const proxy = startReadRpc(node.url.origin, 0, playIdentity, noStamp, undefined, "127.0.0.1");
+  const execute = (id: number, signal?: AbortSignal) =>
+    fetch(proxy.url, {
+      method: "POST",
+      signal,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "starknet_call",
+        params: [{ contract_address: "0x1", entry_point_selector: "0x2", calldata: [] }, "latest"],
+      }),
+    }).then((response) => response.json());
+  const settled = async (count: number) => {
+    for (let wait = 0; wait < 200 && held.length !== count; wait++) await Bun.sleep(10);
+    await Bun.sleep(50);
+    expect(held.length).toBe(count);
+  };
+  try {
+    const first = Array.from({ length: PROXY_EXECUTION_SLOTS }, (_, id) => execute(id));
+    await settled(PROXY_EXECUTION_SLOTS);
+    const leaving = new AbortController();
+    const left = execute(100, leaving.signal).catch((error: Error) => error.name);
+    const waiting = execute(101);
+    await settled(PROXY_EXECUTION_SLOTS);
+    leaving.abort();
+    expect(await left).toBe("AbortError");
+    held.shift()!();
+    await settled(PROXY_EXECUTION_SLOTS);
+    while (held.length) held.shift()!();
+    const answers = await Promise.all([...first, waiting]);
+    expect(answers.map((answer) => answer.result?.[0])).toEqual(
+      [...Array.from({ length: PROXY_EXECUTION_SLOTS }, (_, id) => id), 101].map((id) => `0x${id.toString(16)}`),
+    );
+    expect(most).toBe(PROXY_EXECUTION_SLOTS);
+  } finally {
+    proxy.stop(true);
+    node.stop(true);
+  }
+});
+
+test("an execution call the node is too busy to run is sent again, never refused to the player", async () => {
+  let sent = 0;
+  const node = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const call = (await request.json()) as { id: number };
+      return ++sent <= 2
+        ? Response.json({ jsonrpc: "2.0", id: call.id, error: { code: -32009, message: "Server is busy" } })
+        : Response.json({ jsonrpc: "2.0", id: call.id, result: ["0x7"] });
+    },
+  });
+  const proxy = startReadRpc(node.url.origin, 0, playIdentity, noStamp, undefined, "127.0.0.1");
+  try {
+    const response = await fetch(proxy.url, {
+      method: "POST",
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "starknet_call",
+        params: [{ contract_address: "0x1", entry_point_selector: "0x2", calldata: [] }, "latest"],
+      }),
+    });
+    expect(await response.json()).toEqual({ jsonrpc: "2.0", id: 5, result: ["0x7"] });
+    expect(sent).toBe(3);
   } finally {
     proxy.stop(true);
     node.stop(true);
@@ -521,11 +608,7 @@ test("with writes closed for a final backup, every read the value relay makes st
     ];
     for (const method of reads) expect((await send(method)).result).toBe("0x1");
     expect(received.map(({ method }) => method)).toEqual(reads);
-    for (const method of [
-      "starknet_addInvokeTransaction",
-      "starknet_addDeployAccountTransaction",
-      "starknet_addDeclareTransaction",
-    ])
+    for (const method of WRITE_METHODS)
       expect((await send(method, [{}])).error).toEqual({ code: -32010, message: WRITES_CLOSED_MESSAGE });
     expect(received).toHaveLength(reads.length);
     // Reopened, a write is judged by the usual rules again, not refused for the backup.

@@ -1,4 +1,5 @@
-import { RpcProvider } from "starknet";
+import { type RpcProvider } from "starknet";
+import { nodeProvider } from "../../../config/deployer/clean/shared/node-provider";
 import { provableTransaction } from "../vrf/transaction";
 
 const PROVEN_PROTOCOL = "0.14.2";
@@ -31,7 +32,7 @@ async function unprovableBlocks(provider: RpcProvider, first: number, last: numb
 async function main(): Promise<void> {
   const [rpcUrl, from] = process.argv.slice(2);
   if (!rpcUrl || !/^\d+$/.test(from ?? "")) throw new Error("Usage: bun check-provable-blocks.ts RPC_URL FIRST_BLOCK");
-  const provider = new RpcProvider({ nodeUrl: rpcUrl });
+  const provider = nodeProvider(rpcUrl);
   const last = await provider.getBlockNumber();
   const found = await unprovableBlocks(provider, Number(from), last);
   if (found.length) throw new Error(`Proofs can only start after these blocks:\n${found.join("\n")}`);

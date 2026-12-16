@@ -196,6 +196,34 @@ class NightlyTest(unittest.TestCase):
             self.assertEqual((self.root / self.today / "base.tar").read_text(), "half")
             self.assertTrue(backup.LOCK.exists())
 
+    def run_keep(self, outcomes):
+        tests = []
+
+        def restore_test(_project, dest):
+            tests.append(dest.name)
+            result = {"passed": outcomes[len(tests) - 1]}
+            (dest / "restore-test").mkdir(exist_ok=True)
+            (dest / "restore-test" / "result.json").write_text(json.dumps(result))
+            return result
+
+        codes = []
+        with patch.object(backup, "restore_test", side_effect=restore_test), \
+                patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
+                redirect_stdout(io.StringIO()):
+            for _ in outcomes:
+                with self.assertRaises(SystemExit) as exit:
+                    backup.main(["keep", "shard", "/data", str(self.root / "before-node")])
+                codes.append(exit.exception.code)
+        return codes, tests
+
+    def test_a_copy_kept_for_the_older_node_is_captured_once_and_tested_until_its_test_passes(self):
+        self.night("before-node", captured=False)
+        codes, tests = self.run_keep([False, True, True])
+        self.assertEqual(codes, [1, 0, 0])
+        self.assertEqual(tests, ["before-node", "before-node"])
+        self.assertEqual(self.captures, ["before-node"])
+        self.assertFalse(backup.LOCK.exists())
+
     def killed_run_of(self, holder):
         """A process that dies by SIGKILL while it holds the lock as `holder`."""
         code = ("import os, sys; from pathlib import Path; from stack_lock import isolated_stack_lock\n"

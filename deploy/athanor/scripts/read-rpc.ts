@@ -8,6 +8,7 @@ import { isChainRelay, permitsAccountRequest, withChainRelay, type ShardIdentity
 import { accountRequestLimiter, rpcClientAddress } from "./rpc-client-limit";
 import { isPermanentChain, playerAccountOn } from "../../../packages/identity/src/account";
 import environments from "../../first/environments.json";
+import { BUSY_RETRY_MS, isNodeBusy } from "../../../config/deployer/clean/shared/node-provider";
 import {
   SHARD_RPC_MAX_BATCH_CALLS as MAX_BATCH_CALLS,
   SHARD_RPC_MAX_REQUEST_BYTES as MAX_REQUEST_BYTES,
@@ -26,6 +27,62 @@ type PlayerAccountReader = (sender: string, signal: AbortSignal) => Promise<bool
 const DEV_CHAIN = BigInt(shortString.encodeShortString(environments.dev.chainName));
 const REALMS_ID = hash.getSelectorFromName("realms_id");
 const PLAYER_NONCE_WINDOW = BigInt(PLAYS_IN_FLIGHT - 1);
+const NODE_EXECUTION_SLOTS = 32;
+const EXECUTION_SLOTS_LEFT_TO_HERALD_AND_INIT = 2;
+export const PROXY_EXECUTION_SLOTS = NODE_EXECUTION_SLOTS - EXECUTION_SLOTS_LEFT_TO_HERALD_AND_INIT;
+const EXECUTION_METHODS = new Set([
+  "starknet_call",
+  "starknet_estimateFee",
+  "starknet_estimateMessageFee",
+  "starknet_simulateTransactions",
+  "starknet_traceTransaction",
+  "starknet_traceBlockTransactions",
+]);
+const holdExecutionSlot = waitingLine(PROXY_EXECUTION_SLOTS);
+
+function waitingLine(slots: number) {
+  let free = slots;
+  const waiting: (() => void)[] = [];
+  const release = () => {
+    const next = waiting.shift();
+    if (next) next();
+    else free++;
+  };
+  const turn = (signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+      const take = () => {
+        signal.removeEventListener("abort", leave);
+        resolve();
+      };
+      const leave = () => {
+        waiting.splice(waiting.indexOf(take), 1);
+        reject(signal.reason);
+      };
+      signal.throwIfAborted();
+      waiting.push(take);
+      signal.addEventListener("abort", leave, { once: true });
+    });
+  return async <T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> => {
+    if (free > 0) free--;
+    else await turn(signal);
+    try {
+      return await work();
+    } finally {
+      release();
+    }
+  };
+}
+
+type NodeReply = { response: Response; reply: unknown };
+
+async function throughNode(method: string, signal: AbortSignal, send: () => Promise<NodeReply>): Promise<NodeReply> {
+  if (!EXECUTION_METHODS.has(method)) return send();
+  for (;;) {
+    const sent = await holdExecutionSlot(signal, send);
+    if (!isNodeBusy(sent.reply)) return sent;
+    await untilAborted(Bun.sleep(BUSY_RETRY_MS), signal);
+  }
+}
 
 /** The preparation ran out of time before the play could be forwarded. */
 class PreparationExpired extends Error {}
@@ -338,16 +395,19 @@ async function nodeCall(
   params: unknown,
   signal = AbortSignal.timeout(5000),
 ): Promise<unknown> {
-  const response = await fetch(new URL("/rpc/v0_10_2", node), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    signal,
-    redirect: "error",
-  }).catch(() => {
-    throw new Error("Private node unavailable");
+  const { response, reply } = await throughNode(method, signal, async () => {
+    const response = await fetch(new URL("/rpc/v0_10_2", node), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal,
+      redirect: "error",
+    }).catch(() => {
+      throw new Error("Private node unavailable");
+    });
+    return { response, reply: (await response.json()) as unknown };
   });
-  const value = (await response.json()) as { result?: unknown };
+  const value = reply as { result?: unknown };
   if (!response.ok || value.result === undefined || Object.hasOwn(value, "error")) throw new Error("Node unavailable");
   return value.result;
 }
@@ -475,14 +535,16 @@ async function forwardRequest(
     assertBeforeForward(preparation);
     const forwardSignal = AbortSignal.any([clientSignal, AbortSignal.timeout(FORWARD_TIMEOUT_MS)]);
     forwarded = true;
-    const response = await fetch(new URL(path, node), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-      signal: forwardSignal,
-      redirect: "error",
+    const { response, reply: answer } = await throughNode(call.method, forwardSignal, async () => {
+      const response = await fetch(new URL(path, node), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+        signal: forwardSignal,
+        redirect: "error",
+      });
+      return { response, reply: (await untilAborted(response.json(), forwardSignal)) as unknown };
     });
-    const answer: unknown = await untilAborted(response.json(), forwardSignal);
     if (!response.ok || !validReply(answer, call)) throw new Error("Invalid private node reply");
     return isWrite(call) ? writeAnswer(answer, call, expectedHash) : readAnswer(answer, call);
   } catch (error) {

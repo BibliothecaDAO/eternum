@@ -62,7 +62,11 @@ and the identity Worker reads it again when the shard is listed. Forward HTTPS h
 (Herald). `RPC_PORT`, `HERALD_PORT` and `BIND_ADDRESS` change bindings. The public RPC admits one signed Games.play
 call, the data-listed role-guarded administrative entries and existing Realms account-management calls. Play receives a
 VRF proof inside the proxy; proof bodies are never served. Simulations and fee estimates are never stamped. The node's
-write RPC is internal, not exposed through another port.
+write RPC is internal, not exposed through another port. The node runs at most 32 execution calls at once (calls, fee
+estimates, simulations, traces) and refuses the next at once. The proxy sends it at most 30 and the rest wait in line,
+for as long as their caller does; the other two are left to Herald, which reads its rings one at a time, and to init.
+The warm-up sends one at a time too. Whatever the node still refuses as busy is sent again: by Herald with its usual
+backoff, by the deploy scripts through `nodeProvider`, and by the proxy, so a player waits instead of being refused.
 
 Behind a tunnel, set TRUSTED_PROXY to its actual socket peer. With loopback bindings initialization derives that peer
 from the Compose network route; exposed bindings trust no proxy unless explicitly configured.
@@ -79,7 +83,8 @@ own alarm or cron. Last, on every start, init has Madara compile each of the wor
 (`warm-native-classes.ts`): Madara compiles a class only when it first runs it, and runs that first execution on the VM,
 2–4× slower. Madara compiles four at once and refuses more, so init asks again each round for every class still missing,
 until all are compiled or 15 minutes pass (then the start fails, naming them). Classes already in Madara's cache cost
-one directory read.
+one directory read. A node image that changes deletes that cache first: a class the older node compiled does not load in
+the new one, which would run it on the VM until it compiled it again on first use.
 
 After initialization, deployment compares the deployed classes, schema and selected preset commitments with the build's
 facts and confirms the distinct on-chain roles; rerunning repeats these idempotent operations. Deployment creates no
@@ -113,6 +118,11 @@ older than that switch: redeploy the shard first. Quiesce is safe to rerun. `bac
 writes again, and `backup.py verify PROJECT DEST` accepts only a copy of a chain whose RPC refuses writes now. Stop the
 public RPC during a node outage; callers receive the fixed refusal and must observe their original transaction hash
 before submitting another action.
+
+A new node image migrates the chain's database on its first start, and the older node cannot open it afterwards. So
+before a deployment replaces the node's image, it runs `backup.py keep PROJECT DATA_DIR DEST` into
+`/backup/PROJECT-before-node-CONTAINER`: a capture, taken once, whose restore test on the older node's image must pass
+before anything is stopped. Rolling back is restoring that copy with the checkout that pinned the older node.
 
 `backup.py send DEST BUCKET_FILE PUBLIC_KEY` puts a backup in a Cloudflare R2 bucket under the name of its directory.
 Every file goes in pieces of 1 GiB, each encrypted on the box to the owner's public key; the box never holds the private
@@ -164,15 +174,19 @@ procedure; do not edit a published release's contents or reuse a chain identity 
 
 Blocks close every second on dev and production: `block_time: "1s"` in `deploy/release/dev.json` and
 `deploy/release/production.json`. The shared initializer renders `BLOCK_TIME` into the chain configuration; an input
-without the key gets 2 seconds. Existing chain configuration is never rewritten, so a chain keeps the block time it was
-initialized with. This is an environment value, not a gameplay mode.
+without the key gets 2 seconds. Init renders the chain configuration again from the template on every start, so a
+template change reaches running chains, but a chain keeps the block time it was initialized with. This is an environment
+value, not a gameplay mode. Only the deployer account may declare a class: init writes it as the configuration's
+`declare_allowlist`, and the node refuses a declare from any other sender, on the public RPC and the private one alike.
 
 Block capacity limits stay unchanged: they bound work per block, not a duration or a throughput target. There is no
 pending-update interval in the shipped configuration; pre-confirmation keeps the pinned node’s default. Measure its
 cadence during qualification rather than inferring it from block time.
 
 Block caps are 10,000 transactions, 1,000,000 state-diff entries, 1,000,000 events and 10^13 for each of Sierra, proving
-and receipt L2 gas. Database, Merkle and executor settings use the pinned node’s defaults.
+and receipt L2 gas. A block also closes before it outputs more than 49,000 SNOS cells (`max_snos_full_output_cells`, the
+node's default, written out so no measurement rests on a silent one); the largest dev block held 1,688. Database, Merkle
+and executor settings use the pinned node’s defaults.
 
 The node keeps its own response-size default. The response size of a full 2,000-action block remains unmeasured; ops
 must measure it before adding an override. Compose supplies no execution-batch override.

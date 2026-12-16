@@ -166,7 +166,8 @@ class ShardTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             template = root / "template.yaml"
-            template.write_text('block_time: "9s"\nchain_name: "Template"\nchain_id: "OLD_SHARD"\nsequencer_address: "0x123"\n')
+            template.write_text('block_time: "9s"\nchain_name: "Template"\nchain_id: "OLD_SHARD"\nsequencer_address: "0x123"\n'
+                                'declare_allowlist: ["0x123"]\n')
             for name, cadence in (("SHARD_A", "1s"), ("SHARD_B", "2s")):
                 directory = root / name
                 directory.mkdir()
@@ -174,7 +175,8 @@ class ShardTest(unittest.TestCase):
                 config = {**configuration(), "chain_id": name, "block_time": cadence, "chain_config": str(template)}
                 guardian = {"publicKey": "0x123", "accountClassHash": "0x456"}
                 with patch("urllib.request.OpenerDirector.open", return_value=io.StringIO(json.dumps(guardian))):
-                    shard.initialize_shard_identity(config, directory, "0x789")
+                    shard.initialize_shard_identity(config, directory)
+                shard.write_chain_config(config, directory, "0x789")
                 manifest = json.loads((directory / "native-world.json").read_text())
                 self.assertEqual(bytes.fromhex(manifest["shard"]["chainId"][2:]).decode(), name)
                 self.assertEqual(manifest["shard"]["guardianPublicKey"], guardian["publicKey"])
@@ -187,6 +189,8 @@ class ShardTest(unittest.TestCase):
                 self.assertNotIn("OLD_SHARD", config)
                 self.assertEqual(config.count("sequencer_address:"), 1)
                 self.assertIn('sequencer_address: "0x789"', config)
+                self.assertEqual(config.count("declare_allowlist:"), 1)
+                self.assertIn('declare_allowlist: ["0x789"]', config)
 
     def test_initialization_refuses_missing_or_invalid_guardian_identity(self):
         for value in ({}, {"publicKey": "0x0", "accountClassHash": "0x1"},
@@ -195,7 +199,7 @@ class ShardTest(unittest.TestCase):
                 directory = Path(temporary)
                 with patch("urllib.request.OpenerDirector.open", return_value=io.StringIO(json.dumps(value))):
                     with self.assertRaises((KeyError, ValueError)):
-                        shard.initialize_shard_identity(configuration(), directory, "0x789")
+                        shard.initialize_shard_identity(configuration(), directory)
                 self.assertFalse((directory / "native-world.json").exists())
 
     def test_the_rendered_shard_keeps_the_operator_token_out_of_its_files(self):
@@ -539,9 +543,10 @@ class PackageStartTest(unittest.TestCase):
         (self.data / "native-world.json").unlink()
         (self.data / "chain-config.yaml").unlink()
         (self.data / "initialized.json").unlink()
-        with patch.dict(shard.os.environ, {"HOST_UID": str(shard.os.geteuid() + 1)}), patch.object(shard, "initialize_shard_identity") as initialize:
+        with patch.dict(shard.os.environ, {"HOST_UID": str(shard.os.geteuid() + 1)}), patch.object(shard, "initialize_shard_identity"), \
+                patch.object(shard, "write_chain_config") as render:
             self.package.initialize_identity(configuration())
-        self.assertEqual(initialize.call_args.args[2], "0x789")
+        self.assertEqual(render.call_args.args[2], "0x789")
 
     def test_failed_first_prepare_can_resume_with_the_same_keys(self):
         for name in ("init-configuration.json", "initialized.json", "native-world.json", "chain-config.yaml"):
@@ -576,6 +581,16 @@ class PackageStartTest(unittest.TestCase):
         for settings in ({"CHAIN_ID": "OTHER"}, {"GUARDIAN_URL": "https://other.test/api/guardian"}, {"L2_GAS_BOUND": "0x1"}):
             with self.subTest(settings=settings), self.assertRaisesRegex(ValueError, "never reinitialize"):
                 self.start(**settings)
+
+    def test_a_running_shard_takes_the_chain_config_template_on_restart_and_keeps_its_first_block_time(self):
+        self.start(BLOCK_TIME="2s")
+        self.start(BLOCK_TIME="3s")
+        published = self.published("PUBLIC", "chain-config.yaml").read_text()
+        template = (shard.ROOT / "deploy/athanor/chain-config.yaml").read_text()
+        self.assertIn("max_snos_full_output_cells: 49000", template)
+        self.assertIn("max_snos_full_output_cells: 49000", published)
+        for line in ('block_time: "2s"', 'chain_id: "RESTORED_SHARD"', 'sequencer_address: "0x789"', 'declare_allowlist: ["0x789"]'):
+            self.assertEqual(published.count(line), 1, line)
 
     def world_commands(self):
         return [call.args[0] for call in shard.run.call_args_list if "config/deployer/clean/cli/deploy-world.ts" in call.args[0]]

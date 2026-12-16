@@ -23,6 +23,7 @@ from directory import wait_for_identity, HeraldIdentityRefused
 from service_requests import identity_service_base, service_json
 
 ENVIRONMENTS = shard.ROOT / "deploy/release"
+NODE_COPIES = Path("/backup")
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
           "player_capacity", "l2_gas_bound", *shard.SERVICE_KEYS)
 
@@ -36,6 +37,7 @@ def main(environment, directory, report_stage=ignore_stage):
     target = deployment_target(environment, directory)
     inputs = load_inputs(environment)
     deployment_revision(target["environment"])
+    keep_a_copy_the_running_node_opens(directory, report_stage)
     with shard.isolated_stack_lock(f"deploy {environment}"):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         inputs["chain_id"] = chain_identity(directory, target)
@@ -268,6 +270,46 @@ def container(name, field):
     return subprocess.check_output([*shard.DOCKER, "inspect", "--format", "{{" + field + "}}", name], text=True).strip()
 
 
+def pinned_node_image():
+    return re.search(r"^x-madara-image: &madara-image (\S+)$", (shard.ROOT / "deploy/shard/compose.yml").read_text(),
+                     re.MULTILINE).group(1)
+
+
+def node_on_another_image(directory):
+    """The node's container, running or stopped, when it holds another image than this checkout pins. A newer image
+    migrates the chain's database on its first start, after which the node it replaced can no longer open it."""
+    if not (directory / ".env").exists():
+        return None
+    listed = subprocess.check_output([*compose(directory), "ps", "--all", "--quiet", "--no-trunc", "madara"], text=True)
+    node = next(iter(listed.split()), None)
+    return node if node and container(node, ".Config.Image") != pinned_node_image() else None
+
+
+def keep_a_copy_the_running_node_opens(directory, report_stage=ignore_stage):
+    """Before another node image opens the chain, a copy the running node opens is captured once and restore-tested on
+    its image, so the way back is proven before anything changes. backup.py takes the box lock itself, so this runs
+    before the deployment takes it."""
+    node = node_on_another_image(directory)
+    if not node:
+        return
+    report_stage("keep a copy for the running node")
+    project = shard.run_identity(directory)["project"]
+    subprocess.run(["sudo", "-n", sys.executable, str(shard.ROOT / "deploy/shard/backup.py"), "keep", project,
+                    str(directory / "data"), str(NODE_COPIES / f"{project}-before-node-{node[:12]}")],
+                   check=True, stdout=sys.stdout, stderr=sys.stderr)
+
+
+def replace_node_on_another_image(directory, report_stage=ignore_stage):
+    """Classes one node image compiled to native code do not load in another, which would run them on the VM until it
+    compiled each again on first use. The running node stops, its compiled classes go, and the initializer's warm-up
+    compiles every class for the pinned node before the shard is listed."""
+    if not node_on_another_image(directory):
+        return
+    report_stage("replace the node")
+    run_compose(directory, "stop", "madara")
+    run_compose(directory, "run", "--rm", "--no-deps", "--entrypoint", "rm", "madara", "-rf", "/data/native_classes")
+
+
 def start_herald(directory):
     """The Herald that runs is left alone when its service is unchanged, and replaced in place when it is not. One that
     still publishes the port itself is stopped first, since the container that holds the port could not open it, and the
@@ -369,6 +411,7 @@ def start(directory, config, report_stage=ignore_stage):
         report_stage("bring the chain to the release")
         subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "init", "release"],
                        check=True, stdout=sys.stdout, stderr=sys.stderr)
+    replace_node_on_another_image(directory, report_stage)
     report_stage("start services")
     subprocess.run([*compose(directory), "up", "-d", "--remove-orphans"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("initialise")
@@ -481,8 +524,8 @@ def games_differences(release, manifest):
 
 
 STAGES = (
-    "build images", "check storage", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
-    "bring the chain to the release", "start services", "initialise", "publish releases", "check blocks", "verify facts",
+    "keep a copy for the running node", "build images", "check storage", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
+    "bring the chain to the release", "replace the node", "start services", "initialise", "publish releases", "check blocks", "verify facts",
 )
 
 

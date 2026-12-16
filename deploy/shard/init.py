@@ -109,10 +109,11 @@ def refuse_changed_identity(recorded, config):
 
 def initialize_identity(config):
     shard.run(["bun", "deploy/athanor/scripts/host-accounts.ts", "initialize", str(DATA)], DATA, "host-accounts-initialize")
-    if not (DATA / "native-world.json").exists() or not (DATA / "chain-config.yaml").exists():
+    if not (DATA / "native-world.json").exists():
         if (DATA / "initialized.json").exists():
             raise ValueError("Incomplete deployed shard: restore its private backup before retrying; never replace keys or chain state")
-        shard.initialize_shard_identity(config, DATA, environment(config)["DEPLOYER_ACCOUNT_ADDRESS"])
+        shard.initialize_shard_identity(config, DATA)
+    shard.write_chain_config(config, DATA, environment(config)["DEPLOYER_ACCOUNT_ADDRESS"])
 
 
 def publish_prepared_config(config):

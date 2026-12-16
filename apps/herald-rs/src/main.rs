@@ -353,7 +353,7 @@ async fn run() -> Result<(), String> {
     let world = standing.world(before.as_ref().map_or(0, |before| before.meeting.clock), None);
     let (shared, ring_requests) = Shared::new(registry, definitions, history, manifest, schemas, world.clone(), config.trusted_proxy);
     let shared = Arc::new(shared);
-    let reading_rings = tokio::spawn(live::read_rings(shared.clone(), Arc::new(Rpc::new(&config.rpc_url)), ring_requests));
+    let reading_rings = tokio::spawn(live::read_rings(shared.clone(), Rpc::new(&config.rpc_url), ring_requests));
     let (world, taken) = match before {
         Some(before) => {
             let (world, serving) = take_over(before, &mut standing, &shared, &config).await?;

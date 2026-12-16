@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { RpcProvider } from "starknet";
+import { nodeProvider } from "../../../config/deployer/clean/shared/node-provider";
 import { waitForSuccess } from "../../../config/deployer/clean/shared/declare";
 import { createMadaraAccount } from "../../../config/deployer/clean/shared/madara-account";
 import type { NativeWorldManifest } from "../../../config/deployer/clean/world/native/types";
@@ -22,7 +22,7 @@ async function main(): Promise<void> {
       "Usage: bun replace-key.ts RUN_DIRECTORY guardian|randomness PUBLISHED_GUARDIAN [LEAKED_PUBLIC_KEY]",
     );
   const manifest = readShardManifest<NativeWorldManifest>(join(directory, "native-world.json"));
-  const provider = new RpcProvider({ nodeUrl: RPC_URL });
+  const provider = nodeProvider(RPC_URL);
   await assertProviderChain(provider, manifest, "RPC_URL");
   const owner = createMadaraAccount(provider, DEPLOYER_ACCOUNT_ADDRESS, DEPLOYER_PRIVATE_KEY);
   await replaceKey(role, leaked, {

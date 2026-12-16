@@ -10,7 +10,7 @@ class NodeSettingsTest(unittest.TestCase):
         slower = deployed_compose({"block_time": "2s"})
         self.assertEqual(slower["services"]["prepare"]["environment"]["BLOCK_TIME"], "2s")
         node = compose["services"]["madara"]
-        self.assertTrue(node["image"].endswith("40934db1cdcd0e37058531c9bda152b336a0b594e349cbf2578f3893e0cc20e2"))
+        self.assertTrue(node["image"].endswith("cc7b33c60e0963ca079fd68940624935f428caa978f66426d88b1704f58111b7"))
         for key in ("mem_limit", "memswap_limit", "cpuset", "cpus", "cpu_quota", "ulimits", "pids_limit"):
             self.assertNotIn(key, node)
         self.assertEqual(node["cgroup_parent"], "node-athanor-smoke.slice")

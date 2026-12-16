@@ -2,13 +2,13 @@ import { readPrivateJson, writePrivateJsonOnce } from "./private-file";
 import { createShardVrfKey, readShardVrfPoint } from "../vrf/key-file";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ec, hash, RpcProvider } from "starknet";
+import { ec, hash } from "starknet";
+import { nodeProvider } from "../../../config/deployer/clean/shared/node-provider";
 import { assertProviderChain } from "../../../packages/chain/chain-guard.js";
 import { readShardManifest } from "../../../packages/chain/shard-manifest.js";
 import { createMadaraAccount } from "../../../config/deployer/clean/shared/madara-account";
 import { deployedClass, waitForSuccess } from "../../../config/deployer/clean/shared/declare";
 
-// AccountUpgradeable declared by the pinned upstream Madara dfd45a1 genesis, including with zero accounts.
 const ACCOUNT_CLASS_HASH = "0xe2eb8f5672af4e6a4e8a8f1b44989685e668489b0a25437733756c5a34a1d6";
 
 interface HostKeys {
@@ -56,7 +56,7 @@ async function deployHostAccount(directory: string): Promise<void> {
   const keys = readPrivateJson<HostKeys>(resolve(directory, "host-keys.json"));
   const rpcUrl = process.env.RPC_URL;
   if (!rpcUrl) throw new Error("RPC_URL is required");
-  const provider = new RpcProvider({ nodeUrl: rpcUrl });
+  const provider = nodeProvider(rpcUrl);
   await assertProviderChain(provider, readShardManifest(process.env.NATIVE_WORLD_MANIFEST), "RPC_URL");
   // A first initialization that stopped after this step reruns it: the deployed account is kept, never redeployed.
   const deployed = await deployedClass(provider, keys.deployerAddress);
