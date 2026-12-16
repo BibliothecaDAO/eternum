@@ -2225,6 +2225,7 @@ const BLITZ_QUEUE_WORDS = {
   leave: "Stop looking",
   matchFound: "Match found",
   startsWhenAllIn: "Starting when everyone is in",
+  enterFailed: "Your entry into the match could not be sent.",
   noMatch: "No match found",
   noMatchLine: (seats: number) => `The window closed before ${formatExact(seats)} players were found.`,
   close: "Close",
