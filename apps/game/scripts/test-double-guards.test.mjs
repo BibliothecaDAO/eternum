@@ -118,6 +118,6 @@ it("names in its boundary table only exports the repo's modules hold", () => {
   const missing = Object.entries(BOUNDARY_EXPORTS).flatMap(([id, names]) =>
     names.filter((name) => !sourcesOf(id).some((file) => exportsName(file, name))).map((name) => `${id} ${name}`),
   );
-  expect(Object.keys(BOUNDARY_EXPORTS).length).toBe(23);
+  expect(Object.keys(BOUNDARY_EXPORTS).length).toBe(24);
   expect(missing).toEqual([]);
 });
