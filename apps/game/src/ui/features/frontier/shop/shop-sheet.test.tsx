@@ -52,6 +52,7 @@ import {
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { IdentityRequestError } from "@realms-world/identity";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -127,6 +128,11 @@ const panel = (key: ShopTab) => host.querySelector<HTMLElement>(`[data-shop-pane
 const shownPanel = () => host.querySelector<HTMLElement>("[data-shop-panel]:not([hidden])")?.dataset.shopPanel;
 const offersIn = (key: ShopTab) =>
   [...(panel(key)?.querySelectorAll("[data-offer-buy]") ?? [])].map((button) => button.getAttribute("data-offer-buy"));
+const SEASON_OPEN_ROW = {
+  model: "CurrentSeason",
+  key: "0x5ea2",
+  value: { family: GAME_FAMILIES.blitz, season_game_id: 1 },
+};
 const SEAL_ROW = { model: "Seal", key: "0x5ea1", value: { game_id: 1, account: PLAYER, granted_at: "1" } };
 
 const view = (over: Partial<ShopViewProps>) => {
@@ -538,7 +544,7 @@ describe("the shop", () => {
 
     for (const packId of SHOP_PACK_IDS) {
       useInGameShopCheckoutStore.getState().close();
-      renderShop([]);
+      renderShop([SEASON_OPEN_ROW]);
       act(() => buyCard(`pack:${packId}`)!.click());
       expect(host.querySelector("[data-opened]")).toBeNull();
       expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
