@@ -111,7 +111,7 @@ it("a held camp's panel settles it as a realm for labor for each realm its holde
   const settle = openFind(StructureType.Camp, 0, true).host.querySelector("[data-settle-camp]")!;
   expect(settle.textContent).toContain(words.entityDetail.settleAsRealm);
   const oneRealm = Number(nativeBlitzMapConstants.SETTLE_LABOR) / RESOURCE_PRECISION;
-  expect(settle.querySelector(".ui-price [role=img]")?.getAttribute("aria-label")).toMatch(
+  expect(settle.querySelector("button [role=img]")?.getAttribute("aria-label")).toMatch(
     new RegExp(`^${formatCharge(oneRealm)} `),
   );
 });
