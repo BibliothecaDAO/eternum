@@ -1,23 +1,29 @@
-use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess, StoragePointerWriteAccess};
 use crate::balance::map::{CAMPS_IN_10K_TILES, RIFTS_IN_10K_TILES};
 use crate::discovery::Discovery;
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
 
-const FINDS_NAMESPACE: u32 = 17;
+const FINDS_COUNTED_AT: u32 = 0x100000;
 
 pub fn claim_key(game_id: u32) -> ResourceKey {
-    ResourceKey { game_id, entity_id: crate::entity_ids::allocate_home(game_id, FINDS_NAMESPACE.into()) }
+    let counted = crate::state::write().games.home_entities.entry((game_id, FINDS_COUNTED_AT));
+    let count = counted.read() + 1;
+    counted.write(count);
+    find_key(game_id, count)
 }
 
 pub fn keys(game_id: u32) -> Span<ResourceKey> {
-    let namespace = Into::<u32, u64>::into(FINDS_NAMESPACE) * crate::entity_ids::LOCAL_RANGE;
     let mut keys = array![];
-    for index in 0..crate::state::read().games.home_entities.read((game_id, FINDS_NAMESPACE)) {
-        keys.append(ResourceKey { game_id, entity_id: namespace + index.into() + 1 });
+    for index in 1..crate::state::read().games.home_entities.read((game_id, FINDS_COUNTED_AT)) + 1 {
+        keys.append(find_key(game_id, index));
     }
     keys.span()
+}
+
+fn find_key(game_id: u32, index: u32) -> ResourceKey {
+    ResourceKey { game_id, entity_id: (FINDS_COUNTED_AT + index).into() }
 }
 
 pub fn reveal(key: TileKey, explorer_id: u64, seed: u256, context: crate::commands::ActionContext) -> Discovery {
