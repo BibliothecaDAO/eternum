@@ -8,8 +8,11 @@ import type { DirectoryGame } from "./herald";
 
 export const isRehearsal = (game: Pick<DirectoryGame, "name">): boolean => !isSeasonGame(game.name);
 
+const isEnteredRealm = (structure: HeraldPlayerStructure): boolean =>
+  isRealmCategory(structure.category) && structure.realm_id !== 0;
+
 export const seasonRealm = (season: Pick<DirectoryGame, "player_state">): HeraldPlayerStructure | null =>
-  season.player_state?.structures.find((structure) => isRealmCategory(structure.category)) ?? null;
+  season.player_state?.structures.find(isEnteredRealm) ?? null;
 
 export const hasSeasonRealm = (season: Pick<DirectoryGame, "player_state">): boolean => seasonRealm(season) !== null;
 

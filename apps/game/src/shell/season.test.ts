@@ -4,7 +4,15 @@ import { describe, expect, it } from "vitest";
 import { dayAtIndex } from "@bibliothecadao/eternum";
 import { seasonDay } from "@/ui/features/frontier/hud/day-clock";
 import type { DirectoryGame } from "./herald";
-import { directoryDay, endedSeasons, isAccelerated, seasonDaysOf, seasonEnded, seasonTitle } from "./season";
+import {
+  directoryDay,
+  endedSeasons,
+  isAccelerated,
+  seasonDaysOf,
+  seasonEnded,
+  seasonPlayerHome,
+  seasonTitle,
+} from "./season";
 import { chooseSeason, hasSeasonRealm, isRehearsal, seasonRealm } from "./season-pick";
 import { ARCHIVED_SEASONS } from "./season-tab/archive/archive";
 import { words } from "@/ui/design-system/kit/words";
@@ -100,6 +108,16 @@ describe("the season a screen shows", () => {
     expect(hasSeasonRealm(season(1, 100, false))).toBe(false);
     expect(hasSeasonRealm(nonRealm)).toBe(false);
     expect(hasSeasonRealm(season(1, 100, true))).toBe(true);
+  });
+
+  it("names the realm the player entered with, not a camp they settled into a realm", () => {
+    const entered = season(1, 100, true);
+    const seat = entered.player_state!.structures[0]!;
+    const camp = { ...seat, entity_id: 1_048_578, realm_id: 0, name: "Tultikum" };
+    const settled = { player_state: { ...entered.player_state!, structures: [camp, seat] } };
+
+    expect(seasonRealm(settled)?.entity_id).toBe(1);
+    expect(seasonPlayerHome(settled)).toMatchObject({ realmId: 7, name: "Tulleli" });
   });
 });
 
