@@ -176,6 +176,7 @@ describe("the storage a running chain holds", () => {
     const changed = [expect.stringMatching(/^storage packed by pack_index changed: /)];
     expect(after("Pack::Large => 1,", "Pack::Large => 1,\n            Pack::Huge => 2,")).toEqual([]);
     expect(after("Pack::Large => 1,", "Pack::Large => 2,")).toEqual(changed);
+    expect(after("Pack::Large => 1,", "Pack::Large => 1,\n            Pack::Huge => 1,")).toEqual(changed);
     expect(after("Pack::Large => 1,", "")).toEqual(changed);
     expect(after("match pack", "match kind")).toEqual(changed);
   });

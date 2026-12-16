@@ -2,8 +2,7 @@ import { configManager } from "@bibliothecadao/eternum";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import {
   nativeFragmentConstants,
-  isSeasonItem,
-  SHOP_ITEM_KINDS,
+  shopItemKindsFor,
   SHOP_PACK_CONTENTS,
   type NativeFactStore,
   type ShopItemKind,
@@ -23,10 +22,8 @@ import { words } from "@/ui/design-system/kit/words";
 export const currentSeasonIn = (store: Pick<NativeFactStore, "get">): number | null =>
   store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id ?? null;
 
-export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] => {
-  const season = currentSeasonIn(store);
-  return SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || season === gameId);
-};
+export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
+  shopItemKindsFor(currentSeasonIn(store), gameId);
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "CurrentSeason", "GameRelease"] as const;
 

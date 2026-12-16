@@ -96,7 +96,8 @@ const isGrownTable = (served: string, next: string): boolean => {
     before !== null &&
     after !== null &&
     before.subject === after.subject &&
-    [...before.arms].every(([arm, value]) => after.arms.get(arm) === value)
+    [...before.arms].every(([arm, value]) => after.arms.get(arm) === value) &&
+    new Set(after.arms.values()).size === after.arms.size
   );
 };
 

@@ -146,6 +146,7 @@ import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
+  shopItemKindsFor,
   shopPacksOffered,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
@@ -628,6 +629,12 @@ it("offers no pack of season items on /shop while no Blitz season is open", asyn
   expect(offered).toEqual([...shopPacksOffered(null)]);
   expect(offered).not.toContain("SwordsShields5");
   expect(page.querySelector('[data-offer-buy="pack:SwordsShields5"]')).toBeNull();
+  const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((node) =>
+    node.getAttribute("data-shop-supply"),
+  );
+  expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
+  expect(supplies).not.toContain("Sword");
+  expect(supplies).not.toContain("Shield");
 });
 
 it("shows a retryable failure on /shop when the season directory fails instead of claiming no season is live", async () => {

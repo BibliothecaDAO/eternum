@@ -32,7 +32,7 @@ pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
 pub const SWORDS_SHIELDS_PACK_QTY: u8 = 5;
 pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
-pub const FIRST_SEASON_ITEM: u8 = 3;
+pub const SEASON_ITEM_MASK: u16 = 0x18;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
@@ -144,7 +144,7 @@ pub fn item_price(kind: ShopItemKind) -> u128 {
 
 
 pub fn is_season_item(kind: ShopItemKind) -> bool {
-    item_kind_id(kind) >= FIRST_SEASON_ITEM
+    (SEASON_ITEM_MASK / core::num::traits::Pow::pow(2_u16, item_kind_id(kind).into())) % 2 == 1
 }
 
 pub fn holds_cache(seed: u256, depth: u8) -> bool {

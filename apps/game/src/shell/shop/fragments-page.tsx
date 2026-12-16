@@ -6,6 +6,7 @@ import { sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   packRetailCents,
   packSavingsPercent,
+  shopItemKindsFor,
   shopPacksOffered,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
@@ -307,7 +308,8 @@ const ShopGallery = ({
   const giftsQuery = useGiftedSealCodes(owner);
   const gifts = giftsQuery.data?.gifts ?? [];
   const sealSpend = useSealFragments(game, owner);
-  const packs = shopPacksOffered(useCurrentSeason(game));
+  const season = useCurrentSeason(game);
+  const packs = shopPacksOffered(season);
   const [sealFor, setSealFor] = useState<SealFor | null>(null);
   const sales = sealSales({
     held: owned.seal,
@@ -401,7 +403,7 @@ const ShopGallery = ({
           <SealCodeCard owner={owner} embedded />
           {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
         </div>
-        <GameSupplies />
+        <GameSupplies items={shopItemKindsFor(season, game?.gameId ?? null)} />
       </div>
     </div>
   );

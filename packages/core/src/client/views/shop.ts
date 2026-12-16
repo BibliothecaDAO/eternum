@@ -11,7 +11,10 @@ export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enu
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
 
 export const isSeasonItem = (kind: ShopItemKind): boolean =>
-  SHOP_ITEM_KINDS.indexOf(kind) >= nativeFragmentConstants.FIRST_SEASON_ITEM;
+  ((nativeFragmentConstants.SEASON_ITEM_MASK >> SHOP_ITEM_KINDS.indexOf(kind)) & 1) === 1;
+
+export const shopItemKindsFor = (season: number | null, gameId: number | null): readonly ShopItemKind[] =>
+  SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || (season !== null && season === gameId));
 
 export { SEAL_PRICE_CENTS };
 

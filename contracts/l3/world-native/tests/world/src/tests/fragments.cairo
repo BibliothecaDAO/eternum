@@ -333,6 +333,15 @@ fn buying_items_charges_single_config_prices_and_accumulates_inventory() {
 }
 
 #[test]
+fn only_swords_and_shields_are_season_items() {
+    assert!(!crate::fragments::is_season_item(ShopItemKind::StaminaRefill));
+    assert!(!crate::fragments::is_season_item(ShopItemKind::OathReroll));
+    assert!(!crate::fragments::is_season_item(ShopItemKind::FillRelics));
+    assert!(crate::fragments::is_season_item(ShopItemKind::Sword));
+    assert!(crate::fragments::is_season_item(ShopItemKind::Shield));
+}
+
+#[test]
 fn swords_and_shields_sell_in_the_season_game_only() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     earn(d, game_id, 1000);
