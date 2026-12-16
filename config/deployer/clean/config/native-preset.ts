@@ -7,7 +7,13 @@ import { buildingIds } from "../../../source/frontier/native";
 import { nativePresetForId, nativePresetIdFor } from "../../../source/native";
 import { loadNativePresetConfiguration } from "../registrar/native-preset";
 import { RELIC_SECONDS_PER_RANK } from "../../../source/common/season-clock";
-import { RESOURCE_PRECISION, ResourcesIds, deepSites, type Config } from "@bibliothecadao/types";
+import {
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  VICTORY_POINTS_MULTIPLIER,
+  deepSites,
+  type Config,
+} from "@bibliothecadao/types";
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
 import {
   buildBiomeClimateConfig,
@@ -276,6 +282,7 @@ function buildEconomy(
     quests: buildQuests(preset),
     banes: buildBanes(preset),
     race: buildRace(preset),
+    blitz: buildBlitzRules(preset),
     withdrawals: new CairoOption<ReturnType<typeof buildWithdrawals>>(
       tokens.length === 0 ? CairoOptionVariant.None : CairoOptionVariant.Some,
       tokens.length === 0 ? undefined : buildWithdrawals(config, tokens),
@@ -468,6 +475,16 @@ function validateDeep(deep: DeepPreset, spacing: number) {
     throw new Error("Invalid Deep map settings");
   if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing)
     throw new Error("Invalid Deep map: it does not fit the settlement spacing");
+}
+
+function buildBlitzRules(preset: ReturnType<typeof nativePresetForId>) {
+  const pointsToWin = preset.pointsToWin;
+  if (pointsToWin === null) return new CairoOption(CairoOptionVariant.None);
+  if (!Number.isSafeInteger(pointsToWin) || pointsToWin <= 0)
+    throw new Error("A match is won at a positive number of points");
+  return new CairoOption(CairoOptionVariant.Some, {
+    points_to_win: BigInt(pointsToWin) * BigInt(VICTORY_POINTS_MULTIPLIER),
+  });
 }
 
 function buildRace(preset: ReturnType<typeof nativePresetForId>) {

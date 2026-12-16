@@ -25,7 +25,11 @@ fn give(d: super::Deployment, season: u32, account: ContractAddress, kind: ShopI
 }
 
 fn lead(d: super::Deployment, game_id: u32, player: ContractAddress) {
-    snforge_std::interact_with_state(d.games, || crate::logic::blitz::points::award(game_id, player, 10));
+    snforge_std::interact_with_state(
+        d.games, || {
+            crate::logic::blitz::points::award(game_id, player, 10, starknet::get_block_timestamp())
+        },
+    );
 }
 
 #[test]

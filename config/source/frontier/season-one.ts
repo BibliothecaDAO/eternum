@@ -114,6 +114,7 @@ export const frontierSeasonOnePreset = {
     buildingPay: { center: 2, ring: 1 },
     altarThreshold: 1000,
   },
+  pointsToWin: null,
   race: {
     seasonDays: 50,
     stageHeight: 2000,

@@ -373,6 +373,7 @@ fn derive_release_facts(
         ("race", "RaceRules"),
         ("banes", "BaneRules"),
         ("quests", "QuestRules"),
+        ("blitz", "BlitzRules"),
     ] {
         if let Some(rules) = economy.get(field).map(some).transpose()?.flatten() {
             emit(model, rules, json!({}));

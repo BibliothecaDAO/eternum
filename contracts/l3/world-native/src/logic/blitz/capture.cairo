@@ -23,7 +23,7 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, context
     );
     crate::logic::blitz::hyperstructures::pay_holder(key, target.owner, timestamp);
     if first_capture {
-        crate::logic::blitz::points::award(key.game_id, owner, first_capture_points(target.base.category));
+        crate::logic::blitz::points::award(key.game_id, owner, first_capture_points(target.base.category), timestamp);
     }
     crate::logic::stories::emit_entity_story(
         key,

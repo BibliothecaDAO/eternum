@@ -374,6 +374,14 @@ pub mod StructuresLogic {
             }
         }
 
+        fn count_points(
+            ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            assert_playing(context.game.unbox(), context.timestamp);
+            crate::logic::blitz::hyperstructures::pay_holders(game_id, context.timestamp);
+        }
+
         fn settle_camp(
             ref self: ContractState,
             game_id: u32,

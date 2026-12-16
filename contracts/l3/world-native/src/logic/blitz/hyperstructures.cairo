@@ -35,7 +35,7 @@ pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
         let held: u128 = (until - state.hyperstructures.held_since.read((key.game_id, key.entity_id))).into();
         let points = held * points_per_second(key);
         if points != 0 {
-            crate::logic::blitz::points::award(key.game_id, holder, points);
+            crate::logic::blitz::points::award(key.game_id, holder, points, until);
         }
     }
     state.hyperstructures.held_since.write((key.game_id, key.entity_id), until);
@@ -46,9 +46,9 @@ pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
     }
 }
 
-pub fn pay_final_holders(game_id: u32, end_at: u64) {
+pub fn pay_holders(game_id: u32, until: u64) {
     for key in keys(game_id) {
-        pay_holder(*key, crate::logic::structures::owner(*key), end_at);
+        pay_holder(*key, crate::logic::structures::owner(*key), until);
     }
 }
 

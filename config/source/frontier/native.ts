@@ -55,6 +55,7 @@ const researchRows = [
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
+  pointsToWin: null,
   race: null,
   dailyQuest: null,
   banes: null,

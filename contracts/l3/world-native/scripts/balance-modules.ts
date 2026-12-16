@@ -72,7 +72,10 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     structures: blitzStructuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertBlitzSwitches),
     settlement: blitzSettlementModule(definition.settlement),
-    points: blitzPointsModule(blitzPointRules()),
+    points: blitzPointsModule(
+      blitzPointRules(),
+      present<{ points_to_win: bigint }>(definition.economy.blitz, "the points to win"),
+    ),
     exploration: blitzExplorationModule(blitzExplorationRewards),
     land: blitzLandModule(),
     rating: blitzRatingModule(blitzRating),
@@ -194,13 +197,14 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
   ].join("\n\n");
 }
 
-function blitzPointsModule({
-  capture_points,
-  hyperstructure_capture_points,
-}: ReturnType<typeof blitzPointRules>): string {
+function blitzPointsModule(
+  { capture_points, hyperstructure_capture_points }: ReturnType<typeof blitzPointRules>,
+  { points_to_win }: { points_to_win: bigint },
+): string {
   return [
     number("CAPTURE_POINTS", "u128", capture_points),
     number("HYPERSTRUCTURE_CAPTURE_POINTS", "u128", hyperstructure_capture_points),
+    number("POINTS_TO_WIN", "u128", points_to_win),
   ].join("\n\n");
 }
 
