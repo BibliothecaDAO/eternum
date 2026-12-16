@@ -147,3 +147,29 @@ fn only_the_holder_of_a_camp_settles_it() {
     assert!(!super::resource_commands::execute_in_game(d, home.game_id, settle_camp(camp), RESTED_AT));
     assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "this is not your camp");
 }
+
+fn holder(d: super::Deployment, key: ResourceKey) -> starknet::ContractAddress {
+    IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap().owner
+}
+
+#[test]
+fn a_realm_falls_to_a_player_whose_settled_camp_raised_its_army() {
+    let (d, game_id, rival) = super::fixture::seated_pair();
+    let camp = fixed_camp_taken(d, game_id, 0, 100);
+    grant(d, ResourceKey { game_id, entity_id: 100 }, crate::resources::LABOR, crate::balance::map::SETTLE_LABOR);
+    super::resource_commands::assert_executes(d, game_id, settle_camp(camp), RESTED_AT);
+    assert_eq!(armies_of(d, camp).len(), 1);
+    let seat = if holder(d, ResourceKey { game_id, entity_id: 1 }) == rival {
+        0_u32
+    } else {
+        1
+    };
+    let fallen = ResourceKey { game_id, entity_id: seat.into() + 1 };
+    let coord = super::fixture::place(d, game_id, *crate::balance::map::REALM_PLACES.span().at(seat).place);
+    snforge_std::interact_with_state(d.games, || crate::logic::guards::GuardState::reset(fallen));
+    let home = ResourceKey { game_id, entity_id: 102 };
+    super::fixture::found_realm(d, home, d.actor, super::fixture::step_east(coord, 2));
+    let army = super::fixture::raise(d, d.actor, home, TroopType::Knight, 0, 100, 3);
+    super::resource_commands::assert_executes(d, game_id, attack(army, fallen), RESTED_AT);
+    assert!(holder(d, fallen) == d.actor);
+}
