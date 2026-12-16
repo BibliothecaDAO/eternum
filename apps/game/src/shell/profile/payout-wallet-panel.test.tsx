@@ -30,6 +30,13 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => app.channel,
   opensThirdPartySignIn: () => app.channel !== "app-store",
 }));
+const device = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/ui/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/config")>()),
+  get IS_MOBILE() {
+    return device.phone;
+  },
+}));
 
 vi.mock("./realms-wallet-funds", () => ({ RealmsWalletFunds: () => <span>[funds]</span> }));
 vi.mock("./realms-wallet-recovery", () => ({ RealmsWalletRecovery: () => <span>[recovery]</span> }));
@@ -100,6 +107,7 @@ afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   vi.restoreAllMocks();
   app.channel = "web";
+  device.phone = false;
 });
 
 it("shows a linked wallet, the co-signer's hold on a replacement, and a player with none the two ways to one: make or link", async () => {
@@ -240,6 +248,22 @@ it("sends a player with no wallet who wants another than ours to Bramble's site,
   expect(getBramble).toBeLessThan(choices.findIndex((text) => text?.startsWith(words.wallet.haveOne)));
   await act(async () => none.querySelectorAll("button")[getBramble]!.click());
   expect(open).toHaveBeenCalledWith("https://bramble.fi", "_blank", "noopener,noreferrer");
+});
+
+it("offers Bramble only on a computer: a phone, where no extension installs, keeps I have a wallet", async () => {
+  device.phone = true;
+  useIdentitySessionStore.setState({
+    status: "signed-in",
+    session: {
+      session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
+      user: { id: "u", realmsId: "0x7", name: "Ysolde", email: "you@mail.test" },
+    },
+  });
+  vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(null);
+  const none = await mount(null);
+  expect(none.textContent).toContain(words.wallet.createWallet);
+  expect(none.textContent).toContain(words.wallet.haveOne);
+  expect(none.textContent).not.toContain(words.wallet.getWallet(WALLET_TO_GET.name));
 });
 
 it("creates a default passkey wallet, asks for an emailed code when required, and reports passkey cancellation", async () => {

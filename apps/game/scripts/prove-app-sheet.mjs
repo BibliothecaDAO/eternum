@@ -39,6 +39,8 @@ import { wordAt } from "./words-table.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];
+const PHONE_USER_AGENT =
+  "Mozilla/5.0 (Linux; Android 14; SM-S906B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const LAPTOP = ["1440", "900"];
 const READY_MS = 30_000;
 
@@ -1622,6 +1624,18 @@ const questRecords = async (b, baseUrl, out) => {
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
+const shootAsPhone = async (b, shots) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  try {
+    await devTools.send("Emulation.setUserAgentOverride", { userAgent: PHONE_USER_AGENT });
+    b.run("set", "viewport", ...PHONE);
+    return await shots();
+  } finally {
+    devTools.close();
+    b.run("set", "viewport", ...VIEWPORT);
+  }
+};
+
 const servedClient = async (owner, given = "https://127.0.0.1:4176") => {
   if (given !== "build") return given.replace(/\/$/, "");
   return (await startClient({ owner, runDir: mkdtempSync(join(tmpdir(), "app-sheet-")) })).baseUrl;
@@ -1661,10 +1675,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         if (parts.includes("account")) {
           for (const page of [...accountPages(true), ...windowCloses(out, true)])
             records.push(await shoot(b, baseUrl, out, page));
-          b.run("set", "viewport", ...PHONE);
-          for (const page of [...accountPages(false), ...windowCloses(out, false)])
-            records.push(await shoot(b, baseUrl, out, page));
-          b.run("set", "viewport", ...VIEWPORT);
+          records.push(
+            ...(await shootAsPhone(b, async () => {
+              const phone = [];
+              for (const page of [...accountPages(false), ...windowCloses(out, false)])
+                phone.push(await shoot(b, baseUrl, out, page));
+              return phone;
+            })),
+          );
         }
         if (parts.includes("sheet")) records.push(...(await sheetElements(b, baseUrl, out)));
         if (parts.includes("recap")) records.push(...(await recapRecords(b, baseUrl, out)));
