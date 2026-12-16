@@ -11,7 +11,7 @@
   display: grid;
   aspect-ratio: 1;
   place-items: center;
-  border: 2px solid var(--app-gold);
+  border: 2px solid rgb(var(--app-gold));
   border-radius: 50%;
   color: var(--app-muted);
   font-size: 26px;
