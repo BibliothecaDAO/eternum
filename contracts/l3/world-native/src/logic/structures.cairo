@@ -410,6 +410,7 @@ pub mod StructuresLogic {
                 tile, camp.entity_id, crate::taxonomy::REALM_REGULAR_LEVEL_1_OCCUPIER, true,
             );
             self.start_realm(camp, actor, coord, crate::settlement::StartingTroops::Biome, true, context);
+            crate::logic::blitz::settling::raise_starting_army(camp, actor, coord, context);
         }
     }
 

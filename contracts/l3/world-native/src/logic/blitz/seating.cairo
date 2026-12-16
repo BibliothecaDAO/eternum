@@ -50,7 +50,7 @@ pub fn found_realm(player: ContractAddress, realm_id: u16, context: ExecutionCon
     raise_starting_army(player, structure_id, seat.army_direction, context);
 }
 
-fn raise_starting_army(player: ContractAddress, structure_id: u64, direction: u8, context: ExecutionContext) {
+pub fn raise_starting_army(player: ContractAddress, structure_id: u64, direction: u8, context: ExecutionContext) {
     let at_start = ExecutionContext {
         timestamp: core::cmp::max(context.timestamp, context.game.unbox().start_main_at), ..context,
     };
