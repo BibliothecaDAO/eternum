@@ -17,7 +17,7 @@ import {
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { BiomeType, BiomeTypeToId } from "../../../../packages/types/src/constants";
+import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
 import { troopTypeIndex } from "../../../../packages/types/src/types/common";
 import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
@@ -72,7 +72,10 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     structures: blitzStructuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertBlitzSwitches),
     settlement: blitzSettlementModule(definition.settlement),
-    points: blitzPointsModule(blitzPointRules()),
+    points: blitzPointsModule(
+      blitzPointRules(),
+      present<{ points_to_win: bigint }>(definition.economy.blitz, "the points to win"),
+    ),
     exploration: blitzExplorationModule(blitzExplorationRewards),
     land: blitzLandModule(),
     rating: blitzRatingModule(blitzRating),
@@ -194,13 +197,14 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
   ].join("\n\n");
 }
 
-function blitzPointsModule({
-  capture_points,
-  hyperstructure_capture_points,
-}: ReturnType<typeof blitzPointRules>): string {
+function blitzPointsModule(
+  { capture_points, hyperstructure_capture_points }: ReturnType<typeof blitzPointRules>,
+  { points_to_win }: { points_to_win: bigint },
+): string {
   return [
     number("CAPTURE_POINTS", "u128", capture_points),
     number("HYPERSTRUCTURE_CAPTURE_POINTS", "u128", hyperstructure_capture_points),
+    number("POINTS_TO_WIN", "u128", points_to_win),
   ].join("\n\n");
 }
 
@@ -252,7 +256,16 @@ function blitzRatingModule(rating: typeof blitzRating): string {
 }
 
 function blitzMapModule(map: typeof blitzMap): string {
-  const { edge, realms, camps, hyperstructures, pointsPerSecond, riftsInHundredTiles, campsInHundredTiles } = map;
+  const {
+    edge,
+    realms,
+    camps,
+    hyperstructures,
+    pointsPerSecond,
+    riftsInHundredTiles,
+    campsInHundredTiles,
+    settleLaborForEachRealmHeld,
+  } = map;
   const places = [...realms.map(({ place }) => place), ...camps, ...hyperstructures];
   if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
   if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
@@ -272,6 +285,7 @@ function blitzMapModule(map: typeof blitzMap): string {
     number("BORDER_POINTS_PER_SECOND", "u32", pointsPerSecond.border),
     number("RIFTS_IN_10K_TILES", "u128", riftsInHundredTiles * 100),
     number("CAMPS_IN_10K_TILES", "u128", campsInHundredTiles * 100),
+    number("SETTLE_LABOR", "u128", settleLaborForEachRealmHeld * RESOURCE_PRECISION),
   ].join("\n\n");
 }
 

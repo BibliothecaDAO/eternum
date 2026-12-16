@@ -438,6 +438,18 @@
       "name": "RaiseBuilding",
       "retired": false,
       "family": "blitz"
+    },
+    {
+      "id": 86,
+      "name": "SettleCamp",
+      "retired": false,
+      "family": "blitz"
+    },
+    {
+      "id": 87,
+      "name": "CountPoints",
+      "retired": false,
+      "family": "blitz"
     }
   ],
   "stories": [

@@ -11,6 +11,7 @@ type BlitzRacer = { player: bigint; paid: bigint };
 type BlitzHyperstructure = { entity: bigint; holder: bigint; perSecond: bigint; until: bigint | null };
 export type BlitzRace = {
   end: bigint;
+  toWin: bigint | null;
   racers: readonly BlitzRacer[];
   hyperstructures: readonly BlitzHyperstructure[];
 };
@@ -23,10 +24,12 @@ export const BLITZ_RACE_MODELS = [
   "Structure",
   "TileOccupancy",
   "GameRegistry",
+  "BlitzRules",
 ] as const;
 
 export const readBlitzRace = (store: NativeFactStore, gameId: number): BlitzRace => ({
   end: BigInt(store.get("GameRegistry", { game_id: gameId })?.end_at ?? 0n),
+  toWin: pointsToWin(store, gameId),
   racers: readRacers(store, gameId),
   hyperstructures: readHyperstructures(store, gameId),
 });
@@ -41,7 +44,7 @@ export const readSettledBlitzRace = (snapshot: HeraldGameSnapshot): BlitzRace =>
     player: BigInt(String(entry.player)),
     paid: points.get(BigInt(String(entry.owner))) ?? 0n,
   }));
-  return { end: 0n, racers, hyperstructures: [] };
+  return { end: 0n, toWin: null, racers, hyperstructures: [] };
 };
 
 export const blitzPlaces = (race: BlitzRace, now: bigint): BlitzPlace[] => {
@@ -54,6 +57,11 @@ export const blitzPlaces = (race: BlitzRace, now: bigint): BlitzPlace[] => {
 export const blitzStanding = (race: BlitzRace, player: bigint, now: bigint): BlitzPlace => {
   const scores = scoresAt(race, now);
   return placeShown(player, scores.find((score) => score.player === player)?.raw ?? 0n, scores);
+};
+
+export const blitzWinReached = (race: BlitzRace, now: bigint): boolean => {
+  const { toWin } = race;
+  return toWin !== null && now < race.end && scoresAt(race, now).some(({ raw }) => raw >= toWin);
 };
 
 export const shownPoints = (raw: bigint): number => Number(raw / BigInt(VICTORY_POINTS_MULTIPLIER));
@@ -81,6 +89,11 @@ const paidSince = ({ until, perSecond }: BlitzHyperstructure, now: bigint) =>
 
 const snapshotRows = (snapshot: HeraldGameSnapshot, model: (typeof SETTLED_BLITZ_RACE_MODELS)[number]) =>
   snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [];
+
+const pointsToWin = (store: NativeFactStore, gameId: number): bigint | null => {
+  const rules = store.get("BlitzRules", { game_id: gameId });
+  return rules === undefined ? null : BigInt(rules.points_to_win);
+};
 
 const readRacers = (store: NativeFactStore, gameId: number): BlitzRacer[] => {
   const paid = new Map<bigint, bigint>();

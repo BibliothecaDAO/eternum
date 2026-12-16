@@ -2254,6 +2254,9 @@
           "spoils_percent": 200
         }
       },
+      "blitz": {
+        "None": true
+      },
       "withdrawals": {
         "None": true
       }

@@ -193,7 +193,10 @@ export const nativeRealmSkinConstants = {
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
   "CENTER_POINTS_PER_SECOND": 2000000,
-  "BORDER_POINTS_PER_SECOND": 1000000
+  "BORDER_POINTS_PER_SECOND": 1000000,
+  "RIFTS_IN_10K_TILES": 100,
+  "CAMPS_IN_10K_TILES": 100,
+  "SETTLE_LABOR": 2500000000000
 } as const;
 export const nativeBlitzBuildingConstants = {
   "RAISED_TO": [

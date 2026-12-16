@@ -6,6 +6,7 @@ import { arenaModeRules, arenaCommandMask } from "../common/native-commands";
 export const blitzPreset: NativePreset = {
   orderAspects: [],
   deep: null,
+  pointsToWin: 5_000,
   race: null,
   dailyQuest: null,
   banes: null,

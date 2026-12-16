@@ -373,6 +373,46 @@ pub mod StructuresLogic {
                     );
             }
         }
+
+        fn count_points(
+            ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            assert_playing(context.game.unbox(), context.timestamp);
+            crate::logic::blitz::hyperstructures::pay_holders(game_id, context.timestamp);
+        }
+
+        fn settle_camp(
+            ref self: ContractState,
+            game_id: u32,
+            actor: ContractAddress,
+            command: crate::structures::SettleCamp,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            assert_playing(context.game.unbox(), context.timestamp);
+            let camp = ResourceKey { game_id, entity_id: command.structure_id };
+            crate::logic::blitz::settling::assert_holds_camp(camp, actor);
+            crate::logic::blitz::settling::pay(actor, context);
+            crate::logic::blitz::settling::stop_camp_output(camp, actor, context.timestamp);
+            self
+                .buildings
+                .remove(
+                    BuildingKey { game_id, structure_id: camp.entity_id, inner_col: 10, inner_row: 10 },
+                    Building { category: crate::research::WORKSHOP, paused: false, labor_paid: 0 },
+                );
+            let coord = crate::structures::structure_coord(camp);
+            let tile = tile_key(game_id, coord);
+            let mut record = realm_record(actor, context.timestamp, context.rules.unbox().troop_limit_config);
+            record.resources_packed = pack_realm_resources(crate::logic::settlement::grants().realm_resources);
+            crate::logic::structures::StructureState::remove(camp);
+            crate::logic::structures::StructureState::create(camp, record);
+            crate::logic::map::MapState::remove_structure(tile, camp.entity_id);
+            crate::logic::map::MapState::occupy(
+                tile, camp.entity_id, crate::taxonomy::REALM_REGULAR_LEVEL_1_OCCUPIER, true,
+            );
+            self.start_realm(camp, actor, coord, crate::settlement::StartingTroops::Biome, true, context);
+        }
     }
 
     #[abi(embed_v0)]
@@ -411,24 +451,7 @@ pub mod StructuresLogic {
             let key = self.place_settlement(game_id, coord, record, context);
             match creation {
                 crate::settlement::SettlementCreation::Realm(realm) => {
-                    crate::logic::research::write(key, crate::research::RealmKnowledge { learned: 0 });
-                    crate::logic::structures::auto_equip_season_one_skin(game_id, key.entity_id, actor);
-                    if crate::rules::DAYS_IN_PLAY {
-                        self.raise_realm_home(game_id, crate::entity_ids::namespace(key.entity_id), context);
-                    }
-
-                    if realm.activate_economy {
-                        self.provision_realm_economy(key, realm.troops, context.timestamp, context);
-                    } else if realm.troops != crate::settlement::StartingTroops::None {
-                        let grants = crate::logic::settlement::grants();
-                        self.grant_realm_troops(key, realm.troops, grants.resources, context.timestamp, context);
-                    }
-                    crate::logic::stories::emit_entity_story(
-                        key,
-                        actor,
-                        Story::RealmCreatedStory(crate::ownership::RealmCreatedStory { coord }),
-                        context.timestamp,
-                    );
+                    self.start_realm(key, actor, coord, realm.troops, realm.activate_economy, context);
                 },
                 crate::settlement::SettlementCreation::Village(_) => {
                     self
@@ -774,6 +797,30 @@ pub mod StructuresLogic {
             let capacity: u128 = core::num::traits::Bounded::MAX;
             crate::logic::structure_actions::resources_dispatcher(game_id).initialize_resources(key, capacity);
             key
+        }
+        fn start_realm(
+            ref self: ContractState,
+            key: ResourceKey,
+            actor: ContractAddress,
+            coord: Coord,
+            troops: crate::settlement::StartingTroops,
+            activate_economy: bool,
+            context: crate::commands::ExecutionContext,
+        ) {
+            crate::logic::research::write(key, crate::research::RealmKnowledge { learned: 0 });
+            crate::logic::structures::auto_equip_season_one_skin(key.game_id, key.entity_id, actor);
+            if crate::rules::DAYS_IN_PLAY {
+                self.raise_realm_home(key.game_id, crate::entity_ids::namespace(key.entity_id), context);
+            }
+            if activate_economy {
+                self.provision_realm_economy(key, troops, context.timestamp, context);
+            } else if troops != crate::settlement::StartingTroops::None {
+                let grants = crate::logic::settlement::grants();
+                self.grant_realm_troops(key, troops, grants.resources, context.timestamp, context);
+            }
+            crate::logic::stories::emit_entity_story(
+                key, actor, Story::RealmCreatedStory(crate::ownership::RealmCreatedStory { coord }), context.timestamp,
+            );
         }
         fn raise_realm_home(
             self: @ContractState, game_id: u32, realm_id: u32, context: crate::commands::ExecutionContext,

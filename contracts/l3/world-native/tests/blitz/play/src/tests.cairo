@@ -1,5 +1,6 @@
 pub use world_test_support::tests::*;
 mod armies;
+mod camps;
 mod capture;
 mod closed;
 mod combat;

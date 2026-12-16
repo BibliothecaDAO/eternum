@@ -50,6 +50,7 @@ import { useNavigate } from "react-router-dom";
 
 import { BlitzStandings } from "./blitz-standings";
 import { PointsChip } from "./points-chip";
+import { useCountPointsEachSecondWhile, usePointsToWinReached } from "./points-to-win";
 
 export const BlitzHud = () => (
   <HudFrameContext.Provider value="blitz">
@@ -60,6 +61,7 @@ export const BlitzHud = () => (
 const BlitzHudBody = () => {
   useDocumentClass("frontier-hud");
   useHudKeys({ idleArmies: useIdleArmies() });
+  useCountPointsEachSecondWhile(usePointsToWinReached());
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const spectating = useUIStore(isWatching);
   const { isMapView } = useQuery();

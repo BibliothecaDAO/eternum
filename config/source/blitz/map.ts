@@ -25,6 +25,7 @@ export const blitzMap: {
   pointsPerSecond: { center: number; border: number };
   riftsInHundredTiles: number;
   campsInHundredTiles: number;
+  settleLaborForEachRealmHeld: number;
 } = {
   edge: Math.round(size + size / 4),
   realms: castleAxes.map((axis, index) => ({
@@ -36,4 +37,5 @@ export const blitzMap: {
   pointsPerSecond: { center: 2 * VICTORY_POINTS_MULTIPLIER, border: VICTORY_POINTS_MULTIPLIER },
   riftsInHundredTiles: 1,
   campsInHundredTiles: 1,
+  settleLaborForEachRealmHeld: 2_500,
 };

@@ -160,14 +160,15 @@ pub mod ConstructionLogic {
         ) {
             let category = crate::logic::structures::record(place).base.category;
             let counts = self.data.buildings.structure_buildings.read((place.game_id, place.entity_id));
-            let winner = crate::logic::stores::stock(place.game_id, to);
             for standing in standing_buildings(counts) {
                 let (building, count) = *standing;
                 let output = output_of(place, category, building);
                 if from.is_non_zero() {
                     self.stop_output(crate::logic::stores::stock(place.game_id, from), output, count, timestamp);
                 }
-                self.start_output(winner, output, count, timestamp);
+                if to.is_non_zero() {
+                    self.start_output(crate::logic::stores::stock(place.game_id, to), output, count, timestamp);
+                }
             }
         }
     }

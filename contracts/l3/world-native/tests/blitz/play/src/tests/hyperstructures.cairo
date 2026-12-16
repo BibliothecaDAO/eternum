@@ -75,7 +75,7 @@ fn attack(army: u64, target: ResourceKey) -> super::Command {
     super::Command::BattleGuard(crate::commands::Battle { attacker_id: army, defender_id: target.entity_id })
 }
 
-fn west_of(coord: Coord, steps: u32) -> Coord {
+pub fn west_of(coord: Coord, steps: u32) -> Coord {
     let mut at = coord;
     for _ in 0..steps {
         at = crate::geometry::neighbor(at, WEST);
@@ -95,7 +95,7 @@ fn unguarded_hyperstructure(index: u32) -> (super::Deployment, u32, starknet::Co
     (d, game_id, rival, key, coord)
 }
 
-fn army_beside(
+pub fn army_beside(
     d: super::Deployment, game_id: u32, owner: starknet::ContractAddress, realm_id: u64, realm: Coord, toward: u8,
 ) -> u64 {
     let home = ResourceKey { game_id, entity_id: realm_id };
@@ -195,4 +195,38 @@ fn the_settled_holder_ranks_first_in_the_game_result() {
 
 fn game(d: super::Deployment, game_id: u32) -> crate::game::GameRegistry {
     snforge_std::interact_with_state(d.games, || crate::logic::game::game(game_id))
+}
+
+fn second_of_the_win(held: u128) -> u64 {
+    let per_second: u128 = crate::balance::map::BORDER_POINTS_PER_SECOND.into();
+    RESTED_AT + ((crate::balance::points::POINTS_TO_WIN - held + per_second - 1) / per_second).try_into().unwrap()
+}
+
+#[test]
+fn counting_the_points_of_a_holder_at_the_points_to_win_ends_the_match_with_the_points_of_that_second() {
+    let (d, game_id, _rival, key, coord) = unguarded_hyperstructure(OUTER);
+    let mine = army_beside(d, game_id, d.actor, 100, west_of(coord, 2), EAST);
+    assert_executes(d, game_id, attack(mine, key), RESTED_AT);
+    let won_at = second_of_the_win(player_points(d, game_id, d.actor));
+    let clock_end = game(d, game_id).end_at;
+    assert_executes(d, game_id, super::Command::CountPoints(()), won_at - 1);
+    assert_eq!(game(d, game_id).end_at, clock_end);
+    assert_executes(d, game_id, super::Command::CountPoints(()), won_at);
+    assert_eq!(game(d, game_id).end_at, won_at);
+    assert!(!execute_in_game(d, game_id, super::Command::CountPoints(()), won_at + 1));
+    let points = player_points(d, game_id, d.actor);
+    assert_executes(d, game_id, super::Command::MarkGameSettled(()), won_at + 600);
+    assert_eq!(player_points(d, game_id, d.actor), points);
+}
+
+#[test]
+fn a_capture_that_pays_the_holder_to_the_points_to_win_ends_the_match_at_that_second() {
+    let (d, game_id, rival, key, coord) = unguarded_hyperstructure(OUTER);
+    let mine = army_beside(d, game_id, d.actor, 100, west_of(coord, 2), EAST);
+    let theirs = army_beside(d, game_id, rival, 101, east_of(coord, 2), WEST);
+    assert_executes(d, game_id, attack(mine, key), RESTED_AT);
+    let won_at = second_of_the_win(player_points(d, game_id, d.actor));
+    assert!(play(d.games, TestAction { game_id, actor: rival, command: attack(theirs, key) }, 987654321, won_at));
+    assert!(player_points(d, game_id, d.actor) >= crate::balance::points::POINTS_TO_WIN);
+    assert_eq!(game(d, game_id).end_at, won_at);
 }

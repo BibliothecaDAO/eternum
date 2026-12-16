@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
 
-import { blitzPlaces, blitzStanding, type BlitzRace, readSettledBlitzRace } from "./blitz-points";
+import { blitzPlaces, blitzStanding, type BlitzRace, blitzWinReached, readSettledBlitzRace } from "./blitz-points";
 
 const points = (count: number) => BigInt(count) * BigInt(VICTORY_POINTS_MULTIPLIER);
 
 const RACE: BlitzRace = {
   end: 2_000n,
+  toWin: points(5_000),
   racers: [
     { player: 0x5n, paid: points(2_500) },
     { player: 0x6n, paid: points(4_000) },
@@ -60,6 +61,7 @@ describe("blitzPlaces", () => {
   it("gives players with the same points the same place", () => {
     const tied: BlitzRace = {
       end: 0n,
+      toWin: null,
       racers: [
         { player: 0x2n, paid: points(10) },
         { player: 0x1n, paid: points(10) },
@@ -94,5 +96,19 @@ describe("a settled Blitz", () => {
       { player: 0xb1n, points: 1_200, place: 2 },
       { player: 0xb3n, points: 0, place: 3 },
     ]);
+  });
+});
+
+describe("blitzWinReached", () => {
+  it.each([
+    [1_833n, false],
+    [1_834n, true],
+    [2_000n, false],
+  ])("at second %s a racer has reached the points to win: %s", (now, reached) => {
+    expect(blitzWinReached(RACE, now)).toBe(reached);
+  });
+
+  it("never ends a race that has no points to win", () => {
+    expect(blitzWinReached({ ...RACE, toWin: null }, 1_834n)).toBe(false);
   });
 });

@@ -613,6 +613,18 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
+  public async settle_camp(props: SystemProps.SettleCampProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      { kind: "SettleCamp", value: { structure_id: props.structure_id } },
+      TransactionType.SETTLE_CAMP,
+    );
+  }
+
+  public async count_points(props: SystemProps.SystemSigner): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(props.signer, { kind: "CountPoints", value: undefined }, TransactionType.COUNT_POINTS);
+  }
+
   public async guard_add(props: SystemProps.GuardAddProps) {
     return this.submitCommand(
       props.signer,

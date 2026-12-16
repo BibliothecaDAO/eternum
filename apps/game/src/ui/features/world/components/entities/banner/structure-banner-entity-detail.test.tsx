@@ -2,11 +2,14 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import { getStructureName } from "@bibliothecadao/eternum";
+import { nativeBlitzMapConstants } from "../../../../../../../../../contracts/l3/world-native/schema/balance.gen";
 import {
+  RESOURCE_PRECISION,
   RESOURCE_PRECISION_BIGINT,
   RIFT_MINE_KIND,
   ResourcesIds,
   StructureType,
+  formatCharge,
   formatRate,
   resourceName,
   sharedWords,
@@ -23,7 +26,7 @@ const FIND = 41;
 let unmount = () => {};
 afterEach(() => unmount());
 
-const openFind = (category: StructureType, mine_kind: number) => {
+const openFind = (category: StructureType, mine_kind: number, held = false, realms = 1) => {
   const store = installLabGame("blitz", false);
   installBlitzBase(store, {});
   const home = store.require("Structure", { game_id: 1, entity_id: BASE_REALM_ID });
@@ -34,7 +37,7 @@ const openFind = (category: StructureType, mine_kind: number) => {
       value: {
         ...home,
         entity_id: FIND,
-        owner: "0x0",
+        owner: held ? home.owner : "0x0",
         base: { ...home.base, category, level: 0, troop_max_guard_count: 1 },
         metadata: { ...home.metadata, mine_kind },
       },
@@ -68,6 +71,11 @@ const openFind = (category: StructureType, mine_kind: number) => {
         antidote: { rank: 0, expires_at: "0" },
       },
     },
+    ...Array.from({ length: realms - 1 }, (_, index) => ({
+      model: "Structure",
+      key: `0xe${index}`,
+      value: { ...home, entity_id: FIND + 1 + index },
+    })),
   ] as never);
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -101,3 +109,19 @@ it("a find's panel says what holding it gives by the minute", () => {
   unmount();
   expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([everyMinute(60, ResourcesIds.Labor)]);
 });
+
+it("a camp nobody holds offers no settling", () => {
+  expect(openFind(StructureType.Camp, 0).host.querySelector("[data-settle-camp]")).toBeNull();
+});
+
+it.each([1, 2])(
+  "a held camp's panel settles it as a realm for labor for each of the %s realms its holder has",
+  (realms) => {
+    const settle = openFind(StructureType.Camp, 0, true, realms).host.querySelector("[data-settle-camp]")!;
+    expect(settle.textContent).toContain(words.entityDetail.settleAsRealm);
+    const oneRealm = Number(nativeBlitzMapConstants.SETTLE_LABOR) / RESOURCE_PRECISION;
+    expect(settle.querySelector("button [role=img]")?.getAttribute("aria-label")).toMatch(
+      new RegExp(`^${formatCharge(oneRealm * realms)} `),
+    );
+  },
+);

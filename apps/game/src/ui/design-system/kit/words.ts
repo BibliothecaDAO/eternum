@@ -2978,6 +2978,8 @@ const ENTITY_DETAIL_WORDS = {
   noDefenders: "No defenders stationed.",
   noResources: "No resources stored.",
   gives: "Gives",
+  settleAsRealm: "Settle as a realm",
+  settleFailed: "The camp could not be settled.",
   showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
 } as const;
 

@@ -51,6 +51,7 @@
     "QuestRules": "shared",
     "BaneRules": "shared",
     "RaceRules": "shared",
+    "BlitzRules": "shared",
     "RaceMember": "shared",
     "AspectHyperstructure": "shared",
     "TriumphDay": "shared",
