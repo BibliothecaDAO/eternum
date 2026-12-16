@@ -6,7 +6,13 @@ import {
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
+import {
+  orderAspect,
+  realmName,
+  STORE_PRODUCTS,
+  StructureType,
+  VICTORY_POINTS_MULTIPLIER,
+} from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
@@ -776,6 +782,40 @@ export const LAB_FINISHED_BLITZ = {
   game_id: 7,
   status: "Settled" as const,
   shardUrl: "https://lab",
+};
+
+const FINISHED_BLITZ_POINTS = [
+  [LAB_PLAYER, 2_600],
+  [rival(0), 4_000],
+  [rival(1), 1_000],
+  [rival(2), 0],
+] as const;
+
+const gameplayAccount = (index: number) => `0x${(0xb17200 + index).toString(16)}`;
+
+export const LAB_FINISHED_BLITZ_ROWS = {
+  confirmed_block: 1,
+  game_id: String(LAB_FINISHED_BLITZ.game_id),
+  models: [
+    {
+      model: "PlayerEntry",
+      rows: FINISHED_BLITZ_POINTS.map(([player], index) => ({
+        key: gameplayAccount(index),
+        value: { game_id: LAB_FINISHED_BLITZ.game_id, owner: gameplayAccount(index), player },
+      })),
+    },
+    {
+      model: "BlitzPoints",
+      rows: FINISHED_BLITZ_POINTS.map(([, points], index) => ({
+        key: gameplayAccount(index),
+        value: {
+          game_id: LAB_FINISHED_BLITZ.game_id,
+          player: gameplayAccount(index),
+          points: String(BigInt(points) * BigInt(VICTORY_POINTS_MULTIPLIER)),
+        },
+      })),
+    },
+  ],
 };
 
 const SEAT_NAMES = ["Ysabeau", "Aldric", "Corwin", "Tybalt", "Isolde", "Brannoc", "Caradoc", "Gwenllian", "Osric"];
