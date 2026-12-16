@@ -129,7 +129,7 @@ pub enum Command {
     SeatBlitzRoster,
     PlaceBuildings: crate::logic::blitz::base::PlaceBuildings,
     RaiseBuilding: crate::buildings::ChangeBuilding,
-    SettleCamp: crate::logic::blitz::settling::SettleCamp,
+    SettleCamp: crate::structures::SettleCamp,
 }
 
 pub impl CommandSerde of Serde<Command> {
