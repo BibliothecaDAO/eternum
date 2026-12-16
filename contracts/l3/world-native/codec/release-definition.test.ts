@@ -6,6 +6,7 @@ import {
   archiveOutgoingRelease,
   assertLiveGamesCanFollow,
   releaseDefinitionText,
+  rewrittenReleases,
 } from "./release-definition";
 
 const clockRules = {
@@ -36,6 +37,24 @@ describe("the release definitions", () => {
     expect(archiveOutgoingRelease(cut, retuned, file(25))).toEqual([
       { releases: [21, 22, 23], definition: { rules: clockRules } },
       { releases: [24], definition: { rules: { ...clockRules, extra: 1 } } },
+    ]);
+  });
+
+  it("refuses an archived release whose numbers change, or that is archived with numbers its line never held", () => {
+    const registered = { rules: clockRules };
+    const retuned = { rules: { ...clockRules, day_unit_seconds: 7200 } };
+    const archived = (definition: unknown) => [{ releases: [49], definition }];
+    const bumped = {
+      commit: "bump",
+      archive: archived(registered),
+      heldBefore: [{ release: 49, definition: registered }],
+    };
+    expect(rewrittenReleases([bumped])).toEqual([]);
+    expect(rewrittenReleases([{ ...bumped, archive: archived(retuned) }])).toEqual([
+      "bump archives release 49 with numbers the line did not hold under it",
+    ]);
+    expect(rewrittenReleases([bumped, { commit: "edit", archive: archived(retuned), heldBefore: [] }])).toEqual([
+      "edit rewrites the archived release 49",
     ]);
   });
 
