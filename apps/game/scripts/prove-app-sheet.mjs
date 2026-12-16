@@ -22,13 +22,15 @@
  *
  * `recap` shoots and checks a Frontier season's end over the HUD and on Results (RECAP_PAGES).
  */
-import { readFileSync } from "node:fs";
-import { loadavg } from "node:os";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
+import { startClient } from "./client-playtest/client-server.mjs";
+import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { holdSize, LANDSCAPE_PHONE, PLAYTEST_SIZES, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
@@ -84,6 +86,12 @@ const ACCOUNT_PAGES = {
   "settings-portrait": { path: "home/profile/settings", place: "You", press: "Portrait" },
   "settings-wallet-none": { path: "wallet-none/profile", hash: "#wallet", place: "You" },
   "settings-wallet-linked": { path: "wallet-ready/profile", hash: "#wallet", place: "You" },
+  "settings-wallet-pick": {
+    path: "wallet-none/profile",
+    hash: "#wallet",
+    place: "You",
+    press: wordAt("wallet.haveOne"),
+  },
   "settings-sign-out": { path: "home/profile/settings", place: "You", press: "Sign out" },
   "connect-start": { path: "first-visit/connect/start", place: "Play" },
   "connect-code": { path: "first-visit/connect/code", place: "Play" },
@@ -1614,73 +1622,83 @@ const questRecords = async (b, baseUrl, out) => {
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
+const servedClient = async (owner, given = "https://127.0.0.1:4176") => {
+  if (given !== "build") return given.replace(/\/$/, "");
+  return (await startClient({ owner, runDir: mkdtempSync(join(tmpdir(), "app-sheet-")) })).baseUrl;
+};
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const baseUrl = (process.argv[2] ?? "https://127.0.0.1:4176").replace(/\/$/, "");
-  const parts = process.argv[4]?.split(",") ?? ["pages", "account", "doorway", "sheet"];
-  await runProof(
-    {
-      parent: resolve(process.argv[3] ?? ".context/app-sheet"),
-      name: "app-sheet",
-      baseUrl,
-      where: (record) => ({ name: record.name }),
-    },
-    async (b, out, records) => {
-      b.run("set", "viewport", ...VIEWPORT);
-      if (parts.includes("pages"))
-        for (const page of sheetPages(true)) records.push(await shoot(b, baseUrl, out, page));
-      if (parts.includes("doorway")) {
-        for (const page of doorwayPages(true)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...PHONE);
-        for (const page of doorwayPages(false)) records.push(await shoot(b, baseUrl, out, page));
+  const owner = createRunOwner();
+  try {
+    const baseUrl = await servedClient(owner, process.argv[2]);
+    const parts = process.argv[4]?.split(",") ?? ["pages", "account", "doorway", "sheet"];
+    await runProof(
+      {
+        parent: resolve(process.argv[3] ?? ".context/app-sheet"),
+        name: "app-sheet",
+        baseUrl,
+        where: (record) => ({ name: record.name }),
+      },
+      async (b, out, records) => {
         b.run("set", "viewport", ...VIEWPORT);
-      }
-      if (parts.includes("opening")) {
-        for (const page of openingPages(true)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...LAPTOP);
-        for (const page of openingPages(true).filter(({ name }) => name === "fragments-packs"))
-          records.push(await shoot(b, baseUrl, out, { ...page, name: `laptop-${page.name}` }));
-        b.run("set", "viewport", ...PHONE);
-        for (const page of openingPages(false)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...VIEWPORT);
-      }
-      if (parts.includes("account")) {
-        for (const page of [...accountPages(true), ...windowCloses(out, true)])
-          records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...PHONE);
-        for (const page of [...accountPages(false), ...windowCloses(out, false)])
-          records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...VIEWPORT);
-      }
-      if (parts.includes("sheet")) records.push(...(await sheetElements(b, baseUrl, out)));
-      if (parts.includes("recap")) records.push(...(await recapRecords(b, baseUrl, out)));
-      if (parts.includes("phone")) records.push(...(await phoneRecords(b, baseUrl, out)));
-      if (parts.includes("boards")) {
-        for (const page of boardPages(true)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...PHONE);
-        for (const page of boardPages(false)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...VIEWPORT);
-      }
-      if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
-      if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
-      if (parts.includes("wallet-pay")) records.push(...(await walletPayRecords(b, baseUrl, out)));
-      if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
-      if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
-      if (parts.includes("qa1")) {
-        for (const page of qa1(QA1_CASES)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...PHONE);
-        for (const page of qa1([...QA1_CASES.filter((qa) => !qa.desktopOnly), ...QA1_PHONE_CASES]))
-          records.push(await shoot(b, baseUrl, out, { ...page, name: `${page.name}-phone` }));
-        b.run("set", "viewport", ...VIEWPORT);
-      }
-      if (parts.includes("pages")) {
-        for (const bar of barCases()) {
-          b.run("set", "viewport", ...bar.viewport);
-          records.push(await shoot(b, baseUrl, out, bar));
+        if (parts.includes("pages"))
+          for (const page of sheetPages(true)) records.push(await shoot(b, baseUrl, out, page));
+        if (parts.includes("doorway")) {
+          for (const page of doorwayPages(true)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of doorwayPages(false)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
         }
-        b.run("set", "viewport", ...PHONE);
-        for (const page of sheetPages(false)) records.push(await shoot(b, baseUrl, out, page));
-        b.run("set", "viewport", ...VIEWPORT);
-      }
-    },
-  );
+        if (parts.includes("opening")) {
+          for (const page of openingPages(true)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...LAPTOP);
+          for (const page of openingPages(true).filter(({ name }) => name === "fragments-packs"))
+            records.push(await shoot(b, baseUrl, out, { ...page, name: `laptop-${page.name}` }));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of openingPages(false)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
+        if (parts.includes("account")) {
+          for (const page of [...accountPages(true), ...windowCloses(out, true)])
+            records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of [...accountPages(false), ...windowCloses(out, false)])
+            records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
+        if (parts.includes("sheet")) records.push(...(await sheetElements(b, baseUrl, out)));
+        if (parts.includes("recap")) records.push(...(await recapRecords(b, baseUrl, out)));
+        if (parts.includes("phone")) records.push(...(await phoneRecords(b, baseUrl, out)));
+        if (parts.includes("boards")) {
+          for (const page of boardPages(true)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of boardPages(false)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
+        if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
+        if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
+        if (parts.includes("wallet-pay")) records.push(...(await walletPayRecords(b, baseUrl, out)));
+        if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
+        if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
+        if (parts.includes("qa1")) {
+          for (const page of qa1(QA1_CASES)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of qa1([...QA1_CASES.filter((qa) => !qa.desktopOnly), ...QA1_PHONE_CASES]))
+            records.push(await shoot(b, baseUrl, out, { ...page, name: `${page.name}-phone` }));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
+        if (parts.includes("pages")) {
+          for (const bar of barCases()) {
+            b.run("set", "viewport", ...bar.viewport);
+            records.push(await shoot(b, baseUrl, out, bar));
+          }
+          b.run("set", "viewport", ...PHONE);
+          for (const page of sheetPages(false)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
+      },
+    );
+  } finally {
+    await owner.releaseAll();
+  }
 }
