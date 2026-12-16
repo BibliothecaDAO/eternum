@@ -106,15 +106,9 @@ importers:
 
   .:
     dependencies:
-      '@bibliothecadao/provider':
-        specifier: workspace:*
-        version: link:packages/provider
       '@bibliothecadao/types':
         specifier: workspace:*
         version: link:packages/types
-      '@realms-world/identity':
-        specifier: workspace:*
-        version: link:packages/identity
       colors:
         specifier: ^1.4.0
         version: 1.4.0

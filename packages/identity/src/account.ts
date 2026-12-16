@@ -66,11 +66,6 @@ export const counterfactualAddress = (salt: string, classHash: string, calldata:
   return toHex(BigInt(address as string) % ADDRESS_BOUND);
 };
 
-/**
- * The Realms id of an operator or harness bot: Poseidon over exactly two felts, `'REALMS_BOT'` and the bot's label. A
- * player's Realms id is Poseidon over a serialized ByteArray, which is never fewer than three felts, so no bot id is
- * computed from the same input as any player's, and the operator's approvals can never reach a player's account.
- */
 export const KEY_ACCOUNT_CLASS_HASH = "0x540d7f5ec7ecf317e68d48564934cb99259781b1ee3cedbbc37ec5337f8e688";
 
 export const keyAccountDeployment = (publicKey: string) => {

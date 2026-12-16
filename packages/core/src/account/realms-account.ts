@@ -2,7 +2,6 @@ import { DeviceSigner } from "./device-signer";
 export { DeviceSigner } from "./device-signer";
 import { utils as starknetKeyUtils } from "@scure/starknet";
 import {
-  botRealmsId,
   isPermanentChain,
   playerAccountOn,
   type AccountChain,
@@ -48,13 +47,13 @@ export interface DeviceKey {
 /** The guardian's `[r, s]` over one device change. */
 type GuardianApproval = (change: DeviceChange) => Promise<string[]>;
 
-export interface RealmsAccountShard extends AccountChain {
+interface RealmsAccountShard extends AccountChain {
   /** The manifest's per-transaction L2 gas bound: a decimal or hex string, or the client's parsed bigint. */
   l2GasBound: bigint | string;
 }
 
 /** The identity Worker of the shard's environment, reached with that environment's operator token. */
-export interface OperatorIdentity {
+interface OperatorIdentity {
   /** The identity API's base, e.g. https://play.dev-realms.party/api. */
   url: string;
   operatorToken: string;
@@ -62,10 +61,6 @@ export interface OperatorIdentity {
   refused?: (response: Response) => Promise<Error>;
 }
 
-/**
- * A bot (the shard's operator, a harness player) enrols through the environment's guardian like any player: the
- * identity Worker's operator route approves its first device, and only on the account the bot's label places.
- */
 export const approveBotDevice =
   (identity: OperatorIdentity, label: string, gamesAddress?: string): GuardianApproval =>
   async (change) => {
@@ -93,22 +88,6 @@ export const approveBotDevice =
     }
     return ((await response.json()) as { signature: string[] }).signature;
   };
-
-/** A bot's gameplay account on one shard, named by its label and joined with the guardian's approval. */
-export const joinBotAccount = (input: {
-  provider: ProviderInterface;
-  shard: RealmsAccountShard;
-  label: string;
-  device: DeviceKey;
-  identity: OperatorIdentity;
-}): Promise<Account> =>
-  joinRealmsAccount({
-    provider: input.provider,
-    shard: input.shard,
-    realmsId: botRealmsId(input.label),
-    device: input.device,
-    approve: approveBotDevice(input.identity, input.label, input.shard.contracts.games),
-  });
 
 export const deviceKeyOf = (privateKey: string): DeviceKey => ({
   privateKey,

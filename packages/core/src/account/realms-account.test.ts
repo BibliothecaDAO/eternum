@@ -1,13 +1,13 @@
 import { Account, RpcError, RpcProvider, hash, num, shortString, type ProviderInterface } from "starknet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import { botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 
 import { executeGameplayAccountTransaction } from "../client/submit";
 import {
+  approveBotDevice,
   deviceKeyOf,
   DeviceLimitError,
   DeviceRemovedError,
-  joinBotAccount,
   joinRealmsAccount,
   readAccountDevices,
   revokeAccountDevice,
@@ -55,34 +55,31 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const joinServiceAccount = (identity: { url: string; operatorToken: string }) =>
+  joinRealmsAccount({
+    provider: provider(false),
+    shard,
+    realmsId: botRealmsId("0x99"),
+    device,
+    approve: approveBotDevice(identity, "0x99", shard.contracts.games),
+  });
+
 describe("joining a shard", () => {
-  it("refuses insecure bot enrollment before sending the operator credential", async () => {
+  it("refuses insecure service-account enrollment before sending the operator credential", async () => {
     const send = vi.spyOn(globalThis, "fetch");
     await expect(
-      joinBotAccount({
-        provider: provider(false),
-        shard,
-        label: "0x99",
-        device,
-        identity: { url: "http://identity.test/api", operatorToken: "fixture-token" },
-      }),
+      joinServiceAccount({ url: "http://identity.test/api", operatorToken: "fixture-token" }),
     ).rejects.toThrow("HTTPS");
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("enrolls a bot with redirects disabled on the credential-bearing request", async () => {
+  it("enrolls a service account with redirects disabled on the credential-bearing request", async () => {
     vi.spyOn(Account.prototype, "deployAccount").mockResolvedValue({
       contract_address: "0x7",
       transaction_hash: "0x8",
     });
     const send = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ signature: ["0x5", "0x6"] }));
-    await joinBotAccount({
-      provider: provider(false),
-      shard,
-      label: "0x99",
-      device,
-      identity: { url: "https://identity.test/api", operatorToken: "fixture-token" },
-    });
+    await joinServiceAccount({ url: "https://identity.test/api", operatorToken: "fixture-token" });
     expect(send).toHaveBeenCalledWith(
       "https://identity.test/api/devices/bots",
       expect.objectContaining({ redirect: "manual" }),

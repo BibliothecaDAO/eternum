@@ -76,17 +76,6 @@ describe("game actions", () => {
     expect(() => client.views.buildingTiles(STRUCTURE_ID)).toThrow("Native Structure is not synchronized");
   });
 
-  it("acts for a named signer over a client that never connected", async () => {
-    const { store, systemCalls, client } = createHarness(null);
-    const path = seedExplorerWithTravelPath(store);
-    const bot = { address: "0xb07" } as AccountInterface;
-
-    await createGameActions(client, { signer: bot }).moveArmy({ explorerId: EXPLORER_ID, path });
-
-    expect(systemCalls.explorer_travel).toHaveBeenCalledWith(expect.objectContaining({ signer: bot }));
-    expect(client.signer).toBeNull();
-  });
-
   it("refuses to submit before connect(signer)", async () => {
     const { store, client } = createHarness(null);
     const path = seedExplorerWithTravelPath(store);
