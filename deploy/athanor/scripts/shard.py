@@ -92,7 +92,7 @@ def write_private_environment(path, values):
 
 
 def identity_url(config):
-    """The identity API whose guardian the shard names; the operator enrols its bots through it."""
+    """The identity API whose guardian the shard names; the deployer enrols the service accounts through it."""
     return identity_service_base(config["guardian_url"])
 
 
@@ -169,15 +169,6 @@ def prepare_runtime_files(directory, environment):
         "NATIVE_WORLD_MANIFEST": "/config/native-world.json",
         "DATABASE_URL": f"postgres://herald:{password}@postgres:5432/herald",
     })
-
-
-def save_harness_environment(directory, environment):
-    keys = (
-        "DEPLOYER_ACCOUNT_ADDRESS", "RPC_URL", "HERALD_URL", "IDENTITY_URL",
-        "SHARD_HOST_ACCOUNTS",
-        "NATIVE_WORLD_MANIFEST", "COMPOSE_PROJECT_NAME",
-    )
-    write_private_environment(directory / "harness.env", {key: environment[key] for key in keys})
 
 
 def read_guardian_identity(url, chain_id):

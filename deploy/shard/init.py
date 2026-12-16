@@ -10,7 +10,6 @@ import socket
 import struct
 import subprocess
 import sys
-import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/athanor/scripts"))
@@ -187,7 +186,6 @@ def deploy_world_once(config, env):
     shard.run(["bun", "deploy/athanor/scripts/host-accounts.ts", "deploy", str(DATA)], DATA, "host-account-deploy", env)
     shard.register_world_releases(config, DATA, env, shipped_releases())
     shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
-    shard.save_harness_environment(DATA, env)
     manifest = json.loads((DATA / "native-world.json").read_text())
     return {"chainId": manifest["shard"]["chainId"], "world": manifest["world"]["address"]}
 
@@ -250,25 +248,8 @@ def check_release_line():
                    "--manifest", str(DATA / "native-world.json")], DATA, "release-preflight")
 
 
-def harness_invocation(args, environ, data=DATA, started=None):
-    """The harness command against this shard: its private settings from harness.env, its reports under
-    data/harness/<start time> unless the caller names a directory."""
-    environment = {**environ, **operator_environment(),
-                   **shard.read_private_environment(data / "harness.env"), **shard.host_credentials(data)}
-    environment["HARNESS_ADMIN_RPC_URL"] = shard.PRIVATE_NODE_RPC_URL
-    environment["RPC_URL"] = environ["PUBLIC_RPC_URL"]
-    environment["HERALD_URL"] = environ["PUBLIC_HERALD_URL"]
-    # The host runner may rewrite harness.env with host paths. Inside the image, DATA is the mounted copy.
-    for field, filename in (("NATIVE_WORLD_MANIFEST", "native-world.json"),
-                            ("SHARD_HOST_ACCOUNTS", "host-accounts.json")):
-        environment[field] = str(data / filename)
-    stamp = time.strftime("%Y%m%dT%H%M%SZ", started or time.gmtime())
-    environment.setdefault("HARNESS_OUTPUT_DIRECTORY", str(data / "harness" / stamp))
-    return ["bun", "deploy/athanor/harness/run.ts", *args], environment
-
-
 def run_as_host_user():
-    """Prepare writable mounts as root, then use the same identity as the harness for every credential read."""
+    """Prepare writable mounts as root, then run as the host user for every credential read."""
     uid, gid = int(os.environ["HOST_UID"]), int(os.environ["HOST_GID"])
     if os.geteuid() == 0:
         for directory in (DATA, PUBLIC, HERALD_CONFIG, POSTGRES_CONFIG):
@@ -286,10 +267,6 @@ if __name__ == "__main__":
     os.umask(0o077)
     run_as_host_user()
     action = sys.argv[1]
-    if action == "harness":
-        # The harness runs as the host user, so what it writes is already the user's: it execs before any chown.
-        argv, environment = harness_invocation(sys.argv[2:], os.environ)
-        os.execvpe(argv[0], argv, environment)
     config = configuration()
     if action == "prepare":
         prepare(config)

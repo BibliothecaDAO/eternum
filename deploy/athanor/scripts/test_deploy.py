@@ -330,7 +330,7 @@ class RestartUnfinishedTest(unittest.TestCase):
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')
@@ -350,7 +350,7 @@ class RestartUnfinishedTest(unittest.TestCase):
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')

@@ -178,7 +178,7 @@ def restart_unfinished(directory, inputs, release, report_stage):
 
 def unfinished_differences(data, inputs, release):
     required = ("native-world.json", "initialized.json", "init-configuration.json", "host-keys.json",
-                "host-accounts.json", "vrf-key.json", "chain-config.yaml", "harness.env")
+                "host-accounts.json", "vrf-key.json", "chain-config.yaml")
     if not all((data / name).exists() for name in required):
         return [INCOMPLETE]
     manifest = deployed_manifest(data)

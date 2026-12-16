@@ -8,8 +8,8 @@ facts). There is no downloaded package or release tag. The upstream node remains
 
 Use reviewed environment inputs with `deploy/athanor/scripts/operator-command.py deploy ENVIRONMENT DIRECTORY`. It never
 reuses another shard's chain state. Ops provisions `/opt/athanor/operator-token` as an owner-only regular `0600` file.
-The wrapper reads it in memory; Compose binds it read-only into initialization and the harness. Its value never appears
-in arguments, rendered environments or Docker container configuration. There is no alternate credential path.
+The wrapper reads it in memory; Compose binds it read-only into initialization. Its value never appears in arguments,
+rendered environments or Docker container configuration. There is no alternate credential path.
 
 Required package inputs:
 
@@ -91,7 +91,7 @@ the same block, named in `data/first-unchecked-block`. `data/provable-blocks.log
 only start after the last of them; to accept that, delete `data/first-unchecked-block`.
 
 Metrics collect OTLP and sample container CPU from a read-only cgroup mount, without a Docker socket or write access.
-The compose services restart on failure. Initializer logs and `harness.env` are private and must never be published.
+The compose services restart on failure. Initializer logs are private and must never be published.
 
 | Path                | Directory listing                        | Operator command                                           |
 | ------------------- | ---------------------------------------- | ---------------------------------------------------------- |

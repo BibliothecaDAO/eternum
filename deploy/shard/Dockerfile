@@ -68,8 +68,6 @@ ENTRYPOINT ["/app/herald-rs"]
 
 FROM build AS init
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/deploy/athanor/vrf/prover/target/release/librealms_vrf_prover.so
-# The harness runs as the host user and writes each game's launch summary here.
-RUN mkdir -m 1777 /app/.context
 # The image carries no repository, so commands run from it record this commit as the code they ran.
 ARG SHARD_REVISION
 ENV SHARD_REVISION=${SHARD_REVISION}

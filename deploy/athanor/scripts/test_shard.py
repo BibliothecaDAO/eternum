@@ -8,7 +8,6 @@ import resource
 import shutil
 import subprocess
 import tempfile
-import time
 import unittest
 from unittest.mock import patch
 
@@ -27,8 +26,7 @@ def deployed_compose(config=None, environment=None):
         shutil.copy(shard.ROOT / "deploy/shard/compose.yml", Path(directory) / "compose.yml")
         (Path(directory) / ".env").write_text(deploy.render_environment(inputs, images))
         return json.loads(subprocess.check_output(
-            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "config",
-             "--format", "json"],
+            ["docker", "compose", "--project-directory", directory, "config", "--format", "json"],
             env={**shard.os.environ, **(environment or {})}, text=True))
 
 
@@ -131,48 +129,6 @@ class ShardTest(unittest.TestCase):
             self.assertEqual(holders, [["backup", "capture", "athanor-smoke"]])
             self.assertFalse(lock.exists())
 
-    def test_the_package_harness_runs_with_the_shards_settings_and_reports_into_data(self):
-        package = load_package_script("init")
-        with tempfile.TemporaryDirectory() as temporary:
-            data = Path(temporary)
-            shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})
-            (data / "host-keys.json").chmod(0o600)
-            shard.write_private_environment(data / "harness.env", {"RPC_URL": "http://madara:9944/rpc/v0_10_2"})
-            started = time.struct_time((2026, 10, 7, 16, 2, 47, 0, 0, 0))
-            argv, environment = package.harness_invocation(["--bots", "1"], operator_fixture(data, self), data, started)
-            self.assertEqual(argv, ["bun", "deploy/athanor/harness/run.ts", "--bots", "1"])
-            self.assertEqual(environment["RPC_URL"], "https://rpc.test/rpc/v0_10_2")
-            self.assertEqual(environment["HERALD_URL"], "https://herald.test")
-            self.assertEqual(environment["HARNESS_ADMIN_RPC_URL"], "http://madara:9944/rpc/v0_10_2")
-            self.assertEqual(environment["DEPLOYER_PRIVATE_KEY"], "0x2")
-            self.assertEqual(environment["DEPLOYER_ACCOUNT_ADDRESS"], "0x1")
-            self.assertEqual(environment["OPERATOR_TOKEN"], "test-token")
-            self.assertEqual(environment["HARNESS_OUTPUT_DIRECTORY"], str(data / "harness" / "20261007T160247Z"))
-            chosen = {**operator_fixture(data, self), "HARNESS_OUTPUT_DIRECTORY": "/data/measure/soak/workload"}
-            _, environment = package.harness_invocation([], chosen, data, started)
-            self.assertEqual(environment["HARNESS_OUTPUT_DIRECTORY"], "/data/measure/soak/workload")
-
-    def test_container_harness_resolves_files_from_its_data_mount_not_host_paths(self):
-        package = load_package_script("init")
-        with tempfile.TemporaryDirectory() as temporary:
-            data = Path(temporary)
-            shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})
-            (data / "host-keys.json").chmod(0o600)
-            shard.write_private_environment(data / "harness.env", {
-                "NATIVE_WORLD_MANIFEST": "/opt/run/data/native-world.json",
-                "SHARD_HOST_ACCOUNTS": "/opt/run/data/host-accounts.json",
-            })
-            _, environment = package.harness_invocation([], operator_fixture(data, self), data)
-            for field, filename in [("NATIVE_WORLD_MANIFEST", "native-world.json"),
-                                    ("SHARD_HOST_ACCOUNTS", "host-accounts.json")]:
-                self.assertEqual(environment[field], str(data / filename))
-
-    def test_the_package_harness_runs_as_the_host_user_without_cpu_limits(self):
-        harness = deployed_compose()["services"]["harness"]
-        self.assertEqual(harness["user"], f"{shard.os.getuid()}:{shard.os.getgid()}")
-        self.assertNotIn("cpuset", harness)
-        self.assertEqual(harness["profiles"], ["harness"])
-
     def test_herald_is_the_rust_binary_on_the_public_port(self):
         services = deployed_compose()["services"]
         herald, port = services["herald"], services["herald-port"]
@@ -245,7 +201,7 @@ class ShardTest(unittest.TestCase):
     def test_the_rendered_shard_keeps_the_operator_token_out_of_its_files(self):
         compose = deployed_compose(environment={"OPERATOR_TOKEN": "operator-secret"})
         self.assertNotIn("operator-secret", json.dumps(compose))
-        for name in ("prepare", "init", "harness"):
+        for name in ("prepare", "init"):
             self.assertNotIn("OPERATOR_TOKEN", compose["services"][name]["environment"])
             self.assertNotIn("OPERATOR_TOKEN_FILE", compose["services"][name]["environment"])
 
@@ -254,33 +210,7 @@ class ShardTest(unittest.TestCase):
         for name in ("madara", "postgres"):
             self.assertFalse(compose["services"][name].get("ports"))
 
-    def test_private_outputs_exclude_inherited_credentials(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            (directory / "host-keys.json").write_text(json.dumps({
-                "deployerAddress": "0x789", "deployerPrivateKey": "0xabc", "sequencingPrivateKey": "0xdef",
-            }))
-            (directory / "host-keys.json").chmod(0o600)
-            with patch.dict(shard.os.environ, {
-                "DEPLOYER_ACCOUNT_ADDRESS": "0x123", "DEPLOYER_PRIVATE_KEY": "0x456",
-                "UNRELATED_SECRET": "not-for-this-shard",
-            }):
-                environment = shard.deployment_environment({**configuration(), "madara_image": NODE_IMAGE}, directory)
-                shard.save_harness_environment(directory, environment)
-            output = directory / "harness.env"
-            values = dict(line.split("=", 1) for line in output.read_text().splitlines())
-            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
-            self.assertNotIn("UNRELATED_SECRET", values)
-            self.assertNotIn("RANDOMNESS_PRIVATE_KEY", values)
-            self.assertEqual(values["DEPLOYER_ACCOUNT_ADDRESS"], "0x789")
-            self.assertNotIn("DEPLOYER_PRIVATE_KEY", values)
-            self.assertNotIn("0xabc", output.read_text())
-            self.assertEqual(values["RPC_URL"], "http://madara:9944/rpc/v0_10_2")
-            self.assertEqual(values["IDENTITY_URL"], "https://identity.test/api")
-            # The node's image, container and metrics belong to the host-side measurement, not to the harness.
-            self.assertFalse({"MADARA_IMAGE", "MADARA_CONTAINER", "MADARA_METRICS_FILE"} & set(values))
-
-    def test_collector_output_is_the_harness_metrics_input(self):
+    def test_collector_writes_the_node_metrics_into_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             environment = {"HERALD_PUBLIC_RPC_URL": "https://rpc.test"}
@@ -346,7 +276,7 @@ class ShardTest(unittest.TestCase):
         with patch.dict(shard.os.environ, {**environment, "L2_GAS_BOUND": "0x0"}), self.assertRaises(ValueError):
             package.configuration()
 
-    def test_harness_key_loading_refuses_a_group_readable_file(self):
+    def test_host_key_loading_refuses_a_group_readable_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
             shard.write_json(data / "host-keys.json", {"deployerAddress": "0x1", "deployerPrivateKey": "0x2"})

@@ -34,7 +34,7 @@ class ImageContextTest(unittest.TestCase):
                         (location / filename).write_text("private canary fixture")
                 data = root / "trial/data"
                 data.mkdir(parents=True)
-                for filename in ("host-keys.json", "host-keys.json.123.fixture.tmp", "vrf-key.json.123.fixture.tmp", "authority.json.123.fixture.tmp", "harness.env.123.fixture.tmp", "device.json", "unusual-private-draft.tmp"):
+                for filename in ("host-keys.json", "host-keys.json.123.fixture.tmp", "vrf-key.json.123.fixture.tmp", "authority.json.123.fixture.tmp", "device.json", "unusual-private-draft.tmp"):
                     (data / filename).write_text("private canary fixture")
                 subprocess.run(["docker", "build", "--quiet", "--tag", name, str(root)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
                 container = subprocess.check_output(["docker", "create", name, "/not-executed"], text=True).strip()
