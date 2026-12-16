@@ -2918,6 +2918,29 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "BlitzRules",
+      "identity": "0x426c69747a52756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "points_to_win",
+          "type": "core::integer::u128",
+          "id": "0x706f696e74735f746f5f77696e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "RaceMember",
       "identity": "0x526163654d656d626572",
       "scope": "game",
@@ -7813,6 +7836,16 @@
           "name": "RaiseBuilding",
           "type": "world_native::buildings::ChangeBuilding",
           "wireId": 85
+        },
+        {
+          "name": "SettleCamp",
+          "type": "world_native::structures::SettleCamp",
+          "wireId": 86
+        },
+        {
+          "name": "CountPoints",
+          "type": "()",
+          "wireId": 87
         }
       ]
     },
@@ -10651,6 +10684,16 @@
         }
       ]
     },
+    "world_native::structures::SettleCamp": {
+      "type": "struct",
+      "name": "world_native::structures::SettleCamp",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
     "world_native::structures::Structure": {
       "type": "struct",
       "name": "world_native::structures::Structure",
@@ -11246,5 +11289,5 @@
       ]
     }
   },
-  "identity": "743c0796395f1f084d6fc3b61d7bbb9b47916d8be6f72985ccb5e86e66b12503"
+  "identity": "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f"
 }

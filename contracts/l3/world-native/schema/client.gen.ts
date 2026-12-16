@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "743c0796395f1f084d6fc3b61d7bbb9b47916d8be6f72985ccb5e86e66b12503";
+export const nativeFactSchemaIdentity = "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -234,6 +234,7 @@ export interface NativeRows {
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint; readonly amount: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint; readonly commitment: bigint; readonly account: bigint; readonly amount: bigint; readonly cancelled: boolean };
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
+  BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
@@ -336,6 +337,7 @@ export interface NativeKeys {
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint };
   RaceRules: { readonly game_id: number };
+  BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
@@ -729,6 +731,16 @@ export const nativeFactModels = {
       "second_wind_percent": "u16",
       "pale_moon_percent": "u16",
       "spoils_percent": "u16"
+    }
+  },
+  "BlitzRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "points_to_win": "u128"
     }
   },
   "RaceMember": {
@@ -2402,6 +2414,7 @@ export const nativeSyncScopes = {
   "QuestRules": "shared",
   "BaneRules": "shared",
   "RaceRules": "shared",
+  "BlitzRules": "shared",
   "RaceMember": "shared",
   "AspectHyperstructure": "shared",
   "TriumphDay": "shared",
