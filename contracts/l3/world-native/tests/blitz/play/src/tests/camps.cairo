@@ -51,7 +51,10 @@ fn a_held_camp_settles_as_a_realm_with_the_start_of_a_realm() {
         labor - crate::balance::map::SETTLE_LABOR + realm_grant(crate::resources::LABOR),
     );
     assert_eq!(balance(d, home, crate::resources::WHEAT), wheat + realm_grant(crate::resources::WHEAT));
-    assert_eq!(rate(d, home, crate::resources::LABOR), 2 * castle_labor);
+    assert_eq!(
+        rate(d, home, crate::resources::LABOR),
+        castle_labor + crate::logic::resources::rule(crate::resources::LABOR).realm_rate,
+    );
     let guard = IGuardsDispatcher { contract_address: d.games }
         .guard(GuardKey { game_id: home.game_id, structure_id: camp.entity_id, slot: 0 });
     assert_eq!(
