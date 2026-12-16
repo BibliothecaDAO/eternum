@@ -51,15 +51,16 @@ counts the client's distinct button, input, tab, panel and chip looks. `/lab/kit
 it (shipped game launchers and menus, desktop then mobile), its spec, the app scope of `src/tokens.ts` (APP_TYPE,
 APP_SHEET), every element in every state beside today's (the reward chest at each tier, sealed and opened, among them),
 and links to the real pages on the sheet over the app lab's fixtures;
-`pnpm --dir apps/game prove:app <base-url> <out-dir>` captures those pages on a desktop and a phone and checks them
-(nothing spills out of its block, every picture loads, one gold verb at most, the page's place the one lit, the painting
-and the bar on a desktop, each place's word whole on a phone), the bar with the longest name beside the install notice
-at 1024 and 1440 px (`/lab/app/long-name`), the phone's four places at 360 px, the account's pages on a desktop and a
-phone (`account`: sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout wallet
-and Sign out rows open, and each window over the page, Realms' and Connect's, closed from its cross as a player presses
-it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map booting, sign-in,
-the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz to watch, one
-ended), and every element of the sheet.
+`pnpm --dir apps/game prove:app <base-url> <out-dir>` (`build` as the base URL builds the checkout and serves it)
+captures those pages on a desktop and a phone and checks them (nothing spills out of its block, every picture loads, one
+gold verb at most, the page's place the one lit, the painting and the bar on a desktop, each place's word whole on a
+phone), the bar with the longest name beside the install notice at 1024 and 1440 px (`/lab/app/long-name`), the phone's
+four places at 360 px, the account's pages on a desktop and a phone, the phone's with a phone's user agent (`account`:
+sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout wallet and Sign out rows
+open, the wallet picker **I have a wallet** opens, and each window over the page, Realms' and Connect's, closed from its
+cross as a player presses it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`,
+the map booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit,
+a Blitz to watch, one ended), and every element of the sheet.
 
 `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
 Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
@@ -352,9 +353,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
   **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
   wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
-  (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
-  listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
+  minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens Bramble's site
+  in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of one table (Ready,
+  Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only where the browser
+  has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
 - **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
   one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
   LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →

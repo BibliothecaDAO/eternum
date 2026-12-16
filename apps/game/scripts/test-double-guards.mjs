@@ -50,6 +50,7 @@ export const BOUNDARY_EXPORTS = {
   "apps/game/src/three/terrain/creatures/biome-creature-assets": ["loadBiomeCreature"],
   "apps/game/src/three/utils/contact-shadow": ["disposeContactShadowResources", "getContactShadowResources"],
   "apps/game/src/three/utils/utils": ["gltfLoader", "loadKtx2Texture"],
+  "apps/game/src/ui/config": ["IS_MOBILE"],
   "apps/game/src/utils/card-image": ["cardFile", "cardJpeg"],
   "apps/game/src/utils/shard-rpc-provider": ["getShardRpcProvider"],
   "apps/realms/server/l2": ["identityProvider"],
