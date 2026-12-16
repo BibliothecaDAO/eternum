@@ -19,6 +19,7 @@ import {
   RESOURCE_PRECISION_BIGINT,
   VICTORY_POINTS_MULTIPLIER,
 } from "@bibliothecadao/types";
+import { gameEndTimeline } from "@/three/effects/endgame/sequence";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
@@ -45,6 +46,7 @@ const VIEWS = {
   "frontier-army": { mode: "frontier", spectating: false, finished: false, army: true, attack: false },
   "blitz-spectator": { mode: "blitz", spectating: true, finished: false, army: false, attack: false },
   "blitz-finished": { mode: "blitz", spectating: true, finished: true, army: false, attack: false },
+  "blitz-ending": { mode: "blitz", spectating: false, finished: false, army: false, attack: false, ending: true },
   "blitz-out": { mode: "blitz", spectating: false, finished: false, army: false, attack: false, out: true },
   "blitz-out-watching": { mode: "blitz", spectating: true, finished: false, army: false, attack: false, out: true },
 } as const;
@@ -74,6 +76,7 @@ const ViewLab = ({ view }: { view: View }) => {
   const start = "start" in VIEWS[view];
   const out = "out" in VIEWS[view];
   const tired = "tired" in VIEWS[view];
+  const ending = "ending" in VIEWS[view];
   const frontier = mode === "frontier";
   useHudMode(mode);
   // The lab's player is signed in, as a player in a game is, and chat connects to the lab's chat server, in the tab.
@@ -114,6 +117,7 @@ const ViewLab = ({ view }: { view: View }) => {
               <GameHud hud={hudFor(mode, rules !== null)} rules={rules} />
               {attack && <AttackForecast store={store} />}
               {start && <GameStartNews />}
+              {ending && <MatchEnds store={store} />}
               {/* The surfaces a HUD control opens, drawn where the game's world layout draws them. */}
               <SurfaceHost />
             </>
@@ -126,6 +130,24 @@ const ViewLab = ({ view }: { view: View }) => {
 
 /** The news that the game has begun, as the game shows it over the HUD. */
 const GameStartNews = () => <NewsHeadlineBanner headline={gameStartHeadline(0)} />;
+
+const MatchEnds = ({ store }: { store: NativeFactStore }) => {
+  useEffect(() => {
+    gameEndTimeline.observe(1, false, 0);
+    const registry = store.require("GameRegistry", { game_id: 1 });
+    store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...registry, end_at: "300" } }] as never);
+    let frame = 0;
+    let last = performance.now();
+    const drawVeil = (now: number) => {
+      gameEndTimeline.observe(1, true, (now - last) / 1_000);
+      last = now;
+      frame = requestAnimationFrame(drawVeil);
+    };
+    frame = requestAnimationFrame(drawVeil);
+    return () => cancelAnimationFrame(frame);
+  }, [store]);
+  return null;
+};
 
 const RACE_POINTS = [
   [PLAYER, 2_500n],

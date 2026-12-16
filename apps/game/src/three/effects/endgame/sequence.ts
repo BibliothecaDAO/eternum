@@ -74,22 +74,35 @@ export function endgameFrame(elapsed: number | null) {
 class GameEndTimeline {
   private gameId: number | null = null;
   private elapsed: number | null = null;
+  private readonly listeners = new Set<() => void>();
   observe(gameId: number, ended: boolean, deltaSeconds: number) {
+    const played = this.frame.finished;
     const entering = this.gameId !== gameId;
     this.gameId = gameId;
     if (!ended) this.elapsed = null;
     else if (entering) this.elapsed = ENDGAME_SEQUENCE.duration;
     else this.elapsed = Math.min(ENDGAME_SEQUENCE.duration, (this.elapsed ?? 0) + Math.max(0, deltaSeconds));
+    this.tellIfChanged(played);
     return this.frame;
   }
   skip(): boolean {
     if (this.elapsed === null || this.frame.finished) return false;
     this.elapsed = ENDGAME_SEQUENCE.duration;
+    this.tellIfChanged(false);
     return true;
   }
   reset(): void {
+    const played = this.frame.finished;
     this.gameId = null;
     this.elapsed = null;
+    this.tellIfChanged(played);
+  }
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  private tellIfChanged(played: boolean) {
+    if (played !== this.frame.finished) for (const listener of this.listeners) listener();
   }
   get frame() {
     return endgameFrame(this.elapsed);

@@ -3056,6 +3056,7 @@ const TOP_BAR_WORDS = {
   gameSpent: "Game spent",
   gameEnded: "This game has ended",
   seeResults: "See the results",
+  resultsSoon: "The results open in a few seconds.",
   selectStructureFirst: "Select a structure first",
   account: "Account",
   asName: (name: string) => `as ${name}`,

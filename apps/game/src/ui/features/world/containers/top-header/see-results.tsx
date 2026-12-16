@@ -3,23 +3,23 @@ import { requireActiveGame } from "@/runtime/world/store";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
+import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGameFinished } from "./game-clock";
 
-export const SeeResults = () => {
+export const useOpenResults = () => {
   const navigate = useNavigate();
-  return (
-    <HudButton
-      kind="primary"
-      onClick={() => {
-        skipGameEnd();
-        navigate(resultsHref(requireActiveGame()));
-      }}
-    >
-      {words.topBar.seeResults}
-    </HudButton>
-  );
+  return useCallback(() => {
+    skipGameEnd();
+    navigate(resultsHref(requireActiveGame()));
+  }, [navigate]);
 };
+
+export const SeeResults = () => (
+  <HudButton kind="primary" onClick={useOpenResults()}>
+    {words.topBar.seeResults}
+  </HudButton>
+);
 
 export const ResultsWhenFinished = () =>
   useGameFinished() && (

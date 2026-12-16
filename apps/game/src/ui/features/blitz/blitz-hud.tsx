@@ -29,9 +29,8 @@ import { PhonePlaceTabs, PlaceSwitch } from "@/ui/features/frontier/hud/surface-
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { useSelectedTileDetails } from "@/ui/features/world/components/bottom-right-panel/bottom-right-panel";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
-import { GameClock } from "@/ui/features/world/containers/top-header/game-clock";
+import { GameClock, useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
-import { ResultsWhenFinished } from "@/ui/features/world/containers/top-header/see-results";
 import { useTopBarNavigation } from "@/ui/features/world/containers/top-header/use-top-bar-navigation";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { useHudKeys } from "@/ui/features/world/hud/hud-keys";
@@ -48,6 +47,7 @@ import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-clien
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { BlitzMatchEnd } from "./blitz-match-end";
 import { BlitzStandings } from "./blitz-standings";
 import { PointsChip } from "./points-chip";
 import { useCountPointsEachSecondWhile, usePointsToWinReached } from "./points-to-win";
@@ -79,6 +79,7 @@ const BlitzHudBody = () => {
   const realmName = useRealmName(realm);
   const guide = useHowToPlay();
   const navigate = useNavigate();
+  const finished = useGameFinished();
   if (showBlankOverlay) return null;
   const close = () => setSurface(null);
   const toggle = (target: HudSurface) => setSurface(surface === target ? null : target);
@@ -146,7 +147,7 @@ const BlitzHudBody = () => {
         foot={
           <>
             {notices}
-            <ResultsWhenFinished />
+            <BlitzMatchEnd finished={finished} />
           </>
         }
         places={<FrontierPlaces surface={surface} onSurface={setSurface} lead={spectatorChip} />}
@@ -176,7 +177,7 @@ const BlitzHudBody = () => {
       notices={
         <>
           {notices}
-          <ResultsWhenFinished />
+          <BlitzMatchEnd finished={finished} />
         </>
       }
       dock={
