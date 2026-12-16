@@ -71,7 +71,7 @@ async function proveSubject(browser, name, screen) {
   const record = { name, screen, subject: stood.subject, clips: [] };
   for (const clip of stood.clips) {
     press(browser, `${clip.name} · ${clip.seconds.toFixed(1)} s`);
-    const file = `${screen}-${stood.subject}-${clip.name}.png`;
+    const file = `${screen}-${stood.subject}-${clip.name}.jpg`;
     await stillAtItsMoment(browser, clip, file);
     const playing = status(browser);
     check(playing.clip === clip.name, `${name} plays ${clip.name} when it is picked`);
@@ -100,7 +100,7 @@ async function stillOnPhone(browser, name) {
   press(browser, name);
   waitFor(browser, standingAs(name));
   const { subject, clip, clips } = status(browser);
-  const file = `phone-${subject}.png`;
+  const file = `phone-${subject}.jpg`;
   await stillAtItsMoment(browser, clips.find((played) => played.name === clip) ?? clips[0], file);
   transcript.phoneStills.push({ name, subject, file });
 }
@@ -121,7 +121,7 @@ function proveFight(browser, label) {
   check(fight.plan.endsAt <= FIGHT_SECONDS + 1e-6, `${label} is over within ${FIGHT_SECONDS} s`);
   const firstBlow = Math.min(...FIGHT_SIDES.map((side) => fight.plan[side].strike?.blowLandsAt ?? Infinity));
   waitFor(browser, `(window.__motionLab?.status()?.fight?.seconds ?? 0) >= ${firstBlow}`, 10000);
-  const file = `fight-${fight.key.replaceAll("/", "-")}.png`;
+  const file = `fight-${fight.key.replaceAll("/", "-")}.jpg`;
   browser.screenshot(join(out, file));
   transcript.fights.push({ label, key: fight.key, plan: fight.plan, file });
   return fight;
@@ -158,7 +158,7 @@ try {
       for (const name of subjects) await proveSubject(browser, name, "desktop");
       proveFights(browser, urlBase);
       openPage(browser, urlBase, "phone");
-      browser.screenshot(join(out, "phone-page.png"));
+      browser.screenshot(join(out, "phone-page.jpg"));
       for (const name of subjectButtons(browser, "Beasts")) await stillOnPhone(browser, name);
       const errors = browser.run(["errors"]);
       const consoleErrors = browser

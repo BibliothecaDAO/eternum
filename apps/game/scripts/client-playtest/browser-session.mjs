@@ -10,6 +10,7 @@ import { backOffSync, watchFor } from "./wait.mjs";
 const AGENT_BROWSER_RETRIES = 2;
 const AGENT_BROWSER_RETRY_DELAY_MS = 2_000;
 const RETRYABLE_COMMANDS = new Set(["console", "errors", "eval", "screenshot"]);
+const STILL_FORMAT = ["--screenshot-format", "jpeg", "--screenshot-quality", "90"];
 const TRANSIENT_FAILURE_PATTERNS = [
   "CDP command timed out",
   "Failed to read: Resource temporarily unavailable",
@@ -120,7 +121,7 @@ export function createBrowserSession(
       // agent-browser's mouse sends each click on its own, so the dblclick a browser fires on the second is sent here.
       evaluate(doubleClickExpression(screenPoint(offset)));
     },
-    screenshot: (path) => run(["screenshot", path]),
+    screenshot: (path) => run(["screenshot", ...STILL_FORMAT, stillPath(path)]),
     observe: () => read(OBSERVE_EXPRESSION),
     orderBar: () => read(ORDER_BAR_EXPRESSION),
     armies: () => read(ARMIES_EXPRESSION),
@@ -222,6 +223,11 @@ const ORDER_BAR_EXPRESSION = `JSON.stringify((() => {
 })())`;
 
 /** A busy machine times out CDP calls now and then; a read can be asked again, an action cannot. */
+function stillPath(path) {
+  if (!path.endsWith(".jpg")) throw new Error(`a still is written as JPEG: name it .jpg, not ${path}`);
+  return path;
+}
+
 function isTransientFailure(commandArgs, result) {
   const output = `${result.stderr}\n${result.stdout}`;
   return (

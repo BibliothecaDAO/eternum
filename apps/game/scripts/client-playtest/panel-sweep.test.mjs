@@ -640,7 +640,7 @@ describe("panel sweep CLI, expression, and gallery", () => {
           viewport: "desktop",
           source: "dev",
           status: "fail",
-          screenshot: "army-desktop.png",
+          screenshot: "army-desktop.jpg",
           failures: [{ kind: "control-overlap", message: "Oath slots overlap Use Refill" }],
         },
         {
@@ -650,7 +650,7 @@ describe("panel sweep CLI, expression, and gallery", () => {
           viewport: "phone",
           source: "lab",
           status: "pass",
-          screenshot: "shop-phone.png",
+          screenshot: "shop-phone.jpg",
           failures: [],
         },
         {
@@ -660,7 +660,7 @@ describe("panel sweep CLI, expression, and gallery", () => {
           viewport: "desktop",
           source: "dev",
           status: "pass",
-          screenshot: "shell-shop-desktop.png",
+          screenshot: "shell-shop-desktop.jpg",
           failures: [],
         },
         {
@@ -688,8 +688,8 @@ describe("panel sweep CLI, expression, and gallery", () => {
     expect(html).toContain("App Shell Pages (realms.party)");
     expect(html).toContain("Skipped Panels &amp; Pages (1)");
     expect(html).toContain("Oath slots overlap Use Refill");
-    expect(html).toContain("army-desktop.png");
-    expect(html).toContain("shell-shop-desktop.png");
+    expect(html).toContain("army-desktop.jpg");
+    expect(html).toContain("shell-shop-desktop.jpg");
   });
 
   it("fails when relic tile text overlaps icon/tier or overflows tile bounds and passes when clean", () => {
