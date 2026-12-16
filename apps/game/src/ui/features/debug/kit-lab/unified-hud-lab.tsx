@@ -134,6 +134,7 @@ const RACE_POINTS = [
 ] as const;
 
 const HELD_HYPERSTRUCTURE = 60;
+const OPEN_HYPERSTRUCTURE = 61;
 const PAID_UNTIL = 250;
 
 const pointsRace = (store: NativeFactStore): unknown[] => {
@@ -163,6 +164,29 @@ const pointsRace = (store: NativeFactStore): unknown[] => {
         col: 44,
         row: 40,
         entity_id: HELD_HYPERSTRUCTURE,
+        category: TileOccupier.Hyperstructure,
+        is_structure: true,
+      },
+    },
+    {
+      model: "Structure",
+      key: "0xb963",
+      value: {
+        ...realm,
+        entity_id: OPEN_HYPERSTRUCTURE,
+        owner: "0x0",
+        base: { ...realm.base, category: StructureType.Hyperstructure },
+      },
+    },
+    {
+      model: "TileOccupancy",
+      key: "0xb964",
+      value: {
+        game_id: 1,
+        alt: false,
+        col: 48,
+        row: 44,
+        entity_id: OPEN_HYPERSTRUCTURE,
         category: TileOccupier.Hyperstructure,
         is_structure: true,
       },

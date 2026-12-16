@@ -3069,6 +3069,13 @@ const TOP_BAR_WORDS = {
 
 const OUT_OF_GAME = "You lost your last realm. You are out. Your points still count.";
 
+const BLITZ_STANDINGS_WORDS = {
+  race: "Points race",
+  points: "Points",
+  pays: "Pays",
+  nobody: "Nobody",
+} as const;
+
 const partnerName = (partner: Partner) => PARTNER_NAMES[partner];
 const PARTNER_CHECK_WORDS = {
   title: (partner: Partner) => `Confirm ${partnerName(partner)} wallet`,
@@ -3416,6 +3423,7 @@ const en = {
   structurePanel: STRUCTURE_PANEL_WORDS,
   topBar: TOP_BAR_WORDS,
   outOfGame: OUT_OF_GAME,
+  blitzStandings: BLITZ_STANDINGS_WORDS,
   holdings: HOLDINGS_WORDS,
   partnerCheck: PARTNER_CHECK_WORDS,
 } as const;

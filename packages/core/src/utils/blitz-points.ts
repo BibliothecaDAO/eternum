@@ -6,12 +6,17 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import { blitzMapBounds } from "./blitz-map";
 import { structureMapPosition } from "./expeditions";
 
-type BlitzHolding = { until: bigint; perSecond: bigint };
-export type BlitzRacer = { player: bigint; paid: bigint; held: readonly BlitzHolding[] };
-export type BlitzRace = { end: bigint; racers: readonly BlitzRacer[] };
-type BlitzStanding = { points: number; place: number };
+type BlitzRacer = { player: bigint; paid: bigint };
+type BlitzHyperstructure = { entity: bigint; holder: bigint; perSecond: bigint; until: bigint | null };
+export type BlitzRace = {
+  end: bigint;
+  racers: readonly BlitzRacer[];
+  hyperstructures: readonly BlitzHyperstructure[];
+};
+export type BlitzPlace = { player: bigint; points: number; place: number };
 
 export const BLITZ_RACE_MODELS = [
+  "PlayerEntry",
   "BlitzPoints",
   "HyperstructurePaid",
   "Structure",
@@ -19,39 +24,69 @@ export const BLITZ_RACE_MODELS = [
   "GameRegistry",
 ] as const;
 
-export const readBlitzRace = (store: NativeFactStore, gameId: number): BlitzRace => {
-  const racers = new Map<bigint, { paid: bigint; held: BlitzHolding[] }>();
-  const racer = (player: bigint) => racers.get(player) ?? racers.set(player, { paid: 0n, held: [] }).get(player)!;
-  for (const row of store.rows("BlitzPoints"))
-    if (row.game_id === gameId) racer(BigInt(row.player)).paid = BigInt(row.points);
-  for (const paid of store.rows("HyperstructurePaid")) {
-    const held = paid.game_id === gameId ? heldHyperstructure(store, gameId, paid.entity_id) : undefined;
-    if (held) racer(held.owner).held.push({ until: BigInt(paid.until), perSecond: pointsPerSecond(store, held) });
-  }
-  const end = store.get("GameRegistry", { game_id: gameId })?.end_at ?? 0n;
-  return { end: BigInt(end), racers: [...racers].map(([player, { paid, held }]) => ({ player, paid, held })) };
+export const readBlitzRace = (store: NativeFactStore, gameId: number): BlitzRace => ({
+  end: BigInt(store.get("GameRegistry", { game_id: gameId })?.end_at ?? 0n),
+  racers: readRacers(store, gameId),
+  hyperstructures: readHyperstructures(store, gameId),
+});
+
+export const blitzPlaces = (race: BlitzRace, now: bigint): BlitzPlace[] => {
+  const scores = scoresAt(race, now);
+  return scores
+    .map(({ player, raw }) => placeShown(player, raw, scores))
+    .toSorted((a, b) => a.place - b.place || (a.player < b.player ? -1 : 1));
 };
 
-export const blitzPointsAt = ({ paid, held }: BlitzRacer, now: bigint, end: bigint): bigint => {
-  const until = end !== 0n && now > end ? end : now;
-  return held.reduce((sum, holding) => sum + paidSince(holding, until), paid);
-};
-
-export const blitzStanding = (race: BlitzRace, player: bigint, now: bigint): BlitzStanding => {
-  const pointsOf = (racer: BlitzRacer) => blitzPointsAt(racer, now, race.end);
-  const own = race.racers.find((racer) => racer.player === player);
-  const points = own ? pointsOf(own) : 0n;
-  return { points: shownPoints(points), place: 1 + race.racers.filter((racer) => pointsOf(racer) > points).length };
+export const blitzStanding = (race: BlitzRace, player: bigint, now: bigint): BlitzPlace => {
+  const scores = scoresAt(race, now);
+  return placeShown(player, scores.find((score) => score.player === player)?.raw ?? 0n, scores);
 };
 
 export const shownPoints = (raw: bigint): number => Number(raw / BigInt(VICTORY_POINTS_MULTIPLIER));
 
-const paidSince = ({ until, perSecond }: BlitzHolding, now: bigint) => (now > until ? (now - until) * perSecond : 0n);
+type Score = { player: bigint; raw: bigint };
 
-const heldHyperstructure = (store: NativeFactStore, gameId: number, entityId: bigint) => {
-  const structure = store.get("Structure", { game_id: gameId, entity_id: entityId });
-  const held = structure?.base.category === StructureType.Hyperstructure && structure.owner !== 0n;
-  return held ? structure : undefined;
+const scoresAt = (race: BlitzRace, now: bigint): Score[] => {
+  const until = race.end !== 0n && now > race.end ? race.end : now;
+  return race.racers.map(({ player, paid }) => ({
+    player,
+    raw: race.hyperstructures
+      .filter((hyperstructure) => hyperstructure.holder === player)
+      .reduce((sum, hyperstructure) => sum + paidSince(hyperstructure, until), paid),
+  }));
+};
+
+const placeShown = (player: bigint, raw: bigint, scores: readonly Score[]): BlitzPlace => ({
+  player,
+  points: shownPoints(raw),
+  place: 1 + scores.filter((score) => score.raw > raw).length,
+});
+
+const paidSince = ({ until, perSecond }: BlitzHyperstructure, now: bigint) =>
+  until !== null && now > until ? (now - until) * perSecond : 0n;
+
+const readRacers = (store: NativeFactStore, gameId: number): BlitzRacer[] => {
+  const paid = new Map<bigint, bigint>();
+  for (const entry of store.rows("PlayerEntry")) if (entry.game_id === gameId) paid.set(BigInt(entry.owner), 0n);
+  for (const row of store.rows("BlitzPoints"))
+    if (row.game_id === gameId) paid.set(BigInt(row.player), BigInt(row.points));
+  return [...paid].map(([player, points]) => ({ player, paid: points }));
+};
+
+const readHyperstructures = (store: NativeFactStore, gameId: number): BlitzHyperstructure[] => {
+  const paidUntil = new Map(
+    [...store.rows("HyperstructurePaid")]
+      .filter((row) => row.game_id === gameId)
+      .map((row) => [BigInt(row.entity_id), BigInt(row.until)]),
+  );
+  return [...store.rows("Structure")]
+    .filter((structure) => structure.game_id === gameId && structure.base.category === StructureType.Hyperstructure)
+    .map((structure) => ({
+      entity: BigInt(structure.entity_id),
+      holder: BigInt(structure.owner),
+      perSecond: pointsPerSecond(store, structure),
+      until: paidUntil.get(BigInt(structure.entity_id)) ?? null,
+    }));
 };
 
 const pointsPerSecond = (store: NativeFactStore, hyperstructure: NativeRows["Structure"]): bigint => {

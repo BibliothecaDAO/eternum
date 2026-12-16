@@ -1,6 +1,6 @@
 import { readGameRows, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { shownPoints } from "@bibliothecadao/eternum";
+import { blitzPlaces, type BlitzPlace } from "@bibliothecadao/eternum";
 import { formatExact } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
@@ -16,8 +16,6 @@ import { usePlayerLink } from "../profile/player-route";
 import { gameTitle } from "./history-row";
 
 const STANDING_MODELS = ["PlayerEntry", "BlitzPoints"] as const;
-
-type BlitzPlace = { player: string; points: number; rank: number };
 
 export const BlitzResult = ({ game }: { game: DirectoryGame }) => {
   const settled = game.status === "Settled";
@@ -40,13 +38,13 @@ const BlitzBoard = ({ places }: { places: readonly BlitzPlace[] }) => {
   return (
     <AppBoard
       rows={10}
-      entries={places.map(({ player, points, rank }) => {
-        const own = viewer !== null && BigInt(viewer) === BigInt(player);
+      entries={places.map(({ player, points, place }) => {
+        const own = viewer !== null && BigInt(viewer) === player;
         return {
-          key: player,
+          key: String(player),
           own,
-          onClick: playerLink(player),
-          lead: <AppRank rank={rank} medal={points > 0} />,
+          onClick: playerLink(`0x${player.toString(16)}`),
+          lead: <AppRank rank={place} medal={points > 0} />,
           name: <PlayerName account={player} you={own} portrait />,
           figures: [{ icon: "victory", value: formatExact(points), label: words.result.points }],
         };
@@ -71,15 +69,11 @@ const blitzStandingsOf = (snapshot: HeraldGameSnapshot): BlitzPlace[] => {
   const points = new Map(
     rowsOf(snapshot, "BlitzPoints").map((row) => [BigInt(String(row.player)), BigInt(String(row.points))]),
   );
-  const pointsOf = (player: string) => points.get(BigInt(player)) ?? 0n;
-  const players = rowsOf(snapshot, "PlayerEntry").map((row) => String(row.player));
-  return players
-    .map((player) => ({
-      player,
-      points: shownPoints(pointsOf(player)),
-      rank: 1 + players.filter((other) => pointsOf(other) > pointsOf(player)).length,
-    }))
-    .toSorted((a, b) => a.rank - b.rank || (BigInt(a.player) < BigInt(b.player) ? -1 : 1));
+  const racers = rowsOf(snapshot, "PlayerEntry").map((row) => BigInt(String(row.player)));
+  return blitzPlaces(
+    { end: 0n, racers: racers.map((player) => ({ player, paid: points.get(player) ?? 0n })), hyperstructures: [] },
+    0n,
+  );
 };
 
 const rowsOf = (snapshot: HeraldGameSnapshot, model: (typeof STANDING_MODELS)[number]) =>
