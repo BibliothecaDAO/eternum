@@ -77,7 +77,7 @@ function play(browser, urlBase, { how, screen, skip = false }) {
   const name = `${screen}-${how}`;
   const record = { name, url: open(browser, urlBase, how, screen), stills: [], load: loadavg()[0] };
   const still = (label) => {
-    const file = `${name}-${String(record.stills.length).padStart(2, "0")}-${label}.png`;
+    const file = `${name}-${String(record.stills.length).padStart(2, "0")}-${label}.jpg`;
     browser.screenshot(join(out, file));
     record.stills.push({ label, status: status(browser), file });
   };

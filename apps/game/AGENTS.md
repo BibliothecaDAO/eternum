@@ -482,8 +482,8 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
   client's own action timelines, every JSON-RPC POST to a node (by host: the shard's, the L2's) and each CORS preflight
   sent before one, with whether its connection was reused and how it was answered (HTTP status, the node's JSON-RPC
   error), the machine's load average sampled every 5 s, and the raw probe data (the boot's included).
-- `<role>-<mode>-<run>-NN-<step>.png` after every step (plus `-before.png` where a step compares views),
-  `<role>-<mode>-<run>-failed.png` where a run stopped, `<role>-<mode>-<run>-console.log`, and `client.log` (the build
+- `<role>-<mode>-<run>-NN-<step>.jpg` after every step (plus `-before.jpg` where a step compares views),
+  `<role>-<mode>-<run>-failed.jpg` where a run stopped, `<role>-<mode>-<run>-console.log`, and `client.log` (the build
   and the preview).
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step

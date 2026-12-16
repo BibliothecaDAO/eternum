@@ -528,7 +528,7 @@ async function applyViewport(browser, devTools, viewportKey) {
 async function captureAndAudit(browser, entry, viewportKey, source, outDir) {
   const snapshot = browser.read(buildPanelAuditExpression(entry.selector));
   const judged = judgePanelGeometry(snapshot, { category: entry.category });
-  const fileName = `${entry.id}-${viewportKey}.png`;
+  const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
   return {
@@ -556,7 +556,7 @@ function groupLocalEntries(entries) {
 }
 
 function recordMissingPanel(browser, entry, viewportKey, source, outDir, reason) {
-  const fileName = `${entry.id}-${viewportKey}.png`;
+  const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
   return {

@@ -134,7 +134,7 @@ describe("the pan step", () => {
       read: (expression) => (expression === "window.__playtest.panning()" ? readsWhilePanning-- > 0 : null),
     };
 
-    await play({ browser, extraScreenshot: () => "before.png" });
+    await play({ browser, extraScreenshot: () => "before.jpg" });
 
     expect(readsWhilePanning).toBe(-1);
     expect(sent).toHaveLength(1);
@@ -144,7 +144,7 @@ describe("the pan step", () => {
   it("fails loudly when the page never lets go of its keys", async () => {
     vi.useFakeTimers();
     const browser = { run: () => "", read: () => true };
-    const played = play({ browser, extraScreenshot: () => "before.png" });
+    const played = play({ browser, extraScreenshot: () => "before.jpg" });
     const refused = expect(played).rejects.toThrow(/still holding/);
     await vi.runAllTimersAsync();
     await refused;
@@ -549,7 +549,7 @@ describe("an order beside the army whose plate is open", () => {
       hover: (offset) => hovered.push(offset),
       rightClick: (offset) => rightClicked.push(offset),
     };
-    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.png" });
+    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.jpg" });
     expect(played).toMatchObject({ army, armyId: 201, armyAt: [40, -40], offered: ["Move"], target: [105, -135] });
     expect(hovered).toEqual([[105, -135]]);
     expect(rightClicked).toEqual([[105, -135]]);
@@ -1504,7 +1504,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
 
   it("opens Deploy from the army dock's Deploy, which the realm card no longer carries", async () => {
     const { browser, clicked } = page();
-    const played = await step.play({ browser, extraScreenshot: () => "deploy.png" });
+    const played = await step.play({ browser, extraScreenshot: () => "deploy.jpg" });
     expect(clicked).toEqual(["Deploy"]);
     expect(played.deployHud).toEqual({
       troopCards: ["Knights", "Archers", "Scouts"],
@@ -1517,7 +1517,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
 
   it("names the Deploy it waited for when the dock never draws it", async () => {
     const { browser, clicked } = page("<main></main>");
-    await expect(step.play({ browser, extraScreenshot: () => "deploy.png" })).rejects.toThrow(
+    await expect(step.play({ browser, extraScreenshot: () => "deploy.jpg" })).rejects.toThrow(
       `No ${wordAt("deployWord")} drawn to press`,
     );
     expect(clicked).toEqual([]);

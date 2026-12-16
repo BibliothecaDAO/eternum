@@ -495,7 +495,7 @@ async function playRun(context) {
         locate: context.locateSource,
       }),
     );
-    browser.screenshot(join(runDir, `${label}-00-boot.png`));
+    browser.screenshot(join(runDir, `${label}-00-boot.jpg`));
     if (context.channel === "app-store") assertAppStorePage(browser);
     record.walletInvitation = await continueWithoutWallet(browser, owner);
     if (player) record.daySummary = await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS);
@@ -507,7 +507,7 @@ async function playRun(context) {
     record.error = error.message;
     record.cancelled = error instanceof Cancelled;
     // What the page showed when the run stopped: a failure before the first step has no step screenshot.
-    record.failedScreenshot = readSafely(() => takeScreenshot(browser, join(runDir, `${label}-failed.png`)));
+    record.failedScreenshot = readSafely(() => takeScreenshot(browser, join(runDir, `${label}-failed.jpg`)));
   } finally {
     clearInterval(sampler);
     record.loadSamples.push(loadavg()[0]);
@@ -596,14 +596,14 @@ async function preparePage(context, page, storageState) {
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
 async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, locate, send, sessionMs }) {
-  const screenshot = `${base}.png`;
+  const screenshot = `${base}.jpg`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
   let probe = null;
   try {
     await devTools.send("HeapProfiler.collectGarbage");
     startedOn = JSON.parse(browser.eval(`window.__playtest.step(${JSON.stringify(step.name)})`));
-    const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.png`);
+    const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.jpg`);
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
       (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, send, sessionMs })) ?? {};

@@ -123,6 +123,20 @@ it("refuses a launch option on one command, which would relaunch the browser wit
   }
 });
 
+it("writes every still as JPEG at quality 90 and refuses a name that says otherwise", () => {
+  spawnSync.mockClear();
+  const browser = createBrowserSession("still-proof", { profile: "/tmp/still-proof" });
+  browser.screenshot("/out/step.jpg");
+
+  expect(spawnSync.mock.calls.map(([, args]) => args.slice(args.indexOf("--args") + 2))).toEqual([
+    ["screenshot", "--screenshot-format", "jpeg", "--screenshot-quality", "90", "/out/step.jpg"],
+  ]);
+  expect(() => browser.screenshot("/out/step.png")).toThrow(
+    "a still is written as JPEG: name it .jpg, not /out/step.png",
+  );
+  expect(spawnSync).toHaveBeenCalledTimes(1);
+});
+
 it.each([
   ["Realm", "hex", "Realm"],
   ["Veil", "map", "World"],
