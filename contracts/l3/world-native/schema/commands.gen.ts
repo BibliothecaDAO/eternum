@@ -49,7 +49,8 @@ export const nativeBlitzCommandBits = {
   "SeatBlitzRoster": "151115727451828646838272",
   "PlaceBuildings": "19342813113834066795298816",
   "RaiseBuilding": "38685626227668133590597632",
-  "SettleCamp": "77371252455336267181195264"
+  "SettleCamp": "77371252455336267181195264",
+  "CountPoints": "154742504910672534362390528"
 } as const;
 export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
@@ -129,5 +130,6 @@ export interface NativeCommandPayloads {
   PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };
   RaiseBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SettleCamp: { readonly structure_id: BigNumberish };
+  CountPoints: undefined;
 }
 export type NativeCommand = { [K in keyof NativeCommandPayloads]: { kind: K; value: NativeCommandPayloads[K] } }[keyof NativeCommandPayloads];
