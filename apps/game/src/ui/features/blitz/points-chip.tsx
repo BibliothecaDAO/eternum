@@ -8,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { blitzStanding } from "@bibliothecadao/eternum";
 import { formatOrdinal, formatPoints, formatShort } from "@bibliothecadao/types";
 
-import { blitzRaceView } from "./blitz-points";
+import { blitzRaceView, pointsToWin } from "./blitz-points";
 
 export const PointsChip = ({ open, onOpen }: { open: boolean; onOpen: () => void }) => {
   const race = useFactView(blitzRaceView);
@@ -17,9 +17,11 @@ export const PointsChip = ({ open, onOpen }: { open: boolean; onOpen: () => void
   const desktop = useHudLayout() === "desktop";
   if (viewer === null) return null;
   const standing = blitzStanding(race, BigInt(viewer), BigInt(now));
+  const toWin = pointsToWin(race);
   const points = formatPoints(standing.points);
   const place = formatOrdinal(standing.place);
-  const label = `${words.standings}: ${place}, ${points}`;
+  const goal = toWin === null ? "" : `, ${words.blitzStandings.toWin(formatPoints(toWin))}`;
+  const label = `${words.standings}: ${place}, ${points}${goal}`;
   return (
     <div data-points-chip="" className="pointer-events-auto">
       {desktop ? (
@@ -27,7 +29,8 @@ export const PointsChip = ({ open, onOpen }: { open: boolean; onOpen: () => void
           {[
             <span key="points" className="inline-flex items-center gap-1.5 tabular-nums">
               <Icon name="victory" size={18} />
-              {points}
+              {toWin === null ? points : formatShort(standing.points)}
+              {toWin !== null && <span className="text-hud-muted">/{formatShort(toWin)}</span>}
             </span>,
             <span key="place" className="tabular-nums">
               {place}
@@ -39,6 +42,7 @@ export const PointsChip = ({ open, onOpen }: { open: boolean; onOpen: () => void
           icon="victory"
           label={label}
           tone="calm"
+          share={toWin === null ? undefined : standing.points / toWin}
           badge={formatShort(standing.points)}
           expanded={open}
           onClick={onOpen}

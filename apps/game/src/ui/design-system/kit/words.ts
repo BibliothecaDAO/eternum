@@ -3084,6 +3084,7 @@ const BLITZ_STANDINGS_WORDS = {
   points: "Points",
   pays: "Pays",
   nobody: "Nobody",
+  toWin: (points: string) => `First to ${points} wins`,
 } as const;
 
 const partnerName = (partner: Partner) => PARTNER_NAMES[partner];

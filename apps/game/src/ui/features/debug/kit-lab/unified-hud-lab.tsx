@@ -136,6 +136,7 @@ const RACE_POINTS = [
 const HELD_HYPERSTRUCTURE = 60;
 const OPEN_HYPERSTRUCTURE = 61;
 const PAID_UNTIL = 250;
+const POINTS_TO_WIN = 5_000n;
 
 const pointsRace = (store: NativeFactStore): unknown[] => {
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -195,6 +196,11 @@ const pointsRace = (store: NativeFactStore): unknown[] => {
       model: "HyperstructurePaid",
       key: "0xb962",
       value: { game_id: 1, entity_id: HELD_HYPERSTRUCTURE, until: String(PAID_UNTIL) },
+    },
+    {
+      model: "BlitzRules",
+      key: "0xb965",
+      value: { game_id: 1, points_to_win: String(POINTS_TO_WIN * BigInt(VICTORY_POINTS_MULTIPLIER)) },
     },
   ];
 };

@@ -16,13 +16,14 @@ import {
   structurePlural,
 } from "@bibliothecadao/types";
 
-import { blitzRaceView } from "./blitz-points";
+import { blitzRaceView, pointsToWin } from "./blitz-points";
 
 export const BlitzStandings = ({ onClose }: { onClose: () => void }) => {
   const race = useFactView(blitzRaceView);
   const viewer = useAccountAddress();
   const now = useNowSeconds();
   const own = viewer === null ? null : BigInt(viewer);
+  const toWin = pointsToWin(race);
   return (
     <HudPage
       label={words.standings}
@@ -30,6 +31,12 @@ export const BlitzStandings = ({ onClose }: { onClose: () => void }) => {
       onClose={onClose}
       bodyClassName="gap-3 overflow-y-auto scrollbar-thin"
     >
+      {toWin !== null && (
+        <p data-blitz-to-win="" className="flex items-center gap-2 text-hud-body text-hud-muted">
+          <Icon name="victory" size={20} />
+          {words.blitzStandings.toWin(formatPoints(toWin))}
+        </p>
+      )}
       <RaceBoard places={blitzPlaces(race, BigInt(now))} own={own} />
       <HeldBoard hyperstructures={race.hyperstructures} own={own} />
     </HudPage>
