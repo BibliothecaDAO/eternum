@@ -24,6 +24,7 @@ interface InFlight {
   quest: true;
   castle: true;
   settle: true;
+  count: true;
   refill: true;
   tier: true;
   shipment: true;

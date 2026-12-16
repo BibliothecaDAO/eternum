@@ -26,7 +26,7 @@ import {
   type PlaceBuildingsInput,
   type PlaceBuildingResult,
 } from "./buildings";
-import { settleCamp, type SettleCampInput } from "./camps";
+import { countPoints, settleCamp, type SettleCampInput } from "./camps";
 import { orderTroops, type OrderTroopsInput, type OrderTroopsResult } from "./production";
 
 export * from "./armies";
@@ -54,6 +54,7 @@ export interface GameActions {
   orderTroops(input: OrderTroopsInput): Promise<OrderTroopsResult>;
   destroyBuilding(input: BuildingSlotInput): Promise<void>;
   settleCamp(input: SettleCampInput): ReturnType<typeof settleCamp>;
+  countPoints(): ReturnType<typeof countPoints>;
 }
 
 export const createGameActions = (client: GameClient): GameActions => {
@@ -70,5 +71,6 @@ export const createGameActions = (client: GameClient): GameActions => {
     orderTroops: (input) => orderTroops(client, input),
     destroyBuilding: (input) => destroyBuilding(client, input),
     settleCamp: (input) => settleCamp(client, input),
+    countPoints: () => countPoints(client),
   };
 };

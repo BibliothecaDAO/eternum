@@ -480,9 +480,11 @@ stores, under the strip). Blitz plays in Frontier's HUD frame (`src/ui/features/
 notices at the foot. Below 1024 px wide the top bar holds the realm's stores (pressed: the holdings), the clock and the
 Menu, your points on a crown under it, the army dock stands over the place bar (**Realm**, **World**, **Standings**,
 **Chat**), and the picked tile opens as a sheet. **Standings** holds the points race and who holds each hyperstructure,
-with what it pays. A parked Eternum keeps the shared HUD (`src/ui/features/world/hud/desktop-hud.tsx`): holdings and
-minimap down the left, events, the picked tile and chat down the right, and below 1024 px one tab bar (Empire, Map, Log,
-Chat, Details). The build tag sits in the band under the columns, at the bottom right.
+with what it pays. The first player to reach the points to win (the `BlitzRules` row) ends the match at once: any
+player's client sends the count when it sees them there (`src/ui/features/blitz/points-to-win.ts`). A parked Eternum
+keeps the shared HUD (`src/ui/features/world/hud/desktop-hud.tsx`): holdings and minimap down the left, events, the
+picked tile and chat down the right, and below 1024 px one tab bar (Empire, Map, Log, Chat, Details). The build tag sits
+in the band under the columns, at the bottom right.
 
 The right column's layout has a command: `pnpm --dir apps/game prove:chat <base-url> <out-dir>` measures the real chat
 window, and on `/lab/kit/chat?state=rail` the real rail (Events with its Log count, the panels lab's real picked army,

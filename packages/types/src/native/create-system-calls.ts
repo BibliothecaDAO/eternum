@@ -101,6 +101,9 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const settle_camp = async (props: SystemProps.SettleCampProps): Promise<GetTransactionReceiptResponse> =>
     provider.settle_camp(props);
 
+  const count_points = async (props: SystemProps.SystemSigner): Promise<GetTransactionReceiptResponse> =>
+    provider.count_points(props);
+
   const destroy_building = async (props: SystemProps.DestroyBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.destroy_building(props);
   };
@@ -210,6 +213,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     place_buildings: withAuth(place_buildings),
     raise_building: withAuth(raise_building),
     settle_camp: withAuth(settle_camp),
+    count_points: withAuth(count_points),
 
     settle_season: withAuth(settle_season),
     claim_daily_quest: withAuth(claim_daily_quest),
