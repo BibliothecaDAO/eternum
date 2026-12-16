@@ -5,11 +5,11 @@ sequencer and the public RPC stamps signed player invokes; Herald serves the sha
 and ordered diffs. Game contracts live in `contracts/l3/world-native`, and clients consume Herald through the shared
 native fact store.
 
-ATHANOR contains the isolated box deployment and gameplay harness. `scripts/deploy.py` initializes a fresh shard from
-pinned images, an explicit chain identity and the published guardian identity, then starts its compose project. See
-"Runtime and deployment" below for the inputs. Clients are static builds on Cloudflare Pages; identity, the shard
-directory, launches and the other central services are the environment's Workers. The
-[shard runtime](../shard/README.md) runs with Docker alone.
+ATHANOR contains the isolated box deployment. `scripts/deploy.py` initializes a fresh shard from pinned images, an
+explicit chain identity and the published guardian identity, then starts its compose project. See "Runtime and
+deployment" below for the inputs. Clients are static builds on Cloudflare Pages; identity, the shard directory, launches
+and the other central services are the environment's Workers. The [shard runtime](../shard/README.md) runs with Docker
+alone.
 
 ## Runtime and deployment
 
@@ -144,53 +144,5 @@ metric emits `node_close_metric_missing`; fresh data emits `node_close_metric_re
 `node_metric_record_invalid` and are skipped. Read these events in the metrics container log. This is a local alarm, not
 a notification delivery service; it uses `close_block_total_last_seconds` from the pinned node. One outlier does not
 trigger it. The collector follows the rotating export and never counts the same sample twice.
-
-## Gameplay validation
-
-The harness uses the shared client, native fact store, direct signed invokes and public receipt polling. On one of our
-shards, run it from the package directory with the protected operator credential file mounted:
-
-```bash
-sudo docker compose run --rm harness \
-  --bots 6 --minutes 6 --setup-concurrency 6 --game-type frontier --functional
-```
-
-The `harness` service runs the init image on the shard's network as the host user, with the shard's `harness.env`: the
-node's internal RPC, Herald, the identity API and the operator's keys. Its reports land in `data/harness/<start time>/`,
-owned by the host user. `--herald-url https://HERALD_HOST` drives the public Herald instead, as a player's client does.
-
-Bots are Realms accounts under the shard's own guardian, like players. Each bot's device is approved by the
-environment's identity Worker through its operator route (`POST /api/devices/bots`), which approves only a bot account's
-first device, and only on accounts whose Realms id is a bot's. It never adds a later device or revokes one, so a leaked
-operator token cannot take over an account that already has a device, the operator included. `IDENTITY_URL` is the
-identity API of the environment whose guardian the shard's manifest names. The package harness reads the environment's
-operator token from its protected `/opt/athanor/operator-token` mount; host commands use `operator-command.py`.
-
-The node and Herald URLs are required (`--rpc-url`/`RPC_URL`, `--herald-url`/`HERALD_URL`) and have no default; the
-`harness` service takes them from `harness.env`. Player invokes use the public stamping RPC. Setup and administrative
-calls, bot accounts joining included, use HARNESS_ADMIN_RPC_URL on the private node inside the Compose network.
-
-A roster run drives every player as a worker thread of one process and asserts its gates once, over the whole run, in
-`rosters-<time>/summary.json`. A run fails only on correctness: the action threshold (3,500 for the frozen 96-player
-configuration, otherwise every planned action), chain or driver failures, and blocking gameplay rejections. Latency is a
-target to drive as low as possible, reported against the owner's figures and flagged when over, never a failed run:
-submit to pre-confirmed visible in the client p95 250 ms (`admissionToVisibleMs`), and Herald's confirmed state behind
-the node p95 500 ms (`heraldConfirmedLagMs`: Herald's confirmed notice for the transaction minus the node's
-ACCEPTED_ON_L2 for it, both on the driver's clock). Pre-confirmed, accepted-on-L2 and block close latencies are reported
-beside them as diagnostics. The summary records the driver's placement (host, pid, cpuset, cgroup, available threads)
-and, per game, the number of transactions its settlement burst took at start. Worker reports under `players/` carry no
-gates of their own. Reports are committed at process exit after client and socket teardown; their verdict includes late
-callback failures and the exit code. The console names the report path without announcing an earlier PASS.
-
-The capacity campaign's shapes are run configurations of the same harness. The Frontier shape is `--game-type frontier`
-without `--functional`: production-length days, every player settling then mustering and exploring in the first minutes,
-with the latency gates and, measured from the host, the close-cost evidence. `--game-type frontier --functional` is
-FR11's design run instead: the season is created with twelve-minute days so the bots play through rollovers, and the
-design gates (token cap, fresh armies after at least three rollovers) apply while the latency gates do not.
-`--game-type frontier --functional` on a game with production-length days is the real-speed pass on the preset players
-play: every bot founds its realm, raises the troops its wheat pays for and explores, and the run checks, from the
-chain's facts, each producing building's rate against preset 5's, that raising took exactly the recipe's 2 wheat per
-troop and each explore or step exactly its food per troop, and that no submitted action was a gameplay rejection.
-Latency is reported, not gated. A day lasts a day there, so the multi-day gates stay with the design run.
 
 Preserve the baseline image and chain data until final acceptance and the approved cutover.

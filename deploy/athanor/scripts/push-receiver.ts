@@ -2,10 +2,6 @@
  * A web push receiver that stands in for a browser: it registers with Mozilla's push service over the WebSocket
  * protocol Firefox uses, subscribes with its own keys, and decrypts each push it is sent (RFC 8291, aes128gcm). The
  * identity Worker's alerts then travel the real path, through a real push service, to something a script can read.
- *
- *   bun deploy/athanor/harness/push-receiver.ts <vapid public key>
- *
- * prints the subscription as JSON on its first line, then one JSON line per push it receives.
  */
 
 const PUSH_SERVICE = "wss://push.services.mozilla.com/";

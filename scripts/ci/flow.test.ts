@@ -9,7 +9,7 @@ const jobs = validationJobs();
 const paths = validationPaths();
 
 test("every concrete validation job runs through its workflow with the same selection", () => {
-  expect(jobs.map((job) => job.id)).toContain("runtime/offline-tests");
+  expect(jobs.map((job) => job.id)).toContain("herald/readers");
   expect(jobs.filter((job) => job.id.startsWith("native/service-class-sizes/"))).toHaveLength(1);
   expect(parityProblems(source, jobs, paths)).toEqual([]);
 });
@@ -20,10 +20,10 @@ test.each(jobs)("refuses an omitted job: $id", (job) => {
   expect(parityProblems(missing, jobs, paths)).toEqual([FLOW_DRIFT]);
 });
 
-test("refuses the old partial harness command and a narrower dependency scope", () => {
+test("refuses a partial command and a narrower dependency scope", () => {
   const partial = source.replace(
-    "bun scripts/ci/run.ts runtime/offline-tests",
-    "bun test deploy/athanor/harness/confirmation.test.ts",
+    "bun scripts/ci/run.ts herald/readers",
+    "bun test apps/herald-rs/check/readers.test.ts",
   );
   expect(parityProblems(partial, jobs, paths)).toEqual([FLOW_DRIFT]);
   const missingRelease = source.replaceAll("deploy/release/ ", "");

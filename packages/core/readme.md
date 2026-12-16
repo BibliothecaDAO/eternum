@@ -1,7 +1,6 @@
 # Eternum SDK
 
 `@bibliothecadao/eternum` owns the shared game client, native fact store, synchronization runtime and gameplay managers.
-Browser and bot callers use the same client and command path.
 
 `createGameClient` verifies the deployment's schema identity, creates the provider and store, attaches Herald, and loads
 the immutable game configuration. Each native action is one player-signed invoke through the shared chain/account
