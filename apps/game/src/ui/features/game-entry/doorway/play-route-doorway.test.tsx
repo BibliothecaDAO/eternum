@@ -42,12 +42,13 @@ const renderLiveDoorway = async (
   mode: "frontier" | "blitz" = "frontier",
   phase: "initial_sync" | "error" = "initial_sync",
   onStanding = () => {},
+  startedAgo = 3600,
 ) => {
-  const startedAt = Math.floor(Date.now() / 1000) - 3600;
+  const startedAt = Math.floor(Date.now() / 1000) - startedAgo;
   state.entry = {
     mode,
     dev_mode_on: false,
-    status: "Live",
+    status: startedAgo > 0 ? "Live" : "Registration",
     clock: {
       start_settling_at: startedAt,
       start_main_at: startedAt,
@@ -82,9 +83,11 @@ const renderLiveDoorway = async (
   );
   onStanding();
   const heading = container.querySelector("h1, h2")?.textContent ?? null;
+  const loading = container.querySelector('[role="progressbar"]') !== null;
+  const notStarted = container.textContent?.includes(words.doorway.notStarted) ?? false;
   const shown = [container.textContent, ...[...container.querySelectorAll("img")].map(({ alt }) => alt)].join(" ");
   await act(async () => root.unmount());
-  return { heading, namesAnAspect: aspects.some(({ id }) => shown.includes(aspectName(id))) };
+  return { heading, loading, notStarted, namesAnAspect: aspects.some(({ id }) => shown.includes(aspectName(id))) };
 };
 
 it("names the player's home as the game directory names it, a held Realm by its own name", async () => {
@@ -102,6 +105,14 @@ it.each(["initial_sync", "error"] as const)(
     expect(blitz.namesAnAspect).toBe(false);
   },
 );
+
+it("loads a Blitz match for its seated player before its start, which waits for its players to enter", async () => {
+  state.viewer = PLAYER;
+  const seated = await renderLiveDoorway("blitz", "initial_sync", () => {}, -60);
+  expect(seated.notStarted).toBe(false);
+  expect(seated.loading).toBe(true);
+  expect((await renderLiveDoorway("frontier", "initial_sync", () => {}, -60)).notStarted).toBe(true);
+});
 
 it("keeps the game's keys off until it leaves, so none moves the game being loaded behind it", async () => {
   const changeRealm = vi.fn();

@@ -21,16 +21,20 @@ export const entryOpensAt = (
 ): number => (mode === "blitz" ? clock.start_main_at : clock.start_settling_at);
 
 export const entryTime = (
-  game: Pick<HeraldGameDirectoryEntry, "mode" | "status" | "clock" | "dev_mode_on">,
+  game: Pick<HeraldGameDirectoryEntry, "mode" | "status" | "clock" | "dev_mode_on" | "player_state">,
   nowSeconds: number,
 ): EntryTime => {
   if (game.dev_mode_on) return "open";
   if (isGameOver(game) || (game.clock.end_at > 0 && nowSeconds > game.clock.end_at)) return "over";
+  if (isSeatedInBlitzMatch(game)) return "open";
   return nowSeconds < entryOpensAt(game.mode, game.clock) ? "before" : "open";
 };
 
 export const hasSeat = (game: Pick<HeraldGameDirectoryEntry, "player_state">): boolean =>
   game.player_state !== null && (game.player_state.registered || game.player_state.structures.length > 0);
+
+const isSeatedInBlitzMatch = (game: Pick<HeraldGameDirectoryEntry, "mode" | "player_state">): boolean =>
+  game.mode === "blitz" && hasSeat(game);
 
 interface ResolveGameEntryBlockingErrorInput {
   worldAvailabilityErrorMessage: string | null;

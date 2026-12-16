@@ -1125,8 +1125,13 @@ const openGame = (
   return openEntry();
 };
 
+const HELD_BEFORE_THE_START = {
+  blitz: ["no seat", "signed out"],
+  frontier: ["a seat", "no seat", "signed out"],
+} as const;
+
 describe.each(["blitz", "frontier"] as const)("the link to a %s game", (mode) => {
-  it.each(["a seat", "no seat", "signed out"] as const)("says when the game starts, before it: %s", async (viewer) => {
+  it.each(HELD_BEFORE_THE_START[mode])("says when the game starts, before it: %s", async (viewer) => {
     const entry = await openGame(mode, "before", viewer);
     try {
       expect(entry.host.textContent).toContain(words.doorway.notStarted);
@@ -1165,6 +1170,16 @@ describe.each(["blitz", "frontier"] as const)("the link to a %s game", (mode) =>
       await entry.close();
     }
   });
+});
+
+it("opens a Blitz match's map to a seated player before its start, which waits for its players to enter", async () => {
+  const entry = await openGame("blitz", "before", "a seat");
+  try {
+    await vi.waitFor(() => expect(entry.address()).toMatch(new RegExp(`^${MAP}(?!.*spectate)`)));
+    expect(entry.host.textContent).not.toContain(words.doorway.notStarted);
+  } finally {
+    await entry.close();
+  }
 });
 
 it("tells a player with no seat so during a Blitz match, and lets them watch it", async () => {
