@@ -476,15 +476,8 @@
         "resource": 23,
         "amount": 12000
       }
-    ],
-    "3": [
-      {
-        "resource": 23,
-        "amount": 40000
-      }
     ]
   },
-  "realmMaxLevel": 4,
   "villageMaxLevel": 1,
   "victoryPoints": {
     "pointsForHyperstructureClaimAgainstBandits": "300000000",
@@ -867,6 +860,7 @@
       "44": []
     }
   },
+  "realmMaxLevel": 3,
   "startingResources": [
     {
       "resource": 35,

@@ -94,23 +94,21 @@ pub const RAISED_TO: [u8; 44] = [
 ];
 
 pub const CASTLE_FOR: [u8; 44] = [
-    0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 0, 0,
     0, 0, 0, 0, 0,
 ];
 
 pub const CAMP_LABOR_RATE: u64 = 1000000000;
 
-pub const REALM_UPGRADE_MAX: u8 = 3;
+pub const REALM_UPGRADE_MAX: u8 = 2;
 
 pub const VILLAGE_UPGRADE_MAX: u8 = 0;
 
-pub const UPGRADES: [UpgradeRow; 3] = [
+pub const UPGRADES: [UpgradeRow; 2] = [
     UpgradeRow { first_cost: 0, cost_count: 1 }, UpgradeRow { first_cost: 1, cost_count: 1 },
-    UpgradeRow { first_cost: 2, cost_count: 1 },
 ];
 
-pub const UPGRADE_COSTS: [ResourceAmount; 3] = [
+pub const UPGRADE_COSTS: [ResourceAmount; 2] = [
     ResourceAmount { resource_type: 23, amount: 4000000000000 },
     ResourceAmount { resource_type: 23, amount: 12000000000000 },
-    ResourceAmount { resource_type: 23, amount: 40000000000000 },
 ];

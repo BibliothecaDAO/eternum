@@ -1,5 +1,5 @@
 {
-  "release": 49,
+  "release": 51,
   "definition": {
     "rules": {
       "battle_config": {
@@ -1651,7 +1651,7 @@
         "labor_rate": "1000000000"
       },
       "upgrade_limits": {
-        "realm_max": 3,
+        "realm_max": 2,
         "village_max": 0
       },
       "upgrades": [
@@ -1668,14 +1668,6 @@
             {
               "resource_type": 23,
               "amount": "12000000000000"
-            }
-          ]
-        },
-        {
-          "costs": [
-            {
-              "resource_type": 23,
-              "amount": "40000000000000"
             }
           ]
         }

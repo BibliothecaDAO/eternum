@@ -106,7 +106,7 @@ fn a_settlement_places_each_of_its_seven_and_nothing_else() {
         assert_eq!(standing(d, home, *around(1).at(0)), Some(*category));
     }
     let (d, home) = funded_realm();
-    raise_castle(d, home, 3);
+    raise_castle(d, home, KINGDOM);
     assert!(!execute_in_game(d, home.game_id, place(home, COPPER_MINE, around(1)), NOW));
 }
 
@@ -267,7 +267,6 @@ fn the_castle_opens_each_level() {
     raise_castle(d, home, KINGDOM);
     assert!(execute_in_game(d, home.game_id, raise(home, mine), NOW));
     assert_eq!(standing(d, home, mine), Some(HARTWOOD_SANCTUM));
-    raise_castle(d, home, 3);
     assert!(!execute_in_game(d, home.game_id, raise(home, mine), NOW));
 }
 
@@ -307,13 +306,12 @@ const BARRACKS: u8 = 28;
 const KNIGHTS: u8 = 26;
 const SENTINELS: u8 = 27;
 const DREADKNIGHTS: u8 = 28;
-const EMPIRE: u8 = 3;
 
 fn barracks_world(barracks: u8, raised: u8) -> (super::Deployment, ResourceKey) {
     let (d, home) = funded_realm();
     grant(d, home, ESSENCE, PLENTY);
     assert!(execute_in_game(d, home.game_id, place(home, BARRACKS, around(barracks)), NOW));
-    raise_castle(d, home, EMPIRE);
+    raise_castle(d, home, KINGDOM);
     for coord in around(raised) {
         assert!(execute_in_game(d, home.game_id, raise(home, *coord), NOW));
     }
@@ -396,7 +394,7 @@ fn an_order_without_its_building_or_its_price_takes_nothing() {
 }
 
 #[test]
-fn a_third_level_army_building_waits_for_the_empire() {
+fn a_third_level_army_building_waits_for_the_kingdom() {
     let (d, home) = funded_realm();
     grant(d, home, ESSENCE, PLENTY);
     let barracks = *around(1).at(0);
@@ -404,9 +402,8 @@ fn a_third_level_army_building_waits_for_the_empire() {
     assert!(!execute_in_game(d, home.game_id, raise(home, barracks), NOW));
     raise_castle(d, home, CITY);
     assert!(execute_in_game(d, home.game_id, raise(home, barracks), NOW));
-    raise_castle(d, home, KINGDOM);
     assert!(!execute_in_game(d, home.game_id, raise(home, barracks), NOW));
-    raise_castle(d, home, EMPIRE);
+    raise_castle(d, home, KINGDOM);
     assert!(execute_in_game(d, home.game_id, raise(home, barracks), NOW));
     fund_order(d, home, DREADKNIGHTS, 1);
     assert!(execute_in_game(d, home.game_id, order(home, DREADKNIGHTS, 1), NOW));
