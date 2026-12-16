@@ -83,9 +83,32 @@ export function storageLayout(files: CairoSources): StorageLayout {
 export function layoutRefusals(served: StorageLayout, next: StorageLayout): string[] {
   return Object.entries(served).flatMap(([path, type]) => {
     if (next[path] === undefined) return [`storage ${path} removed`];
-    return next[path] === type ? [] : [`storage ${path} changed: was ${type}, is ${next[path]}`];
+    return next[path] === type || isGrownTable(type, next[path])
+      ? []
+      : [`storage ${path} changed: was ${type}, is ${next[path]}`];
   });
 }
+
+const isGrownTable = (served: string, next: string): boolean => {
+  const before = tableOf(served);
+  const after = tableOf(next);
+  return (
+    before !== null &&
+    after !== null &&
+    before.subject === after.subject &&
+    [...before.arms].every(([arm, value]) => after.arms.get(arm) === value)
+  );
+};
+
+const tableOf = (text: string): { subject: string; arms: Map<string, string> } | null => {
+  const table = /^match (\w+) \{ ((?:[\w:]+ => \w+, )+)\}$/.exec(text);
+  if (!table) return null;
+  const arms = table[2]!
+    .split(", ")
+    .filter(Boolean)
+    .map((arm) => arm.split(" => ") as [string, string]);
+  return { subject: table[1]!, arms: new Map(arms) };
+};
 
 const lastSegment = (path: string) => path.split("::").at(-1)!;
 const moduleOf = (file: string) => file.split("/").at(-1)!.replace(".cairo", "");

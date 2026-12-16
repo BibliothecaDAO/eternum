@@ -161,6 +161,25 @@ describe("the storage a running chain holds", () => {
     expect(refusals("src/logic/map.cairo", "== 1", "!= 0")).toEqual([]);
   });
 
+  it("lets a stored key table only grow: every recorded arm keeps its number", () => {
+    const shop = `pub fn pack_index(pack: Pack) -> u8 {
+        match pack {
+            Pack::Small => 0,
+            Pack::Large => 1,
+        }
+    }`;
+    const after = (from: string, to: string) =>
+      layoutRefusals(
+        storageLayout({ ...sources, "src/shop.cairo": shop }),
+        storageLayout({ ...sources, "src/shop.cairo": shop.replace(from, to) }),
+      );
+    const changed = [expect.stringMatching(/^storage packed by pack_index changed: /)];
+    expect(after("Pack::Large => 1,", "Pack::Large => 1,\n            Pack::Huge => 2,")).toEqual([]);
+    expect(after("Pack::Large => 1,", "Pack::Large => 2,")).toEqual(changed);
+    expect(after("Pack::Large => 1,", "")).toEqual(changed);
+    expect(after("match pack", "match kind")).toEqual(changed);
+  });
+
   it("stops on a type it cannot read", () => {
     expect(() => storageLayout({ ...sources, "src/troops.cairo": "" })).toThrow(
       "Storage type crate::troops::Army in src/entry.cairo has no definition this check can read",
