@@ -62,13 +62,39 @@ fn a_held_camp_settles_as_a_realm_with_the_start_of_a_realm() {
     );
 }
 
+fn fixed_camp_taken(d: super::Deployment, game_id: u32, index: u32, realm_id: u64) -> ResourceKey {
+    let coord = super::fixture::place(d, game_id, *crate::balance::map::CAMP_PLACES.span().at(index));
+    let site = snforge_std::interact_with_state(
+        d.games, || crate::logic::map::occupancy(crate::geometry::tile_key(game_id, coord)),
+    )
+        .unwrap();
+    let camp = ResourceKey { game_id, entity_id: site.entity_id };
+    snforge_std::interact_with_state(d.games, || crate::logic::guards::GuardState::reset(camp));
+    let army = super::hyperstructures::army_beside(
+        d, game_id, d.actor, realm_id, super::hyperstructures::west_of(coord, 2), super::fixture::EAST,
+    );
+    super::resource_commands::assert_executes(d, game_id, attack(army, camp), RESTED_AT);
+    camp
+}
+
 #[test]
 fn a_settled_camp_counts_as_a_realm_and_the_next_one_costs_labor_for_each() {
-    let (d, home, camp) = held_camp();
-    assert_eq!(realms_held(d, home.game_id), 1);
-    grant(d, home, crate::resources::LABOR, crate::balance::map::SETTLE_LABOR);
-    super::resource_commands::assert_executes(d, home.game_id, settle_camp(camp), RESTED_AT);
-    assert_eq!(realms_held(d, home.game_id), 2);
+    let (d, game_id, _) = super::fixture::seated_pair();
+    let first = fixed_camp_taken(d, game_id, 0, 100);
+    let second = fixed_camp_taken(d, game_id, 1, 101);
+    let stock = ResourceKey { game_id, entity_id: 100 };
+    assert_eq!(realms_held(d, game_id), 1);
+    grant(d, stock, crate::resources::LABOR, crate::balance::map::SETTLE_LABOR);
+    super::resource_commands::assert_executes(d, game_id, settle_camp(first), RESTED_AT);
+    assert_eq!(realms_held(d, game_id), 2);
+    grant(d, stock, crate::resources::LABOR, 2 * crate::balance::map::SETTLE_LABOR);
+    let labor = balance(d, stock, crate::resources::LABOR);
+    super::resource_commands::assert_executes(d, game_id, settle_camp(second), RESTED_AT);
+    assert_eq!(
+        balance(d, stock, crate::resources::LABOR),
+        labor - 2 * crate::balance::map::SETTLE_LABOR + realm_grant(crate::resources::LABOR),
+    );
+    assert_eq!(realms_held(d, game_id), 3);
 }
 
 #[test]

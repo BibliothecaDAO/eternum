@@ -75,7 +75,7 @@ fn attack(army: u64, target: ResourceKey) -> super::Command {
     super::Command::BattleGuard(crate::commands::Battle { attacker_id: army, defender_id: target.entity_id })
 }
 
-fn west_of(coord: Coord, steps: u32) -> Coord {
+pub fn west_of(coord: Coord, steps: u32) -> Coord {
     let mut at = coord;
     for _ in 0..steps {
         at = crate::geometry::neighbor(at, WEST);
@@ -95,7 +95,7 @@ fn unguarded_hyperstructure(index: u32) -> (super::Deployment, u32, starknet::Co
     (d, game_id, rival, key, coord)
 }
 
-fn army_beside(
+pub fn army_beside(
     d: super::Deployment, game_id: u32, owner: starknet::ContractAddress, realm_id: u64, realm: Coord, toward: u8,
 ) -> u64 {
     let home = ResourceKey { game_id, entity_id: realm_id };

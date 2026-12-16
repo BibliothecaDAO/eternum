@@ -26,7 +26,7 @@ const FIND = 41;
 let unmount = () => {};
 afterEach(() => unmount());
 
-const openFind = (category: StructureType, mine_kind: number, held = false) => {
+const openFind = (category: StructureType, mine_kind: number, held = false, realms = 1) => {
   const store = installLabGame("blitz", false);
   installBlitzBase(store, {});
   const home = store.require("Structure", { game_id: 1, entity_id: BASE_REALM_ID });
@@ -71,6 +71,11 @@ const openFind = (category: StructureType, mine_kind: number, held = false) => {
         antidote: { rank: 0, expires_at: "0" },
       },
     },
+    ...Array.from({ length: realms - 1 }, (_, index) => ({
+      model: "Structure",
+      key: `0xe${index}`,
+      value: { ...home, entity_id: FIND + 1 + index },
+    })),
   ] as never);
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -105,13 +110,18 @@ it("a find's panel says what holding it gives by the minute", () => {
   expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([everyMinute(60, ResourcesIds.Labor)]);
 });
 
-it("a held camp's panel settles it as a realm for labor for each realm its holder has", () => {
+it("a camp nobody holds offers no settling", () => {
   expect(openFind(StructureType.Camp, 0).host.querySelector("[data-settle-camp]")).toBeNull();
-  unmount();
-  const settle = openFind(StructureType.Camp, 0, true).host.querySelector("[data-settle-camp]")!;
-  expect(settle.textContent).toContain(words.entityDetail.settleAsRealm);
-  const oneRealm = Number(nativeBlitzMapConstants.SETTLE_LABOR) / RESOURCE_PRECISION;
-  expect(settle.querySelector("button [role=img]")?.getAttribute("aria-label")).toMatch(
-    new RegExp(`^${formatCharge(oneRealm)} `),
-  );
 });
+
+it.each([1, 2])(
+  "a held camp's panel settles it as a realm for labor for each of the %s realms its holder has",
+  (realms) => {
+    const settle = openFind(StructureType.Camp, 0, true, realms).host.querySelector("[data-settle-camp]")!;
+    expect(settle.textContent).toContain(words.entityDetail.settleAsRealm);
+    const oneRealm = Number(nativeBlitzMapConstants.SETTLE_LABOR) / RESOURCE_PRECISION;
+    expect(settle.querySelector("button [role=img]")?.getAttribute("aria-label")).toMatch(
+      new RegExp(`^${formatCharge(oneRealm * realms)} `),
+    );
+  },
+);
