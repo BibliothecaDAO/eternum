@@ -120,9 +120,10 @@ public RPC during a node outage; callers receive the fixed refusal and must obse
 before submitting another action.
 
 A new node image migrates the chain's database on its first start, and the older node cannot open it afterwards. So
-before a deployment replaces the node's image, it runs `backup.py keep PROJECT DATA_DIR DEST` into
+before a production deployment replaces the node's image, it runs `backup.py keep PROJECT DATA_DIR DEST` into
 `/backup/PROJECT-before-node-CONTAINER`: a capture, taken once, whose restore test on the older node's image must pass
-before anything is stopped. Rolling back is restoring that copy with the checkout that pinned the older node.
+before anything is stopped. Rolling back is restoring that copy with the checkout that pinned the older node. A dev
+deployment keeps no copy: it stops the node and starts the new image on the same volume.
 
 `backup.py send DEST BUCKET_FILE PUBLIC_KEY` puts a backup in a Cloudflare R2 bucket under the name of its directory.
 Every file goes in pieces of 1 GiB, each encrypted on the box to the owner's public key; the box never holds the private

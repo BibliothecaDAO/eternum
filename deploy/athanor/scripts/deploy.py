@@ -37,7 +37,7 @@ def main(environment, directory, report_stage=ignore_stage):
     target = deployment_target(environment, directory)
     inputs = load_inputs(environment)
     deployment_revision(target["environment"])
-    keep_a_copy_the_running_node_opens(directory, report_stage)
+    keep_a_copy_the_running_node_opens(target, directory, report_stage)
     with shard.isolated_stack_lock(f"deploy {environment}"):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         inputs["chain_id"] = chain_identity(directory, target)
@@ -285,11 +285,12 @@ def node_on_another_image(directory):
     return node if node and container(node, ".Config.Image") != pinned_node_image() else None
 
 
-def keep_a_copy_the_running_node_opens(directory, report_stage=ignore_stage):
-    """Before another node image opens the chain, a copy the running node opens is captured once and restore-tested on
-    its image, so the way back is proven before anything changes. backup.py takes the box lock itself, so this runs
-    before the deployment takes it."""
-    node = node_on_another_image(directory)
+def keep_a_copy_the_running_node_opens(target, directory, report_stage=ignore_stage):
+    """Before another node image opens the production chain, a copy the running node opens is captured once and
+    restore-tested on its image, so the way back is proven before anything changes. The dev chain keeps no copy: its
+    node stops and the new image opens the same volume. backup.py takes the box lock itself, so this runs before the
+    deployment takes it."""
+    node = node_on_another_image(directory) if target["environment"] == "production" else None
     if not node:
         return
     report_stage("keep a copy for the running node")
