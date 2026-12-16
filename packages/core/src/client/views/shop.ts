@@ -10,7 +10,7 @@ export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
 
-export const isSeasonItem = (kind: ShopItemKind): boolean =>
+const isSeasonItem = (kind: ShopItemKind): boolean =>
   ((nativeFragmentConstants.SEASON_ITEM_MASK >> SHOP_ITEM_KINDS.indexOf(kind)) & 1) === 1;
 
 export const shopItemKindsFor = (season: number | null, gameId: number | null): readonly ShopItemKind[] =>
