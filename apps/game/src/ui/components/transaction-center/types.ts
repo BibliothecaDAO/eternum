@@ -30,6 +30,7 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.CREATE_BUILDING]: "Building built",
   [TransactionType.PLACE_BUILDINGS]: "Building built",
   [TransactionType.RAISE_BUILDING]: "Building raised",
+  [TransactionType.SETTLE_CAMP]: "Camp settled as a realm",
   [TransactionType.DESTROY_BUILDING]: "Building deleted",
   [TransactionType.LEVEL_UP]: "Realm upgraded",
   [TransactionType.SEND]: "Resources sent",

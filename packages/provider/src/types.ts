@@ -81,6 +81,7 @@ export enum TransactionType {
   CREATE_BUILDING = "create_building",
   PLACE_BUILDINGS = "place_buildings",
   RAISE_BUILDING = "raise_building",
+  SETTLE_CAMP = "settle_camp",
   DESTROY_BUILDING = "destroy_building",
   LEVEL_UP = "level_up",
 

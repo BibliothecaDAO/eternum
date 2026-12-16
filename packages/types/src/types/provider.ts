@@ -48,6 +48,10 @@ export interface RaiseBuildingProps extends SystemSigner {
   building_coord: { alt: boolean; x: number; y: number };
 }
 
+export interface SettleCampProps extends SystemSigner {
+  structure_id: BigNumberish;
+}
+
 export interface DestroyBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   building_coord: {

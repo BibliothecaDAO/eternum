@@ -16,6 +16,7 @@ import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 
 import { useStructureEntityDetail } from "../hooks/use-structure-entity-detail";
+import { SettleCampOrder } from "./settle-camp-order";
 import { useStructureProductionSummary } from "../structure-production-summary";
 import { MergedResourcePanel } from "@/ui/features/world/containers/left-facets/merged-resource-panel";
 
@@ -195,6 +196,9 @@ export const StructureBannerEntityDetail = memo(
         {gains ? (
           <HudPanel kind="section" title={words.entityDetail.gives} icon="production">
             <FindGains gains={gains} />
+            {isMine && structureCategory === StructureType.Camp && (
+              <SettleCampOrder campId={safeInteger(structure.entity_id)} />
+            )}
           </HudPanel>
         ) : (
           <HudPanel kind="section" title="Resources" icon={"production" as const}>

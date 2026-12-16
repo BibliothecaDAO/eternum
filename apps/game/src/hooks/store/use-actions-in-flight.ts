@@ -23,6 +23,7 @@ interface InFlight {
   research: true;
   quest: true;
   castle: true;
+  settle: true;
   refill: true;
   tier: true;
   shipment: true;
