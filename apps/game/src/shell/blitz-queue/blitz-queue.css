@@ -22,11 +22,6 @@
   border-color: var(--app-line-strong);
 }
 
-.blitz-queue__seat[data-seat="bot"] {
-  opacity: 0.55;
-  border-color: var(--app-line-strong);
-}
-
 .blitz-queue__line {
   margin: 0;
   text-align: center;

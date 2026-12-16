@@ -22,24 +22,30 @@ const Seats = ({ taken }: { taken: number }) => (
   </ol>
 );
 
-const opensAtLine = (opensAt: string | null) =>
-  words.blitzQueue.opensAt(formatClockTime(opensAt === null ? undefined : secondsOf(opensAt)));
+const windowLine = ({ open, opensAt }: BlitzQueue["window"]): string | null => {
+  if (open) return words.blitzQueue.openNow;
+  return opensAt === null ? null : words.blitzQueue.opensAt(formatClockTime(secondsOf(opensAt)));
+};
 
-export const BlitzQueueCard = ({ queue, onPlay }: { queue: BlitzQueue; onPlay: () => void }) => (
-  <AppGameCard
-    age="blitz"
-    painting="blitz-spires"
-    title={sharedWords.gameModeNames.blitz}
-    facts={queue.window.open ? words.blitzQueue.openNow : opensAtLine(queue.window.opensAt)}
-    verb={
-      queue.window.open && (
-        <AppButton kind="primary" icon="play" onClick={onPlay}>
-          {words.blitzQueue.play}
-        </AppButton>
-      )
-    }
-  />
-);
+export const BlitzQueueCard = ({ queue, onPlay }: { queue: BlitzQueue; onPlay: () => void }) => {
+  const line = windowLine(queue.window);
+  if (line === null) return null;
+  return (
+    <AppGameCard
+      age="blitz"
+      painting="blitz-spires"
+      title={sharedWords.gameModeNames.blitz}
+      facts={line}
+      verb={
+        queue.window.open && (
+          <AppButton kind="primary" icon="play" onClick={onPlay}>
+            {words.blitzQueue.play}
+          </AppButton>
+        )
+      }
+    />
+  );
+};
 
 export const BlitzWaiting = ({ place, onLeave }: { place: NonNullable<BlitzQueue["place"]>; onLeave: () => void }) => (
   <AppDialog

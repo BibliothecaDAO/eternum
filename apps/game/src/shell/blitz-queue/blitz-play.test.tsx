@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { BLITZ_SEATS } from "@bibliothecadao/eternum";
+import { sharedWords } from "@bibliothecadao/types";
 import { buildEntryHref } from "@/play/navigation/play-route";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -104,4 +105,12 @@ it("says no match was found when the window closed, and Close leaves the queue",
   answer = OPEN;
   await press(words.blitzQueue.close);
   await vi.waitFor(() => expect(sent).toContain("DELETE"));
+});
+
+it("shows no Blitz card where no window is open or scheduled", async () => {
+  answer = { window: { open: false, opensAt: null, closesAt: null }, place: null, match: null };
+  await render();
+  await vi.waitFor(() => expect(client.getQueryCache().getAll()[0]?.state.data).toEqual(answer));
+  expect(text()).not.toContain(words.blitzQueue.play);
+  expect(text()).not.toContain(sharedWords.gameModeNames.blitz);
 });
