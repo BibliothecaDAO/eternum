@@ -225,21 +225,22 @@ class ReleasePreflightTest(unittest.TestCase):
             deploy.start(Path(directory), {})
         self.assertNotIn("release", [call.args[0][-1] for call in run.call_args_list])
 
-    def test_a_new_node_image_is_preceded_by_a_proven_copy_the_running_node_opens(self):
+    def test_a_new_node_image_on_production_is_preceded_by_a_proven_copy_the_running_node_opens_and_on_dev_by_none(self):
         steps = []
         with (
             tempfile.TemporaryDirectory() as temporary,
             patch.object(deploy, "node_on_another_image", side_effect=["0123456789abcdef", None]),
-            patch.object(deploy.shard, "run_identity", return_value={"project": "realms-dev", "chain_id": "REALMS_DEV"}),
+            patch.object(deploy.shard, "run_identity", return_value={"project": "realms-production", "chain_id": "REALMS"}),
             patch.object(deploy.subprocess, "run", side_effect=lambda command, **_: steps.append(command)),
         ):
             root = Path(temporary)
-            deploy.keep_a_copy_the_running_node_opens(root)
-            deploy.keep_a_copy_the_running_node_opens(root)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "dev"}, root)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
+            deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
         self.assertEqual(len(steps), 1)
         self.assertEqual(steps[0][:2], ["sudo", "-n"])
-        self.assertEqual(steps[0][3:], [str(deploy.shard.ROOT / "deploy/shard/backup.py"), "keep", "realms-dev",
-                                        str(root / "data"), "/backup/realms-dev-before-node-0123456789ab"])
+        self.assertEqual(steps[0][3:], [str(deploy.shard.ROOT / "deploy/shard/backup.py"), "keep", "realms-production",
+                                        str(root / "data"), "/backup/realms-production-before-node-0123456789ab"])
 
     def test_the_node_on_another_image_stops_and_leaves_no_compiled_class_before_the_new_one_starts(self):
         with (
