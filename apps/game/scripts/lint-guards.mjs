@@ -425,7 +425,11 @@ const eslint = new ESLint({
     ...moduleResetGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
-      ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
+      ignores: [
+        "**/*.test.{ts,tsx}",
+        "apps/game/src/testing/frontier/frontier-hud-page.tsx",
+        "apps/game/src/ui/design-system/kit/sheet-closes.tsx",
+      ],
       rules: { "no-restricted-properties": ["error", ...ONE_HISTORY_PATH] },
     },
   ],
