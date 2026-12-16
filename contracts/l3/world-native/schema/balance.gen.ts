@@ -168,7 +168,7 @@ export const nativeFragmentConstants = {
   "FILL_RELICS_PACK_QTY": 10,
   "SWORDS_SHIELDS_PACK_QTY": 5,
   "STAMINA_REFILL_DAILY_LIMIT": 1,
-  "FIRST_SEASON_ITEM": 3
+  "SEASON_ITEM_MASK": 24
 } as const;
 export const nativeFamilyConstants = {
   "FRONTIER": 1,

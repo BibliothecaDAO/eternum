@@ -113,7 +113,7 @@ export const nativeIdentifiers = {
     "EXPEDITION_PACK_REFILLS": 3,
     "EXPEDITION_PACK_REROLLS": 3,
     "EXPEDITION_PACK_FILL_RELICS": 1,
-    "FIRST_SEASON_ITEM": 3
+    "SEASON_ITEM_MASK": 24
   },
   "family": {
     "FRONTIER": 1,
