@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import "./picked-army.css";
 
 import { HudIconButton, HudPanel, HudPortrait, HudStamina } from "@/ui/design-system/kit/hud-elements";
@@ -63,7 +64,18 @@ export const PickedArmy = ({
           {army.drain && <DeepDrain drain={army.drain} words compact />}
         </span>
       </button>
-      {onClose && <HudIconButton icon="close" label={words.close} kind="quiet" size="sm" onClick={onClose} />}
+      {onClose && (
+        <HudIconButton
+          icon="close"
+          label={words.close}
+          kind="quiet"
+          size="sm"
+          onClick={() => {
+            playSound("ui.deselect");
+            onClose();
+          }}
+        />
+      )}
     </div>
     {(oaths || refill || spire) && (
       <div className="army-tray__foot">

@@ -20,7 +20,7 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, type TroopType } from "@bibliothecadao/types";
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { reachMoments } from "../opening/opening-store";
 
@@ -120,6 +120,7 @@ export const TileCard = ({
     const signer = account.account;
     void sendAttackOrder({
       armyId,
+      troop: actor!.army.troops.category,
       targetId: targetId(selected),
       beforeSend: () => relics?.ensureReady(),
       send: () => sendAttack(setup.systemCalls, signer, armyId, selected),
@@ -197,11 +198,13 @@ const sendAttack = (
 
 export const sendAttackOrder = async ({
   armyId,
+  troop,
   targetId: defenderId,
   beforeSend,
   send,
 }: {
   armyId: number;
+  troop: TroopType;
   targetId: number;
   beforeSend?: () => void;
   send: () => Promise<object>;
@@ -212,7 +215,7 @@ export const sendAttackOrder = async ({
     await sendOnce("army", armyId, { order: "attack" }, () => {
       sent = true;
       fightIsSent();
-      playUnitCommandSound("attack");
+      playUnitCommandSound("attack", troop);
       return send();
     });
   } catch (error) {

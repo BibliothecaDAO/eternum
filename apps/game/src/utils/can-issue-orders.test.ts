@@ -1,3 +1,4 @@
+import { AudioManager } from "@/audio/core/AudioManager";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ isSpectating: false, ended: false, now: 0 }));
@@ -12,7 +13,7 @@ vi.mock("@bibliothecadao/eternum", () => ({
   getBlockTimestamp: () => ({ currentBlockTimestamp: state.now }),
 }));
 import { ActionRefusedError, createSystemCalls } from "@bibliothecadao/types";
-import { actNowRefusal, canIssueOrders, refusalBefore } from "./can-issue-orders";
+import { actNowRefusal, canIssueOrders, refusalBefore, refusedBeforePlay } from "./can-issue-orders";
 import { overrideSpectateIntent } from "./spectator-session";
 
 beforeEach(() => {
@@ -75,4 +76,19 @@ describe("a production order, from whichever entrance", () => {
     await expect(order()).resolves.toEqual({ transaction_hash: "0xa" });
     expect(provider.burn_resource_for_resource_production).toHaveBeenCalledTimes(1);
   });
+});
+
+it("sounds a map refusal once in Frontier alone", () => {
+  const audio = AudioManager.getInstance(),
+    play = vi.spyOn(audio, "play");
+  state.now = 760;
+  expect(refusedBeforePlay()).toBe(true);
+  expect(play).not.toHaveBeenCalled();
+  const leave = audio.mountFrontier();
+  expect(refusedBeforePlay()).toBe(true);
+  state.now = 1000;
+  expect(refusedBeforePlay()).toBe(false);
+  expect(play.mock.calls).toEqual([["ui.tx_fail"]]);
+  leave();
+  play.mockRestore();
 });

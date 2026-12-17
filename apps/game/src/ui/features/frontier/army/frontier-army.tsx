@@ -114,6 +114,7 @@ const useEnemyArmyCombat = (
     const signer = account.account;
     void sendAttackOrder({
       armyId,
+      troop: actor!.army.troops.category,
       targetId: inspected.army.explorerId,
       send: () =>
         setup.systemCalls.attack_explorer_vs_explorer({

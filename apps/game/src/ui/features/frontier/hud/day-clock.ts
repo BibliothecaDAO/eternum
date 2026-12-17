@@ -4,6 +4,11 @@ import { dayOf, totalSeasonDays, type SeasonCalendar } from "@bibliothecadao/ete
 /** The last hour turns the dial and the clock line ember. */
 const LAST_HOUR_SECONDS = 3_600;
 
+/** The first hour, the last hour's counterpart: each has its own music. */
+const FIRST_HOUR_SECONDS = 3_600;
+
+export type DayHour = "first" | "last";
+
 /** What the dial and the clock line show; every field is undefined outside the season. */
 export type DayClock = {
   /** One-based, as the player counts days. */
@@ -27,6 +32,17 @@ export const nextDayOf = (calendar: SeasonCalendar, now: number): number | null 
 
 /** The dial and the clock line turn ember in today's last hour. */
 export const dayTone = (secondsLeft: number): Tone => (secondsLeft <= LAST_HOUR_SECONDS ? "ember" : "calm");
+
+/**
+ * Today's first or last hour, or null between them and outside the season. A day under two hours, where they meet, is
+ * in its last hour once that begins.
+ */
+export const dayHour = (calendar: SeasonCalendar, now: number): DayHour | null => {
+  const today = dayOf(calendar, now);
+  if (!today) return null;
+  if (today.end - now <= LAST_HOUR_SECONDS) return "last";
+  return now - today.start < FIRST_HOUR_SECONDS ? "first" : null;
+};
 
 const OUTSIDE_THE_SEASON: DayClock = {
   day: undefined,

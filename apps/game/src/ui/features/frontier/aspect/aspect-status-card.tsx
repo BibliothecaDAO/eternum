@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./aspect-status-card.css";
 
 import { aspectName, formatExact } from "@bibliothecadao/types";
@@ -249,7 +250,7 @@ const StagePip = ({
             data-state={triumph?.status === "unknown" ? "unknown" : undefined}
             aria-label={summary}
             aria-expanded={open}
-            onClick={onToggle}
+            onClick={withSelectSound(onToggle)}
             onBlur={onClose}
           >
             <Icon name={icon} size={compact ? 11 : 13} />

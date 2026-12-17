@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import {
   sharedWords,
@@ -257,7 +258,7 @@ const FoldedPodium = ({ podium }: { podium: readonly SeasonPodiumPlace[] | null 
         type="button"
         aria-expanded={open}
         aria-label={words.seasonPrizes}
-        onClick={() => setOpen(!open)}
+        onClick={withSelectSound(() => setOpen(!open))}
         className="my-1 flex w-full items-center gap-1.5 rounded-md border border-hud-line bg-hud-well px-2 py-1.5"
       >
         <span className="grid min-w-0 flex-1 grid-cols-3 gap-1.5">

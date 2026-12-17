@@ -2,8 +2,7 @@ import "./settings.css";
 
 import { pageNavigation } from "@/utils/page-navigation";
 import { words } from "@/ui/design-system/kit/words";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { AudioCategory, useAudio } from "@/audio";
+import { useAudio } from "@/audio";
 import {
   identityClient,
   signOutIdentitySession,
@@ -19,7 +18,6 @@ import {
   HudNotice,
   HudPortrait,
   HudSetting,
-  HudSlider,
   HudSwitch,
 } from "@/ui/design-system/kit/hud-elements";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
@@ -35,9 +33,9 @@ import { SettingsSection } from "./settings-section";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
 import { NotificationSettings } from "./notification-settings";
 import { VideoSettings } from "./video-settings";
+import { VolumeSliders } from "./volume-settings";
 
 export const SETTINGS_POPOVER_ID = "settings";
-const effectsCategories = Object.values(AudioCategory).filter((category) => category !== AudioCategory.MUSIC);
 
 export const SettingsPanel = () => {
   const [keys, setKeys] = useState(false);
@@ -174,56 +172,6 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
         </div>
       )}
     </form>
-  );
-}
-
-const VOLUMES = [
-  { label: words.settings.master, icon: "volume" },
-  { label: words.settings.music, icon: "music" },
-  { label: words.settings.effects, icon: "notifications" },
-] as const satisfies readonly { label: string; icon: IconMeaning }[];
-
-function VolumeSliders() {
-  const { setCategoryVolume, setMasterVolume, audioState } = useAudio();
-  const percent = (share: number | undefined) => Math.round((share ?? 0) * 100);
-  const [master, music, effects] = VOLUMES;
-  return (
-    <div className="ui-settings__volumes">
-      <VolumeSlider
-        volume={master}
-        value={percent(audioState?.masterVolume)}
-        onChange={(value) => setMasterVolume(value / 100)}
-      />
-      <VolumeSlider
-        volume={music}
-        value={percent(audioState?.categoryVolumes[AudioCategory.MUSIC])}
-        onChange={(value) => setCategoryVolume(AudioCategory.MUSIC, value / 100)}
-      />
-      <VolumeSlider
-        volume={effects}
-        value={percent(audioState?.categoryVolumes[AudioCategory.UI])}
-        onChange={(value) => effectsCategories.forEach((category) => setCategoryVolume(category, value / 100))}
-      />
-    </div>
-  );
-}
-
-function VolumeSlider({
-  volume,
-  value,
-  onChange,
-}: {
-  volume: (typeof VOLUMES)[number];
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <div className="ui-settings__volume">
-      <Icon name={volume.icon} size={18} />
-      <span className="ui-settings__volume-name">{volume.label}</span>
-      <HudSlider label={volume.label} value={value} max={100} onChange={onChange} />
-      <b className="ui-settings__volume-value">{value}</b>
-    </div>
   );
 }
 

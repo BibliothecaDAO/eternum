@@ -493,6 +493,7 @@ const SETTINGS_WORDS = {
   master: "Master",
   music: "Music",
   effects: "Effects",
+  ambient: "Ambient",
   mute: "Mute",
   quality: "Quality",
   qualities: { low: "Low", balanced: "Balanced", high: "High" },

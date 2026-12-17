@@ -1,3 +1,4 @@
+import { withSound } from "./sound.mjs";
 import { REALM_LEVELS } from "@bibliothecadao/types";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
@@ -662,6 +663,20 @@ const holdAPanelOpen = ([name, open]) => ({
 });
 
 const [ENTER_LAB_MAP, LAB_EXPLORE, LAB_MOVE, OPEN_LAB_REALM, LAB_LEVEL_UP, LAB_BUILD, LAB_BACK_TO_MAP] = ACTION_STEPS;
+
+export const LAB_ACTION_STEPS = [
+  ENTER_LAB_MAP,
+  withSound(
+    { name: "select-army", play: selectTheReadiestArmy, watchMs: 1500, verify: armySelected },
+    "voice.knight.select",
+  ),
+  withSound(LAB_EXPLORE, "voice.knight.explore"),
+  withSound(LAB_MOVE, "voice.knight.move", "unit.movement.knight.move"),
+  OPEN_LAB_REALM,
+  LAB_LEVEL_UP,
+  LAB_BUILD,
+  LAB_BACK_TO_MAP,
+];
 
 export const FRAME_BUDGET_STEPS = [
   ENTER_LAB_MAP,

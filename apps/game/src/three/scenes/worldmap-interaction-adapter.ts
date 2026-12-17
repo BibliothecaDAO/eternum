@@ -40,7 +40,7 @@ export function createWorldmapInteractionAdapter({ state, store }: CreateWorldma
     },
 
     /** A tap on a tile selects it as terrain; the map then selects the army or structure it holds, if any. */
-    selectHex(input: { contractHexPosition: { x: number; y: number }; isMine: boolean }) {
+    selectHex(input: { contractHexPosition: { x: number; y: number }; isMine: boolean; clears?: boolean }) {
       if (
         input.contractHexPosition.x === state.selectedHex?.col &&
         input.contractHexPosition.y === state.selectedHex?.row
@@ -53,7 +53,10 @@ export function createWorldmapInteractionAdapter({ state, store }: CreateWorldma
       if (input.isMine) {
         AudioManager.getInstance().play("ui.hex_select");
       } else {
-        AudioManager.getInstance().play("ui.hex_enemy");
+        const audio = AudioManager.getInstance();
+        void audio.play(
+          input.clears ? audio.soundFor({ frontier: "ui.deselect", other: "ui.hex_enemy" }) : "ui.hex_enemy",
+        );
       }
     },
 

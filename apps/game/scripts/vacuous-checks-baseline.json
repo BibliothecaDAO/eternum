@@ -12,7 +12,6 @@
   "apps/game/scripts/unknown-state-guards.test.mjs": 1,
   "apps/game/scripts/workshops/workshop-assets.test.mjs": 3,
   "apps/game/src/app-hosting.test.ts": 8,
-  "apps/game/src/audio/config/playlists.test.ts": 3,
   "apps/game/src/audio/config/sound-ids.test.ts": 1,
   "apps/game/src/brand/brand.test.ts": 1,
   "apps/game/src/config/game-modes/frontier-model-paths.test.ts": 2,

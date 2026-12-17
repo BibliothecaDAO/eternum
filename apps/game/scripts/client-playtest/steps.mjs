@@ -16,6 +16,7 @@ import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   ACTION_STEPS,
+  LAB_ACTION_STEPS,
   DEMOLISH_ACTION_STEPS,
   DEPLOY_ACTION_STEPS,
   FIGHT_ACTION_STEPS,
@@ -281,7 +282,7 @@ export const STEP_SETS = {
   "lab-wheat-short": { game: labSpireGame("wheat-short"), steps: LAB_WHEAT_SHORT_STEPS },
   "lab-map-sites": { game: labSpireGame("map-sites"), steps: LAB_MAP_SITES_STEPS },
   "lab-reinforce": { game: labSpireGame("reinforce"), steps: LAB_REINFORCE_STEPS },
-  "lab-actions": { game: labSpireGame("actions"), steps: ACTION_STEPS },
+  "lab-actions": { game: labSpireGame("actions"), steps: LAB_ACTION_STEPS },
   "frame-budget": { game: labSpireGame("actions"), steps: FRAME_BUDGET_STEPS },
   "frame-census": { game: labSpireGame("actions"), steps: FRAME_CENSUS_STEPS, devOverlays: true },
   "lab-actions-spire": { game: LAB_SPIRE, steps: SPIRE_ACTION_STEPS },

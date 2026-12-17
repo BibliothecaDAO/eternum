@@ -1,65 +1,56 @@
-import { isSamePlace, PLAYLISTS, type Playlist, type PlaylistKey } from "../config/playlists";
+import { type PlaylistKey, PLAYLISTS } from "../config/playlists";
 
 type IndexPicker = (length: number) => number;
 
 export const TRACK_FADE_MS = 3_000;
-const PLACE_FADE_MS = 3_000;
-const MOOD_FADE_MS = 4_000;
 
 export interface MusicRouterState {
   key: PlaylistKey;
-  wanted: PlaylistKey;
   index: number;
+  /** Counts every track started, so a stream's end or failure is matched to the track it belongs to. */
   turn: number;
   failures: number;
-  fadeMs: number;
+  /** The browser would not start the track until the page is used. */
+  refused: boolean;
 }
 
 const pickRandomIndex: IndexPicker = (length) => Math.floor(Math.random() * length);
 
-const firstIndex = (playlist: Playlist, pickIndex: IndexPicker) =>
-  playlist.order === "shuffle" ? pickIndex(playlist.tracks.length) : 0;
+const firstIndex = (key: PlaylistKey, pickIndex: IndexPicker) =>
+  PLAYLISTS[key].order === "shuffle" ? pickIndex(PLAYLISTS[key].tracks.length) : 0;
 
-const followingIndex = (playlist: Playlist, index: number, pickIndex: IndexPicker) => {
-  const count = playlist.tracks.length;
-  if (playlist.order === "sequence" || count < 2) return (index + 1) % count;
+const followingIndex = (key: PlaylistKey, index: number, pickIndex: IndexPicker) => {
+  const { order, tracks } = PLAYLISTS[key];
+  const count = tracks.length;
+  if (order === "sequence" || count < 2) return (index + 1) % count;
   const picked = pickIndex(count);
   return picked === index ? (picked + 1) % count : picked;
 };
 
-export const startPlaylist = (
-  key: PlaylistKey,
-  pickIndex: IndexPicker = pickRandomIndex,
-  fadeMs: number = PLACE_FADE_MS,
-): MusicRouterState => ({
+export const currentTrack = (state: MusicRouterState): string => PLAYLISTS[state.key].tracks[state.index];
+
+export const startPlaylist = (key: PlaylistKey, pickIndex: IndexPicker = pickRandomIndex): MusicRouterState => ({
   key,
-  wanted: key,
-  index: firstIndex(PLAYLISTS[key], pickIndex),
+  index: firstIndex(key, pickIndex),
   turn: 0,
   failures: 0,
-  fadeMs,
+  refused: false,
 });
 
-export const wantPlaylist = (state: MusicRouterState, key: PlaylistKey): MusicRouterState => {
-  if (key === state.wanted) return state;
-  return isSamePlace(key, state.key) ? { ...state, wanted: key } : startPlaylist(key);
-};
+/** Another playlist is wanted: it plays at once, from its start. */
+export const wantPlaylist = (
+  state: MusicRouterState,
+  key: PlaylistKey,
+  pickIndex: IndexPicker = pickRandomIndex,
+): MusicRouterState => (key === state.key ? state : { ...startPlaylist(key, pickIndex), turn: state.turn + 1 });
 
-const hasMoodWaiting = (state: MusicRouterState) => state.wanted !== state.key;
-
-export const switchToWanted = (state: MusicRouterState, pickIndex: IndexPicker = pickRandomIndex): MusicRouterState =>
-  hasMoodWaiting(state) ? startPlaylist(state.wanted, pickIndex, MOOD_FADE_MS) : state;
-
-export const nextTrack = (state: MusicRouterState, pickIndex: IndexPicker = pickRandomIndex): MusicRouterState =>
-  hasMoodWaiting(state)
-    ? switchToWanted(state, pickIndex)
-    : {
-        ...state,
-        index: followingIndex(PLAYLISTS[state.key], state.index, pickIndex),
-        turn: state.turn + 1,
-        failures: 0,
-        fadeMs: TRACK_FADE_MS,
-      };
+export const nextTrack = (state: MusicRouterState, pickIndex: IndexPicker = pickRandomIndex): MusicRouterState => ({
+  ...state,
+  index: followingIndex(state.key, state.index, pickIndex),
+  turn: state.turn + 1,
+  failures: 0,
+  refused: false,
+});
 
 export const skipFailedTrack = (
   state: MusicRouterState,
@@ -69,12 +60,17 @@ export const skipFailedTrack = (
   failures: state.failures + 1,
 });
 
+/** The browser would not start the track: it waits, unstarted, for the page to be used. */
+export const refuseTrack = (state: MusicRouterState): MusicRouterState => ({ ...state, refused: true });
+
 export const retryTrack = (state: MusicRouterState): MusicRouterState => ({
   ...state,
   turn: state.turn + 1,
   failures: 0,
+  refused: false,
 });
 
-export const hasFailedEveryTrack = (state: MusicRouterState) => state.failures >= PLAYLISTS[state.key].tracks.length;
+const hasFailedEveryTrack = (state: MusicRouterState) => state.failures >= PLAYLISTS[state.key].tracks.length;
 
-export const currentTrack = (state: MusicRouterState): string => PLAYLISTS[state.key].tracks[state.index];
+/** Silent until the page is used: the browser refused the track, or every track failed. */
+export const waitsForPage = (state: MusicRouterState) => state.refused || hasFailedEveryTrack(state);
