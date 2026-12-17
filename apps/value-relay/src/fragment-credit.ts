@@ -37,6 +37,13 @@ export const DirectSealGrant = Schema.Struct({
 });
 export type DirectSealGrant = typeof DirectSealGrant.Type;
 
+export const GloryCarry = Schema.Struct({
+  chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  realmsId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  glory: Schema.String.pipe(Schema.check(Schema.isPattern(/^[1-9][0-9]{0,37}$/))),
+});
+export type GloryCarry = typeof GloryCarry.Type;
+
 export const StarknetWalletGrant = Schema.Struct({
   chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
   gameId: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffffffff }))),
@@ -114,6 +121,16 @@ export async function grantDirectSeal(target: FragmentCreditTarget, grant: Direc
     });
   }
   return { id: onChain.id, granted: true, account };
+}
+
+export async function carryGlory(target: FragmentCreditTarget, carry: GloryCarry) {
+  const { account, operator } = await resolveOperator(target, carry.chainId, carry.realmsId);
+  try {
+    await operator.admin("carry_glory", { carry: { account, glory: carry.glory } });
+  } catch (error) {
+    throw mapOperatorChainError(error, { unavailable: "glory_carry_unavailable", invalid: "invalid_glory_carry" });
+  }
+  return { glory: carry.glory };
 }
 
 export async function grantStarknetWallet(target: FragmentCreditTarget, grant: StarknetWalletGrant) {

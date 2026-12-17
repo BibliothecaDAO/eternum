@@ -3,7 +3,13 @@ import { creditIdOf } from "@realms-world/identity/account";
 import { CallData } from "starknet";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
-import { creditFriendFragments, creditFriendPack, grantDirectSeal, grantStarknetWallet } from "./fragment-credit";
+import {
+  carryGlory,
+  creditFriendFragments,
+  creditFriendPack,
+  grantDirectSeal,
+  grantStarknetWallet,
+} from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
@@ -46,6 +52,20 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
     ["credit_fragments", sent],
     ["credit_fragments", sent],
   ]);
+});
+
+it("carries Season 1's Glory, to its last fraction, into the account's lifetime Glory, the same carry on every retry, with no game", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const carry = { chainId: "0x1", realmsId: "0x2", glory: "629250000000" };
+  await carryGlory(target("0x123"), carry);
+  await carryGlory(target("0x123"), carry);
+  const sent = { carry: { account: "0x123", glory: "629250000000" } };
+  expect(admin.mock.calls).toEqual([
+    ["carry_glory", sent],
+    ["carry_glory", sent],
+  ]);
+  await expect(carryGlory(target(null), carry)).rejects.toMatchObject({ code: "account_unavailable" });
 });
 
 it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Starknet Bunker by, the same id on every retry", async () => {

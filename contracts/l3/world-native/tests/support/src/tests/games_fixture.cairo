@@ -1375,6 +1375,14 @@ pub mod GamesFixture {
                 credit,
             )
         }
+        fn carry_glory(ref self: TContractState, carry: crate::glory::GloryCarry) {
+            crate::entry::IHomeGrantsDispatcherTrait::carry_glory(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                carry,
+            )
+        }
     }
 
     #[starknet::embeddable]

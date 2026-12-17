@@ -185,7 +185,7 @@ fn foundation_splits_its_glory_with_the_stage_glory_and_height_by_troops_while_a
     let quarter = 5 * RESOURCE_PRECISION / 4;
     let built = (5 * RESOURCE_PRECISION + stage_glory(5)) / 4;
     let emitted = events.get_events();
-    assert_eq!(emitted.events.len(), 5);
+    assert_eq!(emitted.events.len(), 7);
     let (_, first_day) = emitted.events.at(1);
     assert_eq!(first_day.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'GloryDay'].span());
     assert_eq!(*first_day.data.at(5), built.into());
@@ -195,6 +195,11 @@ fn foundation_splits_its_glory_with_the_stage_glory_and_height_by_troops_while_a
         first_credit.data.span(),
         array![2, game_id.into(), first.entity_id.into(), 2, built.into(), quarter.into()].span(),
     );
+    let (_, first_lifetime) = emitted.events.at(3);
+    assert_eq!(
+        first_lifetime.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'AccountGlory'].span(),
+    );
+    assert_eq!(*first_lifetime.data.at(3), built.into());
     assert_eq!(member(d, first), RaceMember { glory: built, contribution: quarter });
     assert_eq!(member(d, second), RaceMember { glory: built * 3, contribution: quarter * 3 });
     assert_eq!(height(d, game_id, 1), 5);

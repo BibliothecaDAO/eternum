@@ -149,6 +149,7 @@ const valueOperator: ValueOperatorPort = {
   creditFragments: async (credit) => relayAnswer(await relay("creditFragments", credit)),
   creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
   grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
+  carryGlory: async (carry) => relayAnswer(await relay("carryGlory", carry)),
   grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
   removeDevice: async (removal) => relayAnswer(await relay("removeDevice", removal)),
   joinDevice: async (join) => relayAnswer(await relay("joinDevice", join)),

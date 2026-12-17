@@ -246,6 +246,14 @@ pub mod Games {
                 credit,
             )
         }
+        fn carry_glory(ref self: ContractState, carry: crate::glory::GloryCarry) {
+            crate::entry::IHomeGrantsDispatcherTrait::carry_glory(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                carry,
+            )
+        }
     }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]

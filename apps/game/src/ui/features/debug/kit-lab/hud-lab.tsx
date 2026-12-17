@@ -1,4 +1,4 @@
-import { SEASON_THANKS, type RedeemCodeKind } from "@realms-world/identity";
+import { SEASON_ONE_CARRY, SEASON_THANKS, type RedeemCodeKind } from "@realms-world/identity";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
@@ -617,6 +617,7 @@ const STATES = {
   "gift-referral": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "referral" },
   "gift-giveaway": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "giveaway" },
   "gift-bunker": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "bunker" },
+  "gift-season-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "seasonOne" },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
   "starknet-bunker-ask": { clock: CLOCK, stores: STORES, armies: ARMIES, bunkerAsk: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
@@ -950,6 +951,10 @@ const LAB_GIFTS = {
       reason: words.gifts.starknetWallet,
       line: "gift-1-1",
     },
+  ],
+  seasonOne: [
+    { kind: "fragments", amount: 150, reason: SEASON_ONE_CARRY.label, line: "gift-1-1" },
+    { kind: "seal", reason: SEASON_ONE_CARRY.label, line: "gift-1-2" },
   ],
 } satisfies Record<string, readonly AccountGift[]>;
 

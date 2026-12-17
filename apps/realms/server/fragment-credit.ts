@@ -59,6 +59,7 @@ export interface ValueOperatorPort {
   creditFragments(credit: unknown): Promise<RelayAnswer>;
   creditPack(credit: unknown): Promise<RelayAnswer>;
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
+  carryGlory(carry: unknown): Promise<RelayAnswer>;
   grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
   removeDevice(removal: DeviceRemoval): Promise<RelayAnswer>;
   joinDevice(join: DeviceJoin): Promise<RelayAnswer>;
@@ -92,6 +93,12 @@ export async function handleOperatorCredit(
   if (response.ok)
     await recordOperatorCredit(env.DB, recordOf(credit as keyof typeof RECORDED_CREDITS, body, raw), now(), "done");
   return response;
+}
+
+export async function handleGloryCarry(request: Request, env: Pick<IdentityEnv, "VALUE_RELAY">): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "not_found" }, 404);
+  const raw = await readJsonBody(request);
+  return relayResponse(() => env.VALUE_RELAY.carryGlory(raw));
 }
 
 const recordOf = (

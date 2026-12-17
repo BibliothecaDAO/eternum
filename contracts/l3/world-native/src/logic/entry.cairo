@@ -113,6 +113,10 @@ pub mod EntryAdministration {
             super::assert_ledger_operator();
             crate::logic::fragments::credit_seal(game_id, credit)
         }
+        fn carry_glory(ref self: ComponentState<TContractState>, carry: crate::glory::GloryCarry) {
+            super::assert_ledger_operator();
+            crate::logic::glory::carry(carry)
+        }
     }
     #[embeddable_as(ResourceContextImpl)]
     pub impl ResourceContextView<

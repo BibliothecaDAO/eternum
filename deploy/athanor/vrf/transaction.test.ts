@@ -41,6 +41,7 @@ test("only one canonical V3 Games.play with the manifest bounds is admitted", ()
 test("only the single data-listed Games entries admit administrative invokes", () => {
   expect(GAME_ENTRYPOINTS.map((entry) => entry.name).sort()).toEqual([
     "apply_release",
+    "carry_glory",
     "create_game",
     "credit_fragments",
     "credit_pack",

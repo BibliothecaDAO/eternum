@@ -8,6 +8,12 @@ pub enum GloryWin {
     Site: (u64, u8),
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct GloryCarry {
+    pub account: starknet::ContractAddress,
+    pub glory: u128,
+}
+
 #[starknet::interface]
 pub trait IGloryWins<T> {
     fn win_glory(ref self: T, home: crate::resources::ResourceKey, win: GloryWin, timestamp: u64);

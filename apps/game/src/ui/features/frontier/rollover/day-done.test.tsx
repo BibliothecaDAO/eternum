@@ -16,11 +16,18 @@ import { endedDay } from "../hud/day-clock";
 import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
+import {
+  seasonOneCarries,
+  seasonThanksCredits,
+  type SeasonOneCarry,
+  type SeasonThanksCreditOf,
+} from "@realms-world/identity";
 import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
 import {
   creditKeyOf,
   giftLine,
+  SEAL_CREDIT,
+  SEASON_ONE_CARRY,
   SEASON_THANKS,
   seasonThanksCreditId,
   type AccountHistory,
@@ -39,6 +46,21 @@ const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabF
       ? { game_id: body.gameId, id, account, amount: BigInt(body.amount) }
       : { game_id: body.gameId, id, account, pack_id: body.packId };
   return { model, key: wireKey(model, `${body.gameId}:${id}`), value: wire(row) };
+};
+
+const keptRows = ({ kind, body }: SeasonOneCarry, account: bigint): LabFact[] => {
+  if (kind === "glory") return [];
+  if (kind === "seal")
+    return [
+      {
+        model: "Seal",
+        key: wireKey("Seal", `${body.gameId}:${account}`),
+        value: wire({ game_id: body.gameId, account, granted_at: 1n }),
+      },
+    ];
+  const id = creditIdOf(body.id);
+  const row = { game_id: body.gameId, id, account, amount: BigInt(body.amount) };
+  return [{ model: "FragmentCredit", key: wireKey("FragmentCredit", `${body.gameId}:${id}`), value: wire(row) }];
 };
 
 const seasonThanksRows = (player: string, realmsId: string): LabFact[] =>
@@ -649,6 +671,37 @@ describe("the gift reveal, once for each credit into the account", () => {
     expect(giftDialog()).toBeNull();
     await reload();
     expect(reveal()).toBeNull();
+  });
+
+  it("shows the Fragments and the Seal an account kept from Season 1 with the words their carry was sent with", async () => {
+    const realmsId = SIGNED_IN.session.user.realmsId;
+    const carries = seasonOneCarries({
+      chainId: LAB_GAME.chainId,
+      gameId: LAB_GAME.gameId,
+      realmsId,
+      glory: "629250000000",
+      fragments: 150,
+      sealed: true,
+    });
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(carries.flatMap((carry) => keptRows(carry, BigInt(RECORDED_DAY.player))) as never);
+    listGifts(
+      ...carries.flatMap(({ kind, body }) =>
+        kind === "glory"
+          ? []
+          : [
+              sent(body.id, {
+                credit: kind === "seal" ? SEAL_CREDIT : creditKeyOf(creditIdOf(body.id)),
+                reason: { kind: "label", label: body.label },
+              }),
+            ],
+      ),
+    );
+    await enter();
+    expect(cards()).toEqual([
+      [`+${formatExact(150)}`, SEASON_ONE_CARRY.label],
+      [`+${formatExact(1)}`, SEASON_ONE_CARRY.label],
+    ]);
   });
 
   it("shows nothing sent before the reveal came, and opens a gift that lands while the player is in the game with what it was for", async () => {

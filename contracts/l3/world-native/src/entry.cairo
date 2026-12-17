@@ -23,6 +23,7 @@ pub trait IHomeGrants<T> {
     fn credit_fragments(ref self: T, game_id: u32, credit: crate::fragments::FragmentCredit);
     fn credit_pack(ref self: T, game_id: u32, credit: crate::fragments::PackCredit);
     fn credit_seal(ref self: T, game_id: u32, credit: crate::fragments::SealCredit);
+    fn carry_glory(ref self: T, carry: crate::glory::GloryCarry);
 }
 
 #[starknet::interface]

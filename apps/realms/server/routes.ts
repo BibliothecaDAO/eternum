@@ -21,7 +21,7 @@ import {
 import { socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { evmNodeUrlsOf } from "./evm-nodes";
-import { handleOperatorCredit } from "./fragment-credit";
+import { handleGloryCarry, handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
 import { firstTouchOf, noteFirstTouch } from "./first-touch";
@@ -298,6 +298,7 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "directory", request))) return json({ error: "too_many_requests" }, 429);
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
+  if (pathname === "/api/operator/glory-carry") return handleGloryCarry(request, env);
   if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
     return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length), nowSeconds);
   }

@@ -7,10 +7,12 @@ import {
   type RealmEntryClaim,
 } from "./realm-entry";
 import {
+  carryGlory,
   creditFriendFragments,
   creditFriendPack,
   DirectSealGrant,
   FriendCredit,
+  GloryCarry,
   grantDirectSeal,
   grantStarknetWallet,
   PackCredit,
@@ -396,6 +398,19 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  carryGlory(carry: GloryCarry) {
+    return this.operateShard(carry.chainId, (shard) =>
+      carryGlory(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        carry,
+      ),
+    );
+  }
   creditPack(credit: PackCredit) {
     return this.operateShard(credit.chainId, (shard) =>
       creditFriendPack(
@@ -620,6 +635,9 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
     return operateRelay(this.env, FriendCredit, "invalid_fragment_credit", credit, (relay, valid) =>
       relay.creditFragments(valid),
     );
+  }
+  carryGlory(carry: unknown) {
+    return operateRelay(this.env, GloryCarry, "invalid_glory_carry", carry, (relay, valid) => relay.carryGlory(valid));
   }
   creditPack(credit: unknown) {
     return operateRelay(this.env, PackCredit, "invalid_pack_credit", credit, (relay, valid) => relay.creditPack(valid));

@@ -16,6 +16,7 @@ const ROUTES = {
   credit_fragments: "admin",
   credit_pack: "admin",
   credit_seal: "admin",
+  carry_glory: "admin",
   register_entitlement: "admin",
   register_village_pass: "admin",
   join: "admin",

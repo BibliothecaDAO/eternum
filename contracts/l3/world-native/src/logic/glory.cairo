@@ -11,10 +11,36 @@ pub fn credit(key: ResourceKey, glory: u128, contribution: u128, timestamp: u64)
         return;
     }
     let mut value = crate::logic::race::member(key);
-    value.glory += past_the_daily_line(key, glory, timestamp);
+    let won = past_the_daily_line(key, glory, timestamp);
+    value.glory += won;
     value.contribution += contribution;
     crate::state::write().season.race_members.write((key.game_id, key.entity_id), (value.glory, value.contribution));
     crate::logic::race::emit('RaceMember', key, value);
+    add_lifetime(crate::logic::structures::owner(key), won);
+}
+
+pub fn carry(carry: crate::glory::GloryCarry) {
+    assert!(carry.glory != 0, "invalid glory amount");
+    assert!(carry.account != 0.try_into().unwrap(), "invalid account");
+    if crate::state::read().season.carried_glory.read(carry.account) != 0 {
+        return;
+    }
+    crate::state::write().season.carried_glory.write(carry.account, carry.glory);
+    add_lifetime(carry.account, carry.glory);
+}
+
+pub fn lifetime(account: starknet::ContractAddress) -> u128 {
+    crate::state::read().season.account_glory.read(account)
+}
+
+fn add_lifetime(account: starknet::ContractAddress, glory: u128) {
+    if glory == 0 {
+        return;
+    }
+    assert!(account != 0.try_into().unwrap(), "invalid account");
+    let won = lifetime(account) + glory;
+    crate::state::write().season.account_glory.write(account, won);
+    crate::logic::race::emit('AccountGlory', account, won);
 }
 
 pub fn win(home: ResourceKey, win: GloryWin, timestamp: u64) {
