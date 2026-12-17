@@ -43,6 +43,7 @@ import {
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
+import { nextOnceApplied } from "@/sync/action-outcome";
 
 interface ActorSummary {
   type: ActorType;
@@ -69,8 +70,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       systemCalls: {
         attack_explorer_vs_explorer,
         attack_explorer_vs_guard,
-        attack_explorer_vs_guard_and_garrison,
         attack_guard_vs_explorer,
+        explorer_guard_swap,
       },
     },
   } = useGame();
@@ -237,22 +238,36 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       }
     });
 
-  // Capture the structure and, in the same atomic multicall, garrison the surviving troops into its
-  // first open guard slot. Claiming requires adjacency, so a direction is always available here.
+  const isHeldByPlayer = (structureId: ID) => {
+    const structure = facts.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: structureId,
+    });
+    return structure !== undefined && BigInt(structure.owner) === BigInt(account.address);
+  };
+
   const handleClaimAndGarrison = () =>
     runWorldmapAttack(async ({ direction, resolvedTarget }) => {
       if (direction === null || garrisonGuardSlot === null || garrisonTroopCount < 1) {
         throw new Error("No valid garrison target is selected");
       }
 
-      return attack_explorer_vs_guard_and_garrison({
-        signer: account,
-        explorer_id: attacker.id,
-        structure_id: resolvedTarget.id,
-        structure_direction: direction,
-        to_guard_slot: garrisonGuardSlot,
-        count: garrisonTroopCount * RESOURCE_PRECISION,
-      });
+      return nextOnceApplied(
+        attack_explorer_vs_guard({ signer: account, explorer_id: attacker.id, structure_id: resolvedTarget.id }),
+        () => isHeldByPlayer(resolvedTarget.id),
+        () =>
+          explorer_guard_swap({
+            signer: account,
+            from_explorer_id: attacker.id,
+            to_structure_id: resolvedTarget.id,
+            to_structure_direction: direction,
+            to_guard_slot: garrisonGuardSlot,
+            count: garrisonTroopCount * RESOURCE_PRECISION,
+            expected_source_ends: false,
+            expected_target_empty: true,
+            expected_loadout: 0,
+          }),
+      );
     });
 
   // The Claim button garrisons the survivors only when the opt-in toggle is enabled.

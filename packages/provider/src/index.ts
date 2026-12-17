@@ -931,21 +931,6 @@ export class EternumProvider extends EventEmitter {
     if (!receipt) throw new Error("Resource transfer requires recipients");
     return receipt;
   }
-
-  public async attack_explorer_vs_guard_and_garrison(props: SystemProps.AttackExplorerVsGuardAndGarrisonProps) {
-    await this.attack_explorer_vs_guard(props);
-    return this.explorer_guard_swap({
-      signer: props.signer,
-      from_explorer_id: props.explorer_id,
-      to_structure_id: props.structure_id,
-      to_structure_direction: props.structure_direction,
-      to_guard_slot: props.to_guard_slot,
-      count: props.count,
-      expected_source_ends: false,
-      expected_target_empty: true,
-      expected_loadout: 0,
-    });
-  }
 }
 
 function resourceAmounts(resources: readonly { resourceId: BigNumberish; amount: BigNumberish }[]) {

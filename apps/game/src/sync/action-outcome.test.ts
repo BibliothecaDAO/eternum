@@ -20,7 +20,7 @@ import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 import { TransactionNotSentError } from "@bibliothecadao/provider";
 import { sharedWords } from "@bibliothecadao/types";
 
-import { ActionNotAppliedError, untilApplied, untilSettled } from "./action-outcome";
+import { ActionNotAppliedError, nextOnceApplied, untilApplied, untilSettled } from "./action-outcome";
 
 const CHAIN_REASON = "stamina 4 < 20";
 const refusedFor = (reason: string) => ({
@@ -112,5 +112,36 @@ describe("a payment's own outcome", () => {
     expect(askReceipt).toHaveBeenCalledWith(CLIENT.setup.network.provider.provider, CLIENT.shard.worldAddress, "0xabc");
     askReceipt.mockResolvedValueOnce({ hash: "0xabc", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
     await expect(untilSettled(sent)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
+  });
+});
+
+describe("a second command sent on the first one's outcome", () => {
+  const guard = { transaction_hash: "0xdef", statusReceipt: "PENDING" };
+
+  it("is sent only once the first is applied, and only when the place it needs is ready", async () => {
+    let apply: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (apply = resolve)));
+    const next = vi.fn(async () => guard);
+    const sentNext = nextOnceApplied(sent, () => true, next);
+    await sent;
+    await Promise.resolve();
+    expect(next).not.toHaveBeenCalled();
+    apply({ hash: "0xabc", block: 7, status: "SUCCEEDED" });
+    await expect(sentNext).resolves.toBe(guard);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it("is never sent when the first is refused, which fails with the first one's own reason", async () => {
+    waitForAction.mockResolvedValue({ hash: "0xabc", block: 7, status: "REJECTED", revertReason: CHAIN_REASON });
+    const next = vi.fn(async () => guard);
+    await expect(nextOnceApplied(sent, () => true, next)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("is not sent when the first applied but did not make the place ready", async () => {
+    waitForAction.mockResolvedValue({ hash: "0xabc", block: 7, status: "SUCCEEDED" });
+    const next = vi.fn(async () => guard);
+    await expect(nextOnceApplied(sent, () => false, next)).resolves.toEqual({ transaction_hash: "0xabc" });
+    expect(next).not.toHaveBeenCalled();
   });
 });

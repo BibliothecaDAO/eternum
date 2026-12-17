@@ -124,7 +124,6 @@ describe("Frontier command mask completeness", () => {
   it("extracts native commands directly from provider methods and Frontier client call sites", () => {
     expect(providerMethods.get("buy_seal")).toEqual(["BuySeal"]);
     expect(providerMethods.get("explorer_guard_swap")).toEqual(["ManageTroops"]);
-    expect(providerMethods.get("attack_explorer_vs_guard_and_garrison")).toEqual(["BattleGuard", "ManageTroops"]);
     for (const expected of [
       "ApplyRelic",
       "Battle",

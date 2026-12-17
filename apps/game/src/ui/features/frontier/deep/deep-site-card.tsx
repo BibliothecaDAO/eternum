@@ -7,7 +7,7 @@ import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
-import { untilApplied, type SentCommand } from "@/sync/action-outcome";
+import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -183,17 +183,22 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       ...expectation,
     });
   };
+  const isHeldByArmy = () => {
+    const taken = readDeepSite(setup.store, getBlockTimestamp().currentDefaultTick, site.id, game_id);
+    return taken !== undefined && taken.aspect === homeAspect(setup.store, game_id, selected!.army.owner);
+  };
   const takeAndGuard = () =>
-    send("attack", async () => {
-      await untilApplied(
+    send("attack", () =>
+      nextOnceApplied(
         setup.systemCalls.attack_explorer_vs_guard({
           signer: account.account!,
           explorer_id: userId!,
           structure_id: safeInteger(site.id),
         }),
-      );
-      return guardWholeArmy();
-    });
+        isHeldByArmy,
+        guardWholeArmy,
+      ),
+    );
   const act = (guarding: boolean) => (guarding && guardsAfterTake ? takeAndGuard() : attack());
   const move: DeepOrder | undefined = approach
     ? {

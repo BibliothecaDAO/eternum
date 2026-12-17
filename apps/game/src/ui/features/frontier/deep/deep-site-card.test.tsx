@@ -473,8 +473,13 @@ describe("the Deep site's live native binding", () => {
       words.deep.enters + words.transferTroops.oaths(heldOaths(progress.oaths).map(oathName).join(", ")),
     );
 
-    await act(async () => hud.button(words.deep.take)!.click());
     const troops = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).troops.count;
+    hud.attack.mockImplementation(async ({ explorer_id, structure_id }) => {
+      const fields = { attacker_id: String(explorer_id), defender_id: String(structure_id) };
+      hud.store.applyFacts(hud.scenario.answer({ kind: "BattleGuard", fields, span: [] }, hud.store, now) as never);
+      return { transaction_hash: "0x1" };
+    });
+    await act(async () => hud.button(words.deep.take)!.click());
     const count = Number(troops) / RESOURCE_PRECISION;
     const army = { kind: "army" as const, count, ...readArmyTransferLoadout(hud.store, 1, 201, now)! };
     const { expectation } = troopTransferOutcome(
