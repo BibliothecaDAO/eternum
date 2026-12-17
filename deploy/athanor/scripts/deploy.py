@@ -560,7 +560,7 @@ def games_differences(release, manifest):
 
 
 STAGES = (
-    "keep a copy for the running node", "build images", "check storage", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
+    "keep a copy for the running node", "build images", "check storage", "check registered release", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
     "bring the chain to the release", "replace the node", "start services", "initialise", "publish releases", "check blocks", "verify facts",
 )
 

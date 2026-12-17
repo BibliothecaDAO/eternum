@@ -1,3 +1,4 @@
+import ast
 import io
 import json
 import os
@@ -37,6 +38,19 @@ class DeploymentRefusalTest(unittest.TestCase):
                 self.assertEqual(report["restarted"], stage == "restart unfinished shard")
                 self.assertIn("subprocess evidence", log)
                 self.assertNotIn("failure evidence", report["message"])
+
+    def test_the_stage_list_names_every_stage_the_deployment_reports_and_no_other(self):
+        tree = ast.parse(Path(box_deploy.__file__).read_text())
+        own_functions = {node.name for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+        reported = set()
+        for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+            if isinstance(call.func, ast.Name) and call.func.id == "report_stage":
+                self.assertTrue(len(call.args) == 1 and isinstance(call.args[0], ast.Constant), f"line {call.lineno} reports a stage that is not a literal name")
+                reported.add(call.args[0].value)
+            elif any(isinstance(argument, ast.Name) and argument.id == "report_stage" for argument in [*call.args, *(keyword.value for keyword in call.keywords)]):
+                self.assertTrue(isinstance(call.func, ast.Name) and call.func.id in own_functions, f"line {call.lineno} hands report_stage outside deploy.py, where this check cannot read its stages")
+        self.assertEqual(sorted(reported - set(box_deploy.STAGES)), [], "reported but missing from STAGES")
+        self.assertEqual(sorted(set(box_deploy.STAGES) - reported), [], "in STAGES but never reported")
 
     def test_compose_failure_reaches_the_structured_output(self):
         def fail(_environment, _directory, _revision, report_stage):
