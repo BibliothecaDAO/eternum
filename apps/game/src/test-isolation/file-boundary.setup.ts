@@ -1,5 +1,6 @@
 import { afterAll } from "vitest";
 import { GAME_ENTRY_PREFETCH_MARK } from "../ui/layouts/game-entry-timeline";
+import { lateLoads } from "../utils/late-loads";
 
 // The vm pool runs each file in a fresh vm context, but on a worker that runs many files, and Node's performance
 // timeline and process belong to the worker. A file starts on an empty timeline, as a fresh page does, and must leave
@@ -9,7 +10,8 @@ performance.clearMeasures();
 performance.clearResourceTimings();
 
 const processAtStart = processState();
-afterAll(() => {
+afterAll(async () => {
+  await lateLoads.settled();
   const left = processChanges(processAtStart, processState());
   if (left.length > 0) {
     throw new Error(

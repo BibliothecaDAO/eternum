@@ -75,6 +75,7 @@ import {
   nativeFactSchemaIdentity,
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { lateLoads } from "@/utils/late-loads";
 
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
@@ -164,7 +165,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     scopes: [],
   };
   window.__labChain = record;
-  const { nativeBindings } = await import("@/runtime/world/native-bindings");
+  const { nativeBindings } = await lateLoads.load(() => import("@/runtime/world/native-bindings"));
   const chain = chainOf(scenario);
   const now = () => scenario.startsAt + Math.floor((Date.now() - startedAt) / 1000);
   const events = new Set(nativeBindings.events.map((event) => event.name));

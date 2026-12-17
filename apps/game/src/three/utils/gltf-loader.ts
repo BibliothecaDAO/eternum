@@ -6,10 +6,11 @@ import { LoadingManager, type Texture } from "three";
 import { beginModelPreparation } from "../model-preparation";
 import type { RendererSurfaceLike } from "../renderer-backend";
 import { currentModelUrls, modelUrl, readDeployedModelUrls } from "./model-url";
+import { lateLoads } from "@/utils/late-loads";
 
 async function loadProceduralGltf(path: string): Promise<GLTF | null> {
   if (!path.startsWith("procedural:")) return null;
-  const { resolveProceduralModel } = await import("../structures/procedural-model-resolver");
+  const { resolveProceduralModel } = await lateLoads.load(() => import("../structures/procedural-model-resolver"));
   return resolveProceduralModel(path);
 }
 

@@ -69,7 +69,11 @@ export default defineConfig({
       ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
-    setupFiles: [...CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
+    setupFiles: [
+      "./scripts/vitest-file-cpu.setup.mjs",
+      ...CLIENT_TEST_SETUP,
+      "./src/test-isolation/file-boundary.setup.ts",
+    ],
     css: true,
   },
   resolve: {

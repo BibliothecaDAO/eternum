@@ -24,6 +24,7 @@ import { recordRendererStartupTiming } from "./perf/renderer-startup-telemetry";
 import { renderRendererOverlayPasses } from "./renderer-overlay-passes";
 import { instrumentGpuBackendHotPaths } from "./gpu-backend-hot-path-instrumentation";
 import { ownRendererWork, type OwnedRenderer } from "./renderer-work-owners";
+import { lateLoads } from "@/utils/late-loads";
 
 interface WebGPURendererSurface extends RendererSurfaceLike {
   init(): Promise<void>;
@@ -148,7 +149,7 @@ let webGpuRendererModulesPromise: Promise<WebGpuRendererModules> | null = null;
 async function importWebGpuRendererModules(): Promise<WebGpuRendererModules> {
   // Let the real renderer request its adapter once; do not import the capability addon
   // whose top-level adapter await can block module evaluation.
-  const threeWebGPUModule = await import("three/webgpu");
+  const threeWebGPUModule = await lateLoads.load(() => import("three/webgpu"));
   return { threeWebGPUModule: threeWebGPUModule as typeof import("three/webgpu") };
 }
 

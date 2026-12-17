@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,22 +24,28 @@ const runFixturesOnOneWorker = () => {
         "--reporter=json",
         `--outputFile=${path.join(out, "report.json")}`,
       ],
-      { cwd: gameRoot, env: { ...process.env, ETERNUM_FILE_BOUNDARY: "1" }, encoding: "utf8" },
+      { cwd: gameRoot, env: { ...process.env, ETERNUM_FILE_BOUNDARY: "1", FILE_BOUNDARY_OUT: out }, encoding: "utf8" },
     );
     const report = JSON.parse(readFileSync(path.join(out, "report.json"), "utf8")) as {
       testResults: { name: string; status: string; message: string }[];
     };
-    return report.testResults.map(({ name, status, message }) => ({ file: path.basename(name), status, message }));
+    return {
+      files: report.testResults.map(({ name, status, message }) => ({ file: path.basename(name), status, message })),
+      lateLoadFinished: existsSync(path.join(out, "late-dependency-loaded")),
+    };
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
 };
 
-it("gives each file on a reused worker an empty performance timeline, and fails a file that leaves process changed", () => {
-  const files = runFixturesOnOneWorker().sort((a, b) => a.file.localeCompare(b.file));
+it("gives each file on a reused worker an empty performance timeline, ends a file once its loads have, and fails a file that leaves process changed", () => {
+  const { files, lateLoadFinished } = runFixturesOnOneWorker();
+  files.sort((a, b) => a.file.localeCompare(b.file));
 
+  expect(lateLoadFinished).toBe(true);
   expect(files.map(({ file, status }) => [file, status])).toEqual([
     ["leaks-game-preload.test.ts", "failed"],
+    ["leaves-a-load-running.test.ts", "passed"],
     ["leaves-process-changed.test.ts", "failed"],
     ["timeline-dom-a.test.ts", "passed"],
     ["timeline-dom-b.test.ts", "passed"],
@@ -47,6 +53,6 @@ it("gives each file on a reused worker an empty performance timeline, and fails 
     ["timeline-node-b.test.ts", "passed"],
   ]);
   expect(files[0].message).toContain("@/game-entry-preload");
-  expect(files[1].message).toContain("process.env.FILE_BOUNDARY_LEFT");
-  expect(files[1].message).toContain('a "file-boundary-left" listener on process');
+  expect(files[2].message).toContain("process.env.FILE_BOUNDARY_LEFT");
+  expect(files[2].message).toContain('a "file-boundary-left" listener on process');
 }, 60_000);

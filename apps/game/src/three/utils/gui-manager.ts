@@ -1,6 +1,7 @@
 import type GUI from "lil-gui";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import type { GraphicsGuiRuntime } from "./graphics-gui";
+import { lateLoads } from "@/utils/late-loads";
 
 export const GRAPHICS_DEV_GUI_ENABLED = DEV_MODE_ENABLED;
 
@@ -10,11 +11,13 @@ export function createGraphicsGuiLifetime() {
   let disposed = false;
   let runtime: GraphicsGuiRuntime | undefined;
   const ready = GRAPHICS_DEV_GUI_ENABLED
-    ? import("./graphics-gui").then(({ createGraphicsGuiRuntime }) => {
-        if (disposed) return;
-        runtime = createGraphicsGuiRuntime();
-        activeRuntime = runtime;
-      })
+    ? lateLoads
+        .load(() => import("./graphics-gui"))
+        .then(({ createGraphicsGuiRuntime }) => {
+          if (disposed) return;
+          runtime = createGraphicsGuiRuntime();
+          activeRuntime = runtime;
+        })
     : Promise.resolve();
 
   return {
