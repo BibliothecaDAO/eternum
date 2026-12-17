@@ -18,6 +18,7 @@ import type { SpireModel } from "../structures/spire-model";
 import { FLAT_TERRAIN_SURFACE, placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
+import { lateLoads } from "@/utils/late-loads";
 
 type SpireHex = { col: number; row: number; dormant: boolean; entityId: number; layer: SpireLayerVariant };
 
@@ -28,8 +29,8 @@ let spireRuntimePromise: Promise<SpireRuntime> | null = null;
 
 function loadSpireRuntime(): Promise<SpireRuntime> {
   return (spireRuntimePromise ??= Promise.all([
-    import("../structures/spire-kit"),
-    import("../structures/spire-model"),
+    lateLoads.load(() => import("../structures/spire-kit")),
+    lateLoads.load(() => import("../structures/spire-model")),
   ]).catch((error) => {
     spireRuntimePromise = null;
     throw error;

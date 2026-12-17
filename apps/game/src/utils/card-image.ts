@@ -1,4 +1,5 @@
 import { SHARE_CARD } from "@realms-world/identity";
+import { lateLoads } from "@/utils/late-loads";
 
 export type CardSize = { width: number; height: number };
 
@@ -22,7 +23,7 @@ const cardImage = async (
   size: CardSize,
   type: "image/png" | "image/jpeg" = "image/png",
 ): Promise<Blob> => {
-  const { domToBlob } = await import("modern-screenshot");
+  const { domToBlob } = await lateLoads.load(() => import("modern-screenshot"));
   return heldStill(card, () => domToBlob(card, { ...cardCapture(size), type, quality: 0.9 }));
 };
 

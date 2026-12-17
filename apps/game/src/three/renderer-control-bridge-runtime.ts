@@ -1,5 +1,6 @@
 import { SceneName } from "./types";
 import { getContactShadowResources } from "./utils/contact-shadow";
+import { lateLoads } from "@/utils/late-loads";
 
 interface CreateRendererControlBridgeRuntimeInput {
   createFolder: (name: string) => {
@@ -40,7 +41,7 @@ export function createRendererControlBridgeRuntime(
     },
 
     async setupGuiControls(isActive) {
-      const { setupRendererDevGui } = await import("./renderer-dev-gui-runtime");
+      const { setupRendererDevGui } = await lateLoads.load(() => import("./renderer-dev-gui-runtime"));
       if (!isActive()) return;
       const { material } = getContactShadowResources();
 

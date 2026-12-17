@@ -12,6 +12,7 @@ import { gameplaySignerFor } from "../gameplay-signer";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { invalidateGiftedSealCodes } from "../play/gifted-seal-codes";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
+import { lateLoads } from "@/utils/late-loads";
 
 export interface SealFragments {
   readonly fragments: number;
@@ -56,7 +57,7 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
 async function sendSealCall(game: ShopGameRef, realmsId: string, call: SealCall, retrying: boolean) {
   const resumeTap = holdTap();
   const [{ submitGamePayment }, signer] = await Promise.all([
-    import("@/services/game-command"),
+    lateLoads.load(() => import("@/services/game-command")),
     gameplaySignerFor(game.chainId, realmsId, retrying),
   ]);
   const context = resolveEntryContextFromLandingSelection({ selection: game, intent: "play" });

@@ -25,8 +25,9 @@ import { useBootDocumentState } from "./ui/modules/boot-loader";
 import { World } from "./ui/layouts/world";
 import { refusalOf, resolveGameRouteView } from "./game-route.utils";
 import type { BootstrapTask } from "./game-entry/bootstrap-controller";
+import { lateLoads } from "@/utils/late-loads";
 
-if (import.meta.env.DEV) void import("./hooks/store/transaction-debug");
+if (import.meta.env.DEV) void lateLoads.load(() => import("./hooks/store/transaction-debug"));
 
 type ReadyAppProps = {
   setupResult: SetupResult;

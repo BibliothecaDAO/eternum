@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { canDraw3d } from "@/three/renderer-backend";
 import type { AspectRaceRendererHandle } from "@/three/race/aspect-race-renderer";
 import type { RaceDeep, RaceTowerEntry, TowerPlateAnchor } from "@/three/race/aspect-race-world";
+import { lateLoads } from "@/utils/late-loads";
 
 export interface RaceSceneViewer {
   onAnchors(anchors: readonly TowerPlateAnchor[]): void;
@@ -89,7 +90,8 @@ function buildRaceScene(race: { standings: readonly RaceTowerEntry[]; finishHeig
     built.viewer?.onError(cause);
     if (scene === built) releaseRaceScene();
   };
-  void import("@/three/race/aspect-race-renderer")
+  void lateLoads
+    .load(() => import("@/three/race/aspect-race-renderer"))
     .then(({ mountAspectRaceRenderer }) =>
       mountAspectRaceRenderer({
         canvas,
