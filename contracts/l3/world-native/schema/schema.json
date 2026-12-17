@@ -1783,6 +1783,18 @@
       },
       {
         "type": "function",
+        "name": "carry_glory",
+        "inputs": [
+          {
+            "name": "carry",
+            "type": "world_native::glory::GloryCarry"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "register_entitlement",
         "inputs": [
           {
@@ -2684,6 +2696,28 @@
       ],
       "keyLength": 1,
       "valueLength": 2
+    },
+    {
+      "name": "AccountGlory",
+      "identity": "0x4163636f756e74476c6f7279",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "won",
+          "type": "core::integer::u128",
+          "id": "0x776f6e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1
     },
     {
       "name": "CurrentSeason",
@@ -8960,6 +8994,20 @@
         }
       ]
     },
+    "world_native::glory::GloryCarry": {
+      "type": "struct",
+      "name": "world_native::glory::GloryCarry",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "glory",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
     "world_native::guards::Guard": {
       "type": "struct",
       "name": "world_native::guards::Guard",
@@ -11610,5 +11658,5 @@
       ]
     }
   },
-  "identity": "14050bf6f529d55a9e4911c740ea003fb161114f3c8fbd9fd4c2f655e46f8034"
+  "identity": "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a"
 }

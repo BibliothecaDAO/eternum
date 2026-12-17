@@ -12,10 +12,10 @@
       "settlement": "0x3588adb15be66ce55ca691cfbd8db7a46966d35d7273345cb19390c37bb7277",
       "resources": "0x5de6018f39f86f6c47f5ee66c49f55eaa196196c8f92feb0617a8551e29cf84",
       "economy": "0x3567bd15f7384ecd21d557e9451a50c7a9478c94675416eefdbc5270441b3de",
-      "prizes": "0x107515b658ea9381b7f6b6e9c44882f11ab4af8f30d091030de17224967c579",
+      "prizes": "0x4d1cf394e6c856ee4ecd65a22aaedc70189c8f81e2c1985ae99bdfbeafc021e",
       "registry": "0x2651747ffef952ae44d7041304e2ede7c45dabf24b5ebe8af1aeb1cde96d74d",
       "combat": "0x2dfe1087416bcc710fc5742aa2f24504ab8010bef964a6327f3fa8308f59e5b",
-      "bridge": "0x18931d4daf2528cdb91400e115c8c74452ba335f8e60b6e58b0aef259d0",
+      "bridge": "0x44ffab262be5b95956cee8a70e6f952216f8b8fd20cbc68656414c52dd729b1",
       "relics": "0xc354393499a6af1de3c79df4c2fd92e7858ba3cb032c35130451815b6a33af",
       "movement": "0x57cba538bd9743b59ce817e92f1ab42a5cde0615d372987f6b4a8cfdef690e7"
     }
@@ -36,7 +36,7 @@
       "prizes": "0x4f65a2c5d5879fbea521c8a603457c5a8c5b4fc4353c11db3ff73875c657adb",
       "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
       "combat": "0x1c6d81fed5a54c10b1370b3aa58d1386d3f1ace1a122e2bffcd29059fe75d6b",
-      "bridge": "0x34db68653978f541878883af2bf3a8a41bd6b08818649dfe96f7ebdade94da",
+      "bridge": "0x245dbd29f764257bc8107fb9953dde79e2e527dde2108ea0409d51c59d3cec7",
       "relics": "0x7d04aebd1e1c4390813d54e14c43a49d185653987c96c5db5449a4005c2478c",
       "movement": "0x21b49f28cd50e53e789de879a10eaba0af806786f5651f399dc946accb1c6ac"
     }

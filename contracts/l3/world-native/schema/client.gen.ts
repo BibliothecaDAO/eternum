@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "14050bf6f529d55a9e4911c740ea003fb161114f3c8fbd9fd4c2f655e46f8034";
+export const nativeFactSchemaIdentity = "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -226,6 +226,7 @@ export interface NativeRows {
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
   AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
+  AccountGlory: { readonly account: bigint; readonly won: bigint };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
@@ -334,6 +335,7 @@ export interface NativeKeys {
   Seal: { readonly game_id: number; readonly account: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
   AccountRating: { readonly account: bigint };
+  AccountGlory: { readonly account: bigint };
   CurrentSeason: { readonly family: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
@@ -628,6 +630,16 @@ export const nativeFactModels = {
       "account": "felt",
       "rating": "u32",
       "season_game_id": "u32"
+    }
+  },
+  "AccountGlory": {
+    "keys": [
+      "account"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "won": "u128"
     }
   },
   "CurrentSeason": {
@@ -2619,6 +2631,11 @@ export const nativeSyncScopes = {
   },
   "CurrentSeason": "shared",
   "AccountRating": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountGlory": {
     "owners": [
       "account"
     ]
