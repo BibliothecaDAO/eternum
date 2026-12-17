@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 48,
+    "release": 50,
     "logic": {
       "season": "0x3363fc4c6cd7f7da7f665a8a873291c2a78137d28a3eb73da5669d40c45a036",
       "map": "0x3f1fea6e06b959790d519e58f9800af3d5f226f77d3624de29c707aea679125",
@@ -21,12 +21,12 @@
     }
   },
   "blitz": {
-    "release": 49,
+    "release": 51,
     "logic": {
       "season": "0x4ee35b8fb49efb2dffe20bef494ac597c21de3170fd1a68f64602a42aca168d",
       "map": "0x2fcc0746ad55924252f463df1d3c723de68119d208027470e4f34bf8c248935",
       "placement": "0x326c2b8e0fee2394827bce371b5faaa00ce66e0a775c37b5668c38dc1b64932",
-      "construction": "0x135c64b20c3d3168d1ddf5c5dc04b4fb8614ae0a7e9097c2f0c866d0e0e2623",
+      "construction": "0x50b69c3904abf13e368da8527eac3e187aa27041a6dfc922d26057373f34f61",
       "production": "0x47981b8f21cdf95f1afbd84eca4d77927021dfaa867a11bcc0ed4595e13c70a",
       "structures": "0x2a9a812a95244300a5419df7ff87bb3d979a18aa36de6bd06ce1198494f137",
       "troops": "0x40cb6ca1978222a4b1d55af6da14f78952e1ac6267a794da3205c593a56183",

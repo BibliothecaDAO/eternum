@@ -388,7 +388,7 @@ describe("native presets", () => {
       expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
   });
 
-  test("a Blitz material mine rises once and an army building twice for essence, and the castle rises for Frontier's labor", () => {
+  test("a Blitz material mine rises once and an army building twice for essence, and the castle rises to Kingdom for Frontier's labor", () => {
     const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
     const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
     expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
@@ -419,9 +419,7 @@ describe("native presets", () => {
       expect(rateOf(made)).toBe(ordered ? 10_000_000_000n : rateOf(ResourcesIds.ColdIron));
     }
     expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
-      [4_000n, 12_000n, 40_000n].map((amount) => [
-        { resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n },
-      ]),
+      [4_000n, 12_000n].map((amount) => [{ resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n }]),
     );
   });
 

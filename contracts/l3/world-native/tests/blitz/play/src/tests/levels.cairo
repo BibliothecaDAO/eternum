@@ -5,6 +5,7 @@ use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, grant};
 
 const NOW: u64 = FIXTURE_START + 40;
+const KINGDOM: u8 = 2;
 
 fn level_up(home: ResourceKey) -> Command {
     Command::LevelUp(home.entity_id)
@@ -49,15 +50,14 @@ fn a_realm_does_not_rise_without_its_recipe() {
 }
 
 #[test]
-fn a_realm_rises_no_higher_than_its_maximum() {
+fn a_realm_rises_no_higher_than_the_kingdom() {
     let (d, home) = blitz_realm();
-    let maximum = crate::logic::upgrades::limits().realm_max;
-    for next in 1..maximum + 1 {
+    for next in 1..KINGDOM + 1 {
         grant_recipe(d, home, next);
         assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
     }
     assert!(!execute_in_game(d, home.game_id, level_up(home), NOW));
-    assert_eq!(level(d, home), maximum);
+    assert_eq!(level(d, home), KINGDOM);
 }
 
 #[test]

@@ -77,6 +77,9 @@ type Raise = { from: BuildingType; to: BuildingType; castle: RealmLevels; essenc
 const SECOND_LEVEL_ESSENCE = 300;
 const THIRD_LEVEL_ESSENCE = 600;
 
+const BLITZ_CASTLE_LEVELS = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom] as const;
+const [, SECOND_LEVEL_CASTLE, THIRD_LEVEL_CASTLE] = BLITZ_CASTLE_LEVELS;
+
 const MATERIAL_MINES = [
   [BuildingType.ResourceColdIron, BuildingType.ResourceAdamantine],
   [BuildingType.ResourceIronwood, BuildingType.ResourceHartwood],
@@ -90,15 +93,15 @@ const ARMY_LINES = [
 ] as const;
 
 export const blitzRaises: Raise[] = [
-  ...MATERIAL_MINES.map(([from, to]) => ({ from, to, castle: RealmLevels.Kingdom, essence: THIRD_LEVEL_ESSENCE })),
+  ...MATERIAL_MINES.map(([from, to]) => ({ from, to, castle: THIRD_LEVEL_CASTLE, essence: THIRD_LEVEL_ESSENCE })),
   ...ARMY_LINES.flatMap(([from, middle, last]) => [
-    { from, to: middle, castle: RealmLevels.City, essence: SECOND_LEVEL_ESSENCE },
-    { from: middle, to: last, castle: RealmLevels.Empire, essence: THIRD_LEVEL_ESSENCE },
+    { from, to: middle, castle: SECOND_LEVEL_CASTLE, essence: SECOND_LEVEL_ESSENCE },
+    { from: middle, to: last, castle: THIRD_LEVEL_CASTLE, essence: THIRD_LEVEL_ESSENCE },
   ]),
 ];
 
 export const blitzCastleFor: ReadonlyMap<BuildingType, RealmLevels> = new Map<BuildingType, RealmLevels>([
-  ...MATERIAL_MINES.map(([first]) => [first, RealmLevels.City] as const),
+  ...MATERIAL_MINES.map(([first]) => [first, SECOND_LEVEL_CASTLE] as const),
   ...blitzRaises.map(({ to, castle }) => [to, castle] as const),
 ]);
 
@@ -149,10 +152,12 @@ const blitzTroopOrders: Record<number, ResourceCost[]> = Object.fromEntries(
 const raisedOutput = (building: BuildingType): number =>
   getProducedResource(building)! in blitzTroopOrders ? ORDERED_TROOPS : MINE_OUTPUT;
 
-const blitzRealmUpgradeCosts = {
-  [RealmLevels.Settlement]: [],
-  ...Object.fromEntries(seasonOneDesign.realm.upgradeLabor.map((amount, index) => [index + 1, labor(amount)])),
-};
+const blitzRealmUpgradeCosts = Object.fromEntries(
+  BLITZ_CASTLE_LEVELS.map((level) => [
+    level,
+    level === RealmLevels.Settlement ? [] : labor(seasonOneDesign.realm.upgradeLabor[level - 1]),
+  ]),
+);
 
 const blitzStartingResources: ResourceCost[] = [
   { resource: ResourcesIds.Wheat, amount: 1_000 },
@@ -287,6 +292,7 @@ export const blitzBalance: ConfigPatch = {
   },
   populationCapacity: { basePopulation: 0 },
   realmUpgradeCosts: blitzRealmUpgradeCosts,
+  realmMaxLevel: BLITZ_CASTLE_LEVELS.length,
   startingResources: blitzStartingResources,
   // Half of Blitz's labor rate, the rate its camps produced at under the village rule.
   campLaborPerSecond: 1,

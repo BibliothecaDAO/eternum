@@ -27,9 +27,9 @@ function readReleaseDefinitions(...files: unknown[]): ReleaseDefinitions {
   return definitions;
 }
 
-type ReleaseFile = { release: number; definition: unknown };
+export type ReleaseFile = { release: number; definition: unknown };
 
-type ArchivedDefinition = { releases: number[]; definition: unknown };
+export type ArchivedDefinition = { releases: number[]; definition: unknown };
 
 function archivedReleaseFiles(archive: readonly ArchivedDefinition[]): ReleaseFile[] {
   return archive.flatMap(({ releases, definition }) => releases.map((release) => ({ release, definition })));
@@ -56,6 +56,29 @@ export function archiveOutgoingRelease(
   return archive.map((archived) =>
     archived === shared ? { ...archived, releases: [...archived.releases, outgoing.release] } : archived,
   );
+}
+
+export type ArchiveStep = {
+  commit: string;
+  archive: readonly ArchivedDefinition[];
+  heldBefore: readonly ReleaseFile[];
+};
+
+export function rewrittenReleases(steps: readonly ArchiveStep[]): string[] {
+  const archived = new Map<number, string>();
+  const refusals = new Map<number, string>();
+  for (const { commit, archive, heldBefore } of steps)
+    for (const { release, definition } of archivedReleaseFiles(archive)) {
+      const text = JSON.stringify(definition);
+      const first = archived.get(release);
+      if (first === undefined) {
+        archived.set(release, text);
+        const held = heldBefore.find((file) => file.release === release);
+        if (held && JSON.stringify(held.definition) !== text)
+          refusals.set(release, `${commit} archives release ${release} with numbers the line did not hold under it`);
+      } else if (first !== text) refusals.set(release, `${commit} rewrites the archived release ${release}`);
+    }
+  return [...refusals.values()];
 }
 
 export function assertLiveGamesCanFollow(outgoing: ReleaseFile, incoming: ReleaseFile): void {

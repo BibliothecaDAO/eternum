@@ -1,9 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../../deploy/release/native-release";
+import {
+  type ArchivedDefinition,
+  type ArchiveStep,
+  type ReleaseFile,
+  rewrittenReleases,
+} from "../../../../../contracts/l3/world-native/codec/release-definition";
 import { assertBalanceSince } from "./artifacts";
 
 const RELEASE_LINE = "deploy/release/native-release.ts";
 const BALANCE = "contracts/l3/world-native/schema/balance.gen.ts";
+const SCHEMA = "contracts/l3/world-native/schema";
+const ARCHIVE = `${SCHEMA}/release-definitions.json`;
+const CURRENT_FILES = [`${SCHEMA}/release-definition.json`, `${SCHEMA}/blitz-release-definition.json`];
 
 const root = new URL("../../../../../", import.meta.url);
 const git = (...args: string[]): string =>
@@ -49,8 +58,31 @@ function closingBalancesSince(name: ReleaseName): Record<string, string> {
   return balances;
 }
 
+function jsonAt<T>(commit: string, path: string): T | undefined {
+  if (!git("ls-tree", "--name-only", commit, "--", path)) return undefined;
+  return JSON.parse(git("show", `${commit}:${path}`)) as T;
+}
+
+function archiveSteps(): ArchiveStep[] {
+  const commits = git("log", "--first-parent", "--reverse", "--format=%H", "HEAD", "--", ARCHIVE).split("\n");
+  return commits.map((commit) => ({
+    commit: commit.slice(0, 11),
+    archive: jsonAt<ArchivedDefinition[]>(commit, ARCHIVE)!,
+    heldBefore: CURRENT_FILES.flatMap((path) => jsonAt<ReleaseFile>(`${commit}^1`, path) ?? []),
+  }));
+}
+
+function requireArchivedReleasesKept(): void {
+  const refusals = rewrittenReleases(archiveSteps());
+  if (refusals.length > 0)
+    throw new Error(
+      `A chain that registered a release keeps the numbers it registered, so its archived definition never changes:\n${refusals.join("\n")}\nRestore ${ARCHIVE} and the current definitions from the landing branch, then regenerate (bun contracts/l3/world-native/scripts/balance-modules.ts), so the outgoing release is archived as the line held it.`,
+    );
+}
+
 requireFullHistory();
 requireConsecutiveReleases();
+requireArchivedReleasesKept();
 for (const name of RELEASE_NAMES) {
   const { family, release: releaseId, since } = NATIVE_RELEASES[name];
   const releaseBalances = closingBalancesSince(name);
