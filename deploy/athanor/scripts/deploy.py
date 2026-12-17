@@ -24,6 +24,8 @@ from service_requests import identity_service_base, service_json
 
 ENVIRONMENTS = shard.ROOT / "deploy/release"
 NODE_COPIES = Path("/backup")
+OFFSITE_BUCKET = Path("/etc/shard-backup/bucket.json")
+OWNER_KEY = Path("/etc/shard-backup/owner.pub")
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
           "player_capacity", "l2_gas_bound", *shard.SERVICE_KEYS)
 
@@ -337,16 +339,21 @@ def node_on_another_image(directory):
 
 def keep_a_copy_the_running_node_opens(target, directory, report_stage=ignore_stage):
     """Before another node image opens the production chain, a copy the running node opens is captured once and
-    restore-tested on its image, so the way back is proven before anything changes. The dev chain keeps no copy: its
-    node stops and the new image opens the same volume. backup.py takes the box lock itself, so this runs before the
-    deployment takes it."""
+    restore-tested on its image, so the way back is proven before anything changes, then sent off the box under its
+    own name, which the bucket keeps for ever. The dev chain keeps no copy: its node stops and the new image opens the
+    same volume. backup.py takes the box lock itself, so this runs before the deployment takes it."""
     node = node_on_another_image(directory) if target["environment"] == "production" else None
     if not node:
         return
     report_stage("keep a copy for the running node")
     project = shard.run_identity(directory)["project"]
-    subprocess.run(["sudo", "-n", sys.executable, str(shard.ROOT / "deploy/shard/backup.py"), "keep", project,
-                    str(directory / "data"), str(NODE_COPIES / f"{project}-before-node-{node[:12]}")],
+    copy = NODE_COPIES / f"{project}-before-node-{node[:12]}"
+    run_backup("keep", project, str(directory / "data"), str(copy))
+    run_backup("send", str(copy), str(OFFSITE_BUCKET), str(OWNER_KEY))
+
+
+def run_backup(*command):
+    subprocess.run(["sudo", "-n", sys.executable, str(shard.ROOT / "deploy/shard/backup.py"), *command],
                    check=True, stdout=sys.stdout, stderr=sys.stderr)
 
 

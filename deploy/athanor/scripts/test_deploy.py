@@ -271,7 +271,7 @@ class ReleasePreflightTest(unittest.TestCase):
             deploy.start(Path(directory), {})
         self.assertNotIn("release", [call.args[0][-1] for call in run.call_args_list])
 
-    def test_a_new_node_image_on_production_is_preceded_by_a_proven_copy_the_running_node_opens_and_on_dev_by_none(self):
+    def test_a_new_node_image_on_production_is_preceded_by_a_proven_copy_sent_off_the_box_and_on_dev_by_none(self):
         steps = []
         with (
             tempfile.TemporaryDirectory() as temporary,
@@ -283,10 +283,18 @@ class ReleasePreflightTest(unittest.TestCase):
             deploy.keep_a_copy_the_running_node_opens({"environment": "dev"}, root)
             deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
             deploy.keep_a_copy_the_running_node_opens({"environment": "production"}, root)
-        self.assertEqual(len(steps), 1)
-        self.assertEqual(steps[0][:2], ["sudo", "-n"])
-        self.assertEqual(steps[0][3:], [str(deploy.shard.ROOT / "deploy/shard/backup.py"), "keep", "realms-production",
-                                        str(root / "data"), "/backup/realms-production-before-node-0123456789ab"])
+        backup = str(deploy.shard.ROOT / "deploy/shard/backup.py")
+        copy = "/backup/realms-production-before-node-0123456789ab"
+        self.assertEqual([step[:2] for step in steps], [["sudo", "-n"], ["sudo", "-n"]])
+        self.assertEqual([step[3:] for step in steps], [
+            [backup, "keep", "realms-production", str(root / "data"), copy],
+            [backup, "send", copy, "/etc/shard-backup/bucket.json", "/etc/shard-backup/owner.pub"],
+        ])
+
+    def test_the_copy_for_the_running_node_is_sent_with_the_bucket_and_key_the_nightly_backup_uses(self):
+        unit = (deploy.shard.ROOT / "deploy/athanor/host/shard-backup.service").read_text()
+        nightly = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
+        self.assertEqual(nightly[-2:], [str(deploy.OFFSITE_BUCKET), str(deploy.OWNER_KEY)])
 
     def test_the_node_on_another_image_stops_and_leaves_no_compiled_class_before_the_new_one_starts(self):
         with (
