@@ -46,6 +46,7 @@ def main(environment, directory, report_stage=ignore_stage):
         report_stage("build images")
         release = shard.build_images()
         refuse_unrecorded_storage(inputs["chain_id"], release["images"]["init"], report_stage)
+        refuse_unrecorded_release(inputs["chain_id"], directory / "data", release, report_stage)
         restart_unfinished(directory, inputs, release, report_stage)
         write_build(directory, release)
         report_stage("prepare")
@@ -236,6 +237,40 @@ def refuse_unrecorded_storage(chain, init_image, report_stage=ignore_stage):
     except subprocess.CalledProcessError:
         raise DeploymentRefused(f"contracts/l3/stored-layouts/{chain}.json does not record the storage this commit ships; "
                                 "the log says what to do. Nothing was changed") from None
+
+
+CHAIN_RECORDS = "contracts/l3/stored-layouts"
+
+
+def registered_key():
+    line = (shard.ROOT / "deploy/release/native-release.ts").read_text()
+    return re.search(r'export const REGISTERED = "([^"]+)";', line).group(1)
+
+
+def recorded_release(chain):
+    record = shard.ROOT / CHAIN_RECORDS / f"{chain}.json"
+    return json.loads(record.read_text()).get(registered_key()) if record.exists() else None
+
+
+def registered_release(data):
+    manifest = data / "native-world.json"
+    if not manifest.exists():
+        return None
+    registered = json.loads(manifest.read_text()).get("native", {}).get("releases", {})
+    return max(map(int, registered), default=None)
+
+
+def refuse_unrecorded_release(chain, data, release, report_stage=ignore_stage):
+    report_stage("check registered release")
+    registered = registered_release(data)
+    after = max([*([] if registered is None else [registered]), *(shipped["releaseId"] for shipped in release["releases"])],
+                default=None)
+    recorded = recorded_release(chain)
+    if recorded != after:
+        raise DeploymentRefused(
+            f"{chain} has registered releases up to {registered} and this deploy leaves it at {after}, but "
+            f"{CHAIN_RECORDS}/{chain}.json records {recorded}: land the record of what this deploy registers first "
+            f"(bun contracts/l3/world-native/scripts/stored-layouts.ts --registered {chain} {after}). Nothing was changed")
 
 
 def refuse_unregistrable_release(directory, report_stage=ignore_stage):

@@ -5,6 +5,7 @@ import {
   RELEASE_DEFINITIONS,
   archiveOutgoingRelease,
   assertLiveGamesCanFollow,
+  registeredReleaseRefusals,
   releaseDefinitionText,
   rewrittenReleases,
 } from "./release-definition";
@@ -48,13 +49,65 @@ describe("the release definitions", () => {
       commit: "bump",
       archive: archived(registered),
       heldBefore: [{ release: 49, definition: registered }],
+      registered: 49,
     };
     expect(rewrittenReleases([bumped])).toEqual([]);
     expect(rewrittenReleases([{ ...bumped, archive: archived(retuned) }])).toEqual([
       "bump archives release 49 with numbers the line did not hold under it",
     ]);
-    expect(rewrittenReleases([bumped, { commit: "edit", archive: archived(retuned), heldBefore: [] }])).toEqual([
-      "edit rewrites the archived release 49",
+    expect(
+      rewrittenReleases([bumped, { commit: "edit", archive: archived(retuned), heldBefore: [], registered: 49 }]),
+    ).toEqual(["edit rewrites the archived release 49"]);
+  });
+
+  it("lets a landing amend a release no chain registered, and keeps the numbers of one a chain registered", () => {
+    const opened = { rules: clockRules };
+    const amended = { rules: { ...clockRules, day_unit_seconds: 7200 } };
+    const step = (commit: string, releases: number[], definition: unknown, registered: number) => ({
+      commit,
+      archive: releases.length > 0 ? [{ releases, definition }] : [],
+      heldBefore: [],
+      registered,
+    });
+    expect(rewrittenReleases([step("open", [50], opened, 49), step("amend", [50], amended, 49)])).toEqual([]);
+    expect(
+      rewrittenReleases([
+        step("open", [50], opened, 49),
+        step("fold", [], opened, 49),
+        step("register", [50], amended, 50),
+      ]),
+    ).toEqual([]);
+    expect(
+      rewrittenReleases([
+        step("register", [50], opened, 50),
+        step("drop", [], opened, 50),
+        step("edit", [50], amended, 50),
+      ]),
+    ).toEqual(["edit rewrites the archived release 50"]);
+  });
+
+  it("keeps the releases a chain record names for the next deploy, and opens the next ones for a change", () => {
+    const pair = (first: number, blitz = "castle") => [
+      { name: "frontier", release: first, text: "frontier" },
+      { name: "blitz", release: first + 1, text: blitz },
+    ];
+    const recorded = (commit: string, registered: number | undefined, shipped = pair(50)) => ({
+      commit,
+      registered,
+      shipped,
+    });
+    const steps = [recorded("dev", 49), recorded("record", 51)];
+    expect(registeredReleaseRefusals([recorded("dev", 49)], pair(50, "capture"))).toEqual([]);
+    expect(registeredReleaseRefusals(steps, pair(50))).toEqual([]);
+    expect(registeredReleaseRefusals(steps, pair(52, "capture"))).toEqual([]);
+    expect(registeredReleaseRefusals(steps, pair(50, "capture"))).toEqual([
+      "release 51 (blitz) changed after record recorded it for the deploy that registers it: open 52 instead",
+    ]);
+    const skipped =
+      "the line ships releases 54, 55 while the chain records register up to 51: a release up to it stays as recorded, and a change opens 52 onward, one id per family in the table's order";
+    expect(registeredReleaseRefusals(steps, pair(54))).toEqual([skipped]);
+    expect(registeredReleaseRefusals([...steps, recorded("undo", 49)], pair(50))).toEqual([
+      "undo lowers the recorded release from 51 to 49",
     ]);
   });
 

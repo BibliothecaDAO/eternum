@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 52,
+    "release": 50,
     "logic": {
       "season": "0x231c734882935887a7685c58329c2587b233990f0e09a78bbc4404d8f3cc794",
       "map": "0x284c61bc36289ddc139d3c11905f7d0340b01089a082d435221c93ecc2b2eff",
@@ -21,7 +21,7 @@
     }
   },
   "blitz": {
-    "release": 53,
+    "release": 51,
     "logic": {
       "season": "0x4ee35b8fb49efb2dffe20bef494ac597c21de3170fd1a68f64602a42aca168d",
       "map": "0x2fcc0746ad55924252f463df1d3c723de68119d208027470e4f34bf8c248935",

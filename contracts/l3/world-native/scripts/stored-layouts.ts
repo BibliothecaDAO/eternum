@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isPermanentChain } from "../../../../packages/identity/src/account";
+import { REGISTERED } from "../../../../deploy/release/native-release";
 import { layoutRefusals, storageLayout, type StorageLayout } from "./storage-layout";
 
 const COMMAND = "bun contracts/l3/world-native/scripts/stored-layouts.ts";
@@ -16,6 +17,8 @@ const UPGRADED_IN_PLACE = {
 const CONTRACTS = Object.keys(UPGRADED_IN_PLACE) as (keyof typeof UPGRADED_IN_PLACE)[];
 
 export type Layouts = Record<keyof typeof UPGRADED_IN_PLACE, StorageLayout>;
+
+type ChainRecord = Layouts & { [REGISTERED]?: number };
 
 export interface StoredLayouts {
   shipped: Layouts;
@@ -32,8 +35,24 @@ export function writeLayout(chain: string, { shipped, directory }: StoredLayouts
   requirePermanent(chain);
   const recorded = readRecord(directory, chain);
   if (recorded) requireReadable(chain, recorded, shipped);
+  writeRecord(directory, chain, { ...sorted(shipped), ...registeredIn(recorded) });
+}
+
+export function writeRegistered(chain: string, release: number, { directory }: Pick<StoredLayouts, "directory">): void {
+  requirePermanent(chain);
+  if (!Number.isSafeInteger(release) || release < 1) throw new Error(`${release} is not a release id`);
+  const recorded = readRecord(directory, chain);
+  if (!recorded) throw new Error(`${chain} records no storage yet: run ${COMMAND} --write ${chain} first`);
+  writeRecord(directory, chain, { ...recorded, [REGISTERED]: release });
+}
+
+function registeredIn(record: ChainRecord | undefined): Pick<ChainRecord, typeof REGISTERED> {
+  return record?.[REGISTERED] === undefined ? {} : { [REGISTERED]: record[REGISTERED] };
+}
+
+function writeRecord(directory: string, chain: string, record: object): void {
   mkdirSync(directory, { recursive: true });
-  writeFileSync(recordOf(directory, chain), `${JSON.stringify(sorted(shipped), null, 2)}\n`);
+  writeFileSync(recordOf(directory, chain), `${JSON.stringify(record, null, 2)}\n`);
 }
 
 export function requireRecorded(chain: string, { shipped, directory }: StoredLayouts): void {
@@ -69,9 +88,9 @@ function requirePermanent(chain: string): void {
 const isPermanent = (chain: string) => isPermanentChain(`0x${Buffer.from(chain, "ascii").toString("hex")}`);
 const recordOf = (directory: string, chain: string) => join(directory, `${chain}.json`);
 
-function readRecord(directory: string, chain: string): Layouts | undefined {
+function readRecord(directory: string, chain: string): ChainRecord | undefined {
   const path = recordOf(directory, chain);
-  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as Layouts) : undefined;
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as ChainRecord) : undefined;
 }
 
 const sorted = (layouts: Layouts) =>
@@ -100,7 +119,8 @@ function main([mode, chain, ...extra]: string[]): void {
   if (mode === undefined) console.log(JSON.stringify({ recorded: checkEveryChain(layouts) }));
   else if (mode === "--write" && chain && !extra.length) writeLayout(chain, layouts);
   else if (mode === "--recorded" && chain && !extra.length) requireRecorded(chain, layouts);
-  else throw new Error(`Usage: ${COMMAND} [--write CHAIN | --recorded CHAIN]`);
+  else if (mode === "--registered" && chain && extra.length === 1) writeRegistered(chain, Number(extra[0]), layouts);
+  else throw new Error(`Usage: ${COMMAND} [--write CHAIN | --recorded CHAIN | --registered CHAIN RELEASE]`);
 }
 
 if (import.meta.main) main(process.argv.slice(2));

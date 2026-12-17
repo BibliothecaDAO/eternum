@@ -62,13 +62,17 @@ export type ArchiveStep = {
   commit: string;
   archive: readonly ArchivedDefinition[];
   heldBefore: readonly ReleaseFile[];
+  registered: number;
 };
 
 export function rewrittenReleases(steps: readonly ArchiveStep[]): string[] {
   const archived = new Map<number, string>();
   const refusals = new Map<number, string>();
-  for (const { commit, archive, heldBefore } of steps)
-    for (const { release, definition } of archivedReleaseFiles(archive)) {
+  for (const { commit, archive, heldBefore, registered } of steps) {
+    const files = archivedReleaseFiles(archive);
+    for (const release of archived.keys())
+      if (release > registered && !files.some((file) => file.release === release)) archived.delete(release);
+    for (const { release, definition } of files) {
       const text = JSON.stringify(definition);
       const first = archived.get(release);
       if (first === undefined) {
@@ -76,9 +80,48 @@ export function rewrittenReleases(steps: readonly ArchiveStep[]): string[] {
         const held = heldBefore.find((file) => file.release === release);
         if (held && JSON.stringify(held.definition) !== text)
           refusals.set(release, `${commit} archives release ${release} with numbers the line did not hold under it`);
-      } else if (first !== text) refusals.set(release, `${commit} rewrites the archived release ${release}`);
+      } else if (first !== text && release <= registered)
+        refusals.set(release, `${commit} rewrites the archived release ${release}`);
+      else archived.set(release, text);
     }
+  }
   return [...refusals.values()];
+}
+
+export type ShippedRelease = { name: string; release: number; text: string };
+
+export type RecordStep = { commit: string; registered: number | undefined; shipped: readonly ShippedRelease[] };
+
+export function registeredReleaseRefusals(steps: readonly RecordStep[], head: readonly ShippedRelease[]): string[] {
+  const refusals = recordFalls(steps);
+  const registered = steps.at(-1)?.registered;
+  if (registered === undefined) return refusals;
+  const ids = head.map(({ release }) => release);
+  const consecutive = ids.every((release, index) => release === ids[0]! + index);
+  if (!consecutive || !(ids[0] === registered + 1 || ids.at(-1)! <= registered))
+    refusals.push(
+      `the line ships releases ${ids.join(", ")} while the chain records register up to ${registered}: a release up to it stays as recorded, and a change opens ${registered + 1} onward, one id per family in the table's order`,
+    );
+  for (const shipped of head) {
+    if (shipped.release > registered) continue;
+    const frozen = steps.find((step) => (step.registered ?? 0) >= shipped.release);
+    if (frozen && frozen.shipped.find(({ name }) => name === shipped.name)?.text !== shipped.text)
+      refusals.push(
+        `release ${shipped.release} (${shipped.name}) changed after ${frozen.commit} recorded it for the deploy that registers it: open ${registered + 1} instead`,
+      );
+  }
+  return refusals;
+}
+
+function recordFalls(steps: readonly RecordStep[]): string[] {
+  let highest: number | undefined;
+  const refusals: string[] = [];
+  for (const { commit, registered } of steps) {
+    if (highest !== undefined && (registered ?? 0) < highest)
+      refusals.push(`${commit} lowers the recorded release from ${highest} to ${registered ?? "none"}`);
+    else highest = registered;
+  }
+  return refusals;
 }
 
 export function assertLiveGamesCanFollow(outgoing: ReleaseFile, incoming: ReleaseFile): void {

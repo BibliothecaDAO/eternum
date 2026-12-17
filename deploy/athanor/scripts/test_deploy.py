@@ -145,6 +145,7 @@ class ActivationTest(unittest.TestCase):
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
                     patch.object(deploy, "refuse_unrecorded_storage"),
+                    patch.object(deploy, "refuse_unrecorded_release"),
                     patch.object(deploy, "refuse_unregistrable_release"),
                     patch.object(deploy, "move_history"),
                     patch.object(deploy, "start"),
@@ -160,7 +161,8 @@ STORAGE_CHECK = ["--entrypoint", "bun", "sha256:1", "contracts/l3/world-native/s
 
 
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None, storage_code=0):
+    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None, storage_code=0,
+                              recorded=1):
         commands = []
 
         def compose(command, **_options):
@@ -194,6 +196,7 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "wait_for_identity"),
                 patch.object(deploy, "publish_releases"),
                 patch.object(deploy, "node_on_another_image", return_value=None),
+                patch.object(deploy, "recorded_release", return_value=recorded),
             ):
                 try:
                     return deploy.main("test", root), commands, None
@@ -206,6 +209,41 @@ class ReleasePreflightTest(unittest.TestCase):
         self.assertIn("contracts/l3/stored-layouts/REALMS_DEV.json does not record the storage this commit ships", str(refusal))
         self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
         self.restart.assert_not_called()
+
+    def test_a_chain_whose_record_lags_or_drifts_is_refused_before_anything_is_registered(self):
+        for recorded in (None, 0, 2):
+            with self.subTest(recorded=recorded):
+                code, commands, refusal = self.deploy_with_preflight(0, recorded=recorded)
+                self.assertIsNone(code)
+                self.assertIn("has registered releases up to 1 and this deploy leaves it at 1, but "
+                              f"contracts/l3/stored-layouts/REALMS_DEV.json records {recorded}", str(refusal))
+                self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
+                self.restart.assert_not_called()
+
+    def test_the_record_names_what_the_deploy_leaves_registered_before_it_runs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            pair = release(shipped(50), shipped(51, family=2))
+
+            def refused(recorded):
+                with patch.object(deploy, "recorded_release", return_value=recorded):
+                    try:
+                        deploy.refuse_unrecorded_release("REALMS_DEV", data, pair)
+                    except deploy.DeploymentRefused as refusal:
+                        return str(refusal)
+                return None
+
+            self.assertIsNone(refused(51))
+            self.assertIn("--registered REALMS_DEV 51", refused(None))
+            (data / "native-world.json").write_text(json.dumps({"native": {"releases": {"48": {}, "49": {}}}}))
+            self.assertIsNone(refused(51))
+            self.assertIn("records 49", refused(49))
+            self.assertIn("records 52", refused(52))
+            (data / "native-world.json").write_text(json.dumps({"native": {"releases": {"49": {}, "50": {}, "51": {}}}}))
+            self.assertIsNone(refused(51))
+
+    def test_the_deploy_reads_the_record_the_release_line_writes(self):
+        self.assertIsInstance(deploy.recorded_release("REALMS_DEV"), int)
 
     def test_a_release_the_deployer_refuses_leaves_every_service_running(self):
         code, commands, refusal = self.deploy_with_preflight(1)
@@ -644,6 +682,7 @@ class ChainIdentityTest(unittest.TestCase):
                     patch.object(deploy, "service_json", side_effect=AssertionError("directory read")), \
                     patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}), \
                     patch.object(deploy, "refuse_unrecorded_storage"), \
+                    patch.object(deploy, "refuse_unrecorded_release"), \
                     patch.object(deploy, "unfinished_differences", return_value=[]), \
                     patch.object(deploy, "write_build", side_effect=InterruptedError), \
                     self.assertRaises(InterruptedError):

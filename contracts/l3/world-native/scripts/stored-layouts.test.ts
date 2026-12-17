@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkEveryChain, requireRecorded, writeLayout, type Layouts } from "./stored-layouts";
+import { checkEveryChain, requireRecorded, writeLayout, writeRegistered, type Layouts } from "./stored-layouts";
+import { lastRegisteredRelease, REGISTERED } from "../../../../deploy/release/native-release";
 
 const ACCOUNT = { devices: "Map<felt252, bool>" };
 const FIRST: Layouts = { Games: { owner: "ContractAddress", troops: "u64" }, "A player's account": ACCOUNT };
@@ -67,4 +68,22 @@ test("the order of a file's lines decides nothing", () => {
 test("a chain that is made again has no file, and its deploy asks for none", () => {
   requireRecorded("TEST", { shipped: FIRST, directory });
   expect(() => writeLayout("TEST", { shipped: FIRST, directory })).toThrow("TEST is not a permanent chain");
+});
+
+test("a chain's file records the last release it registered, which its storage records keep and the line reads", () => {
+  expect(() => writeRegistered("REALMS_DEV", 49, { directory })).toThrow("REALMS_DEV records no storage yet");
+  writeLayout("REALMS_DEV", { shipped: FIRST, directory });
+  writeRegistered("REALMS_DEV", 49, { directory });
+  writeRegistered("REALMS_DEV", 49, { directory });
+  expect(recorded()).toEqual({ ...FIRST, [REGISTERED]: 49 });
+  writeLayout("REALMS_DEV", { shipped: GROWN, directory });
+  expect(recorded()).toEqual({ ...GROWN, [REGISTERED]: 49 });
+  requireRecorded("REALMS_DEV", { shipped: GROWN, directory });
+  writeLayout("REALMS", { shipped: GROWN, directory });
+  const records = ["REALMS", "REALMS_DEV"].map((chain) =>
+    JSON.parse(readFileSync(join(directory, `${chain}.json`), "utf8")),
+  );
+  expect(lastRegisteredRelease(records)).toBe(49);
+  expect(lastRegisteredRelease(records.slice(0, 1))).toBeUndefined();
+  expect(() => writeRegistered("REALMS_TEST", 1, { directory })).toThrow("is not a permanent chain");
 });

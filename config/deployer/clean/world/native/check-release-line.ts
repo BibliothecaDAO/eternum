@@ -1,10 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../../deploy/release/native-release";
+import {
+  lastRegisteredRelease,
+  NATIVE_RELEASES,
+  RELEASE_NAMES,
+  type ReleaseName,
+} from "../../../../../deploy/release/native-release";
 import {
   type ArchivedDefinition,
   type ArchiveStep,
+  type RecordStep,
   type ReleaseFile,
+  registeredReleaseRefusals,
   rewrittenReleases,
+  type ShippedRelease,
 } from "../../../../../contracts/l3/world-native/codec/release-definition";
 import { assertBalanceSince } from "./artifacts";
 
@@ -12,7 +20,13 @@ const RELEASE_LINE = "deploy/release/native-release.ts";
 const BALANCE = "contracts/l3/world-native/schema/balance.gen.ts";
 const SCHEMA = "contracts/l3/world-native/schema";
 const ARCHIVE = `${SCHEMA}/release-definitions.json`;
-const CURRENT_FILES = [`${SCHEMA}/release-definition.json`, `${SCHEMA}/blitz-release-definition.json`];
+const CHAIN_RECORDS = "contracts/l3/stored-layouts";
+const RELEASE_CLASSES = "contracts/l3/world-native/release-classes.json";
+const DEFINITION_OF: Record<ReleaseName, string> = {
+  frontier: `${SCHEMA}/release-definition.json`,
+  blitz: `${SCHEMA}/blitz-release-definition.json`,
+};
+const CURRENT_FILES = Object.values(DEFINITION_OF);
 
 const root = new URL("../../../../../", import.meta.url);
 const git = (...args: string[]): string =>
@@ -25,12 +39,35 @@ function requireFullHistory(): void {
     );
 }
 
-function requireConsecutiveReleases(): void {
-  const shipped = RELEASE_NAMES.map((name) => NATIVE_RELEASES[name].release);
-  if (shipped.some((release, index) => release !== shipped[0]! + index))
+function requireRecordedReleasesKept(): void {
+  const refusals = registeredReleaseRefusals(recordSteps(), shippedAt("HEAD"));
+  if (refusals.length > 0)
     throw new Error(
-      `${RELEASE_LINE} ships releases ${shipped.join(", ")}: every family takes the next id, in the table's order`,
+      `${CHAIN_RECORDS} records the releases the next deploy registers, and those stay as they were recorded:\n${refusals.join("\n")}`,
     );
+}
+
+function recordSteps(): RecordStep[] {
+  const commits = git("log", "--first-parent", "--reverse", "--format=%H", "HEAD", "--", `${CHAIN_RECORDS}/`);
+  return commits
+    .split("\n")
+    .filter(Boolean)
+    .map((commit) => ({ commit: commit.slice(0, 11), registered: registeredAt(commit), shipped: shippedAt(commit) }));
+}
+
+function shippedAt(commit: string): ShippedRelease[] {
+  const classes = jsonAt<Record<string, unknown>>(commit, RELEASE_CLASSES) ?? {};
+  return RELEASE_NAMES.flatMap((name) => {
+    const file = jsonAt<ReleaseFile>(commit, DEFINITION_OF[name]);
+    return file ? [{ name, release: file.release, text: JSON.stringify([file.definition, classes[name]]) }] : [];
+  });
+}
+
+function registeredAt(commit: string): number | undefined {
+  const records = git("ls-tree", "--name-only", commit, `${CHAIN_RECORDS}/`)
+    .split("\n")
+    .filter((path) => path.endsWith(".json"));
+  return lastRegisteredRelease(records.map((path) => JSON.parse(git("show", `${commit}:${path}`))));
 }
 
 function releaseAt(commit: string, name: ReleaseName): number | undefined {
@@ -69,6 +106,7 @@ function archiveSteps(): ArchiveStep[] {
     commit: commit.slice(0, 11),
     archive: jsonAt<ArchivedDefinition[]>(commit, ARCHIVE)!,
     heldBefore: CURRENT_FILES.flatMap((path) => jsonAt<ReleaseFile>(`${commit}^1`, path) ?? []),
+    registered: registeredAt(commit) ?? Number.POSITIVE_INFINITY,
   }));
 }
 
@@ -81,7 +119,7 @@ function requireArchivedReleasesKept(): void {
 }
 
 requireFullHistory();
-requireConsecutiveReleases();
+requireRecordedReleasesKept();
 requireArchivedReleasesKept();
 for (const name of RELEASE_NAMES) {
   const { family, release: releaseId, since } = NATIVE_RELEASES[name];

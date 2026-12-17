@@ -1,17 +1,24 @@
 import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client.gen";
 
+export const REGISTERED = "Last registered release";
+
+export function lastRegisteredRelease(records: readonly { [REGISTERED]?: number }[]): number | undefined {
+  const registered = records.flatMap((record) => record[REGISTERED] ?? []);
+  return registered.length > 0 ? Math.max(...registered) : undefined;
+}
+
 export const NATIVE_RELEASES = {
   frontier: {
     family: nativeIdentifiers.family.FRONTIER,
-    release: 52,
-    since: 52,
+    release: 50,
+    since: 50,
     artifacts: "target/dev",
     liveGamesFollow: true,
   },
   blitz: {
     family: nativeIdentifiers.family.BLITZ,
-    release: 53,
-    since: 53,
+    release: 51,
+    since: 51,
     artifacts: "target/blitz/dev",
     liveGamesFollow: false,
   },
