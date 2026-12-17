@@ -26,5 +26,9 @@ pub fn coord(center: Coord, place: Place) -> Coord {
 }
 
 pub fn assert_inside(game_id: u32, destination: Coord) {
-    assert!(crate::geometry::distance(center(game_id), destination) <= EDGE_STEPS.into(), "edge of the map");
+    assert!(inside(game_id, destination), "edge of the map");
+}
+
+pub fn inside(game_id: u32, coord: Coord) -> bool {
+    crate::geometry::distance(center(game_id), coord) <= EDGE_STEPS.into()
 }

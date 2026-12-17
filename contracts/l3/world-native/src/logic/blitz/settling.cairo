@@ -1,7 +1,6 @@
 use starknet::ContractAddress;
 use crate::balance::map::{REALM_PLACES, SETTLE_LABOR};
 use crate::commands::ExecutionContext;
-use crate::map::IMapLogicDispatcherTrait;
 use crate::resources::ResourceKey;
 
 pub fn realms_held(game_id: u32, player: ContractAddress) -> u32 {
@@ -50,21 +49,29 @@ pub fn stop_camp_output(camp: ResourceKey, holder: ContractAddress, timestamp: u
 pub fn raise_starting_army(
     camp: ResourceKey, holder: ContractAddress, coord: crate::troops::Coord, context: ExecutionContext,
 ) {
-    crate::logic::structure_actions::map_dispatcher(camp.game_id)
-        .reveal_structure_surroundings(camp.game_id, coord, crate::commands::biome_context(context));
-    if let Some(direction) = free_direction(camp.game_id, coord) {
+    let mut free = None;
+    for direction in 0_u8..6 {
+        let beside = crate::geometry::neighbor(coord, direction);
+        if !crate::logic::blitz::map::inside(camp.game_id, beside) {
+            continue;
+        }
+        let key = crate::geometry::tile_key(camp.game_id, beside);
+        reveal(key, context);
+        if free.is_none() && crate::logic::map::occupancy(key).is_none() {
+            free = Some(direction);
+        }
+    }
+    if let Some(direction) = free {
         crate::logic::blitz::seating::raise_starting_army(holder, camp.entity_id, direction, context);
     }
 }
 
-fn free_direction(game_id: u32, coord: crate::troops::Coord) -> Option<u8> {
-    let mut direction = 0_u8;
-    while direction < 6 {
-        let beside = crate::geometry::tile_key(game_id, crate::geometry::neighbor(coord, direction));
-        if crate::logic::map::occupancy(beside).is_none() {
-            return Some(direction);
-        }
-        direction += 1;
+fn reveal(key: crate::map::TileKey, context: ExecutionContext) {
+    if crate::logic::map::tile(key)
+        .map(|tile| tile.data / crate::map::BIOME_SCALE % crate::map::BYTE_RANGE)
+        .unwrap_or(0) == 0 {
+        crate::logic::map::MapState::reveal(
+            key, crate::logic::map::biome(key, crate::commands::biome_context(context)),
+        );
     }
-    None
 }

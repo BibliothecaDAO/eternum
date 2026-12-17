@@ -1,3 +1,4 @@
+use starknet::storage::{StoragePathEntry, StoragePointerWriteAccess};
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
 use super::building_commands::{balance, rate};
@@ -172,4 +173,57 @@ fn a_realm_falls_to_a_player_whose_settled_camp_raised_its_army() {
     let army = super::fixture::raise(d, d.actor, home, TroopType::Knight, 0, 100, 3);
     super::resource_commands::assert_executes(d, game_id, attack(army, fallen), RESTED_AT);
     assert!(holder(d, fallen) == d.actor);
+}
+
+fn edge_on(d: super::Deployment, game_id: u32, camp: crate::troops::Coord) {
+    let edge: u128 = crate::balance::map::EDGE_STEPS.into();
+    let mut middle = camp.y - 3 * crate::balance::map::EDGE_STEPS.into();
+    let away = |at: u32| crate::geometry::distance(crate::troops::Coord { alt: false, x: at, y: at }, camp);
+    while away(middle) != edge && away(middle) != edge + 1 {
+        middle += 1;
+    }
+    let offset = crate::settlement_grid::map_center(0).x - middle;
+    snforge_std::interact_with_state(
+        d.games, || crate::state::write().games.overrides.entry(game_id).map_center_offset.write(offset),
+    );
+}
+
+fn revealed(d: super::Deployment, game_id: u32, coord: crate::troops::Coord) -> bool {
+    snforge_std::interact_with_state(
+        d.games,
+        || crate::logic::map::tile(crate::geometry::tile_key(game_id, coord))
+            .map(|tile| tile.data / crate::map::BIOME_SCALE % crate::map::BYTE_RANGE)
+            .unwrap_or(0) != 0,
+    )
+}
+
+#[test]
+fn a_camp_on_the_edge_settles_with_its_army_and_its_light_inside_the_map() {
+    let (d, home, camp) = held_camp();
+    grant(d, home, crate::resources::LABOR, crate::balance::map::SETTLE_LABOR);
+    let coord = snforge_std::interact_with_state(d.games, || crate::structures::structure_coord(camp));
+    edge_on(d, home.game_id, coord);
+    let inside = |
+        at: crate::troops::Coord,
+    | snforge_std::interact_with_state(d.games, || crate::logic::blitz::map::inside(home.game_id, at));
+    let mut outside = 0_u32;
+    for direction in 0_u8..6 {
+        let beside = crate::geometry::neighbor(coord, direction);
+        if !inside(beside) {
+            outside += 1;
+            assert!(!revealed(d, home.game_id, beside));
+        }
+    }
+    assert!(outside > 0);
+    super::resource_commands::assert_executes(d, home.game_id, settle_camp(camp), RESTED_AT);
+    for direction in 0_u8..6 {
+        let beside = crate::geometry::neighbor(coord, direction);
+        assert!(inside(beside) == revealed(d, home.game_id, beside));
+    }
+    let armies = armies_of(d, camp);
+    assert_eq!(armies.len(), 1);
+    let army = GameState { contract_address: d.games }
+        .explorer(ExplorerKey { game_id: home.game_id, explorer_id: *armies.at(0) })
+        .unwrap();
+    assert!(inside(army.coord));
 }
