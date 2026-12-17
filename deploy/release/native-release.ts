@@ -1,6 +1,7 @@
 import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client.gen";
 
 export const REGISTERED = "Last registered release";
+export const SCHEMAS_RUN = "Schemas run";
 
 export function lastRegisteredRelease(records: readonly { [REGISTERED]?: number }[]): number | undefined {
   const registered = records.flatMap((record) => record[REGISTERED] ?? []);

@@ -485,6 +485,7 @@ describe("native deployment planning", () => {
   });
   test("a release whose schema did not grow from the chain's is refused before reading artifacts or sending transactions", async () => {
     const { local, rpc } = fixture();
+    local.previous!.native.activeSchema = "unrecorded-schema";
     local.release.schema = "changed-schema";
     expect(() =>
       loadNativeWorld({

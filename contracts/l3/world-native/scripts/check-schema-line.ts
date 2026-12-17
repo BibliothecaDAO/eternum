@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import type { NativeSchema } from "../codec/schema";
 import { schemaGrowthRefusals } from "../codec/schema-growth";
 import grownFrom from "../schema/grown-from.json";
 import schemaJson from "../schema/schema.json";
+import { GROWN_FROM, schemasRunOnEveryChain } from "./stored-layouts";
 
 const SCHEMA = "contracts/l3/world-native/schema/schema.json";
 const root = new URL("../../../../", import.meta.url);
@@ -18,11 +20,16 @@ function schemaOfIdentity(identity: string): NativeSchema {
 }
 
 const current = schemaJson as unknown as NativeSchema;
-for (const identity of grownFrom) {
+const schemasRun = schemasRunOnEveryChain(fileURLToPath(new URL("contracts/l3/stored-layouts", root)));
+for (const identity of schemasRun) {
   const refusals = schemaGrowthRefusals(schemaOfIdentity(identity), current);
   if (refusals.length > 0)
     throw new Error(
       `The schema no longer reads a chain on ${identity}:\n${refusals.map((line) => `- ${line}`).join("\n")}`,
     );
 }
-console.log(JSON.stringify({ schema: current.identity, grownFrom }));
+if (JSON.stringify(grownFrom) !== JSON.stringify(schemasRun))
+  throw new Error(
+    `${GROWN_FROM} is not the list of schemas the chain records in contracts/l3/stored-layouts name (${schemasRun.join(", ")}): write a chain's record with bun contracts/l3/world-native/scripts/stored-layouts.ts --write CHAIN, which rewrites it`,
+  );
+console.log(JSON.stringify({ schema: current.identity, grownFrom: schemasRun }));

@@ -149,7 +149,7 @@ export function assertReleaseLine(release: NativeReleaseFacts, previous?: Native
 function assertSchemaGrowth(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
   if (previous && !readsSchema(release.schema, previous.native.activeSchema))
     throw new Error(
-      `NATIVE_SCHEMA_GROWTH: the chain runs schema ${previous.native.activeSchema}, which schema/grown-from.json does not list as one this release grew from`,
+      `NATIVE_SCHEMA_GROWTH: the chain runs schema ${previous.native.activeSchema}, which no chain record in contracts/l3/stored-layouts lists among the schemas it runs`,
     );
 }
 

@@ -242,14 +242,22 @@ def refuse_unrecorded_storage(chain, init_image, report_stage=ignore_stage):
 CHAIN_RECORDS = "contracts/l3/stored-layouts"
 
 
-def registered_key():
+def record_key(name):
     line = (shard.ROOT / "deploy/release/native-release.ts").read_text()
-    return re.search(r'export const REGISTERED = "([^"]+)";', line).group(1)
+    return re.search(rf'export const {name} = "([^"]+)";', line).group(1)
+
+
+def chain_record(chain):
+    record = shard.ROOT / CHAIN_RECORDS / f"{chain}.json"
+    return json.loads(record.read_text()) if record.exists() else {}
 
 
 def recorded_release(chain):
-    record = shard.ROOT / CHAIN_RECORDS / f"{chain}.json"
-    return json.loads(record.read_text()).get(registered_key()) if record.exists() else None
+    return chain_record(chain).get(record_key("REGISTERED"))
+
+
+def recorded_schemas(chain):
+    return chain_record(chain).get(record_key("SCHEMAS_RUN"), [])
 
 
 def registered_release(data):
@@ -271,6 +279,13 @@ def refuse_unrecorded_release(chain, data, release, report_stage=ignore_stage):
             f"{chain} has registered releases up to {registered} and this deploy leaves it at {after}, but "
             f"{CHAIN_RECORDS}/{chain}.json records {recorded}: land the record of what this deploy registers first "
             f"(bun contracts/l3/world-native/scripts/stored-layouts.ts --registered {chain} {after}). Nothing was changed")
+    unrecorded = sorted({shipped["schema"] for shipped in release["releases"]} - set(recorded_schemas(chain)))
+    if unrecorded:
+        raise DeploymentRefused(
+            f"This deploy brings schema {', '.join(unrecorded)}, which {CHAIN_RECORDS}/{chain}.json does not list among "
+            f"the schemas {chain} runs, so the landing gate would stop proving the code still reads its rows: land the "
+            f"record first (bun contracts/l3/world-native/scripts/stored-layouts.ts --registered {chain} {after}). "
+            "Nothing was changed")
 
 
 def refuse_unregistrable_release(directory, report_stage=ignore_stage):
@@ -504,7 +519,8 @@ def release_differences(release, manifest):
 
 def grown_from():
     """The schemas every row of which the current one still decodes."""
-    return json.loads((shard.ROOT / "contracts/l3/world-native/schema/grown-from.json").read_text())
+    return list(dict.fromkeys(schema for record in sorted((shard.ROOT / CHAIN_RECORDS).glob("*.json"))
+                              for schema in json.loads(record.read_text()).get(record_key("SCHEMAS_RUN"), [])))
 
 
 def line_differences(release, manifest):

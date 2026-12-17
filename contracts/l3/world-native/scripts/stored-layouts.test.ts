@@ -2,8 +2,15 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkEveryChain, requireRecorded, writeLayout, writeRegistered, type Layouts } from "./stored-layouts";
-import { lastRegisteredRelease, REGISTERED } from "../../../../deploy/release/native-release";
+import {
+  checkEveryChain,
+  requireRecorded,
+  schemasRunOnEveryChain,
+  writeLayout,
+  writeRegistered,
+  type Layouts,
+} from "./stored-layouts";
+import { lastRegisteredRelease, REGISTERED, SCHEMAS_RUN } from "../../../../deploy/release/native-release";
 
 const ACCOUNT = { devices: "Map<felt252, bool>" };
 const FIRST: Layouts = { Games: { owner: "ContractAddress", troops: "u64" }, "A player's account": ACCOUNT };
@@ -71,13 +78,15 @@ test("a chain that is made again has no file, and its deploy asks for none", () 
 });
 
 test("a chain's file records the last release it registered, which its storage records keep and the line reads", () => {
-  expect(() => writeRegistered("REALMS_DEV", 49, { directory })).toThrow("REALMS_DEV records no storage yet");
+  expect(() => writeRegistered("REALMS_DEV", 49, { directory, schema: "0xa" })).toThrow(
+    "REALMS_DEV records no storage yet",
+  );
   writeLayout("REALMS_DEV", { shipped: FIRST, directory });
-  writeRegistered("REALMS_DEV", 49, { directory });
-  writeRegistered("REALMS_DEV", 49, { directory });
-  expect(recorded()).toEqual({ ...FIRST, [REGISTERED]: 49 });
+  writeRegistered("REALMS_DEV", 49, { directory, schema: "0xa" });
+  writeRegistered("REALMS_DEV", 49, { directory, schema: "0xa" });
+  expect(recorded()).toEqual({ ...FIRST, [REGISTERED]: 49, [SCHEMAS_RUN]: ["0xa"] });
   writeLayout("REALMS_DEV", { shipped: GROWN, directory });
-  expect(recorded()).toEqual({ ...GROWN, [REGISTERED]: 49 });
+  expect(recorded()).toEqual({ ...GROWN, [REGISTERED]: 49, [SCHEMAS_RUN]: ["0xa"] });
   requireRecorded("REALMS_DEV", { shipped: GROWN, directory });
   writeLayout("REALMS", { shipped: GROWN, directory });
   const records = ["REALMS", "REALMS_DEV"].map((chain) =>
@@ -85,5 +94,18 @@ test("a chain's file records the last release it registered, which its storage r
   );
   expect(lastRegisteredRelease(records)).toBe(49);
   expect(lastRegisteredRelease(records.slice(0, 1))).toBeUndefined();
-  expect(() => writeRegistered("REALMS_TEST", 1, { directory })).toThrow("is not a permanent chain");
+  expect(() => writeRegistered("REALMS_TEST", 1, { directory, schema: "0xa" })).toThrow("is not a permanent chain");
+});
+
+test("a chain's file keeps every schema it ran, and the line reads them from every chain's file", () => {
+  writeLayout("REALMS", { shipped: FIRST, directory });
+  writeLayout("REALMS_DEV", { shipped: FIRST, directory });
+  expect(schemasRunOnEveryChain(directory)).toEqual([]);
+  writeRegistered("REALMS_DEV", 49, { directory, schema: "0xa" });
+  writeRegistered("REALMS_DEV", 50, { directory, schema: "0xb" });
+  writeRegistered("REALMS_DEV", 51, { directory, schema: "0xb" });
+  writeRegistered("REALMS", 50, { directory, schema: "0xb" });
+  writeRegistered("REALMS", 52, { directory, schema: "0xc" });
+  expect(recorded()[SCHEMAS_RUN]).toEqual(["0xa", "0xb"]);
+  expect(schemasRunOnEveryChain(directory)).toEqual(["0xb", "0xc", "0xa"]);
 });

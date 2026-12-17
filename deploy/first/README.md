@@ -189,9 +189,9 @@ plain deployer account. It joins the launcher's and the relay's accounts with th
 uses `realms-dev` in `/opt/athanor/runs/dev`. One commit ships a release for every family in `NATIVE_RELEASES`, under
 consecutive ids. On a running shard, a commit whose releases follow the last one the shard registered continues it, and
 a new Games class upgrades Games in place: init registers each in order, and Herald restarts from the published manifest
-until its `/manifest` maps every release. The schema stays the same or grows: a commit that only adds models, events or
-enum variants lists the identity it grew from in `contracts/l3/world-native/schema/grown-from.json`, which the native
-check proves against history. Any other release change is refused, and a rerun registers nothing.
+until its `/manifest` maps every release. The schema stays the same or grows: a commit may only add models, events or
+enum variants to a schema a permanent chain runs, which the native check proves against history for every schema the
+chain files below list under "Schemas run". Any other release change is refused, and a rerun registers nothing.
 
 A permanent chain (`REALMS`, `REALMS_DEV`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
 records what its Games and player accounts may hold. Write the file in the commit that changes that storage, and before
@@ -204,6 +204,17 @@ bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV
 The command refuses code that no longer reads something the file records. The native check refuses to land a commit
 whose storage is not exactly what every file records, and the box half refuses to deploy one, before it changes
 anything.
+
+The file also records what the chain registered. Before a deploy, land the record of the last release it leaves the
+chain at, which also adds the schema it brings to the chain's "Schemas run":
+
+```sh
+bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV 51
+```
+
+Both commands rewrite `contracts/l3/world-native/schema/grown-from.json`, the list of those schemas for the readers that
+cannot list a folder; never edit it by hand. The box half refuses a deploy whose release number or schema the chain's
+file does not record.
 
 The Cloudflare command belongs to the credential holder. It first reads, over the box's SSH alias, the box's record of
 its last build (`release.json` in the run directory): the release facts the init image baked. It takes them as this

@@ -197,6 +197,7 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "publish_releases"),
                 patch.object(deploy, "node_on_another_image", return_value=None),
                 patch.object(deploy, "recorded_release", return_value=recorded),
+                patch.object(deploy, "recorded_schemas", return_value=["0xs"]),
             ):
                 try:
                     return deploy.main("test", root), commands, None
@@ -225,8 +226,9 @@ class ReleasePreflightTest(unittest.TestCase):
             data = Path(temporary)
             pair = release(shipped(50), shipped(51, family=2))
 
-            def refused(recorded):
-                with patch.object(deploy, "recorded_release", return_value=recorded):
+            def refused(recorded, schemas=("0xs",)):
+                with patch.object(deploy, "recorded_release", return_value=recorded), \
+                        patch.object(deploy, "recorded_schemas", return_value=list(schemas)):
                     try:
                         deploy.refuse_unrecorded_release("REALMS_DEV", data, pair)
                     except deploy.DeploymentRefused as refusal:
@@ -241,9 +243,15 @@ class ReleasePreflightTest(unittest.TestCase):
             self.assertIn("records 52", refused(52))
             (data / "native-world.json").write_text(json.dumps({"native": {"releases": {"49": {}, "50": {}, "51": {}}}}))
             self.assertIsNone(refused(51))
+            self.assertIn("This deploy brings schema 0xs, which contracts/l3/stored-layouts/REALMS_DEV.json does not list",
+                          refused(51, schemas=("0xold",)))
+            self.assertIn("--registered REALMS_DEV 51", refused(51, schemas=()))
 
     def test_the_deploy_reads_the_record_the_release_line_writes(self):
         self.assertIsInstance(deploy.recorded_release("REALMS_DEV"), int)
+        self.assertTrue(deploy.recorded_schemas("REALMS_DEV"))
+        written = json.loads((deploy.shard.ROOT / "contracts/l3/world-native/schema/grown-from.json").read_text())
+        self.assertEqual(deploy.grown_from(), written)
 
     def test_a_release_the_deployer_refuses_leaves_every_service_running(self):
         code, commands, refusal = self.deploy_with_preflight(1)
