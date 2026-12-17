@@ -104,8 +104,10 @@ it("says when the prices could not be read, even while the wallet can pay in LOR
   held.set(BigInt(MAINNET_TOKENS.eth.address), 10n ** 17n);
   cost.mockRejectedValue(new Error("Ekubo quoter: 503"));
   const page = await mount();
-  await vi.waitFor(() => expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]));
-  expect(page.textContent).toContain(failureLine("market"));
+  await vi.waitFor(() => {
+    expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]);
+    expect(page.textContent).toContain(failureLine("market"));
+  });
 });
 
 it("says when one token's price could not be read, while another it holds is payable", async () => {
@@ -116,8 +118,10 @@ it("says when one token's price could not be read, while another it holds is pay
     throw new Error("Ekubo quoter: 503");
   });
   const page = await mount();
-  await vi.waitFor(() => expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.strk.symbol)]));
-  expect(page.textContent).toContain(failureLine("market"));
+  await vi.waitFor(() => {
+    expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.strk.symbol)]);
+    expect(page.textContent).toContain(failureLine("market"));
+  });
 });
 
 it("shows and opens the LORDS held while the other tokens are still being read", async () => {
