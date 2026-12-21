@@ -688,7 +688,8 @@ describe("the gift reveal, once for each credit into the account", () => {
       ),
     );
     await enter();
-    expect(cards()).toEqual([[`+${formatExact(150)}`, SEASON_ONE_CARRY.label]]);
+    expect(cards()).toEqual([[`+${formatExact(150)}`, null]]);
+    expect(reasonShown()).toEqual([words.gifts.one, SEASON_ONE_CARRY.label]);
   });
 
   it("shows nothing sent before the reveal came, and opens a gift that lands while the player is in the game with what it was for", async () => {

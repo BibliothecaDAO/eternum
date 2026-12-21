@@ -14,21 +14,31 @@ const shard = (names: string[], chainId = REALMS) => ({
   chainId,
   games: names.map((name, index) => ({ game_id: index + 1, name })),
 });
-const kept = (realms_id: string | null, glory_raw: string, fragments: number): KeptAccount => ({
+const kept = (
+  realms_id: string | null,
+  glory_raw: string,
+  fragments: number,
+  granted: string | null = null,
+): KeptAccount => ({
   realms_id,
   glory_raw,
   fragments,
+  starknet_bunker: granted === null ? null : { grant: { realms_id: granted } },
 });
 
-it("carries a linked account's Glory to its last fraction, and its Fragments into the one Season game, the same requests on every run", () => {
-  const accounts = [kept("0xAB", "629250000000", 150), kept(null, "18000000000", 40), kept("0xcd", "0", 0)];
+it("carries an account's Glory ten times over to its last fraction, and its Fragments as they are into the one Season game, the same requests on every run", () => {
+  const accounts = [kept("0xAB", "629250000000", 150), kept(null, "18000000000", 40), kept(null, "0", 100, "0xCD")];
   const plan = seasonOneCarryPlan(accounts, shard(["testnet-1797276600", "frontier-1798000000"]));
   const label = SEASON_ONE_CARRY.label;
   expect(plan).toEqual([
-    { path: "/api/operator/glory-carry", body: { chainId: REALMS, realmsId: "0xAB", glory: "629250000000" } },
+    { path: "/api/operator/glory-carry", body: { chainId: REALMS, realmsId: "0xAB", glory: "6292500000000" } },
     {
       path: "/api/operator/credits/fragments",
       body: { chainId: REALMS, gameId: 2, realmsId: "0xAB", id: "season-1-carry:fragments:0xab", amount: 150, label },
+    },
+    {
+      path: "/api/operator/credits/fragments",
+      body: { chainId: REALMS, gameId: 2, realmsId: "0xCD", id: "season-1-carry:fragments:0xcd", amount: 100, label },
     },
   ]);
   expect(seasonOneCarryPlan(accounts, shard(["testnet-1797276600", "frontier-1798000000"]))).toEqual(plan);
@@ -52,10 +62,11 @@ describe("the check of a plan against the archive", () => {
     { ...kept("0x0cd", "300", 40), season_one_address: "0x2" },
     { ...kept(null, UNLINKED_GLORY, 355), season_one_address: "0x3" },
     { ...kept("0xef", "0", 0), season_one_address: "0x4" },
-    ...Array.from({ length: 23 }, (_, index) => ({
+    ...Array.from({ length: 6 }, (_, index) => ({
       ...kept(null, "0", 100),
       season_one_address: `0x${(index + 16).toString(16)}`,
     })),
+    { ...kept(null, "0", 100, "0xBEE"), season_one_address: "0x30" },
   ];
   const REALMS_HELD = [
     { owner: "0x01", glory_raw: "200" },
@@ -103,8 +114,8 @@ describe("the check of a plan against the archive", () => {
   it("passes the right plan and counts what it holds", () => {
     expect(checkPlan(directory, planOf(ACCOUNTS))).toEqual({
       summary: {
-        glory: { accounts: 2, total: 800n, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
-        fragments: { accounts: 2, total: 190n, skipped: 24, skippedTotal: 2655n },
+        glory: { accounts: 2, total: 8000n, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
+        fragments: { accounts: 3, total: 290n, skipped: 7, skippedTotal: 955n },
         games: [1],
         differences: 0,
       },
@@ -119,11 +130,18 @@ describe("the check of a plan against the archive", () => {
     ]);
   });
 
-  it("finds an amount off by one", () => {
-    expect(found(planOf(withGlory("500", "301")))).toEqual([
-      "glory amount differs: accounts.jsonl:2",
-      "glory total differs from the board: board.json",
-    ]);
+  it("finds an amount off by one, and Glory sent at the archive's own scale", () => {
+    const right = planOf(ACCOUNTS);
+    const withFirstGlory = (glory: string) => ({
+      ...right,
+      requests: right.requests.map((request, index) =>
+        index === 0 ? { ...request, body: { ...request.body, glory } } : request,
+      ),
+    });
+    const wrong = ["glory amount differs: accounts.jsonl:1", "glory total differs from the board: board.json"];
+    expect(found(withFirstGlory("5000"))).toEqual([]);
+    expect(found(withFirstGlory("5001"))).toEqual(wrong);
+    expect(found(withFirstGlory("500"))).toEqual(wrong);
   });
 
   it("finds a missing account, an extra one and one listed twice under another spelling of its id", () => {
@@ -132,9 +150,10 @@ describe("the check of a plan against the archive", () => {
     expect(found(planOf([first!]))).toEqual([
       "glory missing: accounts.jsonl:2",
       "fragments missing: accounts.jsonl:2",
+      "fragments missing: accounts.jsonl:11",
       total,
     ]);
-    expect(found(planOf([...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual(["glory not due: plan request 5", total]);
+    expect(found(planOf([...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual(["glory not due: plan request 6", total]);
     expect(found(planOf(withGlory("500", "300", UNLINKED_GLORY, "7")))).toEqual([
       "glory not due: plan request 5",
       total,
@@ -149,17 +168,16 @@ describe("the check of a plan against the archive", () => {
     const [, second] = ACCOUNTS;
     const right = planOf(ACCOUNTS);
     const onDev = planOf([second!], "0x5245414c4d535f444556");
-    expect(found({ ...right, requests: [...right.requests.slice(0, 2), ...onDev.requests] })).toEqual([
-      "another chain: plan request 3",
-      "another chain: plan request 4",
-    ]);
+    expect(
+      found({ ...right, requests: [...right.requests.slice(0, 2), ...onDev.requests, ...right.requests.slice(4)] }),
+    ).toEqual(["another chain: plan request 3", "another chain: plan request 4"]);
     expect(found({ ...right, origin: "http://localhost:1" })).toEqual(["another origin: plan"]);
     const mistyped = {
       ...right.requests[1]!,
       path: "/api/operator/credits/direct-seal",
     } as unknown as (typeof right.requests)[0];
     expect(found({ ...right, requests: [...right.requests, mistyped] })).toEqual([
-      "unknown request path: plan request 5",
+      "unknown request path: plan request 6",
     ]);
   });
 
@@ -192,7 +210,7 @@ describe("the check of a plan against the archive", () => {
   it("finds an unlinked account with Fragments beyond the known ones", () => {
     writeArchive([...ACCOUNTS, { ...kept(null, "0", 5), season_one_address: "0x99" }]);
     expect(found(planOf(ACCOUNTS))).toEqual([
-      `fragments skipped accounts: ${[3, ...Array.from({ length: 24 }, (_, index) => index + 5)]
+      `fragments skipped accounts: ${[3, ...Array.from({ length: 6 }, (_, index) => index + 5), 12]
         .map((line) => `accounts.jsonl:${line}`)
         .join(", ")}`,
     ]);
@@ -204,20 +222,28 @@ describe("the check of a plan against the archive", () => {
     expect(found(right)).toEqual(["archive file changed: realms.jsonl"]);
 
     writeArchive([...ACCOUNTS, { ...kept("0xEF", "0", 0), season_one_address: "0x99" }]);
-    expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:28"]);
+    expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:12"]);
 
     writeArchive([...ACCOUNTS, { ...kept(null, "0", 0), season_one_address: "0x04" }]);
-    expect(found(right)).toEqual(["address twice in the archive: accounts.jsonl:28"]);
+    expect(found(right)).toEqual(["address twice in the archive: accounts.jsonl:12"]);
 
     writeArchive(
       [...ACCOUNTS, { ...kept(null, "9", 0), season_one_address: "0x99" }],
       [...REALMS_HELD, { owner: "0x99", glory_raw: "9" }],
       "18927757399",
     );
-    expect(found(right)).toEqual(["glory skipped accounts: accounts.jsonl:3, accounts.jsonl:28"]);
+    expect(found(right)).toEqual(["glory skipped accounts: accounts.jsonl:3, accounts.jsonl:12"]);
 
     writeArchive(ACCOUNTS, REALMS_HELD.slice(1));
     expect(found(right)).toEqual(["account differs from its Realms: accounts.jsonl:1"]);
+  });
+
+  it("finds a Bunker grant whose Realms id is another account's, or not the account's own", () => {
+    const right = planOf(ACCOUNTS);
+    writeArchive([...ACCOUNTS, { ...kept(null, "0", 0, "0xab"), season_one_address: "0x99" }]);
+    expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:12"]);
+    writeArchive([...ACCOUNTS, { ...kept("0x77", "0", 0, "0x78"), season_one_address: "0x99" }]);
+    expect(found(right)).toEqual(["Bunker grant names another Realms id: accounts.jsonl:12"]);
   });
 
   it("names the line it cannot read, never what the line holds", () => {

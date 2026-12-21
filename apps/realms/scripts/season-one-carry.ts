@@ -11,13 +11,15 @@ const CARRY_PATHS = {
   glory: "/api/operator/glory-carry",
   fragments: "/api/operator/credits/fragments",
 } as const;
+const GLORY_SCALE = 10n;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
 const CARRY_ORIGIN = "https://play.realms.party";
+const CHECKED_FACTOR = { glory: 10n, fragments: 1n } as const;
 const SKIPPED = {
   glory: { accounts: 1, total: 18_927_756_590n },
-  fragments: { accounts: 24, total: 2_655n },
+  fragments: { accounts: 7, total: 955n },
 } as const;
 const USAGE = [
   "bun scripts/season-one-carry.ts plan <accounts.jsonl> <origin> <plan.json>",
@@ -29,6 +31,7 @@ export interface KeptAccount {
   realms_id: string | null;
   glory_raw: string;
   fragments: number;
+  starknet_bunker: { grant: { realms_id: string } | null } | null;
 }
 
 interface DirectoryShard {
@@ -54,6 +57,7 @@ interface Difference {
 interface ArchivedAccount {
   at: string;
   realmsId: bigint | null;
+  isGrantOfAnother: boolean;
   creditId: string | null;
   address: bigint;
   glory: bigint;
@@ -84,10 +88,14 @@ type CarryKind = keyof typeof CARRY_PATHS;
 export const seasonOneCarryPlan = (accounts: readonly KeptAccount[], shard: DirectoryShard): CarryRequest[] => {
   if (!isPermanentChain(shard.chainId)) throw new Error(`${shard.chainId} is not a permanent chain`);
   const gameId = seasonGameOf(shard.games);
-  return accounts.flatMap((account) =>
-    account.realms_id === null ? [] : carriesOf({ ...account, realms_id: account.realms_id }, shard.chainId, gameId),
-  );
+  return accounts.flatMap((account) => {
+    const realmsId = realmsIdOf(account);
+    return realmsId === null ? [] : carriesOf(account, realmsId, shard.chainId, gameId);
+  });
 };
+
+const realmsIdOf = ({ realms_id, starknet_bunker }: KeptAccount): string | null =>
+  realms_id ?? starknet_bunker?.grant?.realms_id ?? null;
 
 const seasonGameOf = (games: DirectoryShard["games"]): number => {
   const seasons = games.filter((game) => isSeasonGame(game.name));
@@ -96,12 +104,12 @@ const seasonGameOf = (games: DirectoryShard["games"]): number => {
   return season.game_id;
 };
 
-const carriesOf = (account: KeptAccount & { realms_id: string }, chainId: string, gameId: number): CarryRequest[] =>
+const carriesOf = (account: KeptAccount, realmsId: string, chainId: string, gameId: number): CarryRequest[] =>
   seasonOneCarries({
     chainId,
     gameId,
-    realmsId: account.realms_id,
-    glory: account.glory_raw,
+    realmsId,
+    glory: (BigInt(account.glory_raw) * GLORY_SCALE).toString(),
     fragments: account.fragments,
   }).map(({ kind, body }) => ({ path: CARRY_PATHS[kind], body }));
 
@@ -189,6 +197,22 @@ const readChecksums = (directory: string): Map<string | undefined, string | unde
       .map(([sum, file]) => [file, sum]),
   );
 
+const readAccount = (row: Record<string, unknown>, at: string): ArchivedAccount => {
+  const bunker = row.starknet_bunker as { grant: { realms_id: unknown } | null } | null;
+  const granted = bunker === null || bunker.grant === null ? null : bunker.grant.realms_id;
+  const linked = row.realms_id === null ? granted : row.realms_id;
+  const realmsId = linked === null ? null : idOf(linked);
+  return {
+    at,
+    realmsId,
+    isGrantOfAnother: granted !== null && idOf(granted) !== realmsId,
+    creditId: linked === null ? null : `season-1-carry:fragments:${String(linked).toLowerCase()}`,
+    address: idOf(row.season_one_address),
+    glory: amountOf(row.glory_raw),
+    fragments: countOf(row.fragments),
+  };
+};
+
 const readArchive = (directory: string): SeasonArchive => {
   const checksums = readChecksums(directory);
   const changedFiles: string[] = [];
@@ -197,14 +221,7 @@ const readArchive = (directory: string): SeasonArchive => {
     if (createHash("sha256").update(bytes).digest("hex") !== checksums.get(file)) changedFiles.push(file);
     return bytes.toString("utf8");
   };
-  const accounts = readLines("accounts.jsonl", readChecked("accounts.jsonl"), (row, at) => ({
-    at,
-    realmsId: row.realms_id === null ? null : idOf(row.realms_id),
-    creditId: row.realms_id === null ? null : `season-1-carry:fragments:${String(row.realms_id).toLowerCase()}`,
-    address: idOf(row.season_one_address),
-    glory: amountOf(row.glory_raw),
-    fragments: countOf(row.fragments),
-  }));
+  const accounts = readLines("accounts.jsonl", readChecked("accounts.jsonl"), readAccount);
   const realms = readLines("realms.jsonl", readChecked("realms.jsonl"), (row) => ({
     owner: idOf(row.owner),
     glory: amountOf(row.glory_raw),
@@ -266,6 +283,9 @@ const archiveDifferences = ({ changedFiles, accounts, realms }: SeasonArchive): 
       groupBy(accounts, ({ address }) => address),
     ),
     ...accounts
+      .filter(({ isGrantOfAnother }) => isGrantOfAnother)
+      .map(({ at }) => ({ kind: "Bunker grant names another Realms id", at })),
+    ...accounts
       .filter(({ address, glory }) => glory !== sum((realmsByOwner.get(address) ?? []).map((realm) => realm.glory)))
       .map(({ at }) => ({ kind: "account differs from its Realms", at })),
   ];
@@ -290,7 +310,7 @@ const requestDifference = (kind: CarryKind, account: ArchivedAccount, sent: read
   const [request, ...repeats] = sent;
   if (!request) return "missing";
   if (repeats.length > 0) return "listed twice";
-  if (request.amount !== account[kind]) return "amount differs";
+  if (request.amount !== account[kind] * CHECKED_FACTOR[kind]) return "amount differs";
   return kind === "fragments" && request.creditId !== account.creditId ? "credit id differs" : null;
 };
 
@@ -345,7 +365,7 @@ export const checkPlan = (archiveDirectory: string, plan: CarryPlan) => {
     ...gloryDifferences,
     ...fragmentDifferences,
     ...(games.length === 1 ? [] : [{ kind: `${games.length} games named, not one`, at: "plan" }]),
-    ...(glory.total + glory.skippedTotal === archive.boardGlory
+    ...(glory.total + glory.skippedTotal * CHECKED_FACTOR.glory === archive.boardGlory * CHECKED_FACTOR.glory
       ? []
       : [{ kind: "glory total differs from the board", at: "board.json" }]),
   ];
