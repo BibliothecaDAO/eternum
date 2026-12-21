@@ -159,10 +159,8 @@ Knights in a guard slot. Select the army, open the site card and Attack twice. T
 resulting facts with the native-tested `frontier-marks.txt` receipts, and retain screenshots. Site cards show the
 guard's Melee/Ranged mark from its troop fact. These are lab proofs.
 
-Frontier town: open the Realm, tap a free plot and choose Range or Conscription Camp from City, or Rations Depot from
-Kingdom. The Range produces Archers for Deploy. Tap the Camp or Depot to buy its next tier: Camp increases all troop
-buildings’ output; Depot reduces deployment and reinforcement wheat. Each is unique and construction buys its first
-tier. Logistics remains on the Supply Yard. The painted-buildings lab includes every town building.
+Frontier town: open the Realm, tap a free plot and choose Range from City. The Range produces Archers for Deploy. The
+painted-buildings lab includes every building a Frontier castle opens.
 
 The landing playtest's `lab-town` opens `/lab/game?scenario=town` on desktop and phone, selects Archers in Deploy, then
 deploys 400. It checks the new army, the 200 Archers left, and the 280 wheat left after the first Depot tier. This is a

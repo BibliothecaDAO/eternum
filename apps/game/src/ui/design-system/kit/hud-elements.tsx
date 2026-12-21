@@ -1481,7 +1481,6 @@ export const HudCard = ({
   disabled = false,
   refusal,
   tone,
-  done = false,
   onClick,
   ...rest
 }: {
@@ -1496,7 +1495,6 @@ export const HudCard = ({
   disabled?: boolean;
   refusal?: string;
   tone?: "bad";
-  done?: boolean;
   onClick?: () => void;
 } & Omit<HTMLAttributes<HTMLDivElement>, "title" | "onClick">) => {
   const refusalId = useId();
@@ -1504,14 +1502,7 @@ export const HudCard = ({
   const face = (
     <>
       <span className="ui-card__picture" aria-hidden="true">
-        {done ? (
-          <span className="ui-card__painting">
-            {picture}
-            <HudPaintingMark tone="done" />
-          </span>
-        ) : (
-          picture
-        )}
+        {picture}
       </span>
       <span className="ui-card__foot">
         {refusal !== undefined && (
@@ -1532,7 +1523,6 @@ export const HudCard = ({
       data-selected={selected || undefined}
       data-disabled={disabled || undefined}
       data-tone={tone}
-      data-done={done || undefined}
     >
       {onClick ? (
         <button

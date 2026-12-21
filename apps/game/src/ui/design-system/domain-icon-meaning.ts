@@ -171,6 +171,15 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.SupplyYard]: "supply-yard",
   [BuildingType.ScoutsLodge]: "scout-lodge",
   [BuildingType.ConscriptionCamp]: "camp",
+  [BuildingType.LaborStore]: "storehouse",
+  [BuildingType.WheatStore]: "storehouse",
+  [BuildingType.TroopStore]: "storehouse",
+  [BuildingType.Pond]: "fishing-village",
+  [BuildingType.Garden]: "farm",
+  [BuildingType.Meadow]: "farm",
+  [BuildingType.Orchard]: "farm",
+  [BuildingType.Grove]: "lumber-mill",
+  [BuildingType.Pasture]: "stable",
 };
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {

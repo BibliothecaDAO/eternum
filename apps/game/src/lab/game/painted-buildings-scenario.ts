@@ -1,7 +1,7 @@
 import {
   BUILDINGS_CENTER,
   BuildingType,
-  isFrontierBuilding,
+  FRONTIER_BUILDING_TYPES,
   getHexesWithinRadius,
   getNeighborHexes,
   TileOccupier,
@@ -9,15 +9,12 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { packedCounts } from "./realm-scenario";
+import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
 
 /** A built Kingdom and its nearby sites, using the game's own board, map and placement controls, on the given ground. */
 export const paintedBuildingsScenario = (): LabScenario => {
   const game = spireScenario();
-  const types = Object.values(BuildingType).filter(
-    (type): type is BuildingType => typeof type === "number" && isFrontierBuilding(type),
-  );
   const plots = getHexesWithinRadius(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], 2).filter(
     ({ col, row }) => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1],
   );
@@ -84,7 +81,7 @@ export const paintedBuildingsScenario = (): LabScenario => {
         learned: String((2n << 46n) | 3n | (3n << 7n) | (3n << 14n) | (3n << 21n)),
       },
     },
-    ...types.map((category, index) => ({
+    ...FRONTIER_BUILDING_TYPES.map((category, index) => ({
       model: "Building",
       key: `0x1abb${index}`,
       value: {
@@ -102,9 +99,10 @@ export const paintedBuildingsScenario = (): LabScenario => {
       key: game.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
       value: wire({
         ...game.store.require("StructureBuildings", { game_id: 1, entity_id: 7 }),
-        ...packedCounts([BuildingType.ResourceLabor, ...types]),
+        ...packedCounts([BuildingType.ResourceLabor, ...FRONTIER_BUILDING_TYPES]),
       }),
     },
+    laterBuildingCounts("0x1abd", 7, FRONTIER_BUILDING_TYPES),
   ];
   const occupied = new Set([...game.store.rows("TileOccupancy")].map((tile) => `${tile.col},${tile.row}`));
   const sitePlots = getHexesWithinRadius(game.opensOn.col, game.opensOn.row, 2).filter(

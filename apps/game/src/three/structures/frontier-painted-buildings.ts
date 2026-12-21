@@ -72,6 +72,15 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.SupplyYard]: { kind: "model", path: REALM_SUPPORT_PATHS["supply-yard"] },
   [BuildingType.ScoutsLodge]: { kind: "model", path: REALM_SUPPORT_PATHS["scouts-lodge"] },
   [BuildingType.ConscriptionCamp]: { kind: "model", path: REALM_SUPPORT_PATHS.camp },
+  [BuildingType.LaborStore]: null,
+  [BuildingType.WheatStore]: null,
+  [BuildingType.TroopStore]: null,
+  [BuildingType.Pond]: null,
+  [BuildingType.Garden]: null,
+  [BuildingType.Meadow]: null,
+  [BuildingType.Orchard]: null,
+  [BuildingType.Grove]: null,
+  [BuildingType.Pasture]: null,
 } as const satisfies Record<BuildingType, FrontierBuildingModelSpec | null>;
 
 export function frontierPaintedBuildingPath(type: BuildingType, tier = 1): string | undefined {

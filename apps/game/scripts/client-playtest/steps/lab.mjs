@@ -81,7 +81,6 @@ import {
   openDailyQuestIfChip,
   openPlace,
   openTheArmyPanel,
-  openTheBuildSheet,
   openTheFeed,
   openTheMerge,
   opensAPartBeyond,
@@ -526,48 +525,6 @@ function readArmyStamina(browser) {
 }
 
 const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('nav[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
-
-const BUILT_CARD = `JSON.stringify((() => {
-  const card = document.querySelector("[data-build-grid] [data-done]");
-  if (!card) return null;
-  card.scrollIntoView({ block: "nearest" });
-  const rect = card.getBoundingClientRect();
-  return [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)];
-})())`;
-
-const CHOICE_WAIT_MS = 1_000;
-
-const BUILD_CHOSEN = `JSON.stringify(document.querySelector("[data-kit-sheet] [data-build-chosen]")?.textContent.trim() ?? null)`;
-
-async function tapTheBuiltUnique({ browser, extraScreenshot }) {
-  const { tapped, plot } = await openTheBuildSheet(browser);
-  if (!plot) return { tapped };
-  const card = browser.read(BUILT_CARD);
-  extraScreenshot("build-sheet");
-  if (!card) return { tapped, card };
-  browser.tap(card);
-  const chosen = await readUntil(
-    () => browser.read(BUILD_CHOSEN),
-    (name) => name !== null,
-    CHOICE_WAIT_MS,
-  );
-  extraScreenshot("built-unique-tapped");
-  return { tapped, card, chosen };
-}
-
-export const UNIQUE_BUILT_STEPS = [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  {
-    name: "built-unique",
-    watchMs: 0,
-    play: tapTheBuiltUnique,
-    verify: ({ played }) =>
-      played.card && played.chosen === null
-        ? completed(played)
-        : failed("A built unique building's card must offer no pick", played),
-  },
-];
 
 export const DISCOVERED_SPIRE_STEPS = [
   enterOnMap(VEIL),

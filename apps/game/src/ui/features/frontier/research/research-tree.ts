@@ -1,8 +1,16 @@
-import { buildingOpensAtLevel, isOathResearch, logisticsStamina, loreOpensAtLevel } from "@bibliothecadao/eternum";
+import { isOathResearch, logisticsStamina, loreOpensAtLevel } from "@bibliothecadao/eternum";
 import type { IconMeaning, IconMark } from "@/ui/design-system/icon";
 import { words, type RankedWords, type Tier } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatExact, formatFigure, formatPercent, rankName } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  buildingOpensAtLevel,
+  formatExact,
+  formatFigure,
+  formatPercent,
+  isOnFrontierBoard,
+  rankName,
+} from "@bibliothecadao/types";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 
@@ -128,7 +136,9 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     const standing = (realm.standing[row] ?? 0) > 0;
     const opensAt = buildingOpensAtLevel(category);
     const levelNeed: Need[] =
-      opensAt > 0 && !standing ? [{ kind: "level", met: realm.castleLevel >= opensAt, level: rankName(opensAt) }] : [];
+      opensAt > 0 && isOnFrontierBoard(category) && !standing
+        ? [{ kind: "level", met: realm.castleLevel >= opensAt, level: rankName(opensAt) }]
+        : [];
     return [
       ...extra,
       ...levelNeed,
@@ -263,11 +273,11 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     ],
     ROW_KNIGHT_OATHS: oathNode(research.ROW_KNIGHT_OATHS, BuildingType.ResourceKnightT1),
     ROW_SCOUT_OATHS:
-      realm.castleLevel >= research.SCOUTS_LODGE_LEVEL
+      realm.castleLevel >= buildingOpensAtLevel(BuildingType.ScoutsLodge)
         ? oathNode(research.ROW_SCOUT_OATHS, BuildingType.ScoutsLodge)
         : [],
     ROW_ARCHER_OATHS:
-      realm.castleLevel >= research.RANGE_LEVEL
+      realm.castleLevel >= buildingOpensAtLevel(BuildingType.ResourceArcherT1)
         ? oathNode(research.ROW_ARCHER_OATHS, BuildingType.ResourceArcherT1)
         : [],
     ROW_SUPPLY_YARD: [

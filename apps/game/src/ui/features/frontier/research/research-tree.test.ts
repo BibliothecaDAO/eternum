@@ -42,10 +42,11 @@ describe("the castle's tree as the contract rules it", () => {
       `Needs ${EARLY_REALM.price(research.ROW_FARM, 1).essence.toLocaleString("en-US")} Essence`,
     );
     expect(why(EARLY_REALM, "row-1")).toBe("Needs a Workshop");
-    expect(why(EARLY_REALM, "row-2")).toBe(words.researchTree.needsLevel(rankName(1)));
-    expect(why(EARLY_REALM, "row-4")).toBe(words.researchTree.needsLevel(rankName(2)));
-    expect(why(EARLY_REALM, "row-5")).toBe(words.researchTree.needsLevel(rankName(2)));
-    expect(why({ ...EARLY_REALM, castleLevel: 2 }, "row-5")).toBe("Needs a Supply yard");
+    expect(["row-2", "row-4", "row-5"].map((key) => why(EARLY_REALM, key))).toEqual([
+      "Needs a Conscription Camp",
+      "Needs a Rations Depot",
+      "Needs a Supply yard",
+    ]);
     expect(why(EARLY_REALM, "well")).toBe(
       `Needs ${EARLY_REALM.price(research.ROW_LORE, 1).essence.toLocaleString("en-US")} Essence`,
     );

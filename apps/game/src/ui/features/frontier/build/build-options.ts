@@ -1,45 +1,36 @@
 import {
   buildingCostRise,
-  buildingOpensAtLevel,
   isOathResearch,
-  isOnePerRealm,
   getBuildingCosts,
-  getBuildingQuantity,
   realmLearned,
   researchRowOf,
   researchTier,
   ResourceManager,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, FRONTIER_BUILDING_TYPES, getProducedResource, ResourcesIds } from "@bibliothecadao/types";
-
-import { words } from "@/ui/design-system/kit/words";
+import {
+  type BuildingType,
+  buildingOpensAtLevel,
+  FRONTIER_BUILDING_TYPES,
+  getProducedResource,
+  ResourcesIds,
+} from "@bibliothecadao/types";
 
 import { buildingRate } from "../production/store-makers";
 import { isTroopStore, madeStoreOf, storeMadeBy, type MadeResource } from "../stores";
-
-/** Each training building and the attribute it trains every new army in. */
-const TRAINS: Partial<Record<BuildingType, "Logistics">> = {
-  [BuildingType.SupplyYard]: "Logistics",
-};
 
 /** What a Frontier building makes: what one of the realm's made stores holds. */
 type Product = MadeResource;
 
 const isProduct = (resource: ResourcesIds | undefined): resource is Product => madeStoreOf(resource) !== undefined;
 
-export type BuildEffect =
-  | { kind: "produces"; resource: Product; perHour: number | undefined }
-  | { kind: "trains"; attribute: "Logistics" }
-  | { kind: "stores"; shareBps: number }
-  | { kind: "research"; line: string; icon: "troops" | "wheat" };
+export type BuildEffect = { kind: "produces"; resource: Product; perHour: number | undefined } | { kind: "none" };
 
-export type BuildGroup = "economy" | "army" | "unique";
+export type BuildGroup = "economy" | "army" | "places";
 
 export const buildGroupOf = (category: BuildingType): BuildGroup => {
-  if (isOnePerRealm(category)) return "unique";
   const made = storeMadeBy(category);
-  if (made === undefined) throw new Error(`Building ${category} repeats but makes no store`);
+  if (made === undefined) return "places";
   return isTroopStore(made) ? "army" : "economy";
 };
 
@@ -53,17 +44,11 @@ export interface BuildOption {
   /** How the price has risen: the copies already standing and what they multiply the base price by (1 with none). */
   rise: { standing: number; times: number };
   effect: BuildEffect;
-  /**
-   * Whether it can rise now: Supply yard is unique, while Scout production requires City.
-   */
-  standing: "open" | "built" | { level: number };
+  /** Whether it can rise now: a building its castle has not opened names the castle it needs. */
+  standing: "open" | { level: number };
   /** What it adds to the realm's wheat an hour, and the realm's wheat an hour once it stands (unknown while that is). */
   wheat: { change: number; after: number | undefined };
 }
-
-export type ChoosableBuildOption = BuildOption & { standing: Exclude<BuildOption["standing"], "built"> };
-
-export const canStillBuild = (option: BuildOption): option is ChoosableBuildOption => option.standing !== "built";
 
 export const readBuildOptions = (
   store: NativeFactStore,
@@ -86,33 +71,20 @@ export const readBuildOptions = (
       opensAt: buildingOpensAtLevel(category),
       tier: (row === undefined
         ? 1
-        : Math.max(
-            isTraining(category) || isOathResearch(row) ? 1 : 0,
-            researchTier(learned, row),
-          )) as BuildOption["tier"],
+        : Math.max(isOathResearch(row) ? 1 : 0, researchTier(learned, row))) as BuildOption["tier"],
       cost,
       rise: buildingCostRise(safeInteger(realm.entity_id), category, store),
       effect,
-      standing: buildingStanding(store, realm, category),
+      standing: buildingStanding(realm, category),
       wheat: { change, after: wheat === undefined ? undefined : wheat + change },
     });
   }
   return options;
 };
 
-const isTraining = (category: BuildingType) =>
-  Boolean(TRAINS[category]) || category === BuildingType.ConscriptionCamp || category === BuildingType.RationsDepot;
-
-const buildingStanding = (
-  store: NativeFactStore,
-  realm: NativeRows["Structure"],
-  category: BuildingType,
-): BuildOption["standing"] => {
+const buildingStanding = (realm: NativeRows["Structure"], category: BuildingType): BuildOption["standing"] => {
   const minimum = buildingOpensAtLevel(category);
-  if (realm.base.level < minimum) return { level: minimum };
-  if (!isOnePerRealm(category)) return "open";
-  if (getBuildingQuantity(safeInteger(realm.entity_id), category, store) > 0) return "built";
-  return "open";
+  return realm.base.level < minimum ? { level: minimum } : "open";
 };
 
 const readBuildingEffect = (
@@ -121,14 +93,7 @@ const readBuildingEffect = (
   category: BuildingType,
   tick: number,
 ): BuildEffect => {
-  if (category === BuildingType.ConscriptionCamp)
-    return { kind: "research", line: words.researchTree.conscriptionLine, icon: "troops" };
-  if (category === BuildingType.RationsDepot)
-    return { kind: "research", line: words.researchTree.rationsLine, icon: "wheat" };
-  const trains = TRAINS[category];
-  if (trains) return { kind: "trains", attribute: trains };
-  if (category === BuildingType.Storehouse)
-    return { kind: "stores", shareBps: store.require("BoardRules", { game_id: realm.game_id }).storage_step_bps };
+  if (storeMadeBy(category) === undefined) return { kind: "none" };
   const resource = getProducedResource(category);
   if (!isProduct(resource)) throw new Error(`Building ${category} makes nothing a Frontier realm stores`);
   const perSecond = buildingRate(store, realm, resource, tick);

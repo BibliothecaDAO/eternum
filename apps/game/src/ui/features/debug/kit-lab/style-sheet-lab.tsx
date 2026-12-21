@@ -1244,12 +1244,6 @@ const CardSection = () => (
           />
           <HudCard
             size="sm"
-            title={buildingName(BuildingType.Storehouse, true)}
-            picture={<Icon name="storehouse" size={26} />}
-            done
-          />
-          <HudCard
-            size="sm"
             title={buildingName(BuildingType.ResourceLabor, true)}
             picture={<Icon name="labor" size={26} />}
             detail={<Icon name="lock" size={16} />}

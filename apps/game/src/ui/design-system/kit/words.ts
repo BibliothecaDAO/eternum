@@ -545,11 +545,7 @@ const heldAgainstNeed = (held: number | undefined, need: number): string => {
 const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
-const storesMore = (share: string) => `${WHEAT} and ${LABOR.toLowerCase()} ${STORAGE.toLowerCase()} ${share}`;
-const startsNewArmies = (attribute: string, tier: number): RankedWords => [
-  `new armies start with ${attribute} `,
-  { rank: tier },
-];
+const MAKES_NOTHING_YET = "Makes nothing yet";
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -1265,10 +1261,9 @@ const UNLOCKED = "Unlocked";
 const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
-  unique: "Unique",
+  places: "Stores and places",
 } as const;
 const requiresRank = (rank: string) => `Unlocks at ${rank}`;
-const ONE_PER_REALM_MARK = "1×";
 const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
 const armiesHere = (count: number) => (count === 1 ? "1 army" : `${count} armies`);
 const FREE = "Free";
@@ -3251,8 +3246,7 @@ const en = {
   heldAgainstNeed: heldAgainstNeed,
   priceRaised: priceRaised,
   makes: makes,
-  storesMore: storesMore,
-  startsNewArmies: startsNewArmies,
+  makesNothingYet: MAKES_NOTHING_YET,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,
@@ -3329,7 +3323,6 @@ const en = {
   unlocked: UNLOCKED,
   buildGroups: BUILD_GROUPS,
   requiresRank: requiresRank,
-  onePerRealmMark: ONE_PER_REALM_MARK,
   plotsUsed: plotsUsed,
   armiesHere: armiesHere,
   free: FREE,
