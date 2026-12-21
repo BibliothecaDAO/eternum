@@ -8,18 +8,25 @@
 // @vitest-environment jsdom
 import { words } from "@/ui/design-system/kit/words";
 import { HUD_QUERIES } from "@/tokens";
-import { formatFigure, rankName } from "@bibliothecadao/types";
+import { formatFigure, rankName, RealmLevels } from "@bibliothecadao/types";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { logisticsStamina } from "@bibliothecadao/eternum";
-import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { RESEARCH_ROWS } from "@bibliothecadao/eternum";
+import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 
-import { EARLY_REALM, MID_REALM } from "./progression-fixture";
+import { COMPLETE_ROWS_REALM, EARLY_REALM, MID_REALM } from "./progression-fixture";
 import { ResearchPanel } from "./research-panel";
 import { CastleResearch } from "../upgrade/castle-view";
-import { readResearchTree, RESEARCH_ERAS, type RealmResearchFacts, type TreeNode } from "./research-tree";
+import {
+  readResearchTree,
+  RESEARCH_ERAS,
+  researchEffectLine,
+  type RealmResearchFacts,
+  type TreeNode,
+} from "./research-tree";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -46,10 +53,20 @@ const layoutAt = (desktop: boolean) =>
 
 beforeEach(() => layoutAt(true));
 
-const nodes = readResearchTree({
-  ...MID_REALM,
-  learned: { ...MID_REALM.learned, [research.ROW_SUPPLY_YARD]: { tier: 4 } },
+const FIELDS = `row-${research.FIELDS_RESEARCH}`;
+const TOOLS = `row-${research.TOOLS_RESEARCH}`;
+const STAMINA = `row-${research.STAMINA_RESEARCH}`;
+const RATIONS = `row-${research.RATIONS_RESEARCH}`;
+const OATH_SLOTS = `row-${research.OATH_SLOTS_RESEARCH}`;
+const CONSCRIPTION = `row-${research.CONSCRIPTION_RESEARCH}`;
+const at = (realm: RealmResearchFacts, row: number, level: number): RealmResearchFacts => ({
+  ...realm,
+  level: (each) => (each === row ? level : realm.level(each)),
 });
+const upgrade = (name: string) => `button[aria-label='${words.researchTree.upgrade} ${name}']`;
+const { names } = words.researchTree;
+
+const nodes = readResearchTree(MID_REALM);
 const draw = (picked: string | null, onResearch = vi.fn(), onPick = vi.fn(), onFix = vi.fn(), onClose = vi.fn()) =>
   act(() =>
     root.render(
@@ -58,7 +75,7 @@ const draw = (picked: string | null, onResearch = vi.fn(), onPick = vi.fn(), onF
         picked={picked}
         onPick={onPick}
         sending={new Set()}
-        fixFor={(need) => (need.kind === "store" ? { icon: "realm", word: "Upgrade the Castle", onFix } : undefined)}
+        fixFor={(need) => (need.kind === "castle" ? { icon: "realm", word: "Upgrade the Castle", onFix } : undefined)}
         onResearch={onResearch}
         onClose={onClose}
         castleLevel={MID_REALM.castleLevel}
@@ -70,7 +87,7 @@ const outputPercent = (tier: number) => `${100 + (tier * MID_REALM.board.outputS
 
 it("draws every node of the three branches in one panel, each with its state, and picks one in place", () => {
   const onPick = vi.fn();
-  draw("row-0", vi.fn(), onPick);
+  draw(FIELDS, vi.fn(), onPick);
   const renderedStates = Object.fromEntries(
     [...host.querySelectorAll("[data-node]")].map((tile) => [
       tile.getAttribute("data-node"),
@@ -79,8 +96,8 @@ it("draws every node of the three branches in one panel, each with its state, an
   );
   expect(renderedStates).toEqual(Object.fromEntries(nodes.map(({ key, state }) => [key, state])));
   expect(host.querySelectorAll("[role='dialog']")).toHaveLength(0);
-  act(() => host.querySelector<HTMLElement>("[data-node='row-5']")!.click());
-  expect(onPick).toHaveBeenCalledWith("row-5");
+  act(() => host.querySelector<HTMLElement>(`[data-node='${STAMINA}']`)!.click());
+  expect(onPick).toHaveBeenCalledWith(STAMINA);
 });
 
 it("closes as every panel does: its X and Escape", () => {
@@ -100,26 +117,22 @@ it("names each of the castle card's compact tiles on the tile itself, which a ph
   expect(castle.map(({ key }) => key)).toEqual(["well", "shrine", "spire"]);
 });
 
-it("researches the Farm's next tier", () => {
+it("researches the next level of Fields", () => {
   const onResearch = vi.fn();
-  draw("row-0", onResearch);
-  act(() => host.querySelector<HTMLButtonElement>("button[aria-label='Upgrade Farm']")!.click());
-  expect(onResearch).toHaveBeenCalledWith(expect.objectContaining<Partial<TreeNode>>({ key: "row-0", row: 0 }));
+  draw(FIELDS, onResearch);
+  act(() => host.querySelector<HTMLButtonElement>(upgrade(names.fields))!.click());
+  expect(onResearch).toHaveBeenCalledWith(
+    expect.objectContaining<Partial<TreeNode>>({ key: FIELDS, row: research.FIELDS_RESEARCH }),
+  );
 });
 
 it("holds a locked node's verb, says why, and offers the step that opens it", () => {
   const onFix = vi.fn();
-  const realm: RealmResearchFacts = {
-    ...MID_REALM,
-    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
-    learned: { ...MID_REALM.learned, 5: { tier: 4 } },
-  };
-  const limited = readResearchTree(realm);
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={limited}
-        picked="row-5"
+        nodes={nodes}
+        picked={STAMINA}
         onPick={vi.fn()}
         sending={new Set()}
         fixFor={() => ({ icon: "realm", word: "Upgrade the Castle", onFix })}
@@ -129,11 +142,8 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
       />,
     ),
   );
-  const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
-  const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(host.textContent).toContain(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
-  expect(host.querySelector("[data-node='row-5'] button[aria-label^='Upgrade ']")).toBeNull();
-  expect(host.querySelector<HTMLButtonElement>("button[aria-label='Upgrade Supply yard']")?.disabled).toBe(true);
+  expect(host.textContent).toContain(words.researchTree.needsLevel(rankName(RealmLevels.Empire)));
+  expect(host.querySelector<HTMLButtonElement>(upgrade(names.stamina))?.disabled).toBe(true);
   expect(
     [...host.querySelectorAll<HTMLButtonElement>("[data-research-footer] button")].map((each) => each.disabled),
   ).toEqual([false, true]);
@@ -143,21 +153,15 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
 
 it("states why each locked or short row is held back in plain words without repeating its button", () => {
   const early = readResearchTree(EARLY_REALM);
-  const wellLearned = readResearchTree({
-    ...EARLY_REALM,
-    learned: { [research.ROW_LORE]: { tier: research.LORE_WELLS } },
-  });
-  const fixFor = (need: TreeNode["needs"][number]) => {
-    if (need.kind === "level") return { icon: "realm" as const, word: "Upgrade the Castle", onFix: vi.fn() };
-    if (need.kind === "stands") return { icon: need.icon, word: `Build a ${need.building}`, onFix: vi.fn() };
-    if (need.kind === "tier") return { icon: need.icon, word: need.node, onFix: vi.fn() };
-    return undefined;
-  };
+  const fixFor = (need: TreeNode["needs"][number]) =>
+    need.kind === "castle"
+      ? { icon: "realm" as const, word: words.researchTree.levelUpCastle, onFix: vi.fn() }
+      : undefined;
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={wellLearned}
-        picked="shrine"
+        nodes={early}
+        picked={CONSCRIPTION}
         onPick={vi.fn()}
         sending={new Set()}
         fixFor={fixFor}
@@ -167,39 +171,16 @@ it("states why each locked or short row is held back in plain words without repe
       />,
     ),
   );
-  const shrineRow = host.querySelector("[data-node='shrine']")!;
-  expect(shrineRow.querySelector("[data-lock-reason]")?.textContent).toBe(
-    words.researchTree.needsLevel(rankName(research.SHRINE_LORE_LEVEL)),
+  const conscriptionCard = host.querySelector(`[data-node='${CONSCRIPTION}']`)!;
+  expect(conscriptionCard.querySelector("[data-lock-reason]")?.textContent).toBe(
+    words.researchTree.needsLevel(rankName(1)),
   );
-  const shrineChoice = host.querySelector("[data-lab='node-choice']")!;
-  const shrineReason = shrineChoice.querySelector("[data-lock-reason]")!.textContent;
-  const shrineButton = shrineChoice.querySelector<HTMLButtonElement>("[data-research-footer] button")!.textContent;
-  expect(shrineReason).toBe(words.researchTree.needsLevel(rankName(research.SHRINE_LORE_LEVEL)));
-  expect(shrineButton).toBe(words.researchTree.levelUpCastle);
-  expect(shrineReason).not.toBe(shrineButton);
-
-  const city = readResearchTree({ ...EARLY_REALM, castleLevel: 1 });
-  act(() =>
-    root.render(
-      <ResearchPanel
-        nodes={city}
-        picked={`row-${research.ROW_CONSCRIPTION}`}
-        onPick={vi.fn()}
-        sending={new Set()}
-        fixFor={fixFor}
-        onResearch={vi.fn()}
-        onClose={vi.fn()}
-        castleLevel={1}
-      />,
-    ),
-  );
-  const standingReason = host.querySelector("[data-lab='node-choice'] [data-lock-reason]")!.textContent;
-  const buildButton = host.querySelector<HTMLButtonElement>(
-    "[data-lab='node-choice'] [data-research-footer] button",
-  )!.textContent;
-  expect(standingReason).toBe("Needs a Conscription Camp");
-  expect(buildButton).toBe("Build a Conscription Camp");
-  expect(standingReason).not.toBe(buildButton);
+  const conscriptionChoice = host.querySelector("[data-lab='node-choice']")!;
+  const reason = conscriptionChoice.querySelector("[data-lock-reason]")!.textContent;
+  const fixButton = conscriptionChoice.querySelector<HTMLButtonElement>("[data-research-footer] button")!.textContent;
+  expect(reason).toBe(words.researchTree.needsLevel(rankName(1)));
+  expect(fixButton).toBe(words.researchTree.levelUpCastle);
+  expect(reason).not.toBe(fixButton);
 
   act(() =>
     root.render(
@@ -222,21 +203,17 @@ it("states why each locked or short row is held back in plain words without repe
 describe("the picked building's choice, at the panel's foot (the owner's pick C)", () => {
   const choice = () => host.querySelector("[data-lab='node-choice']");
 
-  it("keeps what a finished node gives: the Shrine researched, a Farm at Legendary", () => {
+  it("keeps what a finished node gives: the Shrine researched, Rations at its last level", () => {
     draw("shrine");
     expect(choice()!.textContent).toContain(`Shrine lore · ${words.researchTree.loreEffects.shrine}`);
     expect(choice()!.querySelector("[data-choice-description]")?.textContent).toBe(
       words.researchTree.loreDescriptions.shrine,
     );
-    const legendaryFarm = readResearchTree({
-      ...MID_REALM,
-      learned: { ...MID_REALM.learned, 0: { tier: 5 } },
-    });
     act(() =>
       root.render(
         <ResearchPanel
-          nodes={legendaryFarm}
-          picked="row-0"
+          nodes={readResearchTree(COMPLETE_ROWS_REALM)}
+          picked={RATIONS}
           onPick={vi.fn()}
           sending={new Set()}
           fixFor={() => undefined}
@@ -246,22 +223,21 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
         />,
       ),
     );
-    expect(choice()!.textContent).toContain(`Farm · ${outputPercent(5)}`);
+    expect(choice()!.textContent).toContain(`${names.rations} · ${words.researchTree.effects.rations("0.1")}`);
+    expect(choice()!.textContent).toContain(words.researchTree.states.done);
   });
 
   it("stands after the whole tree, outside its scroll, with the price held against and Research", () => {
-    draw("row-0");
+    draw(FIELDS);
     const tree = host.querySelector("[data-node]")!.closest(".overflow-y-auto")!;
     // Not inside the tree's scroll: no tile the tree scrolls to can push it out of view.
     expect(tree.contains(choice())).toBe(false);
     expect(tree.compareDocumentPosition(choice()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice()!.querySelector("[data-choice-summary]")?.textContent).toBe(
-      `Farm · ${outputPercent(1)} → ${outputPercent(2)}`,
+      `${names.fields} · ${words.researchTree.step(outputPercent(1), outputPercent(2))}`,
     );
-    expect(host.querySelectorAll("button[aria-label='Upgrade Farm']")).toHaveLength(1);
-    const price = nodes
-      .find(({ key }) => key === "row-0")!
-      .needs.filter(({ kind }) => kind === "essence" || kind === "labor");
+    expect(host.querySelectorAll(upgrade(names.fields))).toHaveLength(1);
+    const price = nodes.find(({ key }) => key === FIELDS)!.needs.filter(({ kind }) => kind === "essence");
     expect([...choice()!.querySelectorAll(".ui-price > span")].map((chip) => chip.hasAttribute("data-short"))).toEqual(
       price.map((need) => !need.met),
     );
@@ -280,28 +256,28 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
     expect(prompt()).toBe(words.researchTree.promptPick.desktop);
     expect(choice()).toBeNull();
     expect(host.querySelectorAll("[data-node]")).toHaveLength(nodes.length);
-    act(() => host.querySelector<HTMLButtonElement>("[data-node='row-1']")!.click());
-    expect(onPick).toHaveBeenLastCalledWith("row-1");
+    act(() => host.querySelector<HTMLButtonElement>(`[data-node='${TOOLS}']`)!.click());
+    expect(onPick).toHaveBeenLastCalledWith(TOOLS);
   });
 });
 
-it("shows the Farm's output step without a production formula", () => {
-  draw("row-0");
+it("shows the output step of Fields without a production formula", () => {
+  draw(FIELDS);
   const lines = [...host.querySelectorAll("[data-lab='node-choice'] [data-choice-summary]")].map(
     (line) => line.textContent,
   );
-  const farmStep = `${outputPercent(1)} → ${outputPercent(2)}`;
-  expect(lines).toEqual([`Farm · ${farmStep}`]);
-  expect(host.querySelector("[data-node='row-0'] [data-research-effect]")?.textContent).toBe(farmStep);
-  expect(host.querySelector("[data-node='row-4'] [data-research-effect]")?.textContent).toBe(
-    "2 wheat per troop → 1.8 wheat per troop (less)",
+  const fieldsStep = words.researchTree.step(outputPercent(1), outputPercent(2));
+  expect(lines).toEqual([`${names.fields} · ${fieldsStep}`]);
+  expect(host.querySelector(`[data-node='${FIELDS}'] [data-research-effect]`)?.textContent).toBe(fieldsStep);
+  expect(host.querySelector(`[data-node='${RATIONS}'] [data-research-effect]`)?.textContent).toBe(
+    researchEffectLine(nodes.find(({ key }) => key === RATIONS)!),
   );
   expect(host.querySelector("[data-lab='node-choice'] [title]")).toBeNull();
 });
 
-it("keeps the chosen Research action outside the tree scroll on every pick, including the initial Farm", () => {
+it("keeps the chosen Research action outside the tree scroll on every pick, including the first", () => {
   const Picking = () => {
-    const [picked, setPicked] = useState<string | null>("row-0");
+    const [picked, setPicked] = useState<string | null>(FIELDS);
     return (
       <ResearchPanel
         nodes={nodes}
@@ -323,7 +299,7 @@ it("keeps the chosen Research action outside the tree scroll on every pick, incl
     if (key) scrolled.push(key);
   };
   try {
-    for (const row of ["row-1", "row-5", "row-0"]) {
+    for (const row of [TOOLS, STAMINA, FIELDS]) {
       act(() => host.querySelector<HTMLButtonElement>(`[data-node='${row}']`)!.click());
       const item = nodes.find(({ key }) => key === row)!;
       const choice = host.querySelector("[data-lab='node-choice']")!;
@@ -335,45 +311,55 @@ it("keeps the chosen Research action outside the tree scroll on every pick, incl
         expect(choice.querySelector("[data-research-footer]")).not.toBeNull();
       }
     }
-    expect(scrolled).toEqual(["row-1", "row-5", "row-0"]);
+    expect(scrolled).toEqual([TOOLS, STAMINA, FIELDS]);
   } finally {
     Element.prototype.scrollIntoView = originalScrollIntoView;
   }
 });
 
-it.each([0, 1, 2, 3, 4, 5])("shows the Supply yard's exact stamina gain at rank %s", (tier) => {
-  const bar = (rank: number) =>
-    words.researchTree.effects.logistics(formatFigure(MID_REALM.board.staminaBar + logisticsStamina(rank)));
-  const label = tier < 5 ? `${bar(tier)} → ${bar(tier + 1)}` : bar(tier);
-  const ranked = readResearchTree({
-    ...MID_REALM,
-    learned: { ...MID_REALM.learned, 5: { tier } },
-  });
+it.each([0, 6])("shows the exact stamina bar the next level gives at Stamina level %s", (level) => {
+  const bar = (at: number) =>
+    words.researchTree.effects.stamina(formatFigure(MID_REALM.board.staminaBar + researchStamina(at)));
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={ranked}
-        picked="row-5"
+        nodes={readResearchTree(at(COMPLETE_ROWS_REALM, research.STAMINA_RESEARCH, level))}
+        picked={STAMINA}
         onPick={vi.fn()}
         sending={new Set()}
         fixFor={() => undefined}
         onResearch={vi.fn()}
         onClose={vi.fn()}
-        castleLevel={MID_REALM.castleLevel}
+        castleLevel={COMPLETE_ROWS_REALM.castleLevel}
       />,
     ),
   );
-  const card = host.querySelector("[data-lab='node-choice']")!;
-  const effect = card.querySelector("[data-choice-summary]")!;
-  expect(saidWithGems(effect)).toBe(`Supply yard · ${label}`);
+  expect(host.querySelector("[data-choice-summary]")!.textContent).toBe(
+    `${names.stamina} · ${words.researchTree.step(bar(level), bar(level + 1))}`,
+  );
 });
 
-/** An element's words with each gem said by its name, as a screen reader reads the line. */
-const saidWithGems = (element: Element): string => {
-  const copy = element.cloneNode(true) as Element;
-  copy.querySelectorAll(".ui-tier").forEach((gem) => gem.replaceWith(gem.getAttribute("aria-label") ?? ""));
-  return copy.textContent ?? "";
-};
+it("shows a row's level as its number, and asks Essence alone for the next", () => {
+  act(() =>
+    root.render(
+      <ResearchPanel
+        nodes={readResearchTree(COMPLETE_ROWS_REALM)}
+        picked={FIELDS}
+        onPick={vi.fn()}
+        sending={new Set()}
+        fixFor={() => undefined}
+        onResearch={vi.fn()}
+        onClose={vi.fn()}
+        castleLevel={COMPLETE_ROWS_REALM.castleLevel}
+      />,
+    ),
+  );
+  expect(host.querySelector(`[data-node='${FIELDS}'] [data-level]`)?.textContent).toBe(words.researchTree.level(6));
+  expect(host.querySelectorAll("[data-research-footer] .ui-price > span")).toHaveLength(1);
+  expect(host.querySelector("[data-research-footer] .ui-price [data-icon='essence']")).not.toBeNull();
+  for (const done of [RATIONS, OATH_SLOTS])
+    expect(host.querySelector(`[data-node='${done}']`)?.getAttribute("data-state")).toBe("done");
+});
 
 it("renders every generated research row", () => {
   const onPick = vi.fn();
@@ -382,11 +368,7 @@ it("renders every generated research row", () => {
     act(() => (tile as HTMLButtonElement).click());
     return nodes.find((node) => node.key === onPick.mock.lastCall![0])!.row;
   });
-  const catalogRows = Object.entries(research)
-    .filter(([key]) => key.startsWith("ROW_"))
-    .map(([, row]) => row);
-  expect([...new Set(renderedRows)].sort((a, b) => a - b)).toEqual(catalogRows.sort((a, b) => a - b));
-  expect(new Set(renderedRows).size).toBe(catalogRows.length);
+  expect([...new Set(renderedRows)].sort((a, b) => a - b)).toEqual([...RESEARCH_ROWS].sort((a, b) => a - b));
 });
 
 it("keeps cards free of inline Upgrade buttons and routes upgrading through the single selected bottom bar", () => {
@@ -396,18 +378,14 @@ it("keeps cards free of inline Upgrade buttons and routes upgrading through the 
   expect(host.querySelectorAll("[data-node] button")).toHaveLength(0);
   expect(host.querySelectorAll("[role='tab']")).toHaveLength(0);
   expect(host.querySelectorAll("button[aria-label^='Upgrade ']")).toHaveLength(0);
-  act(() => host.querySelector<HTMLButtonElement>("[data-node='row-6']")!.click());
-  expect(onPick).toHaveBeenCalledWith("row-6");
+  act(() => host.querySelector<HTMLButtonElement>(`[data-node='${OATH_SLOTS}']`)!.click());
+  expect(onPick).toHaveBeenCalledWith(OATH_SLOTS);
 
-  const withBarracks = readResearchTree({
-    ...MID_REALM,
-    standing: { ...MID_REALM.standing, [research.ROW_KNIGHT_OATHS]: 1 },
-  });
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={withBarracks}
-        picked="row-6"
+        nodes={nodes}
+        picked={OATH_SLOTS}
         onPick={onPick}
         sending={new Set()}
         fixFor={() => undefined}
@@ -420,24 +398,20 @@ it("keeps cards free of inline Upgrade buttons and routes upgrading through the 
   const cue = host.querySelector(".research-head__cue")!.textContent;
   expect([cue.includes(words.researchTree.states.done), cue.includes("18.3K")]).toEqual([true, false]);
   expect(host.querySelector("[data-era='1'][data-current-era]")).not.toBeNull();
-  const upgrades = [...host.querySelectorAll<HTMLButtonElement>("button[aria-label='Upgrade Barracks Oath slots']")];
+  const upgrades = [...host.querySelectorAll<HTMLButtonElement>(upgrade(names.oathSlots))];
   expect(upgrades).toHaveLength(1);
   expect(upgrades[0]!.closest("[data-research-footer]")).not.toBeNull();
   expect(upgrades[0]!.dataset.kind).toBe("primary");
   act(() => upgrades[0]!.click());
-  expect(onResearch).toHaveBeenCalledWith(expect.objectContaining<Partial<TreeNode>>({ key: "row-6", state: "ready" }));
+  expect(onResearch).toHaveBeenCalledWith(
+    expect.objectContaining<Partial<TreeNode>>({ key: OATH_SLOTS, state: "ready" }),
+  );
 
-  const laborShort = readResearchTree({
-    ...MID_REALM,
-    essence: 50_000,
-    labor: 100,
-    standing: { ...MID_REALM.standing, [research.ROW_KNIGHT_OATHS]: 1 },
-  });
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={laborShort}
-        picked="row-6"
+        nodes={readResearchTree({ ...MID_REALM, essence: 100 })}
+        picked={OATH_SLOTS}
         onPick={vi.fn()}
         sending={new Set()}
         fixFor={() => undefined}
@@ -450,7 +424,7 @@ it("keeps cards free of inline Upgrade buttons and routes upgrading through the 
   expect(host.querySelector("[data-lab='node-choice'] .ui-price [data-short]")).not.toBeNull();
 });
 
-it("renders the 3-track Era tree with measured SVG prerequisite links on desktop and phone", () => {
+it("renders the Era tree with measured SVG prerequisite links on desktop and phone", () => {
   const rectOf = (left: number, top: number, width: number, height: number): DOMRect =>
     ({
       left,
@@ -488,9 +462,10 @@ it("renders the 3-track Era tree with measured SVG prerequisite links on desktop
     const onPick = vi.fn();
     draw("spire", onResearch, onPick);
     expect([...host.querySelectorAll("[data-era]")].map((el) => el.textContent)).toEqual([
-      "ISettlement",
-      "IICityCurrent",
-      "IIIKingdom",
+      `I${rankName(RealmLevels.Settlement)}`,
+      `II${rankName(RealmLevels.City)}${words.researchTree.currentEra}`,
+      `III${rankName(RealmLevels.Kingdom)}`,
+      `IV${rankName(RealmLevels.Empire)}`,
     ]);
     expect([...host.querySelectorAll("[data-branch]")].map((el) => el.getAttribute("data-branch"))).toEqual([
       "economy",
@@ -510,10 +485,10 @@ it("renders the 3-track Era tree with measured SVG prerequisite links on desktop
       ["well->shrine", "done", "M 340 300 C 360 300, 360 300, 380 300"],
       ["shrine->spire", "locked", "M 560 300 C 580 300, 580 300, 600 300"],
     ]);
-    expect(host.querySelector("[data-node='row-0'] [data-pips]")?.getAttribute("data-pips")).toBe("5");
-    expect(host.querySelector("[data-node='row-6'] [data-pips]")?.getAttribute("data-pips")).toBe("3");
+    expect(host.querySelector(`[data-node='${FIELDS}'] [data-pips]`)).toBeNull();
+    expect(host.querySelector(`[data-node='${OATH_SLOTS}'] [data-pips]`)?.getAttribute("data-pips")).toBe("2");
     expect(host.querySelector("[data-node='well'] [data-pips]")?.getAttribute("data-pips")).toBe("1");
-    expect(host.querySelectorAll("[data-node='row-0'] [data-pips] [data-filled]")).toHaveLength(1);
+    expect(host.querySelectorAll("[data-node='well'] [data-pips] [data-filled]")).toHaveLength(1);
     const spireButtons = host.querySelectorAll<HTMLButtonElement>("button[aria-label='Upgrade Spire lore']");
     expect(spireButtons).toHaveLength(1);
     expect(spireButtons[0]!.closest("[data-lab='node-choice']")).not.toBeNull();
@@ -588,14 +563,14 @@ it("draws each node on a phone as the shared small card: its short effect, and t
     expect(tile.hasAttribute("data-locked")).toBe(node.state === "short" || node.state === "locked");
     expect([node.key, tile.querySelector(".ui-card__corner [data-icon]")?.getAttribute("data-icon") ?? null]).toEqual([
       node.key,
-      node.state === "done" ? "check" : node.state === "locked" && node.tier === 0 ? "lock" : null,
+      node.state === "done" ? "check" : node.state === "locked" && node.level === 0 ? "lock" : null,
     ]);
   }
 });
 
 it("marks a research done only when nothing is left to learn, and greys and blocks one the realm cannot pay for", () => {
-  const broke = readResearchTree({ ...MID_REALM, essence: 0, labor: 0 });
-  const short = broke.find((node) => node.state === "short" && node.tier > 0)!;
+  const broke = readResearchTree({ ...MID_REALM, essence: 0 });
+  const short = broke.find((node) => node.state === "short" && node.level > 0)!;
   expect(short).toBeDefined();
   const onResearch = vi.fn();
   act(() =>
@@ -624,7 +599,7 @@ it("marks a research done only when nothing is left to learn, and greys and bloc
   expect(host.querySelector("[data-research-footer] .ui-price [data-short]")).not.toBeNull();
 });
 
-it("wears a node's tier as the kit's gem and its price as the kit's price, short where the realm cannot pay", () => {
+it("wears a node's level as its number and its price as the kit's price, short where the realm cannot pay", () => {
   const broke = readResearchTree({ ...MID_REALM, essence: 717 });
   act(() =>
     root.render(
@@ -641,18 +616,15 @@ it("wears a node's tier as the kit's gem and its price as the kit's price, short
     ),
   );
   const card = (node: TreeNode) => host.querySelector(`[data-node='${node.key}']`)!;
-  const gems = broke.filter((node) => node.state !== "ready" && node.state !== "done" && node.tier > 0);
-  expect(gems.length).toBeGreaterThan(0);
-  for (const node of gems) {
-    expect([node.key, card(node).querySelector(".ui-tier")?.getAttribute("data-tier")]).toEqual([
+  const levelled = broke.filter((node) => node.state !== "ready" && node.state !== "done" && node.level > 0);
+  expect(levelled.length).toBeGreaterThan(0);
+  for (const node of levelled)
+    expect([node.key, card(node).textContent?.includes(words.researchTree.level(node.level))]).toEqual([
       node.key,
-      String(node.tier),
+      true,
     ]);
-    expect(card(node).querySelector(".ui-state-chip")).toBeNull();
-  }
   const priced = broke.filter((node) => node.state === "ready" || node.state === "short");
-  const owed = (node: TreeNode) =>
-    node.needs.flatMap((need) => ((need.kind === "essence" || need.kind === "labor") && need.need > 0 ? [need] : []));
+  const owed = (node: TreeNode) => node.needs.flatMap((need) => (need.kind === "essence" ? [need] : []));
   expect(priced.some((node) => owed(node).some((need) => !need.met))).toBe(true);
   for (const node of priced)
     expect([
@@ -687,9 +659,9 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
   expect(choice.textContent).not.toContain("Closed");
   const unmet = [...choice.querySelectorAll("[data-lock-reason]")].map((el) => el.textContent);
   expect(unmet).toContain(words.researchTree.needsFirst("Shrine lore"));
-  expect(unmet).toContain(words.researchTree.needsLevel(rankName(research.SPIRE_LORE_LEVEL)));
+  expect(unmet).toContain(words.researchTree.needsLevel(rankName(RealmLevels.Kingdom)));
 
-  const kingdomWithoutShrine = readResearchTree({ ...EARLY_REALM, castleLevel: research.SPIRE_LORE_LEVEL });
+  const kingdomWithoutShrine = readResearchTree({ ...EARLY_REALM, castleLevel: RealmLevels.Kingdom });
   act(() =>
     root.render(
       <ResearchPanel
@@ -700,34 +672,12 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
         fixFor={() => undefined}
         onResearch={vi.fn()}
         onClose={vi.fn()}
-        castleLevel={research.SPIRE_LORE_LEVEL}
+        castleLevel={RealmLevels.Kingdom}
       />,
     ),
   );
   expect(host.querySelector("[data-lab='node-choice'] [data-met-requirement]")?.textContent).toBe(
-    words.researchTree.rankMet(rankName(research.SPIRE_LORE_LEVEL)),
-  );
-
-  const release24Spire = kingdomWithoutShrine.map((item) =>
-    item.key === "spire" ? { ...item, needs: item.needs.filter((need) => need.kind !== "level") } : item,
-  );
-  act(() =>
-    root.render(
-      <ResearchPanel
-        nodes={release24Spire}
-        picked="spire"
-        onPick={vi.fn()}
-        sending={new Set()}
-        fixFor={() => undefined}
-        onResearch={vi.fn()}
-        onClose={vi.fn()}
-        castleLevel={EARLY_REALM.castleLevel}
-      />,
-    ),
-  );
-  expect(host.querySelector("[data-lab='node-choice'] [data-met-requirement]")).toBeNull();
-  expect(host.querySelector("[data-lab='node-choice']")?.textContent).not.toContain(
-    rankName(research.SPIRE_LORE_LEVEL),
+    words.researchTree.rankMet(rankName(RealmLevels.Kingdom)),
   );
 });
 
@@ -768,22 +718,18 @@ it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks lo
   expect(bands.map((band) => band.querySelector(".research-era-head__name")?.textContent)).toEqual(
     RESEARCH_ERAS.map((era) => rankName(era)),
   );
-  expect(bands.map((band) => band.hasAttribute("data-current-era"))).toEqual([true, false, false]);
-  expect(bands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, true, true]);
+  expect(bands.map((band) => band.hasAttribute("data-current-era"))).toEqual([true, false, false, false]);
+  expect(bands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, true, true, true]);
   expect(bands[0]!.querySelector(".research-era-head__current")?.textContent).toBe(words.researchTree.currentEra);
   expect(
     [...bands[1]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
-  ).toEqual(["shrine"]);
+  ).toEqual([CONSCRIPTION, OATH_SLOTS, "shrine"].toSorted());
   expect(
     [...bands[2]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
-  ).toEqual(
-    [
-      `row-${research.ROW_CONSCRIPTION}`,
-      `row-${research.ROW_RATIONS}`,
-      `row-${research.ROW_SUPPLY_YARD}`,
-      "spire",
-    ].toSorted(),
-  );
+  ).toEqual(["spire"]);
+  expect(
+    [...bands[3]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
+  ).toEqual([STAMINA, RATIONS].toSorted());
 
   act(() =>
     root.render(
@@ -800,6 +746,6 @@ it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks lo
     ),
   );
   const midBands = [...host.querySelectorAll<HTMLElement>("[data-era-band]")];
-  expect(midBands.map((band) => band.hasAttribute("data-current-era"))).toEqual([false, true, false]);
-  expect(midBands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, false, true]);
+  expect(midBands.map((band) => band.hasAttribute("data-current-era"))).toEqual([false, true, false, false]);
+  expect(midBands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, false, true, true]);
 });

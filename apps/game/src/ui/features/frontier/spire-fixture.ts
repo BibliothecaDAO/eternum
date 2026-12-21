@@ -3,6 +3,7 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { campBeside } from "./sites/site-fixture";
+import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** The fixture realm's army, and the second of day 0 the fixture is read at. */
 export const SPIRE_ARMY = 201;
@@ -62,7 +63,7 @@ export const spireDay = ({
     away: { col: spire.col + 3, row: spire.row },
   }[standing];
   store.applyFacts([
-    { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(3n << 48n) } },
+    spireLoreFact(),
     depthRules(0),
     depthRules(1),
     depthRules(2),

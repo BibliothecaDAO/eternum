@@ -1,8 +1,8 @@
 import { formatAmount, formatRate } from "@bibliothecadao/types";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudChip, HudMeter, HudPanel, HudTier } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudChip, HudMeter, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import { HUD_TONE, type Tone } from "@/ui/design-system/kit/tone";
-import { words, type Rank } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { FullIn } from "../full-in";
@@ -12,7 +12,7 @@ import { FRONTIER_STORES, type MadeStore, type SpentAt } from "../stores";
 export type StoreLine = {
   kind: MadeStore;
   perHour: number | undefined;
-  tier?: Rank;
+  level?: number;
   held: number | undefined;
   limit: number | undefined;
   tone: Tone;
@@ -57,7 +57,9 @@ export const StoreCard = ({
                 {formatRate(line.perHour === undefined ? undefined : line.perHour / 3600)}
               </BaneFigure>
             )}
-            {line.tier !== undefined && <HudTier tier={line.tier} />}
+            {line.level !== undefined && line.level > 0 && (
+              <span className="text-hud-label text-hud-muted">{words.researchTree.level(line.level)}</span>
+            )}
           </span>
         </span>
       </span>

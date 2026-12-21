@@ -1,6 +1,12 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { researchRowCategory } from "@bibliothecadao/eternum";
-import { getProducedResource, ResourcesIds, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
+import { outputResearchOf } from "@bibliothecadao/eternum";
+import {
+  FRONTIER_BUILDING_TYPES,
+  getProducedResource,
+  ResourcesIds,
+  TROOP_TYPES,
+  TroopType,
+} from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import {
@@ -21,8 +27,8 @@ it("holds each made store to the building the game says makes it", () => {
 });
 
 it("gives every Frontier building that makes a stored resource its store, so none is left without a card", () => {
-  const makers = Object.values(researchRowCategory).filter(
-    (category): category is number => category !== undefined && getProducedResource(category) !== undefined,
+  const makers = FRONTIER_BUILDING_TYPES.filter(
+    (category) => outputResearchOf(category) !== undefined && getProducedResource(category) !== undefined,
   );
   expect(makers.length).toBeGreaterThan(0);
   for (const category of makers) expect(storeMadeBy(category), `building ${category}`).toBeDefined();

@@ -1,6 +1,4 @@
-import { learnResearch, RESEARCH_ROWS } from "@bibliothecadao/eternum";
-
-import { readExpeditionRules, setBuildingCount } from "@bibliothecadao/eternum";
+import { buildingOutputLevel, readExpeditionRules, setBuildingCount } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
@@ -9,15 +7,14 @@ import {
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
-  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { dayClock } from "@/ui/features/frontier/hud/day-clock";
-import { madePicks } from "@/ui/features/frontier/production/store-makers";
-import type { MadeResource } from "@/ui/features/frontier/stores";
+import { madeStore, type MadeResource, storeBuilding } from "@/ui/features/frontier/stores";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armyProgress, spireScenario } from "./spire-scenario";
+import { armyStaminaFact, researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import { UNLIMITED_OUTPUT } from "@/testing/frontier/starting-home-facts";
 
 /** The rows changed here, under the keys their fixtures write them by (deploy, kit lab and site fixtures). */
@@ -48,10 +45,7 @@ const STANDING: BuildingType[] = [
 ];
 const BARRACKS = 2;
 
-const LEARNED = learnResearch(
-  learnResearch(learnResearch(0n, research.ROW_FARM), research.ROW_WORKSHOP),
-  research.ROW_WORKSHOP,
-);
+const RESEARCHED = [researchedFact(research.FIELDS_RESEARCH, 1), researchedFact(research.TOOLS_RESEARCH, 2)];
 
 export const dayEndScenario = (): LabScenario => {
   const spire = spireScenario();
@@ -61,12 +55,12 @@ export const dayEndScenario = (): LabScenario => {
   if (endsAt === undefined) throw new Error("The spire's game opens outside its season");
   const startsAt = endsAt - MINUTES_LEFT * 60;
   withRealmEconomy(store);
-  store.applyFacts([...armyProgressed(store, startsAt), ...researchPriced()] as never);
+  store.applyFacts([...armyProgressed(store, startsAt), researchRulesFact()] as never);
   return { ...spire, startsAt };
 };
 
 export const withRealmEconomy = (store: NativeFactStore) => {
-  store.applyFacts(frontierRates(store) as never);
+  store.applyFacts([...frontierRates(store), ...RESEARCHED] as never);
   store.applyFacts(realmProducing(store) as never);
 };
 
@@ -77,7 +71,6 @@ const productionKey = (store: NativeFactStore, resource: ResourcesIds) => {
 
 const realmProducing = (store: NativeFactStore): LabFact[] => {
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-  const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
   const buildings = store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
   const counts = new Map<BuildingType, number>([
     [BuildingType.ResourceLabor, 4],
@@ -100,11 +93,6 @@ const realmProducing = (store: NativeFactStore): LabFact[] => {
       model: "Structure",
       key: store.wireKeyOf("Structure", realm)!,
       value: { ...wire(realm), base: { ...wire(realm.base), level: CITY } },
-    },
-    {
-      model: "RealmKnowledge",
-      key: store.wireKeyOf("RealmKnowledge", knowledge)!,
-      value: { ...wire(knowledge), learned: String(knowledge.learned | LEARNED) },
     },
     building("0x1ac00", BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], BuildingType.ResourceLabor),
     ...STANDING.map((category, index) => building(`0x1ac1${index}`, plots[index]!.col, plots[index]!.row, category)),
@@ -169,13 +157,13 @@ const frontierRates = (store: NativeFactStore): LabFact[] => [
   })),
 ];
 
-/** A store's ResourceProduction as board_output sums it: each building's base and its picks, plus the castle's labor. */
 const production = (store: NativeFactStore, resource: MadeResource, buildings: number, castle: boolean): LabFact => {
   const board = store.require("BoardRules", { game_id: 1 });
   const realmRate = (of: ResourcesIds) => store.require("ResourceRule", { game_id: 1, resource_type: of }).realm_rate;
   const base = resource === ResourcesIds.Labor ? board.workshop_rate : realmRate(resource);
-  const learned = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 }).learned | LEARNED;
-  const boosted = (base * BigInt(10_000 + madePicks(resource, learned) * board.output_step_bps)) / 10_000n;
+  const level = buildingOutputLevel(store, 1, 7, storeBuilding(madeStore(resource)));
+  if (level === undefined) throw new Error("The lab's realm has unknown research");
+  const boosted = (base * BigInt(10_000 + level * board.output_step_bps)) / 10_000n;
   const rate =
     boosted * BigInt(buildings) + (castle ? realmRate(ResourcesIds.Labor) * BigInt(castleLaborScale(CITY)) : 0n);
   return {
@@ -207,23 +195,7 @@ const armyProgressed = (store: NativeFactStore, startsAt: number): LabFact[] => 
         troops: { ...wired.troops, stamina: { Inline: { amount: "70", settled_at: startsAt, remainder: 0 } } },
       },
     },
-    armyProgress(store, Number(army.explorer_id), 2),
+    armyProgress(store, Number(army.explorer_id)),
+    armyStaminaFact(army.explorer_id, 2),
   ];
 };
-
-/** The research page's rules: each row's tier priced (Essence 2,000 and labor 1,000 a tier), on the surviving research rows. */
-export const researchPriced = (): LabFact[] => [
-  ...RESEARCH_ROWS.map((row) =>
-    [1, 2, 3, 4].map((tier) => ({
-      model: "ResearchPrice",
-      key: `0x1ac3${row.toString(16)}${tier}`,
-      value: {
-        game_id: 1,
-        row,
-        tier,
-        essence: String(BigInt(2_000 * tier) * RESOURCE_PRECISION_BIGINT),
-        labor: String(BigInt(1_000 * tier) * RESOURCE_PRECISION_BIGINT),
-      },
-    })),
-  ).flat(),
-];

@@ -176,14 +176,14 @@ export const armyDay = (store: NativeFactStore, explorerId: number, like: number
   value: wire({ ...store.require("ArmyDay", { game_id: 1, explorer_id: BigInt(like) }), explorer_id: explorerId }),
 });
 
-export const armyProgress = (store: NativeFactStore, explorerId: number, logistics = 1): LabFact => ({
+export const armyProgress = (store: NativeFactStore, explorerId: number): LabFact => ({
   model: "ArmyProgress",
   key: store.wireKeyOf("ArmyProgress", { game_id: 1, explorer_id: explorerId }) ?? `0xaf${explorerId}`,
   value: {
     game_id: 1,
     explorer_id: String(explorerId),
-    logistics,
-    oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+    logistics: 0,
+    oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
     oaths: 0,
     oath_pick: 0,
   },

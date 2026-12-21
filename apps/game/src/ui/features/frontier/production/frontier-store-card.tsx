@@ -1,15 +1,7 @@
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
-import {
-  type ExpeditionRules,
-  realmLearned,
-  researchRowOf,
-  researchTier,
-  ResourceManager,
-} from "@bibliothecadao/eternum";
+import { buildingOutputLevel, type ExpeditionRules, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-
-import { type Rank } from "@/ui/design-system/kit/words";
 
 import { useGoToFrontierPlace } from "../frontier-home";
 import { REALM_STORE_MODELS, useRealmStores } from "../realm-stores";
@@ -40,13 +32,11 @@ export const FrontierStoreCard = ({
     resource,
     made: { category },
   } = FRONTIER_STORES[store];
-  const row = researchRowOf(category);
-  const learned = realmLearned(facts.store, realm.game_id, realm.entity_id);
   const manager = new ResourceManager(facts.store, safeInteger(realm.entity_id));
   const line: StoreLine = {
     kind: store,
     perHour: reading?.perHour,
-    tier: learned === undefined || row === undefined ? undefined : (researchTier(learned, row) as Rank),
+    level: buildingOutputLevel(facts.store, realm.game_id, realm.entity_id, category),
     held: reading?.amount,
     limit: reading?.limit,
     tone: reading?.tone ?? "calm",

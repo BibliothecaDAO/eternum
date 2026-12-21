@@ -8,8 +8,7 @@ import {
   getBalance,
   canPayTroopRaise,
   readTroopRaiseCost,
-  realmLearned,
-  researchTier,
+  researchLevel,
 } from "@bibliothecadao/eternum";
 import {
   nativeResearchConstants as research,
@@ -114,8 +113,8 @@ export const readDeployPlan = (
   selected?: TroopType,
 ): DeployPlan | undefined => {
   const { defaultTick } = clock;
-  const learned = realmLearned(store, realm.game_id, realm.entity_id);
-  if (learned === undefined) return undefined;
+  const staminaLevel = researchLevel(store, realm.game_id, realm.entity_id, research.STAMINA_RESEARCH);
+  if (staminaLevel === undefined) return undefined;
   const stocks = readTroopsAtHome(store, realm, clock);
   if (stocks === undefined) return undefined;
   const choices: DeployTroopChoice[] = [];
@@ -133,9 +132,8 @@ export const readDeployPlan = (
   if (!slots) return undefined;
   const open = slots.filter((slot) => slot.explorerId === 0n);
   const raise = troops?.raise ?? null;
-  const trained = researchTier(learned, research.ROW_SUPPLY_YARD);
   const perExplore = troops?.exploreStamina ?? 0;
-  const starts = open.map((slot) => slotStart(slot, troops, trained, clock.defaultTick, perExplore));
+  const starts = open.map((slot) => slotStart(slot, troops, staminaLevel, clock.defaultTick, perExplore));
   return { open: starts, troops, raise, choices };
 };
 
@@ -143,7 +141,7 @@ export const readDeployPlan = (
 const slotStart = (
   slot: TroopSlot,
   troops: DeployPlan["troops"],
-  trained: number,
+  staminaLevel: number,
   timestamp: number,
   perExplore: number,
 ): SlotStart => {
@@ -154,7 +152,7 @@ const slotStart = (
       { category: troops.type, tier: troops.tier },
       timestamp,
       configManager.getTroopStaminaRules(),
-      trained,
+      staminaLevel,
       Number(configManager.getTick(TickIds.Armies)),
     );
   return {

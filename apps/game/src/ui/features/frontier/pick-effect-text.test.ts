@@ -58,7 +58,7 @@ describe("an army's effect figures", () => {
       deepBaseLossPerTick: 350,
       oaths: 0,
     });
-    const scouts = { category: TroopType.Paladin, tier: TroopTier.T1, logistics: 0, oaths: 0 };
+    const scouts = { category: TroopType.Paladin, tier: TroopTier.T1, staminaLevel: 0, oaths: 0 };
     expect(readPickEffectBase(store, 1, scouts).revealStamina).toBe(nativeRuleConstants.SCOUT_EXPLORE_STAMINA);
     const sworn = (oath: number) => readPickEffectBase(store, 1, { ...scouts, oaths: oathBit(oath) });
     expect(sworn(oaths.FOX).revealStamina).toBe(
@@ -70,7 +70,7 @@ describe("an army's effect figures", () => {
     expect(sworn(oaths.TITANS).maxStamina! - readPickEffectBase(store, 1, scouts).maxStamina!).toBe(
       oaths.TITANS_STAMINA,
     );
-    expect(readPickEffectBase(store, 1, { ...scouts, logistics: 2 }).maxStamina).toBeGreaterThan(
+    expect(readPickEffectBase(store, 1, { ...scouts, staminaLevel: 2 }).maxStamina).toBeGreaterThan(
       readPickEffectBase(store, 1, scouts).maxStamina!,
     );
   });

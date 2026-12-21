@@ -110,8 +110,6 @@ export const realmBoard = () => {
       category: TileOccupier.RealmRegularLevel1,
       is_structure: true,
     }),
-    // Nothing researched yet: every building type stands at common.
-    set("0x77", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: "0" }),
     set("0x75", "ResourceBalance", {
       game_id: 1,
       entity_id: 7,

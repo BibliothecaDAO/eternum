@@ -6,8 +6,8 @@ import {
   getExplorerInfoFromTileOccupier,
   readExpeditionRules,
   readTroopRaiseCost,
-  researchTier,
-  troopOathSlots,
+  oathSlotsAt,
+  researchLevel,
 } from "@bibliothecadao/eternum";
 import {
   BiomeType,
@@ -33,6 +33,7 @@ import { standTheArmyAtTheEdge } from "./explore-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { realmScenario } from "./realm-scenario";
 import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
+import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 
 type Hex = { col: number; row: number };
 
@@ -205,14 +206,15 @@ const deployArmy: Answer = (command, chain, now) => {
     (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
   );
   if (!slot) throw new Error("The lab deployment requires an open army slot");
-  const progress = deploymentProgress(chain, structureId, explorerId, category);
+  const progress = deploymentProgress(chain, structureId, explorerId);
+  const staminaLevel = researched(chain, structureId, research.STAMINA_RESEARCH);
   const rules = chain.require("SliceRules", { game_id: 1 });
   const maximum = musterStamina(
     { ...slot, bar: null },
     { category, tier },
     now,
     rules.troop_stamina_config,
-    progress.logistics,
+    staminaLevel,
     safeInteger(rules.tick_config.armies_tick_in_seconds),
   ).max;
   const stamina = slot.bar
@@ -225,6 +227,7 @@ const deployArmy: Answer = (command, chain, now) => {
   const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
   return [
     { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
+    ...(staminaLevel > 0 ? [armyStaminaFact(explorerId, staminaLevel)] : []),
     {
       model: "ArmyCombat",
       key: `0xac${explorerId}`,
@@ -281,19 +284,17 @@ const deployArmy: Answer = (command, chain, now) => {
   ];
 };
 
-const deploymentProgress = (
-  chain: NativeFactStore,
-  home: bigint,
-  explorerId: bigint,
-  category: (typeof TROOP_TYPES)[number],
-) => {
-  const { learned } = chain.require("RealmKnowledge", { game_id: 1, structure_id: home });
-  return {
-    game_id: 1,
-    explorer_id: explorerId,
-    logistics: researchTier(learned, research.ROW_SUPPLY_YARD),
-    oath_slots: troopOathSlots(learned, category),
-    oaths: 0,
-    oath_pick: 0,
-  };
+const researched = (chain: NativeFactStore, home: bigint, row: number): number => {
+  const level = researchLevel(chain, 1, home, row);
+  if (level === undefined) throw new Error(`The lab's realm ${home} has unknown research`);
+  return level;
 };
+
+const deploymentProgress = (chain: NativeFactStore, home: bigint, explorerId: bigint) => ({
+  game_id: 1,
+  explorer_id: explorerId,
+  logistics: 0,
+  oath_slots: oathSlotsAt(researched(chain, home, research.OATH_SLOTS_RESEARCH)),
+  oaths: 0,
+  oath_pick: 0,
+});

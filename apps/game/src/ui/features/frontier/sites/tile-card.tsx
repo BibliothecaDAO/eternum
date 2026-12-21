@@ -47,7 +47,7 @@ const SITE_MODELS = [
   "TileOccupancy",
   "ResourceBalance",
   "ResourceProduction",
-  "RealmKnowledge",
+  "RealmResearch",
 ] as const;
 
 /** The resources a clear pays home, by the icon the card draws them with. */

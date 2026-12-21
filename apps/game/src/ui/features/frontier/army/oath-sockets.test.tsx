@@ -10,7 +10,7 @@ import { transferArmies } from "./transfer-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { readPickEffectBase } from "../pick-effect-text";
 
-it("draws every Oath socket of an army: its Oaths as icons, each open one explaining how to earn one, the rest locked", () => {
+it("draws every Oath socket of an army: its Oaths as icons, each open one explaining how to earn one", () => {
   const store = transferArmies();
   const progress = store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
   const sworn = (1 << (nativeOathConstants.DETECTION - 1)) | (1 << (nativeOathConstants.POWER - 1));
@@ -38,8 +38,6 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
       oathName(nativeOathConstants.DETECTION),
       oathName(nativeOathConstants.POWER),
       words.researchTree.oathEarn,
-      "Locked",
-      "Locked",
     ]);
     expect(host.querySelector("[data-oath-slots]")?.firstElementChild?.textContent).toBe(
       `${words.unitDetails.oaths} ${words.researchTree.oathsHeld(2, 3)}`,

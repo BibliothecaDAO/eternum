@@ -11,7 +11,7 @@ const DEPLOY_MODELS = [
   ...STAMINA_MODELS,
   "ArmyProgress",
   "ExplorerTroops",
-  "RealmKnowledge",
+  "RealmResearch",
   "ResourceBalance",
   "ResourceProduction",
   "Structure",

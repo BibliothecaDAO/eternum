@@ -354,7 +354,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.transferTroops.title);
     const expectMergePreview = () => {
       expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(
-        words.transferTroops.logistics,
+        words.transferTroops.stamina(2),
       );
       expect(host.querySelector("s")).toBeNull();
       const bar = store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max;

@@ -1,10 +1,14 @@
-import { seasonOneResearchPrices } from "../../testing/frontier/season-one-research";
-import { armyEtherealLayer, chooseOath, DEEP_DEPTH, heldOaths, oathCards, rerollOath } from "@bibliothecadao/eternum";
+import { researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import {
-  nativeFragmentConstants,
-  nativeOathConstants as oaths,
-  nativeResearchConstants as research,
-} from "@bibliothecadao/eternum/game-client";
+  armyEtherealLayer,
+  chooseOath,
+  DEEP_DEPTH,
+  heldOaths,
+  oathCards,
+  oathSlotsAt,
+  rerollOath,
+} from "@bibliothecadao/eternum";
+import { nativeFragmentConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import type { TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
@@ -16,6 +20,7 @@ import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario"
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
+const HELD_SLOTS = oathSlotsAt(1);
 
 export function oathPickScenario(
   full = false,
@@ -44,7 +49,7 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
   const rules = store.require("SliceRules", { game_id: key.game_id });
   const slot = armySlotKey({ ...army, troops: { ...army.troops, category: category ?? army.troops.category } }, 0);
   store.applyFacts([
-    ...seasonOneResearchPrices(store),
+    researchRulesFact(),
     {
       model: "ExplorerTroops",
       key: store.wireKeyOf("ExplorerTroops", key)!,
@@ -75,12 +80,12 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
       key: store.wireKeyOf("ArmyProgress", key)!,
       value: wire({
         ...progress,
-        oath_slots: research.OATH_SLOTS_BASE,
-        oaths: full ? heldSet(research.OATH_SLOTS_BASE) : 0,
+        oath_slots: HELD_SLOTS,
+        oaths: full ? heldSet(HELD_SLOTS) : 0,
         oath_pick: offeredPick(fightOath),
       }),
     },
-  ]);
+  ] as never);
 }
 
 export const offeredPick = (fightOath: number): number =>

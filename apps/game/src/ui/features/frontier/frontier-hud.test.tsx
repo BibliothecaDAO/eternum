@@ -723,15 +723,7 @@ const renderVisit = async (facts: unknown[] = []) => {
                 own: getStructureName(store.require("Structure", { game_id: 1, entity_id: 7 }), store).name,
                 visited: getStructureName(visited, store).name,
               };
-              return [
-                { model: "Structure", key: "0x1ad0", value: wireRow(visited) },
-                {
-                  model: "RealmKnowledge",
-                  key: "0x1ad4",
-                  value: wireRow({ game_id: 1, structure_id: 8, learned: "0" }),
-                },
-                ...facts,
-              ] as never;
+              return [{ model: "Structure", key: "0x1ad0", value: wireRow(visited) }, ...facts] as never;
             }}
           >
             {(store) => <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />}

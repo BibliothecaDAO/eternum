@@ -1,27 +1,37 @@
-import { learnResearch, researchTier } from "@bibliothecadao/eternum";
-import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { RealmLevels, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { actionsScenario } from "./actions-scenario";
-import { researchPriced } from "./day-end-scenario";
+import { nextResearch, researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { balancesPaid } from "./spire-scenario";
 
-/** Essence enough for every tier the realm can research today (2,000 a tier on the day-end lab's prices). */
-const ESSENCE_HELD = 20_000n * RESOURCE_PRECISION_BIGINT;
+const RESEARCHED_REALM = {
+  castle: RealmLevels.Empire,
+  essence: 100_000,
+  levels: { [research.FIELDS_RESEARCH]: 6 } as Readonly<Record<number, number>>,
+};
 
-export const researchScenario = (): LabScenario => {
+export const researchScenario = ({
+  castle = RealmLevels.City as RealmLevels,
+  essence,
+  levels,
+}: {
+  castle?: RealmLevels;
+  essence: number;
+  levels: Readonly<Record<number, number>>;
+} = RESEARCHED_REALM): LabScenario => {
   const actions = actionsScenario();
-  const knowledge = actions.store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
+  const realm = actions.store.require("Structure", { game_id: 1, entity_id: 7 });
   actions.store.applyFacts([
-    ...researchPriced(),
-    essenceHeld(actions.store),
+    researchRulesFact(),
     {
-      model: "RealmKnowledge",
-      key: actions.store.wireKeyOf("RealmKnowledge", knowledge)!,
-      value: wire({ ...knowledge, learned: 0n }),
+      model: "Structure",
+      key: actions.store.wireKeyOf("Structure", realm)!,
+      value: wire({ ...realm, base: { ...realm.base, level: castle } }),
     },
+    essenceHeld(actions.store, essence),
+    ...Object.entries(levels).map(([row, level]) => researchedFact(Number(row), level)),
   ] as never);
   return {
     ...actions,
@@ -31,28 +41,28 @@ export const researchScenario = (): LabScenario => {
 };
 
 /** Realm 7's Essence, under the key its balance is held by when it has one. */
-const essenceHeld = (store: NativeFactStore): LabFact => {
+const essenceHeld = (store: NativeFactStore, essence: number): LabFact => {
   const held = [...store.entries("ResourceBalance")].find(
     ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Essence,
   );
   return {
     model: "ResourceBalance",
     key: held?.[0] ?? "0x1b20",
-    value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: String(ESSENCE_HELD) },
+    value: {
+      game_id: 1,
+      entity_id: 7,
+      resource_type: ResourcesIds.Essence,
+      balance: String(BigInt(essence) * RESOURCE_PRECISION_BIGINT),
+    },
   };
 };
 
 const learnTheRow = (command: LabCommand, chain: NativeFactStore): LabFact[] => {
   const structureId = BigInt(command.fields.structure_id);
   const row = Number(command.fields.row);
-  const [key, knowledge] = [...chain.entries("RealmKnowledge")].find(([, held]) => held.structure_id === structureId)!;
-  const learned = learnResearch(knowledge.learned, row);
-  const price = chain.require("ResearchPrice", { game_id: 1, row, tier: researchTier(learned, row) });
+  const { level, essence } = nextResearch(chain, structureId, row);
   return [
-    { model: "RealmKnowledge", key, value: wire({ ...knowledge, learned }) },
-    ...balancesPaid(chain, structureId, [
-      { resource: ResourcesIds.Essence, amount: price.essence },
-      { resource: ResourcesIds.Labor, amount: price.labor },
-    ]),
+    researchedFact(row, level, structureId),
+    ...balancesPaid(chain, structureId, [{ resource: ResourcesIds.Essence, amount: essence }]),
   ];
 };

@@ -78,11 +78,8 @@ import {
   zoomedAllTheWayOut,
 } from "./shared.mjs";
 
-const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
-  ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
-)?.price;
-
-if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
+const OATH_SLOTS_NODE = `[data-node="row-${researchRules.OATH_SLOTS_RESEARCH}"]`;
+const SECOND_OATH_SLOT_ESSENCE = release.definition.structures.research_rules.Some.first_essence[1];
 
 export const mapSignsSteps = (place) => [
   enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
@@ -299,15 +296,15 @@ export const OATH_SLOTS_STEPS = [
     "Research",
     async ({ browser }) => {
       await openPlace(browser, HUD_WORDS.research);
-      await readUntil(() => browser.read(elementAt('[data-node="row-6"]')), Boolean, SHEET_WAIT_MS);
+      await readUntil(() => browser.read(elementAt(OATH_SLOTS_NODE)), Boolean, SHEET_WAIT_MS);
       browser.read(
-        `(() => { document.querySelector('[data-node="row-6"]')?.scrollIntoView({ block: "nearest" }); return true; })()`,
+        `(() => { document.querySelector('${OATH_SLOTS_NODE}')?.scrollIntoView({ block: "nearest" }); return true; })()`,
       );
-      const node = browser.read(elementAt('[data-node="row-6"]'));
+      const node = browser.read(elementAt(OATH_SLOTS_NODE));
       if (!node || node.state !== "ready") return { node };
       browser.tap(node.offset);
       const action = await readUntil(
-        () => browser.read(buttonNamed("Upgrade Barracks Oath slots")),
+        () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.oathSlots")}`)),
         Boolean,
         SHEET_WAIT_MS,
       );
@@ -317,8 +314,8 @@ export const OATH_SLOTS_STEPS = [
         "oath-researched",
         `(() => {
       const sent = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
-      return sent?.answered.some(({ model, value }) => model === "RealmKnowledge" && ((BigInt(value.learned) >> 30n) & 3n) === 1n) &&
-        document.querySelector('[data-node="row-6"] :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("3 ");
+      return sent?.answered.some(({ model, value }) => model === "RealmResearch" && value.level === 1) &&
+        document.querySelector('${OATH_SLOTS_NODE} :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("2 ");
     })()`,
       );
       browser.tap(action.offset);
@@ -331,10 +328,7 @@ export const OATH_SLOTS_STEPS = [
         essence: balanceChange(answer, ResourcesIds.Essence),
         labor: balanceChange(answer, ResourcesIds.Labor),
       };
-      if (
-        paid.essence !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.essence) ||
-        paid.labor !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.labor)
-      )
+      if (paid.essence !== -BigInt(SECOND_OATH_SLOT_ESSENCE) || paid.labor)
         return failed("Oath research charged the wrong price", {
           paid: { essence: String(paid.essence), labor: String(paid.labor) },
         });
@@ -378,7 +372,7 @@ export const OATH_SLOTS_STEPS = [
     },
     verify: ({ played }) =>
       played.footer &&
-      played.prices.length === 2 &&
+      played.prices.length === 1 &&
       played.actions.length === 1 &&
       played.blocked.length === 1 &&
       played.blocked[0] === played.actions[0] &&

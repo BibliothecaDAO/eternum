@@ -125,7 +125,7 @@ export const campBeside = (
       game_id: 1,
       explorer_id: 201,
       logistics: 0,
-      oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+      oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
       oaths: 0,
       oath_pick: 0,
     }),

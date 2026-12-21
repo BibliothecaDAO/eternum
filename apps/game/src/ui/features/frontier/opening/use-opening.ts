@@ -11,7 +11,8 @@ import {
   fragmentsSold,
   getBuildingQuantity,
   readDailyQuest,
-  researchTier,
+  RESEARCH_ROWS,
+  researchLevel,
 } from "@bibliothecadao/eternum";
 import {
   isDeepTile,
@@ -68,7 +69,7 @@ import {
 import { playSound } from "@/audio/sound-cues";
 
 const CONTEXT_MODELS = [
-  "RealmKnowledge",
+  "RealmResearch",
   ...ARMY_RELIC_MODELS,
   ...ACCOUNT_ITEM_MODELS,
   "ArmyProgress",
@@ -294,7 +295,7 @@ function readOpeningContext(
   }: OpeningInputs,
 ): OpeningContext {
   const home = safeInteger(realm.entity_id);
-  const learned = store.get("RealmKnowledge", { game_id: realm.game_id, structure_id: home })?.learned ?? 0n;
+  const levelOf = (row: number) => researchLevel(store, realm.game_id, home, row) ?? 0;
   const { spacing } = store.require("SettlementRules", { game_id: realm.game_id });
   const travelCost = store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config
     .stamina_travel_stamina_cost;
@@ -353,13 +354,13 @@ function readOpeningContext(
     hasSwornOath,
     hasEssence,
     canResearch,
-    hasResearched: learned > 0n,
+    hasResearched: RESEARCH_ROWS.some((row) => levelOf(row) > 0),
     questRunning: questReading?.state === "running",
     questProgressed: (questReading?.progress ?? 0n) > 0n,
     dailyQuestClaimable,
     dailyQuestClaimed,
-    hasWellLore: researchTier(learned, research.ROW_LORE) >= research.LORE_WELLS,
-    hasShrineLore: researchTier(learned, research.ROW_LORE) >= research.LORE_SHRINES,
+    hasWellLore: levelOf(research.LORE_RESEARCH) >= research.LORE_WELLS,
+    hasShrineLore: levelOf(research.LORE_RESEARCH) >= research.LORE_SHRINES,
     isCity: realm.base.level >= RealmLevels.City,
     inVeil,
     inEthereal,

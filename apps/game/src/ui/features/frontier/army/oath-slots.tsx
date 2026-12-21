@@ -8,26 +8,30 @@ import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 import { OathHeroFigure } from "./oath-hero-figure";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { words } from "@/ui/design-system/kit/words";
-import { configManager, OATH_SLOTS_MAX } from "@bibliothecadao/eternum";
+import { configManager, oathSlotsAt, readResearchRow } from "@bibliothecadao/eternum";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
 const useHeldOaths = (explorerId: number) => {
-  const { store } = useNativeFacts(["ArmyProgress"]);
+  const { store } = useNativeFacts(["ArmyProgress", "ResearchRules", "SliceRules"]);
   const baseFor = usePickEffectBase(explorerId);
-  const progress = store.get("ArmyProgress", { game_id: configManager.getActiveGameId(), explorer_id: explorerId });
+  const gameId = configManager.getActiveGameId();
+  const progress = store.get("ArmyProgress", { game_id: gameId, explorer_id: explorerId });
   if (!progress) return undefined;
+  const lastLevel = readResearchRow(store, gameId, research.OATH_SLOTS_RESEARCH)?.lastLevel;
   const oaths = heldOaths(progress.oaths).map((oath) => ({
     icon: orderMeaning(oath),
     name: oathName(oath),
     effect: oathEffectDescription(oath, baseFor(oath)),
     badge: oathStatBadge(oath, baseFor(oath)),
   }));
-  return { oaths, slots: progress.oath_slots };
+  const most = lastLevel === undefined ? progress.oath_slots : oathSlotsAt(lastLevel);
+  return { oaths, slots: progress.oath_slots, most };
 };
 
 export function ArmyOathSockets({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) {
   const held = useHeldOaths(explorerId);
-  return held ? <OathSockets oaths={held.oaths} slots={held.slots} readOnly={readOnly} /> : null;
+  return held ? <OathSockets oaths={held.oaths} slots={held.slots} most={held.most} readOnly={readOnly} /> : null;
 }
 
 export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
@@ -51,10 +55,12 @@ export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
 export function OathSockets({
   oaths,
   slots,
+  most,
   readOnly = false,
 }: {
   oaths: readonly { icon: IconMeaning; name: string; effect: string }[];
   slots: number;
+  most: number;
   readOnly?: boolean;
 }) {
   const [hint, setHint] = useState(false);
@@ -63,7 +69,7 @@ export function OathSockets({
       <span className="oath-sockets__label" aria-hidden="true">
         {words.unitDetails.oaths} <b>{words.researchTree.oathsHeld(oaths.length, slots)}</b>
       </span>
-      {Array.from({ length: OATH_SLOTS_MAX }, (_, index) => {
+      {Array.from({ length: most }, (_, index) => {
         const oath = oaths[index];
         if (oath)
           return (

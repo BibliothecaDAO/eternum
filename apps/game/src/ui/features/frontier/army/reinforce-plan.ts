@@ -1,4 +1,4 @@
-import { configManager, getBalance, realmLearned, structureMapPosition, isSupplyPost } from "@bibliothecadao/eternum";
+import { configManager, getBalance, structureMapPosition, isSupplyPost } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   getDirectionBetweenAdjacentHexes,
@@ -25,8 +25,7 @@ export const readReinforcePlan = (
   defaultTick: number,
 ): ReinforcePlan | undefined => {
   const army = store.get("ExplorerTroops", { game_id: realm.game_id, explorer_id: explorerId });
-  // A troop's price waits on the realm's research: the Barracks' Rations lowers it.
-  if (!army || realmLearned(store, realm.game_id, realm.entity_id) === undefined) return undefined;
+  if (!army) return undefined;
   const troops = { type: army.troops.category as TroopType, tier: army.troops.tier as TroopTier };
   const realmId = safeInteger(realm.entity_id);
   const held = getBalance(realmId, getTroopResourceId(troops.type, troops.tier), defaultTick, store).balance;
