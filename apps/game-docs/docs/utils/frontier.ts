@@ -576,7 +576,9 @@ const bowDeepBeasts = deepSites
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
-  bring: sharedWords.frontierTroopNames[bow ? TroopType.Knight : TroopType.Archer].other,
+  bring: bow
+    ? `${sharedWords.frontierTroopNames[TroopType.Archer].other} or ${sharedWords.frontierTroopNames[TroopType.Knight].other}`
+    : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
 const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
