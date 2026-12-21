@@ -91,8 +91,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day() {
         + core::cmp::max(tiers.t2_max_bonus, tiers.t3_max_bonus).into()
         + Into::<u8, u128>::into(crate::rules::LOGISTICS_STEP_STAMINA) * cap
         + crate::oaths::TITANS_STAMINA.into();
-    let day_seconds: u128 = crate::days::UNITS_PER_BAG.into()
-        * crate::balance::rules::SWITCHES.day_unit_seconds.into();
+    let day_seconds: u128 = crate::days::UNITS_PER_BAG.into() * crate::balance::rules::SWITCHES.day_unit_seconds.into();
     let ticks = day_seconds / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds.into();
     let regen_percent = Into::<u16, u128>::into(crate::balance::race::RACE_RULES.second_wind_percent)
         * (100 + Into::<u32, u128>::into(crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT) * cap)
@@ -106,10 +105,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day() {
     let scout_step = Into::<u8, u128>::into(crate::rules::SCOUT_EXPLORE_STAMINA)
         * (100 - crate::oaths::FOX_REVEAL_DISCOUNT_PERCENT.into())
         / 100;
-    let step = core::cmp::min(
-        scout_step,
-        (stamina.stamina_travel_stamina_cost - stamina.stamina_bonus_value).into(),
-    );
+    let step = core::cmp::min(scout_step, (stamina.stamina_travel_stamina_cost - stamina.stamina_bonus_value).into());
     let bought = Into::<u8, u128>::into(crate::fragments::STAMINA_REFILL_DAILY_LIMIT) * bar;
     let tiles = (bar + regained + wells + bought) / step;
     assert!(reach + tiles < (spacing() / 2).into(), "an army can reach the border of its map in one day");

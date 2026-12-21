@@ -228,9 +228,7 @@ pub struct RingGuard {
 }
 
 pub fn guard_count(guard: RingGuard, opened: u32, seed: u256) -> u128 {
-    let base: u128 = guard.troops.into()
-        * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into())
-        / 100;
+    let base: u128 = guard.troops.into() * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into()) / 100;
     let spread: u128 = base * guard.spread_percent.into() / 100;
     base - spread + crate::random::range(seed, 1, 2 * spread + 1)
 }

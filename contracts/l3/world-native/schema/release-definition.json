@@ -1849,7 +1849,7 @@
           "Single": {}
         }
       },
-      "spacing": 100,
+      "spacing": 100000,
       "order_aspects": [
         1,
         2,
@@ -1874,10 +1874,10 @@
           "reveal_cap": 500,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 1170,
-          "site_guard_upper": 1430,
-          "rift_guard_lower": 1350,
-          "rift_guard_upper": 1650,
+          "site_guard_lower": 900,
+          "site_guard_upper": 1100,
+          "rift_guard_lower": 900,
+          "rift_guard_upper": 1100,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 6000,
@@ -1886,21 +1886,21 @@
             "epic": 0,
             "legendary": 0
           },
-          "guard_step": 10,
-          "beast_weak_lower": 315,
-          "beast_weak_upper": 385,
-          "beast_strong_lower": 405,
-          "beast_strong_upper": 495
+          "guard_step": 1,
+          "beast_weak_lower": 900,
+          "beast_weak_upper": 1100,
+          "beast_strong_lower": 900,
+          "beast_strong_upper": 1100
         },
         {
           "reveal_percent": 5,
           "reveal_cap": 750,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 2340,
-          "site_guard_upper": 2860,
-          "rift_guard_lower": 2700,
-          "rift_guard_upper": 3300,
+          "site_guard_lower": 1800,
+          "site_guard_upper": 2200,
+          "rift_guard_lower": 1800,
+          "rift_guard_upper": 2200,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
@@ -1909,21 +1909,21 @@
             "epic": 1000,
             "legendary": 0
           },
-          "guard_step": 10,
-          "beast_weak_lower": 630,
-          "beast_weak_upper": 770,
-          "beast_strong_lower": 810,
-          "beast_strong_upper": 990
+          "guard_step": 1,
+          "beast_weak_lower": 1800,
+          "beast_weak_upper": 2200,
+          "beast_strong_lower": 1800,
+          "beast_strong_upper": 2200
         },
         {
           "reveal_percent": 5,
           "reveal_cap": 1000,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 4680,
-          "site_guard_upper": 5720,
-          "rift_guard_lower": 5400,
-          "rift_guard_upper": 6600,
+          "site_guard_lower": 1800,
+          "site_guard_upper": 2200,
+          "rift_guard_lower": 1800,
+          "rift_guard_upper": 2200,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
@@ -1932,13 +1932,84 @@
             "epic": 3000,
             "legendary": 1000
           },
-          "guard_step": 10,
-          "beast_weak_lower": 1260,
-          "beast_weak_upper": 1540,
-          "beast_strong_lower": 1620,
-          "beast_strong_upper": 1980
+          "guard_step": 1,
+          "beast_weak_lower": 1800,
+          "beast_weak_upper": 2200,
+          "beast_strong_lower": 1800,
+          "beast_strong_upper": 2200
         }
       ],
+      "rings": {
+        "width": 5,
+        "guards": [
+          [
+            {
+              "troops": 1000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 5
+            }
+          ],
+          [
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 16000,
+              "spread_percent": 10,
+              "growth_percent": 10
+            }
+          ],
+          [
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 16000,
+              "spread_percent": 10,
+              "growth_percent": 10
+            }
+          ]
+        ]
+      },
       "realms": {
         "resources": [
           {

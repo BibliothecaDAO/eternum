@@ -48,8 +48,7 @@ fn stand(d: Deployment, key: ExplorerKey, coord: Coord) {
 
 fn opened(d: Deployment, game_id: u32, coord: Coord) -> u32 {
     interact_with_state(
-        d.games,
-        || crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(game_id, coord)).opened,
+        d.games, || crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(game_id, coord)).opened,
     )
 }
 
@@ -91,9 +90,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     assert!(camp.is_structure);
     let guard = interact_with_state(
         d.games,
-        || crate::logic::guards::guard(
-            crate::guards::GuardKey { game_id, structure_id: camp.entity_id, slot: 0 },
-        ),
+        || crate::logic::guards::guard(crate::guards::GuardKey { game_id, structure_id: camp.entity_id, slot: 0 }),
     );
     let count = guard.troops.count / crate::rules::RESOURCE_PRECISION;
     assert!(count >= 9_200 - 920 && count <= 9_200 + 920, "the Dark guard after three tiles is 8,000 and 15%");

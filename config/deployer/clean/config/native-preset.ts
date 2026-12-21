@@ -259,7 +259,7 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
       beast_strong_lower: depth.beastStrongLower,
       beast_strong_upper: depth.beastStrongUpper,
     })),
-    rings: preset.rings ? buildRings(preset.rings) : null,
+    ...(preset.rings && { rings: buildRings(preset.rings) }),
     realms: {
       resources: amounts(config.startingResources, config.resources.resourcePrecision),
       starting_troops: preset.startingTroops.map((name) => new CairoCustomEnum({ [name]: {} })),

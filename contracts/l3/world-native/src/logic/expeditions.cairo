@@ -96,13 +96,7 @@ pub fn landing_corner(spire: Coord, below: Coord) -> Coord {
 }
 
 pub fn site_guard(
-    game_id: u32,
-    coord: Coord,
-    category: u8,
-    band: bool,
-    seed: u256,
-    rules: crate::rules::SliceRules,
-    timestamp: u64,
+    game_id: u32, coord: Coord, category: u8, band: bool, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> crate::troops::Troops {
     let ring = ring_at(coord);
     let opened = if ring == DARK {
