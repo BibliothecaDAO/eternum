@@ -1,3 +1,4 @@
+use starknet::storage::StorageMapReadAccess;
 use crate::logic::slot_rows::{occupied, occupy, store, vacate};
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
 use crate::troops::{ExplorerKey, ExplorerRecord, ExplorerTroops, Stamina, StaminaRefill, StaminaSource, Troops};
