@@ -1,5 +1,5 @@
 {
-  "release": 50,
+  "release": 52,
   "definition": {
     "rules": {
       "battle_config": {
@@ -28,7 +28,7 @@
         "moisture_seed": 0
       },
       "tick_config": {
-        "armies_tick_in_seconds": 120,
+        "armies_tick_in_seconds": 60,
         "delivery_tick_in_seconds": 180
       },
       "troop_damage_config": {
@@ -42,11 +42,11 @@
         "damage_stamina_refund": false,
         "capture_stamina_refund": 0,
         "stamina_gain_per_tick": 1,
-        "stamina_initial": 180,
+        "stamina_initial": 240,
         "stamina_bonus_value": 0,
-        "stamina_knight_max": 180,
-        "stamina_paladin_max": 180,
-        "stamina_archer_max": 180,
+        "stamina_knight_max": 240,
+        "stamina_paladin_max": 240,
+        "stamina_archer_max": 240,
         "stamina_attack_req": 30,
         "stamina_defense_req": 0,
         "stamina_explore_stamina_cost": 20,
@@ -58,10 +58,10 @@
       },
       "troop_limit_config": {
         "guard_resurrection_delay": 600,
-        "settlement_armies": 3,
-        "city_armies": 4,
-        "kingdom_armies": 5,
-        "empire_armies": 6,
+        "settlement_armies": 2,
+        "city_armies": 3,
+        "kingdom_armies": 4,
+        "empire_armies": 5,
         "settlement_guard_slots": 0,
         "city_guard_slots": 0,
         "kingdom_guard_slots": 0,
@@ -110,7 +110,7 @@
         "donkey_sec_per_km": 9,
         "donkey_sec_per_km_troops": 27
       },
-      "relic_seconds_per_rank": 1800
+      "relic_seconds_per_rank": 900
     },
     "resources": {
       "resources": [
@@ -2172,8 +2172,8 @@
             }
           ],
           "loss_per_tick": "200000000000",
-          "core_per_tick": "960000000000",
-          "mine_per_tick": "960000000000",
+          "core_per_tick": "400000000000",
+          "mine_per_tick": "400000000000",
           "building_pay": {
             "center": 2,
             "ring": 1

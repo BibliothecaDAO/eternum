@@ -17,7 +17,7 @@ pub const MAP_CONFIG: crate::rules::MapConfig = crate::rules::MapConfig {
 };
 
 pub const TICK_CONFIG: crate::rules::TickConfig = crate::rules::TickConfig {
-    armies_tick_in_seconds: 120, delivery_tick_in_seconds: 180,
+    armies_tick_in_seconds: 60, delivery_tick_in_seconds: 180,
 };
 
 pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::TroopDamageConfig {
@@ -32,11 +32,11 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     damage_stamina_refund: false,
     capture_stamina_refund: 0,
     stamina_gain_per_tick: 1,
-    stamina_initial: 180,
+    stamina_initial: 240,
     stamina_bonus_value: 0,
-    stamina_knight_max: 180,
-    stamina_paladin_max: 180,
-    stamina_archer_max: 180,
+    stamina_knight_max: 240,
+    stamina_paladin_max: 240,
+    stamina_archer_max: 240,
     stamina_attack_req: 30,
     stamina_defense_req: 0,
     stamina_explore_stamina_cost: 20,
@@ -49,10 +49,10 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
 
 pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::TroopLimitConfig {
     guard_resurrection_delay: 600,
-    settlement_armies: 3,
-    city_armies: 4,
-    kingdom_armies: 5,
-    empire_armies: 6,
+    settlement_armies: 2,
+    city_armies: 3,
+    kingdom_armies: 4,
+    empire_armies: 5,
     settlement_guard_slots: 0,
     city_guard_slots: 0,
     kingdom_guard_slots: 0,
@@ -98,7 +98,7 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
     donkey_sec_per_km: 9, donkey_sec_per_km_troops: 27,
 };
 
-pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
+pub const RELIC_SECONDS_PER_RANK: u32 = 900;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
     command_mask: 635399982051520948878705743, mode_rules: 262305, day_unit_seconds: 14400, entry_rule: 1,

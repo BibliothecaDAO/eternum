@@ -37,7 +37,7 @@
   "tick": {
     "defaultTickIntervalInSeconds": 1,
     "deliveryTickIntervalInSeconds": 180,
-    "armiesTickIntervalInSeconds": 120
+    "armiesTickIntervalInSeconds": 60
   },
   "carryCapacityGram": {
     "0": 0,
@@ -505,10 +505,10 @@
     },
     "limit": {
       "guardResurrectionDelay": 600,
-      "settlementArmies": 3,
-      "cityArmies": 4,
-      "kingdomArmies": 5,
-      "empireArmies": 6,
+      "settlementArmies": 2,
+      "cityArmies": 3,
+      "kingdomArmies": 4,
+      "empireArmies": 5,
       "armySlotsFirst": 1,
       "armySlotsMost": 5,
       "settlementGuardSlots": 0,
