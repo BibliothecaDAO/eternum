@@ -385,6 +385,12 @@ const PRIVACY: LegalSection[] = [
             screen. What you type in a field is never sent. The report does not name your account. We use it to find and
             fix slow buttons.
           </li>
+          <li>
+            When you first leave or switch away from a game: whether it was drawn with WebGPU or WebGL and why, whether
+            you play on a phone or a computer, how long it took to start, how many frames it drew, how many of them were
+            slow and how long the longest took. The report does not name your account. We use it to make the game start
+            faster and run more smoothly.
+          </li>
         </ul>
         <p>
           <strong>Blockchain data</strong>

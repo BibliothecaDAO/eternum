@@ -1,5 +1,5 @@
 import { handlePayoutIdentity } from "./payout-identity";
-import { isPartner, presentsOperatorToken, SHARE_PATH, SLOW_TAP_PATH, type Partner } from "@realms-world/identity";
+import { isPartner, presentsOperatorToken, SHARE_PATH, type Partner } from "@realms-world/identity";
 
 import { accountApproverOn, firstAccountClassOn } from "@realms-world/identity/account";
 import { listedAccountChain } from "./account-chain";
@@ -8,6 +8,7 @@ import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
+import { clientReportAt, logClientReport } from "./client-reports";
 import { handleBotDeviceApproval, handleDeviceChange } from "./devices";
 import { handleUnapprovedDeviceRemoval, handleUnapprovedDevices } from "./unapproved-devices";
 import { claimSocialHandoff, returnFromProvider, startSocialSignIn } from "./social-handoff";
@@ -81,7 +82,6 @@ import {
   shareWorldOf,
 } from "./shares";
 import { signedInRealmsId } from "./session";
-import { handleSlowTap } from "./slow-taps";
 import {
   handleAccountPartners,
   handleOperatorPartnerTags,
@@ -164,9 +164,10 @@ export const routeIdentityRequest = async (
     return handleUnapprovedDevices(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
   if (pathname === "/api/operator/devices/remove-unapproved" && request.method === "POST")
     return handleUnapprovedDeviceRemoval(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
-  if (pathname === SLOW_TAP_PATH && request.method === "POST") {
-    if (!(await withinPublicBudget(env, "slow-tap", request))) return json({ error: "too_many_requests" }, 429);
-    return handleSlowTap(request);
+  const clientReport = clientReportAt(pathname);
+  if (clientReport && request.method === "POST") {
+    if (!(await withinPublicBudget(env, clientReport.event, request))) return json({ error: "too_many_requests" }, 429);
+    return logClientReport(request, clientReport);
   }
   if (pathname === "/api/profiles" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);
