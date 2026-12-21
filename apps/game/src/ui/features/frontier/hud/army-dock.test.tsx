@@ -13,13 +13,13 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { getBlockTimestamp, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { armySlots } from "@bibliothecadao/eternum/troop-stamina";
+import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 
 import { frontierDay } from "../deploy/deploy-fixture";
 import { ArmyDock } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT, TroopType } from "@bibliothecadao/types";
+import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -236,7 +236,7 @@ it.each(["phone", "desktop"] as const)(
     );
     try {
       const slots = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="Deploy"]')];
-      expect(slots).toHaveLength(armySlots(store, { game_id: 1, entity_id: 7 }, TroopType.Knight)!);
+      expect(slots).toHaveLength(armyCap(store, { game_id: 1, entity_id: 7 })!.most);
       const start = (slot: HTMLButtonElement) => {
         const row = slotRow(slot);
         return [row.querySelector('[role="meter"]') !== null, row.querySelector(".frontier-slot__detail")];

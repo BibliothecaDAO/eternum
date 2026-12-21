@@ -71,7 +71,6 @@ export const seasonOneDesign = {
     lore: [price(2500, 0), price(5000, 0), price(10000, 0)],
   },
   armies: {
-    slots: { first: 1, most: 5 },
     armiesByLevel: [2, 3, 4, 5],
     largestByLevel: [3000, 9000, 25000, 60000],
     wheatPerTroopPerTile: 0.02,

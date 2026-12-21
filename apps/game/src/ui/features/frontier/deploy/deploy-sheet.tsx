@@ -137,6 +137,7 @@ export const DeploySheet = ({
       onCount={choose}
       start={start}
       slots={{ open: plan?.open, onPick: pickSlot }}
+      atCap={plan?.atCap ?? false}
       troopsWait={nextTroopIn}
       wheatCost={preview?.wheatCost}
       tile={start && center ? (direction === null ? "none" : "open") : undefined}

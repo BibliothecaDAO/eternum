@@ -26,14 +26,16 @@ Each army holds one of these troop kinds:
 
 ## Deploying
 
-Tap an open army slot (**Deploy**) to place troops on a tile beside your realm. Each troop kind has
-{FRONTIER.realm.armySlots.first} slot, and one more for each building that trains it, up to
-{FRONTIER.realm.armySlots.most}. Troops per deploy go from {FRONTIER.realm.deployCaps[0]} troops per deploy at
-{FRONTIER.realm.castleLevelInline[0]} up to {FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}.
-Each open slot displays the stamina bar its next army will start with. In **Deploy**, type an exact troop count, drag
-the slider, or press **Max**. Each troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by
-{FRONTIER.realm.rationStep} per Rations rank; see [Realm and research](/frontier/realm#the-castle) for the full castle
-table).
+Tap an open army slot (**Deploy**) to place troops on a tile beside your realm. Your realm leads
+{FRONTIER.realm.armies[0]} armies at {FRONTIER.realm.castleLevelInline[0]}, and one army more for each castle level:
+{FRONTIER.realm.armies[1]} at {FRONTIER.realm.castleLevelInline[1]}, {FRONTIER.realm.armies[2]} at
+{FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, of every
+troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go from
+{FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
+{FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot displays the stamina bar its
+next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each troop costs
+{FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} per Rations rank; see
+[Realm and research](/frontier/realm#the-castle) for the full castle table).
 
 <Shot
   name="frontier/deploy"

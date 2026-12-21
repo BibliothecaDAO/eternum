@@ -1260,6 +1260,7 @@ const LabDeploySheet = ({
       onCount={setCount}
       start={start}
       slots={{ open, onPick: setSlot }}
+      atCap={open.length === 0}
       troopsWait={undefined}
       wheatCost={count * 2}
       tile="open"

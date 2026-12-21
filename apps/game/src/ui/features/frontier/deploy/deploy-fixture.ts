@@ -67,7 +67,6 @@ export const frontierDay = () => {
       },
     }),
     set("0x101", "StaminaTierRules", { ...release.definition.troops.stamina_tiers, game_id: 1 }),
-    set("0x102", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
   ] as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
   store.applyFacts([

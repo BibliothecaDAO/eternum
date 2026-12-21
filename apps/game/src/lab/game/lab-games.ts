@@ -40,7 +40,7 @@ import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, uniqueBuiltScenario, withBarracks } from "./realm-scenario";
 import { supplyPostScenario } from "./supply-post-scenario";
-import { empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
+import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
 import { bagScenario, gloryShopScenario, shopScenario } from "./shop-scenario";
 import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
@@ -132,6 +132,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
+  "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,
   town: townScenario,
   "oath-slots": oathSlotsScenario,

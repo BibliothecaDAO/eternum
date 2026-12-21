@@ -160,13 +160,16 @@ function buildMines(config: Config) {
   };
 }
 
-function buildTroops(config: Config) {
+function buildTroops(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   return {
     stamina_tiers: {
       t2_max_bonus: config.troop.stamina.staminaT2MaxBonus,
       t3_max_bonus: config.troop.stamina.staminaT3MaxBonus,
     },
-    army_slots: { first: config.troop.limit.armySlotsFirst, most: config.troop.limit.armySlotsMost },
+    army_slots:
+      preset.gameType === "blitz"
+        ? { first: config.troop.limit.armySlotsFirst, most: config.troop.limit.armySlotsMost }
+        : null,
   };
 }
 
@@ -351,7 +354,7 @@ export function buildNativePreset(config: Config, presetId: number) {
     rules: buildRules(config, preset),
     resources: buildResources(config),
     structures: buildStructures(config, preset),
-    troops: buildTroops(config),
+    troops: buildTroops(config, preset),
     settlement: buildSettlement(config, preset),
     economy: buildEconomy(config, preset, bridgeTokens),
   };
