@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "6143cc7daf6b6c46c839430e733cc3ed82d0e5288cf18ef34e5f14105c5cd645",
+  "schemaIdentity": "ece0e2647c2790c7fc6fab19da7c9b1ce3e53e9f78fc07543f7aa5ffe3ae7de9",
   "commandAbi": [
     {
       "type": "interface",
@@ -1521,6 +1521,10 @@
     },
     {
       "name": "ResearchPrice",
+      "scope": "game"
+    },
+    {
+      "name": "ResearchRules",
       "scope": "game"
     },
     {
