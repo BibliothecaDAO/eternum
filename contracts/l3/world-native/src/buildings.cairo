@@ -115,7 +115,7 @@ fn packed_field(counts: StructureBuildings, index: u8) -> u128 {
         0 => counts.packed_counts_1,
         1 => counts.packed_counts_2,
         2 => counts.packed_counts_3,
-        _ => panic!("count kept in StructureBuildingsMore"),
+        _ => panic!("invalid production building"),
     }
 }
 
@@ -124,15 +124,13 @@ fn count_at(packed: u128, scale: u128) -> u8 {
 }
 
 fn counted(packed: u128, scale: u128, adding: bool) -> u128 {
-    if adding {
-        assert!(
-            Into::<u8, u128>::into(count_at(packed, scale)) + 1 < BYTE_SCALE, "too many buildings of this category",
-        );
-        packed + scale
+    let old = count_at(packed, scale);
+    let count = if adding {
+        old + 1
     } else {
-        assert!(count_at(packed, scale) != 0, "no building of this category");
-        packed - scale
-    }
+        old - 1
+    };
+    packed - Into::<u8, u128>::into(old) * scale + Into::<u8, u128>::into(count) * scale
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct BuildingRuleKey {

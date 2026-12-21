@@ -1,5 +1,10 @@
 use starknet::storage::StorageMapReadAccess;
 
+fn opens_at(category: u8) -> u8 {
+    assert!(category > 0 && category <= crate::buildings::BUILDING_CATEGORY_COUNT, "invalid building category");
+    *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
+}
+
 #[starknet::contract]
 pub mod ConstructionLogic {
     use starknet::ContractAddress;
@@ -279,7 +284,7 @@ pub mod ConstructionLogic {
         }
         fn assert_board_category(self: @ContractState, key: ResourceKey, category: u8) {
             let level = self.data.structures.structures.entry((key.game_id, key.entity_id)).base.read().level;
-            assert!(level >= crate::logic::buildings::opens_at(category), "building needs a higher realm level");
+            assert!(level >= super::opens_at(category), "building needs a higher realm level");
         }
         // The buildings of a type standing on a realm board; the castle's own labor producer is not a workshop.
         fn standing(self: @ContractState, key: ResourceKey, category: u8) -> u8 {

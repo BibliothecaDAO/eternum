@@ -132,12 +132,6 @@ pub fn board() -> crate::buildings::BoardRules {
     crate::balance::structures::BOARD
 }
 
-#[cfg(not(feature: "blitz"))]
-pub fn opens_at(category: u8) -> u8 {
-    assert!(category > 0 && category <= crate::buildings::BUILDING_CATEGORY_COUNT, "invalid building category");
-    *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
-}
-
 #[starknet::component]
 pub mod BuildingState {
     use starknet::storage::StorageMapWriteAccess;
