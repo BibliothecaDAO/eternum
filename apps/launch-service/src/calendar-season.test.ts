@@ -10,13 +10,12 @@ import { toFactoryRunRecord } from "./model";
 import { createLaunchTestDatabase, testChain } from "./test-database";
 import type { FrontierSeasonPhase } from "./calendar";
 
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await database.close();
 });
 const START = "2026-11-08T18:30:00.000Z";
 const bagSeconds = seasonSeconds(1, frontierSeasonOnePreset.dayUnitSeconds);
@@ -29,7 +28,7 @@ const oneBag = season(1);
 const twoBags = season(2);
 const before = Date.parse(START) - 1;
 const put = (body: unknown, phase = "frontier", now = before) =>
-  createCalendarRoutes(new D1CalendarStore(database.db), () => now).request(`/${phase}`, {
+  createCalendarRoutes(new D1CalendarStore(database), () => now).request(`/${phase}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -37,7 +36,7 @@ const put = (body: unknown, phase = "frontier", now = before) =>
 
 test("precreation, interrupted launch and cron keep one immutable request, including after a failed retry", async () => {
   await put(oneBag);
-  const launches = new D1LaunchStore(database.db, testChain());
+  const launches = new D1LaunchStore(database, testChain());
   const request = frontierSeasonRequest(oneBag);
   const first = await launches.enqueue(request);
   expect((await put(twoBags)).status).toBe(409);
@@ -46,7 +45,7 @@ test("precreation, interrupted launch and cron keep one immutable request, inclu
   expect(await launches.delete(request.environment, request.gameName)).toBe(false);
   expect(toFactoryRunRecord(first).recovery.canDelete).toBe(false);
   const running = (await launches.startNext(Date.now()))!;
-  const restarted = new D1LaunchStore(database.db, testChain());
+  const restarted = new D1LaunchStore(database, testChain());
   expect(await restarted.startNext(Date.now())).toMatchObject({ id: running.id, attempts: 2 });
   await restarted.fail(running.id, "interrupted after create_game");
   await expect(restarted.enqueue({ ...request, durationSeconds: 2 * bagSeconds })).rejects.toThrow(
@@ -66,7 +65,7 @@ test("precreation, interrupted launch and cron keep one immutable request, inclu
 test("a stale cron read cannot queue a season after the operator changes its dates", async () => {
   await put(oneBag);
   expect((await put(twoBags)).status).toBe(200);
-  const launches = new D1LaunchStore(database.db, testChain());
+  const launches = new D1LaunchStore(database, testChain());
   await expect(launches.schedule(frontierSeasonRequest(oneBag))).rejects.toThrow("published calendar");
   expect(await launches.list("madara.frontier")).toEqual([]);
   expect(await launches.schedule(frontierSeasonRequest(twoBags))).toMatchObject({
@@ -76,9 +75,9 @@ test("a stale cron read cannot queue a season after the operator changes its dat
 
 test("a concurrent calendar edit and precreation agree on one season window", async () => {
   await put(oneBag);
-  const launches = new D1LaunchStore(database.db, testChain());
+  const launches = new D1LaunchStore(database, testChain());
   const [edit, launch] = await Promise.allSettled([put(twoBags), launches.schedule(frontierSeasonRequest(oneBag))]);
-  const phases = await new D1CalendarStore(database.db).list();
+  const phases = await new D1CalendarStore(database).list();
   const runs = await launches.list("madara.frontier");
   expect(edit.status).toBe("fulfilled");
   if (launch.status === "fulfilled") {
@@ -95,7 +94,7 @@ test("a concurrent calendar edit and precreation agree on one season window", as
 
 test("canonical launch requests never fill a missing start or duration", async () => {
   await put(oneBag);
-  const launches = new D1LaunchStore(database.db, testChain());
+  const launches = new D1LaunchStore(database, testChain());
   const request = frontierSeasonRequest(oneBag);
   for (const field of ["gameStartTime", "durationSeconds"] as const)
     await expect(launches.enqueue({ ...request, [field]: undefined })).rejects.toThrow("explicit start and duration");
@@ -116,9 +115,9 @@ test("the published race calendar admits its full season and refuses a tick beyo
     (await put({ ...full, endsAt: new Date(start + (duration + FRONTIER_ARMIES_TICK_SECONDS) * 1000).toISOString() }))
       .status,
   ).toBe(409);
-  expect(await new D1CalendarStore(database.db).list()).toEqual([]);
+  expect(await new D1CalendarStore(database).list()).toEqual([]);
   expect((await put(full)).status).toBe(200);
-  const launches = new D1LaunchStore(database.db, testChain());
+  const launches = new D1LaunchStore(database, testChain());
   const run = await launches.schedule(frontierSeasonRequest(full));
   expect(run.request).toEqual(frontierSeasonRequest(full));
   expect(run.request).toMatchObject({ durationSeconds: duration });
@@ -127,5 +126,5 @@ test("the published race calendar admits its full season and refuses a tick beyo
 
 test("the calendar keeps no preset: a body that names one is stored as dates alone", async () => {
   expect((await put({ ...oneBag, presetId: 7 })).status).toBe(200);
-  expect(await new D1CalendarStore(database.db).list()).toEqual([oneBag]);
+  expect(await new D1CalendarStore(database).list()).toEqual([oneBag]);
 });

@@ -22,6 +22,7 @@
     "effect": "4.0.4"
   },
   "devDependencies": {
+    "miniflare": "4.20260730.0",
     "typescript": "catalog:web",
     "vitest": "^3.2.4",
     "@types/node": "^22.19.13"

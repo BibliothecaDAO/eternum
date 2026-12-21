@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { NotificationPreferenceStore } from "./notification-preference-store";
 import { PushSubscriptionStore } from "./push-subscription-store";
 import { realmsIdsOfAccounts } from "./realms-accounts";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const MEMBERS = 250;

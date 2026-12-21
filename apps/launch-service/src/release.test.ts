@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { applyReleases, type PublishedReleases, type ReleaseChain, type ReleaseIdentity } from "./release";
 import { D1LaunchStore } from "./store";
 import { createLaunchTestDatabase, testChain } from "./test-database";
@@ -265,12 +265,9 @@ test.each([
 
 /** The launch store as the registrar reads it, after a restart, beside a chain holding what the launches created. */
 describe("interrupted Frontier launches", () => {
-  let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+  let database: D1Database;
   beforeEach(async () => {
     database = await createLaunchTestDatabase();
-  });
-  afterEach(async () => {
-    await database.close();
   });
 
   const created = (gameName: string, gameId: number) => ({
@@ -316,11 +313,11 @@ describe("interrupted Frontier launches", () => {
     ["before its summary was written", false],
     ["after its summary was written, before the run completed", true],
   ])("a Frontier game created by a launch interrupted %s is advanced", async (_case, summaryWritten) => {
-    const store = new D1LaunchStore(database.db, testChain());
+    const store = new D1LaunchStore(database, testChain());
     const run = await store.enqueue({ environment: "madara.frontier", gameName: "frontier-interrupted" });
     await store.startNext(Date.now());
     if (summaryWritten) await store.saveGame(created(run.name, 7));
-    const restarted = new D1LaunchStore(database.db, testChain());
+    const restarted = new D1LaunchStore(database, testChain());
     expect((await restarted.find("madara.frontier", run.name))?.status).toBe("running");
     const { chain, applied } = chainOf({ [run.name]: 7 });
     const advanced = await advanceGames(chain, published(41, 42), candidate(42), await restarted.gameNames());
@@ -329,7 +326,7 @@ describe("interrupted Frontier launches", () => {
   });
 
   test("a queued launch that created nothing, and a game of another family, stay out", async () => {
-    const store = new D1LaunchStore(database.db, testChain());
+    const store = new D1LaunchStore(database, testChain());
     const blitz = await store.enqueue({ environment: "madara.blitz", gameName: "bltz-3" });
     const queued = await store.enqueue({ environment: "madara.frontier", gameName: "frontier-next" });
     const names = await store.gameNames();

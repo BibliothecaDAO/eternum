@@ -2,7 +2,7 @@ import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import { handleRevenue } from "./public-stats";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const CHAIN = "0x5345415a4f4e";

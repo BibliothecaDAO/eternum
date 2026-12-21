@@ -20,7 +20,7 @@ import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { DirectSealGrant, PackCredit } from "./fragment-credit";
 import { recordApprovedAccount } from "./realms-accounts";
 import type { EnteredGames, NamedGame, OpenFrontierGame } from "./shop-game";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { giftLine, sealGiftLine } from "@realms-world/identity";
 import { migrationStatements } from "./workerd-harness";
 

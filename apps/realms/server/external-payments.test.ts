@@ -34,7 +34,8 @@ import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import recordedNetworks from "./fixtures/layerswap-networks.json";
 import recordedSwaps from "./fixtures/layerswap-swaps.json";
 import { handleAccountHistory, type AccountHistory } from "./account-history";
-import { createTestD1, seedSettledFragments } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
+import { seedSettledFragments } from "./fixtures/settled-fragments";
 import { migrationStatements } from "./workerd-harness";
 import { giftLine } from "@realms-world/identity";
 

@@ -57,7 +57,7 @@ import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
 import type { NamedGame } from "./shop-game";
 import { raceEndedAt } from "./player-accounts";
 import { ORIGIN } from "./workerd-harness";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,

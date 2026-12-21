@@ -1,16 +1,13 @@
-import { disposeWorker } from "../../../packages/value-ledger/test-support/workerd";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { readdirSync, readFileSync } from "node:fs";
-import { Miniflare } from "miniflare";
 import { vi } from "vitest";
 import { BlitzQueue } from "./blitz-queue";
 import { D1BlitzStore } from "./blitz-store";
 
-/** A D1 database in workerd with the launch migrations applied, as `wrangler d1 migrations apply` would. */
-export async function createLaunchTestDatabase() {
-  const mf = new Miniflare({ modules: true, script: "export default {}", d1Databases: ["DB"] });
-  const db = (await mf.getD1Database("DB")) as unknown as D1Database;
+export async function createLaunchTestDatabase(): Promise<D1Database> {
+  const db = createTestD1();
   await db.batch(migrationStatements().map((statement) => db.prepare(statement)));
-  return { db, close: () => disposeWorker(mf) };
+  return db;
 }
 
 const migrationStatements = (): string[] => {

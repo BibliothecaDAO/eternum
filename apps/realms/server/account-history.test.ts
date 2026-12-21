@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 import { handleAccountHistory, type AccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const PLAYER = "0xa1";

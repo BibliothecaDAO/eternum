@@ -6,7 +6,7 @@ import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 import { readEnrolledAccounts } from "./day-open";
 import type { IdentityEnv } from "./env";
 import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf } from "./shop-game";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 vi.mock("./day-open", async (original) => ({

@@ -6,18 +6,17 @@ import { D1LaunchStore } from "./store";
 import { createLaunchTestDatabase, testChain } from "./test-database";
 import { day, frontierSeasonEnd } from "./test-dates";
 
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await database.close();
 });
 
 const stores = () => {
-  const launches = new D1LaunchStore(database.db, testChain());
-  const calendar = new D1CalendarStore(database.db);
+  const launches = new D1LaunchStore(database, testChain());
+  const calendar = new D1CalendarStore(database);
   const tick = (now: Date) => {
     vi.spyOn(Date, "now").mockReturnValue(now.getTime());
     return Effect.runPromise(runLaunchSchedule(launches, calendar));
