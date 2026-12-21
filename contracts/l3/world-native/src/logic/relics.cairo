@@ -88,7 +88,10 @@ pub mod RelicState {
             if let ArmySlotAction::Allocate(value) = action {
                 let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: value.home };
                 let progress = crate::logic::progression::create(
-                    key, crate::logic::research::learned(home), value.category,
+                    key,
+                    crate::logic::research::learned(home),
+                    value.category,
+                    crate::logic::slot_rows::kept_oaths(key.game_id, value),
                 );
                 let maximum = crate::progression::stamina_max(
                     progress, value.category, value.tier, value.stamina_config,
@@ -106,12 +109,14 @@ pub mod RelicState {
                 ArmySlotAction::Release((
                     stamina, lost,
                 )) => {
+                    let mut oaths = 0;
                     if let crate::troops::StaminaSource::Slot(_) = explorer.troops.stamina {
+                        oaths = crate::logic::progression::require(key).oaths;
                         crate::logic::army_relics::destroy(key);
                         crate::logic::progression::destroy(key);
                     }
                     explorer.troops.stamina = stamina;
-                    army_slot_storage::release(key, explorer, lost);
+                    army_slot_storage::release(key, explorer, lost, oaths);
                     stamina
                 },
                 ArmySlotAction::Allocate(_) => panic!("allocation already handled"),

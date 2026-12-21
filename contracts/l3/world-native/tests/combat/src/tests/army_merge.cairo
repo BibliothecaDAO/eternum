@@ -152,7 +152,7 @@ fn a_full_merge_over_the_survivor_cap_is_atomic_and_expired_armies_cannot_merge(
             );
             let mut army = crate::logic::troops::explorer(source).unwrap();
             let bar = crate::logic::army_slot_storage::resolve(source, army, None).troops.stamina;
-            crate::logic::army_slot_storage::release(source, army, false);
+            crate::logic::army_slot_storage::release(source, army, false, 0);
             crate::logic::troops::TroopState::destroy(source);
             army.owner = other_home;
             let StaminaSource::Inline(stamina) = bar else {

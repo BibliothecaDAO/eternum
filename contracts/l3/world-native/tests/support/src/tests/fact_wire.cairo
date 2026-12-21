@@ -23,6 +23,8 @@ pub struct FactWire {
     pub tile_occupancy: crate::map::TileOccupancy,
     pub army_slot_key: crate::troops::ArmySlotKey,
     pub troop_slot_key: crate::troops::TroopSlotKey,
+    pub realm_slot_key: crate::troops::RealmSlotKey,
+    pub realm_slot: crate::troops::RealmSlot,
     pub expedition_spire_key: crate::spires::ExpeditionSpireKey,
     pub expedition_spire: crate::spires::ExpeditionSpire,
     pub deep_site: crate::deep::DeepSite,

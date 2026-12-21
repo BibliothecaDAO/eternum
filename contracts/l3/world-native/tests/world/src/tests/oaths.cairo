@@ -188,11 +188,11 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let crate::troops::StaminaSource::Slot(slot) = army.troops.stamina else {
         panic!("expected expedition slot");
     };
-    let slot_key = crate::troops::TroopSlotKey {
-        game_id, structure_id: army.owner, category: army.troops.category.into(), slot,
+    let slot_key = crate::troops::RealmSlotKey {
+        game_id, structure_id: army.owner, slot,
     };
     let read_slot = || snforge_std::interact_with_state(
-        d.games, || crate::logic::army_slot_storage::read(slot_key).unwrap(),
+        d.games, || crate::logic::slot_rows::read(slot_key).unwrap(),
     );
     let at_removal = snforge_std::interact_with_state(
         d.games,
@@ -240,7 +240,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     assert!(remustered.explorer_id != 0 && remustered.explorer_id != key.explorer_id);
     assert_eq!(remustered.stamina, stamina);
     let fresh = read_progress(d, crate::troops::ExplorerKey { explorer_id: remustered.explorer_id, ..key });
-    assert_eq!(fresh.oaths, 0);
+    assert_eq!(fresh.oaths, crate::oaths::bit(filled) | crate::oaths::bit(replacement));
     assert_eq!(fresh.oath_pick, 0);
 }
 

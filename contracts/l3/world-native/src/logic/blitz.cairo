@@ -15,4 +15,5 @@ pub mod roster;
 pub mod season;
 pub mod seating;
 pub mod settling;
+pub mod slot_rows;
 pub mod stores;

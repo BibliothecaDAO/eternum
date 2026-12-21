@@ -127,7 +127,7 @@ fn a_realm_deploys_two_armies_as_a_settlement_and_five_as_an_empire_without_guar
     fund(d, home);
     let mut spy = snforge_std::spy_events();
     assert!(!execute_in_game(d, game_id, muster_command(home, category, 2, 2), NOW));
-    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army limit");
+    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army slot beyond allowance");
     for level in 1_u8..4 {
         for cost in crate::logic::upgrades::recipe(level).costs {
             super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
@@ -141,7 +141,7 @@ fn a_realm_deploys_two_armies_as_a_settlement_and_five_as_an_empire_without_guar
     fund(d, home);
     let mut spy = snforge_std::spy_events();
     assert!(!execute_in_game(d, game_id, muster_command(home, category, 5, 5), NOW));
-    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army limit");
+    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army slot beyond allowance");
     let id = *structures.home_armies(home).at(0);
     let slot = ResourceSlot {
         game_id, entity_id: home.entity_id, resource_type: crate::troops::troop_resource(held_troop(d, home), 0),
@@ -313,8 +313,8 @@ fn expedition_deploy_fills_the_free_slot_beside_the_starting_armies_and_a_remove
     let (game_id, home, category) = expedition_home(d);
     let free: u8 = 2;
     raise_army_cap(d, home, (free + 1).into());
-    let key = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category, slot: free };
-    let read_slot = |key| snforge_std::interact_with_state(d.games, || crate::logic::army_slot_storage::read(key));
+    let key = crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: free };
+    let read_slot = |key| snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(key));
     let troops = GameState { contract_address: d.games };
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
     assert_eq!(structures.home_armies(home).len(), 2);
@@ -333,7 +333,7 @@ fn expedition_deploy_fills_the_free_slot_beside_the_starting_armies_and_a_remove
     assert!(!execute_in_game(d, game_id, muster_command(home, category, 3, beyond), NOW));
     assert_eq!(structures.home_armies(home), before);
     assert_eq!(read_slot(key).unwrap(), fresh);
-    assert!(read_slot(crate::troops::TroopSlotKey { slot: beyond, ..key }).is_none());
+    assert!(read_slot(crate::troops::RealmSlotKey { slot: beyond, ..key }).is_none());
     let mut tired = troops.resolved_explorer(explorer).unwrap();
     tired.troops.stamina.set_amount(7);
     tired.troops.stamina.set_settled_at(NOW);
@@ -353,17 +353,17 @@ fn expedition_deploy_fills_the_free_slot_beside_the_starting_armies_and_a_remove
 }
 
 #[test]
-fn expedition_slot_left_at_zero_keeps_its_bar_through_the_day_end() {
+fn expedition_slot_left_at_zero_starts_full_the_next_day() {
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
     let (first, second) = expedition_armies(d, home);
-    let slot_key = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category, slot: 0 };
-    let read_slot = |key| snforge_std::interact_with_state(d.games, || crate::logic::army_slot_storage::read(key));
+    let slot_key = crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 };
+    let read_slot = |key| snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(key));
     let troops = GameState { contract_address: d.games };
     assert_eq!(troops.explorer(first).unwrap().troops.stamina, crate::troops::StaminaSource::Slot(0));
     assert_eq!(troops.explorer(second).unwrap().troops.stamina, crate::troops::StaminaSource::Slot(1));
     assert_eq!(read_slot(slot_key).unwrap().explorer_id, first.explorer_id);
-    assert!(read_slot(crate::troops::TroopSlotKey { slot: 2, ..slot_key }).is_none());
+    assert!(read_slot(crate::troops::RealmSlotKey { slot: 2, ..slot_key }).is_none());
     let mut tired = troops.resolved_explorer(first).unwrap();
     tired.troops.stamina.set_amount(7);
     tired.troops.stamina.set_settled_at(NOW);
@@ -384,13 +384,15 @@ fn expedition_slot_left_at_zero_keeps_its_bar_through_the_day_end() {
     let replacement = read_slot(slot_key).unwrap().explorer_id;
     assert!(replacement != first.explorer_id && replacement != 0);
     assert_eq!(read_slot(slot_key).unwrap().stamina, lost.stamina);
-    assert_eq!(read_slot(crate::troops::TroopSlotKey { slot: 1, ..slot_key }).unwrap().explorer_id, second.explorer_id);
+    assert_eq!(read_slot(crate::troops::RealmSlotKey { slot: 1, ..slot_key }).unwrap().explorer_id, second.explorer_id);
     let tomorrow = day_start(d, game_id, 1);
     fund(d, home);
     assert!(execute_in_game(d, game_id, muster_command(home, category, 0, 0), tomorrow));
     let next = read_slot(slot_key).unwrap();
     assert!(next.explorer_id != replacement && next.explorer_id != 0);
-    assert_eq!(next.stamina, lost.stamina);
+    let army = troops.explorer(ExplorerKey { game_id, explorer_id: next.explorer_id }).unwrap();
+    assert_eq!(next.stamina.amount, starting_bar(army.troops));
+    assert_eq!(Into::<u32, u64>::into(next.stamina.settled_at), tomorrow);
     assert!(troops.explorer(ExplorerKey { game_id, explorer_id: replacement }).is_none());
 }
 
@@ -399,7 +401,7 @@ fn expedition_death_leaves_the_slot_at_zero() {
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
     let (first, _) = expedition_armies(d, home);
-    let key = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category, slot: 0 };
+    let key = crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 };
     let troops = GameState { contract_address: d.games };
     snforge_std::interact_with_state(d.games, || crate::logic::army_discovery::write(first, 4));
     let mut defeated = troops.resolved_explorer(first).unwrap();
@@ -417,14 +419,14 @@ fn expedition_death_leaves_the_slot_at_zero() {
             IBattleResolutionLibraryDispatcher { class_hash }.finish_battle(first, defeated, before, context);
         },
     );
-    let vacant = snforge_std::interact_with_state(d.games, || crate::logic::army_slot_storage::read(key)).unwrap();
+    let vacant = snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(key)).unwrap();
     assert_eq!(vacant.explorer_id, 0);
     assert_eq!(vacant.stamina.amount, 0);
     assert!(troops.explorer(first).is_none());
     assert_eq!(army_discovery(d, first), None);
     fund(d, home);
     assert!(execute_in_game(d, game_id, muster_command(home, category, 0, 0), NOW + 1));
-    let reused = snforge_std::interact_with_state(d.games, || crate::logic::army_slot_storage::read(key)).unwrap();
+    let reused = snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(key)).unwrap();
     assert!(reused.explorer_id != first.explorer_id && reused.explorer_id != 0);
     assert_eq!(reused.stamina, vacant.stamina);
 }
@@ -490,8 +492,8 @@ fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
     assert!(execute_in_game(d, game_id, muster_command(home, category, 0, 0), tomorrow));
     let third = snforge_std::interact_with_state(
         d.games,
-        || crate::logic::army_slot_storage::read(
-            crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category, slot: 0 },
+        || crate::logic::slot_rows::read(
+            crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 },
         ),
     )
         .unwrap()

@@ -22,6 +22,7 @@ pub use crate::logic::release::{IReleasesDispatcher, IReleasesDispatcherTrait};
 pub use crate::tests::state::{GameState, TroopObservationTrait};
 pub use crate::troops::ExplorerKey;
 pub use crate::upgrades::{UpgradeLimits, UpgradeRecipe};
+#[cfg(not(feature: "blitz"))]
 pub mod army_merge;
 pub mod building_commands;
 pub mod camps;

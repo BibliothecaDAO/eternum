@@ -7,7 +7,7 @@ use crate::commands::Command;
 use crate::realms::SettleSeason;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
-use crate::troops::{ExplorerKey, StaminaSource, TroopSlotKey, TroopTier, TroopType};
+use crate::troops::{ExplorerKey, StaminaSource, RealmSlotKey, TroopTier, TroopType};
 
 fn realm_grant(resource_type: u8) -> u128 {
     let mut amount = 0_u128;
@@ -139,8 +139,8 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
             let army = crate::logic::troops::explorer(explorer).unwrap();
             let training: crate::progression::ArmyProgress = Default::default();
             assert_eq!(crate::logic::progression::read(explorer), Some(training));
-            let bar = crate::logic::army_slot_storage::read(
-                TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 },
+            let bar = crate::logic::slot_rows::read(
+                RealmSlotKey { game_id, structure_id: home, slot: 0 },
             )
                 .unwrap();
             assert_eq!(army.owner, home);

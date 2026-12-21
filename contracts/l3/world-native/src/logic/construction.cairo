@@ -510,14 +510,10 @@ pub mod ConstructionLogic {
 }
 
 pub fn army_allowance(
-    home_key: crate::resources::ResourceKey,
+    _home_key: crate::resources::ResourceKey,
     home: crate::structures::Structure,
     _category: crate::troops::TroopType,
     rules: crate::rules::SliceRules,
 ) -> u8 {
-    let armies = crate::troops::armies_at_level(rules.troop_limit_config, home.base.level);
-    assert!(
-        crate::state::read().troops.home_counts.read((home_key.game_id, home_key.entity_id)) < armies, "army limit",
-    );
-    armies.try_into().unwrap()
+    crate::troops::armies_at_level(rules.troop_limit_config, home.base.level).try_into().unwrap()
 }

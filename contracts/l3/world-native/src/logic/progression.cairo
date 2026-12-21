@@ -1,4 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+pub use crate::logic::slot_rows::held_oaths;
 use crate::progression::ArmyProgress;
 use crate::troops::ExplorerKey;
 
@@ -13,22 +14,15 @@ pub fn require(key: ExplorerKey) -> ArmyProgress {
     read(key).expect('missing army progress')
 }
 
-#[cfg(not(feature: "blitz"))]
-#[inline(never)]
-pub fn held_oaths(key: ExplorerKey, context: crate::commands::ExecutionContext) -> u16 {
-    require(key).oaths
-}
-
-#[cfg(feature: "blitz")]
-pub fn held_oaths(_key: ExplorerKey, _context: crate::commands::ExecutionContext) -> u16 {
-    0
-}
-
-pub fn create(key: ExplorerKey, learned: u64, category: crate::troops::TroopType) -> ArmyProgress {
+pub fn create(key: ExplorerKey, learned: u64, category: crate::troops::TroopType, oaths: u16) -> ArmyProgress {
     assert!(read(key).is_none(), "army progress already exists");
-    let progress = crate::progression::trained(learned, category);
+    let progress = ArmyProgress { oaths, ..crate::progression::trained(learned, category) };
     write(key, progress);
     progress
+}
+
+pub fn give_up_oaths(key: ExplorerKey) {
+    write(key, ArmyProgress { oaths: 0, ..require(key) });
 }
 
 #[inline(never)]

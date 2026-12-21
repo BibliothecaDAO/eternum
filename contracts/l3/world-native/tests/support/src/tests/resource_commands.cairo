@@ -76,6 +76,11 @@ pub fn set_explorer_fixture(
         },
     );
 }
+#[cfg(not(feature: "blitz"))]
+fn move_slot_to_category(
+    _key: crate::troops::ExplorerKey, _prior: crate::troops::ExplorerTroops, _category: crate::troops::TroopType,
+) {}
+#[cfg(feature: "blitz")]
 fn move_slot_to_category(
     key: crate::troops::ExplorerKey, prior: crate::troops::ExplorerTroops, category: crate::troops::TroopType,
 ) {
