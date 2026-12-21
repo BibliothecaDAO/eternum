@@ -1,13 +1,17 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
 import { createModelIO } from "../lib/model-io.mjs";
-import { GEOMETRY_COMPRESSION } from "../shipped-model-rules.mjs";
+import {
+  compressThroughShippedPipeline,
+  dropGeometryCompression,
+  linearToSrgb,
+  readKtx2Pixels,
+  setTexturePixels,
+  srgbToLinear,
+} from "../lib/troop-paint.mjs";
 import { STRAGGLER_DELIVERIES } from "./straggler-deliveries.mjs";
-import { linearToSrgb, paintPixel, srgbToLinear } from "./straggler-paint.mjs";
+import { paintPixel } from "./straggler-paint.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -33,7 +37,9 @@ async function repaintDocument(document) {
   const colourTextures = new Set(root.listMaterials().flatMap((material) => material.getBaseColorTexture() ?? []));
   for (const texture of colourTextures) {
     if (KEPT_TEXTURES.has(texture.getName())) continue;
-    texture.setImage(await repaintImage(decodeKtx2(texture.getImage()))).setMimeType("image/png");
+    const pixels = await readKtx2Pixels(texture.getImage());
+    repaintPixels(pixels.data);
+    await setTexturePixels(texture, pixels);
   }
   for (const material of root.listMaterials()) {
     if (material.getBaseColorTexture()) continue;
@@ -42,38 +48,9 @@ async function repaintDocument(document) {
   }
 }
 
-function dropGeometryCompression(document) {
-  const compression = document.getRoot().listExtensionsUsed();
-  compression.find((extension) => GEOMETRY_COMPRESSION.includes(extension.extensionName))?.dispose();
-}
-
-function compressThroughShippedPipeline(file) {
-  const result = spawnSync(process.execPath, ["scripts/compress-models.mjs", "--only", file], {
-    cwd: appRoot,
-    stdio: "inherit",
-  });
-  if (result.status !== 0) throw new Error(`compress-models failed for ${file}`);
-}
-
-function decodeKtx2(bytes) {
-  const workspace = mkdtempSync(join(tmpdir(), "straggler-paint-"));
-  try {
-    const ktxPath = join(workspace, "texture.ktx2");
-    const pngPath = join(workspace, "texture.png");
-    writeFileSync(ktxPath, bytes);
-    const result = spawnSync("ktx", ["extract", "--transcode", "rgba8", ktxPath, pngPath], { encoding: "utf8" });
-    if (result.status !== 0) throw new Error(`ktx extract failed:\n${result.stdout}${result.stderr}`);
-    return readFileSync(pngPath);
-  } finally {
-    rmSync(workspace, { recursive: true, force: true });
-  }
-}
-
-async function repaintImage(pngBytes) {
-  const { data, info } = await sharp(pngBytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+function repaintPixels(data) {
   for (let at = 0; at < data.length; at += 4) {
     const painted = paintPixel([data[at] / 255, data[at + 1] / 255, data[at + 2] / 255]);
     for (let channel = 0; channel < 3; channel++) data[at + channel] = Math.round(painted[channel] * 255);
   }
-  return sharp(data, { raw: info }).png().toBuffer();
 }

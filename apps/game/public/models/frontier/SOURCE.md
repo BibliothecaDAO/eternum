@@ -58,3 +58,22 @@ pnpm verify:stragglers
 
 `verify:stragglers` checks one file per catalogue row, each with its troop's bones, parts, clips and vertex counts and a
 new paint, and that the paint gives no colour the owner cloth dye takes.
+
+## Troop skins
+
+A troop skin is a new paint on a shipped troop: `public/models/troops/skins/<paint>/<surface>.ktx2`, one colour texture
+for each surface of its row in `src/three/characters/clip-troops/troop-skins.ts`. The four Aspect Knights and the gift
+Archer keep the troop's meshes, rig, clips, UVs and metal and roughness maps. The row names the mesh each texture goes
+on and the one mesh that takes the owner's dye, the hood.
+
+The paint is `asset-sources/troop-skins/<paint>.json`, a list of layers for each surface: ramps over the shipped
+texture's brightness, borders along a part's edge, cracks and spots, and drawings in UV space (the SVG files beside it).
+`parts.json` names the parts by a point of their UV island. Metal is painted near grey, so it takes the tier's tint;
+cloth, bone and marble are painted warm enough to keep their own colour at every tier. The command refuses a skin that
+paints over the hood's dye. From `apps/game`, with `ktx` installed, repaint and compress all five, or the ones named:
+
+```sh
+pnpm paint:troop-skins
+pnpm paint:troop-skins gilded-bone
+pnpm verify:troop-skins
+```

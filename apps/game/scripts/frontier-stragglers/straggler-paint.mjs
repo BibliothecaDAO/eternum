@@ -1,34 +1,21 @@
 import { readFileSync } from "node:fs";
+import {
+  isOwnerCloth,
+  leastRedOutOfOwnerCloth,
+  linearToSrgb,
+  luma,
+  rampColour,
+  saturation,
+  srgbToLinear,
+} from "../lib/troop-paint.mjs";
 
 const PAINT = JSON.parse(
   readFileSync(new URL("../../asset-sources/frontier-stragglers/paint.json", import.meta.url), "utf8"),
 );
-const CLOTH_MASK = JSON.parse(
-  readFileSync(new URL("../../src/three/materials/tripo-model-material.json", import.meta.url), "utf8"),
-).troop.clothMask;
 const COMPRESSION_MARGIN = 1.15;
 
 export function paintPixel(rgb) {
-  const ramp = PAINT[classifyPixel(rgb)];
-  const t = smoothstep(ramp.from, ramp.to, luma(rgb));
-  return keepOutOfOwnerCloth(mixHex(ramp.dark, ramp.light, t));
-}
-
-export function isOwnerCloth(linearRgb) {
-  const [r, g, b] = linearRgb;
-  return (
-    b > r * CLOTH_MASK.blueOverRed &&
-    b > g * CLOTH_MASK.blueOverGreen &&
-    saturation(linearRgb) > CLOTH_MASK.saturationFrom
-  );
-}
-
-export function srgbToLinear(value) {
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-export function linearToSrgb(value) {
-  return value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
+  return keepOutOfOwnerCloth(rampColour(PAINT[classifyPixel(rgb)], rgb));
 }
 
 function classifyPixel(rgb) {
@@ -43,27 +30,8 @@ function classifyPixel(rgb) {
 }
 
 function keepOutOfOwnerCloth([r, g, b]) {
-  const leastRed = (srgbToLinear(b) * COMPRESSION_MARGIN) / CLOTH_MASK.blueOverRed;
+  const leastRed = leastRedOutOfOwnerCloth(srgbToLinear(b) * COMPRESSION_MARGIN);
   return [Math.max(r, linearToSrgb(leastRed)), g, b];
-}
-
-function mixHex(dark, light, t) {
-  const [from, to] = [hexToRgb(dark), hexToRgb(light)];
-  return from.map((value, index) => value + (to[index] - value) * t);
-}
-
-function hexToRgb(hex) {
-  const value = Number.parseInt(hex.slice(1), 16);
-  return [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => channel / 255);
-}
-
-function luma([r, g, b]) {
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function saturation(rgb) {
-  const hi = Math.max(...rgb);
-  return hi > 0 ? (hi - Math.min(...rgb)) / hi : 0;
 }
 
 function hueDegrees([r, g, b]) {
@@ -72,9 +40,4 @@ function hueDegrees([r, g, b]) {
   if (span === 0) return 0;
   const sector = hi === r ? ((g - b) / span) % 6 : hi === g ? (b - r) / span + 2 : (r - g) / span + 4;
   return (sector * 60 + 360) % 360;
-}
-
-function smoothstep(from, to, value) {
-  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
 }

@@ -52,6 +52,8 @@
     "inventory:map-context": "node ./scripts/sheet-map/inventory.mjs",
     "verify:beasts": "vitest run --config vitest.assets.config.ts scripts/frontier-beasts/beast-assets.test.mjs",
     "paint:stragglers": "node ./scripts/frontier-stragglers/paint-stragglers.mjs",
+    "paint:troop-skins": "node ./scripts/troop-skins/paint-troop-skins.mjs",
+    "verify:troop-skins": "vitest run --config vitest.assets.config.ts scripts/troop-skins/troop-skin-assets.test.mjs",
     "verify:stragglers": "vitest run --config vitest.assets.config.ts scripts/frontier-stragglers/straggler-assets.test.mjs",
     "prove:motion": "node ./scripts/prove-motion.mjs",
     "studio:record": "node ./scripts/studio-record.mjs"
