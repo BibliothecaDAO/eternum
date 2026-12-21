@@ -20,6 +20,7 @@ it("offers every phrase through sharedWords alone, the one table a language tran
     "NUMBER_LOCALE",
     "PLAIN_WORDS",
     "REALM_LEVELS",
+    "STRAGGLERS",
     "VOICE_RULES",
     "sharedWords",
   ]);
