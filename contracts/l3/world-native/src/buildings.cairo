@@ -125,7 +125,9 @@ fn count_at(packed: u128, scale: u128) -> u8 {
 
 fn counted(packed: u128, scale: u128, adding: bool) -> u128 {
     if adding {
-        assert!(Into::<u8, u128>::into(count_at(packed, scale)) + 1 < BYTE_SCALE, "too many buildings of this category");
+        assert!(
+            Into::<u8, u128>::into(count_at(packed, scale)) + 1 < BYTE_SCALE, "too many buildings of this category",
+        );
         packed + scale
     } else {
         assert!(count_at(packed, scale) != 0, "no building of this category");
