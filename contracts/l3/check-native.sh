@@ -107,6 +107,11 @@ test_package() {
   fi
 }
 
+record_combat_vectors() {
+  (cd "$world/tests" && RAYON_NUM_THREADS=1 scarb build --test --package "world_tests_combat*")
+  bash contracts/l3/test-native.sh --package "world_tests_combat*" record_frontier_combat_exchanges --ignored >"$1"
+}
+
 test_blitz() {
   (cd "$world/tests/blitz" && RAYON_NUM_THREADS=1 scarb build --test --workspace)
   NATIVE_TEST_WORKSPACE=tests/blitz bash contracts/l3/test-native.sh --package "world_tests_blitz_*"
@@ -126,5 +131,6 @@ case "${1:-all}" in
   test-blitz) test_blitz ;;
   format) format_world ;;
   ledger-abi) write_ledger_abi ;;
+  combat-vectors) record_combat_vectors "$2" ;;
   *) echo "Unknown native gate stage: $1" >&2; exit 2 ;;
 esac

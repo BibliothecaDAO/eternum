@@ -109,7 +109,7 @@ cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW
 cmd = 'bash apps/herald-rs/check/run.sh --write && cp apps/herald-rs/check/golden.json "$FLOW_TMP/golden.json"'
 
 [kind.combat-vectors-write]
-cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts inputs && (cd contracts/l3/world-native/tests && RAYON_NUM_THREADS=1 scarb build --test --package "world_tests_combat*") && bash contracts/l3/test-native.sh --package "world_tests_combat*" record_frontier_combat_exchanges --ignored > "$FLOW_TMP/recording.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/recording.log" && git diff --binary -- contracts/l3/world-native/tests/fixtures > "$FLOW_TMP/combat-vectors.patch"'
+cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts inputs && bash contracts/l3/check-native.sh combat-vectors "$FLOW_TMP/recording.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/recording.log" && git diff --binary -- contracts/l3/world-native/tests/fixtures > "$FLOW_TMP/combat-vectors.patch"'
 
 [kind.format-write]
 cmd = 'pnpm run format && bash contracts/l3/check-native.sh format && git diff --binary > "$FLOW_TMP/format.patch"'
