@@ -17,7 +17,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
+import { armyCap, musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   type Direction,
   formatExact,
@@ -70,8 +70,8 @@ interface DeployTroopChoice {
  */
 interface DeployPlan {
   choices: DeployTroopChoice[];
-  /** Today's open slots, in slot order, for the player to choose from. */
   open: SlotStart[];
+  atCap: boolean;
 
   /** The troops at home the next army draws from; null when the realm holds none. */
   troops: DeployTroopChoice | null;
@@ -130,13 +130,15 @@ export const readDeployPlan = (
   }
   const troops = (selected ? choices.find(({ type }) => type === selected) : choices[0]) ?? null;
   const slots = troopSlots(store, realm, troops?.type ?? TROOP_TYPES[0]!, defaultTick);
-  if (!slots) return undefined;
+  const cap = armyCap(store, realm, defaultTick);
+  if (!slots || !cap) return undefined;
+  const room = Math.max(0, cap.most - cap.inUse);
   const open = slots.filter((slot) => slot.explorerId === 0n);
   const raise = troops?.raise ?? null;
   const trained = researchTier(learned, research.ROW_SUPPLY_YARD);
   const perExplore = troops?.exploreStamina ?? 0;
   const starts = open.map((slot) => slotStart(slot, troops, trained, clock.defaultTick, perExplore));
-  return { open: starts, troops, raise, choices };
+  return { open: openSlotsByStamina(starts).slice(0, room), atCap: room === 0, troops, raise, choices };
 };
 
 /** One open slot's start, through the core's one rule for it (musterStamina), on the dock's clock. */

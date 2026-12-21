@@ -4,6 +4,7 @@ import { gameRegistryRow } from "../test-support/game-registry";
 import { StaminaManager } from "../managers/stamina-manager";
 import { configManager } from "../managers/config-manager";
 import {
+  armyCap,
   armySlotKey,
   musterStamina,
   resolveExplorerTroops,
@@ -19,6 +20,8 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import type { GameSyncFact } from "../sync/game-sync-types";
 import { NativeFactStore } from "./native-fact-store";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import blitzRelease from "../../../../contracts/l3/world-native/schema/blitz-release-definition.json";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 import { setBlockTimestampSource } from "../utils/timestamp";
 
 afterEach(() => {
@@ -694,11 +697,11 @@ describe("declared fact absence", () => {
     expect(store.require("ArmyDiscovery", second).empty_reveals).toBe(1);
   });
 
-  it("opens a troop's first slot before anything is built, and one more for each of its buildings: held, left with a bar, or never used", () => {
+  it("opens a Blitz troop's first slot before anything is built, and one more for each of its buildings: held, left with a bar, or never used", () => {
     const store = new NativeFactStore();
     store.applyFacts([
-      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
-      set("0x101", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
+      set("0x100", "SliceRules", { ...blitzRelease.definition.rules, game_id: 1, day_unit_seconds: 100 }),
+      set("0x101", "ArmySlotRules", { ...blitzRelease.definition.troops.army_slots, game_id: 1 }),
     ]);
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
     store.applyFacts([
@@ -709,7 +712,7 @@ describe("declared fact absence", () => {
         spacing: 10,
         mode: "Single",
       }),
-      set("0x3", "GameRegistry", gameRegistryRow()),
+      set("0x3", "GameRegistry", gameRegistryRow({ family: GAME_FAMILIES.blitz })),
       set("0x7", "Structure", structure("0x111")),
     ]);
     setBlockTimestampSource(() => 350);
@@ -751,15 +754,69 @@ describe("declared fact absence", () => {
       max: staminaMax,
     });
 
+    expect(armyCap(store, home)).toEqual({
+      most: slots.length + 2 * blitzRelease.definition.troops.army_slots.first,
+      inUse: 0,
+    });
+    store.applyFacts([barracks(9)]);
+    expect(troopSlots(store, home, TroopType.Knight)).toHaveLength(blitzRelease.definition.troops.army_slots.most);
+
     store.setSnapshot({ gameId: 1, complete: false, actor: "0x111", timestamp: 350 });
     expect(troopSlots(store, home, TroopType.Knight)).toBeUndefined();
   });
+  it("caps a Frontier Realm's armies of every kind together by its castle level, each kind's slots below the same cap", () => {
+    const store = new NativeFactStore();
+    store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
+    store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
+    setBlockTimestampSource(() => 350);
+    const army = (id: number, category: TroopType) => [
+      set(`0x${id}`, "ExplorerTroops", {
+        ...explorer,
+        explorer_id: id,
+        owner: 7,
+        troops: { ...explorer.troops, category, count: String(100n * RESOURCE_PRECISION_BIGINT) },
+      }),
+      set(`0x${id}1`, "ArmyDay", { game_id: 1, explorer_id: id, day: "0" }),
+      set(`0x${id}2`, "TileOccupancy", {
+        game_id: 1,
+        alt: false,
+        col: id,
+        row: 5,
+        entity_id: id,
+        category: 15,
+        is_structure: false,
+      }),
+    ];
+    store.applyFacts([
+      set("0x2", "SettlementRules", {
+        game_id: 1,
+        registration_start: 1,
+        registration_limit: 2,
+        spacing: 10,
+        mode: "Single",
+      }),
+      set("0x3", "GameRegistry", gameRegistryRow()),
+      set("0x7", "Structure", structure("0x111")),
+      barracks(3),
+    ]);
+    const home = { game_id: 1, entity_id: 7 };
+    const limits = release.definition.rules.troop_limit_config;
+
+    expect(armyCap(store, home)).toEqual({ most: limits.settlement_armies, inUse: 0 });
+    expect(troopSlots(store, home, TroopType.Knight)).toHaveLength(limits.settlement_armies);
+    expect(troopSlots(store, home, TroopType.Paladin)).toHaveLength(limits.settlement_armies);
+
+    store.applyFacts([...army(70, TroopType.Knight), ...army(71, TroopType.Archer)]);
+    expect(armyCap(store, home, 360)).toEqual({ most: limits.settlement_armies, inUse: 2 });
+
+    const empire = structure("0x111");
+    store.applyFacts([set("0x7", "Structure", { ...empire, base: { ...empire.base, level: 3 } })]);
+    expect(armyCap(store, home, 360)).toEqual({ most: limits.empire_armies, inUse: 2 });
+    expect(troopSlots(store, home, TroopType.Knight, 360)).toHaveLength(limits.empire_armies);
+  });
   it("counts an army raised before slots were typed as holding its troop's slot of that number, and no other troop's", () => {
     const store = new NativeFactStore();
-    store.applyFacts([
-      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
-      set("0x101", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
-    ]);
+    store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
     const bar = { amount: 30n, settled_at: 10, remainder: 0 };
     store.applyFacts([
@@ -790,15 +847,12 @@ describe("declared fact absence", () => {
     ]);
     setBlockTimestampSource(() => 350);
     const home = { game_id: 1, entity_id: 7 };
-    expect(troopSlots(store, home, TroopType.Knight)).toEqual([{ slot: 0, explorerId: 70n, bar }]);
-    expect(troopSlots(store, home, TroopType.Paladin)).toEqual([{ slot: 0, explorerId: 0n, bar: null }]);
+    expect(troopSlots(store, home, TroopType.Knight)![0]).toEqual({ slot: 0, explorerId: 70n, bar });
+    expect(troopSlots(store, home, TroopType.Paladin)![0]).toEqual({ slot: 0, explorerId: 0n, bar: null });
   });
   it("keeps a slot's bar through the day's end", () => {
     const store = new NativeFactStore();
-    store.applyFacts([
-      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
-      set("0x101", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
-    ]);
+    store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
     const day = (timestamp: number) => {
       store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp });
       setBlockTimestampSource(() => timestamp);
@@ -848,7 +902,6 @@ describe("declared fact absence", () => {
         day_unit_seconds: 100,
         tick_config: { ...release.definition.rules.tick_config, armies_tick_in_seconds: String(tickSeconds) },
       }),
-      set("0x101", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
     ]);
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
     setBlockTimestampSource(() => 350);
@@ -1006,10 +1059,7 @@ describe("declared fact absence", () => {
 
   it("notifies sparse readers when gates open without inventing a zero before its clock is known", () => {
     const store = new NativeFactStore();
-    store.applyFacts([
-      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
-      set("0x101", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
-    ]);
+    store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
     const state = { gameId: 1, complete: false, actor: "0x111", timestamp: undefined };
     const values: unknown[] = [];
     store.subscribe(() => values.push(store.requireOrAbsent("Guard", { game_id: 1, structure_id: 7, slot: 1 })));

@@ -678,7 +678,7 @@ export const FRONTIER = {
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
     maxLevel: n(config.realmMaxLevel),
     plots: Array.from({ length: config.realmMaxLevel }, (_, level) => n(buildablePlotCount(level))),
-    armySlots: { first: n(limit.armySlotsFirst), most: n(limit.armySlotsMost) },
+    armies: [limit.settlementArmies, limit.cityArmies, limit.kingdomArmies, limit.empireArmies].map(n),
     deployCaps: [
       limit.settlementDeploymentCap,
       limit.cityDeploymentCap,
@@ -785,6 +785,7 @@ export const FRONTIER = {
   orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
   orderNoAnswer: new TransactionNoAnswerError("").message,
   mapEdgeRefusal: sharedWords.revert.mapEdge,
+  armyLimitRefusal: sharedWords.revert.armyLimit,
   depths: frontierPreset.depths.map((depth, index) => ({
     name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,

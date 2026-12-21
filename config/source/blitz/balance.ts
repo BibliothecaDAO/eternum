@@ -256,6 +256,7 @@ export const blitzBalance: ConfigPatch = {
       staminaTravelFishCost: arenaStamina.staminaTravelWheatCost,
     },
     limit: {
+      armySlots: { first: 1, most: 5 },
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,
       heavyGuardLowerBound: 1_499,
