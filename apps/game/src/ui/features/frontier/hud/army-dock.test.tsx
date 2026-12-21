@@ -19,7 +19,7 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { ArmyDock } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RealmLevels, sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -39,7 +39,7 @@ afterEach(() => {
 
 it.each(["phone", "desktop"])("shows every open slot and its start on %s, and opens the chosen slot", (mode) => {
   layout.current = mode;
-  const { store, row } = frontierDay();
+  const { store, row } = frontierDay(RealmLevels.City);
   // Slot 2 is fresh today; slot 3's army was released this second with 7 stamina left.
   store.applyFacts([
     {
@@ -92,7 +92,7 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
 
 it("orders the open slots by the stamina their army would start with, most first, and pulses the first", () => {
   layout.current = "phone";
-  const { store, row } = frontierDay();
+  const { store, row } = frontierDay(RealmLevels.City);
   store.applyFacts([
     {
       model: "TroopSlot",
@@ -153,7 +153,7 @@ it.each(["phone", "desktop"] as const)(
   (size) => {
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
@@ -183,7 +183,7 @@ it.each(["phone", "desktop"] as const)(
   (size) => {
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const startingKnights = frontierSeasonOnePreset.balance.startingResources.find(
       (entry) => entry.resource === ResourcesIds.Knight,
     )!.amount;

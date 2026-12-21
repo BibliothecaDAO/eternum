@@ -774,7 +774,7 @@ describe("declared fact absence", () => {
         ...explorer,
         explorer_id: id,
         owner: 7,
-        troops: { ...explorer.troops, category },
+        troops: { ...explorer.troops, category, count: String(100n * RESOURCE_PRECISION_BIGINT) },
       }),
       set(`0x${id}1`, "ArmyDay", { game_id: 1, explorer_id: id, day: "0" }),
       set(`0x${id}2`, "TileOccupancy", {

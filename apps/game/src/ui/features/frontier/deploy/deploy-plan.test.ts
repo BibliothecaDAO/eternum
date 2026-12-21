@@ -1,6 +1,6 @@
 import { seedScouts } from "@/lab/game/scouts-scenario";
 import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bibliothecadao/eternum";
-import { ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RealmLevels, ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import { FRONTIER_TROOPS } from "../stores";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -50,6 +50,25 @@ describe("Frontier's deploy", () => {
     expect(plan.troops).toMatchObject({ type: TroopType.Knight, tier: TroopTier.T1, atHome: 420 });
     expect(plan.raise!.wheatFor(1)).toBe(2);
     expect(plan.raise!.wheat).toBe(1_000);
+  });
+
+  it("opens as many slots as the castle leads armies of every kind together, and none once they are all out", () => {
+    const planAt = (level: RealmLevels, armies: TroopType[] = []) => {
+      const { store, row } = frontierDay(level, armies);
+      const held = store.require("TroopSlot", { game_id: 1, structure_id: 7, category: 0, slot: 0 });
+      store.applyFacts([
+        { model: "TroopSlot", key: store.wireKeyOf("TroopSlot", held)!, value: wire({ ...held, explorer_id: 0 }) },
+      ] as never);
+      return readDeployPlan(store, row, { now: 350, defaultTick: 350 })!;
+    };
+    const limits = frontierDay().store.require("SliceRules", { game_id: 1 }).troop_limit_config;
+    const twoOut = [TroopType.Knight, TroopType.Archer];
+
+    expect(planAt(RealmLevels.Settlement)).toMatchObject({ atCap: false });
+    expect(planAt(RealmLevels.Settlement).open).toHaveLength(limits.settlement_armies);
+    expect(planAt(RealmLevels.Empire).open).toHaveLength(limits.empire_armies);
+    expect(planAt(RealmLevels.Settlement, twoOut)).toMatchObject({ open: [], atCap: true });
+    expect(planAt(RealmLevels.Empire, twoOut).open).toHaveLength(limits.empire_armies - twoOut.length);
   });
 
   it("caps the count at the troops at home, the castle's cap or the wheat, whichever comes first", () => {

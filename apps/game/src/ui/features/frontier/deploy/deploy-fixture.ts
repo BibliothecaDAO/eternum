@@ -2,10 +2,37 @@ import { gameRegistryRow } from "../../../../../../../packages/core/src/test-sup
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, RESOURCE_PRECISION, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  RealmLevels,
+  RESOURCE_PRECISION,
+  StructureType,
+  RESOURCE_PRECISION_BIGINT,
+  type TroopType,
+} from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
+import armyRow from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
 const DEPLOY_SLOT_KEY = "0x9";
+
+const armiesOut = (kinds: readonly TroopType[]) =>
+  kinds.flatMap((category, index) => {
+    const id = 80 + index;
+    const troops = { ...armyRow.expected.value.troops, category, count: String(100n * RESOURCE_PRECISION_BIGINT) };
+    return [
+      set(`0xe${id}`, "ExplorerTroops", { game_id: 1, explorer_id: id, owner: 7, troops }),
+      set(`0xad${id}`, "ArmyDay", { game_id: 1, explorer_id: id, day: 0 }),
+      set(`0xec${id}`, "TileOccupancy", {
+        game_id: 1,
+        alt: false,
+        col: id,
+        row: 5,
+        entity_id: id,
+        category: 15,
+        is_structure: false,
+      }),
+    ];
+  });
 
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 const realm = {
@@ -31,10 +58,6 @@ const realm = {
   },
 };
 
-/**
- * A Frontier day on the realm board, day 0 (seed 1 opens with a 3-unit day, [100, 400) at t=350): the realm owns 420
- * T1 knights and 1,000 wheat, each knight takes two wheat to deploy, and one of its three slots holds an army.
- */
 const twoBarracks = () => {
   const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
     BuildingType.ResourceKnightT1,
@@ -51,7 +74,7 @@ const twoBarracks = () => {
   };
 };
 
-export const frontierDay = () => {
+export const frontierDay = (level = RealmLevels.Settlement, armies: readonly TroopType[] = []) => {
   const store = new NativeFactStore();
   store.applyFacts([
     set("0x100", "SliceRules", {
@@ -84,7 +107,7 @@ export const frontierDay = () => {
       release_id: NATIVE_RELEASES.frontier.release,
       created_release_id: NATIVE_RELEASES.frontier.release,
     }),
-    set("0x7", "Structure", realm),
+    set("0x7", "Structure", { ...realm, base: { ...realm.base, level } }),
     set("0xb7", "StructureBuildings", twoBarracks()),
     ...release.definition.resources.resources.map((rule) =>
       set(`0x5${rule.resource_type}`, "ResourceRule", { ...rule, game_id: 1 }),
@@ -134,6 +157,7 @@ export const frontierDay = () => {
       stamina: { amount: "30", settled_at: "360", remainder: 0 },
     }),
   ] as never);
+  store.applyFacts(armiesOut(armies) as never);
   setBlockTimestampSource(() => 350);
   configManager.setActiveGame(1);
   configManager.setStore(store);
