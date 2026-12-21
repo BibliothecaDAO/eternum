@@ -228,6 +228,8 @@ pub mod StructureState {
 pub mod StructuresLogic {
     #[cfg(feature: "test_support")]
     use starknet::get_block_timestamp;
+    #[cfg(feature: "test_support")]
+    use starknet::storage::StorageMapReadAccess;
     use starknet::storage::StorageMapWriteAccess;
     use starknet::{ContractAddress, get_caller_address};
     use crate::buildings::{Building, BuildingKey};
