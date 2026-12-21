@@ -273,7 +273,6 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     let site = snforge_std::interact_with_state(
         d.games, || crate::logic::expeditions::expedition_site(site_key).unwrap(),
     );
-    assert_eq!(crate::expeditions::is_band(site, crate::logic::expeditions::depth_rules(depth)), band);
     let progress = snforge_std::interact_with_state(d.games, || crate::logic::progression::require(key));
     assert_eq!(progress.oath_pick != 0, band);
     let amount = if full || band {
@@ -513,7 +512,6 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
     let context = crate::commands::ExecutionContext { timestamp: NOW, ..crate::tests::context(d.games, game_id) };
     start_cheat_caller_address(d.games, d.games);
     for depth_index in 0_u32..3 {
-        let depth = crate::logic::expeditions::depth_rules(depth_index.try_into().unwrap());
         for (discovery, category, offset) in array![
             (crate::discovery::Discovery::Camp, crate::taxonomy::CAMP_CATEGORY, 0_u32),
             (crate::discovery::Discovery::Rift, crate::taxonomy::RIFT_CATEGORY, 1),
@@ -542,28 +540,27 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
             let expected = if let crate::discovery::Discovery::Ruin(relic) = discovery {
                 crate::troops::ruin_guard(relic, depth_index.try_into().unwrap(), seed, context.rules.unbox(), NOW)
             } else {
-                crate::troops::frontier_guard(
-                    category,
-                    depth,
-                    seed,
-                    context.rules.unbox(),
-                    NOW,
-                    discovery == crate::discovery::Discovery::BeastBand,
+                snforge_std::interact_with_state(
+                    d.games,
+                    || crate::logic::expeditions::site_guard(
+                        game_id,
+                        coord,
+                        category,
+                        discovery == crate::discovery::Discovery::BeastBand,
+                        seed,
+                        context.rules.unbox(),
+                        NOW,
+                    ),
                 )
             };
             assert_eq!(guard.troops, expected);
             if category == crate::taxonomy::BEASTS_CATEGORY {
-                let count: u16 = (guard.troops.count / RESOURCE_PRECISION).try_into().unwrap();
-                assert!(
-                    (count >= depth.beast_weak_lower && count <= depth.beast_weak_upper)
-                        || (count >= depth.beast_strong_lower && count <= depth.beast_strong_upper),
-                );
                 assert_eq!(
                     guard.troops.category,
-                    if count <= depth.beast_weak_upper {
-                        crate::troops::TroopType::Knight
-                    } else {
+                    if discovery == crate::discovery::Discovery::BeastBand {
                         crate::troops::TroopType::Archer
+                    } else {
+                        crate::troops::TroopType::Knight
                     },
                 );
                 assert_eq!(guard.troops.tier, crate::troops::TroopTier::T1);

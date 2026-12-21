@@ -334,9 +334,9 @@ describe("native presets", () => {
     expect(
       preset.settlement.depths.map((depth) => [depth.site_guard_lower, depth.site_guard_upper, depth.guard_step]),
     ).toEqual([
-      [1200, 1400, 100],
-      [2400, 2800, 100],
-      [4700, 5700, 100],
+      [900, 1100, 1],
+      [1800, 2200, 1],
+      [1800, 2200, 1],
       [9300, 11500, 100],
     ]);
     for (const depth of preset.settlement.depths) {
@@ -458,23 +458,23 @@ describe("native presets", () => {
     );
   });
 
-  test("Frontier carries separate weak and stronger beast ranges at each depth", () => {
+  test("Frontier guards each ring of the Surface, two times that below, and only the Dark's guard grows", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
-    expect(
-      preset.settlement.depths.map((depth) => [
-        depth.beast_weak_lower,
-        depth.beast_weak_upper,
-        depth.beast_strong_lower,
-        depth.beast_strong_upper,
-      ]),
-    ).toEqual([
-      [380, 420, 430, 470],
-      [760, 840, 860, 940],
-      [1520, 1680, 1720, 1880],
-      [3040, 3360, 3440, 3760],
+    const rings = preset.settlement.rings!;
+    expect(rings.width).toBe(5);
+    expect(rings.guards.map((layer) => layer.map(({ troops }) => troops))).toEqual([
+      [1000, 2000, 4000, 8000],
+      [2000, 4000, 8000, 16000],
+      [2000, 4000, 8000, 16000],
+    ]);
+    expect(rings.guards.flat().map(({ spread_percent }) => spread_percent)).toEqual(Array(12).fill(10));
+    expect(rings.guards.map((layer) => layer.map(({ growth_percent }) => growth_percent))).toEqual([
+      [0, 0, 0, 5],
+      [0, 0, 0, 10],
+      [0, 0, 0, 10],
     ]);
     expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.band_bps)).toEqual([300, 500, 700]);
   });
@@ -836,9 +836,9 @@ test("Frontier discoveries use the approved narrow guard ranges at every depth",
   );
   expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.ruin_bps)).toEqual([200, 300, 400]);
   expect(preset.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper])).toEqual([
-    [1200, 1400],
-    [2400, 2800],
-    [4700, 5700],
+    [900, 1100],
+    [1800, 2200],
+    [1800, 2200],
     [9300, 11500],
   ]);
   for (const row of preset.settlement.depths) {
@@ -1160,19 +1160,19 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
         row.beast_strong_upper,
       ]),
     ).toEqual([
-      [315, 385, 405, 495],
-      [630, 770, 810, 990],
-      [1260, 1540, 1620, 1980],
+      [900, 1100, 900, 1100],
+      [1800, 2200, 1800, 2200],
+      [1800, 2200, 1800, 2200],
     ]);
     expect(built.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper, row.guard_step])).toEqual([
-      [1170, 1430, 10],
-      [2340, 2860, 10],
-      [4680, 5720, 10],
+      [900, 1100, 1],
+      [1800, 2200, 1],
+      [1800, 2200, 1],
     ]);
     expect(built.settlement.depths.map((row) => [row.rift_guard_lower, row.rift_guard_upper])).toEqual([
-      [1350, 1650],
-      [2700, 3300],
-      [5400, 6600],
+      [900, 1100],
+      [1800, 2200],
+      [1800, 2200],
     ]);
     expect(
       built.settlement.depths.map(({ chest }) => [

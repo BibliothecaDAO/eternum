@@ -70,13 +70,6 @@ pub fn site_reward(
 }
 
 
-pub fn is_band(site: ExpeditionSite, rules: DepthRules) -> bool {
-    site.category == crate::taxonomy::BEASTS_CATEGORY
-        && site.initial_guard_count > Into::<u16, u128>::into(rules.beast_weak_upper)
-        * crate::rules::RESOURCE_PRECISION
-}
-
-
 pub fn is_supply_post(site: ExpeditionSite, home: u64, today: u64, spacing: u32) -> bool {
     !site.alt
         && site.category == crate::taxonomy::CAMP_CATEGORY
@@ -125,40 +118,73 @@ pub fn region_day(coord: Coord, spacing: u32) -> u64 {
     (coord.y / spacing / 4).into()
 }
 
+pub fn layer(coord: Coord, spacing: u32) -> u8 {
+    (coord.y / spacing % 4).try_into().unwrap()
+}
+
+pub fn hollow(spacing: u32, aspect: u8, day: u64) -> Coord {
+    site(spacing, aspect.into(), day, 2)
+}
+
 // A realm's home ring: its region's surface site and the six tiles around it. It counts as explored from the day's
 // first second, by rule and for every realm, so no transaction opens a day; storage catches up when a command first
 // uses the ring, atomically materializing all seven tiles. Every surface region is one realm's day, so the ring follows
 // from the coordinate alone.
 pub fn is_home_ring(coord: Coord, spacing: u32) -> bool {
-    if coord.alt || (coord.y / spacing) % 4 != 0 {
+    if coord.alt || layer(coord, spacing) != 0 {
         return false;
     }
-    let centre = home_ring_center(coord, spacing);
-    let mut ring = coord == centre;
-    for direction in 0_u8..6 {
-        ring = ring || crate::geometry::neighbor(centre, direction) == coord;
-    }
-    ring
+    crate::geometry::distance(coord, region_center(coord, spacing)) <= 1
 }
 
-pub fn home_ring_center(coord: Coord, spacing: u32) -> Coord {
+pub fn region_center(coord: Coord, spacing: u32) -> Coord {
     Coord { alt: false, x: coord.x / spacing * spacing + spacing / 2, y: coord.y / spacing * spacing + spacing / 2 }
 }
 
+pub const RING_COUNT: u32 = 3;
+pub const DARK: u8 = 4;
+
+pub fn ring(coord: Coord, spacing: u32, width: u32) -> u8 {
+    let distance = crate::geometry::distance(coord, region_center(coord, spacing));
+    if distance == 0 {
+        return 0;
+    }
+    let outward: u8 = ((distance - 1) / width.into() + 1).try_into().unwrap_or(DARK);
+    if outward > RING_COUNT.try_into().unwrap() {
+        return DARK;
+    }
+    if layer(coord, spacing) == 0 {
+        outward
+    } else {
+        DARK - outward
+    }
+}
+
+pub fn is_dark(coord: Coord, spacing: u32, width: u32) -> bool {
+    !coord.alt && layer(coord, spacing) < 3 && ring(coord, spacing, width) == DARK
+}
+
+pub fn landing_corner(spire: Coord, below: Coord, spacing: u32, width: u32) -> Coord {
+    let reach = RING_COUNT * width;
+    let above = region_center(spire, spacing);
+    let mut side = 0_u8;
+    let mut nearest = crate::geometry::distance(spire, crate::geometry::neighbor_at_distance(above, 0, reach));
+    for direction in 1_u8..6 {
+        let distance = crate::geometry::distance(spire, crate::geometry::neighbor_at_distance(above, direction, reach));
+        if distance < nearest {
+            side = direction;
+            nearest = distance;
+        }
+    }
+    crate::geometry::neighbor_at_distance(region_center(below, spacing), side, reach)
+}
 
 pub fn assert_same_region(origin: Coord, destination: Coord, spacing: u32) {
     assert!(inside_region(origin, destination, spacing), "outside expedition region");
 }
 
 pub fn inside_region(origin: Coord, destination: Coord, spacing: u32) -> bool {
-    let same_region = origin.x / spacing == destination.x / spacing && origin.y / spacing == destination.y / spacing;
-    let local_x = destination.x % spacing;
-    let local_y = destination.y % spacing;
-    let margin = spacing / 4;
-    let inside_region = local_x >= margin && local_x < spacing
-        - margin && local_y >= margin && local_y < spacing
-        - margin;
-    !destination.alt && same_region && inside_region
+    !destination.alt && origin.x / spacing == destination.x / spacing && origin.y / spacing == destination.y / spacing
 }
 
 // Each day's map draws its own terrain: the climate seeds move by the day, counted in units from absolute time so
@@ -192,6 +218,26 @@ pub struct DepthRules {
     pub beast_weak_upper: u16,
     pub beast_strong_lower: u16,
     pub beast_strong_upper: u16,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
+pub struct RingGuard {
+    pub troops: u32,
+    pub spread_percent: u8,
+    pub growth_percent: u8,
+}
+
+pub fn guard_count(guard: RingGuard, opened: u32, seed: u256) -> u128 {
+    let base: u128 = guard.troops.into()
+        * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into())
+        / 100;
+    let spread: u128 = base * guard.spread_percent.into() / 100;
+    base - spread + crate::random::range(seed, 1, 2 * spread + 1)
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct ExpeditionDark {
+    pub opened: u32,
 }
 
 #[starknet::interface]

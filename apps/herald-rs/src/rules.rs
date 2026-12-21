@@ -377,6 +377,15 @@ fn derive_release_facts(
             json!({ "depth": depth }),
         );
     }
+    for (layer, guards) in list(&settlement["rings"]["guards"]).iter().enumerate() {
+        for (index, guard) in list(guards).iter().enumerate() {
+            emit(
+                "RingGuard",
+                guard.clone(),
+                json!({ "layer": layer, "ring": index + 1 }),
+            );
+        }
+    }
     let economy = &definition["economy"];
     if let Some(deep) = economy.get("deep").map(some).transpose()?.flatten() {
         if deep.get("ring_spacing").is_some() {

@@ -29,6 +29,7 @@ const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
 const layers = definition.settlement.depths;
+const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
 const SECONDS_PER_HOUR = 3600;
@@ -88,7 +89,6 @@ const hasPopulation = () =>
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
-const centre = (lower: number, upper: number) => (lower + upper) / 2;
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -224,11 +224,10 @@ function generatedSeasonOne(): Design {
       riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
     },
     beasts: {
-      herdByLayer: layers.map((layer) => centre(layer.beast_weak_lower, layer.beast_weak_upper)),
-      bandByLayer: layers.map((layer) => centre(layer.beast_strong_lower, layer.beast_strong_upper)),
-      campByLayer: layers.map((layer) => centre(layer.site_guard_lower, layer.site_guard_upper)),
-      riftByLayer: layers.map((layer) => centre(layer.rift_guard_lower, layer.rift_guard_upper)),
-      spreadPercent: widestSpreadPercent(),
+      ringWidth: rings.width,
+      troopsByLayerAndRing: rings.guards.map((layer) => layer.map(({ troops }) => troops)),
+      spreadPercent: Math.max(...rings.guards.flat().map(({ spread_percent }) => spread_percent)),
+      darkGrowthPercentByLayer: rings.guards.map((layer) => layer.at(-1)!.growth_percent),
     },
     fragments: {
       troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
@@ -279,18 +278,6 @@ function generatedSeasonOne(): Design {
     },
     race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },
   };
-}
-
-function widestSpreadPercent(): number {
-  const spreads = layers.flatMap((layer) =>
-    [
-      [layer.beast_weak_lower, layer.beast_weak_upper],
-      [layer.beast_strong_lower, layer.beast_strong_upper],
-      [layer.site_guard_lower, layer.site_guard_upper],
-      [layer.rift_guard_lower, layer.rift_guard_upper],
-    ].map(([lower, upper]) => ((upper! - lower!) / 2 / centre(lower!, upper!)) * 100),
-  );
-  return hundredths(Math.max(...spreads));
 }
 
 describe("the Season 1 release against the design of record", () => {
