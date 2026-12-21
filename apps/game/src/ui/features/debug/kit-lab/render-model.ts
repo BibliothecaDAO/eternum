@@ -1,5 +1,5 @@
 import * as T from "three";
-import { WebGPURenderer } from "three/webgpu";
+import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";

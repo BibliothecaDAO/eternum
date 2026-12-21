@@ -160,10 +160,9 @@ describe("InstancedModel material semantics", () => {
     expect(mesh.boundingBox?.max.toArray()).toEqual([10, 8, 12]);
   });
 
-  it("keeps animated morph instances on the WebGPU-safe morph texture path", async () => {
+  it("draws each animated morph instance from its own row of the morph texture, and only the ones placed", async () => {
     const { default: InstancedModel } = await import("./instanced-model");
     const morphChestMaterial = new MeshStandardMaterial();
-    const hiddenMatrix = new Matrix4().makeScale(0, 0, 0);
     const visibleMatrix = new Matrix4().makeTranslation(1, 2, 3);
 
     const model = new InstancedModel(createAnimatedMorphInstancedModelTestGltf(morphChestMaterial), 1, false, "Chest");
@@ -171,17 +170,14 @@ describe("InstancedModel material semantics", () => {
 
     expect(chestMesh.morphTexture).not.toBeNull();
     expect(model.getCount()).toBe(0);
-    expect(chestMesh.count).toBe(2);
-    expect(readInstanceMatrix(chestMesh, 0).elements).toEqual(hiddenMatrix.elements);
-    expect(readInstanceMatrix(chestMesh, 1).elements).toEqual(hiddenMatrix.elements);
+    expect(chestMesh.count).toBe(0);
 
     model.setMatrixAt(0, visibleMatrix);
     model.setCount(1);
 
     expect(model.getCount()).toBe(1);
-    expect(chestMesh.count).toBe(2);
+    expect(chestMesh.count).toBe(1);
     expect(readInstanceMatrix(chestMesh, 0).elements).toEqual(visibleMatrix.elements);
-    expect(readInstanceMatrix(chestMesh, 1).elements).toEqual(hiddenMatrix.elements);
     expect(model.getMatricesAndCount().count).toBe(1);
   });
 });

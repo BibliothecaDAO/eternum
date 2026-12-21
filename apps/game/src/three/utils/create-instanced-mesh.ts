@@ -16,9 +16,7 @@ export function createInstancedMesh<G extends BufferGeometry, M extends Material
 ): InstancedMesh<G, M> {
   const mesh = new InstancedMesh(geometry, material, capacity);
   if (coloured) giveInstanceColours(mesh);
-  // Three's instanced constructor skips these weights, but its node morph path
-  // requires them when compiling an empty pool or drawing a single instance.
-  Mesh.prototype.updateMorphTargets.call(mesh);
+  giveMorphWeights(mesh);
   initializeHiddenInstances(mesh);
   const beforeRender = mesh.onBeforeRender;
   // onBeforeRender runs before shader compilation too. Resolve the actual
@@ -38,6 +36,13 @@ export function createInstancedMesh<G extends BufferGeometry, M extends Material
 
 export function giveInstanceColours(mesh: InstancedMesh): void {
   mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count * 3).fill(1), 3);
+}
+
+function giveMorphWeights(mesh: InstancedMesh): void {
+  const rest = new Mesh(mesh.geometry);
+  if (!rest.morphTargetInfluences) return;
+  for (let slot = 0; slot < mesh.count; slot++) mesh.setMorphAt(slot, rest);
+  mesh.morphTexture!.needsUpdate = true;
 }
 
 /** Bind followers to the source's final backend attribute before either mesh first draws. */
