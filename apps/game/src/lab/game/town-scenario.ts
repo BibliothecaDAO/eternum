@@ -19,6 +19,7 @@ export function townScenario(): LabScenario {
     },
     researchedFact(research.CONSCRIPTION_RESEARCH, 1),
     researchedFact(research.RATIONS_RESEARCH, 1),
+    researchedFact(research.OATH_SLOTS_RESEARCH, 2),
     {
       model: "BoardRules",
       key: store.wireKeyOf("BoardRules", { game_id: 1 })!,

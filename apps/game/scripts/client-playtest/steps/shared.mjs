@@ -7,7 +7,11 @@ import { blocked, completed, failed, judgeExplore, refusalErrors } from "../evid
 import { MAP_CAMERA, sameCameraHex } from "../../proof-wait.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { nativeOathConstants as oathRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
+import {
+  nativeOathConstants as oathRules,
+  nativeResearchConstants as researchRules,
+} from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { VIEWPORT } from "../browser-session.mjs";
 import { declineStandingPopup, ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
 import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "../chain-receipts.mjs";
@@ -2028,3 +2032,49 @@ export function orderVerb(bar) {
 export async function waitFor(browser, predicate, timeoutMs) {
   return predicate(await readUntil(() => browser.observe(), predicate, timeoutMs));
 }
+
+export const ARMY_BAR = release.definition.rules.troop_stamina_config.stamina_knight_max;
+
+export const readArmyStep = (number, { slots, stamina }) => ({
+  name: `read-army-${number}`,
+  play: async ({ browser }) => {
+    const name = browser.read(dockArmyName(number));
+    const army = name && browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`));
+    if (!army) return { army };
+    browser.tap(army.offset);
+    const details = await readUntil(
+      () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
+      Boolean,
+      SHEET_WAIT_MS,
+    );
+    if (details && browser.read(ARMY_SHEET_NAME) !== name) browser.tap(details.offset);
+    await readUntil(
+      () => browser.read(ARMY_SHEET_NAME),
+      (sheet) => sheet === name,
+      SHEET_WAIT_MS,
+    );
+    return browser.read(`(() => {
+      const sheet = document.querySelector(${JSON.stringify(ARMY_SHEET)});
+      const sockets = sheet?.querySelector("[data-oath-slots]");
+      const rect = sockets?.getBoundingClientRect();
+      const meter = sheet?.querySelector('[data-stamina-line] [role="meter"]');
+      return {
+        sheet: sheet?.getAttribute("aria-label") ?? null,
+        slots: Number(sockets?.dataset.oathSlots),
+        locked: sockets?.querySelectorAll("[data-locked]").length,
+        stamina: Number(meter?.getAttribute("aria-valuemax")),
+        visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight),
+      };
+    })()`);
+  },
+  watchMs: 0,
+  verify: ({ played }) =>
+    played.visible && played.slots === slots && played.locked === MOST_OATH_SLOTS - slots && played.stamina === stamina
+      ? completed(played)
+      : failed(`Army ${number} must show ${slots} Oath slots and a ${stamina} stamina bar`, played),
+});
+
+const MOST_OATH_SLOTS =
+  researchRules.OATH_SLOTS_FIRST +
+  release.definition.structures.research_rules.Some.rows.find(({ row }) => row === researchRules.OATH_SLOTS_RESEARCH)
+    .last_level;

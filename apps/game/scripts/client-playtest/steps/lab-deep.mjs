@@ -21,6 +21,7 @@ import {
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import {
   ACROSS_THE_PHONE_PX,
+  ARMY_BAR,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
@@ -40,7 +41,6 @@ import {
   armySelected,
   attackFromTheSiteCard,
   battleTargetSteps,
-  buttonLabelled,
   buttonNamed,
   cameraAtRest,
   chooseLayer,
@@ -48,10 +48,8 @@ import {
   clickToResultStep,
   closePickedArmy,
   deployFromTheDock,
-  dockArmyName,
   drawn,
   elementAt,
-  exactly,
   enterOnMap,
   inScene,
   oathPickSteps,
@@ -64,6 +62,7 @@ import {
   parkThePointer,
   pickArmy,
   pickTheSpireArmy,
+  readArmyStep,
   putAwayTheWalletStep,
   reloadOn,
   reportTheFirstFrame,
@@ -403,38 +402,13 @@ export const OATH_SLOTS_STEPS = [
       const answer = (context.actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateExplorer").at(-1);
       if (!answer) return undefined;
       const progress = answer.answered.find(({ model }) => model === "ArmyProgress")?.value;
-      if (Number(progress?.oath_slots) !== 3)
-        return failed("The new army did not inherit three Oath slots", { progress });
+      if (Number(progress?.oath_slots) !== 2)
+        return failed("The new army did not take the realm's two Oath slots", { progress });
       return armyDeployed(context);
     },
   ),
-  {
-    name: "read-army-oath-slots",
-    play: async ({ browser }) => {
-      const name = browser.read(dockArmyName(2));
-      const army = name && browser.read(buttonLabelled(`^${exactly(name)}$`));
-      if (!army) return { army };
-      browser.tap(army.offset);
-      const details = await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
-        Boolean,
-        SHEET_WAIT_MS,
-      );
-      if (details) browser.tap(details.offset);
-      await readUntil(() => browser.read(elementAt('[data-oath-slots="3"]')), Boolean, SHEET_WAIT_MS);
-      return browser.read(`(() => {
-        const slots = document.querySelector('[data-oath-slots="3"]');
-        const rect = slots?.getBoundingClientRect();
-        return { name: slots?.getAttribute('aria-label'), open: slots?.querySelectorAll('[data-open]').length,
-          locked: slots?.querySelectorAll('[data-locked]').length,
-          visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight) };
-      })()`);
-    },
-    verify: ({ played }) =>
-      played.visible && played.open === 3 && played.locked === 2 && played.name === "3 Oath slots"
-        ? completed(played)
-        : failed("The army's three open and two locked Oath sockets were not visible", played),
-  },
+  readArmyStep(1, { slots: 1, stamina: ARMY_BAR }),
+  readArmyStep(2, { slots: 2, stamina: ARMY_BAR + 6 * rules.RESEARCH_STEP_STAMINA }),
 ];
 
 export const DEEP_LOOK_STEPS = [

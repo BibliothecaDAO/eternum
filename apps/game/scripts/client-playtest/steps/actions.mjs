@@ -1,4 +1,6 @@
-import { REALM_LEVELS } from "@bibliothecadao/types";
+import { REALM_LEVELS, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
@@ -252,15 +254,58 @@ function enteredOnTheRealm({ played }) {
   );
 }
 
+const RESEARCH_COMMAND = "Research";
+
 export const RESEARCH_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep(
     "research",
-    "Research",
+    RESEARCH_COMMAND,
     researchWellLore,
     ({ played }) => played.watching && { watch: "researched" },
   ),
+  clickToResultStep("raise-fields", RESEARCH_COMMAND, raiseFields, ({ played, actionLatency }) => {
+    const answer = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === RESEARCH_COMMAND).at(-1);
+    if (!answer) return undefined;
+    const essence = balanceChange(answer, ResourcesIds.Essence);
+    const labor = balanceChange(answer, ResourcesIds.Labor);
+    if (played.level !== wordTemplateAt("researchTree.level", ["6"]) || !played.price?.startsWith("37,000 "))
+      return failed("Fields 6 must show its level and 37,000 Essence for the next", played);
+    if (essence !== -37_000n * BigInt(RESOURCE_PRECISION) || labor !== undefined)
+      return failed("Fields 7 must cost 37,000 Essence and no labor", {
+        essence: String(essence),
+        labor: String(labor),
+      });
+    return played.watching && { watch: "fields-raised" };
+  }),
 ];
+
+const FIELDS_NODE = `[data-node="row-${researchRules.FIELDS_RESEARCH}"]`;
+
+async function raiseFields({ browser, extraScreenshot }) {
+  const node = await readUntil(() => browser.read(elementAt(FIELDS_NODE)), Boolean, SHEET_WAIT_MS);
+  if (!node) return { node };
+  browser.tap(node.offset);
+  const upgrade = await readUntil(
+    () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.fields")}`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  if (!upgrade) return { node, upgrade };
+  const shown = browser.read(`JSON.stringify({
+    level: document.querySelector('${FIELDS_NODE} [data-level]')?.textContent ?? null,
+    price: document.querySelector('[data-research-footer] [role="img"][aria-label]')?.getAttribute("aria-label") ?? null,
+  })`);
+  extraScreenshot("fields-six");
+  const raised = JSON.stringify(wordTemplateAt("researchTree.level", ["7"]));
+  reportTheFirstFrame(
+    browser,
+    "fields-raised",
+    `document.querySelector('${FIELDS_NODE} [data-level]')?.textContent === ${raised}`,
+  );
+  browser.tap(upgrade.offset);
+  return { ...shown, watching: true, region: node.region };
+}
 
 export const SHOP_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
