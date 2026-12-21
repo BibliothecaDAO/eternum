@@ -1,12 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compileFunction } from "node:vm";
 import sharp from "sharp";
 import { GEOMETRY_COMPRESSION } from "../shipped-model-rules.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const BASIS_FOLDER = resolve(appRoot, "public/basis-v2");
+const RGBA8_FORMAT = 13;
 const CLOTH_MASK = JSON.parse(readFileSync(resolve(appRoot, "src/three/materials/tripo-model-material.json"), "utf8"))
   .troop.clothMask;
 
@@ -57,17 +60,37 @@ export function smoothstep(from, to, value) {
 }
 
 export async function readKtx2Pixels(bytes) {
-  const workspace = mkdtempSync(join(tmpdir(), "troop-paint-"));
+  const { KTX2File } = await loadBasisTranscoder();
+  const file = new KTX2File(new Uint8Array(bytes));
   try {
-    const ktxPath = join(workspace, "texture.ktx2");
-    const pngPath = join(workspace, "texture.png");
-    writeFileSync(ktxPath, bytes);
-    const result = spawnSync("ktx", ["extract", "--transcode", "rgba8", ktxPath, pngPath], { encoding: "utf8" });
-    if (result.status !== 0) throw new Error(`ktx extract failed:\n${result.stdout}${result.stderr}`);
-    return await sharp(pngPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    if (!file.isValid() || !file.startTranscoding()) throw new Error("not a readable KTX2 texture");
+    const info = { width: file.getWidth(), height: file.getHeight(), channels: 4 };
+    const data = Buffer.alloc(file.getImageTranscodedSizeInBytes(0, 0, 0, RGBA8_FORMAT));
+    if (!file.transcodeImage(data, 0, 0, 0, RGBA8_FORMAT, 0, -1, -1)) throw new Error("KTX2 transcoding failed");
+    return { data, info };
   } finally {
-    rmSync(workspace, { recursive: true, force: true });
+    file.close();
+    file.delete();
   }
+}
+
+async function loadBasisTranscoder() {
+  const source = readFileSync(resolve(BASIS_FOLDER, "basis_transcoder.js"), "utf8");
+  const wasmBinary = readFileSync(resolve(BASIS_FOLDER, "basis_transcoder.wasm"));
+  const transcoder = await compileFunction(`${source}\nreturn BASIS;`, ["require", "__dirname"])(
+    createRequire(import.meta.url),
+    BASIS_FOLDER,
+  )({ wasmBinary });
+  transcoder.initializeBasis();
+  return transcoder;
+}
+
+export function countOwnerCloth({ data }) {
+  let cloth = 0;
+  for (let at = 0; at < data.length; at += 4) {
+    if (isOwnerCloth([data[at], data[at + 1], data[at + 2]].map((value) => srgbToLinear(value / 255)))) cloth += 1;
+  }
+  return cloth;
 }
 
 export async function setTexturePixels(texture, { data, info }) {

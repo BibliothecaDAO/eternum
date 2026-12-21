@@ -62,7 +62,7 @@ new paint, and that the paint gives no colour the owner cloth dye takes.
 ## Troop skins
 
 A troop skin is a new paint on a shipped troop: `public/models/troops/skins/<paint>/<surface>.ktx2`, one colour texture
-for each surface of its row in `src/three/characters/clip-troops/troop-skins.ts`. The four Aspect Knights and the gift
+for each surface of its row in `packages/types/src/constants/troop-skins.ts`. The four Aspect Knights and the gift
 Archer keep the troop's meshes, rig, clips, UVs and metal and roughness maps. The row names the mesh each texture goes
 on and the one mesh that takes the owner's dye, the hood.
 
