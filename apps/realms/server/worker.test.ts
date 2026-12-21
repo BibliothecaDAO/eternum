@@ -31,7 +31,7 @@ beforeAll(async () => {
   });
   await worker.db.batch(migrationStatements().map((sql) => worker.db.prepare(sql)));
   launchDirectoryMock = launchDirectory;
-}, 180_000);
+});
 
 afterAll(() => worker?.dispose());
 

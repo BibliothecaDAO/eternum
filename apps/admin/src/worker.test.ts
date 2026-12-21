@@ -237,7 +237,7 @@ beforeAll(async () => {
     { OPERATOR_TOKEN: "production-operator-token", ADMIN_WRITERS: "owner@realms.world" },
     "0xmainnet",
   );
-}, 180_000);
+});
 
 afterEach(async () => {
   launchCalls = [];

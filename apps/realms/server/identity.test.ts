@@ -318,7 +318,7 @@ beforeAll(async () => {
     isDeployed: (address) => isDeployed(address),
     readEscape: (address) => readEscape(address),
   });
-}, 60_000);
+});
 
 /** A shard manifest under our guardian and account class, the only kind our directory lists. */
 const shardManifest = (chainId: string) => ({
@@ -876,7 +876,7 @@ describe("identity Worker", () => {
     expect((await player.request("/api/auth/siws/unlink", { body: { otp: await walletCode(player) } })).status).toBe(
       200,
     );
-  }, 30_000);
+  });
   it("creates an account on a Discord user's first sign-in, and signs the same account in after", async () => {
     const discord = fakeDiscord();
     try {
@@ -2147,7 +2147,7 @@ describe("identity Worker", () => {
     expect((await proveWallet(other, second, "link")).status).toBe(200);
     expect(BigInt((await other.session())?.user.address ?? 0)).toBe(BigInt(second));
     expect((await proveWallet(holder, first, "link")).status).toBe(200);
-  }, 10_000);
+  });
 
   it("keeps wallet linkage in identity without a ledger readiness state or account-link stores", async () => {
     const player = createBrowser();

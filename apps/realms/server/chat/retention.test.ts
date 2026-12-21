@@ -26,7 +26,7 @@ import {
 let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle();
-}, 180_000);
+});
 
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 const GLOBAL = "world:global";
@@ -123,7 +123,7 @@ it("deletes a room's messages at thirty days without another message: on its nex
   } finally {
     await worker.dispose();
   }
-}, 180_000);
+});
 
 it("deletes an inbox's old messages inside a thread that goes on, recounts its unread, and empties a quiet one by its alarm", async () => {
   const storage = newStorage();
@@ -194,7 +194,7 @@ it("deletes an inbox's old messages inside a thread that goes on, recounts its u
   } finally {
     await worker.dispose();
   }
-}, 180_000);
+});
 
 /** The object's alarm time, as workerd keeps it (in nanoseconds) in the object's storage; null: none set. */
 const alarmOf = (file: string) =>
@@ -291,4 +291,4 @@ it("gives chat written before retention existed its thirty days at the deploy's 
   } finally {
     await worker.dispose();
   }
-}, 180_000);
+});

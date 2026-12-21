@@ -442,20 +442,6 @@ export const vapidKeys = async () => {
   return { publicKey: base64url(raw), privateKey: jwk.d! };
 };
 
-/** An APNs signing key as Apple issues it (a .p8 file's PEM), and its public half, which checks what was signed with it. */
-export const apnsKey = async () => {
-  const keys = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
-  const der = Buffer.from((await crypto.subtle.exportKey("pkcs8", keys.privateKey)) as ArrayBuffer).toString("base64");
-  const privateKey = `-----BEGIN PRIVATE KEY-----\n${der.match(/.{1,64}/g)!.join("\n")}\n-----END PRIVATE KEY-----\n`;
-  // Apple names each key by its own id; a provider token is cached by it.
-  const keyId = crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
-  const credentials: ApnsCredentials = { teamId: "TEAM000001", keyId, privateKey };
-  return { credentials, publicKey: keys.publicKey };
-};
-
 /**
  * A phone's push keys, and `open`, which reads a push sent to them as the phone does (RFC 8291's aes128gcm), so a test
  * asserts the words a player sees.

@@ -23,7 +23,7 @@ const HOUR_MS = 60 * 60 * 1000;
 let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle();
-}, 180_000);
+});
 
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 type Frame = Record<string, unknown>;
@@ -165,7 +165,7 @@ it("deletes one message, or all of a player's in a room, for everyone connected,
     metadata: { pin: "kept" },
   });
   expect((await history(worker, reader, GLOBAL))[0]).toEqual(mine.of("world:message").at(-1)!.message);
-}, 120_000);
+});
 
 it("deletes a player's many messages a hundred at a time, each once", async () => {
   const storage = newStorage();
@@ -194,7 +194,7 @@ it("deletes a player's many messages a hundred at a time, each once", async () =
   }
   expect(new Set(deleted).size).toBe(150);
   expect((await chatModeration.room(GLOBAL)).messages).toEqual([]);
-}, 120_000);
+});
 
 it("keeps a timed-out player from writing in every room, on every device, until the timeout is lifted", async () => {
   const { worker, writer, reader } = await startWithPlayers(newStorage());
@@ -237,7 +237,7 @@ it("keeps a timed-out player from writing in every room, on every device, until 
   laptop.room.write("back with my Aspect");
   await waitUntil(() => global.contents().length === 2 && aspect.contents().length === 1, 5_000);
   expect([global.contents(), aspect.contents()]).toEqual([["to them", "back in Global"], ["back with my Aspect"]]);
-}, 120_000);
+});
 
 it("ends a timeout by itself, for the player and on the operators' list", async () => {
   const storage = newStorage();
@@ -258,7 +258,7 @@ it("ends a timeout by itself, for the player and on the operators' list", async 
   room.write("an hour later");
   await waitUntil(() => room.contents().length === 1, 5_000);
   expect(await running.chatModeration.timedOut()).toEqual([]);
-}, 120_000);
+});
 
 it("posts nothing while the player's timeout cannot be read, and says the message was not sent", async () => {
   const storage = newStorage();
@@ -281,7 +281,7 @@ it("posts nothing while the player's timeout cannot be read, and says the messag
   theirs.write("checked");
   await waitUntil(() => theirs.contents().length === 1, 5_000);
   expect((await history(running, reader, GLOBAL)).map(({ content }) => content)).toEqual(["checked"]);
-}, 120_000);
+});
 
 it.each([GLOBAL, ASPECT_ROOM])(
   "posts no message holding a slur in %s and times its sender out of every room for 24 hours",
@@ -312,7 +312,6 @@ it.each([GLOBAL, ASPECT_ROOM])(
     mine.write("sorry");
     await waitUntil(() => theirs.contents().length === 2, 5_000);
   },
-  120_000,
 );
 
 it("posts no slur hidden beside a message's text, without timing out a player who may only quote it", async () => {
@@ -328,7 +327,7 @@ it("posts no slur hidden beside a message's text, without timing out a player wh
   expect(room.of("error")[0]).toMatchObject({ code: "not_sent" });
   expect(await worker.chatModeration.timedOut()).toEqual([]);
   expect(await history(worker, writer, GLOBAL)).toEqual([]);
-}, 120_000);
+});
 
 it("times no deleted account out, and a deletion ends the timeout it held", async () => {
   const { worker, writer } = await startWithPlayers(newStorage());
@@ -343,7 +342,7 @@ it("times no deleted account out, and a deletion ends the timeout it held", asyn
   expect(await worker.chatModeration.timedOut()).toEqual([]);
   expect(await worker.chatModeration.timeOut(writer.realmsId, 24)).toBeNull();
   expect(await worker.chatModeration.timedOut()).toEqual([]);
-}, 120_000);
+});
 
 it("answers operators alone: no address and no frame lets a player delete, time out or lift", async () => {
   const { worker, writer, reader } = await startWithPlayers(newStorage());
@@ -372,7 +371,7 @@ it("answers operators alone: no address and no frame lets a player delete, time 
   await waitUntil(() => room.of("error").length === 2 && inbox.of("error").length === 2, 5_000);
   expect((await worker.chatModeration.room(GLOBAL)).messages.map(({ text }) => text)).toEqual(["still here"]);
   expect(await worker.chatModeration.timedOut()).toEqual([{ realmsId: writer.realmsId, name: null, ...timedOut }]);
-}, 120_000);
+});
 
 it("lists the rooms open now: Global, each Aspect's of the running Season, and the Blitz lobbies", async () => {
   const { worker } = await startWithPlayers(newStorage());
@@ -386,4 +385,4 @@ it("lists the rooms open now: Global, each Aspect's of the running Season, and t
     { id: "slot:0xa:blitz-noon", name: "blitz-noon" },
   ]);
   await expect(worker.chatModeration.room("another:room")).rejects.toThrow("No such chat room");
-}, 120_000);
+});
