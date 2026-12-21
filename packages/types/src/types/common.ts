@@ -343,8 +343,7 @@ export interface Config {
       cityArmies: number;
       kingdomArmies: number;
       empireArmies: number;
-      armySlotsFirst: number;
-      armySlotsMost: number;
+      armySlots?: { first: number; most: number };
       settlementGuardSlots: number;
       cityGuardSlots: number;
       kingdomGuardSlots: number;
