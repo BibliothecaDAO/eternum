@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 const PAINT = JSON.parse(
   readFileSync(new URL("../../asset-sources/frontier-stragglers/paint.json", import.meta.url), "utf8"),
 );
+const CLOTH_MASK = JSON.parse(
+  readFileSync(new URL("../../src/three/materials/tripo-model-material.json", import.meta.url), "utf8"),
+).troop.clothMask;
+const COMPRESSION_MARGIN = 1.15;
 
 export function paintPixel(rgb) {
   const ramp = PAINT[classifyPixel(rgb)];
@@ -10,15 +14,28 @@ export function paintPixel(rgb) {
   return keepOutOfOwnerCloth(mixHex(ramp.dark, ramp.light, t));
 }
 
-export function isOwnerCloth([r, g, b]) {
-  return b > r * 1.15 && b > g * 1.02 && saturation([r, g, b]) > 0.1;
+export function isOwnerCloth(linearRgb) {
+  const [r, g, b] = linearRgb;
+  return (
+    b > r * CLOTH_MASK.blueOverRed &&
+    b > g * CLOTH_MASK.blueOverGreen &&
+    saturation(linearRgb) > CLOTH_MASK.saturationFrom
+  );
+}
+
+export function srgbToLinear(value) {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+export function linearToSrgb(value) {
+  return value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
 }
 
 function classifyPixel(rgb) {
   const sat = saturation(rgb);
   const hue = hueDegrees(rgb);
   const [r, g] = rgb;
-  if (isOwnerCloth(rgb)) return "cloth";
+  if (isOwnerCloth(rgb.map(srgbToLinear))) return "cloth";
   if (sat > 0.5 && hue >= 35 && hue <= 60 && luma(rgb) > 0.3) return "gold";
   if (sat > 0.18 && sat < 0.6 && hue >= 8 && hue < 35 && luma(rgb) > 0.5) return "skin";
   if (sat > 0.18 && r > g) return "leather";
@@ -26,7 +43,8 @@ function classifyPixel(rgb) {
 }
 
 function keepOutOfOwnerCloth([r, g, b]) {
-  return [Math.max(r, b), g, b];
+  const leastRed = (srgbToLinear(b) * COMPRESSION_MARGIN) / CLOTH_MASK.blueOverRed;
+  return [Math.max(r, linearToSrgb(leastRed)), g, b];
 }
 
 function mixHex(dark, light, t) {

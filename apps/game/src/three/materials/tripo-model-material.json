@@ -44,7 +44,15 @@
     "shadowLift": 0.042,
     "shadowRange": 0.28,
     "clothShadeScale": 3.8,
-    "clothShadeFloor": 0.34
+    "clothShadeFloor": 0.34,
+    "clothMask": {
+      "blueOverRed": 1.15,
+      "redEdge": 0.018,
+      "blueOverGreen": 1.02,
+      "greenEdge": 0.012,
+      "saturationFrom": 0.1,
+      "saturationTo": 0.28
+    }
   },
   "rim": {
     "strength": 0.14,

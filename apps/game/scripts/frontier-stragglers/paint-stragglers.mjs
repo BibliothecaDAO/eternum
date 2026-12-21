@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { createModelIO } from "../lib/model-io.mjs";
 import { GEOMETRY_COMPRESSION } from "../shipped-model-rules.mjs";
 import { STRAGGLER_DELIVERIES } from "./straggler-deliveries.mjs";
-import { paintPixel } from "./straggler-paint.mjs";
+import { linearToSrgb, paintPixel, srgbToLinear } from "./straggler-paint.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -76,12 +76,4 @@ async function repaintImage(pngBytes) {
     for (let channel = 0; channel < 3; channel++) data[at + channel] = Math.round(painted[channel] * 255);
   }
   return sharp(data, { raw: info }).png().toBuffer();
-}
-
-function srgbToLinear(value) {
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-function linearToSrgb(value) {
-  return value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
 }

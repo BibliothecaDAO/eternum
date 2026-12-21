@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { nonEmpty } from "../../src/testing/non-empty";
 import { createModelIO } from "../lib/model-io.mjs";
 import { STRAGGLER_DELIVERIES, STRAGGLER_FOLDER } from "./straggler-deliveries.mjs";
-import { isOwnerCloth, paintPixel } from "./straggler-paint.mjs";
+import { isOwnerCloth, paintPixel, srgbToLinear } from "./straggler-paint.mjs";
 
 const modelPath = (file) => fileURLToPath(new URL(`../../public/models/${file}`, import.meta.url));
 
@@ -78,13 +78,5 @@ it("paints no colour the troop shader's owner cloth would dye", () => {
     ),
   );
   expect(dyed).toEqual([]);
-  expect(isOwnerCloth(srgbToLinear3([0.1, 0.25, 0.9]))).toBe(true);
+  expect(isOwnerCloth([0.1, 0.25, 0.9].map(srgbToLinear))).toBe(true);
 });
-
-function srgbToLinear(value) {
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-function srgbToLinear3(rgb) {
-  return rgb.map(srgbToLinear);
-}

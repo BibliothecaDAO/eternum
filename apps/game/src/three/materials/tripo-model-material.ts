@@ -252,9 +252,10 @@ function applyTroopOwnershipCloth(
   const lo = min(rawRgb.r, min(rawRgb.g, rawRgb.b));
   const sat = hi.sub(lo).div(max(hi, float(0.0001)));
   const luma = dot(rawRgb, LUMA_WEIGHTS);
-  const clothMask = smoothstep(0.0, 0.018, rawRgb.b.sub(rawRgb.r.mul(1.15)))
-    .mul(smoothstep(0.0, 0.012, rawRgb.b.sub(rawRgb.g.mul(1.02))))
-    .mul(smoothstep(0.1, 0.28, sat));
+  const mask = spec.troop.clothMask;
+  const clothMask = smoothstep(0.0, mask.redEdge, rawRgb.b.sub(rawRgb.r.mul(mask.blueOverRed)))
+    .mul(smoothstep(0.0, mask.greenEdge, rawRgb.b.sub(rawRgb.g.mul(mask.blueOverGreen))))
+    .mul(smoothstep(mask.saturationFrom, mask.saturationTo, sat));
   const shade = clamp(luma.mul(spec.troop.clothShadeScale).add(spec.troop.clothShadeFloor), float(0), float(1));
   return mix(calibratedRgb, ownerColor.mul(shade), clothMask);
 }
