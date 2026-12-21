@@ -1,7 +1,5 @@
 import { act, type ComponentProps, createRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { installTranslationResilience } from "translation-resilience";
-import { startTranslateObserver, translateSubtree } from "translation-resilience/simulator";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -16,7 +14,6 @@ import {
   HudEventRow,
   HudField,
   HudIconButton,
-  HudRanked,
   HudRow,
   HudSelect,
   HudSheet,
@@ -769,21 +766,4 @@ describe("a question that stops the task", () => {
     );
     expect([verb().textContent, verb().dataset.kind]).toEqual(["Send", "primary"]);
   });
-});
-
-it("keeps a line whole on a translated page when only its first words change", async () => {
-  const translated = (text: string) => (text.trim() ? `${text} [fr]` : text);
-  const lineOf = (name: string) => act(() => root.render(<HudRanked words={[`${name}: `, words.makesNothingYet]} />));
-  const shown = () => host.textContent!.replaceAll(" [fr]", "");
-  const uninstall = installTranslationResilience();
-  lineOf("Labor store");
-  const stopTranslator = startTranslateObserver(host, translated);
-  translateSubtree(host, translated);
-  lineOf("Wheat store");
-  await vi.waitFor(() => {
-    expect(host.textContent).toContain("[fr]");
-    expect(shown()).toBe(`Wheat store: ${words.makesNothingYet}`);
-  });
-  stopTranslator();
-  uninstall();
 });

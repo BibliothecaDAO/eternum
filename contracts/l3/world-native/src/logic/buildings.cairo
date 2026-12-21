@@ -186,8 +186,7 @@ pub mod BuildingState {
         }
         fn rule(self: @ComponentState<TContractState>, key: BuildingRuleKey) -> BuildingRule {
             assert!(
-                key.category > 0 && key.category <= crate::buildings::BOARD_CATEGORY_COUNT,
-                "invalid building category",
+                key.category > 0 && key.category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category",
             );
             let row = *crate::balance::structures::BUILDINGS.span().at(key.category.into() - 1);
             let costs = crate::balance::structures::BUILDING_COSTS.span();
