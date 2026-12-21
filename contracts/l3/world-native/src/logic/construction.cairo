@@ -3,7 +3,7 @@ use starknet::storage::StorageMapReadAccess;
 #[starknet::contract]
 pub mod ConstructionLogic {
     use starknet::ContractAddress;
-    use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
     use crate::buildings::{Building, BuildingKey};
     use crate::events::RowSet;
     use crate::game::assert_playing;

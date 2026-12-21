@@ -140,7 +140,7 @@ pub fn opens_at(category: u8) -> u8 {
 
 #[starknet::component]
 pub mod BuildingState {
-    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+    use starknet::storage::StorageMapWriteAccess;
     use crate::buildings::{
         Building, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings, StructureBuildingsMore,
         change_building_count,
