@@ -177,7 +177,8 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
 #[cfg(not(feature: "blitz"))]
 pub fn assert_expedition_capture(depth: u8) {
     let reveal_amount = crate::expeditions::depth_reward(
-        1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(depth).reveal_percent.into() / 100, depth,
+        1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(depth).reveal_percent.into() / 100,
+        depth,
     );
     assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }

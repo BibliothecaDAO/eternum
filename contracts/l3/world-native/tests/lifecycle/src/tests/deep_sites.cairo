@@ -127,7 +127,9 @@ fn stand_beside(d: Deployment, key: ExplorerKey, spire: crate::troops::Coord) {
         d.games,
         || {
             let mut side = 0_u8;
-            while crate::logic::map::occupancy(crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side)))
+            while crate::logic::map::occupancy(
+                crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side)),
+            )
                 .is_some() {
                 side += 1;
             }

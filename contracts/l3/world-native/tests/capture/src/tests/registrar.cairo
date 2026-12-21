@@ -172,27 +172,39 @@ fn surface_sites_pay_initial_guards_once_without_rift_production() {
 
 #[test]
 fn frontier_reveal_pays_equal_strength_on_surface() {
-    let expected = 1500 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into() / 100;
+    let expected = 1500
+        * RESOURCE_PRECISION
+        * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into()
+        / 100;
     assert_capture_with_reveal(0, 1500 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected);
     assert_capture_with_reveal(0, 500 * RESOURCE_PRECISION, crate::troops::TroopTier::T2, expected);
 }
 
 #[test]
 fn frontier_reveal_pays_equal_strength_on_ethereal_one() {
-    let expected = 1500 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(1).reveal_percent.into() / 100;
+    let expected = 1500
+        * RESOURCE_PRECISION
+        * crate::logic::expedition_rules::depth_rules(1).reveal_percent.into()
+        / 100;
     assert_capture_with_reveal(1, 1500 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected);
     assert_capture_with_reveal(1, 500 * RESOURCE_PRECISION, crate::troops::TroopTier::T2, expected);
 }
 
 #[test]
 fn sites_pay_the_same_initial_guard_in_a_days_last_minute_as_in_its_first() {
-    let expected = 1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into() / 100;
+    let expected = 1000
+        * RESOURCE_PRECISION
+        * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into()
+        / 100;
     assert_capture_at(0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected, true, None);
 }
 
 #[test]
 fn a_clear_records_only_the_labor_that_fits_and_clears_even_when_full() {
-    let expected = 1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into() / 100;
+    let expected = 1000
+        * RESOURCE_PRECISION
+        * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into()
+        / 100;
     for room in array![0_u128, 1_u128] {
         assert_capture_at(0, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, expected, false, Some(room));
     }
