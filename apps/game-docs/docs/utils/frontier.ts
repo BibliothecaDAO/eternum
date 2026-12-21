@@ -296,7 +296,7 @@ const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
   if (produced === undefined) return words.makesNothingYet;
   const troop = troopOfResource(produced);
-  return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced);
+  return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };
 
 const frontierBuildings = FRONTIER_BUILDING_TYPES.map((id) => {
