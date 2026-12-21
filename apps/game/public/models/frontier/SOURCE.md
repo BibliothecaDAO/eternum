@@ -34,3 +34,20 @@ site guards on it, the map's Deep sites their beasts.
 The [outpost ruin](../outposts/SOURCE.md) keeps its masonry, with the violet residue removed from the packed source.
 `RuinModel` adds one instanced mist draw per ruin batch. Clearing the ruin removes that instance and its mist.
 `verify:fallen-realm` remains a read-only decoded-triangle gate.
+
+## Hollow stragglers
+
+The Hollow's stragglers are the shipped troops in a corrupted paint: `public/models/frontier/stragglers/<model>.glb`,
+one for each row of `STRAGGLERS` (`packages/types/src/words/nouns.ts`), keyed by the troop it comes from. Each keeps its
+troop's meshes, rig, clips and UVs; only the colour textures and the lance's colours change. The paint is
+`asset-sources/frontier-stragglers/paint.json`: each class of the troop's texture (cloth, gold, skin, leather, steel)
+maps its brightness onto a dark-to-light ramp, and no painted colour is bluer than it is red, so the troop shader's
+owner cloth dye never reaches a straggler. From `apps/game`, with `ktx` installed, repaint and compress all three:
+
+```sh
+pnpm paint:stragglers
+pnpm verify:stragglers
+```
+
+`verify:stragglers` checks one file per catalogue row, each with its troop's bones, parts, clips and vertex counts and a
+new paint, and that the paint gives no colour the owner cloth dye takes.

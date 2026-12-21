@@ -186,6 +186,13 @@ export const DEEP_BEASTS = {
   altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
 } as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
 
+type StragglerModel = "scout" | "knight" | "archer";
+export const STRAGGLERS = {
+  [TroopType.Paladin]: { model: "scout" },
+  [TroopType.Knight]: { model: "knight" },
+  [TroopType.Archer]: { model: "archer" },
+} as const satisfies Record<TroopType, { model: StragglerModel }>;
+
 const DEEPLESS_FOURTH_LAYER = 3;
 export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   herd: { ...BEASTS.cyclops, layer: 3 },
