@@ -1125,6 +1125,14 @@ export const HudTier = ({ tier, size }: { tier: Rank; size?: "line" | "lg" }) =>
   </span>
 );
 
+const joinWords = (words: RankedWords): RankedWords =>
+  words.reduce<RankedWords[number][]>((joined, part) => {
+    const last = joined.at(-1);
+    return typeof part === "string" && typeof last === "string"
+      ? [...joined.slice(0, -1), `${last}${part}`]
+      : [...joined, part];
+  }, []);
+
 /**
  * Words with ranks in them ("Battle II"), each rank as its gem, plain words as they are. The gem fits a line of words
  * by default; `row` fills a map plate's row, `lg` is a card's reward.
@@ -1134,7 +1142,7 @@ export const HudRanked = ({ words, gem = "line" }: { words: RankedWords | string
     <>{words}</>
   ) : (
     <>
-      {words.map((part, index) =>
+      {joinWords(words).map((part, index) =>
         typeof part === "string" ? (
           <Fragment key={index}>{part}</Fragment>
         ) : (
