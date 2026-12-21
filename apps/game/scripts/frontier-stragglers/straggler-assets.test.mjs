@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { nonEmpty } from "../../src/testing/non-empty";
 import { createModelIO } from "../lib/model-io.mjs";
 import { STRAGGLER_DELIVERIES, STRAGGLER_FOLDER } from "./straggler-deliveries.mjs";
 import { isOwnerCloth, paintPixel } from "./straggler-paint.mjs";
@@ -51,7 +52,7 @@ it("ships one straggler per catalogue row and nothing else in its folder", () =>
   );
 });
 
-for (const { troop, source, file } of STRAGGLER_DELIVERIES) {
+for (const { troop, source, file } of nonEmpty(STRAGGLER_DELIVERIES)) {
   it(`${file} is ${source}'s rig and clips under a new paint (${troop})`, async () => {
     const [straggler, shippedTroop] = await Promise.all([readRig(file), readRig(source)]);
     expect(straggler.bones).toEqual(shippedTroop.bones);
