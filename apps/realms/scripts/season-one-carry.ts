@@ -217,9 +217,9 @@ const readArchive = (directory: string): SeasonArchive => {
   const checksums = readChecksums(directory);
   const changedFiles: string[] = [];
   const readChecked = (file: string) => {
-    const bytes = readFileSync(join(directory, file));
-    if (createHash("sha256").update(bytes).digest("hex") !== checksums.get(file)) changedFiles.push(file);
-    return bytes.toString("utf8");
+    const text = readFileSync(join(directory, file), "utf8");
+    if (createHash("sha256").update(text).digest("hex") !== checksums.get(file)) changedFiles.push(file);
+    return text;
   };
   const accounts = readLines("accounts.jsonl", readChecked("accounts.jsonl"), readAccount);
   const realms = readLines("realms.jsonl", readChecked("realms.jsonl"), (row) => ({
