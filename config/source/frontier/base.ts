@@ -90,7 +90,7 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
   },
   troop: {
     // One troop type fights here, so terrain would only add noise: Frontier combat is biome-neutral.
-    damage: { damageBiomeBonusNum: 0 },
+    damage: { damageBiomeBonusNum: 0, damageScalingFactor: 6148914691236517205n },
     stamina: {
       staminaInitial: 120,
       staminaKnightMax: 120,

@@ -1166,7 +1166,6 @@ const STRIKE_RULE_WORDS = {
 export interface TroopFigures {
   archerCut: number;
   scoutCut: number;
-  guardCut: number;
   scoutReveal: number;
   baseReveal: number;
   attackStamina: number;
@@ -1174,7 +1173,6 @@ export interface TroopFigures {
 export interface TroopTraits {
   mark: CombatMark;
   damageCut: "archer" | "scout" | null;
-  guard: boolean;
   scout: boolean;
 }
 const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina reveal`;
@@ -1182,20 +1180,16 @@ const damageCutOf = (cut: Exclude<TroopTraits["damageCut"], null>, figures: Troo
   cut === "archer" ? figures.archerCut : figures.scoutCut;
 const reducedDamageLine = (cut: Exclude<TroopTraits["damageCut"], null>, figures: TroopFigures) =>
   `${lessPercent(damageCutOf(cut, figures))} less damage`;
-const guardDeepLine = (figures: TroopFigures) =>
-  `${lessPercent(figures.guardCut)} less damage taken guarding in the ${DEEP}`;
-const troopLines = ({ mark, damageCut, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+const troopLines = ({ mark, damageCut, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
   const result: string[] = [];
   if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
   if (scout) result.push(scoutRevealLine(figures));
   if (damageCut) result.push(reducedDamageLine(damageCut, figures));
-  if (guard) result.push(guardDeepLine(figures));
   return result;
 };
 const TROOP_TRAIT_WORDS = {
   lines: troopLines,
   damageValue: reducedDamageLine,
-  guardValue: guardDeepLine,
 } as const;
 const BEAST_MARK_TIPS = {
   blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
@@ -1226,7 +1220,6 @@ const UNIT_DETAILS_WORDS = {
   strikeRule: STRIKE_RULE_WORDS,
   rows: {
     damage: "Damage",
-    guardDeep: `Guarding ${DEEP}`,
     revealStamina: "Reveal stamina",
     attackStamina: "Attack stamina",
     trainedAt: "Trained at",
