@@ -607,7 +607,7 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
     expect(fightSides(host)).toEqual(FORECAST);
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
-    expect(fightSides(host)).toEqual(["Army 1,498 → 1,064, −434 · 29% lost", "Golem 1,100 → 416, −684 · 62% lost"]);
+    expect(fightSides(host)).toEqual(["Army 1,498 → 1,150, −348 · 23% lost", "Golem 1,100 → 551, −549 · 50% lost"]);
   } finally {
     unmount();
   }

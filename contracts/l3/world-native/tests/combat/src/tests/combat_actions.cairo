@@ -190,16 +190,13 @@ fn an_army_cannot_attack_another_army_out_of_range() {
 
 #[test]
 fn a_last_hit_that_kills_both_sides_clears_the_site_for_nobody() {
-    let (d, _, _, attacker, _) = setup_with_counts((1, 1));
+    let (d, _, _, attacker, _) = setup_with_counts((2, 1));
     let site = camp(d, attacker);
     limit_guards(d, site, 1);
     set_guard(d, site, 0, 1);
     let mut held = guard(d, site, 0);
-    held.troops.boosts.incr_damage_dealt_percent_num = 6000;
+    held.troops.boosts.incr_damage_dealt_percent_num = 40000;
     set_fixture(d.games, selector!("guards"), selector!("guards"), array![3, site.entity_id.into(), 0].span(), held);
-    let mut army = troop(d, attacker).unwrap();
-    army.troops.boosts.incr_damage_dealt_percent_num = 6000;
-    super::resource_commands::set_explorer_fixture(d.games, ExplorerKey { game_id: 3, explorer_id: attacker }, army);
     assert!(
         execute(
             d,

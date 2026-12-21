@@ -490,6 +490,7 @@ describe("one attack forecast for every combat surface", () => {
     const field = blitz();
     field.home(1, PLAYER, 1);
     field.home(2, RIVAL, 2);
+    field.terrain(site);
     field.army(20, 2, site, { category: "Paladin" });
     field.army(10, 1, beside(site));
     const ratio = Number(guardLoss(stormed)) / Number(guardLoss(field.forecast(10, 20)));
