@@ -33,7 +33,7 @@
       },
       "troop_damage_config": {
         "damage_biome_bonus_num": 0,
-        "damage_scaling_factor": "36893488147419103232",
+        "damage_scaling_factor": "6148914691236517205",
         "t1_damage_value": "1844674407370955161600",
         "t2_damage_multiplier": "55340232221128654848",
         "t3_damage_multiplier": "166020696663385964544"
