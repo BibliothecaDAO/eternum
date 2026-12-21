@@ -14,19 +14,14 @@ const shard = (names: string[], chainId = REALMS) => ({
   chainId,
   games: names.map((name, index) => ({ game_id: index + 1, name })),
 });
-const kept = (realms_id: string | null, glory_raw: string, fragments: number, sealed: boolean): KeptAccount => ({
+const kept = (realms_id: string | null, glory_raw: string, fragments: number): KeptAccount => ({
   realms_id,
   glory_raw,
   fragments,
-  seal_granted_at: sealed ? 1797000000 : null,
 });
 
-it("carries a linked account's Glory to its last fraction, and its Fragments and Seal into the one Season game, the same requests on every run", () => {
-  const accounts = [
-    kept("0xAB", "629250000000", 150, true),
-    kept(null, "18000000000", 40, true),
-    kept("0xcd", "0", 0, false),
-  ];
+it("carries a linked account's Glory to its last fraction, and its Fragments into the one Season game, the same requests on every run", () => {
+  const accounts = [kept("0xAB", "629250000000", 150), kept(null, "18000000000", 40), kept("0xcd", "0", 0)];
   const plan = seasonOneCarryPlan(accounts, shard(["testnet-1797276600", "frontier-1798000000"]));
   const label = SEASON_ONE_CARRY.label;
   expect(plan).toEqual([
@@ -34,10 +29,6 @@ it("carries a linked account's Glory to its last fraction, and its Fragments and
     {
       path: "/api/operator/credits/fragments",
       body: { chainId: REALMS, gameId: 2, realmsId: "0xAB", id: "season-1-carry:fragments:0xab", amount: 150, label },
-    },
-    {
-      path: "/api/operator/credits/direct-seal",
-      body: { chainId: REALMS, gameId: 2, realmsId: "0xAB", id: "season-1-carry:seal:0xab", label },
     },
   ]);
   expect(seasonOneCarryPlan(accounts, shard(["testnet-1797276600", "frontier-1798000000"]))).toEqual(plan);
@@ -57,10 +48,14 @@ describe("the check of a plan against the archive", () => {
   const ORIGIN = "https://play.realms.party";
   const UNLINKED_GLORY = "18927756590";
   const ACCOUNTS = [
-    { ...kept("0xAB", "500", 150, true), season_one_address: "0x1" },
-    { ...kept("0x0cd", "300", 0, false), season_one_address: "0x2" },
-    { ...kept(null, UNLINKED_GLORY, 10, false), season_one_address: "0x3" },
-    { ...kept("0xef", "0", 0, false), season_one_address: "0x4" },
+    { ...kept("0xAB", "500", 150), season_one_address: "0x1" },
+    { ...kept("0x0cd", "300", 40), season_one_address: "0x2" },
+    { ...kept(null, UNLINKED_GLORY, 355), season_one_address: "0x3" },
+    { ...kept("0xef", "0", 0), season_one_address: "0x4" },
+    ...Array.from({ length: 23 }, (_, index) => ({
+      ...kept(null, "0", 100),
+      season_one_address: `0x${(index + 16).toString(16)}`,
+    })),
   ];
   const REALMS_HELD = [
     { owner: "0x01", glory_raw: "200" },
@@ -108,13 +103,10 @@ describe("the check of a plan against the archive", () => {
   it("passes the right plan and counts what it holds", () => {
     expect(checkPlan(directory, planOf(ACCOUNTS))).toEqual({
       summary: {
-        carried: 2,
-        gloryRaw: "800",
-        skipped: 1,
-        skippedRaw: UNLINKED_GLORY,
+        glory: { accounts: 2, total: 800n, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
+        fragments: { accounts: 2, total: 190n, skipped: 24, skippedTotal: 2655n },
+        games: [1],
         differences: 0,
-        fragmentCredits: 1,
-        seals: 1,
       },
       differences: [],
     });
@@ -122,47 +114,87 @@ describe("the check of a plan against the archive", () => {
 
   it("finds two swapped amounts, though the total is right", () => {
     expect(found(planOf(withGlory("300", "500")))).toEqual([
-      "amount differs: accounts.jsonl:1",
-      "amount differs: accounts.jsonl:2",
+      "glory amount differs: accounts.jsonl:1",
+      "glory amount differs: accounts.jsonl:2",
     ]);
   });
 
   it("finds an amount off by one", () => {
     expect(found(planOf(withGlory("500", "301")))).toEqual([
-      "amount differs: accounts.jsonl:2",
-      "total differs from the board: board.json",
+      "glory amount differs: accounts.jsonl:2",
+      "glory total differs from the board: board.json",
     ]);
   });
 
   it("finds a missing account, an extra one and one listed twice under another spelling of its id", () => {
     const [first, second] = ACCOUNTS;
-    const total = "total differs from the board: board.json";
-    expect(found(planOf([first!]))).toEqual(["account missing: accounts.jsonl:2", total]);
-    expect(found(planOf([...ACCOUNTS, kept("0x99", "7", 0, false)]))).toEqual([
-      "account with no Glory to carry: plan request 5",
+    const total = "glory total differs from the board: board.json";
+    expect(found(planOf([first!]))).toEqual([
+      "glory missing: accounts.jsonl:2",
+      "fragments missing: accounts.jsonl:2",
       total,
     ]);
+    expect(found(planOf([...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual(["glory not due: plan request 5", total]);
     expect(found(planOf(withGlory("500", "300", UNLINKED_GLORY, "7")))).toEqual([
-      "account with no Glory to carry: plan request 5",
+      "glory not due: plan request 5",
       total,
     ]);
-    expect(found(planOf([...ACCOUNTS, { ...second!, realms_id: "0xCD" }]))).toEqual([
-      "account listed twice: accounts.jsonl:2",
+    expect(found(planOf([...ACCOUNTS, { ...second!, realms_id: "0xCD", fragments: 0 }]))).toEqual([
+      "glory listed twice: accounts.jsonl:2",
       total,
     ]);
   });
 
-  it("finds another chain, another origin and an unknown path", () => {
+  it("finds another chain, another origin and a Seal, which the season keeps", () => {
     const [, second] = ACCOUNTS;
     const right = planOf(ACCOUNTS);
     const onDev = planOf([second!], "0x5245414c4d535f444556");
-    expect(found({ ...right, requests: [...right.requests.slice(0, 3), ...onDev.requests] })).toEqual([
+    expect(found({ ...right, requests: [...right.requests.slice(0, 2), ...onDev.requests] })).toEqual([
+      "another chain: plan request 3",
       "another chain: plan request 4",
     ]);
     expect(found({ ...right, origin: "http://localhost:1" })).toEqual(["another origin: plan"]);
-    const mistyped = { ...right.requests[1]!, path: "/api/operator/other" } as unknown as (typeof right.requests)[0];
+    const mistyped = {
+      ...right.requests[1]!,
+      path: "/api/operator/credits/direct-seal",
+    } as unknown as (typeof right.requests)[0];
     expect(found({ ...right, requests: [...right.requests, mistyped] })).toEqual([
       "unknown request path: plan request 5",
+    ]);
+  });
+
+  it("finds Fragments that are missing, extra, twice, of another amount, under another credit id or in another game", () => {
+    const right = planOf(ACCOUNTS);
+    const [, firstFragments, , secondFragments] = right.requests;
+    const changed = (body: Record<string, string | number>) => ({
+      ...right,
+      requests: right.requests.map((request) =>
+        request === firstFragments ? { ...request, body: { ...request.body, ...body } } : request,
+      ),
+    });
+    const withFragments = (...amounts: number[]) =>
+      ACCOUNTS.map((account, index) => ({ ...account, fragments: amounts[index] ?? account.fragments }));
+    expect(found(planOf(withFragments(40, 150)))).toEqual([
+      "fragments amount differs: accounts.jsonl:1",
+      "fragments amount differs: accounts.jsonl:2",
+    ]);
+    expect(found(planOf(withFragments(150, 0)))).toEqual(["fragments missing: accounts.jsonl:2"]);
+    expect(found(planOf(withFragments(150, 40, 355, 7)))).toEqual(["fragments not due: plan request 5"]);
+    expect(found({ ...right, requests: [...right.requests, secondFragments!] })).toEqual([
+      "fragments listed twice: accounts.jsonl:2",
+    ]);
+    expect(found(changed({ id: "season-1-carry:fragments:0xother" }))).toEqual([
+      "fragments credit id differs: accounts.jsonl:1",
+    ]);
+    expect(found(changed({ gameId: 2 }))).toEqual(["2 games named, not one: plan"]);
+  });
+
+  it("finds an unlinked account with Fragments beyond the known ones", () => {
+    writeArchive([...ACCOUNTS, { ...kept(null, "0", 5), season_one_address: "0x99" }]);
+    expect(found(planOf(ACCOUNTS))).toEqual([
+      `fragments skipped accounts: ${[3, ...Array.from({ length: 24 }, (_, index) => index + 5)]
+        .map((line) => `accounts.jsonl:${line}`)
+        .join(", ")}`,
     ]);
   });
 
@@ -171,18 +203,18 @@ describe("the check of a plan against the archive", () => {
     appendFileSync(join(directory, "realms.jsonl"), "\n");
     expect(found(right)).toEqual(["archive file changed: realms.jsonl"]);
 
-    writeArchive([...ACCOUNTS, { ...kept("0xEF", "0", 0, false), season_one_address: "0x5" }]);
-    expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:5"]);
+    writeArchive([...ACCOUNTS, { ...kept("0xEF", "0", 0), season_one_address: "0x99" }]);
+    expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:28"]);
 
-    writeArchive([...ACCOUNTS, { ...kept(null, "0", 0, false), season_one_address: "0x04" }]);
-    expect(found(right)).toEqual(["address twice in the archive: accounts.jsonl:5"]);
+    writeArchive([...ACCOUNTS, { ...kept(null, "0", 0), season_one_address: "0x04" }]);
+    expect(found(right)).toEqual(["address twice in the archive: accounts.jsonl:28"]);
 
     writeArchive(
-      [...ACCOUNTS, { ...kept(null, "9", 0, false), season_one_address: "0x5" }],
-      [...REALMS_HELD, { owner: "0x5", glory_raw: "9" }],
+      [...ACCOUNTS, { ...kept(null, "9", 0), season_one_address: "0x99" }],
+      [...REALMS_HELD, { owner: "0x99", glory_raw: "9" }],
       "18927757399",
     );
-    expect(found(right)).toEqual(["skipped accounts: accounts.jsonl:3, accounts.jsonl:5"]);
+    expect(found(right)).toEqual(["glory skipped accounts: accounts.jsonl:3, accounts.jsonl:28"]);
 
     writeArchive(ACCOUNTS, REALMS_HELD.slice(1));
     expect(found(right)).toEqual(["account differs from its Realms: accounts.jsonl:1"]);

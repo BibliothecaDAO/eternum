@@ -10,13 +10,15 @@ import { isPermanentChain } from "@realms-world/identity/account";
 const CARRY_PATHS = {
   glory: "/api/operator/glory-carry",
   fragments: "/api/operator/credits/fragments",
-  seal: "/api/operator/credits/direct-seal",
 } as const;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
 const CARRY_ORIGIN = "https://play.realms.party";
-const SKIPPED_GLORY = 18_927_756_590n;
+const SKIPPED = {
+  glory: { accounts: 1, total: 18_927_756_590n },
+  fragments: { accounts: 24, total: 2_655n },
+} as const;
 const USAGE = [
   "bun scripts/season-one-carry.ts plan <accounts.jsonl> <origin> <plan.json>",
   "bun scripts/season-one-carry.ts check <archive directory> <plan.json>",
@@ -27,7 +29,6 @@ export interface KeptAccount {
   realms_id: string | null;
   glory_raw: string;
   fragments: number;
-  seal_granted_at: number | null;
 }
 
 interface DirectoryShard {
@@ -53,8 +54,10 @@ interface Difference {
 interface ArchivedAccount {
   at: string;
   realmsId: bigint | null;
+  creditId: string | null;
   address: bigint;
   glory: bigint;
+  fragments: bigint;
 }
 
 interface ArchivedRealm {
@@ -69,11 +72,14 @@ interface SeasonArchive {
   boardGlory: bigint;
 }
 
-interface GloryRequest {
+interface ReadRequest {
   at: string;
   realmsId: bigint;
-  glory: bigint;
+  creditId: string | null;
+  amount: bigint;
 }
+
+type CarryKind = keyof typeof CARRY_PATHS;
 
 export const seasonOneCarryPlan = (accounts: readonly KeptAccount[], shard: DirectoryShard): CarryRequest[] => {
   if (!isPermanentChain(shard.chainId)) throw new Error(`${shard.chainId} is not a permanent chain`);
@@ -97,7 +103,6 @@ const carriesOf = (account: KeptAccount & { realms_id: string }, chainId: string
     realmsId: account.realms_id,
     glory: account.glory_raw,
     fragments: account.fragments,
-    sealed: account.seal_granted_at !== null,
   }).map(({ kind, body }) => ({ path: CARRY_PATHS[kind], body }));
 
 const totalsOf = (requests: readonly CarryRequest[]) => {
@@ -109,7 +114,6 @@ const totalsOf = (requests: readonly CarryRequest[]) => {
     gloryRaw: sum(CARRY_PATHS.glory, "glory").toString(),
     fragmentCredits: sent(CARRY_PATHS.fragments).length,
     fragments: sum(CARRY_PATHS.fragments, "amount").toString(),
-    seals: sent(CARRY_PATHS.seal).length,
   };
 };
 
@@ -154,6 +158,10 @@ const matchedNumber = (value: unknown, pattern: RegExp): bigint => {
 };
 const idOf = (value: unknown) => matchedNumber(value, /^0x[0-9a-f]+$/i);
 const amountOf = (value: unknown) => matchedNumber(value, /^[0-9]+$/);
+const countOf = (value: unknown): bigint => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error("not a count");
+  return BigInt(value);
+};
 
 const readWithoutQuoting = <T>(at: string, read: () => T): T => {
   try {
@@ -192,8 +200,10 @@ const readArchive = (directory: string): SeasonArchive => {
   const accounts = readLines("accounts.jsonl", readChecked("accounts.jsonl"), (row, at) => ({
     at,
     realmsId: row.realms_id === null ? null : idOf(row.realms_id),
+    creditId: row.realms_id === null ? null : `season-1-carry:fragments:${String(row.realms_id).toLowerCase()}`,
     address: idOf(row.season_one_address),
     glory: amountOf(row.glory_raw),
+    fragments: countOf(row.fragments),
   }));
   const realms = readLines("realms.jsonl", readChecked("realms.jsonl"), (row) => ({
     owner: idOf(row.owner),
@@ -215,14 +225,21 @@ const readPlan = (planFile: string): CarryPlan =>
 
 const requestAt = (index: number) => `plan request ${index + 1}`;
 
-const gloryRequestsOf = (requests: readonly CarryRequest[]): GloryRequest[] =>
+const readRequests = (kind: CarryKind, requests: readonly CarryRequest[]): ReadRequest[] =>
   requests.flatMap(({ path, body }, index) => {
-    if (path !== CARRY_PATHS.glory) return [];
+    if (path !== CARRY_PATHS[kind]) return [];
     const at = requestAt(index);
-    return [readWithoutQuoting(at, () => ({ at, realmsId: idOf(body.realmsId), glory: amountOf(body.glory) }))];
+    return [
+      readWithoutQuoting(at, () => ({
+        at,
+        realmsId: idOf(body.realmsId),
+        creditId: kind === "fragments" ? String(body.id) : null,
+        amount: kind === "fragments" ? countOf(body.amount) : amountOf(body.glory),
+      })),
+    ];
   });
 
-const sumGlory = (rows: readonly { glory: bigint }[]) => rows.reduce((total, { glory }) => total + glory, 0n);
+const sum = (amounts: readonly bigint[]) => amounts.reduce((total, amount) => total + amount, 0n);
 
 const groupBy = <T>(rows: readonly T[], keyOf: (row: T) => bigint | null): Map<bigint, T[]> => {
   const groups = new Map<bigint, T[]>();
@@ -249,7 +266,7 @@ const archiveDifferences = ({ changedFiles, accounts, realms }: SeasonArchive): 
       groupBy(accounts, ({ address }) => address),
     ),
     ...accounts
-      .filter(({ address, glory }) => glory !== sumGlory(realmsByOwner.get(address) ?? []))
+      .filter(({ address, glory }) => glory !== sum((realmsByOwner.get(address) ?? []).map((realm) => realm.glory)))
       .map(({ at }) => ({ kind: "account differs from its Realms", at })),
   ];
 };
@@ -269,62 +286,75 @@ const targetDifferences = ({ origin, requests }: CarryPlan): Difference[] => {
   ];
 };
 
-const gloryDifferences = (accounts: readonly ArchivedAccount[], requests: readonly GloryRequest[]): Difference[] => {
+const requestDifference = (kind: CarryKind, account: ArchivedAccount, sent: readonly ReadRequest[]): string | null => {
+  const [request, ...repeats] = sent;
+  if (!request) return "missing";
+  if (repeats.length > 0) return "listed twice";
+  if (request.amount !== account[kind]) return "amount differs";
+  return kind === "fragments" && request.creditId !== account.creditId ? "credit id differs" : null;
+};
+
+const checkKind = (kind: CarryKind, accounts: readonly ArchivedAccount[], requests: readonly ReadRequest[]) => {
+  const holders = accounts.filter((account) => account[kind] > 0n);
+  const skipped = holders.filter(({ realmsId }) => realmsId === null);
+  const due = holders.filter(({ realmsId }) => realmsId !== null);
+  const dueIds = new Set(due.map(({ realmsId }) => realmsId));
   const requestsById = groupBy(requests, ({ realmsId }) => realmsId);
-  const dueIds = new Set(accounts.map(({ realmsId }) => realmsId));
-  return [
-    ...accounts.flatMap(({ at, realmsId, glory }) => {
-      const sent = (realmsId !== null && requestsById.get(realmsId)) || [];
-      if (sent.length === 0) return [{ kind: "account missing", at }];
-      if (sent.length > 1) return [{ kind: "account listed twice", at }];
-      return sent[0]?.glory === glory ? [] : [{ kind: "amount differs", at }];
+  const skippedTotal = sum(skipped.map((account) => account[kind]));
+  const isKnownSkip = skipped.length === SKIPPED[kind].accounts && skippedTotal === SKIPPED[kind].total;
+  const differences: Difference[] = [
+    ...due.flatMap((account) => {
+      const sent = account.realmsId === null ? [] : (requestsById.get(account.realmsId) ?? []);
+      const difference = requestDifference(kind, account, sent);
+      return difference ? [{ kind: `${kind} ${difference}`, at: account.at }] : [];
     }),
-    ...requests
-      .filter(({ realmsId }) => !dueIds.has(realmsId))
-      .map(({ at }) => ({ kind: "account with no Glory to carry", at })),
+    ...requests.filter(({ realmsId }) => !dueIds.has(realmsId)).map(({ at }) => ({ kind: `${kind} not due`, at })),
+    ...(isKnownSkip
+      ? []
+      : [{ kind: `${kind} skipped accounts`, at: skipped.map(({ at }) => at).join(", ") || "none" }]),
   ];
-};
-
-const totalDifferences = (skipped: readonly ArchivedAccount[], carried: bigint, boardGlory: bigint): Difference[] => {
-  const skippedGlory = sumGlory(skipped);
-  const isKnownSkip = skipped.length === 1 && skippedGlory === SKIPPED_GLORY;
-  return [
-    ...(isKnownSkip ? [] : [{ kind: "skipped accounts", at: skipped.map(({ at }) => at).join(", ") || "none" }]),
-    ...(carried + skippedGlory === boardGlory ? [] : [{ kind: "total differs from the board", at: "board.json" }]),
-  ];
-};
-
-export const checkPlan = (archiveDirectory: string, plan: CarryPlan) => {
-  const archive = readArchive(archiveDirectory);
-  const withGlory = archive.accounts.filter(({ glory }) => glory > 0n);
-  const due = withGlory.filter(({ realmsId }) => realmsId !== null);
-  const skipped = withGlory.filter(({ realmsId }) => realmsId === null);
-  const requests = gloryRequestsOf(plan.requests);
-  const carried = sumGlory(requests);
-  const differences = [
-    ...archiveDifferences(archive),
-    ...targetDifferences(plan),
-    ...gloryDifferences(due, requests),
-    ...totalDifferences(skipped, carried, archive.boardGlory),
-  ];
-  const { fragmentCredits, seals } = totalsOf(plan.requests);
   return {
-    summary: {
-      carried: requests.length,
-      gloryRaw: carried.toString(),
-      skipped: skipped.length,
-      skippedRaw: sumGlory(skipped).toString(),
-      differences: differences.length,
-      fragmentCredits,
-      seals,
-    },
+    accounts: requests.length,
+    total: sum(requests.map(({ amount }) => amount)),
+    skipped: skipped.length,
+    skippedTotal,
     differences,
   };
 };
 
+const gamesNamedBy = (requests: readonly CarryRequest[]) => [
+  ...new Set(requests.filter(({ path }) => path !== CARRY_PATHS.glory).map(({ body }) => Number(body.gameId))),
+];
+
+export const checkPlan = (archiveDirectory: string, plan: CarryPlan) => {
+  const archive = readArchive(archiveDirectory);
+  const { differences: gloryDifferences, ...glory } = checkKind(
+    "glory",
+    archive.accounts,
+    readRequests("glory", plan.requests),
+  );
+  const { differences: fragmentDifferences, ...fragments } = checkKind(
+    "fragments",
+    archive.accounts,
+    readRequests("fragments", plan.requests),
+  );
+  const games = gamesNamedBy(plan.requests);
+  const differences = [
+    ...archiveDifferences(archive),
+    ...targetDifferences(plan),
+    ...gloryDifferences,
+    ...fragmentDifferences,
+    ...(games.length === 1 ? [] : [{ kind: `${games.length} games named, not one`, at: "plan" }]),
+    ...(glory.total + glory.skippedTotal === archive.boardGlory
+      ? []
+      : [{ kind: "glory total differs from the board", at: "board.json" }]),
+  ];
+  return { summary: { glory, fragments, games, differences: differences.length }, differences };
+};
+
 const reportCheck = (archiveDirectory: string, plan: CarryPlan): boolean => {
   const { summary, differences } = checkPlan(archiveDirectory, plan);
-  console.log(JSON.stringify(summary));
+  console.log(JSON.stringify(summary, (_, value) => (typeof value === "bigint" ? value.toString() : value)));
   for (const { kind, at } of differences) console.error(`${kind}: ${at}`);
   return differences.length === 0;
 };

@@ -26,7 +26,6 @@ import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts"
 import {
   creditKeyOf,
   giftLine,
-  SEAL_CREDIT,
   SEASON_ONE_CARRY,
   SEASON_THANKS,
   seasonThanksCreditId,
@@ -50,14 +49,6 @@ const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabF
 
 const keptRows = ({ kind, body }: SeasonOneCarry, account: bigint): LabFact[] => {
   if (kind === "glory") return [];
-  if (kind === "seal")
-    return [
-      {
-        model: "Seal",
-        key: wireKey("Seal", `${body.gameId}:${account}`),
-        value: wire({ game_id: body.gameId, account, granted_at: 1n }),
-      },
-    ];
   const id = creditIdOf(body.id);
   const row = { game_id: body.gameId, id, account, amount: BigInt(body.amount) };
   return [{ model: "FragmentCredit", key: wireKey("FragmentCredit", `${body.gameId}:${id}`), value: wire(row) }];
@@ -673,7 +664,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     expect(reveal()).toBeNull();
   });
 
-  it("shows the Fragments and the Seal an account kept from Season 1 with the words their carry was sent with", async () => {
+  it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
     const realmsId = SIGNED_IN.session.user.realmsId;
     const carries = seasonOneCarries({
       chainId: LAB_GAME.chainId,
@@ -681,7 +672,6 @@ describe("the gift reveal, once for each credit into the account", () => {
       realmsId,
       glory: "629250000000",
       fragments: 150,
-      sealed: true,
     });
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts(carries.flatMap((carry) => keptRows(carry, BigInt(RECORDED_DAY.player))) as never);
@@ -691,17 +681,14 @@ describe("the gift reveal, once for each credit into the account", () => {
           ? []
           : [
               sent(body.id, {
-                credit: kind === "seal" ? SEAL_CREDIT : creditKeyOf(creditIdOf(body.id)),
+                credit: creditKeyOf(creditIdOf(body.id)),
                 reason: { kind: "label", label: body.label },
               }),
             ],
       ),
     );
     await enter();
-    expect(cards()).toEqual([
-      [`+${formatExact(150)}`, SEASON_ONE_CARRY.label],
-      [`+${formatExact(1)}`, SEASON_ONE_CARRY.label],
-    ]);
+    expect(cards()).toEqual([[`+${formatExact(150)}`, SEASON_ONE_CARRY.label]]);
   });
 
   it("shows nothing sent before the reveal came, and opens a gift that lands while the player is in the game with what it was for", async () => {
