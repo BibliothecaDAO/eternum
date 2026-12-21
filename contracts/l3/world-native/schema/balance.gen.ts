@@ -93,7 +93,7 @@ export const nativeOathConstants = {
   "RAGE_PAY_PERCENT": 125,
   "ANGER_ATTACK_STAMINA": 20,
   "TITANS_STAMINA": 60,
-  "ENLIGHTENMENT_REGEN_STAMINA": 15,
+  "ENLIGHTENMENT_REGEN_STAMINA": 30,
   "FOX_REVEAL_DISCOUNT_PERCENT": 20,
   "SKILL_DAMAGE_PERCENT": 30,
   "SKILL_BELOW_STAMINA": 10,
@@ -363,4 +363,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "03fb646e6afca4ee50561dd67f11ee1943d1f686330459983141d9822ebd2156";
+export const nativeBalanceIdentity = "2ed609f37b78f66e8107b0686dd11b08f9cb55ebf446def86bbd424ea8d848de";

@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a",
+  "schemaIdentity": "7a6c2cbef39623645a25c0213f82349a9bf98de738875f82b3bb1abeea743ebb",
   "commandAbi": [
     {
       "type": "interface",
@@ -1473,6 +1473,10 @@
     },
     {
       "name": "TroopSlot",
+      "scope": "game"
+    },
+    {
+      "name": "RealmSlot",
       "scope": "game"
     },
     {

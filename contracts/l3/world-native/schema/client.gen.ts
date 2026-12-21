@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a";
+export const nativeFactSchemaIdentity = "7a6c2cbef39623645a25c0213f82349a9bf98de738875f82b3bb1abeea743ebb";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -295,6 +295,7 @@ export interface NativeRows {
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly active: number };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
   TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number }; readonly day: bigint; readonly refills: number; readonly oaths: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint; readonly owner: bigint; readonly troops: { readonly category: "Knight" | "Paladin" | "Archer"; readonly tier: "T1" | "T2" | "T3"; readonly count: bigint; readonly stamina: { readonly Inline: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } } | { readonly Slot: number }; readonly boosts: { readonly incr_damage_dealt_percent_num: number; readonly incr_damage_dealt_end_at: number; readonly decr_damage_gotten_percent_num: number; readonly decr_damage_gotten_end_at: number; readonly incr_stamina_regen_percent_num: number; readonly incr_stamina_regen_seconds_left: number; readonly incr_explore_reward_percent_num: number; readonly incr_explore_reward_end_at: number }; readonly battle_cooldown_end: number } };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint; readonly category: number; readonly initial_guard_count: bigint; readonly alt: boolean; readonly col: number; readonly row: number; readonly clear: ({ readonly explorer_id: bigint; readonly home_id: bigint; readonly reward: ({ readonly resource_type: number; readonly amount: bigint }) | null }) | null };
   Structure: { readonly game_id: number; readonly entity_id: bigint; readonly owner: bigint; readonly base: { readonly troop_max_guard_count: number; readonly troop_max_explorer_count: number; readonly created_at: number; readonly category: number; readonly level: number; readonly starting_troops_granted: boolean }; readonly resources_packed: bigint; readonly metadata: { readonly realm_id: number; readonly order: number; readonly has_wonder: boolean; readonly village_realm: bigint; readonly mine_kind: number; readonly deepest_depth: number } };
@@ -404,6 +405,7 @@ export interface NativeKeys {
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number };
   TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint };
   Structure: { readonly game_id: number; readonly entity_id: bigint };
@@ -1854,6 +1856,37 @@ export const nativeFactModels = {
       "meaning": "This army slot has never held an army."
     }
   },
+  "RealmSlot": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "slot": "u8",
+      "explorer_id": "u64",
+      "stamina": {
+        "amount": "u64",
+        "settled_at": "u32",
+        "remainder": "u32"
+      },
+      "day": "u64",
+      "refills": "u8",
+      "oaths": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "This army slot has never held an army."
+    }
+  },
   "ExplorerTroops": {
     "keys": [
       "game_id",
@@ -2778,6 +2811,11 @@ export const nativeSyncScopes = {
     "epoch": "epoch"
   },
   "TroopSlot": {
+    "entities": [
+      "structure_id"
+    ]
+  },
+  "RealmSlot": {
     "entities": [
       "structure_id"
     ]
