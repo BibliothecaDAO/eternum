@@ -6,7 +6,6 @@ import { DAYS_PER_BAG } from "@bibliothecadao/eternum/expeditions";
 import { buildingIds } from "../../../source/frontier/native";
 import { nativePresetForId, nativePresetIdFor } from "../../../source/native";
 import { loadNativePresetConfiguration } from "../registrar/native-preset";
-import { RELIC_SECONDS_PER_RANK } from "../../../source/common/season-clock";
 import {
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -82,7 +81,7 @@ function buildRules(config: Config, preset: ReturnType<typeof nativePresetForId>
       donkey_sec_per_km: config.speed.donkey_for_resources,
       donkey_sec_per_km_troops: config.speed.donkey_for_troops,
     },
-    relic_seconds_per_rank: RELIC_SECONDS_PER_RANK,
+    relic_seconds_per_rank: preset.relicSecondsPerRank,
   };
 }
 

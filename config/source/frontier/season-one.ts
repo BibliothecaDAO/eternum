@@ -1,6 +1,5 @@
 import { orders, ResourcesIds } from "../../../packages/types/src/constants";
 import { nativeResearchConstants as research } from "../../../contracts/l3/world-native/schema/balance.gen";
-import { arenaStamina } from "../common/arena/troop";
 import type { NativePreset } from "../common/native-preset";
 import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
@@ -21,7 +20,26 @@ export const frontierSeasonOnePreset = {
   id: FRONTIER_S1_PRESET_ID,
   balance: {
     troop: {
-      stamina: arenaStamina,
+      stamina: {
+        damageStaminaRefund: false,
+        captureStaminaRefund: 0,
+        staminaGainPerTick: 1,
+        staminaInitial: 240,
+        staminaBonusValue: 0,
+        staminaKnightMax: 240,
+        staminaPaladinMax: 240,
+        staminaArcherMax: 240,
+        staminaT2MaxBonus: 0,
+        staminaT3MaxBonus: 0,
+        staminaAttackReq: 30,
+        staminaDefenseReq: 0,
+        staminaExploreWheatCost: 0.02,
+        staminaExploreFishCost: 0,
+        staminaExploreStaminaCost: 20,
+        staminaTravelWheatCost: 0.02,
+        staminaTravelFishCost: 0,
+        staminaTravelStaminaCost: 10,
+      },
     },
     resources: {
       productionBySimpleRecipe: { [ResourcesIds.Paladin]: [{ resource: ResourcesIds.Wheat, amount: 2 }] },
@@ -109,8 +127,8 @@ export const frontierSeasonOnePreset = {
       altar: { count: 15000, bow: true },
     },
     lossPerTick: 200,
-    corePerTick: 960,
-    minePerTick: 960,
+    corePerTick: 400,
+    minePerTick: 400,
     buildingPay: { center: 2, ring: 1 },
     altarThreshold: 1000,
   },

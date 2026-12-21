@@ -18,9 +18,9 @@ const oathSlots = [price(10000, 5000), price(20000, 10000), price(50000, 25000)]
 
 export const seasonOneDesign = {
   clock: {
-    armyTickSeconds: 120,
+    armyTickSeconds: 60,
     staminaPerTick: 1,
-    staminaBar: 180,
+    staminaBar: 240,
     dayUnitSeconds: 14400,
     seasonDays: 50,
     baneQuietDays: 3,
@@ -72,6 +72,7 @@ export const seasonOneDesign = {
   },
   armies: {
     slots: { first: 1, most: 5 },
+    armiesByLevel: [2, 3, 4, 5],
     largestByLevel: [3000, 9000, 25000, 60000],
     wheatPerTroopPerTile: 0.02,
     wheatPerTroopPerReveal: 0.02,
@@ -100,7 +101,7 @@ export const seasonOneDesign = {
     angerAttackStamina: 20,
     furyRefundPercent: 50,
     titansStamina: 60,
-    enlightenmentStaminaPerHour: 45,
+    enlightenmentStaminaPerHour: 75,
     foxRevealDiscountPercent: 20,
     reflectionWellPercent: 80,
     detectionEmptyRevealLimit: 4,
@@ -115,7 +116,7 @@ export const seasonOneDesign = {
     plunderPercentPerTier: 20,
     staminaRegenPercentPerTier: 20,
     antidoteTroopsPerTier: 10,
-    secondsPerTier: 1800,
+    secondsPerTier: 900,
     tiers: 5,
     oddsPercentByLayer: [
       [60, 30, 10, 0, 0],
@@ -176,8 +177,8 @@ export const seasonOneDesign = {
       { troops: 15000, bow: true },
     ],
     buildingPay: { center: 2, ring: 1 },
-    coreEssencePerTick: 960,
-    mineLaborPerTick: 960,
+    coreEssencePerTick: 400,
+    mineLaborPerTick: 400,
     slots: 4,
   },
   race: { stageHeight: 2000, stages: 5 },

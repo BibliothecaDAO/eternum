@@ -21,7 +21,7 @@ import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-p
 import { nativePresetForId } from "../../../../config/source/native";
 import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
 import { troopTypeIndex } from "../../../../packages/types/src/types/common";
-import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
+import { archiveOutgoingRelease, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
 
@@ -103,11 +103,7 @@ export function writeRelease(definitions: Record<ReleaseName, PresetDefinition>)
 function writeReleaseDefinition(name: ReleaseName, definition: PresetDefinition): void {
   const path = new URL(CURRENT_DEFINITIONS[name], world);
   const incoming = releaseDefinitionText(NATIVE_RELEASES[name].release, definition);
-  if (existsSync(path)) {
-    const outgoing = JSON.parse(readFileSync(path, "utf8"));
-    if (NATIVE_RELEASES[name].liveGamesFollow) assertLiveGamesCanFollow(outgoing, JSON.parse(incoming));
-    archiveOutgoing(outgoing, JSON.parse(incoming));
-  }
+  if (existsSync(path)) archiveOutgoing(JSON.parse(readFileSync(path, "utf8")), JSON.parse(incoming));
   writeFileSync(path, incoming);
 }
 

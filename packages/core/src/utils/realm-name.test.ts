@@ -68,10 +68,10 @@ describe("Realm identity", () => {
             value: { game_id, release_id, created_release_id },
           },
         ]);
-      writeRelease(1, 2, created);
+      writeRelease(1, 42, created);
       expect(getStructureName(home, store).name).toBe("Stolsli");
       const nextHome = { ...home, game_id: 2 };
-      writeRelease(2, 3, 3);
+      writeRelease(2, 43, 3);
       expect(getStructureName(nextHome, store).name).toBe("Temtinos");
       const logic = { entry: "0x1" };
       const schema = "a".repeat(64);
@@ -82,9 +82,9 @@ describe("Realm identity", () => {
       });
       const [result] = await applyReleases(
         {
-          openReleaseOf: async () => 2,
-          latestReleaseOf: async () => 4,
-          releaseRegistered: async (releaseId) => releaseId <= 4,
+          openReleaseOf: async () => 42,
+          latestReleaseOf: async () => 44,
+          releaseRegistered: async (releaseId) => releaseId <= 44,
           openRelease: async () => "0x0",
           registeredRelease: async (releaseId) => ({
             logic: Object.values(logic),
@@ -97,18 +97,18 @@ describe("Realm identity", () => {
           game: async () => ({ settled: false, family: 1n }),
           applyRelease,
         },
-        { releases: releaseLine(schema, [2, 3, 4]) },
-        [{ releaseId: 4, schema, logic, migration: "0x0" }],
+        { releases: releaseLine(schema, [42, 43, 44]) },
+        [{ releaseId: 44, schema, logic, migration: "0x0" }],
         ["running", "next-season"],
       );
       expect(applyRelease.mock.calls).toEqual([
-        [1, 3],
-        [1, 4],
-        [2, 4],
+        [1, 43],
+        [1, 44],
+        [2, 44],
       ]);
       expect(result!.games).toEqual([
-        { gameId: 1, from: 2, to: 4, transactions: ["0x123", "0x123"] },
-        { gameId: 2, from: 3, to: 4, transactions: ["0x123"] },
+        { gameId: 1, from: 42, to: 44, transactions: ["0x123", "0x123"] },
+        { gameId: 2, from: 43, to: 44, transactions: ["0x123"] },
       ]);
       expect(getStructureName(home, store).name).toBe("Stolsli");
       expect(getStructureName(nextHome, store).name).toBe("Temtinos");

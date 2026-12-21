@@ -36,17 +36,17 @@ vi.mock("./shard-client", () => ({
       mock.shard(target);
     }
     openReleaseOf = async (family: number) => mock.open.get(family) ?? 0;
-    latestReleaseOf = async (family: number) => (family === 2 ? 3 : 2);
-    releaseRegistered = async (releaseId: number) => releaseId <= 3;
+    latestReleaseOf = async (family: number) => (family === 2 ? 43 : 42);
+    releaseRegistered = async (releaseId: number) => releaseId <= 43;
     openRelease = async (releaseId: number) => {
-      mock.open.set(releaseId === 3 ? 2 : 1, releaseId);
+      mock.open.set(releaseId === 43 ? 2 : 1, releaseId);
       return `0x0${releaseId}`;
     };
     registeredRelease = async (releaseId: number) => ({
       logic: ["0x55e0", "0x77a2"],
       migration: "0x0",
-      family: releaseId === 3 ? 2 : 1,
-      previous: releaseId === 3 ? 0 : releaseId - 1,
+      family: releaseId === 43 ? 2 : 1,
+      previous: releaseId === 43 ? 0 : releaseId - 1,
     });
     gameId = async (name: string) => (name === "frontier-1" ? 1 : 0);
     gameRelease = async (gameId: number) => mock.pins.get(gameId)!;
@@ -73,7 +73,7 @@ vi.mock("./executor", () => ({
 vi.mock("./process-launch", () => ({ processNextLaunch: mock.process }));
 beforeEach(() => {
   vi.clearAllMocks();
-  mock.open = new Map([[FRONTIER, 1]]);
+  mock.open = new Map([[FRONTIER, 41]]);
   vi.spyOn(Date, "now").mockReturnValue(1000);
   mock.account.mockRejectedValue(new Error("launcher_approval_refused"));
   mock.process.mockReturnValue(Effect.void);
@@ -145,7 +145,7 @@ it("reports an executing alarm as awake even after its stored alarm has fired", 
 });
 
 const RELEASE = {
-  releaseId: 2,
+  releaseId: 42,
   schema: "0xs",
   logic: { season: "0x55e0", troops: "0x77a2" },
   migration: "0x0",
@@ -154,7 +154,7 @@ const RELEASE_MANIFEST = {
   chainId: "0x1",
   rpcUrl: "https://rpc.shard.test",
   contracts: { games: "0x9" },
-  releases: releaseLine(RELEASE.schema, [1, 2, 3]),
+  releases: releaseLine(RELEASE.schema, [41, 42, 43]),
 };
 const SHARD = { chainId: "0x1", url: "https://shard.test" };
 
@@ -163,15 +163,17 @@ it("advances each running Frontier game as the joined launcher, then opens the r
   mock.account.mockResolvedValue("0x2");
   mock.manifest.mockResolvedValue(RELEASE_MANIFEST);
   mock.launched.mockResolvedValue(["frontier-1"]);
-  mock.pins.set(1, 1);
+  mock.pins.set(1, 41);
   expect(await f.registrar.applyRelease([RELEASE], SHARD)).toEqual({
     shard: {
       chainId: "0x1",
-      releases: [{ releaseId: 2, games: [{ gameId: 1, from: 1, to: 2, transactions: ["0x12"] }], opened: ["0x02"] }],
+      releases: [
+        { releaseId: 42, games: [{ gameId: 1, from: 41, to: 42, transactions: ["0x142"] }], opened: ["0x042"] },
+      ],
     },
   });
-  expect(mock.open.get(FRONTIER)).toBe(2);
-  expect(mock.pins.get(1)).toBe(2);
+  expect(mock.open.get(FRONTIER)).toBe(42);
+  expect(mock.pins.get(1)).toBe(42);
   const [deployed, chain] = mock.manifest.mock.calls[0]!;
   expect(chain).toBe("0x1");
   expect(await deployed.shard()).toEqual(SHARD);
@@ -186,19 +188,19 @@ it("opens Blitz's first release beside the Frontier's, whose game alone advances
   mock.account.mockResolvedValue("0x2");
   mock.manifest.mockResolvedValue(RELEASE_MANIFEST);
   mock.launched.mockResolvedValue(["frontier-1"]);
-  mock.pins.set(1, 1);
-  expect(await f.registrar.applyRelease([RELEASE, { ...RELEASE, releaseId: 3 }], SHARD)).toEqual({
+  mock.pins.set(1, 41);
+  expect(await f.registrar.applyRelease([RELEASE, { ...RELEASE, releaseId: 43 }], SHARD)).toEqual({
     shard: {
       chainId: "0x1",
       releases: [
-        { releaseId: 2, games: [{ gameId: 1, from: 1, to: 2, transactions: ["0x12"] }], opened: ["0x02"] },
-        { releaseId: 3, games: [], opened: ["0x03"] },
+        { releaseId: 42, games: [{ gameId: 1, from: 41, to: 42, transactions: ["0x142"] }], opened: ["0x042"] },
+        { releaseId: 43, games: [], opened: ["0x043"] },
       ],
     },
   });
   expect([...mock.open]).toEqual([
-    [FRONTIER, 2],
-    [BLITZ, 3],
+    [FRONTIER, 42],
+    [BLITZ, 43],
   ]);
 });
 
@@ -214,7 +216,7 @@ it("waits for a running launch before the launcher applies a release", async () 
   mock.account.mockResolvedValue("0x2");
   mock.manifest.mockResolvedValue(RELEASE_MANIFEST);
   mock.launched.mockResolvedValue(["frontier-1"]);
-  mock.pins.set(1, 1);
+  mock.pins.set(1, 41);
   const launching = f.registrar.alarm();
   await vi.waitFor(() => expect(mock.account).toHaveBeenCalledOnce());
   const releasing = f.registrar.applyRelease([RELEASE], SHARD);
@@ -231,12 +233,12 @@ it("refuses by name and sends nothing when the box half has not registered the r
   mock.account.mockResolvedValue("0x2");
   mock.manifest.mockResolvedValue(RELEASE_MANIFEST);
   mock.launched.mockResolvedValue(["frontier-1"]);
-  mock.pins.set(1, 1);
-  await expect(f.registrar.applyRelease([{ ...RELEASE, releaseId: 4 }], SHARD)).rejects.toThrow(
+  mock.pins.set(1, 41);
+  await expect(f.registrar.applyRelease([{ ...RELEASE, releaseId: 44 }], SHARD)).rejects.toThrow(
     "release_not_registered",
   );
-  expect(mock.pins.get(1)).toBe(1);
-  expect(mock.open.get(FRONTIER)).toBe(1);
+  expect(mock.pins.get(1)).toBe(41);
+  expect(mock.open.get(FRONTIER)).toBe(41);
 });
 
 it("refuses a release step without the commit's release while a shard is active, before joining the launcher", async () => {
@@ -257,9 +259,9 @@ it("refuses a release step whose shard is not the chain its Herald serves, befor
   const ledger = await vi.importActual<typeof import("@realms-world/value-ledger")>("@realms-world/value-ledger");
   mock.manifest.mockImplementation(ledger.readRegisteredShard);
   vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ...RELEASE_MANIFEST, version: 1, chainId: "0x2" }));
-  mock.pins.set(1, 1);
+  mock.pins.set(1, 41);
   await expect(f.registrar.applyRelease([RELEASE], SHARD)).rejects.toThrow("directory_manifest_chain_differs");
   expect(mock.account).not.toHaveBeenCalled();
   expect(mock.shard).not.toHaveBeenCalled();
-  expect(mock.pins.get(1)).toBe(1);
+  expect(mock.pins.get(1)).toBe(41);
 });

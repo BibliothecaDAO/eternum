@@ -238,6 +238,7 @@ const RELEASE_REFUSALS: Record<string, string> = {
   release_unpublished: "Herald does not publish one with this commit's schema; rerun the box half",
   release_older_than_shard: "the shard runs a newer release; deploy a newer commit",
   release_downgrade: "a running game is pinned past it; deploy a newer commit",
+  release_unfollowable: "a running game would cross a change to its clock or race terms; settle it first",
 };
 
 export async function advanceReleases(platform: Platform, revision: string) {

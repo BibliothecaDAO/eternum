@@ -106,7 +106,7 @@ test("refuses a Frontier start off the armies tick", async () => {
       { phase: "frontier", startsAt: offTick.toISOString(), endsAt: frontierSeasonEnd(offTick, 2) },
       Date.now(),
     ),
-  ).rejects.toThrow("starts on a 120 s tick");
+  ).rejects.toThrow("starts on a 60 s tick");
   expect(await calendar.list()).toEqual([]);
 });
 

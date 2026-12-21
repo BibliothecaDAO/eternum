@@ -1,4 +1,5 @@
 import { readsSchema } from "../../../contracts/l3/world-native/codec/readable-schemas";
+import { liveGameCanFollow } from "../../../contracts/l3/world-native/codec/release-definition";
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { NATIVE_RELEASES, releaseNameOf } from "../../../deploy/release/native-release";
@@ -72,6 +73,7 @@ export const RELEASE_REFUSALS = [
   "release_contents_differ",
   "release_unpublished",
   "release_downgrade",
+  "release_unfollowable",
 ] as const;
 
 const isFelt = (value: unknown): value is string => typeof value === "string" && /^0x[0-9a-f]{1,64}$/i.test(value);
@@ -132,6 +134,7 @@ async function planRelease(
   const games = [];
   for (const pin of await followingGamePins(chain, gameNames, family))
     games.push({ ...pin, line: await releasesAfter(chain, releaseId, pin.releaseId) });
+  requireFollowable(games);
   requirePublished(
     herald,
     release,
@@ -193,6 +196,11 @@ async function followingGamePins(chain: ReleaseChain, gameNames: readonly string
 }
 
 /** Herald decodes every release from the oldest pin up with the commit's schema, or a game would leave its clients. */
+function requireFollowable(games: readonly { releaseId: number; line: readonly number[] }[]) {
+  if (games.some(({ releaseId, line }) => line.some((next) => !liveGameCanFollow(releaseId, next))))
+    throw new Error("release_unfollowable");
+}
+
 function requirePublished(herald: PublishedReleases, release: ReleaseIdentity, releaseIds: readonly number[]) {
   const schemaOf = (releaseId: number) => herald.releases[String(releaseId)]?.schema;
   if (

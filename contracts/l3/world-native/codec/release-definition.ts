@@ -124,29 +124,23 @@ function recordFalls(steps: readonly RecordStep[]): string[] {
   return refusals;
 }
 
-export function assertLiveGamesCanFollow(outgoing: ReleaseFile, incoming: ReleaseFile): void {
-  if (gameClock(outgoing) !== gameClock(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
-    );
-  if (raceTerms(outgoing) !== raceTerms(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
-    );
+export function liveGameCanFollow(from: number, to: number): boolean {
+  return termsLiveGamesKeep(from) === termsLiveGamesKeep(to);
 }
 
-function gameClock({ definition }: ReleaseFile): string {
-  const { tick_config, day_unit_seconds, mode_rules } = (definition as { rules: Record<string, unknown> }).rules;
-  return JSON.stringify({ tick_config, day_unit_seconds, mode_rules });
-}
-
-interface RaceTermsDefinition {
+interface LiveGameTerms {
+  rules: { tick_config: unknown; day_unit_seconds: unknown; mode_rules: unknown };
   economy?: { race?: { Some?: { stage_height?: number } }; deep?: { Some?: { altar_threshold?: number } } };
 }
 
-function raceTerms({ definition }: ReleaseFile): string {
-  const { economy } = definition as RaceTermsDefinition;
+function termsLiveGamesKeep(release: number): string {
+  const definition = RELEASE_DEFINITIONS.get(release) as LiveGameTerms | undefined;
+  if (!definition) throw new Error(`No rule definition for release ${release}`);
+  const { rules, economy } = definition;
   return JSON.stringify({
+    tick_config: rules.tick_config,
+    day_unit_seconds: rules.day_unit_seconds,
+    mode_rules: rules.mode_rules,
     stage_height: economy?.race?.Some?.stage_height,
     altar_threshold: economy?.deep?.Some?.altar_threshold,
   });

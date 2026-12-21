@@ -13,8 +13,6 @@ export function clockScaled(seconds: number, scale: number, name: string): numbe
   return seconds / scale;
 }
 
-export const RELIC_SECONDS_PER_RANK = 1800;
-
 export function gameClockScale(preset: Pick<NativePreset, "id" | "clockScale">): number {
   const scale = preset.clockScale ?? 1;
   if (!Number.isSafeInteger(scale) || scale < 1) throw new Error("Season clock scale must be a positive integer");

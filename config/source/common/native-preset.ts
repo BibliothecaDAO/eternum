@@ -37,6 +37,7 @@ export interface NativePreset {
   orderAspects: readonly number[];
   /** The unit a season's days are counted in (Frontier rules §9): a day lasts 2 to 6 units; 0 in modes without days. */
   dayUnitSeconds: number;
+  relicSecondsPerRank: number;
   board: null | {
     demolitionRefundBps: number;
     workshopRate: number;

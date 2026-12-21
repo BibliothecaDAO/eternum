@@ -100,6 +100,7 @@ export const frontierPreset = {
   spacing: 100,
   // Four-hour units: days of 8 to 24 hours, bags of 80 hours, a season of 21 bags in ten weeks.
   dayUnitSeconds: FRONTIER_DAY_UNIT_SECONDS,
+  relicSecondsPerRank: 900,
   board: {
     demolitionRefundBps: 5000,
     workshopRate: 0.056,

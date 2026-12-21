@@ -14,7 +14,7 @@ import {
   DEV_CHAIN,
   signedOutIdentity,
 } from "./test-database";
-import type { ReleaseIdentity, ReleaseReport } from "./release";
+import { RELEASE_REFUSALS, type ReleaseIdentity, type ReleaseReport } from "./release";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { serviceDependencies } from "@realms-world/chain";
 
@@ -288,14 +288,7 @@ test.each([
   expect(registrar).not.toHaveBeenCalled();
 });
 
-test.each([
-  "release_unverified",
-  "release_not_registered",
-  "release_older_than_shard",
-  "release_contents_differ",
-  "release_unpublished",
-  "release_downgrade",
-])("the release route names the refusal %s", async (code) => {
+test.each(RELEASE_REFUSALS)("the release route names the refusal %s", async (code) => {
   const { app, applyRelease: registrar } = fixture();
   registrar.mockRejectedValueOnce(new Error(code));
   const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });

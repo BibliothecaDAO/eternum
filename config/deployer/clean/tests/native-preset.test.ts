@@ -207,7 +207,7 @@ describe("native presets", () => {
     for (const command of ["SendResources", "TransferExplorerResourcesToStructure"] as const)
       expect(mask & BigInt(nativeCommandBits[command])).toBe(0n);
   });
-  test("the accelerated Frontier preset's games run Frontier's release with every clock 120 times faster", () => {
+  test("the accelerated Frontier preset's games run Frontier's release with every clock 60 times faster", () => {
     const canonical = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
@@ -215,12 +215,11 @@ describe("native presets", () => {
     const accelerated = scaleGameClocks(canonical, gameClockScale(nativePresets[FRONTIER_ACCELERATED_PRESET_ID]!));
 
     expect(canonical.rules.day_unit_seconds).toBe(14_400);
-    expect(accelerated.rules.day_unit_seconds).toBe(120);
-    expect(accelerated.rules.tick_config.armies_tick_in_seconds).toBe(
-      canonical.rules.tick_config.armies_tick_in_seconds / 120,
-    );
+    expect(accelerated.rules.day_unit_seconds).toBe(240);
+    expect(accelerated.rules.tick_config.armies_tick_in_seconds).toBe(1);
+    expect(accelerated.rules.relic_seconds_per_rank).toBe(15);
     expect(accelerated.resources.resources.map(({ realm_rate }) => realm_rate)).toEqual(
-      canonical.resources.resources.map(({ realm_rate }) => realm_rate * 120n),
+      canonical.resources.resources.map(({ realm_rate }) => realm_rate * 60n),
     );
   });
 
@@ -513,7 +512,7 @@ describe("native presets", () => {
       (Number(design.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate) * 3600) /
       1_000_000_000;
 
-    expect(design.rules.tick_config.armies_tick_in_seconds).toBe(120);
+    expect(design.rules.tick_config.armies_tick_in_seconds).toBe(60);
     expect(design.rules.troop_stamina_config).toMatchObject({
       stamina_gain_per_tick: 1,
       stamina_explore_stamina_cost: 20,
@@ -680,7 +679,7 @@ describe("scaled Frontier presets", () => {
   test("a preset's games run its release's day divided by the preset's clock scale", () => {
     for (const [presetId, dayUnit] of [
       [FRONTIER_PRESET_ID, 14_400],
-      [FRONTIER_ACCELERATED_PRESET_ID, 120],
+      [FRONTIER_ACCELERATED_PRESET_ID, 240],
       [FRONTIER_FIXTURE_PRESET_ID, 14_400],
       [FRONTIER_PLAYGROUND_PRESET_ID, 14_400],
       [FRONTIER_REHEARSAL_PRESET_ID, 3_600],
@@ -737,7 +736,7 @@ describe("the scaled rehearsals beside Season 1", () => {
           expectedScale,
           "armies tick",
         ),
-      ).toBe(120 / expectedScale);
+      ).toBe(60 / expectedScale);
     }
   });
 
@@ -759,12 +758,12 @@ describe("the scaled rehearsals beside Season 1", () => {
     for (const { clockScale } of FRONTIER_REHEARSAL_SCALES) {
       const fast = scaleGameClocks(release, clockScale);
       expect(fast.rules.tick_config).toEqual({
-        armies_tick_in_seconds: 120 / clockScale,
+        armies_tick_in_seconds: 60 / clockScale,
         delivery_tick_in_seconds: release.rules.tick_config.delivery_tick_in_seconds,
       });
       expect([fast.rules.day_unit_seconds, fast.rules.relic_seconds_per_rank]).toEqual([
         14_400 / clockScale,
-        1_800 / clockScale,
+        900 / clockScale,
       ]);
       expect([wheat(fast), workshop(fast)]).toEqual([
         wheat(release) * BigInt(clockScale),
@@ -773,7 +772,7 @@ describe("the scaled rehearsals beside Season 1", () => {
       expect(fast.rules.troop_stamina_config).toEqual(release.rules.troop_stamina_config);
       expect(fast.economy).toEqual(release.economy);
     }
-    expect([release.rules.tick_config.armies_tick_in_seconds, release.rules.day_unit_seconds]).toEqual([120, 14_400]);
+    expect([release.rules.tick_config.armies_tick_in_seconds, release.rules.day_unit_seconds]).toEqual([60, 14_400]);
     expect(scaleGameClocks(release, 1)).toBe(release);
   });
 });
@@ -1119,10 +1118,10 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
     ] as const)
       expect(built.rules.command_mask & BigInt(nativeCommandBits[command])).not.toBe(0n);
     expect(built.rules.troop_stamina_config).toMatchObject({
-      stamina_initial: 180,
-      stamina_knight_max: 180,
-      stamina_archer_max: 180,
-      stamina_paladin_max: 180,
+      stamina_initial: 240,
+      stamina_knight_max: 240,
+      stamina_archer_max: 240,
+      stamina_paladin_max: 240,
       stamina_defense_req: 0,
     });
     expect(

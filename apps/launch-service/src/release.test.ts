@@ -37,7 +37,7 @@ function shard(
   const latestOf = (family: number, below = latest + 1) =>
     Math.max(0, ...Array.from({ length: below - 1 }, (_, index) => index + 1).filter((id) => familyOf(id) === family));
   const previousOf = (releaseId: number) => latestOf(familyOf(releaseId), releaseId);
-  const open = { [FRONTIER]: latestOf(FRONTIER, 2), [BLITZ]: 0 } as Record<number, number>;
+  const open = { [FRONTIER]: latestOf(FRONTIER, 42), [BLITZ]: 0 } as Record<number, number>;
   const chain: ReleaseChain = {
     openReleaseOf: async (family) => open[family]!,
     latestReleaseOf: async (family) => latestOf(family),
@@ -78,167 +78,187 @@ const advanceGames = async (
 
 const published = (...releases: number[]) => ({ releases: releaseLine(SCHEMA, releases) });
 
-test("a running Frontier game on release 1 takes release 2 once it is registered and published, and new games start on 2", async () => {
-  const { chain, applied, opened } = shard(2, { 1: 1 });
-  expect(await advanceGames(chain, published(1, 2), candidate(2), ["game-1"])).toEqual([
-    { gameId: 1, from: 1, to: 2, transactions: ["0x12"] },
+test("a running Frontier game on release 41 takes release 42 once it is registered and published, and new games start on 42", async () => {
+  const { chain, applied, opened } = shard(42, { 1: 41 });
+  expect(await advanceGames(chain, published(41, 42), candidate(42), ["game-1"])).toEqual([
+    { gameId: 1, from: 41, to: 42, transactions: ["0x142"] },
   ]);
-  expect(applied).toEqual([[1, 2]]);
-  expect(await chain.openReleaseOf(FRONTIER)).toBe(2);
-  expect(opened).toEqual([2]);
+  expect(applied).toEqual([[1, 42]]);
+  expect(await chain.openReleaseOf(FRONTIER)).toBe(42);
+  expect(opened).toEqual([42]);
 });
 
 test("opening for new games walks every staged release in order, and a rerun sends nothing", async () => {
-  const { chain, opened } = shard(3, {});
-  const open = () => applyReleases(chain, published(1, 2, 3), [candidate(3)], []);
-  expect(await open()).toEqual([{ releaseId: 3, games: [], opened: ["0x2", "0x3"] }]);
-  expect(opened).toEqual([2, 3]);
-  expect(await open()).toEqual([{ releaseId: 3, games: [], opened: [] }]);
-  expect(await chain.openReleaseOf(FRONTIER)).toBe(3);
+  const { chain, opened } = shard(43, {});
+  const open = () => applyReleases(chain, published(41, 42, 43), [candidate(43)], []);
+  expect(await open()).toEqual([{ releaseId: 43, games: [], opened: ["0x42", "0x43"] }]);
+  expect(opened).toEqual([42, 43]);
+  expect(await open()).toEqual([{ releaseId: 43, games: [], opened: [] }]);
+  expect(await chain.openReleaseOf(FRONTIER)).toBe(43);
 });
 
 test("a Blitz release between two Frontier releases is neither opened nor applied for Frontier", async () => {
-  const { chain, applied, opened } = shard(3, { 1: 1 }, { blitz: [2] });
-  expect(await advanceGames(chain, published(1, 3), candidate(3), ["game-1"])).toEqual([
-    { gameId: 1, from: 1, to: 3, transactions: ["0x13"] },
+  const { chain, applied, opened } = shard(43, { 1: 41 }, { blitz: [42] });
+  expect(await advanceGames(chain, published(41, 43), candidate(43), ["game-1"])).toEqual([
+    { gameId: 1, from: 41, to: 43, transactions: ["0x143"] },
   ]);
-  expect(applied).toEqual([[1, 3]]);
-  expect(opened).toEqual([3]);
+  expect(applied).toEqual([[1, 43]]);
+  expect(opened).toEqual([43]);
   expect(await chain.openReleaseOf(BLITZ)).toBe(0);
 });
 
 test("a Frontier release leaves every Blitz game on its own release", async () => {
-  const { chain, applied, pins } = shard(3, { 1: 1, 2: 2 }, { blitz: [2], blitzGames: [2] });
-  expect(await advanceGames(chain, published(1, 3), candidate(3), ["game-1", "game-2"])).toEqual([
-    { gameId: 1, from: 1, to: 3, transactions: ["0x13"] },
+  const { chain, applied, pins } = shard(43, { 1: 41, 2: 42 }, { blitz: [42], blitzGames: [2] });
+  expect(await advanceGames(chain, published(41, 43), candidate(43), ["game-1", "game-2"])).toEqual([
+    { gameId: 1, from: 41, to: 43, transactions: ["0x143"] },
   ]);
-  expect(pins).toEqual({ 1: 3, 2: 2 });
-  expect(applied).toEqual([[1, 3]]);
+  expect(pins).toEqual({ 1: 43, 2: 42 });
+  expect(applied).toEqual([[1, 43]]);
 });
 
 test("a Blitz match keeps the release it began on, and the next one takes the new release", async () => {
-  const { chain, applied, opened, pins } = shard(3, { 1: 2 }, { blitz: [2, 3], blitzGames: [1] });
-  expect(await applyReleases(chain, published(1, 3), [candidate(3)], ["game-1"])).toEqual([
-    { releaseId: 3, games: [], opened: ["0x2", "0x3"] },
+  const { chain, applied, opened, pins } = shard(43, { 1: 42 }, { blitz: [42, 43], blitzGames: [1] });
+  expect(await applyReleases(chain, published(41, 43), [candidate(43)], ["game-1"])).toEqual([
+    { releaseId: 43, games: [], opened: ["0x42", "0x43"] },
   ]);
   expect(applied).toEqual([]);
-  expect(opened).toEqual([2, 3]);
-  expect(pins).toEqual({ 1: 2 });
+  expect(opened).toEqual([42, 43]);
+  expect(pins).toEqual({ 1: 42 });
 });
 
 test("a game of another family keeps its release", async () => {
-  const { chain, applied, pins } = shard(2, { 1: 1, 2: 1 });
+  const { chain, applied, pins } = shard(42, { 1: 41, 2: 41 });
   chain.game = async (gameId) => ({ settled: false, family: gameId === 1 ? 2n : 1n });
-  expect(await advanceGames(chain, published(1, 2), candidate(2), ["game-1", "game-2"])).toEqual([
-    { gameId: 2, from: 1, to: 2, transactions: ["0x22"] },
+  expect(await advanceGames(chain, published(41, 42), candidate(42), ["game-1", "game-2"])).toEqual([
+    { gameId: 2, from: 41, to: 42, transactions: ["0x242"] },
   ]);
-  expect(pins).toEqual({ 1: 1, 2: 2 });
-  expect(applied).toEqual([[2, 2]]);
+  expect(pins).toEqual({ 1: 41, 2: 42 });
+  expect(applied).toEqual([[2, 42]]);
 });
 
 test("a rerun on games already at the release sends nothing", async () => {
-  const { chain, applied } = shard(2, { 1: 2 });
-  expect(await advanceGames(chain, published(1, 2), candidate(2), ["game-1"])).toEqual([
-    { gameId: 1, from: 2, to: 2, transactions: [] },
+  const { chain, applied } = shard(42, { 1: 42 });
+  expect(await advanceGames(chain, published(41, 42), candidate(42), ["game-1"])).toEqual([
+    { gameId: 1, from: 42, to: 42, transactions: [] },
   ]);
   expect(applied).toEqual([]);
 });
 
 test("a game two releases behind advances one release at a time, in order", async () => {
-  const { chain, applied } = shard(3, { 1: 1 });
-  await advanceGames(chain, published(1, 2, 3), candidate(3), ["game-1"]);
+  const { chain, applied } = shard(43, { 1: 41 });
+  await advanceGames(chain, published(41, 42, 43), candidate(43), ["game-1"]);
   expect(applied).toEqual([
-    [1, 2],
-    [1, 3],
+    [1, 42],
+    [1, 43],
   ]);
 });
 
 test("a settled game keeps its pin, and a name never created on the chain is skipped", async () => {
-  const { chain, applied } = shard(2, { 1: 1, 4: 1 }, { settled: [4] });
-  const advanced = await advanceGames(chain, published(1, 2), candidate(2), ["game-1", "game-4", "game-9"]);
+  const { chain, applied } = shard(42, { 1: 41, 4: 41 }, { settled: [4] });
+  const advanced = await advanceGames(chain, published(41, 42), candidate(42), ["game-1", "game-4", "game-9"]);
   expect(advanced.map(({ gameId }) => gameId)).toEqual([1]);
-  expect(applied).toEqual([[1, 2]]);
+  expect(applied).toEqual([[1, 42]]);
 });
 
 test.each([
-  ["before the box half registers the release", shard(1, { 1: 1 }), candidate(2), "release_not_registered"],
-  ["an older commit, over a newer registered release", shard(3, { 1: 3 }), candidate(2), "release_older_than_shard"],
+  ["before the box half registers the release", shard(41, { 1: 41 }), candidate(42), "release_not_registered"],
+  ["an older commit, over a newer registered release", shard(43, { 1: 43 }), candidate(42), "release_older_than_shard"],
   [
     "the same release number registered with other logic",
-    shard(2, { 1: 1 }, { registered: { logic: [LOGIC.season, LOGIC.troops, "0x456"], migration: "0x0" } }),
-    candidate(2),
+    shard(42, { 1: 41 }, { registered: { logic: [LOGIC.season, LOGIC.troops, "0x456"], migration: "0x0" } }),
+    candidate(42),
     "release_contents_differ",
   ],
   [
     "the same release number registered with another migration",
-    shard(2, { 1: 1 }, { registered: { logic: Object.values(LOGIC), migration: "0x99" } }),
-    candidate(2),
+    shard(42, { 1: 41 }, { registered: { logic: Object.values(LOGIC), migration: "0x99" } }),
+    candidate(42),
     "release_contents_differ",
   ],
   [
     "a registered release missing one of the commit's logic classes",
-    shard(2, { 1: 1 }, { registered: { logic: [LOGIC.season, LOGIC.troops], migration: "0x0" } }),
-    candidate(2),
+    shard(42, { 1: 41 }, { registered: { logic: [LOGIC.season, LOGIC.troops], migration: "0x0" } }),
+    candidate(42),
     "release_contents_differ",
   ],
   [
     "a registered release with the commit's classes in other slots",
-    shard(2, { 1: 1 }, { registered: { logic: [LOGIC.troops, LOGIC.season, LOGIC.movement], migration: "0x0" } }),
-    candidate(2),
+    shard(42, { 1: 41 }, { registered: { logic: [LOGIC.troops, LOGIC.season, LOGIC.movement], migration: "0x0" } }),
+    candidate(42),
     "release_contents_differ",
   ],
 ])("%s: refused, nothing sent", async (_case, { chain, applied }, release, refusal) => {
-  await expect(advanceGames(chain, published(1, 2, 3), release, ["game-1"])).rejects.toThrow(refusal);
+  await expect(advanceGames(chain, published(41, 42, 43), release, ["game-1"])).rejects.toThrow(refusal);
   expect(applied).toEqual([]);
 });
 
 test.each([
-  ["Herald still serves only release 1", { releases: releaseLine(SCHEMA, [1]) }],
+  ["Herald still serves only release 41", { releases: releaseLine(SCHEMA, [41]) }],
   [
     "Herald maps the pin's release to another schema",
     {
       releases: {
-        "1": { schema: "0".repeat(64), family: 1, previous: 0 },
-        "2": { schema: SCHEMA, family: 1, previous: 1 },
+        "41": { schema: "0".repeat(64), family: 1, previous: 40 },
+        "42": { schema: SCHEMA, family: 1, previous: 41 },
       },
     },
   ],
-  ["Herald maps every release, uniformly, to another schema", { releases: releaseLine("f".repeat(64), [1, 2]) }],
+  ["Herald maps every release, uniformly, to another schema", { releases: releaseLine("f".repeat(64), [41, 42]) }],
 ])("%s: refused, nothing sent", async (_case, herald) => {
-  const { chain, applied } = shard(2, { 1: 1 });
-  await expect(advanceGames(chain, herald, candidate(2), ["game-1"])).rejects.toThrow("release_unpublished");
+  const { chain, applied } = shard(42, { 1: 41 });
+  await expect(advanceGames(chain, herald, candidate(42), ["game-1"])).rejects.toThrow("release_unpublished");
   expect(applied).toEqual([]);
 });
 
 test("a game advances off a release of an older schema the commit's grew from", async () => {
-  const { chain, applied } = shard(2, { 1: 1 });
+  const { chain, applied } = shard(42, { 1: 41 });
   const herald = {
-    releases: { ...releaseLine(grownFrom[0]!, [1]), "2": { schema: SCHEMA, family: 1, previous: 1 } },
+    releases: { ...releaseLine(grownFrom[0]!, [41]), "42": { schema: SCHEMA, family: 1, previous: 41 } },
   };
-  await advanceGames(chain, herald, candidate(2), ["game-1"]);
-  expect(applied).toEqual([[1, 2]]);
+  await advanceGames(chain, herald, candidate(42), ["game-1"]);
+  expect(applied).toEqual([[1, 42]]);
 });
 
 test("a game pinned past the release is refused, and no other game moves", async () => {
-  const { chain, applied } = shard(2, { 1: 1, 2: 3 });
-  await expect(advanceGames(chain, published(1, 2, 3), candidate(2), ["game-1", "game-2"])).rejects.toThrow(
+  const { chain, applied } = shard(42, { 1: 41, 2: 43 });
+  await expect(advanceGames(chain, published(41, 42, 43), candidate(42), ["game-1", "game-2"])).rejects.toThrow(
     "release_downgrade",
   );
   expect(applied).toEqual([]);
 });
 
 test.each([
-  ["is not registered", shard(2, { 1: 1 }), candidate(3), "release_not_registered"],
+  ["a new game clock", shard(52, { 1: 50 }, { blitz: [45, 47, 49, 51] }), candidate(52)],
+  ["new race terms", shard(30, { 1: 29 }), candidate(30)],
+])(
+  "a running Frontier game is never moved onto %s: refused, nothing sent",
+  async (_case, { chain, applied, opened }, release) => {
+    await expect(advanceGames(chain, published(29, 30, 50, 52), release, ["game-1"])).rejects.toThrow(
+      "release_unfollowable",
+    );
+    expect([applied, opened]).toEqual([[], []]);
+  },
+);
+
+test("a release with a new game clock opens for new games once no running Frontier game would cross it", async () => {
+  const { chain, applied } = shard(52, { 1: 50 }, { blitz: [45, 47, 49, 51], settled: [1] });
+  expect(await advanceGames(chain, published(50, 52), candidate(52), ["game-1"])).toEqual([]);
+  expect(applied).toEqual([]);
+  expect(await chain.openReleaseOf(FRONTIER)).toBe(52);
+});
+
+test.each([
+  ["is not registered", shard(42, { 1: 41 }), candidate(43), "release_not_registered"],
   [
     "is registered with other classes",
-    shard(3, { 1: 1 }, { blitz: [3] }),
-    candidate(3, { migration: "0x99" }),
+    shard(43, { 1: 41 }, { blitz: [43] }),
+    candidate(43, { migration: "0x99" }),
     "release_contents_differ",
   ],
-  ["is older than one of its games", shard(3, { 1: 1, 2: 9 }, { blitz: [2] }), candidate(3), "release_downgrade"],
+  ["is older than one of its games", shard(43, { 1: 41, 2: 49 }, { blitz: [42] }), candidate(43), "release_downgrade"],
 ])("a second family's release that %s stops the first family's too", async (_case, held, second, refusal) => {
   await expect(
-    applyReleases(held.chain, published(1, 2, 3), [candidate(2), second], ["game-1", "game-2"]),
+    applyReleases(held.chain, published(41, 42, 43), [candidate(42), second], ["game-1", "game-2"]),
   ).rejects.toThrow(refusal);
   expect([held.applied, held.opened]).toEqual([[], []]);
 });
@@ -266,14 +286,13 @@ describe("interrupted Frontier launches", () => {
     dryRun: false,
   });
 
-  /** A chain whose games are the launches' names; every game sits on release 1. */
   function chainOf(games: Record<string, number>) {
-    const pins = new Map(Object.values(games).map((gameId) => [gameId, 1]));
+    const pins = new Map(Object.values(games).map((gameId) => [gameId, 41]));
     const applied: [number, number][] = [];
     const chain: ReleaseChain = {
-      openReleaseOf: async () => 1,
-      latestReleaseOf: async () => 2,
-      releaseRegistered: async (releaseId) => releaseId <= 2,
+      openReleaseOf: async () => 41,
+      latestReleaseOf: async () => 42,
+      releaseRegistered: async (releaseId) => releaseId <= 42,
       openRelease: async () => "0x2",
       registeredRelease: async (releaseId) => ({
         logic: Object.values(LOGIC),
@@ -304,9 +323,9 @@ describe("interrupted Frontier launches", () => {
     const restarted = new D1LaunchStore(database.db, testChain());
     expect((await restarted.find("madara.frontier", run.name))?.status).toBe("running");
     const { chain, applied } = chainOf({ [run.name]: 7 });
-    const advanced = await advanceGames(chain, published(1, 2), candidate(2), await restarted.gameNames());
-    expect(advanced).toEqual([{ gameId: 7, from: 1, to: 2, transactions: ["0x1"] }]);
-    expect(applied).toEqual([[7, 2]]);
+    const advanced = await advanceGames(chain, published(41, 42), candidate(42), await restarted.gameNames());
+    expect(advanced).toEqual([{ gameId: 7, from: 41, to: 42, transactions: ["0x1"] }]);
+    expect(applied).toEqual([[7, 42]]);
   });
 
   test("a queued launch that created nothing, and a game of another family, stay out", async () => {
@@ -317,7 +336,7 @@ describe("interrupted Frontier launches", () => {
     expect(names.sort()).toEqual([blitz.name, queued.name].sort());
     const { chain, applied } = chainOf({ [blitz.name]: 3 });
     chain.game = async () => ({ settled: false, family: 2n });
-    expect(await advanceGames(chain, published(1, 2), candidate(2), names)).toEqual([]);
+    expect(await advanceGames(chain, published(41, 42), candidate(42), names)).toEqual([]);
     expect(applied).toEqual([]);
   });
 });

@@ -17,14 +17,10 @@ const modes: Record<GameType, NativePreset> = {
   frontier: frontierSeasonOnePreset,
   blitz: blitzPreset,
 };
-/**
- * Frontier 120 times faster, for automated tests only: a 1 s armies tick and a 120 s day unit, so its drawn days last 4
- * to 12 minutes, a bag 40 minutes and its season of 21 bags 14 hours. Presets are immutable, so it has its own id.
- */
 const frontierAcceleratedPreset: NativePreset = {
   ...frontierPreset,
   id: FRONTIER_ACCELERATED_PRESET_ID,
-  clockScale: 120,
+  clockScale: 60,
 };
 
 export const frontierRehearsalPresets: readonly NativePreset[] = FRONTIER_REHEARSAL_SCALES.map(
