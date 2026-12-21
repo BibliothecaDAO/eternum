@@ -153,8 +153,8 @@ fn each_layers_roll_boundaries_follow_its_odds_at_every_lore_tier() {
     let bands = array![300_u128, 500, 700];
     let ruins = array![200_u128, 300, 400];
     for depth in 0_u8..3 {
-        for lore in 0_u8..4 {
-            let rules = crate::logic::discovery::lore_rules(depth, world_test_support::tests::registrar::lore(lore));
+        for lore in 0_u16..4 {
+            let rules = crate::logic::discovery::lore_rules(depth, lore);
             let kinds = crate::logic::discovery::frontier_weights(rules, Some(RELIC));
             let expected = array![
                 (Discovery::Beasts, 300_u128), (Discovery::BeastBand, *bands.at(depth.into())), (Discovery::Camp, 300),

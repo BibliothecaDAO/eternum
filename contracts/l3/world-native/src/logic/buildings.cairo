@@ -90,7 +90,7 @@ pub fn pay_building_costs(
     let mut paid = array![];
     let mut labor_paid = 0;
     for cost in costs {
-        let amount = *cost.amount + scale * scale * crate::math::PercentageImpl::get(*cost.amount, increase.into());
+        let amount = crate::buildings::on_ladder(*cost.amount, scale, increase);
         assert!(amount != 0, "zero building erection cost");
         resources
             .spend_resource(
@@ -163,7 +163,7 @@ pub mod BuildingState {
             base: StructureBase,
             category: u8,
             board: crate::buildings::BoardRules,
-            learned: u64,
+            level: u16,
         ) -> (u8, u64) {
             let resource_type = crate::buildings::produced_resource(category);
             if resource_type == 0 {
@@ -179,9 +179,8 @@ pub mod BuildingState {
                     rule.village_rate
                 }
             };
-            let makes: u128 = crate::research::make_picks(learned, category).into();
             let base_rate: u128 = base_rate.into();
-            let rate = base_rate * (10000 + makes * board.output_step_bps.into()) / 10000;
+            let rate = base_rate * (10000 + level.into() * board.output_step_bps.into()) / 10000;
             (resource_type, rate.try_into().unwrap())
         }
         fn rule(self: @ComponentState<TContractState>, key: BuildingRuleKey) -> BuildingRule {

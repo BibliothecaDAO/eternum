@@ -6,4 +6,5 @@ pub struct BuildingStateStorage<TBuilding, TStructureBuildings> {
     pub buildings: Map<(u32, u64, u32, u32), TBuilding>,
     pub structure_buildings: Map<(u32, u64), TStructureBuildings>,
     pub structure_buildings_more: Map<(u32, u64), u128>,
+    pub research: Map<(u32, u64, u8), u16>,
 }

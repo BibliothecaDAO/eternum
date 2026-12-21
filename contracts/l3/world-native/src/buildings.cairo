@@ -241,6 +241,10 @@ pub trait IBuildingCommands<T> {
     );
 }
 
+pub fn on_ladder(first: u128, step: u128, increase: u16) -> u128 {
+    first + step * step * crate::math::PercentageImpl::get(first, increase.into())
+}
+
 pub fn produced_resource(category: u8) -> u8 {
     if category >= crate::research::LABOR_STORE {
         return 0;

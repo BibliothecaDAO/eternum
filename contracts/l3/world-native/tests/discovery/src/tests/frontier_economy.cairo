@@ -254,32 +254,53 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
 }
 
 #[test]
-fn range_produces_deployable_archers_at_two_wheat_each() {
+fn rations_take_a_tenth_of_wheat_off_each_troop_a_level_down_to_a_tenth_at_the_last_level() {
     let (d, home) = frontier_realm();
+    grant(d, home, crate::resources::ESSENCE, 30000000 * RESOURCE_PRECISION);
     grant(d, home, WHEAT, 10000 * RESOURCE_PRECISION);
     grant(d, home, 29, 30 * RESOURCE_PRECISION);
     super::building_commands::level_up(d, home, FIXTURE_START + 40);
     assert!(execute(d, build(home, crate::research::RANGE, WEST), FIXTURE_START + 40));
+    super::building_commands::level_up(d, home, FIXTURE_START + 40);
+    super::building_commands::level_up(d, home, FIXTURE_START + 40);
     let archers = rate(d, home, 29);
-    let before = stored(d, home, WHEAT);
-    assert!(
-        execute(
-            d,
-            Command::CreateExplorer(
-                CreateExplorer {
-                    slot: 0,
-                    structure_id: home.entity_id,
-                    category: 2,
-                    tier: 0,
-                    amount: 5 * RESOURCE_PRECISION,
-                    direction: 2,
-                },
-            ),
-            FIXTURE_START + 100,
-        ),
-    );
-    assert_eq!(before - stored(d, home, WHEAT), 10 * RESOURCE_PRECISION);
-    assert_eq!(stored(d, home, 29), 25 * RESOURCE_PRECISION + 60 * archers);
+    let rations = crate::research::RATIONS_RESEARCH;
+    let mut army = 0_u64;
+    let mut learned = 0_u16;
+    for (level, wheat) in array![(0_u16, 20_u128), (10, 10), (19, 1)] {
+        while learned < level {
+            assert!(execute(d, super::building_commands::research(home, rations), FIXTURE_START + 100));
+            learned += 1;
+        }
+        let before = stored(d, home, WHEAT);
+        if army == 0 {
+            assert!(
+                execute(
+                    d,
+                    Command::CreateExplorer(
+                        CreateExplorer {
+                            slot: 0,
+                            structure_id: home.entity_id,
+                            category: 2,
+                            tier: 0,
+                            amount: 10 * RESOURCE_PRECISION,
+                            direction: 2,
+                        },
+                    ),
+                    FIXTURE_START + 100,
+                ),
+            );
+            army = newest_army(d, home);
+        } else {
+            assert!(execute(d, reinforce(army, 10), FIXTURE_START + 100));
+        }
+        assert_eq!(before - stored(d, home, WHEAT), wheat * RESOURCE_PRECISION);
+    }
+    assert_eq!(stored(d, home, 29), 60 * archers);
+    let mut refused = snforge_std::spy_events();
+    assert!(!execute(d, super::building_commands::research(home, rations), FIXTURE_START + 100));
+    assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, "research row is complete");
+    assert_eq!(super::building_commands::research_level(d, home, rations), 19);
 }
 
 fn newest_army(d: super::Deployment, home: crate::resources::ResourceKey) -> u64 {

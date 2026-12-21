@@ -178,26 +178,14 @@ pub mod ConstructionLogic {
             let key = ResourceKey { game_id, entity_id: command.structure_id };
             let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
             assert!(base.category == crate::taxonomy::REALM_CATEGORY, "research requires a realm board");
-            let before = crate::logic::research::require(key).learned;
-            let learned = crate::research::learn(before, command.row);
-            self.assert_row_open(key, command.row);
-            if command.row == crate::research::ROW_LORE {
-                assert!(
-                    base.level >= crate::research::lore_opens_at_level(crate::research::tier(learned, command.row)),
-                    "lore tier needs a higher realm level",
-                );
-            }
-            self
-                .pay_research(
-                    key,
-                    crate::logic::research::price(command.row, crate::research::tier(learned, command.row)),
-                    context,
-                );
-            crate::logic::research::write(key, crate::research::RealmKnowledge { learned });
-            self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, learned, context);
-        }
-        fn realm_knowledge(self: @ContractState, key: ResourceKey) -> Option<crate::research::RealmKnowledge> {
-            crate::logic::research::knowledge(key)
+            let row = crate::logic::research::row(command.row);
+            let before = crate::logic::research::level(key, command.row);
+            let level = before + 1;
+            crate::research::assert_learnable(row, level, base.level);
+            let increase = context.rules.unbox().building_config.base_cost_percent_increase;
+            self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
+            crate::logic::research::write(key, command.row, level);
+            self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
         }
     }
 
@@ -295,21 +283,11 @@ pub mod ConstructionLogic {
                 count
             }
         }
-        fn assert_row_open(self: @ContractState, key: ResourceKey, row: u8) {
-            let category = crate::research::row_category(row);
-            assert!(category == 0 || self.standing(key, category) != 0, "research row needs a standing building");
-        }
         fn pay_research(
-            ref self: ContractState,
-            key: ResourceKey,
-            price: crate::research::ResearchPrice,
-            game_context: crate::commands::ExecutionContext,
+            ref self: ContractState, key: ResourceKey, essence: u128, game_context: crate::commands::ExecutionContext,
         ) {
             let context = crate::commands::resource_context(game_context);
-            self.spend(key, crate::resources::ESSENCE, price.essence, game_context.timestamp, context);
-            if price.labor != 0 {
-                self.spend(key, crate::resources::LABOR, price.labor, game_context.timestamp, context);
-            }
+            self.spend(key, crate::resources::ESSENCE, essence, game_context.timestamp, context);
         }
         fn apply_research(
             ref self: ContractState,
@@ -317,23 +295,15 @@ pub mod ConstructionLogic {
             base: StructureBase,
             row: u8,
             board: crate::buildings::BoardRules,
-            before: u64,
-            after: u64,
+            before: u16,
+            after: u16,
             game_context: crate::commands::ExecutionContext,
         ) {
-            if row == crate::research::ROW_CONSCRIPTION {
-                for category in array![
-                    crate::research::BARRACKS, crate::research::RANGE, crate::research::SCOUTS_LODGE,
-                ] {
+            for category in 1..=crate::buildings::BOARD_CATEGORY_COUNT {
+                if crate::research::output_research(category) == Some(row) {
                     self.change_researched_output(key, base, category, board, before, after, game_context);
                 }
-                return;
             }
-            let category = crate::research::row_category(row);
-            if category == 0 {
-                return;
-            }
-            self.change_researched_output(key, base, category, board, before, after, game_context);
         }
         fn change_researched_output(
             ref self: ContractState,
@@ -341,8 +311,8 @@ pub mod ConstructionLogic {
             base: StructureBase,
             category: u8,
             board: crate::buildings::BoardRules,
-            before: u64,
-            after: u64,
+            before: u16,
+            after: u16,
             game_context: crate::commands::ExecutionContext,
         ) {
             let count: u64 = self.standing(key, category).into();
@@ -365,8 +335,11 @@ pub mod ConstructionLogic {
             adding: bool,
             game_context: crate::commands::ExecutionContext,
         ) {
-            let learned = crate::logic::research::learned(key);
-            let (resource_type, rate) = self.buildings.board_output(key, base, category, board, learned);
+            let level = match crate::research::output_research(category) {
+                Some(row) => crate::logic::research::level(key, row),
+                None => 0,
+            };
+            let (resource_type, rate) = self.buildings.board_output(key, base, category, board, level);
             self.change_board_output(key, resource_type, rate, adding, game_context);
         }
         fn change_board_output(

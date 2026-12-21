@@ -156,7 +156,7 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
                 core::cmp::min(
                     rules.troop_stamina_config.stamina_initial.into(),
                     crate::progression::stamina_max(
-                        training, TroopType::Knight, TroopTier::T1, rules.troop_stamina_config,
+                        0, training.oaths, TroopType::Knight, TroopTier::T1, rules.troop_stamina_config,
                     ),
                 ),
             );

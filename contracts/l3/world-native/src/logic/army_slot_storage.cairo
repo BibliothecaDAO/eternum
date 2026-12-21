@@ -90,7 +90,11 @@ pub fn resolve(key: ExplorerKey, mut explorer: ExplorerTroops, refill: Option<St
         if let Some(refill) = refill {
             let progress = crate::logic::progression::require(key);
             let maximum = crate::progression::stamina_max(
-                progress, explorer.troops.category, explorer.troops.tier, refill.stamina_config,
+                crate::logic::progression::stamina_level(key),
+                progress.oaths,
+                explorer.troops.category,
+                explorer.troops.tier,
+                refill.stamina_config,
             );
             let (regen_bps, regen_seconds) = crate::logic::army_relics::stamina_regen_boost(
                 key, stamina.settled_at.into(),

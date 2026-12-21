@@ -1089,7 +1089,9 @@
       "board": {
         "None": true
       },
-      "research": [],
+      "research_rules": {
+        "None": true
+      },
       "buildings": [
         {
           "category": 1,

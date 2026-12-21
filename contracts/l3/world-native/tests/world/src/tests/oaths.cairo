@@ -58,10 +58,7 @@ fn a_used_shrine_offers_a_new_army_three_oaths_and_an_army_holding_fourteen_the_
             d.games,
             || {
                 crate::logic::research::write(
-                    army_home(key),
-                    crate::research::RealmKnowledge {
-                        learned: world_test_support::tests::registrar::lore(crate::research::LORE_SHRINES),
-                    },
+                    army_home(key), crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into(),
                 );
                 let mut progress = crate::logic::progression::require(key);
                 progress.oaths = oaths;
@@ -101,12 +98,9 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
         d.games,
         || {
             let home = army_home(key);
-            crate::logic::research::write(
-                home,
-                crate::research::RealmKnowledge {
-                    learned: world_test_support::tests::registrar::lore(crate::research::LORE_SHRINES),
-                },
-            );
+            crate::logic::research::write(home, crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into());
+            let progress = crate::logic::progression::require(key);
+            crate::logic::progression::write(key, crate::progression::ArmyProgress { oath_slots: 2, ..progress });
         },
     );
     explore_to_shrine(d, key, FIXTURE_START + 10);
@@ -306,10 +300,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
             d.games,
             || {
                 crate::logic::research::write(
-                    army_home(key),
-                    crate::research::RealmKnowledge {
-                        learned: world_test_support::tests::registrar::lore(crate::research::LORE_WELLS),
-                    },
+                    army_home(key), crate::research::LORE_RESEARCH, crate::research::LORE_WELLS.into(),
                 );
                 let mut progress = crate::logic::progression::require(key);
                 progress.oaths = if reflection {
@@ -322,7 +313,11 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
                 let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                 let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                 let maximum = crate::progression::stamina_max(
-                    progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
+                    crate::logic::progression::stamina_level(key),
+                    progress.oaths,
+                    army.troops.category,
+                    army.troops.tier,
+                    rules.troop_stamina_config,
                 );
                 let mut bar = army.troops.stamina.inline();
                 bar.amount = crate::troops::explore_stamina_cost(army.troops.category, rules, progress.oaths).into()
@@ -519,7 +514,11 @@ fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots(
                     let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                     let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                     let maximum = crate::progression::stamina_max(
-                        progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
+                        crate::logic::progression::stamina_level(key),
+                        progress.oaths,
+                        army.troops.category,
+                        army.troops.tier,
+                        rules.troop_stamina_config,
                     );
                     let mut bar = army.troops.stamina.inline();
                     bar.amount = maximum - deficit;
@@ -571,42 +570,36 @@ fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots(
 }
 
 #[test]
-fn a_new_army_holds_two_oaths_before_any_research_and_refuses_a_third_without_a_swap() {
+fn a_new_army_holds_one_oath_before_any_research_and_refuses_a_second_without_a_swap() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
-    assert_eq!(read_progress(d, key).oath_slots, 2);
+    assert_eq!(read_progress(d, key).oath_slots, crate::research::OATH_SLOTS_FIRST);
     let offer: u16 = Into::<u8, u16>::into(crate::oaths::POWER - 1)
         + Into::<u8, u16>::into(crate::oaths::FOX - 1) * 16
         + Into::<u8, u16>::into(crate::oaths::RAGE - 1) * 256;
-    for oath in array![crate::oaths::POWER, crate::oaths::FOX] {
-        open_pick(d, key, offer);
-        let take = ChooseOath { explorer_id: key.explorer_id, expected_pick: offer, oath: Some(oath), replace: None };
-        assert!(
-            super::resource_commands::execute_in_game(
-                d, game_id, crate::commands::Command::ChooseOath(take), FIXTURE_START + 10,
-            ),
-        );
-    }
-    assert_eq!(
-        read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::POWER) | crate::oaths::bit(crate::oaths::FOX),
-    );
     open_pick(d, key, offer);
-    let third = ChooseOath {
-        explorer_id: key.explorer_id, expected_pick: offer, oath: Some(crate::oaths::RAGE), replace: None,
+    let take = ChooseOath {
+        explorer_id: key.explorer_id, expected_pick: offer, oath: Some(crate::oaths::POWER), replace: None,
     };
     assert!(
-        !super::resource_commands::execute_in_game(
-            d, game_id, crate::commands::Command::ChooseOath(third), FIXTURE_START + 11,
+        super::resource_commands::execute_in_game(
+            d, game_id, crate::commands::Command::ChooseOath(take), FIXTURE_START + 10,
         ),
     );
-    let swap = ChooseOath { replace: Some(crate::oaths::POWER), ..third };
+    assert_eq!(read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::POWER));
+    open_pick(d, key, offer);
+    let second = ChooseOath { oath: Some(crate::oaths::FOX), ..take };
+    assert!(
+        !super::resource_commands::execute_in_game(
+            d, game_id, crate::commands::Command::ChooseOath(second), FIXTURE_START + 11,
+        ),
+    );
+    let swap = ChooseOath { replace: Some(crate::oaths::POWER), ..second };
     assert!(
         super::resource_commands::execute_in_game(
             d, game_id, crate::commands::Command::ChooseOath(swap), FIXTURE_START + 12,
         ),
     );
-    assert_eq!(
-        read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::FOX) | crate::oaths::bit(crate::oaths::RAGE),
-    );
+    assert_eq!(read_progress(d, key).oaths, crate::oaths::bit(crate::oaths::FOX));
 }
 
 #[test]
@@ -1049,7 +1042,8 @@ fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     let owner = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap().owner;
     let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner };
     let rules = snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
+        d.games,
+        || crate::logic::discovery::lore_rules(0, crate::logic::research::level(home, crate::research::LORE_RESEARCH)),
     );
     super::registrar::discovery_root(
         key.game_id,
@@ -1384,7 +1378,11 @@ fn set_stamina(
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, FIXTURE_START + 10).rules.unbox();
             let maximum = crate::progression::stamina_max(
-                progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
+                crate::logic::progression::stamina_level(key),
+                progress.oaths,
+                army.troops.category,
+                army.troops.tier,
+                rules.troop_stamina_config,
             );
             let mut bar = army.troops.stamina.inline();
             bar.amount = amount.unwrap_or(maximum);

@@ -87,11 +87,9 @@ pub mod RelicState {
             use crate::logic::army_slot_storage;
             if let ArmySlotAction::Allocate(value) = action {
                 let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: value.home };
-                let progress = crate::logic::progression::create(
-                    key, crate::logic::research::learned(home), value.category,
-                );
-                let maximum = crate::progression::stamina_max(
-                    progress, value.category, value.tier, value.stamina_config,
+                crate::logic::progression::create(key, home);
+                let maximum = crate::logic::progression::stamina_max(
+                    key, value.category, value.tier, value.stamina_config,
                 );
                 return ResolvedArmySlot { stamina: army_slot_storage::allocate(key, value, maximum) };
             }
@@ -210,7 +208,9 @@ pub mod RelicState {
                 .stamina
                 .add(
                     ref explorer.troops.boosts,
-                    crate::logic::progression::own_stamina_max(key, explorer.troops, rules.troop_stamina_config),
+                    crate::logic::progression::stamina_max(
+                        key, explorer.troops.category, explorer.troops.tier, rules.troop_stamina_config,
+                    ),
                     rules.troop_stamina_config,
                     refund.into(),
                     rules.tick_config.armies_tick_in_seconds,

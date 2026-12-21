@@ -644,9 +644,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         snforge_std::interact_with_state(
             d.games,
             || {
-                crate::logic::research::write(
-                    home, crate::research::RealmKnowledge { learned: world_test_support::tests::registrar::lore(lore) },
-                );
+                crate::logic::research::write(home, crate::research::LORE_RESEARCH, lore.into());
                 crate::logic::army_discovery::write(key, 0);
             },
         );
@@ -668,7 +666,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         assert_eq!(site.category, standing);
         assert!(!site.is_structure);
         snforge_std::interact_with_state(
-            d.games, || crate::logic::research::write(home, crate::research::RealmKnowledge { learned: 0 }),
+            d.games, || crate::logic::research::write(home, crate::research::LORE_RESEARCH, 0),
         );
     }
 }
@@ -836,8 +834,7 @@ fn two_ruins_at_the_same_depth_award_relics_without_closing_the_other_or_paying_
 fn starting_bar(troops: crate::troops::Troops) -> u64 {
     let rules = crate::balance::rules::TROOP_STAMINA_CONFIG;
     core::cmp::min(
-        rules.stamina_initial.into(),
-        crate::progression::stamina_max(Default::default(), troops.category, troops.tier, rules),
+        rules.stamina_initial.into(), crate::progression::stamina_max(0, 0, troops.category, troops.tier, rules),
     )
 }
 

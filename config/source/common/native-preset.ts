@@ -57,6 +57,10 @@ export interface NativePreset {
   };
   /** One price per research row tier above common; rows are research.cairo's ROW_* ids. */
   research: readonly { row: number; tier: number; essenceCost: number; laborCost: number }[];
+  researchRules: null | {
+    firstEssence: readonly number[];
+    rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
+  };
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;

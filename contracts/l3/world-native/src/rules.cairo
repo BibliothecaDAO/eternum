@@ -9,10 +9,11 @@ pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 85;
 pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 70;
 pub const FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT: u8 = 90;
 pub const LOGISTICS_STEP_STAMINA: u8 = 30;
+pub const RESEARCH_STEP_STAMINA: u8 = 10;
 pub const CATCH_UP_LIMIT: u8 = 3;
 
-pub fn logistics_stamina(tier: u8) -> u64 {
-    LOGISTICS_STEP_STAMINA.into() * tier.into()
+pub fn research_stamina(level: u16) -> u64 {
+    RESEARCH_STEP_STAMINA.into() * level.into()
 }
 
 pub const RESOURCE_PRECISION: u128 = 1000000000;

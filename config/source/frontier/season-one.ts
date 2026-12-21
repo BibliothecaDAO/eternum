@@ -91,7 +91,8 @@ export const frontierSeasonOnePreset = {
   board: {
     ...frontierPreset.board!,
     workshopRate: 120 / 3600,
-    outputStepBps: 5000,
+    outputStepBps: seasonOneDesign.ratesPerHour.researchStepPercent * 100,
+    rationStep: seasonOneDesign.ratesPerHour.rationStepWheat,
     storageStepBps: 10000,
     laborStoreCaps: [5000, 15000, 50000, 100000],
     opensAt: seasonOneDesign.buildings.opensAt,

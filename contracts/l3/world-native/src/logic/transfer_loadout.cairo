@@ -55,9 +55,8 @@ fn append_army(ref values: Array<felt252>, key: ExplorerKey, timestamp: u64) {
 }
 
 fn append_training(ref values: Array<felt252>, key: ExplorerKey) {
-    let training = crate::logic::progression::require(key);
-    values.append(training.logistics.into());
-    values.append(training.oath_slots.into());
+    values.append(crate::logic::progression::stamina_level(key).into());
+    values.append(crate::logic::progression::require(key).oath_slots.into());
 }
 
 fn append_guard(ref values: Array<felt252>, guard: Guard, timestamp: u64) {

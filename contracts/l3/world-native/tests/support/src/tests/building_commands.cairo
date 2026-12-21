@@ -58,8 +58,11 @@ pub fn build_toward(home: ResourceKey, category: u8, direction: u8) -> Command {
         },
     )
 }
-pub fn learned(d: super::Deployment, home: ResourceKey) -> u64 {
-    snforge_std::interact_with_state(d.games, || crate::logic::research::require(home)).learned
+pub fn research_level(d: super::Deployment, home: ResourceKey, row: u8) -> u16 {
+    snforge_std::interact_with_state(d.games, || crate::logic::research::level(home, row))
+}
+pub fn set_research_level(d: super::Deployment, home: ResourceKey, row: u8, level: u16) {
+    snforge_std::interact_with_state(d.games, || crate::logic::research::write(home, row, level));
 }
 pub fn rate(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u64 {
     let home = super::resource_commands::store_of(d, home);

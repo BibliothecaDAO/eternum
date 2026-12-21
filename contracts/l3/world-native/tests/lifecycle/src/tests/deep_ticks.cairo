@@ -330,6 +330,13 @@ fn choosing_and_replacing_vitriol_settles_field_ticks_under_the_previous_oath() 
     let loss = crate::oaths::deep_loss_per_tick(crate::oaths::bit(crate::oaths::VITRIOL), base);
     let initial = 1500 * RESOURCE_PRECISION;
     let key = deployed(d, game_id, 1, 1500);
+    interact_with_state(
+        d.games,
+        || {
+            let progress = crate::logic::progression::require(key);
+            crate::logic::progression::write(key, crate::progression::ArmyProgress { oath_slots: 2, ..progress });
+        },
+    );
     let choice = waiting_oath(d, key, crate::oaths::VITRIOL);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let boundary = (FIXTURE_START / interval + 1) * interval;

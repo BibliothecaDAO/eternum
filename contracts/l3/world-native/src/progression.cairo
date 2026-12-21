@@ -10,7 +10,7 @@ pub struct ArmyProgress {
 
 pub impl ArmyProgressDefault of Default<ArmyProgress> {
     fn default() -> ArmyProgress {
-        ArmyProgress { logistics: 0, oath_slots: crate::research::OATH_SLOTS_BASE, oaths: 0, oath_pick: 0 }
+        ArmyProgress { logistics: 0, oath_slots: crate::research::OATH_SLOTS_FIRST, oaths: 0, oath_pick: 0 }
     }
 }
 
@@ -19,22 +19,19 @@ pub trait IArmyProgression<T> {
     fn army_progress(self: @T, key: ExplorerKey) -> Option<ArmyProgress>;
 }
 
-pub fn trained(learned: u64, category: crate::troops::TroopType) -> ArmyProgress {
-    ArmyProgress {
-        logistics: crate::research::tier(learned, crate::research::ROW_SUPPLY_YARD),
-        oath_slots: crate::research::oath_slots(learned, category),
-        ..Default::default(),
-    }
+pub fn trained(oath_slots_level: u16) -> ArmyProgress {
+    ArmyProgress { oath_slots: crate::research::oath_slots(oath_slots_level), ..Default::default() }
 }
 
 pub fn stamina_max(
-    progress: ArmyProgress,
+    stamina_level: u16,
+    oaths: u16,
     category: crate::troops::TroopType,
     tier: crate::troops::TroopTier,
     rules: crate::rules::TroopStaminaConfig,
 ) -> u64 {
     let bar = crate::stamina::StaminaImpl::max(category, tier, rules);
-    bar + crate::rules::logistics_stamina(progress.logistics) + crate::oaths::stamina_bonus(progress.oaths)
+    bar + crate::rules::research_stamina(stamina_level) + crate::oaths::stamina_bonus(oaths)
 }
 
 pub impl ArmyProgressPacking of starknet::storage_access::StorePacking<ArmyProgress, u64> {

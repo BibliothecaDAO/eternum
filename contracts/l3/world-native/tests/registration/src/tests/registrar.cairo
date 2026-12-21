@@ -2,7 +2,7 @@ use snforge_std::fs::{FileTrait, read_txt};
 pub use world_test_support::tests::registrar::*;
 use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotAuthorityLibraryDispatcher};
 use crate::resources::IResourceOperationsLibraryDispatcher;
-use crate::tests::army_merge::{progress, slot_at_home, timers, write_progress};
+use crate::tests::army_merge::{slot_at_home, stamina_level, timers, write_stamina_level};
 
 #[test]
 #[feature("safe_dispatcher")]
@@ -141,10 +141,10 @@ fn expedition_recruitment_uses_todays_home_and_preserves_progress_and_slot_stami
     }
     before.coord = crate::geometry::neighbor(center, direction);
     crate::tests::resource_commands::set_explorer_fixture(d.games, army, before);
-    let veteran = crate::progression::ArmyProgress { logistics: 5, oath_slots: 1, ..Default::default() };
-    write_progress(d, army, veteran);
+    let veteran = 5_u16;
+    write_stamina_level(d, army, veteran);
     let maximum = crate::progression::stamina_max(
-        veteran, before.troops.category, before.troops.tier, crate::balance::rules::TROOP_STAMINA_CONFIG,
+        veteran, 0, before.troops.category, before.troops.tier, crate::balance::rules::TROOP_STAMINA_CONFIG,
     );
     let bar = if direction == 0 {
         7
@@ -185,7 +185,7 @@ fn expedition_recruitment_uses_todays_home_and_preserves_progress_and_slot_stami
         (super::play_fixture::FIXTURE_START + 10 + elapsed).try_into().unwrap(),
     );
     assert_eq!(after.troops.battle_cooldown_end, (super::play_fixture::FIXTURE_START + 50).try_into().unwrap());
-    assert_eq!(progress(d, army), Some(veteran));
+    assert_eq!(stamina_level(d, army), veteran);
     assert_eq!(resources.resource_balance(stock_key), stock - 2 * RESOURCE_PRECISION);
     assert_eq!(
         resources.resource_weight(ResourceKey { game_id, entity_id: army.explorer_id }).capacity,

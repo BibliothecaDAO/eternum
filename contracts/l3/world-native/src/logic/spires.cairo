@@ -2,8 +2,8 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::spires::{ExpeditionSpire, ExpeditionSpireKey};
 use crate::troops::Coord;
 
-pub fn discover_on_reveal(key: ExpeditionSpireKey, coord: Coord, learned: u64, seed: u256) -> bool {
-    if crate::research::tier(learned, crate::research::ROW_LORE) < crate::research::LORE_SPIRES {
+pub fn discover_on_reveal(key: ExpeditionSpireKey, coord: Coord, lore: u16, seed: u256) -> bool {
+    if lore < crate::research::LORE_SPIRES.into() {
         return false;
     }
     discover(key, coord, seed)

@@ -236,44 +236,30 @@ describe("native presets", () => {
     }
   });
 
-  test("Frontier prices every research row's tiers once, in resource precision, from the rules' ladders", () => {
+  test("Frontier sends its research rows and their first prices by castle, in resource precision", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
     const precision = 1_000_000_000n;
-    const prices = Object.fromEntries(
-      preset.structures.research.map(({ row, tier, price }) => [
-        `${row}:${tier}`,
-        [BigInt(price.essence) / precision, BigInt(price.labor) / precision],
-      ]),
-    );
-    const rowPrices = (row: number) =>
-      frontierPreset.research
-        .filter((step) => step.row === row)
-        .sort((a, b) => a.tier - b.tier)
-        .map(({ essenceCost, laborCost }) => [BigInt(essenceCost), BigInt(laborCost)]);
     const config = loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID);
     const simpleCost = (category: number) =>
       config.buildings.simpleBuildingCost[category]!.map(({ resource, amount }) => ({
         resource_type: resource,
         amount: BigInt(amount) * precision,
       }));
-    expect(preset.structures.research).toHaveLength(37);
-    for (const row of [
-      research.ROW_FARM,
-      research.ROW_WORKSHOP,
-      research.ROW_CONSCRIPTION,
-      research.ROW_RATIONS,
-      research.ROW_SUPPLY_YARD,
-    ]) {
-      expect([1, 2, 3, 4, 5].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
-    }
-    for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
-      expect([1, 2, 3].map((tier) => prices[`${row}:${tier}`])).toEqual(rowPrices(row));
-      expect(prices[`${row}:4`]).toBeUndefined();
-    }
-    expect([1, 2, 3].map((tier) => prices[`${research.ROW_LORE}:${tier}`])).toEqual(rowPrices(research.ROW_LORE));
+    const rules = preset.structures.research_rules.unwrap()!;
+    expect(rules.first_essence).toEqual(
+      frontierPreset.researchRules.firstEssence.map((essence) => BigInt(essence) * precision),
+    );
+    expect(rules.rows).toEqual(
+      frontierPreset.researchRules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
+        row,
+        opens_at: opensAt,
+        last_level: lastLevel,
+        ladder,
+      })),
+    );
     for (const category of [research.CONSCRIPTION_CAMP, research.RATIONS_DEPOT, research.SUPPLY_YARD, research.RANGE]) {
       expect(preset.structures.buildings.find((row) => row.category === category)!.rule.simple_cost).toEqual(
         simpleCost(category),
@@ -795,10 +781,7 @@ describe("the Frontier playground preset", () => {
     expect(playground.rules).toEqual(season.rules);
     expect(playground.settlement.depths).toEqual(season.settlement.depths);
     expect(playground.economy.deep.unwrap()).toEqual(season.economy.deep.unwrap());
-    expect(playground.structures.research.map(({ price }) => price.essence)).toEqual(
-      season.structures.research.map(({ price }) => price.essence),
-    );
-    expect(playground.structures.research.every(({ price }) => price.labor === 0n)).toBe(true);
+    expect(playground.structures.research_rules.unwrap()).toEqual(season.structures.research_rules.unwrap());
     expect(playground.structures.upgrades.map(({ costs }) => costs.map(({ amount }) => whole(amount)))).toEqual([
       [100],
       [100],
@@ -809,16 +792,23 @@ describe("the Frontier playground preset", () => {
     expect(frontier.settlement.realms.resources.map(({ amount }) => whole(amount))).toEqual([1_500, 4_500, 2_000]);
   });
 
-  test("starts a realm with Essence for every research tier, Spire lore included, and its castle's stores full", () => {
+  test("starts a realm with Essence for five levels of every research row, Spire lore included, and its castle's stores full", () => {
     const playground = definition(FRONTIER_PLAYGROUND_PRESET_ID);
     const start = new Map(
       playground.settlement.realms.resources.map(({ resource_type, amount }) => [resource_type, whole(amount)]),
     );
-    const essenceForEveryTier = playground.structures.research.reduce(
-      (sum, { price }) => sum + whole(price.essence),
-      0,
-    );
-    expect(start.get(ResourcesIds.Essence)).toBeGreaterThan(essenceForEveryTier);
+    const rules = playground.structures.research_rules.unwrap()!;
+    const first = (castle: number) => whole(rules.first_essence[castle]!);
+    const levelPrice = (row: (typeof rules.rows)[number], level: number) =>
+      row.ladder ? first(row.opens_at) * (1 + (level - 1) ** 2) : first(row.opens_at + level - 1);
+    const essenceForFiveLevels = rules.rows
+      .flatMap((row) =>
+        Array.from({ length: row.last_level === 0 ? 5 : Math.min(row.last_level, 5) }, (_, index) =>
+          levelPrice(row, index + 1),
+        ),
+      )
+      .reduce((sum, price) => sum + price, 0);
+    expect(start.get(ResourcesIds.Essence)).toBeGreaterThan(essenceForFiveLevels);
     // A castle stores two full deploys of its level; a Settlement's stores hold what the realm starts with, no more.
     const config = load(FRONTIER_PLAYGROUND_PRESET_ID);
     const settlementStore =
@@ -1215,7 +1205,8 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.rules).toContain("day_unit_seconds: 0");
   expect(modules.rules).toContain("entry_rule: 2");
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
-  for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
+  for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_ROWS", "RESEARCH_FIRST_ESSENCE"])
+    expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
 });
 

@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8";
+export const nativeFactSchemaIdentity = "6143cc7daf6b6c46c839430e733cc3ed82d0e5288cf18ef34e5f14105c5cd645";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -91,6 +91,14 @@ export const nativeIdentifiers = {
     "LORE_SPIRES": 3,
     "SHRINE_LORE_LEVEL": 1,
     "SPIRE_LORE_LEVEL": 2,
+    "FIELDS_RESEARCH": 0,
+    "TOOLS_RESEARCH": 1,
+    "CONSCRIPTION_RESEARCH": 2,
+    "LORE_RESEARCH": 3,
+    "OATH_SLOTS_RESEARCH": 4,
+    "STAMINA_RESEARCH": 5,
+    "RATIONS_RESEARCH": 6,
+    "OATH_SLOTS_FIRST": 1,
     "STOREROOM": 2,
     "WORKSHOP": 25,
     "BARRACKS": 28,
@@ -288,6 +296,7 @@ export interface NativeRows {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint; readonly fragments: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint; readonly last_target: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint; readonly logistics: number; readonly oath_slots: number; readonly oaths: number; readonly oath_pick: number };
+  ArmyStamina: { readonly game_id: number; readonly explorer_id: bigint; readonly level: number };
   ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint; readonly empty_reveals: number };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint; readonly day: bigint };
   DeepTick: { readonly game_id: number; readonly paid_tick: bigint };
@@ -307,6 +316,7 @@ export interface NativeRows {
   ResourceWeight: { readonly game_id: number; readonly entity_id: bigint; readonly capacity: bigint; readonly weight: bigint };
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number; readonly resources: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
+  RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
@@ -398,6 +408,7 @@ export interface NativeKeys {
   RuinCache: { readonly game_id: number; readonly entity_id: bigint };
   ArmyCombat: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyProgress: { readonly game_id: number; readonly explorer_id: bigint };
+  ArmyStamina: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyDiscovery: { readonly game_id: number; readonly explorer_id: bigint };
   ArmyDay: { readonly game_id: number; readonly explorer_id: bigint };
   DeepTick: { readonly game_id: number };
@@ -417,6 +428,7 @@ export interface NativeKeys {
   ResourceWeight: { readonly game_id: number; readonly entity_id: bigint };
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
+  RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
   BoardRules: { readonly game_id: number };
   BuildingRule: { readonly game_id: number; readonly category: number };
@@ -1678,6 +1690,18 @@ export const nativeFactModels = {
       "oath_pick": "u16"
     }
   },
+  "ArmyStamina": {
+    "keys": [
+      "game_id",
+      "explorer_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "explorer_id": "u64",
+      "level": "u16"
+    }
+  },
   "ArmyDiscovery": {
     "keys": [
       "game_id",
@@ -2085,6 +2109,20 @@ export const nativeFactModels = {
       "game_id": "u32",
       "structure_id": "u64",
       "learned": "u64"
+    }
+  },
+  "RealmResearch": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "row": "u8",
+      "level": "u16"
     }
   },
   "ResearchPrice": {
@@ -2727,6 +2765,11 @@ export const nativeSyncScopes = {
       "structure_id"
     ]
   },
+  "RealmResearch": {
+    "realms": [
+      "structure_id"
+    ]
+  },
   "ExpeditionSite": {
     "regions": [
       {
@@ -2745,6 +2788,11 @@ export const nativeSyncScopes = {
     ]
   },
   "ArmyProgress": {
+    "entities": [
+      "explorer_id"
+    ]
+  },
+  "ArmyStamina": {
     "entities": [
       "explorer_id"
     ]

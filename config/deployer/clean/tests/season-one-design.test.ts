@@ -14,12 +14,14 @@ import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
 import { nativePresetForId } from "../../../source/native";
+import { researchRowIds } from "../../../source/frontier/native";
 
 type Amount = { resource_type: number; amount: string };
 type Design = typeof seasonOneDesign;
 
 const definition = release.definition;
 const board = definition.structures.board.Some;
+const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
 const discovery = definition.economy.discovery.Some;
 const quests = definition.economy.quests.Some;
@@ -43,17 +45,6 @@ const amountOf = (amounts: Amount[], resource: ResourcesIds) =>
   whole(amounts.find(({ resource_type }) => resource_type === resource)?.amount ?? 0);
 const named = <Name extends string>(names: Record<Name, number>, id: number) =>
   (Object.keys(names) as Name[]).find((name) => names[name] === id) ?? `unnamed ${id}`;
-const researchNames = {
-  fields: research.ROW_FARM,
-  tools: research.ROW_WORKSHOP,
-  conscription: research.ROW_CONSCRIPTION,
-  rations: research.ROW_RATIONS,
-  logistics: research.ROW_SUPPLY_YARD,
-  knightOaths: research.ROW_KNIGHT_OATHS,
-  scoutOaths: research.ROW_SCOUT_OATHS,
-  archerOaths: research.ROW_ARCHER_OATHS,
-  lore: research.ROW_LORE,
-};
 const realmMax = definition.structures.upgrade_limits.realm_max;
 const castles = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire];
 const opensAt = () =>
@@ -71,14 +62,15 @@ const firstLaborByCastle = () =>
     if (prices.size !== 1) throw new Error(`The buildings a castle ${castle} opens cost ${[...prices].join(", ")}`);
     return [...prices][0]!;
   });
-const researchPrices = () => {
-  const rows = {} as Record<keyof typeof researchNames, { essence: number; labor: number }[]>;
-  for (const step of definition.structures.research.toSorted((a, b) => a.tier - b.tier)) {
-    const name = named(researchNames, step.row) as keyof typeof researchNames;
-    rows[name] = [...(rows[name] ?? []), { essence: whole(step.price.essence), labor: whole(step.price.labor) }];
-  }
-  return rows;
-};
+const generatedResearch = () => ({
+  firstEssence: researchRules.first_essence.map(whole),
+  rows: Object.fromEntries(
+    researchRules.rows.map(({ row, opens_at, last_level, ladder }) => [
+      named(researchRowIds, row),
+      { opensAt: opens_at, lastLevel: last_level, ladder },
+    ]),
+  ) as Design["research"]["rows"],
+});
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
@@ -129,7 +121,15 @@ function generatedSeasonOne(): Design {
         ResourcesIds.Wheat,
       ),
     },
-    research: researchPrices(),
+    opensAtLevel: {
+      range: research.RANGE_LEVEL,
+      scoutsLodge: research.SCOUTS_LODGE_LEVEL,
+      conscriptionCamp: research.CONSCRIPTION_CAMP_LEVEL,
+      storeroom: research.STOREROOM_LEVEL,
+      rationsDepot: research.RATIONS_DEPOT_LEVEL,
+      supplyYard: research.SUPPLY_YARD_LEVEL,
+    },
+    research: generatedResearch(),
     armies: {
       slots: definition.troops.army_slots,
       armiesByLevel: [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies],
@@ -141,8 +141,7 @@ function generatedSeasonOne(): Design {
       ],
       wheatPerTroopPerTile: whole(stamina.stamina_travel_wheat_cost),
       wheatPerTroopPerReveal: whole(stamina.stamina_explore_wheat_cost),
-      oathSlotsAtStart: research.OATH_SLOTS_BASE,
-      oathSlotsToBuy: research.OATH_SLOTS_STEPS,
+      oathSlotsAtStart: research.OATH_SLOTS_FIRST,
     },
     troops: {
       knightDamage: fixed(damage.t1_damage_value),
@@ -159,7 +158,7 @@ function generatedSeasonOne(): Design {
       attack: stamina.stamina_attack_req,
       defence: stamina.stamina_defense_req,
       wellPercent: rules.WELL_REFILL_PERCENT,
-      logisticsStepStamina: rules.LOGISTICS_STEP_STAMINA,
+      researchStepStamina: rules.RESEARCH_STEP_STAMINA,
     },
     oaths: {
       count: definition.settlement.order_aspects.length,
@@ -294,29 +293,5 @@ describe("the Season 1 release against the design of record", () => {
     const { opensAt: castleOf, firstLaborByCastle: firstLabor } = generated.buildings;
     const settlementKinds = Object.values(castleOf).filter((castle) => castle === RealmLevels.Settlement).length;
     expect(generated.start.labor).toBeGreaterThanOrEqual(settlementKinds * firstLabor[RealmLevels.Settlement]!);
-  });
-
-  test("non-Lore research rows grow with the building copy curve", () => {
-    const growthBps = definition.rules.building_config.base_cost_percent_increase;
-    for (const row of [
-      research.ROW_FARM,
-      research.ROW_WORKSHOP,
-      research.ROW_CONSCRIPTION,
-      research.ROW_RATIONS,
-      research.ROW_SUPPLY_YARD,
-      research.ROW_KNIGHT_OATHS,
-      research.ROW_SCOUT_OATHS,
-      research.ROW_ARCHER_OATHS,
-    ]) {
-      const steps = definition.structures.research
-        .filter((step) => step.row === row)
-        .toSorted((a, b) => a.tier - b.tier);
-      const start = steps[0]!;
-      for (const step of steps) {
-        const scaleBps = 10_000n + BigInt((step.tier - 1) ** 2) * BigInt(growthBps);
-        expect(BigInt(step.price.essence)).toBe((BigInt(start.price.essence) * scaleBps) / 10_000n);
-        expect(BigInt(step.price.labor)).toBe((BigInt(start.price.labor) * scaleBps) / 10_000n);
-      }
-    }
   });
 });

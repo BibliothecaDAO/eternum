@@ -52,6 +52,24 @@ const researchRows = [
   { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
 ];
 
+export const researchRowIds = {
+  fields: research.FIELDS_RESEARCH,
+  tools: research.TOOLS_RESEARCH,
+  conscription: research.CONSCRIPTION_RESEARCH,
+  lore: research.LORE_RESEARCH,
+  oathSlots: research.OATH_SLOTS_RESEARCH,
+  stamina: research.STAMINA_RESEARCH,
+  rations: research.RATIONS_RESEARCH,
+} satisfies Record<keyof typeof seasonOneDesign.research.rows, number>;
+
+const researchRules = {
+  firstEssence: seasonOneDesign.research.firstEssence,
+  rows: (Object.keys(researchRowIds) as (keyof typeof researchRowIds)[]).map((name) => ({
+    row: researchRowIds[name],
+    ...seasonOneDesign.research.rows[name],
+  })),
+};
+
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
@@ -119,6 +137,7 @@ export const frontierPreset = {
       laborCost: 0,
     })),
   ],
+  researchRules,
   discovery: {
     layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({
       herdBps: odds.herd * 100,

@@ -85,6 +85,14 @@
       "LORE_SPIRES": 3,
       "SHRINE_LORE_LEVEL": 1,
       "SPIRE_LORE_LEVEL": 2,
+      "FIELDS_RESEARCH": 0,
+      "TOOLS_RESEARCH": 1,
+      "CONSCRIPTION_RESEARCH": 2,
+      "LORE_RESEARCH": 3,
+      "OATH_SLOTS_RESEARCH": 4,
+      "STAMINA_RESEARCH": 5,
+      "RATIONS_RESEARCH": 6,
+      "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
       "WORKSHOP": 25,
       "BARRACKS": 28,
@@ -5026,6 +5034,33 @@
       "valueLength": 4
     },
     {
+      "name": "ArmyStamina",
+      "identity": "0x41726d795374616d696e61",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "core::integer::u16",
+          "id": "0x6c6576656c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
       "name": "ArmyDiscovery",
       "identity": "0x41726d79446973636f76657279",
       "scope": "game",
@@ -5837,6 +5872,38 @@
         }
       ],
       "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "RealmResearch",
+      "identity": "0x5265616c6d5265736561726368",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "row",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "level",
+          "type": "core::integer::u16",
+          "id": "0x6c6576656c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
       "valueLength": 1
     },
     {
@@ -11713,5 +11780,5 @@
       ]
     }
   },
-  "identity": "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8"
+  "identity": "6143cc7daf6b6c46c839430e733cc3ed82d0e5288cf18ef34e5f14105c5cd645"
 }
