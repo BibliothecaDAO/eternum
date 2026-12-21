@@ -24,7 +24,7 @@ test("a game the launch service would refuse stops before anything is deployed, 
   };
   expect(refusal({ frontier: { endsAt: "2027-01-22T20:00:00Z" } })).not.toThrow();
   expect(refusal({ frontier: { endsAt: "2027-01-22T20:02:00Z" } })).toThrow("it ends by 2027-01-22T20:00:00.000Z");
-  expect(refusal({ frontier: { startsAt: "2026-12-20T12:01:00Z" } })).toThrow("starts on a 120 s tick");
+  expect(refusal({ frontier: { startsAt: "2026-12-20T12:00:30Z" } })).toThrow("starts on a 60 s tick");
   expect(refusal({ frontier: { speed: 5 } })).toThrow("testnet_speed_5_unknown");
   expect(refusal({ frontier: { speed: 4 } }, environments.production)).toThrow("testnet_speed_staging_only");
 });

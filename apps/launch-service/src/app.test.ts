@@ -335,18 +335,18 @@ test("a repeated testnet call lands on the same run, and another end for the sam
   expect(await store.list("madara.frontier")).toHaveLength(1);
 });
 
-test("a testnet end off the 120 s tick is refused before anything is queued", async () => {
+test("a testnet end off the 60 s tick is refused before anything is queued", async () => {
   const { app, store } = fixture(TEST_CHAIN, "production");
   const response = await app.request(
     "/api/factory/testnet-games",
-    testnet({ ...FINAL_TESTNET, endsAt: "2026-12-01T23:59:00Z" }),
+    testnet({ ...FINAL_TESTNET, endsAt: "2026-12-01T23:59:30Z" }),
   );
   expect(response.status).toBe(409);
-  expect(await response.json()).toEqual({ error: "A Frontier season ends on a 120 s tick" });
+  expect(await response.json()).toEqual({ error: "A Frontier season ends on a 60 s tick" });
   expect(await store.list("madara.frontier")).toEqual([]);
 });
 
-test("staging queues 4x (30 s ticks) and 12x (10 s ticks) rehearsals in dev mode; production refuses every scaled speed", async () => {
+test("staging queues 4x (15 s ticks) and 12x (5 s ticks) rehearsals in dev mode; production refuses every scaled speed", async () => {
   const staging = fixture();
   const rehearsal1x = { startsAt: "2026-11-24T12:00:00Z", endsAt: "2026-11-25T12:00:00Z", speed: 1 };
   const rehearsal4x = { startsAt: "2026-11-24T12:00:30Z", endsAt: "2026-11-25T12:00:30Z", speed: 4 };
@@ -379,10 +379,10 @@ test("staging queues 4x (30 s ticks) and 12x (10 s ticks) rehearsals in dev mode
 
   const offTick = await staging.app.request(
     "/api/factory/testnet-games",
-    testnet({ ...rehearsal12x, startsAt: "2026-11-24T12:00:05Z" }),
+    testnet({ ...rehearsal12x, startsAt: "2026-11-24T12:00:03Z" }),
   );
   expect(offTick.status).toBe(409);
-  expect(await offTick.json()).toEqual({ error: "A Frontier season starts on a 10 s tick" });
+  expect(await offTick.json()).toEqual({ error: "A Frontier season starts on a 5 s tick" });
 
   for (const badSpeed of [2, 16, 20]) {
     const unknown = await staging.app.request(

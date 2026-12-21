@@ -890,7 +890,7 @@ test("date validation uses Season 1's season clock", () => {
     frontierEnd: "2026-11-06T18:00:00Z",
   };
   expect(() => validateDates(dates)).not.toThrow();
-  expect(() => validateDates({ ...dates, frontierEnd: "2026-11-06T18:00:01Z" })).toThrow("120 s tick");
+  expect(() => validateDates({ ...dates, frontierEnd: "2026-11-06T18:00:01Z" })).toThrow("60 s tick");
 });
 
 test("every environment's chain is one the account rule knows as permanent", () => {
