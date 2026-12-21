@@ -209,8 +209,8 @@ pub mod BuildingState {
         }
         fn create(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             assert!(self.building(key).is_none(), "building location occupied");
-            self.change_count(key, building.category, true);
             self.write_building(key, building);
+            self.change_count(key, building.category, true);
         }
         fn remove(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             self.change_count(key, building.category, false);
