@@ -33,12 +33,14 @@ low-stamina penalty. The only stamina-linked damage effect is the Skill Oath, wh
 {FRONTIER.oaths.skillDamagePercent} damage when the attacking army has less than {FRONTIER.oaths.skillThreshold} stamina
 left after paying the attack cost ([Oaths](/frontier/oaths#how-key-oaths-work)).
 
-In each attack both sides hit at the same time, and each side kills this many enemy troops:
+In each attack, each side kills this many enemy troops:
 
 **{FRONTIER.combat.formula}**
 
-Strength is the army's troops, changed by three modifiers. A cut in damage taken lowers only that army's own losses. An
-army with no troops left is dead, and both armies can die in the same attack.
+Strength is the troops that hit, changed by three modifiers. Two melee armies, or two ranged armies, hit at the same
+time with all their troops, so both can die in the same attack. When ranged meets melee, the ranged army hits first and
+the melee army hits back only with its survivors ([Melee vs ranged](#melee-vs-ranged)). A cut in damage taken lowers
+only that army's own losses.
 
 1. **Troop kind:** {FRONTIER.troops.archer} deal {FRONTIER.attributes.archerDamageReduction} less damage and
    {FRONTIER.troops.scout} deal {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}.

@@ -358,7 +358,7 @@ fn choosing_and_replacing_vitriol_settles_field_ticks_under_the_previous_oath() 
 }
 
 #[test]
-fn a_vitriol_army_garrisons_with_its_oath_and_loses_fewer_troops_per_tick() {
+fn a_vitriol_army_garrisons_with_its_oath_and_loses_a_hundred_fewer_troops_per_tick() {
     let (d, game_id) = setup(104);
     let key = deployed(d, game_id, 1, 1000);
     let choice = waiting_oath(d, key, crate::oaths::VITRIOL);
@@ -366,7 +366,7 @@ fn a_vitriol_army_garrisons_with_its_oath_and_loses_fewer_troops_per_tick() {
     let home = army(d, key).owner;
     let held = seize(d, key, site(d, game_id, crate::rules::DEEP_MINE), 0);
     let plain = crate::logic::deep_sites::rules().loss_per_tick;
-    let loss = crate::oaths::deep_loss_per_tick(crate::oaths::bit(crate::oaths::VITRIOL), plain);
+    let loss = plain - 100 * RESOURCE_PRECISION;
     assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
     let before = garrisoned(d, held);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
