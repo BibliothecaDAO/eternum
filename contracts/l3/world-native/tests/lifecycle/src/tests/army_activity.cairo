@@ -1,5 +1,5 @@
 use snforge_std::interact_with_state;
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{FIXTURE_START, create_game, fixture_params};
 use world_test_support::tests::registrar::CreateGameParams;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
