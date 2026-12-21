@@ -12,7 +12,7 @@ use crate::troops::ExplorerKey;
 use super::army_activity::player;
 use super::deep_sites::{applied, beside, deployed, fight, garrison, slot, withdraw, wound_beast};
 
-const TICK: u64 = 120;
+const TICK: u64 = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
 const START: u64 = world_test_support::tests::play_fixture::FIXTURE_START;
 const ONE_TICK_OF_POISON: u128 = 200;
 const MAX_EVENTS: u32 = 1000;
