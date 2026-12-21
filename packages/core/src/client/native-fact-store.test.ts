@@ -644,7 +644,7 @@ describe("declared fact absence", () => {
     expect(resolveExplorerTroops(store, army)?.boosts).toEqual(army.troops.boosts);
     store.applyFacts([set("0x70", "RealmSlot", { ...occupied, explorer_id: army.explorer_id + 1n })]);
     expect(() => resolveExplorerTroops(store, army)).toThrow("occupant mismatch");
-    store.applyFacts([set("0x70", "RealmSlot", occupied), set("0x72", "ExplorerTroops", army)]);
+    store.applyFacts([remove("0x70", "RealmSlot"), set("0x72", "ExplorerTroops", army)]);
     store.applyFacts([
       set("0x71", "ExpeditionDiscovery", {
         game_id: 1,
