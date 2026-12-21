@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a";
+export const nativeFactSchemaIdentity = "ad021b2e49916e9f6bbbb5814dc246b758b2274ab7cf8f9a2209dcf3db7b9acb";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -219,6 +219,7 @@ export interface NativeRows {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint; readonly allowed: boolean };
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
+  ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
   PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
@@ -317,6 +318,7 @@ export interface NativeRows {
   ArmySlotRules: { readonly game_id: number; readonly first: number; readonly most: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number; readonly costs: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   DepthRules: { readonly game_id: number; readonly depth: number; readonly reveal_percent: number; readonly reveal_cap: number; readonly camp_labor_bps: number; readonly rift_essence_bps: number; readonly site_guard_lower: number; readonly site_guard_upper: number; readonly rift_guard_lower: number; readonly rift_guard_upper: number; readonly reveal_site_neighbors: boolean; readonly chest: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly guard_step: number; readonly beast_weak_lower: number; readonly beast_weak_upper: number; readonly beast_strong_lower: number; readonly beast_strong_upper: number };
+  RingGuard: { readonly game_id: number; readonly layer: number; readonly ring: number; readonly troops: number; readonly spread_percent: number; readonly growth_percent: number };
   GameRelease: { readonly game_id: number; readonly release_id: number; readonly created_release_id: number };
   GameRegistry: { readonly game_id: number; readonly name: bigint; readonly family: number; readonly settled: boolean; readonly dev_mode_on: boolean; readonly start_settling_at: bigint; readonly start_main_at: bigint; readonly end_at: bigint; readonly seed: bigint; readonly scheduled_end_at: bigint; readonly clock_scale: number };
   GameOverrides: { readonly game_id: number; readonly registration_start: number; readonly biome_climate: { readonly elevation_scale_bps: number; readonly moisture_scale_bps: number; readonly elevation_bias_bps: number; readonly moisture_bias_bps: number; readonly elevation_seed: number; readonly moisture_seed: number }; readonly map: ({ readonly shards_mines_win_probability: number; readonly shards_mines_fail_probability: number; readonly camp_win_probability: number; readonly camp_fail_probability: number; readonly hyps_win_prob: number; readonly hyps_fail_prob: number; readonly hyps_fail_prob_increase_p_hex: number; readonly hyps_fail_prob_increase_p_fnd: number; readonly relic_discovery_interval_sec: number; readonly relic_hex_dist_from_center: number }) | null; readonly map_center_offset: number };
@@ -328,6 +330,7 @@ export interface NativeKeys {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint };
   DepositSource: { readonly game_id: number };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
+  ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
   PackCredit: { readonly game_id: number; readonly id: bigint };
@@ -426,6 +429,7 @@ export interface NativeKeys {
   ArmySlotRules: { readonly game_id: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number };
   DepthRules: { readonly game_id: number; readonly depth: number };
+  RingGuard: { readonly game_id: number; readonly layer: number; readonly ring: number };
   GameRelease: { readonly game_id: number };
   GameRegistry: { readonly game_id: number };
   GameOverrides: { readonly game_id: number };
@@ -515,6 +519,22 @@ export const nativeFactModels = {
       },
       "value": "zero",
       "meaning": "No eligible Spire reveals on this home, day and layer yet."
+    }
+  },
+  "ExpeditionDark": {
+    "keys": [
+      "game_id",
+      "alt",
+      "col",
+      "row"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "alt": "boolean",
+      "col": "u32",
+      "row": "u32",
+      "opened": "u32"
     }
   },
   "ExpeditionDiscovery": {
@@ -2306,6 +2326,22 @@ export const nativeFactModels = {
       "beast_strong_upper": "u16"
     }
   },
+  "RingGuard": {
+    "keys": [
+      "game_id",
+      "layer",
+      "ring"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "layer": "u8",
+      "ring": "u8",
+      "troops": "u32",
+      "spread_percent": "u8",
+      "growth_percent": "u8"
+    }
+  },
   "GameRelease": {
     "keys": [
       "game_id"
@@ -2515,6 +2551,7 @@ export const nativeSyncScopes = {
   "StaminaTierRules": "shared",
   "ArmySlotRules": "shared",
   "DepthRules": "shared",
+  "RingGuard": "shared",
   "GameRegistry": "shared",
   "GameRelease": "shared",
   "SliceRules": "shared",
@@ -2754,6 +2791,15 @@ export const nativeSyncScopes = {
       "structure_id"
     ],
     "epoch": "epoch"
+  },
+  "ExpeditionDark": {
+    "regions": [
+      {
+        "alt": "alt",
+        "x": "col",
+        "y": "row"
+      }
+    ]
   },
   "ArmyDiscovery": {
     "entities": [
