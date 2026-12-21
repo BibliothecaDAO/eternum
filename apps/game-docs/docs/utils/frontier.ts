@@ -262,9 +262,8 @@ const castleLevelInline = (level: number) => `castle level ${level + 1} (${rankN
 const copySurchargeBps = config.buildings.buildingFixedCostScalePercent;
 const copyMultiplierLabel = (copyNumber: number) =>
   `${Number(buildingCopyMultiplier(copyNumber - 1, copySurchargeBps).toFixed(2))}x`;
-const damageFactorValue = Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n);
-const combatBetaValue = (CONTRACT.combatBetaTenths / 10).toFixed(1);
-const combatFormula = `round(${n(damageFactorValue)} × troops ÷ (both sides' troops)^${combatBetaValue})`;
+const strengthDivisor = Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor));
+const combatFormula = `round(strength ÷ ${n(strengthDivisor)})`;
 const farmBaseLabor = config.buildings.simpleBuildingCost[research.FARM][0].amount;
 const workshopBaseLabor = config.buildings.simpleBuildingCost[research.WORKSHOP][0].amount;
 const barracksBaseLabor = config.buildings.simpleBuildingCost[research.BARRACKS][0].amount;
@@ -737,8 +736,6 @@ export const FRONTIER = {
   },
   combat: {
     formula: combatFormula,
-    damageFactor: n(damageFactorValue),
-    beta: combatBetaValue,
     bladeDeepBeasts,
     bowDeepBeasts,
     exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
@@ -868,7 +865,6 @@ export const FRONTIER = {
   attributes: {
     archerDamageReduction: `${100 - rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
     scoutDamageReduction: `${100 - rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
-    knightGuardReduction: `${100 - rule.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}%`,
   },
   quest: {
     count: n(dailyQuests.length),

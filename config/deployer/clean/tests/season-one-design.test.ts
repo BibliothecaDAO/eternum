@@ -35,7 +35,7 @@ const SECONDS_PER_HOUR = 3600;
 const STAMINA_TICKS_PER_HOUR = SECONDS_PER_HOUR / definition.rules.tick_config.armies_tick_in_seconds;
 
 const whole = (precise: string | number) => Number(precise) / RESOURCE_PRECISION;
-const fixed = (value: string | number) => Number(BigInt(value) / FIXED_ONE);
+const fixed = (value: string | number) => Number(BigInt(value)) / Number(FIXED_ONE);
 const percent = (bps: number) => bps / 100;
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 const perHour = (perSecond: string | number) => hundredths(whole(perSecond) * SECONDS_PER_HOUR);
@@ -161,7 +161,6 @@ function generatedSeasonOne(): Design {
       terrainBonus: damage.damage_biome_bonus_num,
       archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
-      knightGuardDamageTakenPercent: rules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
     },
     stamina: {

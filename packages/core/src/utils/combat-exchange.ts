@@ -140,7 +140,7 @@ type ExchangeResult =
     };
 
 const BPS_100 = unscaled(10_000);
-const EFFECTIVE_BETA = div(unscaled(2), unscaled(10));
+const EFFECTIVE_BETA = div(unscaled(CONTRACT.combatBetaTenths), unscaled(10));
 const REFUND_FLOOR = fixed(46116860184273879040n);
 const REFUND_CEILING = fixed(184467440737095516160n);
 

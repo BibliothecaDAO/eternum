@@ -50,6 +50,15 @@ fn relic_pickups_match_all_shared_cases_and_permanent_outcome_tags() {
 }
 
 #[test]
+fn vitriol_and_a_rank_five_antidote_each_take_a_hundred_troops_a_tick_off_deep_poison() {
+    let troops = crate::rules::RESOURCE_PRECISION;
+    let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 300 * troops, 0), 200 * troops);
+    assert_eq!(crate::army_relics::deep_loss_for_army(0, 300 * troops, 5), 200 * troops);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 300 * troops, 5), 100 * troops);
+}
+
+#[test]
 fn antidote_and_vitriol_loss_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/antidote-deep-loss.txt"));
     let mut fields = data.span();

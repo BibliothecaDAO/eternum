@@ -33,20 +33,18 @@ low-stamina penalty. The only stamina-linked damage effect is the Skill Oath, wh
 {FRONTIER.oaths.skillDamagePercent} damage when the attacking army has less than {FRONTIER.oaths.skillThreshold} stamina
 left after paying the attack cost ([Oaths](/frontier/oaths#how-key-oaths-work)).
 
-In each attack, each side starts with base damage:
+In each attack both sides hit at the same time, and each side kills this many enemy troops:
 
 **{FRONTIER.combat.formula}**
 
-Here the damage factor is {FRONTIER.combat.damageFactor} and the combined-troops exponent is {FRONTIER.combat.beta}.
-Then four modifiers apply:
+Strength is the army's troops, changed by three modifiers. A cut in damage taken lowers only that army's own losses. An
+army with no troops left is dead, and both armies can die in the same attack.
 
 1. **Troop kind:** {FRONTIER.troops.archer} deal {FRONTIER.attributes.archerDamageReduction} less damage and
    {FRONTIER.troops.scout} deal {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}.
-2. **Deep guard protection:** {FRONTIER.troops.knight} holding a Deep site slot take
-   {FRONTIER.attributes.knightGuardReduction} less damage. Wild beasts never get this reduction.
-3. **Active relics:** a Blade relic adds to damage dealt and a Ward relic lowers damage taken
+2. **Active relics:** a Blade relic adds to damage dealt and a Ward relic lowers damage taken
    ([Relics](/frontier/relics)).
-4. **Oaths:** combat Oaths (Power, Skill, Giants, Protection) multiply together; the Twins adds
+3. **Oaths:** combat Oaths (Power, Skill, Giants, Protection) multiply together; the Twins adds
    {FRONTIER.oaths.twinsPercent} of the largest adjacent own army's damage against the target
    ([Oaths](/frontier/oaths#how-key-oaths-work)).
 
@@ -56,7 +54,7 @@ Every troop and every guard carries a **mark** on its map token and portrait: ei
 
 | Troop                        | Mark   | Damage dealt                                                                       | Special                                                                                           |
 | ---------------------------- | ------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **{FRONTIER.troops.knight}** | Melee  | **Full damage**                                                                    | Takes **{FRONTIER.attributes.knightGuardReduction} less damage** while guarding a Deep site       |
+| **{FRONTIER.troops.knight}** | Melee  | **Full damage**                                                                    | Hits back with full damage                                                                        |
 | **{FRONTIER.troops.archer}** | Ranged | **{FRONTIER.attributes.archerDamageReduction} less** than {FRONTIER.troops.knight} | **Strikes first** against Melee enemies                                                           |
 | **{FRONTIER.troops.scout}**  | Melee  | **{FRONTIER.attributes.scoutDamageReduction} less** than {FRONTIER.troops.knight}  | Reveals tiles for **{FRONTIER.stamina.scoutReveal}** stamina instead of {FRONTIER.stamina.reveal} |
 
@@ -71,13 +69,11 @@ Every troop and every guard carries a **mark** on its map token and portrait: ei
 {FRONTIER.troops.knight}, but strike first against melee enemies (herds, camps, ruins,
 {FRONTIER.combat.bladeDeepBeasts}) to clear with far fewer losses, and hit at the same time against ranged enemies
 (bands, rifts, {FRONTIER.combat.bowDeepBeasts}) so they never take a free first strike. **{FRONTIER.troops.knight}**
-(melee) deal full damage and are built for holding Deep sites (taking {FRONTIER.attributes.knightGuardReduction} less
-damage from every attack while guarding); against ranged enemies they eat the defender's first strike, so
-{FRONTIER.troops.archer} edge smaller ranged fights while a larger {FRONTIER.troops.knight} army's full damage overtakes
-on big ranged guards. **{FRONTIER.troops.scout}** (melee) deal {FRONTIER.attributes.scoutDamageReduction} less damage
-with no first strike — use them to reveal mist cheaply ({FRONTIER.stamina.scoutReveal} stamina), not for heavy fights.
-As a rule of thumb, bringing about {FRONTIER.combat.exampleRatio} the guard's troops clears a site cleanly with no Oaths
-or relics.
+(melee) deal full damage; against ranged enemies they eat the defender's first strike, so {FRONTIER.troops.archer} edge
+smaller ranged fights while a larger {FRONTIER.troops.knight} army's full damage overtakes on big ranged guards.
+**{FRONTIER.troops.scout}** (melee) deal {FRONTIER.attributes.scoutDamageReduction} less damage with no first strike —
+use them to reveal mist cheaply ({FRONTIER.stamina.scoutReveal} stamina), not for heavy fights. As a rule of thumb,
+bringing about {FRONTIER.combat.exampleRatio} the guard's troops clears a site cleanly with no Oaths or relics.
 
 ## Worked example
 

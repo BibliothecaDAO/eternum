@@ -129,8 +129,7 @@ fn combat_boosts_change_casualties_until_their_end_time() {
             let mut plain_defender = plain;
             let battle = CombatContext { timestamp: now, ..field() };
             attacker.attack_with_context(ref defender, battle, stamina_config(), frontier_damage(), 60, 60);
-            plain_attacker
-                .attack_with_context(ref plain_defender, battle, stamina_config(), frontier_damage(), 60, 60);
+            plain_attacker.attack_with_context(ref plain_defender, battle, stamina_config(), frontier_damage(), 60, 60);
             if now == 77 {
                 assert_eq!(defender.count, plain_defender.count);
                 assert_eq!(attacker.count, plain_attacker.count);
