@@ -13,7 +13,7 @@ const rules: CombatRules = {
   damage: {
     ...damage,
     damage_biome_bonus_num: 0,
-    damage_scaling_factor: 36893488147419103232n,
+    damage_scaling_factor: BigInt(damage.damage_scaling_factor),
     t1_damage_value: BigInt(damage.t1_damage_value),
     t2_damage_multiplier: BigInt(damage.t2_damage_multiplier),
     t3_damage_multiplier: BigInt(damage.t3_damage_multiplier),
@@ -47,17 +47,17 @@ describe("battle lab exchange", () => {
   it("shows exact losses and stamina across two attacks", () => {
     expect(simulate(army, army)).toEqual({
       ok: true,
-      attackerDamage: 437,
-      defenderDamage: 437,
+      attackerDamage: 333,
+      defenderDamage: 333,
       attackerStamina: 90,
       defenderStamina: 100,
       attackerCooldownEnd: 100,
       defenderCooldownEnd: 100,
     });
-    expect(simulate({ ...army, troopCount: 563, stamina: 90 }, { ...army, troopCount: 563 })).toMatchObject({
+    expect(simulate({ ...army, troopCount: 667, stamina: 90 }, { ...army, troopCount: 667 })).toMatchObject({
       ok: true,
-      attackerDamage: 276,
-      defenderDamage: 276,
+      attackerDamage: 222,
+      defenderDamage: 222,
       attackerStamina: 80,
     });
   });
@@ -74,12 +74,12 @@ describe("battle lab exchange", () => {
     });
   });
 
-  it("keeps Archers at 85% and Scouts at 70% damage", () => {
+  it("deals 80% with Archers and Scouts", () => {
     const scout = { ...army, troopType: TroopType.Paladin };
     const archer = { ...army, troopType: TroopType.Archer };
-    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 306, defenderDamage: 437 });
-    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 437, defenderDamage: 306 });
-    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 372, defenderDamage: 372 });
+    expect(simulate(scout, army)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 333 });
+    expect(simulate(army, scout)).toMatchObject({ ok: true, attackerDamage: 333, defenderDamage: 267 });
+    expect(simulate(archer, archer)).toMatchObject({ ok: true, attackerDamage: 267, defenderDamage: 267 });
   });
 
   it("returns a refusal instead of a battle prediction when the attack cannot execute", () => {
