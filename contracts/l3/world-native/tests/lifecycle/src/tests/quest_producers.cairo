@@ -97,10 +97,7 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
     let home = home(d, key);
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(!execute_in_game(d, key.game_id, claim, FIXTURE_START));
-    let second = slot_army(
-        d, TroopSlotKey { game_id: key.game_id, structure_id: home.entity_id, category: 0, slot: 1 },
-    );
-    super::deep_sites::transfer(d, key.game_id, second, key.explorer_id, 500);
+    world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
     let site = discover(d, key, rules, Discovery::Beasts);
     apply(
         d,

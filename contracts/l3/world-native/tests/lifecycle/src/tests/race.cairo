@@ -365,9 +365,8 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
                             crate::spires::ExpeditionSpireKey {
                                 game_id, structure_id: home.entity_id, epoch: day, depth: 0,
                             },
-                        )
-                            .unwrap();
-                        assert_eq!(spire, crate::spires::ExpeditionSpire { reveals: 1, location: None });
+                        );
+                        assert_eq!(spire, None);
                     } else if day == 1 {
                         let tile = crate::logic::map::occupancy(crate::geometry::tile_key(game_id, destination))
                             .unwrap();

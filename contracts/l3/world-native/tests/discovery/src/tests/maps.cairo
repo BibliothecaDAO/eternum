@@ -1,3 +1,4 @@
+use core::dict::{Felt252Dict, Felt252DictTrait};
 use crate::expeditions::DARK;
 use crate::troops::Coord;
 

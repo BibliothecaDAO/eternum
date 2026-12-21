@@ -100,27 +100,38 @@ pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
     world_test_support::tests::registrar::learn_spire_lore(d, ResourceKey { game_id, entity_id: home }, now);
     let context = crate::tests::context(d.games, game_id);
     let epoch = crate::days::day_of(context.game.unbox(), context.rules.unbox().day_unit_seconds, now).index;
-    for depth in 0_u8..3 {
-        let spire_key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch, depth };
-        let found = interact_with_state(d.games, || crate::logic::spires::read(spire_key)).and_then(|row| row.location);
-        if let Some(spire) = found {
-            set_explorer_fixture(
-                d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, 0), ..army(d, key) },
-            );
-        } else {
-            let spire = crate::geometry::neighbor(army(d, key).coord, 0);
-            let mut found = false;
-            while !found {
-                found = interact_with_state(d.games, || crate::logic::spires::discover(spire_key, spire, 0));
-            }
+    let spire_key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch, depth: 0 };
+    let found = interact_with_state(d.games, || crate::logic::spires::read(spire_key)).and_then(|row| row.location);
+    if let Some(spire) = found {
+        stand_beside(d, key, spire);
+    } else {
+        let spire = crate::geometry::neighbor(army(d, key).coord, 0);
+        let mut found = false;
+        while !found {
+            found = interact_with_state(d.games, || crate::logic::spires::discover(spire_key, spire, 0));
+        }
+    }
+    for depth in 1_u8..4 {
+        if depth == 3 {
+            let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
+            stand_beside(d, key, crate::expeditions::region_center(army(d, key).coord, spacing));
         }
         applied(
-            d,
-            game_id,
-            Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth: depth + 1 }),
-            now,
+            d, game_id, Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth }), now,
         );
     }
+}
+
+fn stand_beside(d: Deployment, key: ExplorerKey, spire: crate::troops::Coord) {
+    let mut side = 0_u8;
+    while interact_with_state(
+        d.games,
+        || crate::logic::map::occupancy(crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side))),
+    )
+        .is_some() {
+        side += 1;
+    }
+    set_explorer_fixture(d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, side), ..army(d, key) });
 }
 
 pub fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {

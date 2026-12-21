@@ -87,10 +87,21 @@ fn the_veil_has_no_spire_roll() {
 }
 
 #[test]
-#[should_panic(expected: "the Hollow's spire is closed")]
-fn the_hollows_spire_lets_no_army_down() {
+fn the_hollows_spire_is_its_centre_and_needs_no_finding() {
+    let centre = world_native::expeditions::region_center(HERE, world_native::logic::settlement::spacing());
+    let beside = world_native::geometry::neighbor(centre, 2);
+    let key = ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 2 };
+    assert_eq!(world_native::logic::spires::descent_origin(key, beside, 3), centre);
+}
+
+#[test]
+#[should_panic(expected: "army must be at its realm's spire")]
+fn the_hollows_spire_is_used_only_beside_its_centre() {
+    let centre = world_native::expeditions::region_center(HERE, world_native::logic::settlement::spacing());
     world_native::logic::spires::descent_origin(
-        ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 2 }, HERE, 3,
+        ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 2 },
+        world_native::geometry::neighbor_at_distance(centre, 2, 2),
+        3,
     );
 }
 

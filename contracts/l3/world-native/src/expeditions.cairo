@@ -242,6 +242,10 @@ pub struct ExpeditionDark {
 pub trait IExpeditionRules<T> {
     #[cfg(feature: "test_support")]
     fn depth_rules(self: @T, game_id: u32, depth: u8) -> DepthRules;
+    #[cfg(feature: "test_support")]
+    fn ring_guard(self: @T, game_id: u32, layer: u8, ring: u8) -> RingGuard;
+    #[cfg(feature: "test_support")]
+    fn expedition_dark(self: @T, key: crate::map::TileKey) -> ExpeditionDark;
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]

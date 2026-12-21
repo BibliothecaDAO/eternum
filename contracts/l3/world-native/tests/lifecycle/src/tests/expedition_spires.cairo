@@ -133,7 +133,7 @@ fn hollow_corner(expedition: Expedition, aspect: u8, side: u8) -> Coord {
 }
 
 #[test]
-fn a_spire_found_on_the_third_ring_lands_its_army_on_the_veils_corner_and_from_there_on_the_hollows() {
+fn a_spire_found_on_the_third_ring_leads_by_the_veils_corner_and_the_hollows_to_the_deep() {
     let (d, game_id) = super::aspects::setup_aspects(93);
     let expedition = expedition(d, game_id, 1);
     let key = expedition.key;
@@ -178,7 +178,10 @@ fn a_spire_found_on_the_third_ring_lands_its_army_on_the_veils_corner_and_from_t
     assert_eq!(army(d, key).coord, hollow_corner(expedition, 1, 1));
     assert_eq!(occupier(d, game_id, hollow).unwrap().category, crate::taxonomy::SPIRE_OCCUPIER);
     assert_eq!(interact_with_state(d.games, || crate::logic::expeditions::depth_at(game_id, hollow)), 2);
-    assert_eq!(refused(d, game_id, enter(key.explorer_id, 3), now), "the Hollow's spire is closed");
+    assert_eq!(refused(d, game_id, enter(key.explorer_id, 3), now), "army must be at its realm's spire");
+    stand(d, key, crate::geometry::neighbor(hollow, 0));
+    applied(d, game_id, enter(key.explorer_id, 3), now);
+    assert!(interact_with_state(d.games, || crate::logic::deep::contains(game_id, army(d, key).coord)));
 }
 
 #[test]

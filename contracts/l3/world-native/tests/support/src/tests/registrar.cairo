@@ -320,7 +320,7 @@ pub fn assert_capture_at(
     );
     let guards = IGuardsDispatcher { contract_address: d.games };
     let guard = guards.guard(GuardKey { game_id, structure_id: camp_id, slot: 0 }).troops.count;
-    assert_on_site_guard_grid(depth, guard);
+    assert_ring_guard(d, coord, guard);
     let essence = essence_supply;
     super::frontier_economy::settle(d, home, crate::resources::LABOR, capture_at);
     if let Some(room) = labor_room {
@@ -585,12 +585,19 @@ pub fn home_discovery(
         d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
 }
-pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {
-    let rules = crate::logic::expeditions::depth_rules(depth);
+pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guard: u128) {
+    let ring = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(coord));
+    assert!(ring != crate::expeditions::DARK, "the fixture's site stands inside the rings");
+    let rule = snforge_std::interact_with_state(
+        d.games, || crate::logic::expeditions::ring_guard(crate::logic::expeditions::depth_at(0, coord), ring),
+    );
+    let troops: u128 = rule.troops.into();
+    let spread = troops * rule.spread_percent.into() / 100;
     let count = guard / RESOURCE_PRECISION;
-    let (lower, upper): (u128, u128) = (rules.site_guard_lower.into(), rules.site_guard_upper.into());
-    assert!(guard % RESOURCE_PRECISION == 0 && lower <= count && count <= upper, "guard outside the depth's range");
-    assert_eq!((count - lower) % rules.guard_step.into(), 0);
+    assert!(
+        guard % RESOURCE_PRECISION == 0 && troops - spread <= count && count <= troops + spread,
+        "guard outside its ring's troops",
+    );
 }
 pub fn place_ruin(
     d: super::Deployment,

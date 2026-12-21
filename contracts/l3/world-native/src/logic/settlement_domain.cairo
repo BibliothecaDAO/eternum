@@ -92,6 +92,14 @@ pub mod SettlementLogic {
         fn depth_rules(self: @ContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
             crate::logic::expeditions::depth_rules(depth)
         }
+        #[cfg(feature: "test_support")]
+        fn ring_guard(self: @ContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingGuard {
+            crate::logic::expeditions::ring_guard(layer, ring)
+        }
+        #[cfg(feature: "test_support")]
+        fn expedition_dark(self: @ContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
+            crate::logic::expeditions::dark(key)
+        }
     }
     #[abi(embed_v0)]
     impl SeasonRealms of crate::realms::ISeasonRealms<ContractState> {

@@ -78,8 +78,11 @@ fn write(key: ExpeditionSpireKey, next: ExpeditionSpire) {
 
 pub fn descent_origin(key: ExpeditionSpireKey, army: Coord, target_depth: u8) -> Coord {
     assert!(key.depth < 3 && target_depth == key.depth + 1, "spire leads one layer down");
-    assert!(key.depth < 2, "the Hollow's spire is closed");
-    let spire = read(key).and_then(|row| row.location).expect('spire has not been found');
+    let spire = if key.depth == 2 {
+        crate::expeditions::region_center(army, crate::logic::settlement::spacing())
+    } else {
+        read(key).and_then(|row| row.location).expect('spire has not been found')
+    };
     assert!(army == spire || crate::geometry::adjacent(army, spire), "army must be at its realm's spire");
     spire
 }
