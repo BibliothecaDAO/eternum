@@ -256,20 +256,6 @@ pub struct BattleEvent {
     pub timestamp: u64,
 }
 
-#[cfg(feature: "blitz")]
-pub fn army_slots(buildings: crate::buildings::StructureBuildings, category: TroopType) -> u8 {
-    let limits = crate::balance::troops::ARMY_SLOTS;
-    let first = troop_resource(category, 0);
-    let mut built: u32 = limits.first.into();
-    for building in 1..=crate::buildings::BUILDING_CATEGORY_COUNT {
-        let made = crate::buildings::produced_resource(building);
-        if made >= first && made <= first + 2 {
-            built += crate::buildings::category_count(buildings, building).into();
-        }
-    }
-    core::cmp::min(built, limits.most.into()).try_into().unwrap()
-}
-
 pub fn troop_resource(category: TroopType, tier: u8) -> u8 {
     (match category {
         TroopType::Knight => 26,

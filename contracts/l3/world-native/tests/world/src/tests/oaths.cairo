@@ -1192,8 +1192,13 @@ fn the_fox_lets_a_scout_reveal_for_eight_stamina_where_ten_is_the_cost() {
 }
 
 #[test]
-fn enlightenment_regains_forty_five_stamina_an_hour_where_the_army_regains_thirty() {
-    for (oaths, regained) in array![(0, 30_u64), (crate::oaths::bit(crate::oaths::ENLIGHTENMENT), 45)] {
+fn enlightenment_adds_its_stamina_an_hour_to_what_the_army_regains_from_its_ticks() {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let hourly: u64 = 3600
+        / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds
+        * stamina.stamina_gain_per_tick.into();
+    let enlightened = hourly + crate::oaths::ENLIGHTENMENT_REGEN_STAMINA.into();
+    for (oaths, regained) in array![(0, hourly), (crate::oaths::bit(crate::oaths::ENLIGHTENMENT), enlightened)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         set_stamina(d, key, oaths, Option::None, Some(0));
         let amount = snforge_std::interact_with_state(

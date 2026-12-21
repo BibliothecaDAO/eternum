@@ -1136,25 +1136,6 @@ fn assert_deployable(game_id: u32, coord: crate::troops::Coord) {
     assert!(biome > 0 && biome <= 17, "deployment tile unexplored");
 }
 
-#[cfg(not(feature: "blitz"))]
-fn army_allowance(
-    home_key: ResourceKey, home: Structure, _category: crate::troops::TroopType, rules: crate::rules::SliceRules,
-) -> u8 {
-    let armies = crate::troops::armies_at_level(rules.troop_limit_config, home.base.level);
-    assert!(
-        crate::state::read().troops.home_counts.read((home_key.game_id, home_key.entity_id)) < armies, "army limit",
-    );
-    armies.try_into().unwrap()
-}
-
-#[cfg(feature: "blitz")]
-fn army_allowance(
-    home_key: ResourceKey, _home: Structure, category: crate::troops::TroopType, _rules: crate::rules::SliceRules,
-) -> u8 {
-    let buildings = crate::state::read().buildings.structure_buildings.read((home_key.game_id, home_key.entity_id));
-    crate::troops::army_slots(buildings, category)
-}
-
 #[inline(always)]
 fn deployed_stamina(
     key: ExplorerKey,
@@ -1165,7 +1146,7 @@ fn deployed_stamina(
 ) -> crate::troops::StaminaSource {
     let rules = context.rules.unbox();
     let allowance = if home.base.category == crate::taxonomy::REALM_CATEGORY {
-        army_allowance(
+        crate::logic::construction::army_allowance(
             ResourceKey { game_id: key.game_id, entity_id: command.structure_id }, home, troops.category, rules,
         )
     } else {

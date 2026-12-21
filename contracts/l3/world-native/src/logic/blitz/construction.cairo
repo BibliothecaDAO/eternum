@@ -1,3 +1,5 @@
+use starknet::storage::StorageMapReadAccess;
+
 #[starknet::contract]
 pub mod ConstructionLogic {
     use core::num::traits::Zero;
@@ -320,4 +322,23 @@ pub mod ConstructionLogic {
             TileKey { game_id: key.game_id, alt: coord.alt, col: coord.x, row: coord.y }, key.entity_id, wonder, level,
         );
     }
+}
+
+pub fn army_allowance(
+    home_key: crate::resources::ResourceKey,
+    _home: crate::structures::Structure,
+    category: crate::troops::TroopType,
+    _rules: crate::rules::SliceRules,
+) -> u8 {
+    let buildings = crate::state::read().buildings.structure_buildings.read((home_key.game_id, home_key.entity_id));
+    let limits = crate::balance::troops::ARMY_SLOTS;
+    let first = crate::troops::troop_resource(category, 0);
+    let mut built: u32 = limits.first.into();
+    for building in 1..=crate::buildings::BUILDING_CATEGORY_COUNT {
+        let made = crate::buildings::produced_resource(building);
+        if made >= first && made <= first + 2 {
+            built += crate::buildings::category_count(buildings, building).into();
+        }
+    }
+    core::cmp::min(built, limits.most.into()).try_into().unwrap()
 }

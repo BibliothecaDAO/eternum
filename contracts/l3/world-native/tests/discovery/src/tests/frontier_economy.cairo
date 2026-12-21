@@ -96,7 +96,8 @@ fn stores_pay_every_second_independently_of_the_armies_tick() {
     assert!(execute(deployment, build(home, BARRACKS, EAST), built));
     let knights = rate(deployment, home, KNIGHT);
     let tick = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
-    for settled_at in array![2 * tick - 1, 2 * tick, 3 * tick - 1, 3 * tick] {
+    let boundary = (built / tick + 1) * tick;
+    for settled_at in array![boundary - 1, boundary, boundary + tick - 1, boundary + tick] {
         settle(deployment, home, KNIGHT, settled_at);
         assert_eq!(stored(deployment, home, KNIGHT), (settled_at - built).into() * knights);
     }

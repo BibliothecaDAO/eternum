@@ -170,7 +170,7 @@ pub fn stamina_after_capture(reveal_at: u64, capture_at: u64) -> u64 {
 pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
     let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let tick = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
-    let regained: u64 = (attack_at / tick - settled_at / tick) * stamina.stamina_gain_per_tick.into();
+    let regained: u64 = (attack_at - settled_at) * stamina.stamina_gain_per_tick.into() / tick;
     let ready = core::cmp::min(stamina.stamina_knight_max.into(), bar + regained);
     ready - stamina.stamina_attack_req.into() + stamina.capture_stamina_refund.into()
 }

@@ -80,4 +80,4 @@ pub mod troops;
 pub mod upgrades;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::stores;
+pub use blitz::{construction, stores};
