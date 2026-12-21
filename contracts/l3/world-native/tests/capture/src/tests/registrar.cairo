@@ -308,6 +308,23 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     );
     assert_eq!(resources.resource_balance(wheat) - before, amount);
     assert_site_removed(d, site_key);
+    let (beaten, next) = snforge_std::interact_with_state(
+        d.games,
+        || (
+            crate::logic::guards::guard(crate::guards::GuardKey { game_id, structure_id: id, slot: 0 }),
+            crate::logic::guards::GuardState::next(site_key, 4),
+        ),
+    );
+    assert_eq!(beaten.troops.count, 0);
+    assert_eq!(
+        beaten.troops.category, if band {
+            crate::troops::TroopType::Archer
+        } else {
+            crate::troops::TroopType::Knight
+        },
+    );
+    assert!(beaten.destroyed_tick != 0);
+    assert!(next.is_none());
     assert!(
         snforge_std::interact_with_state(
             d.games, || crate::logic::map::occupancy(crate::geometry::tile_key(game_id, coord)),

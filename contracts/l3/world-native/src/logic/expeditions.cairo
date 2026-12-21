@@ -28,7 +28,6 @@ pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
     site.clear = Some(result);
     write_site(key, site);
     crate::logic::map::MapState::clear_expedition_site(key);
-    crate::logic::guards::GuardState::reset(key);
     crate::logic::structures::StructureState::remove(key);
 }
 

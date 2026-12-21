@@ -71,7 +71,8 @@ fn guard_troops(d: Deployment, game_id: u32, coord: Coord) -> u128 {
             assert!(site.is_structure);
             crate::logic::guards::guard(crate::guards::GuardKey { game_id, structure_id: site.entity_id, slot: 0 })
                 .troops
-                .count / crate::rules::RESOURCE_PRECISION
+                .count
+                / crate::rules::RESOURCE_PRECISION
         },
     )
 }

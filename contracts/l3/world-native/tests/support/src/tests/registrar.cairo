@@ -629,9 +629,7 @@ pub fn assert_site_removed(d: super::Deployment, key: ResourceKey) {
     assert!(IStructureOperationsDispatcher { contract_address: d.games }.structure(key).is_none());
     let guards = IGuardsDispatcher { contract_address: d.games };
     for slot in 0_u8..4 {
-        assert_eq!(
-            guards.guard(GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot }), Default::default(),
-        );
+        assert_eq!(guards.guard(GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot }).troops.count, 0);
     }
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     assert!(!resources.has_resource(key));

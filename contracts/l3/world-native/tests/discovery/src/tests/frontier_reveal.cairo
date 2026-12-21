@@ -143,7 +143,7 @@ fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
 }
 
 #[test]
-fn every_guarded_site_keeps_terrain_and_receipt_and_removes_structure_and_guards() {
+fn every_guarded_site_keeps_terrain_receipt_and_beaten_guards_and_removes_its_structure() {
     let d = super::setup(true);
     let unallocated: u64 = super::registrar::next_setup_entity(d, 1).into();
     snforge_std::interact_with_state(
@@ -186,7 +186,7 @@ fn every_guarded_site_keeps_terrain_and_receipt_and_removes_structure_and_guards
                         crate::logic::guards::guard(
                             crate::guards::GuardKey { game_id: key.game_id, structure_id: entity_id, slot },
                         ),
-                        Default::default(),
+                        crate::guards::Guard { destroyed_tick: 10, ..Default::default() },
                     );
                 }
                 assert_eq!((site.col, site.row, site.alt), (coord.x, coord.y, coord.alt));
