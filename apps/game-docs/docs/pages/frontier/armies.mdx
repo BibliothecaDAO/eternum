@@ -1,6 +1,6 @@
 ---
 title: Troops and stamina
-description: Frontier troop kinds, deploying, stamina, Logistics, Wells, merging, and reinforcing
+description: Frontier troop kinds, deploying, stamina, Wells, merging, and reinforcing
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -32,8 +32,8 @@ Tap an open army slot (**Deploy**) to place troops on a tile beside your realm. 
 {FRONTIER.realm.castleLevelInline[0]} up to {FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}.
 Each open slot displays the stamina bar its next army will start with. In **Deploy**, type an exact troop count, drag
 the slider, or press **Max**. Each troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by
-{FRONTIER.realm.rationStep} per Rations rank; see [Realm and research](/frontier/realm#the-castle) for the full castle
-table).
+{FRONTIER.realm.rationStep} wheat per Rations level, down to {FRONTIER.research.leastDeployWheat} at
+{FRONTIER.research.rations.last.toLowerCase()}; see [Realm and research](/frontier/realm#research)).
 
 <Shot
   name="frontier/deploy"
@@ -54,18 +54,18 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
   caption="Each army is listed by its troop count and kind. Select it to see current and max stamina, held Oath effects, and the delete button at the bottom right. Right-click a highlighted hex on desktop or tap one on a phone to move or reveal."
 />
 
-- <GameIcon name={FRONTIER.buildingIcons.supplyYard} /> Logistics research gives new armies more max stamina, up to rank
-  V. Each rank adds {FRONTIER.stamina.logisticsStepAmount} to the base
-  {FRONTIER.stamina.max} bar, adding {FRONTIER.stamina.logisticsBonus} bonus stamina at rank V for
-  {FRONTIER.stamina.logisticsMax} max stamina total. The Titans Oath adds a flat {FRONTIER.oaths.titansBonus} on top of
-  Logistics ({FRONTIER.oaths.titansBaseMax} max stamina at Logistics 0 up to {FRONTIER.oaths.titansLogisticsMax} at
-  Logistics V; [Oaths](/frontier/oaths#how-key-oaths-work)).
-- <GameIcon name="well" /> Using a Well with an adjacent army refills {FRONTIER.stamina.well}:
-  {FRONTIER.stamina.wellBase}
-  on a {FRONTIER.stamina.max} bar, or {FRONTIER.stamina.wellLogisticsBase} at Logistics V. The Well is then removed from
-  the map. With the Reflection Oath, a Well refills {FRONTIER.oaths.reflectionWell}: {FRONTIER.stamina.wellReflection}
-  on a {FRONTIER.stamina.max} bar, or {FRONTIER.stamina.wellLogisticsReflection} at Logistics V. Stamina above the bar
-  maximum is lost.
+- <GameIcon name="stamina" /> Stamina research opens at {FRONTIER.research.stamina.first.opensAt} and has no last level.
+  Each level adds {FRONTIER.stamina.researchStep} to the base {FRONTIER.stamina.max} stamina bar for armies deployed
+  after the research (armies already out keep their current bar until the day ends). For example, Stamina level
+  {FRONTIER.stamina.exampleLevel} gives a {FRONTIER.stamina.exampleMax} bar. The Titans Oath adds a flat
+  {FRONTIER.oaths.titansBonus} on top of Stamina research ({FRONTIER.oaths.titansBaseMax} max stamina at Stamina 0, or
+  {FRONTIER.oaths.titansExampleMax} at Stamina {FRONTIER.stamina.exampleLevel};
+  [Oaths](/frontier/oaths#how-key-oaths-work)).
+- <GameIcon name="well" /> Using a Well with an adjacent army refills {FRONTIER.stamina.wellRefill}. The Well is then
+  removed from the map. With the Reflection Oath, a Well refills
+  {FRONTIER.oaths.reflectionWell} ({FRONTIER.stamina.wellReflection} on a {FRONTIER.stamina.max} bar, or
+  {FRONTIER.stamina.wellExampleReflection} on a {FRONTIER.stamina.exampleMax} bar). Stamina above the bar maximum is
+  lost.
 - <GameIcon name="fragment" /> {FRONTIER.shop.staminaRule} See [Shop and referrals](/frontier/shop-and-referrals) for
   current Shop status.
 
@@ -87,7 +87,7 @@ another before deploying.
 ## Merging, reinforcing, and deleting
 
 Two adjacent armies of the same troop kind can merge, moving **troops only**. The receiving army keeps its own Oaths,
-relics, and Logistics rank and takes the lower of the two stamina values. Nothing transfers from the sending army except
+relics, and Stamina level and takes the lower of the two stamina values. Nothing transfers from the sending army except
 troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it is deleted along with
 its Oaths and relics.
 

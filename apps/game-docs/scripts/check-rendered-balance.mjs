@@ -126,7 +126,8 @@ export const frontierPhrases = (
     relicsPerLayer,
     previewRuinGuardBounds,
     depthRewardPercent,
-    logisticsStamina,
+    researchStamina,
+    researchRow,
     mainnetTokens,
     externalPayTokens,
     railPayTokens,
@@ -164,7 +165,25 @@ export const frontierPhrases = (
   const catchUpPay = `${n(preset.dailyQuest.labor * contract.questLevelStep ** nativeRules.CATCH_UP_LIMIT)} labor and ${n(preset.dailyQuest.essence * contract.questLevelStep ** nativeRules.CATCH_UP_LIMIT)} Essence`;
   const commandOn = (name) => (preset.commandMask & BigInt(commandBits[name])) !== 0n;
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
-  const logisticsBonus = logisticsStamina(nativeRules.ATTRIBUTE_CAP);
+  const staminaAtSix = stamina.staminaKnightMax + researchStamina(6);
+  const researchPrice = (row, level) =>
+    n(
+      Number(
+        researchRow(
+          {
+            first_essence: preset.researchRules.firstEssence.map(BigInt),
+            rows: preset.researchRules.rows.map((rule) => ({
+              row: rule.row,
+              opens_at: rule.opensAt,
+              last_level: rule.lastLevel,
+              ladder: rule.ladder,
+            })),
+          },
+          config.buildings.buildingFixedCostScalePercent,
+          row,
+        ).essence(level),
+      ),
+    );
   const listAnd = (items) =>
     items.length > 2
       ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
@@ -192,14 +211,6 @@ export const frontierPhrases = (
       : `${n(nativeFragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
   const staminaRule = `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
-  const oathSlotPrices = preset.research
-    .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
-    .sort((a, b) => a.tier - b.tier)
-    .map(
-      (step, index) =>
-        `Slot ${n(nativeResearch.OATH_SLOTS_BASE + index + 1)}: ${n(step.essenceCost)} Essence, ${n(step.laborCost)} labor`,
-    )
-    .join("; ");
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
   const layerswapNetworkNames = {
     BASE_MAINNET: "Base",
@@ -280,12 +291,12 @@ export const frontierPhrases = (
         `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
-        `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
-        `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Logistics (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
+        `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
+        `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `A slot's first army starts with ${n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax))} stamina.`,
         `Two adjacent armies of the same troop kind can merge, moving troops only.`,
         `beside any camp your realm cleared today (supply post) on the ${personalLayersOr}`,
-        `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum: ${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
+        `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum (${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
         staminaRule,
       ],
     },
@@ -353,7 +364,8 @@ export const frontierPhrases = (
           (cap, index) =>
             `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])} ${n(preset.board.laborStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])}`,
         ),
-        `Price per troop kind: ${oathSlotPrices}.`,
+        `Oath slot 2 opens at ${rankName(1)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 1)} Essence. Oath slot 3 opens at ${rankName(2)} for ${researchPrice(nativeResearch.OATH_SLOTS_RESEARCH, 2)} Essence and needs Oath slot 2.`,
+        `For example, Fields costs ${listAnd([1, 2, 3, 4, 5, 6, 7].map((level) => researchPrice(nativeResearch.FIELDS_RESEARCH, level)))} Essence for levels 1 through 7.`,
       ],
     },
     {
@@ -440,7 +452,7 @@ export const frontierPhrases = (
         ),
         `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only — ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
         `An army attacking from ${n(stamina.staminaAttackReq + skillAfter)} stamina drops to ${n(skillAfter)} (below ${n(nativeOaths.SKILL_BELOW_STAMINA)}), gains Skill's +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage, and if that attack clears the target, Fury refunds ${n(furyBase)} stamina so the army ends on ${n(skillAfter + furyBase)}.`,
-        `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
+        `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `discarding skips the offered Oaths with no reward.`,
         rerollRule,
         `Strong Oath pairs`,
@@ -769,11 +781,14 @@ export const loadBalanceSources = async () => {
     const { buildingCopyCost, buildingCopyMultiplier } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/building-copy-cost.ts"),
     );
+    const { researchRow } = await server.ssrLoadModule(
+      join(here, "../../../packages/core/src/utils/realm-research.ts"),
+    );
     const { oathAttackStamina, oathDeepLossPerTick, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/oaths.ts"),
     );
-    const { logisticsStamina } = await server.ssrLoadModule(
-      join(here, "../../../packages/core/src/utils/attribute-tiers.ts"),
+    const { researchStamina } = await server.ssrLoadModule(
+      join(here, "../../../packages/core/src/managers/troop-stamina.ts"),
     );
     const {
       EXTERNAL_PAY_TOKENS: externalPayTokens,
@@ -859,7 +874,8 @@ export const loadBalanceSources = async () => {
       relicsPerLayer,
       previewRuinGuardBounds,
       depthRewardPercent,
-      logisticsStamina,
+      researchStamina,
+      researchRow,
       mainnetTokens,
       externalPayTokens,
       railPayTokens,

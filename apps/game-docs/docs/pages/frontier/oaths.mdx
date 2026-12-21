@@ -53,18 +53,15 @@ There are two ways an army triggers an Oath pick on the {FRONTIER.layers.persona
 
 ## Oath slots
 
-Every army starts with {FRONTIER.oaths.baseSlots} Oath slots. You can research {FRONTIER.oaths.extraSlots} extra slots
-separately for {FRONTIER.troops.knight} (at your {FRONTIER.names.barracks}), {FRONTIER.troops.archer} (at your
-{FRONTIER.names.range}), and {FRONTIER.troops.scout} (at your {FRONTIER.names.scoutsLodge}), up to
-{FRONTIER.oaths.maxSlots} slots total. Unlocked slots stay for the whole season and apply to every new army of that
-troop kind.
+Every army starts with {FRONTIER.oaths.baseSlots} Oath slot. You can research {FRONTIER.oaths.extraSlots} extra slots
+once for all troop kinds together, up to {FRONTIER.oaths.maxSlots} slots total. Unlocked slots stay for the whole season
+and apply to armies deployed after the research (armies already out keep their current slots until the day ends).
 
-| Oath slot                              | Essence                                  | Labor                                  |
-| -------------------------------------- | ---------------------------------------- | -------------------------------------- |
-| First {FRONTIER.oaths.baseSlots} slots | Free                                     | Free                                   |
-| {FRONTIER.research.oathSlots[0].slot}  | {FRONTIER.research.oathSlots[0].essence} | {FRONTIER.research.oathSlots[0].labor} |
-| {FRONTIER.research.oathSlots[1].slot}  | {FRONTIER.research.oathSlots[1].essence} | {FRONTIER.research.oathSlots[1].labor} |
-| {FRONTIER.research.oathSlots[2].slot}  | {FRONTIER.research.oathSlots[2].essence} | {FRONTIER.research.oathSlots[2].labor} |
+| Oath slot                             | Opens at                                 | Needs first | Price                                            |
+| ------------------------------------- | ---------------------------------------- | ----------- | ------------------------------------------------ |
+| Slot {FRONTIER.oaths.baseSlots}       | Start                                    | Nothing     | Free                                             |
+| {FRONTIER.research.oathSlots[0].slot} | {FRONTIER.research.oathSlots[0].opensAt} | Nothing     | {FRONTIER.research.oathSlots[0].essence} Essence |
+| {FRONTIER.research.oathSlots[1].slot} | {FRONTIER.research.oathSlots[1].opensAt} | Oath slot 2 | {FRONTIER.research.oathSlots[1].essence} Essence |
 
 ## All {FRONTIER.oaths.count} Oaths
 
@@ -104,11 +101,11 @@ The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discov
   An army attacking from {FRONTIER.oaths.skillExampleStart} stamina drops to {FRONTIER.oaths.skillExampleAfter} (below
   {FRONTIER.oaths.skillThreshold}), gains Skill's {FRONTIER.oaths.skillDamagePercent} damage, and if that attack clears
   the target, Fury refunds {FRONTIER.oaths.furyRefundBase} stamina so the army ends on {FRONTIER.oaths.skillExampleEnd}.
-- **Titans and Logistics:** Titans adds a flat {FRONTIER.oaths.titansBonus} to the stamina bar on top of Logistics (it
-  does not double the bar and is not capped at {FRONTIER.oaths.titansBaseMax}). Logistics scales only the base
-  {FRONTIER.stamina.max} bar ({FRONTIER.stamina.logisticsStepAmount} per rank), so an army with Titans holds
-  {FRONTIER.oaths.titansBaseMax} max stamina at Logistics 0 up to {FRONTIER.oaths.titansLogisticsMax} at Logistics V,
-  and gains {FRONTIER.oaths.titansBonus} stamina immediately up to the new maximum.
+- **Titans and Stamina:** Titans adds a flat {FRONTIER.oaths.titansBonus} to the stamina bar on top of Stamina research
+  (it does not double the bar and is not capped at {FRONTIER.oaths.titansBaseMax}). Stamina research adds
+  {FRONTIER.stamina.researchStep} per level to the base {FRONTIER.stamina.max} bar for newly deployed armies, so an army
+  with Titans holds {FRONTIER.oaths.titansBaseMax} max stamina at Stamina 0, or {FRONTIER.oaths.titansExampleMax} at
+  Stamina {FRONTIER.stamina.exampleLevel}, and gains {FRONTIER.oaths.titansBonus} stamina at once up to the new maximum.
 
 ## Strong Oath pairs
 
