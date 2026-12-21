@@ -145,10 +145,7 @@ pub const RING_COUNT: u32 = 3;
 pub const DARK: u8 = 4;
 
 pub fn ring(coord: Coord, spacing: u32, width: u32) -> u8 {
-    let distance = crate::geometry::distance(coord, region_center(coord, spacing));
-    if distance == 0 {
-        return 0;
-    }
+    let distance = core::cmp::max(crate::geometry::distance(coord, region_center(coord, spacing)), 1);
     let outward: u8 = ((distance - 1) / width.into() + 1).try_into().unwrap_or(DARK);
     if outward > RING_COUNT.try_into().unwrap() {
         return DARK;

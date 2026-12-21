@@ -16,8 +16,8 @@ fn region(coord: Coord) -> felt252 {
 
 #[test]
 fn rings_count_out_on_the_surface_and_in_below_and_the_dark_is_every_tile_past_fifteen() {
-    let surface = array![(0_u32, 0_u8), (1, 1), (5, 1), (6, 2), (10, 2), (11, 3), (15, 3), (16, DARK), (24_000, DARK)];
-    let below = array![(0_u32, 0_u8), (1, 3), (5, 3), (6, 2), (10, 2), (11, 1), (15, 1), (16, DARK), (24_000, DARK)];
+    let surface = array![(0_u32, 1_u8), (1, 1), (5, 1), (6, 2), (10, 2), (11, 3), (15, 3), (16, DARK), (24_000, DARK)];
+    let below = array![(0_u32, 3_u8), (1, 3), (5, 3), (6, 2), (10, 2), (11, 1), (15, 1), (16, DARK), (24_000, DARK)];
     for layer in 0_u8..3 {
         let center = crate::expeditions::site(spacing(), 9, 4, layer);
         let rows = if layer == 0 {
