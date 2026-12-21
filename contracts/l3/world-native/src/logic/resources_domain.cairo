@@ -62,7 +62,7 @@ pub mod ResourcesLogic {
             let depth = crate::logic::expeditions::depth_at(
                 key.game_id, crate::troops::Coord { alt: site.alt, x: site.col, y: site.row },
             );
-            let rules = crate::logic::expeditions::depth_rules(depth);
+            let rules = crate::logic::expedition_rules::depth_rules(depth);
             let band = crate::logic::expeditions::is_band(key);
             if band {
                 crate::logic::glory::win(

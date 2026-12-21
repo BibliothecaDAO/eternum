@@ -6,9 +6,9 @@ fn frontier_reveal_keeps_scaled_precision_and_ignores_boosts() {
     let limits = crate::rules::TroopLimitConfig {
         t1_tier_strength: 1, t2_tier_strength: 3, t3_tier_strength: 9, ..crate::balance::rules::TROOP_LIMIT_CONFIG,
     };
-    let surface = crate::logic::expeditions::depth_rules(0);
-    let veil = crate::logic::expeditions::depth_rules(1);
-    let hollow = crate::logic::expeditions::depth_rules(2);
+    let surface = crate::logic::expedition_rules::depth_rules(0);
+    let veil = crate::logic::expedition_rules::depth_rules(1);
+    let hollow = crate::logic::expedition_rules::depth_rules(2);
     let high_cap_15 = crate::expeditions::DepthRules { reveal_percent: 15, reveal_cap: 1000000, ..surface };
     let high_cap_25 = crate::expeditions::DepthRules { reveal_percent: 25, reveal_cap: 1000000, ..surface };
     let mut troops = Troops {
@@ -39,7 +39,7 @@ fn frontier_reveal_keeps_scaled_precision_and_ignores_boosts() {
 #[test]
 fn frontier_reveal_draws_only_essence_or_labor_evenly_over_ten_thousand_reveals() {
     let limits = crate::balance::rules::TROOP_LIMIT_CONFIG;
-    let surface = crate::logic::expeditions::depth_rules(0);
+    let surface = crate::logic::expedition_rules::depth_rules(0);
     let troops = Troops { count: 1500 * RESOURCE_PRECISION, tier: TroopTier::T1, ..Default::default() };
     let mut essence = 0_u32;
     let mut labor = 0_u32;
@@ -59,7 +59,7 @@ fn frontier_reveal_draws_only_essence_or_labor_evenly_over_ten_thousand_reveals(
 
 #[test]
 fn site_payout_keeps_initial_scaled_guard_count_and_has_no_clock_factor() {
-    let rules = crate::logic::expeditions::depth_rules(0);
+    let rules = crate::logic::expedition_rules::depth_rules(0);
     let initial = 1001 * RESOURCE_PRECISION + 1;
     let camp_category = crate::taxonomy::CAMP_CATEGORY;
     let site = ExpeditionSite {
@@ -98,7 +98,7 @@ fn site_payout_keeps_initial_scaled_guard_count_and_has_no_clock_factor() {
 
 #[test]
 fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
-    let rules = crate::logic::expeditions::depth_rules(0);
+    let rules = crate::logic::expedition_rules::depth_rules(0);
     for tier in array![TroopTier::T1, TroopTier::T2, TroopTier::T3] {
         let entity_id = match tier {
             TroopTier::T1 => 1,
@@ -231,7 +231,7 @@ fn a_site_cannot_clear_again_after_an_army_enters_its_tile() {
 #[test]
 fn herd_pays_wheat_and_band_pays_no_resources() {
     for (depth, strength, wheat) in array![(0_u8, 350_u128, 1400_u128), (1, 700, 4200), (2, 1400, 11200)] {
-        let rules = crate::logic::expeditions::depth_rules(depth);
+        let rules = crate::logic::expedition_rules::depth_rules(depth);
         let site = ExpeditionSite {
             category: BEASTS_CATEGORY,
             initial_guard_count: strength * RESOURCE_PRECISION,
@@ -252,7 +252,7 @@ fn herd_pays_wheat_and_band_pays_no_resources() {
 
 #[test]
 fn site_resources_scale_by_depth_after_the_base_integer_payout() {
-    let rules = crate::logic::expeditions::depth_rules(0);
+    let rules = crate::logic::expedition_rules::depth_rules(0);
     let site = ExpeditionSite {
         category: BEASTS_CATEGORY, alt: false, col: 0, row: 0, initial_guard_count: 1001, clear: None,
     };

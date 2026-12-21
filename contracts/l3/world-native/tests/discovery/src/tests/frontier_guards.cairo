@@ -68,7 +68,7 @@ fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts
     for (layer, base, growth) in array![(0_u8, 8_000_u128, 5_u128), (1, 16_000, 10), (2, 16_000, 10)] {
         let dark = ring_tile(layer, crate::expeditions::DARK, 0);
         let elsewhere = crate::geometry::neighbor_at_distance(dark, 3, 40);
-        assert!(crate::logic::expeditions::is_dark(elsewhere));
+        assert!(crate::logic::expedition_rules::is_dark(elsewhere));
         for opened in 0_u32..4 {
             assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, dark)).opened, opened);
             let grown = base * (100 + growth * opened.into()) / 100;

@@ -25,7 +25,7 @@ fn relic_game() -> (
     let discovery = snforge_std::interact_with_state(
         d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
     );
-    (d, game_id, home_id, explorer_id, key, discovery, crate::logic::expeditions::depth_rules(0).chest)
+    (d, game_id, home_id, explorer_id, key, discovery, crate::logic::expedition_rules::depth_rules(0).chest)
 }
 
 #[test]

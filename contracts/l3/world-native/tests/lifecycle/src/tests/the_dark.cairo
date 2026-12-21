@@ -74,7 +74,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     for distance in 16_u32..19 {
         explore(d, key, 0, Discovery::None, now);
         assert_eq!(army(d, key).coord, out(center, 0, distance));
-        assert!(interact_with_state(d.games, || crate::logic::expeditions::is_dark(out(center, 0, distance))));
+        assert!(interact_with_state(d.games, || crate::logic::expedition_rules::is_dark(out(center, 0, distance))));
         assert_eq!(opened(d, game_id, center), distance - 15);
         assert!(is_open(d, game_id, out(center, 0, distance)));
         if distance > 16 {

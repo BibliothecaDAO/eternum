@@ -35,7 +35,7 @@ pub fn reveal(
         );
     }
     let coord = Coord { alt: key.alt, x: key.col, y: key.row };
-    if crate::logic::expeditions::is_dark(coord) {
+    if crate::logic::expedition_rules::is_dark(coord) {
         crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(key.game_id, coord));
     }
     result
@@ -120,7 +120,7 @@ fn roll(
     };
     let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
     let mut rules = lore_rules(depth, learned);
-    if crate::logic::expeditions::is_dark(coord) {
+    if crate::logic::expedition_rules::is_dark(coord) {
         rules.shrine_bps = 0;
         rules.well_bps = 0;
     }
@@ -130,7 +130,7 @@ fn roll(
             crate::oaths::empty_reveal_limit(crate::logic::progression::require(army).oaths, rules.empty_reveal_limit);
     let find_percent = crate::logic::triumphs::effects(home_key, context.timestamp).find_percent;
     let empty_reveals = crate::logic::army_discovery::read(army).expect('missing army discovery');
-    let ruin = Some(crate::army_relics::draw(crate::logic::expeditions::depth_rules(depth).chest, seed));
+    let ruin = Some(crate::army_relics::draw(crate::logic::expedition_rules::depth_rules(depth).chest, seed));
     let result = if crate::logic::expeditions::holds_spire(coord)
         && crate::logic::spires::discover_on_reveal(
             crate::spires::ExpeditionSpireKey {

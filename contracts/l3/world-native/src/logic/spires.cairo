@@ -110,7 +110,7 @@ fn nearest_free_arrival(game_id: u32, corner: Coord) -> Coord {
     if is_free_landing(game_id, corner, corner) {
         return corner;
     }
-    for radius in 1..2 * crate::expeditions::RING_COUNT * crate::logic::expeditions::ring_width() + 1 {
+    for radius in 1..2 * crate::expeditions::RING_COUNT * crate::logic::expedition_rules::ring_width() + 1 {
         for direction in 0_u8..6 {
             for step in 0..radius {
                 let Some(point) = crate::geometry::checked_neighbor_at_distance(corner, direction, radius)
@@ -130,6 +130,6 @@ fn nearest_free_arrival(game_id: u32, corner: Coord) -> Coord {
 
 fn is_free_landing(game_id: u32, corner: Coord, point: Coord) -> bool {
     crate::expeditions::inside_region(corner, point, crate::logic::settlement::spacing())
-        && !crate::logic::expeditions::is_dark(point)
+        && !crate::logic::expedition_rules::is_dark(point)
         && crate::logic::map::occupancy(crate::geometry::tile_key(game_id, point)).is_none()
 }

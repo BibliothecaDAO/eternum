@@ -123,15 +123,20 @@ pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
 }
 
 fn stand_beside(d: Deployment, key: ExplorerKey, spire: crate::troops::Coord) {
-    let mut side = 0_u8;
-    while interact_with_state(
+    let side = interact_with_state(
         d.games,
-        || crate::logic::map::occupancy(crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side))),
-    )
-        .is_some() {
-        side += 1;
-    }
-    set_explorer_fixture(d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, side), ..army(d, key) });
+        || {
+            let mut side = 0_u8;
+            while crate::logic::map::occupancy(crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side)))
+                .is_some() {
+                side += 1;
+            }
+            side
+        },
+    );
+    set_explorer_fixture(
+        d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, side), ..army(d, key) },
+    );
 }
 
 pub fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {

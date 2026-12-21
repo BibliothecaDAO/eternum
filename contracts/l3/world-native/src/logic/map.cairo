@@ -190,7 +190,7 @@ pub mod MapState {
                 next.map(|occupancy| crate::map::occupancy_bits(occupancy)).unwrap_or(0).try_into().unwrap(),
             );
         let coord = crate::troops::Coord { alt: key.alt, x: key.col, y: key.row };
-        if next.is_none() && crate::logic::expeditions::is_dark(coord) {
+        if next.is_none() && crate::logic::expedition_rules::is_dark(coord) {
             write_terrain(key, 0);
         }
         let mut keys = array![];

@@ -86,7 +86,7 @@ fn ring(d: Deployment, coord: Coord) -> u8 {
 }
 
 fn dark(d: Deployment, coord: Coord) -> bool {
-    interact_with_state(d.games, || crate::logic::expeditions::is_dark(coord))
+    interact_with_state(d.games, || crate::logic::expedition_rules::is_dark(coord))
 }
 
 #[derive(Copy, Drop)]

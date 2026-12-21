@@ -177,7 +177,7 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
 #[cfg(not(feature: "blitz"))]
 pub fn assert_expedition_capture(depth: u8) {
     let reveal_amount = crate::expeditions::depth_reward(
-        1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(depth).reveal_percent.into() / 100, depth,
+        1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(depth).reveal_percent.into() / 100, depth,
     );
     assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }
@@ -357,7 +357,7 @@ pub fn assert_capture_at(
         .unwrap_or(
             core::cmp::min(
                 site_before.initial_guard_count
-                    * crate::logic::expeditions::depth_rules(depth).camp_labor_bps.into()
+                    * crate::logic::expedition_rules::depth_rules(depth).camp_labor_bps.into()
                     / 10000
                     * (2 + Into::<u8, u128>::into(depth))
                     / 2,
@@ -467,7 +467,7 @@ pub fn assert_capture_at(
     assert_eq!(
         resources.resource_balance(essence) - before_rift,
         rift.initial_guard_count
-            * crate::logic::expeditions::depth_rules(depth).rift_essence_bps.into()
+            * crate::logic::expedition_rules::depth_rules(depth).rift_essence_bps.into()
             / 10000
             * (2 + Into::<u8, u128>::into(depth))
             / 2,
@@ -521,7 +521,7 @@ pub fn assert_capture_at(
                         camp_reward
                     } else {
                         crate::expeditions::site_reward(
-                            category, expected, depth, false, crate::logic::expeditions::depth_rules(depth),
+                            category, expected, depth, false, crate::logic::expedition_rules::depth_rules(depth),
                         )
                     },
                 );
@@ -589,7 +589,7 @@ pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guar
     let ring = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(coord));
     assert!(ring != crate::expeditions::DARK, "the fixture's site stands inside the rings");
     let rule = snforge_std::interact_with_state(
-        d.games, || crate::logic::expeditions::ring_guard(crate::logic::expeditions::depth_at(0, coord), ring),
+        d.games, || crate::logic::expedition_rules::ring_guard(crate::logic::expeditions::depth_at(0, coord), ring),
     );
     let troops: u128 = rule.troops.into();
     let spread = troops * rule.spread_percent.into() / 100;

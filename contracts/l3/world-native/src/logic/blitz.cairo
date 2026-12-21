@@ -4,6 +4,7 @@ pub mod combat;
 pub mod construction;
 pub mod discovery;
 pub mod elimination;
+pub mod expedition_rules;
 pub mod guards;
 pub mod hyperstructures;
 pub mod map;

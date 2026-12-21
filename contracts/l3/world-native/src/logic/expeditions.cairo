@@ -1,5 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::expeditions::*;
+use crate::logic::expedition_rules::{depth_rules, ring_guard, ring_width};
 use crate::troops::Coord;
 
 pub fn expedition_site(key: crate::resources::ResourceKey) -> Option<ExpeditionSite> {
@@ -50,37 +51,6 @@ pub fn depth_rules_at(game_id: u32, coord: Coord) -> DepthRules {
 
 pub fn depth_at(game_id: u32, coord: Coord) -> u8 {
     crate::expeditions::layer(coord, crate::logic::settlement::spacing())
-}
-
-#[cfg(feature: "blitz")]
-pub fn is_dark(_coord: Coord) -> bool {
-    false
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn is_dark(coord: Coord) -> bool {
-    crate::expeditions::is_dark(coord, crate::logic::settlement::spacing(), ring_width())
-}
-
-#[cfg(feature: "blitz")]
-pub fn ring_width() -> u32 {
-    panic!("Blitz has no rings")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn ring_width() -> u32 {
-    crate::balance::expeditions::RING_WIDTH
-}
-
-#[cfg(feature: "blitz")]
-pub fn ring_guard(_layer: u8, _ring: u8) -> RingGuard {
-    panic!("Blitz has no rings")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn ring_guard(layer: u8, ring: u8) -> RingGuard {
-    assert!(layer < 3 && ring >= 1 && ring <= DARK, "no guard on this ring");
-    *crate::balance::expeditions::RING_GUARDS.span().at((layer * DARK + ring - 1).into())
 }
 
 pub fn ring_at(coord: Coord) -> u8 {
@@ -143,15 +113,6 @@ pub fn open_dark(key: crate::map::TileKey) {
     );
 }
 
-#[cfg(feature: "blitz")]
-pub fn depth_rules(depth: u8) -> DepthRules {
-    panic!("Blitz has no depth rules")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn depth_rules(depth: u8) -> DepthRules {
-    *crate::balance::expeditions::DEPTH_RULES.span().at(depth.into())
-}
 
 pub fn discovery(key: ExpeditionDiscoveryKey) -> Option<ExpeditionDiscovery> {
     crate::state::read()

@@ -29,7 +29,7 @@ fn rings_count_out_on_the_surface_and_in_below_and_the_dark_is_every_tile_past_f
             for direction in 0_u8..6 {
                 let tile = out_from(center, direction, *distance);
                 assert_eq!(crate::logic::expeditions::ring_at(tile), *ring);
-                assert_eq!(crate::logic::expeditions::is_dark(tile), *ring == DARK);
+                assert_eq!(crate::logic::expedition_rules::is_dark(tile), *ring == DARK);
             }
         }
     }
@@ -38,8 +38,8 @@ fn rings_count_out_on_the_surface_and_in_below_and_the_dark_is_every_tile_past_f
 #[test]
 fn the_deep_has_no_ring_of_dark() {
     let heart = crate::deep::center(spacing());
-    assert!(!crate::logic::expeditions::is_dark(out_from(heart, 0, 16)));
-    assert!(!crate::logic::expeditions::is_dark(out_from(heart, 3, 20)));
+    assert!(!crate::logic::expedition_rules::is_dark(out_from(heart, 0, 16)));
+    assert!(!crate::logic::expedition_rules::is_dark(out_from(heart, 3, 20)));
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day() {
         / 100;
     let regained = ticks * Into::<u16, u128>::into(stamina.stamina_gain_per_tick) * regen_percent / 100
         + Into::<u16, u128>::into(crate::oaths::ENLIGHTENMENT_REGEN_STAMINA) * day_seconds / 3600;
-    let reach: u128 = (crate::expeditions::RING_COUNT * crate::logic::expeditions::ring_width()).into();
+    let reach: u128 = (crate::expeditions::RING_COUNT * crate::logic::expedition_rules::ring_width()).into();
     let ring_tiles = 3 * reach * (reach + 1);
     let well = core::cmp::max(crate::rules::WELL_REFILL_PERCENT, crate::oaths::REFLECTION_WELL_PERCENT);
     let wells = ring_tiles * bar * well.into() / 100;

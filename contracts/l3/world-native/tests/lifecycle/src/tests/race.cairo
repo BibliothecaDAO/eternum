@@ -605,7 +605,7 @@ fn spoils_clear(category: u8) {
         d.games,
         || {
             let receipt = crate::logic::expeditions::expedition_site(site_key).unwrap().clear.unwrap();
-            let rules = crate::logic::expeditions::depth_rules(0);
+            let rules = crate::logic::expedition_rules::depth_rules(0);
             assert_eq!(crate::logic::progression::require(key).oath_pick, 0);
             if category == crate::taxonomy::RUIN_CATEGORY {
                 assert_eq!(receipt.reward, None);
