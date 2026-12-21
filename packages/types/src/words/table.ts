@@ -132,7 +132,7 @@ const REVERT_WORDS = {
   buildingTop: "This building is at its highest level.",
   noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
-  armyLimit: "Your castle leads all the armies it can. Raise the castle to lead one more.",
+  armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
   gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
