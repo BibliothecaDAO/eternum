@@ -14,7 +14,7 @@ describe("renderer module identity", () => {
     expect(fixture.WebGPURenderer).toBeTypeOf("function");
     expect(fixture.appRenderer.WebGPURenderer).toBe(fixture.WebGPURenderer);
     expect(fixture.appRenderer.WebGLRenderer).toBeUndefined();
-  }, 30_000);
+  });
 });
 
 async function loadRendererIdentityFixture() {

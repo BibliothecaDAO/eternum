@@ -6,6 +6,7 @@ import { resolveRendererViteAliases } from "./build/renderer-vite-config";
 import { ASSET_CHECK_FILES } from "./vitest.assets.files";
 import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 import { SceneReachBudget } from "./scripts/vitest-scene-budget.mjs";
+import { realEngineTests } from "../../tooling/vitest/real-engine-tests";
 
 /** Every client test file's setup, whatever pool runs it. */
 export const CLIENT_TEST_SETUP = [
@@ -26,7 +27,7 @@ function workerCap(cap: string | undefined) {
 }
 
 export default defineConfig({
-  plugins: [react(), wasm()],
+  plugins: [react(), wasm(), realEngineTests()],
   json: { stringify: true },
   test: {
     // The asset and CLI checks run through vitest.assets.config.ts (`pnpm verify:assets`) where the artefacts
