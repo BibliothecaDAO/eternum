@@ -27,16 +27,16 @@ const WON = {
 
 const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
-const mockHandle: AspectRaceRendererHandle = {
+const mockHandle = {
+  canvas: document.createElement("canvas"),
   setStandings: vi.fn(),
   setPaused: vi.fn(),
   dispose: vi.fn(),
-};
+} satisfies AspectRaceRendererHandle;
 
 let lastMountInput: MountAspectRaceRendererInput | null = null;
 const mountAspectRaceRenderer = vi.fn(async (input: MountAspectRaceRendererInput) => {
   lastMountInput = input;
-  input.onReady?.();
   return mockHandle;
 });
 
@@ -160,6 +160,26 @@ describe("AspectRaceCanvas lifecycle", () => {
     act(() => root.unmount());
     expect(mockHandle.dispose).toHaveBeenCalledTimes(1);
     expect(host.querySelector("canvas")).toBeNull();
+  });
+
+  it.each([
+    { activeMode: "webgpu" as const, search: "?rendererMode=webgpu-force-webgl" },
+    { activeMode: "webgl2-fallback" as const, search: window.location.search },
+  ])("builds the scene again after a lost $activeMode device, once the player looks at it", async (lost) => {
+    await act(async () => {
+      root.render(<AspectRaceCanvas {...MID_SEASON} deep={DEEP} surface="shell" />);
+    });
+    act(() => intersectionCallback?.([{ isIntersecting: false }]));
+    act(() => lastMountInput?.onDeviceLost?.({ activeMode: lost.activeMode }));
+    expect(mountAspectRaceRenderer).toHaveBeenCalledTimes(1);
+
+    await act(async () => intersectionCallback?.([{ isIntersecting: true }]));
+    expect(mockHandle.dispose).toHaveBeenCalledTimes(1);
+    expect(mountAspectRaceRenderer).toHaveBeenCalledTimes(2);
+    expect(lastMountInput?.search).toBe(lost.search);
+    expect(lastMountInput?.standings).toEqual(MID_SEASON.standings);
+    expect(host.querySelector("canvas")).toBe(mockHandle.canvas);
+    expect(mockHandle.setPaused).toHaveBeenLastCalledWith(false);
   });
 
   it("supports shell and shell-compact variants, skips redundant standings updates, and keeps plates without WebGL", async () => {
