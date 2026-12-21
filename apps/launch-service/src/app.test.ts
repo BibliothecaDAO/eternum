@@ -20,19 +20,18 @@ import { serviceDependencies } from "@realms-world/chain";
 
 const token = { authorization: "Bearer operator-test-token", "content-type": "application/json" };
 const session = { cookie: "session=valid", origin: "https://play.realms.party", "content-type": "application/json" };
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await database.close();
 });
 const fixture = (chain = TEST_CHAIN, environment = "staging") => {
-  const store = new D1LaunchStore(database.db, testChain(chain));
+  const store = new D1LaunchStore(database, testChain(chain));
   const value = slotValueFixture();
-  const slots = new D1SlotStore(database.db, store, value);
-  const calendar = new D1CalendarStore(database.db);
+  const slots = new D1SlotStore(database, store, value);
+  const calendar = new D1CalendarStore(database);
   const armFor = vi.fn();
   const wakeAt = vi.fn(async (): Promise<number | null> => 0);
   const joinFailure = vi.fn(async (): Promise<import("./registrar").JoinFailure | null> => null);
@@ -41,7 +40,7 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
       shard: null,
     }),
   );
-  const blitz = blitzQueueFixture(database.db, store, environment as "staging" | "production", chain);
+  const blitz = blitzQueueFixture(database, store, environment as "staging" | "production", chain);
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment, version: "test", revision: "abc1234" },
@@ -61,7 +60,7 @@ const playerIdentity = {
 };
 const close = () => new Date(Math.floor(Date.now() / 1000) * 1000 + 60000).toISOString();
 const openedSlot = (name: string, closesAt: string) =>
-  database.db
+  database
     .prepare("INSERT INTO playtest_slots (name, closes_at, chain_id) VALUES (?, ?, ?)")
     .bind(name, Date.parse(closesAt), TEST_CHAIN)
     .run();
@@ -137,7 +136,7 @@ test("only operator recovery continues a failed run in every format", async () =
     { environment: "madara.frontier", gameName: "old-factory" },
   ] as const) {
     const run = await store.enqueue(request);
-    await database.db.prepare("UPDATE launch_runs SET status='running' WHERE id=?").bind(run.id).run();
+    await database.prepare("UPDATE launch_runs SET status='running' WHERE id=?").bind(run.id).run();
     await store.fail(run.id, "unavailable");
     const url = `/api/factory/runs/${request.environment}/${request.gameName}/actions/continue`;
     expect((await app.request(url, { method: "POST", headers: session })).status).toBe(403);
@@ -201,15 +200,15 @@ test("public health names a failed join before any run has failed", async () => 
 });
 
 test("health answers healthy and empty before the directory lists any chain", async () => {
-  const store = new D1LaunchStore(database.db, async () => null);
+  const store = new D1LaunchStore(database, async () => null);
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment: "staging", version: "test", revision: "abc1234" },
     store,
-    slots: new D1SlotStore(database.db, store, slotValueFixture()),
-    calendar: new D1CalendarStore(database.db),
+    slots: new D1SlotStore(database, store, slotValueFixture()),
+    calendar: new D1CalendarStore(database),
     registrar: { armFor: vi.fn(), joinFailure: async () => null, wakeAt: async () => 0, applyRelease: vi.fn() },
-    blitz: blitzQueueFixture(database.db, store).queue,
+    blitz: blitzQueueFixture(database, store).queue,
     identity: signedOutIdentity,
   });
   const response = await app.request("/api/factory/health");
@@ -219,7 +218,7 @@ test("health answers healthy and empty before the directory lists any chain", as
 
 test("health forgets retired work but names an unarmed due run on the live chain", async () => {
   const { app, store, wakeAt } = fixture();
-  const retired = new D1LaunchStore(database.db, testChain("0xdead"));
+  const retired = new D1LaunchStore(database, testChain("0xdead"));
   await retired.enqueue({ environment: "madara.frontier", gameName: "old" });
   wakeAt.mockResolvedValue(null);
   expect((await app.request("/api/factory/health")).status).toBe(200);

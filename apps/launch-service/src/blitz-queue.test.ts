@@ -9,15 +9,14 @@ const START = Date.UTC(2026, 11, 20, 18, 30);
 const MINUTE = 60_000;
 const SIX = ["1", "2", "3", "4", "5", "6"];
 
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(START);
 });
-afterEach(async () => {
+afterEach(() => {
   vi.useRealTimers();
-  await database.close();
 });
 
 const identity = {
@@ -27,8 +26,8 @@ const identity = {
 };
 
 const setup = (environment: "staging" | "production" = "staging", ratings: Record<string, number> = {}) => {
-  const launches = new D1LaunchStore(database.db, testChain());
-  const blitz = blitzQueueFixture(database.db, launches, environment, TEST_CHAIN, ratings);
+  const launches = new D1LaunchStore(database, testChain());
+  const blitz = blitzQueueFixture(database, launches, environment, TEST_CHAIN, ratings);
   const app = createBlitzRoutes(blitz.queue, identity, "operator-test-token");
   const as = (player: string, method = "GET") =>
     app.request("/queue", { method, headers: { cookie: `player=${player}`, origin: ORIGIN } });
@@ -153,7 +152,7 @@ test("the game id shows once the launch Worker has created the game", async () =
   for (const player of SIX) await read(player, "POST");
   await pass(START);
   const [run] = await launches.list("madara.blitz");
-  await database.db
+  await database
     .prepare("UPDATE launch_runs SET status = 'complete', summary = ? WHERE id = ?")
     .bind(JSON.stringify({ gameId: 12 }), run!.id)
     .run();
@@ -197,7 +196,7 @@ test("dev opens its window every day from 18:00 to 22:00 UTC, once, so an operat
   expect((await dev.read("1")).body.window.open).toBe(true);
 
   const production = setup("production");
-  await database.db.prepare("DELETE FROM blitz_window").run();
+  await database.prepare("DELETE FROM blitz_window").run();
   await production.queue.openDevWindow(START);
   expect((await production.read("1")).body.window.open).toBe(false);
 });

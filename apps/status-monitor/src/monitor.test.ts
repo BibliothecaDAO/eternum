@@ -732,7 +732,7 @@ it("delivers at most four emails in any 24 hours by their actual acceptance time
   } finally {
     await m.close();
   }
-}, 120_000);
+});
 
 it("holds four places a day past late acceptances whose answers never came, with the monitor away meanwhile", async () => {
   const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);

@@ -1,7 +1,7 @@
 import { PURCHASE_RAILS } from "@realms-world/identity";
 import { expect, it } from "vitest";
 
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const railsAllowedBy = async (db: D1Database, table: string): Promise<string[]> => {

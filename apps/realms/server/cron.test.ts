@@ -31,7 +31,7 @@ vi.mock("./referral-leaders", () => ({
   deliverLeaderGifts: step("leader gifts"),
 }));
 import { identityCronSteps, runCronSteps } from "./cron";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const DB = createTestD1();

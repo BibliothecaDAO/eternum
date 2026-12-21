@@ -22,7 +22,7 @@ import {
 let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle();
-}, 180_000);
+});
 
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
@@ -180,7 +180,7 @@ it("deletes an account only with its emailed code: its old session opens nothing
   expect(returning.realmsId).not.toBe(leaving.realmsId);
 
   await worker.dispose();
-}, 120_000);
+});
 
 /** A phone's registration of each transport, as the subscribe route hands it to the store. */
 const PHONES = {
@@ -243,7 +243,6 @@ it.each(["apns", "web"] as const)(
       await worker.dispose();
     }
   },
-  120_000,
 );
 
 const sessionOf = async (worker: Worker, cookie: string) =>
@@ -328,7 +327,7 @@ it("review: a deleted account cannot publish through an already-open room socket
     socket?.close();
     await worker.dispose();
   }
-}, 120_000);
+});
 
 it("review: another player cannot recreate the deleted account's private inbox", async () => {
   const worker = await startWorker({
@@ -351,7 +350,7 @@ it("review: another player cannot recreate the deleted account's private inbox",
   } finally {
     await worker.dispose();
   }
-}, 120_000);
+});
 
 /** The recipient's one phone, opted in to direct messages, so a delivery to it waits on its push service. */
 const seedPushDevice = async (worker: Worker, realmsId: string, endpoint: string) => {
@@ -429,7 +428,7 @@ it("review: a send still delivering when its sender is deleted does not bring th
     answerPush();
     await worker.dispose();
   }
-}, 120_000);
+});
 
 const SHARD = "https://shard-a.test";
 const CHAIN_ID = "0xa";
@@ -513,7 +512,7 @@ it("closes a deleted account's open sockets in Global, its game's room and a lob
   } finally {
     await worker.dispose();
   }
-}, 120_000);
+});
 
 it("finishes a deletion stopped between its transaction and chat: the cron closes chat once, and peers' messages stay out", async () => {
   const worker = await startWorker({
@@ -575,4 +574,4 @@ it("finishes a deletion stopped between its transaction and chat: the cron close
   } finally {
     await worker.dispose();
   }
-}, 120_000);
+});

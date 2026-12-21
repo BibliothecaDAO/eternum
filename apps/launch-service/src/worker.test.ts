@@ -191,7 +191,7 @@ beforeAll(async () => {
     .map((statement) => statement.trim())
     .filter(Boolean);
   await db.batch(statements.map((statement) => db.prepare(statement)));
-}, 180_000);
+});
 
 afterEach(async () => {
   await db.prepare("DELETE FROM launch_runs").run();
@@ -244,7 +244,7 @@ it("refuses a Blitz window and opens no slot on the cron tick through workerd", 
     version: "workerd-test",
     revision: "abc1234",
   });
-}, 60_000);
+});
 
 it("the dev cron tick opens the Blitz window, a signed-in player joins and stops looking, and the operator queues five test accounts", async () => {
   await setWorkerClock("2099-01-01T18:30:00Z");
@@ -266,7 +266,7 @@ it("the dev cron tick opens the Blitz window, a signed-in player joins and stops
   expect(await (await testAccounts({ authorization: "Bearer operator-test-token" })).json()).toEqual({ queued: true });
   const testRatings = await db.prepare("SELECT rating FROM blitz_queue").all();
   expect(testRatings.results).toEqual(Array.from({ length: 5 }, () => ({ rating: 1500 })));
-}, 60_000);
+});
 
 it("launches a game that is ready now while another waits an hour for its start", async () => {
   const tick = async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" });
@@ -309,7 +309,7 @@ it("launches a game that is ready now while another waits an hour for its start"
   }
   expect(await runOf("bltz-ready")).toMatchObject({ attempts: 1 });
   expect(await runOf("bltz-later")).toMatchObject({ attempts: 0 });
-}, 60_000);
+});
 
 it("runs a continued launch at once, even while the registrar sleeps until a later run's hour", async () => {
   await db.prepare("DELETE FROM launch_runs").run();
@@ -349,37 +349,33 @@ it("runs a continued launch at once, even while the registrar sleeps until a lat
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   expect(run).toMatchObject({ attempts: 1 });
-}, 60_000);
+});
 
 it.each([
   [401, "launcher_approval_refused"],
   [302, "operator_redirect_refused"],
-] as const)(
-  "reports approval HTTP %s through real workerd without following redirects",
-  async (status, code) => {
-    freshAccount = true;
-    approvalStatus = status;
-    approvalRequests = 0;
-    redirectRequests = 0;
-    try {
-      await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-      const deadline = Date.now() + 10000;
-      let health: { joinFailure?: { chainId: string; code: string } | null } = {};
-      while (Date.now() < deadline) {
-        health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
-        if (approvalRequests > 0 && health.joinFailure?.code === code) break;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      expect(health.joinFailure).toMatchObject({ chainId: SHARD_CHAIN, code });
-      expect(approvalRequests).toBeGreaterThan(0);
-      expect(redirectRequests).toBe(0);
-      expect(joinRpc.deployed).toBe(false);
-    } finally {
-      freshAccount = false;
+] as const)("reports approval HTTP %s through real workerd without following redirects", async (status, code) => {
+  freshAccount = true;
+  approvalStatus = status;
+  approvalRequests = 0;
+  redirectRequests = 0;
+  try {
+    await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
+    const deadline = Date.now() + 10000;
+    let health: { joinFailure?: { chainId: string; code: string } | null } = {};
+    while (Date.now() < deadline) {
+      health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
+      if (approvalRequests > 0 && health.joinFailure?.code === code) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
-  },
-  60000,
-);
+    expect(health.joinFailure).toMatchObject({ chainId: SHARD_CHAIN, code });
+    expect(approvalRequests).toBeGreaterThan(0);
+    expect(redirectRequests).toBe(0);
+    expect(joinRpc.deployed).toBe(false);
+  } finally {
+    freshAccount = false;
+  }
+});
 
 it("joins a fresh account through identity approval and account deployment in workerd", async () => {
   freshAccount = true;
@@ -398,4 +394,4 @@ it("joins a fresh account through identity approval and account deployment in wo
   } finally {
     freshAccount = false;
   }
-}, 60000);
+});

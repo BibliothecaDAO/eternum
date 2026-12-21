@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import { grantStarknetWalletOf } from "./fragment-credit";
 import { grantStarknetWallets, type StarknetWalletGrantWorld } from "./starknet-wallet-grants";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const GAME = { chainId: "0x1", gameId: 7 };

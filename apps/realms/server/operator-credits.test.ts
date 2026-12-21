@@ -7,7 +7,7 @@ import type { IdentityEnv } from "./env";
 import { handleGloryCarry, handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { awardCodeMinterOf } from "./seal-codes";
-import { createTestD1 } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
 const QUOTED_CENTS = SHOP_PACK_PRICE_CENTS.Expedition + 50;

@@ -129,4 +129,4 @@ it("persists confirmed obligations, cursor and halt across actual Worker restart
   } finally {
     await disposeWorker(worker);
   }
-}, 30_000);
+});

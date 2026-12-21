@@ -12,7 +12,8 @@ import {
   verifyStripeSignature,
   type StripePaymentWorld,
 } from "./stripe-payments";
-import { createTestD1, seedSettledFragments } from "./test-d1";
+import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
+import { seedSettledFragments } from "./fixtures/settled-fragments";
 import { migrationStatements } from "./workerd-harness";
 import { signWebhook } from "./fixtures/stripe-signature";
 import { giftLine } from "@realms-world/identity";

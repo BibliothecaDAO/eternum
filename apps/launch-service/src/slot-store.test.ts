@@ -2,18 +2,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { D1SlotStore } from "./slot-store";
 import { D1LaunchStore } from "./store";
 import { createLaunchTestDatabase, slotValueFixture, testChain } from "./test-database";
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
+afterEach(() => {
   vi.restoreAllMocks();
-  await database.close();
 });
 const slots = (chain = "0x1", value = slotValueFixture()) =>
-  new D1SlotStore(database.db, new D1LaunchStore(database.db, testChain(chain)), value);
+  new D1SlotStore(database, new D1LaunchStore(database, testChain(chain)), value);
 const opened = (name: string, closesAt: number, chain = "0x1") =>
-  database.db
+  database
     .prepare("INSERT INTO playtest_slots (name, closes_at, chain_id) VALUES (?, ?, ?)")
     .bind(name, closesAt, chain)
     .run();

@@ -34,4 +34,4 @@ it("exposes no operation over HTTP, including the former health path", async () 
   } finally {
     await disposeWorker(worker);
   }
-}, 30000);
+});

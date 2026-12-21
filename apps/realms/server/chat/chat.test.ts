@@ -30,7 +30,7 @@ const ROOM = `game:${CHAIN_ID}:1`;
 let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle({ "@realms-world/chain": new URL("./fixtures/chain.ts", import.meta.url).pathname });
-}, 180_000);
+});
 
 type Worker = Awaited<ReturnType<typeof startWorker>>;
 
@@ -207,7 +207,7 @@ it("checks current-wallet registration when opening a slot room, never per messa
   } finally {
     await worker.dispose();
   }
-}, 120_000);
+});
 
 it("lets two players chat in their Blitz room, keeps its history, survives eviction, and refuses a stranger", async () => {
   const registered = new Set<string>();
@@ -357,7 +357,7 @@ it("lets two players chat in their Blitz room, keeps its history, survives evict
   expect(ofType(inbox.received, "direct:read")).toEqual([{ type: "direct:read", receipt }]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("gives each Aspect of a Season game its room, read and written by its members only", async () => {
   const room = aspectChatRoom(CHAIN_ID, 1, 2);
@@ -447,7 +447,7 @@ it("gives each Aspect of a Season game its room, read and written by its members
   ).toBe(400);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("drops a blocked player's direct messages before socket and push, and delivers again after unblocking", async () => {
   const PUSH_ENDPOINT = "https://fcm.googleapis.com/fcm/send/blocking-device";
@@ -530,7 +530,7 @@ it("drops a blocked player's direct messages before socket and push, and deliver
   expect(listed.map((entry) => entry.lastMessage?.content)).toEqual(["hello again"]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("tells a player mentioned in Global on each device not showing them the room, never from a player they muted", async () => {
   const DESKTOP = "https://fcm.googleapis.com/fcm/send/mention-desktop";
@@ -620,7 +620,7 @@ it("tells a player mentioned in Global on each device not showing them the room,
   expect(await newPushes(0)).toEqual([]);
 
   await worker.dispose();
-}, 120_000);
+});
 
 it("counts unread on the server alone: the handshake lists conversations, and a read reaches every device", async () => {
   const worker = await startWorker({
@@ -727,4 +727,4 @@ it("counts unread on the server alone: the handshake lists conversations, and a 
   expect(route.status).toBe(404);
 
   await worker.dispose();
-}, 120_000);
+});

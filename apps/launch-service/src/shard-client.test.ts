@@ -172,7 +172,7 @@ const target = {
 const launchShard = () =>
   new LaunchShard({ rpcUrl: "https://shard.test/rpc", chainId: DEV_CHAIN, gamesAddress: "0x77", ...target });
 
-let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
+let database: D1Database;
 beforeEach(async () => {
   held = [];
   rosters = new Map();
@@ -182,8 +182,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", vi.fn(shardNetwork));
   database = await createLaunchTestDatabase();
 });
-afterEach(async () => {
-  await database.close();
+afterEach(() => {
   vi.unstubAllGlobals();
 });
 
@@ -250,20 +249,20 @@ test("a name the registry holds under another seed is not this launch", async ()
 });
 
 test("a failed run whose game the shard holds completes when continued, and the directory lists the game", async () => {
-  const store = new D1LaunchStore(database.db, testChain(DEV_CHAIN));
+  const store = new D1LaunchStore(database, testChain(DEV_CHAIN));
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment: "dev", version: "test", revision: "abc1234" },
     store,
-    slots: new D1SlotStore(database.db, store, slotValueFixture()),
-    calendar: new D1CalendarStore(database.db),
+    slots: new D1SlotStore(database, store, slotValueFixture()),
+    calendar: new D1CalendarStore(database),
     registrar: {
       armFor: async () => {},
       joinFailure: async () => null,
       wakeAt: async () => 0,
       applyRelease: async () => ({ shard: null }),
     },
-    blitz: blitzQueueFixture(database.db, store).queue,
+    blitz: blitzQueueFixture(database, store).queue,
     identity: signedOutIdentity,
   });
   const operator = { authorization: "Bearer operator-test-token" };
