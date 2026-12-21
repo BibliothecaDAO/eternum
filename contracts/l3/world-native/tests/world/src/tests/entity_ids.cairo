@@ -50,7 +50,9 @@ fn canonical_occupancy_preserves_the_one_felt_terrain_view() {
     for is_structure in array![false, true] {
         let d = super::setup(true);
         let map = crate::map::IMapLogicDispatcher { contract_address: d.games };
-        let key = crate::map::TileKey { game_id: 1, alt: false, col: 123, row: 456 };
+        let key = crate::geometry::tile_key(
+            1, crate::expeditions::site(crate::logic::settlement::spacing(), 1, 0, 0),
+        );
         map.reveal(key, 11);
         let terrain = map.tile(key).unwrap();
         let mut encoded = array![];

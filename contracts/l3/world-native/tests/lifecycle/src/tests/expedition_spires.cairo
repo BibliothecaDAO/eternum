@@ -181,7 +181,8 @@ fn a_spire_found_on_the_third_ring_leads_by_the_veils_corner_and_the_hollows_to_
     assert_eq!(refused(d, game_id, enter(key.explorer_id, 3), now), "army must be at its realm's spire");
     stand(d, key, crate::geometry::neighbor(hollow, 0));
     applied(d, game_id, enter(key.explorer_id, 3), now);
-    assert!(interact_with_state(d.games, || crate::logic::deep::contains(game_id, army(d, key).coord)));
+    let arrived = army(d, key).coord;
+    assert!(interact_with_state(d.games, || crate::logic::deep::contains(game_id, arrived)));
 }
 
 #[test]

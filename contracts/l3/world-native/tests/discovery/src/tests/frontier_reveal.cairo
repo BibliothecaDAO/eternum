@@ -157,7 +157,8 @@ fn every_guarded_site_keeps_terrain_and_receipt_and_removes_structure_and_guards
             ] {
                 let entity_id = unallocated + x.into();
                 let key = crate::resources::ResourceKey { game_id: 1, entity_id };
-                let coord = crate::troops::Coord { alt: false, x, y: 10 };
+                let center = crate::expeditions::site(crate::logic::settlement::spacing(), 1, 0, 0);
+                let coord = crate::troops::Coord { x: center.x + x, ..center };
                 let tile = crate::geometry::tile_key(key.game_id, coord);
                 crate::logic::map::MapState::reveal(tile, 5);
                 let terrain = crate::logic::map::tile(tile);

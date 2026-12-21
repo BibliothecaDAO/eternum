@@ -1676,7 +1676,6 @@ fn assert_jump(whole: bool) {
     let visitor_home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, visitor.actor));
     let old_army = first_army(d, game_id, visitor_home);
     let spacing = crate::logic::settlement::spacing();
-    assert_eq!(spacing, 100);
     let old_edge = crate::deep::to_coord(12, 12, spacing);
     battlefield_position(d, old_army, old_edge);
     let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_sites::rules());

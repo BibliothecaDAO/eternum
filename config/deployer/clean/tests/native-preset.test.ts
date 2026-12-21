@@ -907,7 +907,7 @@ test("the Deep codec refuses fractional or empty amounts", () => {
     { ...fixture, ringSpacing: 0 },
     { ...fixture, edgeRings: 0 },
     { ...fixture, edgeRings: 1.5 },
-    { ...fixture, ringSpacing: 9 },
+    { ...fixture, ringSpacing: source.spacing },
     { ...fixture, lossPerTick: 0.5 },
     { ...fixture, corePerTick: 0 },
     { ...fixture, buildingPay: { center: 2, ring: 0 } },

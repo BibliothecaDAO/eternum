@@ -17,7 +17,7 @@
       "combat": "0x7a13f34366f6fdeea7f447ffa6315bce8cb5d9d9551b21e1756fe60a2f5a4f6",
       "bridge": "0x33270df4d47cae35107a025d9d480d8fdebb6be69bd8f808487a18bbf1bbb13",
       "relics": "0x5d1b3a7a1add9bb13a374c7637c4c7b9666dc97fc7411bc55caa31d5af0c075",
-      "movement": "0x1bf6d6799667c1ccff7a99327d6d5627ba5c6b4a43746c6699a81f6bf746487"
+      "movement": "0x43986e2f4edba3046a4f28335d869094ef6bb1a49ffcbc3ff67d6a8de25abe2"
     }
   },
   "blitz": {
@@ -38,7 +38,7 @@
       "combat": "0x3e9f1811bc019ef54ff71616e37d1c121562e740c39f6d43a00b746d0ca3471",
       "bridge": "0x245dbd29f764257bc8107fb9953dde79e2e527dde2108ea0409d51c59d3cec7",
       "relics": "0x705a1c3687ebcd7c98a4180e96f18a324e5a6594fd137deb4b234a96e711658",
-      "movement": "0x6de8a2dae822ed25b7b1910e521faa202a49c5c2bdaaa1e932c9a2fde476e17"
+      "movement": "0x727da813b3f6fc3e535cb6c5b08826fa0f4a369729c655d3444b2f4124a3e8a"
     }
   }
 }
