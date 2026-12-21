@@ -1645,6 +1645,87 @@
             "simple_cost": [],
             "complex_cost": []
           }
+        },
+        {
+          "category": 45,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 46,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 47,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 48,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 49,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 50,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 51,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 52,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 53,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
         }
       ],
       "camps": {
