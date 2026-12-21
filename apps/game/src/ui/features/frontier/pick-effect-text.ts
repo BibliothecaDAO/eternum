@@ -14,15 +14,20 @@ import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types"
 import type { PickEffectBase } from "./pick-effect-format";
 import { combatMarkOf } from "./sites/combat-mark";
 
-const PICK_EFFECT_MODELS = ["SliceRules", "DeepRules", "ExplorerTroops", "ArmyProgress"] as const;
+const PICK_EFFECT_MODELS = ["GameRegistry", "SliceRules", "DeepRules", "ExplorerTroops", "ArmyProgress"] as const;
 
 type ArmyBasis = { category: TroopType; tier: TroopTier; logistics: number; oaths: number };
 
 const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, tier: TroopTier.T1, logistics: 0, oaths: 0 };
 
-type PickRules = { slice: NativeRows["SliceRules"] | undefined; deep: NativeRows["DeepRules"] | undefined };
+type PickRules = {
+  clockScale: number | undefined;
+  slice: NativeRows["SliceRules"] | undefined;
+  deep: NativeRows["DeepRules"] | undefined;
+};
 
 const readPickRules = (store: Pick<NativeFactStore, "get">, gameId: number): PickRules => ({
+  clockScale: store.get("GameRegistry", { game_id: gameId })?.clock_scale,
   slice: store.get("SliceRules", { game_id: gameId }),
   deep: store.get("DeepRules", { game_id: gameId }),
 });
@@ -35,7 +40,7 @@ export function readPickEffectBase(
   return pickEffectBaseOf(readPickRules(store, gameId), army);
 }
 
-function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_ARMY): PickEffectBase {
+function pickEffectBaseOf({ clockScale, slice, deep }: PickRules, army: ArmyBasis = RULES_ARMY): PickEffectBase {
   const tickSeconds = slice ? Math.max(1, Number(slice.tick_config.armies_tick_in_seconds)) : undefined;
   return {
     combatIcon: combatMarkOf(army.category).icon,
@@ -43,9 +48,11 @@ function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_AR
     revealStamina: slice && exploreStaminaCost(slice, army.category, army.oaths),
     maxStamina: slice && armyStaminaMax(slice.troop_stamina_config, army, army),
     staminaPerSecond:
-      slice && tickSeconds !== undefined
-        ? slice.troop_stamina_config.stamina_gain_per_tick / tickSeconds + oathRegenBonusPerHour(army.oaths) / 3600
+      slice && tickSeconds !== undefined && clockScale !== undefined
+        ? slice.troop_stamina_config.stamina_gain_per_tick / tickSeconds +
+          oathRegenBonusPerHour(army.oaths, clockScale) / 3600
         : undefined,
+    clockScale,
     deepLossPerTick: deep
       ? Number(oathDeepLossPerTick(army.oaths, BigInt(deep.loss_per_tick))) / RESOURCE_PRECISION
       : undefined,

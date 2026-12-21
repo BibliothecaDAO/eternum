@@ -42,7 +42,8 @@ export function readStaminaEffects(
   if (!calendar) return { known: { until: Infinity, windows: [] } };
   const day = dayAtIndex(calendar, Number(epoch));
   const until = day.end;
-  const bonusPerHour = oathRegenBonusPerHour(oaths);
+  const { clock_scale } = store.require("GameRegistry", { game_id: gameId });
+  const bonusPerHour = oathRegenBonusPerHour(oaths, clock_scale);
   const bonus = bonusPerHour > 0 ? { bonusPerHour } : {};
   if (depth === 3) return { known: { until, windows: [], ...bonus } };
   const bane = readBaneEffects(store, gameId, home, from, until);

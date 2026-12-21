@@ -25,7 +25,9 @@ pub fn resolve(key: ExplorerKey, mut explorer: ExplorerTroops, refill: Option<St
                 ref explorer.troops.boosts,
                 maximum,
                 10000,
-                crate::oaths::regen_bonus_per_hour(progress.oaths),
+                crate::clock::per_second(key.game_id, crate::oaths::regen_bonus_per_hour(progress.oaths).into())
+                    .try_into()
+                    .unwrap(),
                 refill,
             );
             stamina.clamp(maximum);

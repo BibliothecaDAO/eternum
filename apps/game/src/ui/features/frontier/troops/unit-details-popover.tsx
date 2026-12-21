@@ -344,17 +344,20 @@ const UnitDetailsCard = ({
   );
 };
 
-const GAME_REGEN_MODELS = ["SliceRules"] as const;
+const GAME_REGEN_MODELS = ["GameRegistry", "SliceRules"] as const;
 
-const useGameStaminaPerSecond = () =>
+const useGameRegen = () =>
   useOptionalNativeSelection(
     GAME_REGEN_MODELS,
-    (store) => readPickEffectBase(store, configManager.getActiveGameId()).staminaPerSecond,
+    (store) => {
+      const { staminaPerSecond, clockScale } = readPickEffectBase(store, configManager.getActiveGameId());
+      return { staminaPerSecond, clockScale };
+    },
     undefined,
   );
 
 const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => {
-  const staminaPerSecond = useGameStaminaPerSecond();
+  const regen = useGameRegen();
   return (
     <div className="unit-details-popover__section" data-unit-oaths="">
       <span className="unit-details-popover__section-head">{words.unitDetails.oaths}</span>
@@ -368,7 +371,7 @@ const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]
                 <OrderEmblem order={id} size={16} decorative />
                 <span className="unit-details-popover__item-name">{oathName(id)}</span>
                 <span className="unit-details-popover__item-effect">
-                  {oathEffectDescription(id, { deepLossPerTick, staminaPerSecond })}
+                  {oathEffectDescription(id, { deepLossPerTick, ...regen })}
                 </span>
                 <span className="unit-details-popover__item-rule">{oathRule(id)}</span>
               </li>

@@ -106,8 +106,8 @@ export function oathStaminaBonus(oaths: number): number {
   return holdsOath(oaths, oathRules.TITANS) ? oathRules.TITANS_STAMINA : 0;
 }
 
-export function oathRegenBonusPerHour(oaths: number): number {
-  return holdsOath(oaths, oathRules.ENLIGHTENMENT) ? oathRules.ENLIGHTENMENT_REGEN_STAMINA : 0;
+export function oathRegenBonusPerHour(oaths: number, clockScale: number): number {
+  return holdsOath(oaths, oathRules.ENLIGHTENMENT) ? oathRules.ENLIGHTENMENT_REGEN_STAMINA * clockScale : 0;
 }
 
 export function oathWellStamina(oaths: number, maximum: number): number {

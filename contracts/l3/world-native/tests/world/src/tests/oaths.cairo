@@ -1,6 +1,6 @@
 use snforge_std::fs::{FileTrait, read_txt};
 use snforge_std::{EventSpyTrait, EventsFilterTrait};
-use starknet::storage::StorageMapWriteAccess;
+use starknet::storage::{StorageMapWriteAccess, StoragePathEntry, StoragePointerWriteAccess};
 use crate::guards::IGuardsDispatcherTrait;
 use crate::oaths::{ChooseOath, RerollOath, card, draw, held};
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
@@ -1192,21 +1192,25 @@ fn the_fox_lets_a_scout_reveal_for_eight_stamina_where_ten_is_the_cost() {
 }
 
 #[test]
-fn enlightenment_adds_its_stamina_an_hour_to_what_the_army_regains_from_its_ticks() {
+fn enlightenment_adds_its_stamina_a_game_hour_at_any_clock_scale() {
     let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let hourly: u64 = 3600
         / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds
         * stamina.stamina_gain_per_tick.into();
     let enlightened = hourly + crate::oaths::ENLIGHTENMENT_REGEN_STAMINA.into();
-    for (oaths, regained) in array![(0, hourly), (crate::oaths::bit(crate::oaths::ENLIGHTENMENT), enlightened)] {
+    let sworn = crate::oaths::bit(crate::oaths::ENLIGHTENMENT);
+    for (scale, oaths, regained) in array![
+        (1_u8, 0, hourly), (1, sworn, enlightened), (12, 0, hourly), (12, sworn, enlightened),
+    ] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         set_stamina(d, key, oaths, Option::None, Some(0));
         let amount = snforge_std::interact_with_state(
             d.games,
             || {
+                crate::state::write().games.games.entry(game_id).clock_scale.write(scale);
                 let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                 let refill = crate::troops::StaminaRefill {
-                    timestamp: FIXTURE_START + 10 + 3600,
+                    timestamp: FIXTURE_START + 10 + 3600 / scale.into(),
                     stamina_config: rules.troop_stamina_config,
                     armies_tick_in_seconds: rules.tick_config.armies_tick_in_seconds,
                 };

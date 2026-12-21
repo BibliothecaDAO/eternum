@@ -7,6 +7,7 @@ import { configManager, oathBit } from "@bibliothecadao/eternum";
 import { NativeFactStore, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { GameProvider } from "@/hooks/context/game-context";
 import { oathName, oathRule } from "../army/oath-details";
+import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { HOLD_MS } from "@/ui/design-system/kit/named-tips";
@@ -279,7 +280,10 @@ describe("UnitDetailsTrigger", () => {
   it("reads a held Enlightenment as its share of the game's own regen, and Perfection's loss limit after an if", () => {
     const rules = release.definition.rules;
     const store = new NativeFactStore();
-    store.applyFacts([{ model: "SliceRules", key: "0x1", value: { ...rules, game_id: 1 } }] as never);
+    store.applyFacts([
+      { model: "GameRegistry", key: "0x3", value: gameRegistryRow() },
+      { model: "SliceRules", key: "0x1", value: { ...rules, game_id: 1 } },
+    ] as never);
     const activeGame = vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
     const regenPerSecond = rules.troop_stamina_config.stamina_gain_per_tick / rules.tick_config.armies_tick_in_seconds;
     act(() =>

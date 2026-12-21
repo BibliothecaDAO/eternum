@@ -3,6 +3,7 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { gameRegistryRow } from "../../../../../../packages/core/src/test-support/game-registry";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { readPickEffectBase } from "./pick-effect-text";
@@ -22,6 +23,7 @@ describe("an army's effect figures", () => {
       oaths: 0,
     });
     store.applyFacts([
+      { model: "GameRegistry", key: "0x3", value: gameRegistryRow() },
       {
         model: "SliceRules",
         key: "0x1",
@@ -54,6 +56,7 @@ describe("an army's effect figures", () => {
       revealStamina: 25,
       maxStamina: 200,
       staminaPerSecond: 1 / 60,
+      clockScale: 1,
       deepLossPerTick: 350,
       deepBaseLossPerTick: 350,
       oaths: 0,
