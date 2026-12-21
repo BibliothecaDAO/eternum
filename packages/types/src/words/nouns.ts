@@ -186,6 +186,8 @@ export const DEEP_BEASTS = {
   altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
 } as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
 
+export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
+
 type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
   [TroopType.Paladin]: { model: "scout" },

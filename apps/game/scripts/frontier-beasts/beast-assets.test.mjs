@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { it, expect } from "vitest";
-import { BEASTS, DEEP_BEASTS, DEEPLESS_FOURTH_LAYER_BEASTS, beastModel } from "@bibliothecadao/types";
+import { BEASTS, DEEP_BEASTS, DEEP_SHADOW, DEEPLESS_FOURTH_LAYER_BEASTS, beastModel } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
@@ -14,6 +14,7 @@ const largestBeastScale = (species) => {
     ...Object.values(BEASTS),
     ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
     ...Object.values(DEEP_BEASTS),
+    DEEP_SHADOW,
   ];
   const scales = rows.filter((row) => beastModel(row) === species).map((row) => row.scale);
   if (scales.length === 0) throw new Error(`No beast row stands on the ${species} model`);
