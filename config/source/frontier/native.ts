@@ -27,8 +27,8 @@ const frontierRings = {
 
 function ringOneGuards(layer: number) {
   const { guards, spreadPercent } = frontierRings.layers[layer]!;
-  const lower = (guards[0] * (100 - spreadPercent)) / 100;
-  const upper = (guards[0] * (100 + spreadPercent)) / 100;
+  const lower = (guards[0]! * (100 - spreadPercent)) / 100;
+  const upper = (guards[0]! * (100 + spreadPercent)) / 100;
   return {
     siteGuardLower: lower,
     siteGuardUpper: upper,

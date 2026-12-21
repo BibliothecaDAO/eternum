@@ -523,7 +523,7 @@ function expeditionsModule(definition: PresetDefinition): string {
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
     table("FRONTIER_DISCOVERY", "FrontierDiscoveryRules", discoveryLayers),
-    `pub const RING_WIDTH: u32 = ${rings.width};`,
+    `pub const RING_WIDTH_STEPS: u32 = ${rings.width};`,
     table("RING_GUARDS", "RingGuard", rings.guards.flat()),
   ].join("\n\n");
 }

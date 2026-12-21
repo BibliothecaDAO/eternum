@@ -28,7 +28,7 @@ pub fn read(key: ExpeditionSpireKey) -> Option<ExpeditionSpire> {
 }
 
 pub fn discover(key: ExpeditionSpireKey, coord: Coord, seed: u256) -> bool {
-    assert!(key.depth == 0 && !coord.alt, "spires are found on the Surface");
+    assert!(key.depth == 0 && !coord.alt, "spires require an upper layer");
     let previous = read(key).unwrap_or(ExpeditionSpire { reveals: 0, location: None });
     if previous.location.is_some() {
         return false;

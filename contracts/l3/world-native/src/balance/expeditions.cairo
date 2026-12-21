@@ -89,7 +89,7 @@ pub const FRONTIER_DISCOVERY: [FrontierDiscoveryRules; 3] = [
     },
 ];
 
-pub const RING_WIDTH: u32 = 5;
+pub const RING_WIDTH_STEPS: u32 = 5;
 
 pub const RING_GUARDS: [RingGuard; 12] = [
     RingGuard { troops: 1000, spread_percent: 10, growth_percent: 0 },

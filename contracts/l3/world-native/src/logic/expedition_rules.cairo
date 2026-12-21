@@ -6,11 +6,11 @@ pub fn is_dark(coord: Coord) -> bool {
 }
 
 pub fn ring_width() -> u32 {
-    crate::balance::expeditions::RING_WIDTH
+    crate::balance::expeditions::RING_WIDTH_STEPS
 }
 
 pub fn ring_guard(layer: u8, ring: u8) -> RingGuard {
-    assert!(layer < 3 && ring >= 1 && ring <= DARK, "no guard on this ring");
+    assert!(layer < 3 && ring >= 1 && ring <= DARK);
     *crate::balance::expeditions::RING_GUARDS.span().at((layer * DARK + ring - 1).into())
 }
 

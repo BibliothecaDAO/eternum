@@ -3,9 +3,9 @@
     "release": 52,
     "logic": {
       "season": "0x68eb20eb1a9e0c2b53d7a9374115f14a076dcfa50b829d5c036298bebe73f",
-      "map": "0x26a38a734a6c1dea95f6c636579a74f72224b58ef2784888a2390ff1bdce591",
+      "map": "0x5d296e0c70437de8e4e20a2204f3a73c3300cd60e9483be3ff3342b10b1dd6f",
       "placement": "0xd3a946d7f4d88f0d21a57707da098912e21adbdf1bbfd74561b9c4fd0417c7",
-      "construction": "0x29b6c800df395c2926383824ac9784be39fa4a6a5cb970147a66b9553822981",
+      "construction": "0x3badd1738fbcac9eb215f7158581f0fca3156604cd1c89af1adc942b5809c82",
       "production": "0x2b9bc07f6cb1598c2defacc646b9d04907e212f26548ea39c268106c1069e2",
       "structures": "0x1f5693b0f6f8fe41cb5b262a51b466f1c59d7e3668d4f2a45cdfd1a85453ea",
       "troops": "0x463933e822e7ac5d640f34a515b81b4e45a445a0527c0edbec482a82e41b1a3",
@@ -38,7 +38,7 @@
       "combat": "0x3e9f1811bc019ef54ff71616e37d1c121562e740c39f6d43a00b746d0ca3471",
       "bridge": "0x245dbd29f764257bc8107fb9953dde79e2e527dde2108ea0409d51c59d3cec7",
       "relics": "0x705a1c3687ebcd7c98a4180e96f18a324e5a6594fd137deb4b234a96e711658",
-      "movement": "0x727da813b3f6fc3e535cb6c5b08826fa0f4a369729c655d3444b2f4124a3e8a"
+      "movement": "0x2dfcc0ad4d95046fa6aa6894b2b9fa4cdd1e021763ab8f45ade743f3a56edbb"
     }
   }
 }

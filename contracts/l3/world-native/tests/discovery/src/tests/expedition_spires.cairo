@@ -79,7 +79,7 @@ fn a_discovered_spire_cannot_be_used_from_far_away() {
 }
 
 #[test]
-#[should_panic(expected: "spires are found on the Surface")]
+#[should_panic(expected: "spires require an upper layer")]
 fn the_veil_has_no_spire_roll() {
     world_native::logic::spires::discover(
         ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 0, depth: 1 }, HERE, 0,
