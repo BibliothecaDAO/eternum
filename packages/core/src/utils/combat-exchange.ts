@@ -345,6 +345,14 @@ const refundMultiplier = (dealt: Fixed, taken: Fixed): Fixed => {
   return div(sub(ratio, REFUND_FLOOR), sub(REFUND_CEILING, REFUND_FLOOR));
 };
 
+const exchangeChangesNothing = (
+  before: { attacker: ExchangeTroops; defender: ExchangeTroops },
+  after: { attacker: ExchangeTroops; defender: ExchangeTroops },
+): boolean =>
+  (["attacker", "defender"] as const).every(
+    (side) => after[side].count === before[side].count && after[side].stamina.amount === before[side].stamina.amount,
+  );
+
 export type FightForecast =
   | { outcome: "refused"; refusal: ExchangeRefusal }
   | {
@@ -385,6 +393,7 @@ export const forecastFight = (
       stoppedBy = next.refusal;
       break;
     }
+    if (exchangeChangesNothing(state, next)) break;
     state = next;
     exchanges += 1;
     attackerLoss += next.attackerLoss;

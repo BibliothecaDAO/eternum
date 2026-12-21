@@ -264,6 +264,24 @@ it("forecasts Knights with Giants beating Archers who strike first in three atta
   });
 });
 
+it("ends a forecast as a stall once two last troops, whose bars never run down, can no longer hurt each other", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const context = {
+    ...recorded.context,
+    timestamp: 0,
+    attackerIsStructureGuard: false,
+    defenderIsStructureGuard: false,
+  };
+  const army = frontierArmy(recorded.attacker, 0, "Knight", 10_000n);
+  expect(forecastFight(army, army, context, rules)).toMatchObject({
+    outcome: "stalls",
+    exchanges: 22,
+    attackerLoss: 9_999n * RESOURCE_PRECISION_BIGINT,
+    defenderLoss: 9_999n * RESOURCE_PRECISION_BIGINT,
+  });
+});
+
 it("costs Knights a third of a guard they kill in one attack, and Archers nothing", () => {
   const { rules, cases } = readFixture();
   const recorded = cases[0]!;
