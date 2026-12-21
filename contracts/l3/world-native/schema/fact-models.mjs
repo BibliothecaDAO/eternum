@@ -208,6 +208,24 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::research::ResearchRow",
+    members: [
+      { name: "row", type: "core::integer::u8" },
+      { name: "opens_at", type: "core::integer::u8" },
+      { name: "last_level", type: "core::integer::u16" },
+      { name: "ladder", type: "core::bool" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::research::ResearchRules",
+    members: [
+      { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
+      { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::resources::ResourceRule",
     members: [
       { name: "resource_type", type: "core::integer::u8" },
@@ -1157,6 +1175,7 @@ const presetDerivedModels = new Set([
   "BuildingRule",
   "BoardRules",
   "ResearchPrice",
+  "ResearchRules",
   "UpgradeLimits",
   "UpgradeRecipe",
   "StaminaTierRules",
@@ -1219,6 +1238,19 @@ export function defineFactModels({ struct, model: declare }) {
         parent: "ExplorerTroops",
         value: "zero",
         meaning: "No carried relics or running relic of this kind while the army exists.",
+      };
+    if (row.name === "RealmResearch")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "This realm has not bought this research.",
+      };
+    if (row.name === "ArmyStamina")
+      row.absence = {
+        parent: "ExplorerTroops",
+        value: "zero",
+        meaning: "This army deployed with no Stamina research.",
       };
     if (row.name === "AspectActivity")
       row.absence = {
@@ -1708,6 +1740,7 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       struct("research::ResearchPrice"),
     ),
+    model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
@@ -1940,6 +1973,7 @@ export const syncScopes = {
       "ProductionRecipe",
       "BoardRules",
       "ResearchPrice",
+      "ResearchRules",
       "BuildingRule",
       "ResourceRule",
       "UpgradeLimits",
