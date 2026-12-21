@@ -20,7 +20,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { logisticsStamina, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -501,12 +501,12 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
         }),
       },
       stamina: {
-        model: "TroopSlot",
+        model: "RealmSlot",
         key: "0x9",
         value: wire({
           ...store.require(
-            "TroopSlot",
-            armySlotKey(store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }), 0),
+            "RealmSlot",
+            realmSlotKey(store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }), 0),
           ),
           stamina: { amount: "3", settled_at: "350", remainder: 0 },
         }),

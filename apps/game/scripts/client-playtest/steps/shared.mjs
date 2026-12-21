@@ -455,12 +455,7 @@ function deleteOathArmyStep() {
         .split(":")
         .map((felt) => BigInt(felt).toString())
         .join(":");
-      const stamina = browser.read(`(() => {
-        const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
-        return meter?.hasAttribute('aria-valuenow') ? Number(meter.getAttribute('aria-valuenow')) : null;
-      })()`);
-      if (!armyId || !Number(before.progress?.value?.oaths) || !before.held || !Number.isFinite(stamina))
-        return { before, stamina };
+      if (!armyId || !Number(before.progress?.value?.oaths) || !before.held) return { before };
       await press(browser, "Delete");
       const confirmation = browser.read(`JSON.stringify((() => {
         const dialog = document.querySelector('[role="alertdialog"]');
@@ -492,10 +487,11 @@ function deleteOathArmyStep() {
         const progress = facts.find(({model, key}) => model === "ArmyProgress" &&
           key.split(":").map(felt => BigInt(felt).toString()).join(":") === ${JSON.stringify(progressKey)});
         const army = facts.find(({model}) => model === "ExplorerTroops");
-        const slot = facts.find(({model}) => model === "TroopSlot")?.value;
+        const slot = facts.find(({model}) => model === "RealmSlot")?.value;
         return answer?.command.kind === "ManageTroops" &&
           window.__labChain.sent.length === ${before.commands + 1} && progress?.value === null && army?.value === null &&
-          Number(slot?.explorer_id) === 0 && Number(slot?.stamina.amount) === ${stamina} &&
+          Number(slot?.explorer_id) === 0 && Number(slot?.stamina.amount) === 0 &&
+          Number(slot?.oaths) === ${Number(before.progress.value.oaths)} &&
           !document.querySelector('.mp-at[data-key="army:${armyId}"]') &&
           !document.querySelector('[data-oath-slots]') && !window.__eternumMapSelection?.army;
       })()`),
@@ -503,7 +499,7 @@ function deleteOathArmyStep() {
         ORDER_OUTCOME_WAIT_MS,
       );
       const answer = browser.read("JSON.stringify(window.__labChain?.sent.at(-1))");
-      return { before, confirmation, stamina, retained, removed, answer };
+      return { before, confirmation, retained, removed, answer };
     },
     verify: ({ played }) =>
       played.confirmation?.fits && played.retained && played.removed

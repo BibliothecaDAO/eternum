@@ -12,11 +12,11 @@ import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
-import { LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { freshPlace, LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { raceScenario } from "./race-scenario";
 
 const FRAGMENTS_HELD = 1_500n;
@@ -39,7 +39,6 @@ export const shopScenario = (): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
-  const refillsUsed = new Map<string, number>();
   holdFragments(store, spire.player, FRAGMENTS_HELD);
   store.applyFacts([
     accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
@@ -49,7 +48,7 @@ export const shopScenario = (): LabScenario => {
   return {
     ...spire,
     answer: (command, chain, now) => {
-      if (command.kind === "UseItem") return itemUsed(command, chain, spire.player, refillsUsed, now);
+      if (command.kind === "UseItem") return itemUsed(command, chain, spire.player, now);
       if (command.kind === "BuyItem") return itemBought(command, chain, spire.player);
       if (command.kind === "BuySeal") return sealBought(chain, spire.player, now);
       if (command.kind === "BuyGiftSeal")
@@ -97,7 +96,7 @@ const commandOpened = (store: NativeFactStore, command: keyof typeof nativeComma
 };
 
 const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
-  const slot = armySlotKey(army, 0);
+  const slot = realmSlotKey(army, 0);
   return [
     {
       model: "ExplorerTroops",
@@ -105,10 +104,11 @@ const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerT
       value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: slot.slot } } }),
     },
     {
-      model: "TroopSlot",
-      key: store.wireKeyOf("TroopSlot", slot) ?? "0x5a01",
+      model: "RealmSlot",
+      key: store.wireKeyOf("RealmSlot", slot) ?? "0x5a01",
       value: wire({
         ...slot,
+        ...freshPlace(store.require("ArmyDay", { game_id: 1, explorer_id: army.explorer_id }).day),
         explorer_id: army.explorer_id,
         stamina: { amount: STAMINA_LEFT, settled_at: now, remainder: 0 },
       }),
@@ -156,13 +156,7 @@ const itemKindSent = (command: LabCommand): ShopItemKind =>
     }
   ).value.item_kind.kind;
 
-const itemUsed = (
-  command: LabCommand,
-  chain: NativeFactStore,
-  player: string,
-  refillsUsed: Map<string, number>,
-  now: number,
-): LabFact[] => {
+const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, now: number): LabFact[] => {
   const kind = itemKindSent(command);
   const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
   if (current < 1) throw new Error("item not held");
@@ -171,28 +165,26 @@ const itemUsed = (
     const explorerId = BigInt(command.fields.explorer_id);
     const rules = chain.require("SliceRules", { game_id: 1 });
     const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
-    return [consumed, refillTaken(chain, explorerId, max, refillsUsed, now)];
+    return [consumed, refillTaken(chain, explorerId, max, now)];
   }
   return [consumed];
 };
 
-const refillTaken = (
-  chain: NativeFactStore,
-  explorerId: bigint,
-  max: bigint,
-  refillsUsed: Map<string, number>,
-  now: number,
-): LabFact => {
+const refillTaken = (chain: NativeFactStore, explorerId: bigint, max: bigint, now: number): LabFact => {
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
   if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
-  const { day } = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId });
-  const slotKey = armySlotKey(army, army.troops.stamina.Slot);
-  const counted = `${slotKey.structure_id}:${slotKey.category}:${slotKey.slot}:${day}`;
-  const used = refillsUsed.get(counted) ?? 0;
-  if (used >= nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT) throw new Error("no refill left today");
-  refillsUsed.set(counted, used + 1);
-  const amount = chain.require("TroopSlot", slotKey).stamina.amount;
-  return armySpent(chain, explorerId, amount - max, now);
+  const slotKey = realmSlotKey(army, army.troops.stamina.Slot);
+  const slot = chain.require("RealmSlot", slotKey);
+  if (slot.refills >= nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT) throw new Error("no refill left today");
+  return {
+    model: "RealmSlot",
+    key: chain.wireKeyOf("RealmSlot", slotKey)!,
+    value: wire({
+      ...slot,
+      refills: slot.refills + 1,
+      stamina: { amount: max, settled_at: now, remainder: 0 },
+    }),
+  };
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {

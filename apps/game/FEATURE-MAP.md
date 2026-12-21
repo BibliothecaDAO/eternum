@@ -3,14 +3,16 @@
 Play's game doorways, in-game HUD and Guide link use the supported mode catalog (`packages/types/src/words/modes.ts`).
 Each supported mode has its own age; an unknown directory mode has no doorway.
 
-Frontier armies live for their recorded allocation day, including after entering another map region. A reused slot keeps
-its stamina; the next day starts a fresh slot.
+Frontier armies live for their recorded allocation day, including after entering another map region. A slot holds one
+army of any troop kind. When its army falls, is deleted or moves all its troops away, the slot drops to 0 stamina and
+keeps the army's Oaths for the next one deployed there that day; the next day every slot starts full, with none.
 
 Frontier army management: select an army from the dock or map; on a phone tap its selected token for details. **Delete**
-asks for confirmation before removing its troops, carried resources and held Oaths; its slot keeps its stamina. For
-**Reinforce**, select the realm and right-click its adjacent army (hold on a phone). Choose the troop count, check the
-wheat price, then send. `--steps army-management` deploys ten troops, cancels Delete once, confirms it and checks the
-army disappears. `--steps lab-reinforce` records the reinforcement command and resulting balances.
+asks for confirmation before removing its troops, carried resources and relics; its slot drops to 0 stamina and keeps
+its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent
+army (hold on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten
+troops, cancels Delete once, confirms it and checks the army disappears. `--steps lab-reinforce` records the
+reinforcement command and resulting balances.
 
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.

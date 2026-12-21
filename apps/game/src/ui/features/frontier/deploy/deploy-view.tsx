@@ -1,6 +1,7 @@
 import "./deploy-view.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { heldOaths } from "@bibliothecadao/eternum";
 import { type TroopType, formatExact, formatWait, sharedWords } from "@bibliothecadao/types";
 import {
   HudButton,
@@ -16,6 +17,7 @@ import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 
 import { SizeRow } from "../size-row";
+import { KeptOaths } from "../army/kept-oaths";
 import { CombatMarkBadge } from "../sites/combat-mark";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 import { openSlotsByStamina, type SlotStart, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
@@ -95,6 +97,12 @@ export const DeployView = ({
           <span className="deploy-slots__label">{words.deploy.slot}</span>
           <DeploySlots open={slots.open} picked={start?.slot} onPick={slots.onPick} />
         </div>
+      )}
+      {start !== undefined && start.oaths !== 0 && (
+        <p className="deploy-kept-oaths">
+          <KeptOaths oaths={start.oaths} size={24} />
+          {words.deploy.keptOaths(heldOaths(start.oaths).length)}
+        </p>
       )}
       {atCap && <HudNotice tone="bad" line={sharedWords.revert.armyLimit} />}
       {troopsAtHome === 0 ? (

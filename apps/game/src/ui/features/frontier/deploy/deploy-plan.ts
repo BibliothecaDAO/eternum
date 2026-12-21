@@ -17,7 +17,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { armyCap, musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
+import { musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   type Direction,
   formatExact,
@@ -43,6 +43,7 @@ export interface SlotStart {
   number: number;
   /** Whether the slot's bar was left by an army today; a fresh slot starts full. */
   inherited: boolean;
+  oaths: number;
   /** The bar the army starts on, under the game's rules; unknown while the troops it would take are. */
   start: StaminaBar | undefined;
 }
@@ -60,7 +61,6 @@ interface DeployTroopChoice {
   tier: TroopTier;
   atHome: number;
   cap: number;
-  exploreStamina: number;
   raise: TroopRaise;
 }
 
@@ -122,23 +122,19 @@ export const readDeployPlan = (
   for (const stock of stocks) {
     const raise = readTroopRaise(store, realm, stock, Math.min(stock.atHome, stock.cap), defaultTick);
     if (raise === undefined) return undefined;
-    choices.push({
-      ...stock,
-      exploreStamina: exploreStaminaOf(store, realm.game_id, stock.type, 0),
-      raise,
-    });
+    choices.push({ ...stock, raise });
   }
   const troops = (selected ? choices.find(({ type }) => type === selected) : choices[0]) ?? null;
   const slots = troopSlots(store, realm, troops?.type ?? TROOP_TYPES[0]!, defaultTick);
-  const cap = armyCap(store, realm, defaultTick);
-  if (!slots || !cap) return undefined;
-  const room = Math.max(0, cap.most - cap.inUse);
+  if (!slots) return undefined;
   const open = slots.filter((slot) => slot.explorerId === 0n);
   const raise = troops?.raise ?? null;
   const trained = researchTier(learned, research.ROW_SUPPLY_YARD);
-  const perExplore = troops?.exploreStamina ?? 0;
-  const starts = open.map((slot) => slotStart(slot, troops, trained, clock.defaultTick, perExplore));
-  return { open: openSlotsByStamina(starts).slice(0, room), atCap: room === 0, troops, raise, choices };
+  const starts = open.map((slot) => {
+    const perExplore = troops ? exploreStaminaOf(store, realm.game_id, troops.type, slot.oaths ?? 0) : 0;
+    return slotStart(slot, troops, trained, clock.defaultTick, perExplore);
+  });
+  return { open: openSlotsByStamina(starts), atCap: open.length === 0, troops, raise, choices };
 };
 
 /** One open slot's start, through the core's one rule for it (musterStamina), on the dock's clock. */
@@ -162,7 +158,8 @@ const slotStart = (
   return {
     slot: slot.slot,
     number: slot.slot + 1,
-    inherited: slot.bar !== null,
+    inherited: slot.bar !== "full",
+    oaths: slot.oaths ?? 0,
     start: bar ? { current: bar.amount, max: bar.max, perExplore } : undefined,
   };
 };

@@ -32,9 +32,9 @@ Tap an open army slot (**Deploy**) to place troops on a tile beside your realm. 
 {FRONTIER.realm.castleLevelInline[2]} and {FRONTIER.realm.armies[3]} at {FRONTIER.realm.castleLevelInline[3]}, of every
 troop kind together. Once they are all out, Deploy says so ("{FRONTIER.armyLimitRefusal}"). Troops per deploy go from
 {FRONTIER.realm.deployCaps[0]} troops per deploy at {FRONTIER.realm.castleLevelInline[0]} up to
-{FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot displays the stamina bar its
-next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each troop costs
-{FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} per Rations rank; see
+{FRONTIER.realm.deployCaps[3]} at {FRONTIER.realm.castleLevelInline[3]}. Each open slot shows the stamina bar and any
+Oaths its next army will start with. In **Deploy**, type an exact troop count, drag the slider, or press **Max**. Each
+troop costs {FRONTIER.realm.deployWheat} wheat to deploy (reduced by {FRONTIER.realm.rationStep} per Rations rank; see
 [Realm and research](/frontier/realm#the-castle) for the full castle table).
 
 <Shot
@@ -76,22 +76,26 @@ costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Ev
   caption="Move an army beside a standing Well and select it to preview the stamina refill and press Use. The Well disappears from the map once used."
 />
 
-### Stamina stays with the slot
+### Stamina and Oaths stay with the slot
 
-Stamina stays on the army slot rather than on the troops inside it. Deploy picks your first open slot, or you can choose
-another before deploying.
+Each army slot holds one army of any troop kind and carries one stamina bar, one Stamina Refill count, and one set of
+Oaths for the game day. Deploy picks your first open slot, or you can choose another before deploying.
 
-- A slot's first army starts with {FRONTIER.stamina.initial} stamina.
-- When an army dies, is deleted, or merges into another, its slot drops to 0 stamina and recovers from there.
-- When the day ends an army, its slot keeps the stamina the army had left and keeps recovering.
-- The next army deployed into a slot starts with the stamina the slot holds.
+- At day start, every slot starts fresh with a full stamina bar (the new army's maximum, including Stamina research), no
+  Oaths, and no Stamina Refills used.
+- When an army dies, is deleted, or moves all its troops into another army, its slot drops to 0 stamina and recovers
+  from there. Its troops, carried resources, relics, and any open Oath pick are lost, while its sworn Oaths stay on the
+  slot until day end (unless the whole army moved into an empty Deep guard slot, which takes those Oaths instead).
+- The next army deployed into a slot that day starts with the slot's current stamina, its kept Oaths, and its Stamina
+  Refill count, whatever its troop kind.
+- A kept Titans Oath raises the next army's max stamina, without giving its one-time stamina again.
 
 ## Merging, reinforcing, and deleting
 
 Two adjacent armies of the same troop kind can merge, moving **troops only**. The receiving army keeps its own Oaths,
 relics, and Logistics rank and takes the lower of the two stamina values. Nothing transfers from the sending army except
-troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it is deleted along with
-its Oaths and relics.
+troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it ends and loses its
+relics, its slot drops to 0 stamina, and its sworn Oaths stay on that slot until day end.
 
 You can also reinforce an army beside your realm or beside any camp your realm cleared today (supply post) on the
 {FRONTIER.layers.personalOr} using troops and wheat from home. Select your realm or supply post, then pick an adjacent

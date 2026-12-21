@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import type { DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 
+import { KeptOaths } from "../army/kept-oaths";
 import { BaneFigure } from "../day/bane-mark";
 import { DeepDrain, EtherealMark, OathWaitingBadge } from "./army-token";
 
@@ -77,7 +78,7 @@ export const OpenSlotCard = ({
 }: {
   number: number | undefined;
   filling?: string;
-  start?: { bar: StaminaBar; words: string };
+  start?: { bar: StaminaBar; words: string; oaths: number };
   onDeploy: () => void;
 }) => (
   <div className="frontier-slot" data-slot-state="open" data-tip={start?.words}>
@@ -85,6 +86,7 @@ export const OpenSlotCard = ({
     <span className="frontier-slot__body">
       <span className="frontier-slot__title">
         {number === undefined ? words.deployWord : words.armySlot.open(number)}
+        <KeptOaths oaths={start?.oaths ?? 0} size={16} />
       </span>
       {start && <HudStamina stamina={start.bar} />}
     </span>

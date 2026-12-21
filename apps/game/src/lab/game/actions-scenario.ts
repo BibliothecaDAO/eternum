@@ -205,24 +205,23 @@ const deployArmy: Answer = (command, chain, now) => {
     (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
   );
   if (!slot) throw new Error("The lab deployment requires an open army slot");
-  const progress = deploymentProgress(chain, structureId, explorerId, category);
+  const progress = deploymentProgress(chain, structureId, explorerId, category, slot.oaths ?? 0);
   const rules = chain.require("SliceRules", { game_id: 1 });
   const maximum = musterStamina(
-    { ...slot, bar: null },
+    { ...slot, bar: "full" },
     { category, tier },
     now,
     rules.troop_stamina_config,
     progress.logistics,
     safeInteger(rules.tick_config.armies_tick_in_seconds),
   ).max;
-  const stamina = slot.bar
-    ? { ...slot.bar, amount: BigInt(Math.min(Number(slot.bar.amount), maximum)) }
-    : {
-        amount: BigInt(Math.min(Number(rules.troop_stamina_config.stamina_initial), maximum)),
-        settled_at: BigInt(now),
-        remainder: 0,
-      };
+  const used = slot.bar !== null && slot.bar !== "full" ? slot.bar : undefined;
+  const stamina = used
+    ? { ...used, amount: BigInt(Math.min(Number(used.amount), maximum)) }
+    : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
   const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
+  const place = { game_id: 1, structure_id: structureId, slot: slot.slot };
+  const refills = used ? chain.require("RealmSlot", place).refills : 0;
   return [
     { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
     {
@@ -235,22 +234,9 @@ const deployArmy: Answer = (command, chain, now) => {
       }),
     },
     {
-      model: "TroopSlot",
-      key:
-        chain.wireKeyOf("TroopSlot", {
-          game_id: 1,
-          structure_id: structureId,
-          category: troopTypeIndex(category),
-          slot: slot.slot,
-        }) ?? `0xae${explorerId}`,
-      value: wire({
-        game_id: 1,
-        structure_id: structureId,
-        category: troopTypeIndex(category),
-        slot: slot.slot,
-        explorer_id: explorerId,
-        stamina,
-      }),
+      model: "RealmSlot",
+      key: chain.wireKeyOf("RealmSlot", place) ?? `0xae${explorerId}`,
+      value: wire({ ...place, explorer_id: explorerId, stamina, day, refills, oaths: 0 }),
     },
     {
       model: "ArmyDay",
@@ -286,6 +272,7 @@ const deploymentProgress = (
   home: bigint,
   explorerId: bigint,
   category: (typeof TROOP_TYPES)[number],
+  oaths: number,
 ) => {
   const { learned } = chain.require("RealmKnowledge", { game_id: 1, structure_id: home });
   return {
@@ -293,7 +280,7 @@ const deploymentProgress = (
     explorer_id: explorerId,
     logistics: researchTier(learned, research.ROW_SUPPLY_YARD),
     oath_slots: troopOathSlots(learned, category),
-    oaths: 0,
+    oaths,
     oath_pick: 0,
   };
 };

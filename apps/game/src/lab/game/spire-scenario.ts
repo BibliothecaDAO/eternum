@@ -20,7 +20,7 @@ import { nativeResearchConstants, type NativeFactStore, type NativeRows } from "
 import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { frontierSeasonOnePreset as frontierPreset } from "../../../../../config/source/frontier/season-one";
 import { LAB_GAME_ENDS_AT, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 /** A revealed tile's packed data: its biome alone. */
 const tileData = (biome: BiomeType) => BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE);
@@ -119,11 +119,11 @@ export const revealedTile = (key: string, hex: { col: number; row: number }, bio
 export const armySpent = (chain: NativeFactStore, explorerId: bigint, cost: number | bigint, now: number): LabFact => {
   const [key, army] = [...chain.entries("ExplorerTroops")].find(([, row]) => row.explorer_id === explorerId)!;
   if ("Slot" in army.troops.stamina) {
-    const slotKey = armySlotKey(army, army.troops.stamina.Slot);
-    const slot = chain.require("TroopSlot", slotKey);
+    const slotKey = realmSlotKey(army, army.troops.stamina.Slot);
+    const slot = chain.require("RealmSlot", slotKey);
     return {
-      model: "TroopSlot",
-      key: chain.wireKeyOf("TroopSlot", slotKey)!,
+      model: "RealmSlot",
+      key: chain.wireKeyOf("RealmSlot", slotKey)!,
       value: wire({
         ...slot,
         stamina: { amount: slot.stamina.amount - BigInt(cost), settled_at: now, remainder: 0 },

@@ -8,7 +8,7 @@ import { readTriumphPeriod, TRIUMPH_MODELS } from "./triumphs";
 import { readOptionalSeasonRow } from "./season-rows";
 import { oathRegenBonusPerHour } from "../../utils/oaths";
 
-export const SLOT_MODELS = ["TroopSlot", "ArmySlot"] as const;
+export const SLOT_MODELS = ["RealmSlot", "TroopSlot", "ArmySlot"] as const;
 
 export const STAMINA_MODELS = [
   ...BANE_MODELS,

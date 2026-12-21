@@ -1154,6 +1154,7 @@ const DEPLOY_WORDS = {
   ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
   stack: (troops: string, held: string) => `${troops}, ${held} held`,
   noneHeld: "none",
+  keptOaths: (count: number) => (count === 1 ? "Starts with this Oath" : "Starts with these Oaths"),
   createAttackArmy: "Create Attack Army",
   createDefenseArmy: "Create Defense Army",
 } as const;
@@ -2609,7 +2610,7 @@ const ARMY_MANAGEMENT = {
   deleteArmy: "Delete army",
   deleting: "Deleting…",
   confirmDelete: "Delete this army?",
-  loss: "Its troops, carried resources, held Oaths and relics are lost. Its slot keeps its stamina.",
+  loss: "Its troops, carried resources, and relics are lost, and its slot drops to 0 stamina. Sworn Oaths stay on the slot until day end.",
   deleteFailed: "Could not delete army.",
   noTroopsAvailable: (troop: string) => `No ${troop} available.`,
 } as const;
