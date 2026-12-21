@@ -87,7 +87,6 @@ const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
 export const frontierBuildingForms = (category: BuildingType | number): PluralForms | undefined =>
   (FRONTIER_NAMED as Partial<Record<number, PluralForms>>)[category];
 
-/** The buildings a Frontier castle opens, the earliest castle's first. */
 export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = Object.values(BuildingType)
   .filter((category): category is BuildingType => typeof category === "number" && category !== BuildingType.None)
   .filter(isOnFrontierBoard)

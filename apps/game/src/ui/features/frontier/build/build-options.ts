@@ -44,7 +44,6 @@ export interface BuildOption {
   /** How the price has risen: the copies already standing and what they multiply the base price by (1 with none). */
   rise: { standing: number; times: number };
   effect: BuildEffect;
-  /** Whether it can rise now: a building its castle has not opened names the castle it needs. */
   standing: "open" | { level: number };
   /** What it adds to the realm's wheat an hour, and the realm's wheat an hour once it stands (unknown while that is). */
   wheat: { change: number; after: number | undefined };
