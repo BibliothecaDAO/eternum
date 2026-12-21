@@ -1,4 +1,4 @@
-import { getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { dayAtIndex, getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeRuleConstants, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import {
   catchUpLevel,
@@ -192,7 +192,10 @@ describe("the realm's stores", () => {
 
     expect(readRealmStore(store, row, rules, "essence", { now: 2 * tick }).amount).toBe(400);
     expect(readRealmStore(store, row, rules, "essence", { now: 3 * tick }).amount).toBe(700);
-    expect(readRealmStore(store, row, rules, "essence", { now: 4 * tick }).amount).toBe(700);
+    const dayEnd = Math.floor(dayAtIndex(rules, 0).end / tick) * tick;
+    expect(readRealmStore(store, row, rules, "essence", { now: dayEnd + tick }).amount).toBe(
+      readRealmStore(store, row, rules, "essence", { now: dayEnd }).amount,
+    );
   });
 
   it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {

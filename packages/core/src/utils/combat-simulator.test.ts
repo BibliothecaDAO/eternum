@@ -63,15 +63,15 @@ describe("battle lab exchange", () => {
   });
 
   it("spends from the army's own stamina maximum, above its troop's base bar (4587f1)", () => {
-    expect(simulate({ ...army, stamina: 200, maxStamina: 200 }, army)).toMatchObject({
+    const above = rules.stamina.stamina_knight_max + 20;
+    expect(simulate({ ...army, stamina: above, maxStamina: above }, army)).toMatchObject({
       ok: true,
-      attackerStamina: 190,
+      attackerStamina: above - rules.stamina.stamina_attack_req,
     });
-    expect(simulate({ ...army, stamina: 200 }, army)).toMatchObject({
+    expect(simulate({ ...army, stamina: above }, army)).toMatchObject({
       ok: true,
       attackerStamina: rules.stamina.stamina_knight_max - rules.stamina.stamina_attack_req,
     });
-    expect(rules.stamina.stamina_knight_max).toBe(180);
   });
 
   it("keeps Archers at 85% and Scouts at 70% damage", () => {

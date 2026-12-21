@@ -19,6 +19,7 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "building is at its highest level": REVERT.buildingTop,
   "no building makes this": REVERT.noMaker,
   "the castle does not open this level": REVERT.castleFirst,
+  "army limit": REVERT.armyLimit,
   "cannot destroy the castle": REVERT.castleStays,
   "player has no stock": REVERT.noRealm,
   "not in the roster": REVERT.noRealm,
