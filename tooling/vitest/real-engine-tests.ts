@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 const LIMIT_MODULE = fileURLToPath(new URL("./real-engine-limit.ts", import.meta.url));
-const ENGINE_IMPORT = /^import\s+(?!type\b)[^;]*?\sfrom\s+["'](?:miniflare|@electric-sql\/pglite)["']/m;
+const ENGINE_IMPORT = /^import\s+(?!type\b)[^;]*?\sfrom\s+["'](?:miniflare|vite|@electric-sql\/pglite)["']/m;
 
 export const realEngineTests = () => ({
   name: "real-engine-tests",

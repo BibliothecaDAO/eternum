@@ -43,7 +43,7 @@ it("emits no variable the app does not list, a leftover RPC key included, and st
   });
   expect(code).toContain(LISTED_VALUE);
   expect(code).not.toContain(LEFTOVER_KEY);
-}, 120_000);
+});
 
 it("lists exactly the schema's variables", () => {
   expect(Object.keys(suppliedPublicEnv).sort()).toEqual(Object.keys(envSchema.fields).sort());

@@ -227,13 +227,13 @@ If a required command fails or is unavailable, say so explicitly in the final ha
 - In `apps/game`, use `pnpm test [files]` (the wrapper script).
 - Every package's `pnpm test` runs once and exits (`vitest run`); `pnpm test:watch` watches. CI's static job fails a
   `test` script that watches (`scripts/check-test-scripts-run-once.mjs`), so an unattended run never hangs on one.
-- A test file that starts a real database (it, or a helper it imports, imports `miniflare` or PGlite) gets a 3 minute
-  limit from `tooling/vitest/real-engine-tests.ts`, which its package's `vitest.config.ts` loads; it sets no limit of
-  its own.
-- Five load-sensitive files (`instanced-model.material-semantics`, `game-entry-preload`, `hyperstructure-model`,
-  `scripts/tripo/ship-model`, whose pipeline runs its CLI twice, and `build/pwa-release`, which builds the worker) carry
-  a 30s `vi.setConfig` test timeout because full-suite contention starves them past the 5s default on green code. If one
-  trips anyway, verify it in isolation before blaming your change.
+- A test file that starts a real build or database (it, or a helper it imports, imports `vite`, `miniflare` or PGlite)
+  gets a 3 minute limit from `tooling/vitest/real-engine-tests.ts`, which its package's `vitest.config.ts` loads; it
+  sets no limit of its own.
+- Four other load-sensitive files (`instanced-model.material-semantics`, `game-entry-preload`, `hyperstructure-model`
+  and `scripts/tripo/ship-model`, whose pipeline runs its CLI twice) carry a 30s `vi.setConfig` test timeout because
+  full-suite contention starves them past the 5s default on green code. If one trips anyway, verify it in isolation
+  before blaming your change.
 
 ### Before Finishing
 
