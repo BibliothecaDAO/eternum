@@ -15,7 +15,6 @@ export function installLabGameRules(store: NativeFactStore, centreShift = 0): vo
   store.applyFacts([
     { model: "SliceRules", key: "2", value: { ...rules, game_id: 1 } },
     { model: "StaminaTierRules", key: "2", value: { ...release.definition.troops.stamina_tiers, game_id: 1 } },
-    { model: "ArmySlotRules", key: "2", value: { ...release.definition.troops.army_slots, game_id: 1 } },
   ]);
   configManager.setActiveGame(1);
   configManager.setStore(store);

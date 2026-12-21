@@ -141,6 +141,7 @@ export const frontierPhrases = (
   const tick = config.tick.armiesTickIntervalInSeconds;
   const start = (id) => n(config.startingResources.find((r) => r.resource === id).amount);
   const limit = config.troop.limit;
+  const castleLevel = (level) => `castle level ${level + 1} (${rankName(level)})`;
   const caps = [
     limit.settlementDeploymentCap,
     limit.cityDeploymentCap,
@@ -282,6 +283,7 @@ export const frontierPhrases = (
         `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Logistics (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
+        `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
         `A slot's first army starts with ${n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax))} stamina.`,
         `Two adjacent armies of the same troop kind can merge, moving troops only.`,
         `beside any camp your realm cleared today (supply post) on the ${personalLayersOr}`,

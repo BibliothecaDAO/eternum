@@ -164,10 +164,6 @@ export const snapshot = (
       rows: [{ key: "0x1", value: { ...release.definition.troops.stamina_tiers, game_id: GAME_ID } }],
     },
     {
-      model: "ArmySlotRules",
-      rows: [{ key: "0x1", value: { ...release.definition.troops.army_slots, game_id: GAME_ID } }],
-    },
-    {
       model: "SettlementRules",
       rows: [
         {

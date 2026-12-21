@@ -8,24 +8,15 @@ import {
   resolveAvailableBuildingTiles,
 } from "@/ui/features/world/containers/structure-status";
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
-import {
-  configManager,
-  getBuildingCount,
-  getGuardsByStructure,
-  liveHomeArmies,
-  REALM_SKIN_MODELS,
-} from "@bibliothecadao/eternum";
-import { BuildingType, RealmLevels, type Structure, StructureType, TROOP_TYPES, rankName } from "@bibliothecadao/types";
-import { armySlots } from "@bibliothecadao/eternum/troop-stamina";
+import { configManager, getBuildingCount, getGuardsByStructure, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
+import { BuildingType, RealmLevels, type Structure, StructureType, rankName } from "@bibliothecadao/types";
+import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
 import { useMemo } from "react";
 import type { StructureWithMetadata } from "./chip";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { isWonderPainting, realmSkinPainting } from "@/ui/design-system/home-icons";
 import { useCoarseCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-
-const fieldArmySlots = (store: Parameters<typeof armySlots>[0], structure: Structure["structure"]): number =>
-  TROOP_TYPES.reduce((total, category) => total + (armySlots(store, structure, category) ?? 0), 0);
 
 const readPackedCount = (value: bigint | number | string | undefined): bigint => {
   if (value === undefined || value === null) return 0n;
@@ -52,6 +43,8 @@ export const useStructuresWithMetadata = ({
 }: UseStructuresWithMetadataArgs): StructureWithMetadata[] => {
   const mode = useGameModeConfig();
   const facts = useNativeFacts([
+    "GameRegistry",
+    "ArmySlotRules",
     "SliceRules",
     "Structure",
     "StructureBuildings",
@@ -127,6 +120,7 @@ export const useStructuresWithMetadata = ({
       };
 
       const realmPainting = realmSkinPainting(facts.store, structure.structure);
+      const armies = armyCap(facts.store, structure.structure, armiesClock);
       return {
         ...structure,
         displayName: name,
@@ -137,9 +131,8 @@ export const useStructuresWithMetadata = ({
         realmLevelLabel,
         guardCount: getGuardsByStructure(structure.structure, facts.store)?.filter((guard) => guard.troops.count > 0n)
           .length,
-        explorerCount: liveHomeArmies(facts.store, structure.entityId, configManager.getActiveGameId(), armiesClock)
-          .length,
-        explorerMax: fieldArmySlots(facts.store, structure.structure),
+        explorerCount: armies?.inUse ?? 0,
+        explorerMax: armies?.most ?? 0,
         buildingTilesOccupied: buildingTileSummary?.occupied ?? null,
         buildingTilesTotal: buildingTileSummary?.total ?? null,
         isFavorite,

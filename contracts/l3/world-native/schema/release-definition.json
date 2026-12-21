@@ -1838,10 +1838,7 @@
         "t2_max_bonus": 0,
         "t3_max_bonus": 0
       },
-      "army_slots": {
-        "first": 1,
-        "most": 5
-      }
+      "army_slots": null
     },
     "settlement": {
       "mode": {
