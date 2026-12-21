@@ -38,9 +38,9 @@ The [outpost ruin](../outposts/SOURCE.md) keeps its masonry, with the violet res
 ## The Deep Shadow
 
 The Hollow's Shadow has one row, `DEEP_SHADOW` (`packages/types/src/words/nouns.ts`): its model and its scale. Until its
-own rig is delivered it stands on the lich's, 2.32 units tall. The delivered rig ships as `rigged/beast-<species>.glb`
-with its `BeastModel`, `FRONTIER_BEASTS` and `RIGGED_BEAST_SPECS` entries, then the row names it. `verify:beasts` checks
-the row's model at the row's scale.
+own rig is delivered it stands on the lich's. The delivered rig ships as `rigged/beast-<species>.glb` with its
+`BeastModel`, `FRONTIER_BEASTS` and `RIGGED_BEAST_SPECS` entries, then the row names it. `verify:beasts` checks the
+row's model at the row's scale.
 
 ## Hollow stragglers
 
