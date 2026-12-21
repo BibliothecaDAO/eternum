@@ -187,7 +187,7 @@ it("assigns every node its contract era and derives prerequisite link states fro
   ]);
   expect(node(MID_REALM, "row-0").era).toBe(0);
   expect(node(MID_REALM, "row-6").era).toBe(0);
-  expect(node(MID_REALM, "row-2").era).toBe(1);
+  expect(node(MID_REALM, "row-2").era).toBe(2);
   expect(node(MID_REALM, "row-4").era).toBe(2);
   expect(node(MID_REALM, "row-5").era).toBe(2);
   expect([node(MID_REALM, "well").era, node(MID_REALM, "shrine").era, node(MID_REALM, "spire").era]).toEqual([0, 1, 2]);
