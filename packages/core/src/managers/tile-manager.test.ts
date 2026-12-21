@@ -76,21 +76,20 @@ describe("building occupancy errors", () => {
   });
 });
 
-it("draws Farms, Workshops and Supply yards at their row's tier", () => {
-  for (const [category, offset] of [
-    [research.FARM, 0n],
-    [research.WORKSHOP, 7n],
-    [research.SUPPLY_YARD, 27n],
+it("draws Farms, Workshops and Barracks at their research's level", () => {
+  for (const [category, row] of [
+    [research.FARM, research.FIELDS_RESEARCH],
+    [research.WORKSHOP, research.TOOLS_RESEARCH],
+    [research.BARRACKS, research.CONSCRIPTION_RESEARCH],
   ] as const) {
     for (let tier = 0; tier <= 5; tier++) {
       const store = {
         require: () => ({ entity_id: 1 }),
         get: (model: string, key: { inner_col?: number; inner_row?: number }) =>
-          model === "RealmKnowledge"
-            ? { learned: BigInt(tier) << offset }
-            : model === "Building" && key.inner_col === BUILDINGS_CENTER[0] && key.inner_row === BUILDINGS_CENTER[1]
-              ? { inner_col: key.inner_col, inner_row: key.inner_row, category, paused: false }
-              : undefined,
+          model === "Building" && key.inner_col === BUILDINGS_CENTER[0] && key.inner_row === BUILDINGS_CENTER[1]
+            ? { inner_col: key.inner_col, inner_row: key.inner_row, category, paused: false }
+            : undefined,
+        requireOrAbsent: (_model: string, key: { row: number }) => ({ known: { level: key.row === row ? tier : 0 } }),
       } as unknown as NativeFactStore;
       const manager = TileManager.forStructure(store, {} as SystemCalls, 1);
       expect(manager.existingBuildings()).toEqual([expect.objectContaining({ category, tier: Math.max(1, tier) })]);

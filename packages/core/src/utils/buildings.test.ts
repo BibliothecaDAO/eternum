@@ -19,7 +19,7 @@ const storeWith = (category: BuildingType, standing: number, board: boolean) => 
   const rows: Record<string, unknown> = {
     Structure: { entity_id: BigInt(REALM) },
     StructureBuildings: { packed_counts_1, packed_counts_2, packed_counts_3 },
-    ...(board ? { BoardRules: {}, RealmKnowledge: { learned: 0n } } : {}),
+    ...(board ? { BoardRules: {}, RealmResearch: { level: 0 } } : {}),
   };
   return { get: (model: string) => rows[model] } as never;
 };
@@ -72,7 +72,7 @@ it("charges a board building only its surcharged base: tiers are bought once for
   vi.spyOn(configManager, "getBuildingBaseCostPercentIncrease").mockReturnValue(INCREASE_BPS);
   vi.spyOn(configManager, "getBuildingCosts").mockReturnValue([{ resource: ResourcesIds.Labor, amount: 100 }]);
   const base = storeWith(BuildingType.ResourceWheat, 2, true) as { get: (model: string) => unknown };
-  const legendaryFarms = { get: (model: string) => (model === "RealmKnowledge" ? { learned: 4n } : base.get(model)) };
+  const legendaryFarms = { get: (model: string) => (model === "RealmResearch" ? { level: 4 } : base.get(model)) };
   expect(getBuildingCosts(REALM, legendaryFarms as never, BuildingType.ResourceWheat)).toEqual([
     { resource: ResourcesIds.Labor, amount: chainCost(100, 3) },
   ]);

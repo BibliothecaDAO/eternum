@@ -607,11 +607,12 @@ describe("declared fact absence", () => {
       set("0x72", "ArmyProgress", {
         game_id: 1,
         explorer_id: army.explorer_id,
-        logistics: 3,
+        logistics: 0,
         oath_slots: 1,
         oaths: 0,
         oath_pick: 0,
       }),
+      set("0x75", "ArmyStamina", { game_id: 1, explorer_id: army.explorer_id, level: 6 }),
     ]);
     store.applyFacts([
       set("0x74", "TileOccupancy", {

@@ -31,7 +31,7 @@ export const RESOURCE_PRODUCTION_MODELS = [
   "ResourceProduction",
   "ResourceWeight",
   "ResourceRule",
-  "RealmKnowledge",
+  "RealmResearch",
   "StructureBuildings",
   "BoardRules",
   "SliceRules",

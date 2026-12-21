@@ -1,7 +1,7 @@
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
-import { realmLearned, researchTier } from "./realm-research";
+import { researchLevel } from "./realm-research";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 
 /** The contract's refusal when a structure cannot pay what deploying troops costs it. */
@@ -50,8 +50,8 @@ export const readTroopRaiseCost = (
 const rationsDiscount = (store: NativeFactStore, gameId: number, structureId: number): bigint | undefined => {
   const board = store.get("BoardRules", { game_id: gameId });
   if (!board) return 0n;
-  const learned = realmLearned(store, gameId, structureId);
-  return learned === undefined ? undefined : board.ration_step * BigInt(researchTier(learned, research.ROW_RATIONS));
+  const level = researchLevel(store, gameId, structureId, research.RATIONS_RESEARCH);
+  return level === undefined ? undefined : board.ration_step * BigInt(level);
 };
 
 /** Whether the structure holds every cost; unknown costs cannot be paid yet. */

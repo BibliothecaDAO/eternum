@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NativeFactStore } from "../client/native-fact-store";
 import type { GameSyncFact } from "../sync/game-sync-types";
+import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { canPayTroopRaise, readTroopRaiseCost } from "./troop-raise-cost";
 import { followGameRelease } from "../client/game-release";
@@ -16,12 +17,29 @@ vi.mock("../../../../deploy/release/native-release", async (original) => {
 
 const upsert = (key: string, model: string, value: Record<string, unknown>): GameSyncFact => ({ model, key, value });
 
+const researched = (row: number, level: number) =>
+  upsert(`0x8${row}`, "RealmResearch", { game_id: 1, structure_id: 7, row, level });
+
 /** A realm holding `wheat`, its farm idle, on a game with or without a building board. */
 const realm = (board: boolean, wheat: bigint) => {
   const store = new NativeFactStore();
   store.setSnapshot({ gameId: 1, complete: true, actor: null, timestamp: 100 });
   store.applyFacts([
-    upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: 0n }),
+    upsert("0xb", "Structure", {
+      game_id: 1,
+      entity_id: 7,
+      owner: 1n,
+      base: {
+        category: 1,
+        level: 3,
+        troop_max_guard_count: 4,
+        troop_max_explorer_count: 3,
+        created_at: 0,
+        starting_troops_granted: true,
+      },
+      metadata: { realm_id: 7, order: 1, has_wonder: false, village_realm: 0n, mine_kind: 0, deepest_depth: 0 },
+      resources_packed: 0n,
+    }),
     upsert("0x1", "SliceRules", { ...release.definition.rules, game_id: 1, mode_rules: 0 }),
     upsert("0x2", "ResourceWeight", {
       game_id: 1,
@@ -84,8 +102,8 @@ describe("troop raise cost", () => {
 
   it("keeps the recipe cost unchanged by Conscription research", () => {
     const store = realm(true, 10n * RESOURCE_PRECISION_BIGINT);
-    for (const tier of [0n, 1n, 5n]) {
-      store.applyFacts([upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: tier << 14n })]);
+    for (const level of [1, 5, 40]) {
+      store.applyFacts([researched(research.CONSCRIPTION_RESEARCH, level)]);
       expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)![0]!.amount).toBe(8n * RESOURCE_PRECISION_BIGINT);
     }
   });
@@ -132,24 +150,23 @@ describe("troop raise cost", () => {
   });
 });
 
-it("prices every Depot tier independently of Conscription and waits for knowledge", () => {
+it("takes the ration step off the wheat of a troop at every Rations level, and nothing before the first", () => {
   const store = realm(true, 100n * RESOURCE_PRECISION_BIGINT);
-  for (let tier = 0n; tier <= 5n; tier++) {
-    store.applyFacts([
-      upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: (5n << 14n) | (tier << 24n) }),
-    ]);
+  store.applyFacts([researched(research.CONSCRIPTION_RESEARCH, 5)]);
+  for (let level = 0; level <= 5; level++) {
+    if (level > 0) store.applyFacts([researched(research.RATIONS_RESEARCH, level)]);
     expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)).toEqual([
-      { resource: 35, amount: (8n - tier) * RESOURCE_PRECISION_BIGINT, held: 100n * RESOURCE_PRECISION_BIGINT },
+      { resource: 35, amount: BigInt(8 - level) * RESOURCE_PRECISION_BIGINT, held: 100n * RESOURCE_PRECISION_BIGINT },
     ]);
   }
-  store.applyFacts([{ model: "RealmKnowledge", key: "0x8", value: null }]);
+  store.applyFacts([{ model: "Structure", key: "0xb", value: null }]);
   expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)).toBeUndefined();
 });
 
 it("keeps fractional Rations discounts when the recipe is expressed in whole units", () => {
   const store = realm(true, 100n * RESOURCE_PRECISION_BIGINT);
   store.applyFacts([
-    upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: 1n << 24n }),
+    researched(research.RATIONS_RESEARCH, 1),
     upsert("0x5", "ProductionRecipe", {
       game_id: 1,
       resource_type: 26,
@@ -163,10 +180,10 @@ it("keeps fractional Rations discounts when the recipe is expressed in whole uni
 });
 
 for (const historical of [true, false]) {
-  it(`rejects retired War Hall knowledge before forecasting a Depot discount: historical=${historical}`, async () => {
+  it(`refuses a retired release before forecasting a Rations discount: historical=${historical}`, async () => {
     const store = realm(true, 10n * RESOURCE_PRECISION_BIGINT);
     store.applyFacts([
-      upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: BigInt(retiredTown.learned) }),
+      researched(research.RATIONS_RESEARCH, 1),
       upsert("0x6", "BoardRules", {
         ...store.require("BoardRules", { game_id: 1 }),
         ration_step: RESOURCE_PRECISION_BIGINT / 5n,

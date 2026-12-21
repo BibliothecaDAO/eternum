@@ -22,6 +22,7 @@ export const STAMINA_MODELS = [
   "ArmyDay",
   ...SLOT_MODELS,
   "ArmyProgress",
+  "ArmyStamina",
   "ExplorerTroops",
   "TileOccupancy",
   "DeepArmy",

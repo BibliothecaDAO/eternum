@@ -441,7 +441,7 @@ export type ExpeditionSpireView = {
 };
 
 function realmSpires(
-  store: Pick<NativeFactStore, "get" | "require">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent">,
   realm: NativeRows["Structure"],
   nowSeconds: number,
 ): ExpeditionSpireView[] {
@@ -462,7 +462,7 @@ function realmSpires(
 }
 
 export const expeditionSpireAt = (
-  store: Pick<NativeFactStore, "get" | "require" | "spiresAt">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "spiresAt">,
   gameId: number,
   at: { col: number; row: number },
   nowSeconds: number,
@@ -476,7 +476,7 @@ export const expeditionSpireAt = (
 };
 
 export const armyRealmSpire = (
-  store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "entityOccupancy">,
   gameId: number,
   explorerId: number | bigint,
   nowSeconds: number,
@@ -494,7 +494,7 @@ export const armyRealmSpire = (
 
 /** The army's own spire while it stands on or beside it. */
 export const armyAtItsSpire = (
-  store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "entityOccupancy">,
   gameId: number,
   explorerId: number | bigint,
   nowSeconds: number,
@@ -506,7 +506,7 @@ export const armyAtItsSpire = (
 
 /** Every current-day spire in the subscribed realms, from their canonical facts. */
 export const expeditionSpires = (
-  store: Pick<NativeFactStore, "get" | "require" | "inGame">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "inGame">,
   gameId: number,
   nowSeconds: number,
 ): ExpeditionSpireView[] =>

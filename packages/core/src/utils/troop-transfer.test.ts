@@ -18,11 +18,11 @@ const armyLoadout = {
   oaths: 12,
   active: [blade, ward, plunder, antidote],
   unused: [unused],
-  logistics: 2,
+  staminaLevel: 2,
   oathSlots: 4,
 };
 const slotLoadout = { oaths: 4, active: [ward], unused: [] };
-const receiver = { oaths: 8, active: [antidote], unused: [], logistics: 3, oathSlots: 2 };
+const receiver = { oaths: 8, active: [antidote], unused: [], staminaLevel: 3, oathSlots: 2 };
 const body = (kind: number, count: number, loadout: TransferLoadout): TransferBody => ({
   kind: kind === 0 ? "army" : "deep-slot",
   count,
@@ -48,10 +48,10 @@ it.each(cases)(
     expect(result.stays.source).toEqual(sourceEnds ? null : sourceLoadout);
     expect(result.stays.target).toEqual(seatsLoadout ? seated : targetLoadout);
     if (seatsLoadout) {
-      expect(result.ends).toEqual({ oaths: 0, active: [plunder], unused: [unused], logistics: 2, oathSlots: 4 });
+      expect(result.ends).toEqual({ oaths: 0, active: [plunder], unused: [unused], staminaLevel: 2, oathSlots: 4 });
     } else if (sourceEnds) {
       expect(result.ends).toEqual(
-        sourceKind === 0 && targetKind === 0 ? { ...sourceLoadout, logistics: undefined } : sourceLoadout,
+        sourceKind === 0 && targetKind === 0 ? { ...sourceLoadout, staminaLevel: undefined } : sourceLoadout,
       );
     } else {
       expect(result.ends).toEqual(emptyTransferLoadout);
@@ -98,10 +98,10 @@ const sharedArmy = {
   oaths: sharedArmyOaths,
   active: sharedActive(sharedArmyRelics),
   unused: sharedArmyRelics.flatMap(({ kind, carried }) => (carried ? [{ kind, rank: carried }] : [])),
-  logistics: take(),
+  staminaLevel: take(),
   oathSlots: take(),
 };
-const sharedReceiver = { ...emptyTransferLoadout, logistics: take(), oathSlots: take() };
+const sharedReceiver = { ...emptyTransferLoadout, staminaLevel: take(), oathSlots: take() };
 const sharedGuard = { oaths: sharedGuardOaths, active: sharedActive(sharedGuardRelics), unused: [] };
 
 const commitmentCases = [];
