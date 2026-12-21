@@ -50,15 +50,6 @@ fn relic_pickups_match_all_shared_cases_and_permanent_outcome_tags() {
 }
 
 #[test]
-fn vitriol_and_a_rank_five_antidote_each_take_a_hundred_troops_a_tick_off_deep_poison() {
-    let troops = crate::rules::RESOURCE_PRECISION;
-    let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
-    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 300 * troops, 0), 200 * troops);
-    assert_eq!(crate::army_relics::deep_loss_for_army(0, 300 * troops, 5), 200 * troops);
-    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 300 * troops, 5), 100 * troops);
-}
-
-#[test]
 fn antidote_and_vitriol_loss_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/antidote-deep-loss.txt"));
     let mut fields = data.span();
@@ -154,8 +145,8 @@ fn plunder_doubles_only_labor_and_essence_at_legendary() {
 fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
     let precision = crate::rules::RESOURCE_PRECISION;
     let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
-    let ordinary = array![200_u128, 190, 180, 170, 160, 150];
-    let oath = array![150_u128, 140, 130, 120, 110, 100];
+    let ordinary = array![200_u128, 180, 160, 140, 120, 100];
+    let oath = array![100_u128, 80, 60, 40, 20, 0];
     for rank in 0_u8..6 {
         assert_eq!(
             crate::army_relics::deep_loss_for_army(0, 200 * precision, rank), *ordinary.at(rank.into()) * precision,
@@ -164,6 +155,6 @@ fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
             crate::army_relics::deep_loss_for_army(vitriol, 200 * precision, rank), *oath.at(rank.into()) * precision,
         );
     }
-    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 400 * precision, 5), 300 * precision);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 400 * precision, 5), 200 * precision);
     assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 80 * precision, 5), 0);
 }

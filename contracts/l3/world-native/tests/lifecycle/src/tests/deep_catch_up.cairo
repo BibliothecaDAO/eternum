@@ -1079,7 +1079,7 @@ fn antidote_catch_up(split: bool) -> felt252 {
             d.games,
             || {
                 for key in guards {
-                    assert_eq!(crate::logic::guards::guard(*key).troops.count, 100 * crate::rules::RESOURCE_PRECISION);
+                    assert_eq!(crate::logic::guards::guard(*key).troops.count, 200 * crate::rules::RESOURCE_PRECISION);
                 }
             },
         );

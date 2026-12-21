@@ -106,32 +106,32 @@ it("subtracts flat Vitriol and Antidote protection through the expiry tick", () 
   } as unknown as NativeFactStore;
 
   const atStart = armyDrain(customStore, army(1, 500n * RESOURCE_PRECISION_BIGINT), start)!;
-  expect(atStart.lossPerTick).toBe(120n * RESOURCE_PRECISION_BIGINT);
-  expect(atStart.ticksToEmpty).toBe(4);
+  expect(atStart.lossPerTick).toBe(40n * RESOURCE_PRECISION_BIGINT);
+  expect(atStart.ticksToEmpty).toBe(7);
   expect(atStart.breakdown).toMatchObject({
     baseLossPerTick: 200n * RESOURCE_PRECISION_BIGINT,
     vitriolActive: true,
-    afterVitriolPerTick: 150n * RESOURCE_PRECISION_BIGINT,
+    afterVitriolPerTick: 100n * RESOURCE_PRECISION_BIGINT,
     antidoteRank: 3,
-    antidoteReductionTroops: 30,
-    lossPerTick: 120n * RESOURCE_PRECISION_BIGINT,
+    antidoteReductionTroops: 60,
+    lossPerTick: 40n * RESOURCE_PRECISION_BIGINT,
   });
 
   const atMaxStack = armyDrain(customStore, army(2, 200n * RESOURCE_PRECISION_BIGINT), start)!;
-  expect(atMaxStack.lossPerTick).toBe(100n * RESOURCE_PRECISION_BIGINT);
-  expect(atMaxStack.ticksToEmpty).toBe(2);
+  expect(atMaxStack.lossPerTick).toBe(0n);
+  expect(atMaxStack.ticksToEmpty).toBe(6);
 
   const afterThreeTicks = armyDrain(customStore, army(1, 500n * RESOURCE_PRECISION_BIGINT), start + 3 * tick)!;
-  expect(afterThreeTicks.lossPerTick).toBe(150n * RESOURCE_PRECISION_BIGINT);
-  expect(afterThreeTicks.ticksToEmpty).toBe(1);
+  expect(afterThreeTicks.lossPerTick).toBe(100n * RESOURCE_PRECISION_BIGINT);
+  expect(afterThreeTicks.ticksToEmpty).toBe(4);
 });
 
 it("projects exact troop loss and remaining life for every rank, including zero loss", () => {
   const vitriol = oathBit(nativeOathConstants.VITRIOL);
   const cases: [number, number, number, number][] = [
-    ...[200, 190, 180, 170, 160, 150].map<[number, number, number, number]>((loss, tier) => [200, 0, tier, loss]),
-    ...[150, 140, 130, 120, 110, 100].map<[number, number, number, number]>((loss, tier) => [200, vitriol, tier, loss]),
-    [400, vitriol, 5, 300],
+    ...[200, 180, 160, 140, 120, 100].map<[number, number, number, number]>((loss, tier) => [200, 0, tier, loss]),
+    ...[100, 80, 60, 40, 20, 0].map<[number, number, number, number]>((loss, tier) => [200, vitriol, tier, loss]),
+    [400, vitriol, 5, 200],
     [80, vitriol, 5, 0],
   ];
   const count = 1_000n * RESOURCE_PRECISION_BIGINT;

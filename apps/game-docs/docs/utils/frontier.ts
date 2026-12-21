@@ -485,25 +485,16 @@ const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const knights = runFight("Knight", send, "Knight", guardCount);
   return archers.wins && archers.kept > knights.kept;
 });
-const archersEdgeSmallBowAtExample = (() => {
-  const send = Math.round(campMid * exampleMultiplier);
-  const knights = runFight("Knight", send, "Archer", campMid);
-  const archers = runFight("Archer", send, "Archer", campMid);
-  return archers.wins && archers.kept > knights.kept;
-})();
-const knightsBeatLargeBowAtAdvantage = advantageMultipliers.every((multiplier) => {
-  const send = Math.round(10_000 * multiplier);
-  const knights = runFight("Knight", send, "Archer", 10_000);
-  const archers = runFight("Archer", send, "Archer", 10_000);
-  return knights.wins && knights.kept > archers.kept;
-});
+const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
+  advantageMultipliers.every((multiplier) => {
+    const send = Math.round(guardCount * multiplier);
+    const knights = runFight("Knight", send, "Archer", guardCount);
+    const archers = runFight("Archer", send, "Archer", guardCount);
+    return knights.wins && knights.kept > archers.kept;
+  }),
+);
 const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
-if (
-  !archersBeatBladeAtExample ||
-  !archersEdgeSmallBowAtExample ||
-  !knightsBeatLargeBowAtAdvantage ||
-  !knightsLoseEvenSmallBow
-) {
+if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -585,9 +576,7 @@ const bowDeepBeasts = deepSites
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
-  bring: bow
-    ? `${sharedWords.frontierTroopNames[TroopType.Archer].other} or ${sharedWords.frontierTroopNames[TroopType.Knight].other}`
-    : sharedWords.frontierTroopNames[TroopType.Archer].other,
+  bring: sharedWords.frontierTroopNames[bow ? TroopType.Knight : TroopType.Archer].other,
 });
 
 const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(

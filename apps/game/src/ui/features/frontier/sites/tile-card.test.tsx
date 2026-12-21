@@ -177,7 +177,7 @@ const fightSides = (host: HTMLElement) =>
     .map((side) => side.getAttribute("aria-label"))
     .filter((l) => l?.includes("→"));
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
-const FORECAST = ["Army 1,498 → 1,041, −457 · 31% lost", "Golem 1,100 → 478, −622 · 57% lost"];
+const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", "Golem 1,100 → 601, −499 · 45% lost"];
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {

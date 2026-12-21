@@ -930,8 +930,9 @@ describe("declared fact absence", () => {
     ]);
     expect(liveHomeArmies(store, 7, 1, 370).map((army) => army.explorer_id)).toEqual([70n]);
     expect(troopSlots(store, home, TroopType.Knight, 370)).toEqual([held, unused]);
-    expect(liveHomeArmies(store, 7, 1, 380)).toEqual([]);
-    expect(troopSlots(store, home, TroopType.Knight, 380)).toEqual([freed, unused]);
+    expect(liveHomeArmies(store, 7, 1, 380).map((army) => army.explorer_id)).toEqual([70n]);
+    expect(liveHomeArmies(store, 7, 1, 390)).toEqual([]);
+    expect(troopSlots(store, home, TroopType.Knight, 390)).toEqual([freed, unused]);
 
     store.applyFacts([remove("0x72", "ArmyProgress")]);
     expect(troopSlots(store, home, TroopType.Knight, 380)).toBeUndefined();

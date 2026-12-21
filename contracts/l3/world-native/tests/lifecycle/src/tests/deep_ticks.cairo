@@ -358,7 +358,7 @@ fn choosing_and_replacing_vitriol_settles_field_ticks_under_the_previous_oath() 
 }
 
 #[test]
-fn a_vitriol_army_garrisons_with_its_oath_and_loses_fifty_fewer_troops_per_tick() {
+fn a_vitriol_army_garrisons_with_its_oath_and_loses_fewer_troops_per_tick() {
     let (d, game_id) = setup(104);
     let key = deployed(d, game_id, 1, 1000);
     let choice = waiting_oath(d, key, crate::oaths::VITRIOL);
@@ -366,7 +366,7 @@ fn a_vitriol_army_garrisons_with_its_oath_and_loses_fifty_fewer_troops_per_tick(
     let home = army(d, key).owner;
     let held = seize(d, key, site(d, game_id, crate::rules::DEEP_MINE), 0);
     let plain = crate::logic::deep_sites::rules().loss_per_tick;
-    let loss = plain - 50 * RESOURCE_PRECISION;
+    let loss = crate::oaths::deep_loss_per_tick(crate::oaths::bit(crate::oaths::VITRIOL), plain);
     assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
     let before = garrisoned(d, held);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
@@ -501,12 +501,12 @@ fn guard_oaths(d: Deployment, held: crate::guards::GuardKey) -> u16 {
 fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops() {
     let (d, game_id) = setup(107);
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
-    let vitriol = deployed(d, game_id, 1, 450);
+    let vitriol = deployed(d, game_id, 1, 500);
     let vitriol_home = ResourceKey { game_id, entity_id: army(d, vitriol).owner };
     applied(d, game_id, Command::ChooseOath(waiting_oath(d, vitriol, crate::oaths::VITRIOL)), FIXTURE_START);
     let first = seize(d, vitriol, target, 0);
     let ally = player(d, 10799);
-    let plain = deployed(ally, game_id, 1, 500);
+    let plain = deployed(ally, game_id, 1, 600);
     let plain_home = ResourceKey { game_id, entity_id: army(d, plain).owner };
     let second = seize(ally, plain, target, 1);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
@@ -515,8 +515,8 @@ fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops()
         crate::names::SetEntityName { entity_id: vitriol_home.entity_id, name: 'Mixed slots' },
     );
     applied(d, game_id, touch, boundary);
-    assert_eq!(garrisoned(d, first), 150 * RESOURCE_PRECISION);
-    assert_eq!(garrisoned(d, second), 100 * RESOURCE_PRECISION);
+    assert_eq!(garrisoned(d, first), 300 * RESOURCE_PRECISION);
+    assert_eq!(garrisoned(d, second), 200 * RESOURCE_PRECISION);
     interact_with_state(
         d.games,
         || {
@@ -606,7 +606,7 @@ fn a_reinforcement_keeps_the_slots_loadout_and_a_whole_donor_loses_its_own() {
     let boundary = (FIXTURE_START / interval + 1) * interval;
     let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'Reinforce' });
     applied(d, game_id, touch, boundary);
-    assert_eq!(garrisoned(d, held), 600 * RESOURCE_PRECISION);
+    assert_eq!(garrisoned(d, held), 650 * RESOURCE_PRECISION);
 }
 
 fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
@@ -625,8 +625,8 @@ fn antidote_stacks_additively_with_vitriol_until_expiry_then_resumes_oath_drain(
     let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
     let vitriol_loss = crate::oaths::deep_loss_per_tick(vitriol, base);
     let antidote_loss = crate::army_relics::deep_loss_for_army(vitriol, base, 3);
-    assert_eq!(antidote_loss, 120 * RESOURCE_PRECISION);
-    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, base, 5), 100 * RESOURCE_PRECISION);
+    assert_eq!(antidote_loss, 40 * RESOURCE_PRECISION);
+    assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, base, 5), 0);
     let initial = 1500 * RESOURCE_PRECISION;
     let key = deployed(d, game_id, 1, 1500);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
