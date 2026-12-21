@@ -325,7 +325,7 @@ fn yesterdays_armies_leave_todays_army_cap_free() {
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
     let troops = GameState { contract_address: d.games };
     let cap: u8 = 3;
-    grant_army_slots(d, home, category, cap);
+    raise_army_cap(d, home, cap.into());
     let starting: u8 = structures.home_armies(home).len().try_into().unwrap();
     let troop = crate::troops::troop_resource(held_troop(d, home), 0);
     super::resource_commands::fund_troops(d, home, troop, (2 * cap).into() * RESOURCE_PRECISION);

@@ -3,6 +3,7 @@ import { buildingIds, frontierPreset } from "../../../source/frontier/native";
 import { nativePresets } from "../../../source/native";
 import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
+import releaseArchive from "../../../../contracts/l3/world-native/schema/release-definitions.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeBlitzCommandBits, nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { applyDeploymentConfigOverrides } from "../config/config-loader";
@@ -1263,4 +1264,18 @@ test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {
 
 test("the Blitz balance refuses the Frontier's definition", () => {
   expect(() => blitzBalanceModules(seasonOneReleaseDefinition())).toThrow("Blitz has no realm board and no research");
+});
+
+test("Blitz keeps the clock, stamina, armies, army slots and relic time of its release 51 beside Frontier 52", () => {
+  const asJson = (value: unknown) =>
+    JSON.parse(JSON.stringify(value, (_key, field) => (typeof field === "bigint" ? field.toString() : field)));
+  const terms = ({ rules, troops }: { rules: Record<string, unknown>; troops: Record<string, unknown> }) => ({
+    tick: rules.tick_config,
+    stamina: rules.troop_stamina_config,
+    armies: rules.troop_limit_config,
+    relic: rules.relic_seconds_per_rank,
+    slots: troops.army_slots,
+  });
+  const released = releaseArchive.find(({ releases }) => releases.includes(51))!.definition;
+  expect(asJson(terms(blitzReleaseDefinition()))).toEqual(terms(released as Parameters<typeof terms>[0]));
 });

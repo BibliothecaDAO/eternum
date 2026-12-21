@@ -113,7 +113,7 @@ fn an_expedition_cannot_move_into_yesterdays_region() {
 }
 
 #[test]
-fn expedition_army_slots_follow_buildings_of_the_kind_not_castle_level_without_guards_or_returning_troops() {
+fn a_realm_deploys_two_armies_as_a_settlement_and_five_as_an_empire_without_guards_or_returning_troops() {
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
@@ -123,26 +123,25 @@ fn expedition_army_slots_follow_buildings_of_the_kind_not_castle_level_without_g
     assert_eq!(
         crate::troops::max_army_size(crate::balance::rules::TROOP_LIMIT_CONFIG, 0, crate::troops::TroopTier::T1), 3000,
     );
-    for level in 0_u8..4 {
-        if level != 0 {
-            for cost in crate::logic::upgrades::recipe(level).costs {
-                super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
-            }
-            assert!(execute_in_game(d, game_id, Command::LevelUp(home.entity_id), NOW));
+    assert_eq!(structures.home_armies(home).len(), 2);
+    fund(d, home);
+    let mut spy = snforge_std::spy_events();
+    assert!(!execute_in_game(d, game_id, muster_command(home, category, 2, 2), NOW));
+    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army limit");
+    for level in 1_u8..4 {
+        for cost in crate::logic::upgrades::recipe(level).costs {
+            super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
         }
+        assert!(execute_in_game(d, game_id, Command::LevelUp(home.entity_id), NOW));
         assert_eq!(structures.structure(home).unwrap().base.troop_max_guard_count, 0);
         fund(d, home);
-        assert!(!execute_in_game(d, game_id, muster_command(home, category, 0, 2), NOW));
+        assert!(execute_in_game(d, game_id, muster_command(home, category, level + 1, level + 1), NOW));
     }
-    let most = crate::balance::troops::ARMY_SLOTS.most;
-    for slot in 2_u8..most {
-        grant_army_slots(d, home, category, slot + 1);
-        fund(d, home);
-        assert!(execute_in_game(d, game_id, muster_command(home, category, slot % 6, slot), NOW));
-    }
-    grant_army_slots(d, home, category, most + 1);
+    assert_eq!(structures.home_armies(home).len(), 5);
     fund(d, home);
-    assert!(!execute_in_game(d, game_id, muster_command(home, category, 0, most), NOW));
+    let mut spy = snforge_std::spy_events();
+    assert!(!execute_in_game(d, game_id, muster_command(home, category, 5, 5), NOW));
+    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army limit");
     let id = *structures.home_armies(home).at(0);
     let slot = ResourceSlot {
         game_id, entity_id: home.entity_id, resource_type: crate::troops::troop_resource(held_troop(d, home), 0),
@@ -313,7 +312,7 @@ fn expedition_deploy_fills_the_free_slot_beside_the_starting_armies_and_a_remove
     let d = setup();
     let (game_id, home, category) = expedition_home(d);
     let free: u8 = 2;
-    grant_army_slots(d, home, category, free + 1);
+    raise_army_cap(d, home, (free + 1).into());
     let key = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category, slot: free };
     let read_slot = |key| snforge_std::interact_with_state(d.games, || crate::logic::army_slot_storage::read(key));
     let troops = GameState { contract_address: d.games };

@@ -207,7 +207,7 @@ fn recruitment_and_transfers_enforce_army_size_before_any_balance_or_capacity_ch
 fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
     let (d, home, first, second) = setup();
     fund(d, home, first, 3);
-    super::play_fixture::grant_army_slots(d, home, 0, 3);
+    super::play_fixture::raise_army_cap(d, home, 3);
     let mut spy = spy_events();
     let created = CreateExplorer {
         slot: 2, structure_id: home.entity_id, category: 0, tier: 0, amount: RESOURCE_PRECISION, direction: 2,

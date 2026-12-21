@@ -179,3 +179,25 @@ fn inline_army_actions_settle_the_bar_before_costs_and_refunds() {
     source.revert_initial_amount(rules(30), 110);
     assert_eq!(source.inline().amount, 35);
 }
+
+#[test]
+fn a_full_frontier_bar_attacks_eight_times_and_fills_again_in_240_minutes() {
+    let config = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let tick = crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds;
+    let knight = crate::troops::TroopType::Knight;
+    let tier = crate::troops::TroopTier::T1;
+    let mut boosts: TroopBoosts = Default::default();
+    let mut stamina = bar(0);
+    stamina.grant_initial_amount(config, 1000);
+    let mut attacks = 0_u8;
+    while stamina.amount >= config.stamina_attack_req.into() {
+        stamina.spend(ref boosts, knight, tier, config, config.stamina_attack_req.into(), tick, 1000, true);
+        attacks += 1;
+    }
+    assert_eq!(attacks, 8);
+    assert_eq!(stamina.amount, 0);
+    stamina.refill(ref boosts, knight, tier, config, tick, 1000 + 239 * 60);
+    assert_eq!(stamina.amount, 239);
+    stamina.refill(ref boosts, knight, tier, config, tick, 1000 + 240 * 60);
+    assert_eq!(stamina.amount, 240);
+}

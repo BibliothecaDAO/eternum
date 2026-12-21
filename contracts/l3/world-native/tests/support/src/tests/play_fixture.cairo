@@ -146,29 +146,17 @@ pub fn settled_home(
     deploy_starting_troops(d, actor, home, timestamp);
     home
 }
-pub fn grant_army_slots(d: super::Deployment, home: crate::resources::ResourceKey, category: u8, slots: u8) {
-    let kind = match category {
-        0 => crate::troops::TroopType::Knight,
-        1 => crate::troops::TroopType::Paladin,
-        _ => crate::troops::TroopType::Archer,
-    };
-    let building = crate::troops::troop_resource(kind, 0) + 2;
-    let mut counts = buildings(d, home);
-    while crate::buildings::category_count(counts, building) + 1 < slots {
-        crate::buildings::change_count(ref counts, building, true);
-    }
-    set_buildings(d, home, counts);
-}
-fn buildings(d: super::Deployment, home: crate::resources::ResourceKey) -> crate::buildings::StructureBuildings {
+pub fn raise_army_cap(d: super::Deployment, home: crate::resources::ResourceKey, armies: u16) {
+    let config = crate::balance::rules::TROOP_LIMIT_CONFIG;
     snforge_std::interact_with_state(
-        d.games, || crate::state::read().buildings.structure_buildings.read((home.game_id, home.entity_id)),
-    )
-}
-fn set_buildings(
-    d: super::Deployment, home: crate::resources::ResourceKey, counts: crate::buildings::StructureBuildings,
-) {
-    snforge_std::interact_with_state(
-        d.games, || crate::state::write().buildings.structure_buildings.write((home.game_id, home.entity_id), counts),
+        d.games,
+        || {
+            let mut base = crate::logic::structures::record(home).base;
+            while crate::troops::armies_at_level(config, base.level) < armies {
+                crate::logic::structures::StructureState::upgrade(home, base, config);
+                base = crate::logic::structures::record(home).base;
+            }
+        },
     );
 }
 pub fn deploy_starting_troops(
@@ -184,8 +172,6 @@ pub fn deploy_starting_troops(
         }
     }
     let (category, troops) = held.expect('the home holds no troops');
-    let standing = buildings(d, home);
-    grant_army_slots(d, home, category.into(), 2);
     for slot in 0_u8..2 {
         let command = Command::CreateExplorer(
             crate::commands::CreateExplorer {
@@ -202,7 +188,6 @@ pub fn deploy_starting_troops(
             panic!("the starting troops do not deploy: {}", rejection(ref spy, d.games).reason);
         }
     }
-    set_buildings(d, home, standing);
 }
 pub fn deploy_home_troops(d: super::Deployment, game_id: u32, timestamp: u64) -> crate::resources::ResourceKey {
     let home = crate::resources::ResourceKey {

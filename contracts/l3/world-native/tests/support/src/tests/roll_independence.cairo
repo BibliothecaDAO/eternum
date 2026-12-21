@@ -57,7 +57,7 @@ pub fn explorer_case(explore: bool) -> (Deployment, TestAction, u64) {
     for resource in array![26_u8, 35, 36] {
         super::resource_commands::grant(d, home, resource, 100 * crate::rules::RESOURCE_PRECISION);
     }
-    super::play_fixture::grant_army_slots(d, home, 0, 3);
+    super::play_fixture::raise_army_cap(d, home, 3);
     let create = Command::CreateExplorer(
         crate::commands::CreateExplorer {
             slot: 2,

@@ -256,6 +256,7 @@ pub struct BattleEvent {
     pub timestamp: u64,
 }
 
+#[cfg(feature: "blitz")]
 pub fn army_slots(buildings: crate::buildings::StructureBuildings, category: TroopType) -> u8 {
     let limits = crate::balance::troops::ARMY_SLOTS;
     let first = troop_resource(category, 0);
@@ -307,6 +308,16 @@ pub fn deployment_cap(config: crate::rules::TroopLimitConfig, level: u8) -> u32 
         1 => config.city_deployment_cap,
         2 => config.kingdom_deployment_cap,
         3 => config.empire_deployment_cap,
+        _ => panic!("invalid structure level"),
+    }
+}
+
+pub fn armies_at_level(config: crate::rules::TroopLimitConfig, level: u8) -> u16 {
+    match level {
+        0 => config.settlement_armies,
+        1 => config.city_armies,
+        2 => config.kingdom_armies,
+        3 => config.empire_armies,
         _ => panic!("invalid structure level"),
     }
 }

@@ -59,8 +59,8 @@ fn activity_counts_a_home_once_across_slot_choice_refusal_removal_and_reuse() {
             FIXTURE_START,
         ),
     );
-    world_test_support::tests::play_fixture::grant_army_slots(
-        d, crate::resources::ResourceKey { game_id, entity_id: home }, 0, 3,
+    world_test_support::tests::play_fixture::raise_army_cap(
+        d, crate::resources::ResourceKey { game_id, entity_id: home }, 3,
     );
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
     let key = TroopSlotKey { game_id, structure_id: home, category: 0, slot: 2 };
@@ -136,7 +136,7 @@ fn an_army_in_a_slot_the_old_code_wrote_moves_to_its_troop_slot_once_and_keeps_i
     let structure = crate::resources::ResourceKey { game_id, entity_id: home };
     let barracks = world_test_support::tests::building_commands::create(structure, crate::research::BARRACKS);
     assert!(execute_in_game(d, game_id, barracks, FIXTURE_START));
-    world_test_support::tests::play_fixture::grant_army_slots(d, structure, 0, 3);
+    world_test_support::tests::play_fixture::raise_army_cap(d, structure, 3);
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
     let typed = TroopSlotKey { game_id, structure_id: home, category: 0, slot: 2 };
     let key = ExplorerKey { game_id, explorer_id: slot_army(d, typed) };
@@ -224,7 +224,7 @@ fn a_dying_army_leaves_its_home_producing_and_its_other_armies_in_order() {
         structure_id: home, directions: array![1_u8].span(), category: crate::research::FARM, use_simple: true,
     };
     assert!(execute_in_game(d, game_id, Command::CreateBuilding(farm), FIXTURE_START));
-    world_test_support::tests::play_fixture::grant_army_slots(d, structure, 0, 3);
+    world_test_support::tests::play_fixture::raise_army_cap(d, structure, 3);
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
     let armies = interact_with_state(d.games, || crate::logic::troops::home_armies(structure));
     assert_eq!(armies.len(), 3);

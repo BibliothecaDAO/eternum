@@ -32,7 +32,7 @@ pub use crate::tests::state::{
 pub use crate::troops::{
     ExplorerKey, ExplorerRecordTrait, IBattleResolutionDispatcherTrait, IBattleResolutionLibraryDispatcher,
 };
-pub use super::play_fixture::grant_army_slots;
+pub use super::play_fixture::raise_army_cap;
 pub use super::resource_commands::execute_in_game;
 pub fn setup() -> super::Deployment {
     let d = super::setup_with_domains(false, "StructuresLogic", "TroopsLogic");

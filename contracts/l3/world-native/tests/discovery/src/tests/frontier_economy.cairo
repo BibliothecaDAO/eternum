@@ -49,7 +49,7 @@ fn troops_train_with_no_wheat_and_settle_without_touching_it() {
 #[test]
 fn raising_troops_pays_two_wheat_each_from_settled_wheat_and_fails_when_the_realm_is_short() {
     let (deployment, home) = frontier_realm();
-    super::play_fixture::grant_army_slots(deployment, home, 0, 4);
+    super::play_fixture::raise_army_cap(deployment, home, 4);
     let starting = IStructureOperationsDispatcher { contract_address: deployment.games }.home_armies(home).len();
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 0);
@@ -105,7 +105,7 @@ fn stores_pay_every_second_independently_of_the_armies_tick() {
 #[test]
 fn each_muster_pays_the_wheat_price_for_its_troops() {
     let (deployment, home) = frontier_realm();
-    super::play_fixture::grant_army_slots(deployment, home, 0, 4);
+    super::play_fixture::raise_army_cap(deployment, home, 4);
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 20 * RESOURCE_PRECISION);
     assert!(execute(deployment, raise(home, 4, 2, 2), FIXTURE_START + 40));

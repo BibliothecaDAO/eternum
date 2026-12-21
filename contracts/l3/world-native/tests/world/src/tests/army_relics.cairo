@@ -82,29 +82,41 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
         crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
         crate::logic::army_relics::activate(key, kind, 3, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     }
+    let end: u64 = 100 + 3 * crate::balance::rules::RELIC_SECONDS_PER_RANK.into();
     let mut boosts: crate::troops::TroopBoosts = Default::default();
     boosts.incr_damage_dealt_percent_num = 2000;
-    crate::logic::army_relics::combat_boosts(key, ref boosts, 5499);
+    crate::logic::army_relics::combat_boosts(key, ref boosts, end - 1);
     assert_eq!(boosts.incr_damage_dealt_percent_num, 5000);
     assert_eq!(boosts.decr_damage_gotten_percent_num, 1500);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Plunder, 5499), 6000);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::StaminaRegen, 5499), 6000);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Plunder, end - 1), 6000);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::StaminaRegen, end - 1), 6000);
     let antidote = crate::army_relics::ArmyRelicEffectKey {
         game_id: key.game_id, explorer_id: key.explorer_id, kind: RelicKind::Antidote,
     };
     assert_eq!(
         crate::logic::army_relics::effect(antidote),
-        Some(crate::army_relics::ArmyRelicEffect { rank: 3, expires_at: 5500 }),
+        Some(crate::army_relics::ArmyRelicEffect { rank: 3, expires_at: end }),
     );
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5500), 0);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, end), 0);
     crate::logic::army_relics::store_ruin(site, decode(1));
-    crate::logic::army_relics::award(key, site, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, 5500, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 1000);
+    crate::logic::army_relics::award(key, site, end, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    crate::logic::army_relics::activate(key, RelicKind::Blade, 1, end, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, end + 1), 1000);
     crate::logic::army_relics::destroy(key);
     assert_eq!(crate::logic::army_relics::read(key), Default::default());
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 5501), 0);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, end + 1), 0);
     assert!(crate::logic::army_relics::effect(antidote).is_none());
+}
+
+#[test]
+fn a_rank_five_relic_switched_on_ends_after_75_minutes() {
+    let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
+    let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
+    crate::logic::army_relics::store_ruin(site, ArmyRelic { kind: RelicKind::Blade, rank: 5 });
+    crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    crate::logic::army_relics::activate(key, RelicKind::Blade, 5, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 100 + 75 * 60 - 1), 5000);
+    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 100 + 75 * 60), 0);
 }
 
 #[test]
