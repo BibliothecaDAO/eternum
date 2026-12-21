@@ -8,6 +8,7 @@ import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { useSystemBackCloses } from "@/ui/design-system/kit/sheet-closes";
 import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 import { configManager, heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { buildingName, formatExact, formatDuration, type TroopType } from "@bibliothecadao/types";
 import {
   type CSSProperties,
@@ -346,15 +347,12 @@ const UnitDetailsCard = ({
 
 const GAME_REGEN_MODELS = ["GameRegistry", "SliceRules"] as const;
 
-const useGameRegen = () =>
-  useOptionalNativeSelection(
-    GAME_REGEN_MODELS,
-    (store) => {
-      const { staminaPerSecond, clockScale } = readPickEffectBase(store, configManager.getActiveGameId());
-      return { staminaPerSecond, clockScale };
-    },
-    undefined,
-  );
+const readGameRegen = (store: NativeFactStore) => {
+  const { staminaPerSecond, clockScale } = readPickEffectBase(store, configManager.getActiveGameId());
+  return { staminaPerSecond, clockScale };
+};
+
+const useGameRegen = () => useOptionalNativeSelection(GAME_REGEN_MODELS, readGameRegen, undefined);
 
 const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => {
   const regen = useGameRegen();
