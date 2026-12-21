@@ -1,6 +1,7 @@
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { isProceduralShipPath, resolveProceduralShipKit } from "../characters/ships/ship-kit";
 import { isCampKitPath, resolveProceduralCampKit } from "./camp-kit";
+import { isNatureKitPath, resolveNatureKit } from "./nature-kit";
 import { isProceduralOutpostKitPath, resolveProceduralOutpostKit } from "./outpost-kit";
 import { isRealmBuildingKitPath, resolveRealmBuildingKit } from "./realm-building-kit";
 import { isProceduralRealmKitPath, resolveProceduralRealmKit } from "./realm-kit";
@@ -20,6 +21,7 @@ export function isProceduralModelPath(path: string): boolean {
     isRuinKitPath(path) ||
     isRealmBuildingKitPath(path) ||
     isRealmSupportKitPath(path) ||
+    isNatureKitPath(path) ||
     isWellShrineKitPath(path) ||
     isProceduralOutpostKitPath(path) ||
     isCampKitPath(path) ||
@@ -37,6 +39,7 @@ export function resolveProceduralModel(path: string): GLTF | null {
     resolveRealmViewKit(path) ??
     resolveRealmBuildingKit(path) ??
     resolveProceduralRealmSupportKit(path) ??
+    resolveNatureKit(path) ??
     resolveProceduralWellShrineKit(path) ??
     resolveProceduralOutpostKit(path) ??
     resolveProceduralCampKit(path) ??
