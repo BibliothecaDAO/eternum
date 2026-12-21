@@ -255,12 +255,15 @@ describe("the Deep site's live native binding", () => {
     const hud = draw(undefined, scenario);
     try {
       const rules = hud.store.require("DeepRules", { game_id: 1 });
+      const tick = hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds;
       const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
       const rate = (kind: string) => hud.host.querySelector(`[data-rate='${kind}'] b`)?.textContent;
       const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
       for (const site of sites) {
         hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
-        expect(hud.host.querySelector("[data-deep-pay]")?.textContent).toContain("/ 2m");
+        expect(hud.host.querySelector("[data-deep-pay]")?.textContent).toContain(
+          words.deep.perTick(formatShortDuration(Number(tick))),
+        );
         const building = site.ring === 0 ? rules.building_pay.center : rules.building_pay.ring;
         if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(rules.mine_per_tick)}`);
         else if (site.kind === nativeRuleConstants.DEEP_CORE)

@@ -18,7 +18,7 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { logisticsStamina, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
@@ -99,6 +99,9 @@ const Card = ({ realm, onClose }: { realm: never; onClose: () => void }) => {
  * The player picked army 201 and tapped the army beside it: the map acts on that tile with 201 (its Help order). Or,
  * picking the other way, army 202 acting on 201's tile.
  */
+const knightBar = (store: ReturnType<typeof twoArmies>, logistics: number) =>
+  store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max + logisticsStamina(logistics);
+
 const render = (store: ReturnType<typeof twoArmies>, { picked = 201 }: { picked?: 201 | 202 } = {}) => {
   const swap = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const close = vi.fn();
@@ -210,14 +213,15 @@ it.each([
 });
 
 it("confirms the loss of stronger Logistics in a 500 into 1,500 merge", async () => {
-  const { swap, close } = render(transferTrainedArmies());
+  const store = transferTrainedArmies();
+  const { swap, close } = render(store);
   expect(sides()).toEqual([
     ["500 Knights", "0"],
     ["1,500 Knights", "2,000"],
   ]);
   expect(amount()).toBe("500");
-  expect(host.textContent).toContain("5/240");
-  expect(host.textContent).toContain("15/210→5");
+  expect(host.textContent).toContain(`5/${knightBar(store, 2)}`);
+  expect(host.textContent).toContain(`15/${knightBar(store, 1)}→5`);
   expect(loss()?.textContent).toContain(words.transferTroops.logistics);
   expect(host.querySelector("s")).toBeNull();
   await act(async () => button("Merge into 1,500 Knights")!.click());
@@ -419,13 +423,13 @@ it("tells two armies of the same troops apart by their slot", () => {
 it.each([2, 3, 4])(
   "keeps the tapped army and its Logistics rank %s after confirming a stronger source is lost",
   async (tappedLogistics) => {
-    const { swap } = render(transferArmies(5, tappedLogistics));
+    const store = transferArmies(5, tappedLogistics);
+    const { swap } = render(store);
     expect(sides()).toEqual([
       ["600 Knights", "0"],
       ["500 Knights", "1,100"],
     ]);
-    // Army 2 holds 100 stamina; the merge leaves it Army 1's 7.
-    expect(host.textContent).toContain(`100/${180 + [0, 30, 60, 90, 120, 150][tappedLogistics]!}→7`);
+    expect(host.textContent).toContain(`100/${knightBar(store, tappedLogistics)}→7`);
     expect(swap).not.toHaveBeenCalled();
     await act(async () => button("Merge into 500 Knights")!.click());
     expect(confirmButton()).toBeDefined();

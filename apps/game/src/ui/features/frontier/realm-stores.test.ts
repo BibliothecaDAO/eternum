@@ -48,6 +48,7 @@ describe("the realm's stores", () => {
   it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
+    const tick = Number(store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
     const guardAt = (siteId: number, slot: number, count: bigint) => ({
       game_id: 1,
       structure_id: siteId,
@@ -149,8 +150,8 @@ describe("the realm's stores", () => {
       },
     ] as never);
 
-    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(100);
-    expect(readRealmStore(store, row, rules, "labor", { now: 360 }).amount).toBe(SETTLEMENT_LABOR_STORE - 200);
+    expect(readRealmStore(store, row, rules, "essence", { now: 3 * tick }).amount).toBe(100);
+    expect(readRealmStore(store, row, rules, "labor", { now: 3 * tick }).amount).toBe(SETTLEMENT_LABOR_STORE - 200);
 
     store.applyFacts([
       { model: "GarrisonSlot", key: "0xdee6", value: { game_id: 1, structure_id: 800, slot: 0, home: 7 } },
@@ -159,14 +160,14 @@ describe("the realm's stores", () => {
       { model: "Guard", key: "0xdee9", value: guardAt(801, 0, 2000n * RESOURCE_PRECISION_BIGINT) },
     ] as never);
 
-    expect(readRealmStore(store, row, rules, "essence", { now: 239 }).amount).toBe(100);
-    expect(readRealmStore(store, row, rules, "essence", { now: 240 }).amount).toBe(400);
-    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(700);
-    expect(Math.floor((getBalance(7, ResourcesIds.Essence, 360, store, 1).balance ?? 0) / RESOURCE_PRECISION)).toBe(
-      700,
-    );
+    expect(readRealmStore(store, row, rules, "essence", { now: 2 * tick - 1 }).amount).toBe(100);
+    expect(readRealmStore(store, row, rules, "essence", { now: 2 * tick }).amount).toBe(400);
+    expect(readRealmStore(store, row, rules, "essence", { now: 3 * tick }).amount).toBe(700);
+    expect(
+      Math.floor((getBalance(7, ResourcesIds.Essence, 3 * tick, store, 1).balance ?? 0) / RESOURCE_PRECISION),
+    ).toBe(700);
 
-    const laborAtTick2 = readRealmStore(store, row, rules, "labor", { now: 240 });
+    const laborAtTick2 = readRealmStore(store, row, rules, "labor", { now: 2 * tick });
     expect(laborAtTick2).toMatchObject({
       amount: SETTLEMENT_LABOR_STORE,
       limit: SETTLEMENT_LABOR_STORE,
@@ -189,9 +190,9 @@ describe("the realm's stores", () => {
       { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 1800n * RESOURCE_PRECISION_BIGINT) },
     ] as never);
 
-    expect(readRealmStore(store, row, rules, "essence", { now: 240 }).amount).toBe(400);
-    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(700);
-    expect(readRealmStore(store, row, rules, "essence", { now: 480 }).amount).toBe(700);
+    expect(readRealmStore(store, row, rules, "essence", { now: 2 * tick }).amount).toBe(400);
+    expect(readRealmStore(store, row, rules, "essence", { now: 3 * tick }).amount).toBe(700);
+    expect(readRealmStore(store, row, rules, "essence", { now: 4 * tick }).amount).toBe(700);
   });
 
   it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {

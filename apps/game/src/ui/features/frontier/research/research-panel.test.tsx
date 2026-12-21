@@ -8,11 +8,12 @@
 // @vitest-environment jsdom
 import { words } from "@/ui/design-system/kit/words";
 import { HUD_QUERIES } from "@/tokens";
-import { rankName } from "@bibliothecadao/types";
+import { formatFigure, rankName } from "@bibliothecadao/types";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { logisticsStamina } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 
 import { EARLY_REALM, MID_REALM } from "./progression-fixture";
@@ -334,14 +335,10 @@ it("keeps the chosen Research action outside the tree scroll on every pick, incl
   }
 });
 
-it.each([
-  [0, "180 max stamina → 210 max stamina"],
-  [1, "210 max stamina → 240 max stamina"],
-  [2, "240 max stamina → 270 max stamina"],
-  [3, "270 max stamina → 300 max stamina"],
-  [4, "300 max stamina → 330 max stamina"],
-  [5, "330 max stamina"],
-] as const)("shows the Supply yard's exact stamina gain at rank %s", (tier, label) => {
+it.each([0, 1, 2, 3, 4, 5])("shows the Supply yard's exact stamina gain at rank %s", (tier) => {
+  const bar = (rank: number) =>
+    words.researchTree.effects.logistics(formatFigure(MID_REALM.board.staminaBar + logisticsStamina(rank)));
+  const label = tier < 5 ? `${bar(tier)} → ${bar(tier + 1)}` : bar(tier);
   const ranked = readResearchTree({
     ...MID_REALM,
     learned: { ...MID_REALM.learned, 5: { tier } },

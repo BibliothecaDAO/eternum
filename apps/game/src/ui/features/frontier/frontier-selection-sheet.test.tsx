@@ -357,7 +357,8 @@ it("the map's actual transfer selection shows the survivor before the player con
         words.transferTroops.logistics,
       );
       expect(host.querySelector("s")).toBeNull();
-      expect(host.textContent).toContain("100/180→7");
+      const bar = store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max;
+      expect(host.textContent).toContain(`100/${bar}→7`);
     };
     expectMergePreview();
     expect(swap).not.toHaveBeenCalled();

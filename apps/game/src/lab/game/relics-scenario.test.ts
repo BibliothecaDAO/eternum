@@ -10,7 +10,7 @@ const applyRelic = (kindIndex: number, expectedRank: number): LabCommand => ({
   span: ["43", "201", String(kindIndex), String(expectedRank)],
 });
 
-it("answers ApplyRelic as army_relics.cairo applies it: the slot spent, its kind running 30 minutes a tier", () => {
+it("answers ApplyRelic as army_relics.cairo applies it: the slot spent, its kind running one rank's time from the slice rules", () => {
   const scenario = relicsScenario();
   const chain = chainOf(scenario);
   const now = scenario.startsAt + 10;
@@ -22,7 +22,8 @@ it("answers ApplyRelic as army_relics.cairo applies it: the slot spent, its kind
     2, 0, 3, 0, 2,
   ]);
   const ward = chain.require("ArmyRelicEffect", { game_id: 1, explorer_id: 201, kind: "Ward" });
-  expect([ward.rank, ward.expires_at]).toEqual([1, BigInt(now + 1_800)]);
+  const { relic_seconds_per_rank } = chain.require("SliceRules", { game_id: 1 });
+  expect([ward.rank, ward.expires_at]).toEqual([1, BigInt(now + relic_seconds_per_rank)]);
 });
 
 it("answers nothing for a rank the kind slot does not hold, as the contract refuses stale input", () => {

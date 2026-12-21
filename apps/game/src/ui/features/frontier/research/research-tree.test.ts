@@ -1,4 +1,4 @@
-import { loreOpensAtLevel } from "@bibliothecadao/eternum";
+import { logisticsStamina, loreOpensAtLevel } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { describe, expect, it } from "vitest";
 
@@ -14,7 +14,7 @@ import {
   type RealmResearchFacts,
 } from "./research-tree";
 import { words } from "@/ui/design-system/kit/words";
-import { formatExact, rankName } from "@bibliothecadao/types";
+import { formatExact, formatFigure, rankName } from "@bibliothecadao/types";
 
 const node = (realm: RealmResearchFacts, key: string) => readResearchTree(realm).find((item) => item.key === key)!;
 const why = (realm: RealmResearchFacts, key: string) => {
@@ -207,12 +207,14 @@ it("assigns every node its contract era and derives prerequisite link states fro
 it("gives every research node a concise shortEffect label from one source that fits phone cards without truncation", () => {
   const early = Object.fromEntries(readResearchTree(EARLY_REALM).map((item) => [item.key, item.shortEffect]));
   const step0to1 = `${outputPercent(EARLY_REALM, 0)} → ${outputPercent(EARLY_REALM, 1)}`;
+  const bar = (rank: number) => formatFigure(EARLY_REALM.board.staminaBar + logisticsStamina(rank));
+  const logistics = (rank: number) => words.researchTree.shortEffects.logistics(bar(rank), bar(rank + 1));
   expect(early).toEqual({
     "row-0": step0to1,
     "row-1": step0to1,
     "row-2": `${troopsPerHour(EARLY_REALM, 0)} → ${troopsPerHour(EARLY_REALM, 1)}/hr`,
     "row-4": "2 → 1.8 wheat",
-    "row-5": "180 → 210 ⚡",
+    "row-5": logistics(0),
     "row-6": "2 → 3 Oaths",
     well: words.researchTree.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
     shrine: words.researchTree.shortEffects.shrine,
@@ -225,7 +227,7 @@ it("gives every research node a concise shortEffect label from one source that f
     "row-6": "2 → 3 Oaths",
     "row-7": "2 → 3 Oaths",
     "row-11": "2 → 3 Oaths",
-    "row-5": "210 → 240 ⚡",
+    "row-5": logistics(MID_REALM.learned[research.ROW_SUPPLY_YARD]!.tier),
     well: words.researchTree.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
     shrine: words.researchTree.shortEffects.shrine,
     spire: words.researchTree.shortEffects.spire,
