@@ -55,8 +55,6 @@ export interface NativePreset {
     laborStoreCaps?: readonly [number, number, number, number];
     opensAt?: Readonly<Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>>;
   };
-  /** One price per research row tier above common; rows are research.cairo's ROW_* ids. */
-  research: readonly { row: number; tier: number; essenceCost: number; laborCost: number }[];
   researchRules: null | {
     firstEssence: readonly number[];
     rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
