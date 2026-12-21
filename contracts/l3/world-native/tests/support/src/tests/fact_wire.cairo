@@ -16,6 +16,7 @@ pub struct FactWire {
     pub building_rule_key: crate::buildings::BuildingRuleKey,
     pub population: crate::buildings::Population,
     pub structure_buildings: crate::buildings::StructureBuildings,
+    pub structure_buildings_more: crate::buildings::StructureBuildingsMore,
     pub game_registry: crate::game::GameRegistry,
     pub game_overrides: crate::game::GameOverrides,
     pub labor_grant: crate::entry::LaborGrant,

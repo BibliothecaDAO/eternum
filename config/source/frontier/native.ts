@@ -1,4 +1,4 @@
-import { BuildingType } from "../../../packages/types/src/constants";
+import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -44,9 +44,9 @@ function buildResearchRow(row: number, rank: number, tiers: number) {
 const researchRows = [
   { row: research.ROW_FARM, rank: 0, tiers: 5 },
   { row: research.ROW_WORKSHOP, rank: 0, tiers: 5 },
-  { row: research.ROW_CONSCRIPTION, rank: research.CONSCRIPTION_CAMP_LEVEL, tiers: 5 },
-  { row: research.ROW_RATIONS, rank: research.RATIONS_DEPOT_LEVEL, tiers: 5 },
-  { row: research.ROW_SUPPLY_YARD, rank: research.SUPPLY_YARD_LEVEL, tiers: 5 },
+  { row: research.ROW_CONSCRIPTION, rank: RealmLevels.City, tiers: 5 },
+  { row: research.ROW_RATIONS, rank: RealmLevels.Kingdom, tiers: 5 },
+  { row: research.ROW_SUPPLY_YARD, rank: RealmLevels.Kingdom, tiers: 5 },
   { row: research.ROW_KNIGHT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
   { row: research.ROW_SCOUT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
   { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },

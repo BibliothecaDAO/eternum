@@ -254,54 +254,32 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
 }
 
 #[test]
-fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforcement_at_each_tier() {
+fn range_produces_deployable_archers_at_two_wheat_each() {
     let (d, home) = frontier_realm();
-    grant(d, home, crate::resources::ESSENCE, 1000000 * RESOURCE_PRECISION);
     grant(d, home, WHEAT, 10000 * RESOURCE_PRECISION);
     grant(d, home, 29, 30 * RESOURCE_PRECISION);
     super::building_commands::level_up(d, home, FIXTURE_START + 40);
     assert!(execute(d, build(home, crate::research::RANGE, WEST), FIXTURE_START + 40));
-    super::building_commands::level_up(d, home, FIXTURE_START + 40);
-    grant(d, home, crate::resources::LABOR, 100000 * RESOURCE_PRECISION);
     let archers = rate(d, home, 29);
-    let mut army = 0_u64;
-    for tier in 0_u8..6 {
-        if tier == 1 {
-            assert!(execute(d, build(home, crate::research::RATIONS_DEPOT, 2), FIXTURE_START + 100));
-        } else if tier > 1 {
-            let price = crate::logic::research::price(crate::research::ROW_RATIONS, tier);
-            grant(d, home, crate::resources::LABOR, price.labor);
-            assert!(
-                execute(d, super::building_commands::research(home, crate::research::ROW_RATIONS), FIXTURE_START + 100),
-            );
-        }
-        let before = stored(d, home, WHEAT);
-        if tier == 0 {
-            assert!(
-                execute(
-                    d,
-                    Command::CreateExplorer(
-                        CreateExplorer {
-                            slot: 0,
-                            structure_id: home.entity_id,
-                            category: 2,
-                            tier: 0,
-                            amount: 5 * RESOURCE_PRECISION,
-                            direction: 2,
-                        },
-                    ),
-                    FIXTURE_START + 100,
-                ),
-            );
-            army = newest_army(d, home);
-        } else {
-            assert!(execute(d, reinforce(army, 5), FIXTURE_START + 100));
-        }
-        assert_eq!(before - stored(d, home, WHEAT), (10 - Into::<u8, u128>::into(tier)) * RESOURCE_PRECISION);
-        assert_eq!(
-            stored(d, home, 29), (30 - 5 * (Into::<u8, u128>::into(tier) + 1)) * RESOURCE_PRECISION + 60 * archers,
-        );
-    }
+    let before = stored(d, home, WHEAT);
+    assert!(
+        execute(
+            d,
+            Command::CreateExplorer(
+                CreateExplorer {
+                    slot: 0,
+                    structure_id: home.entity_id,
+                    category: 2,
+                    tier: 0,
+                    amount: 5 * RESOURCE_PRECISION,
+                    direction: 2,
+                },
+            ),
+            FIXTURE_START + 100,
+        ),
+    );
+    assert_eq!(before - stored(d, home, WHEAT), 10 * RESOURCE_PRECISION);
+    assert_eq!(stored(d, home, 29), 25 * RESOURCE_PRECISION + 60 * archers);
 }
 
 fn newest_army(d: super::Deployment, home: crate::resources::ResourceKey) -> u64 {

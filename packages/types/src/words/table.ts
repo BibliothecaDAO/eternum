@@ -71,6 +71,15 @@ const FRONTIER_BUILDING_NAMES = {
   [BuildingType.ScoutsLodge]: { one: "Scouts' lodge", other: "Scouts' lodges" },
   [BuildingType.ResourceArcherT1]: { one: "Range", other: "Ranges" },
   [BuildingType.Storehouse]: { one: "Storeroom", other: "Storerooms" },
+  [BuildingType.LaborStore]: { one: "Labor store", other: "Labor stores" },
+  [BuildingType.WheatStore]: { one: "Wheat store", other: "Wheat stores" },
+  [BuildingType.TroopStore]: { one: "Troop store", other: "Troop stores" },
+  [BuildingType.Pond]: { one: "Pond", other: "Ponds" },
+  [BuildingType.Garden]: { one: "Garden", other: "Gardens" },
+  [BuildingType.Meadow]: { one: "Meadow", other: "Meadows" },
+  [BuildingType.Orchard]: { one: "Orchard", other: "Orchards" },
+  [BuildingType.Grove]: { one: "Grove", other: "Groves" },
+  [BuildingType.Pasture]: { one: "Pasture", other: "Pastures" },
 } as const satisfies Partial<Record<BuildingType, PluralForms>>;
 
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
@@ -322,6 +331,15 @@ const BUILDING_NAMES = {
   [BuildingType.SupplyYard]: "Supply Yard",
   [BuildingType.ScoutsLodge]: SCOUTS_LODGE,
   [BuildingType.ConscriptionCamp]: "Conscription Camp",
+  [BuildingType.LaborStore]: FRONTIER_BUILDING_NAMES[BuildingType.LaborStore].one,
+  [BuildingType.WheatStore]: FRONTIER_BUILDING_NAMES[BuildingType.WheatStore].one,
+  [BuildingType.TroopStore]: FRONTIER_BUILDING_NAMES[BuildingType.TroopStore].one,
+  [BuildingType.Pond]: FRONTIER_BUILDING_NAMES[BuildingType.Pond].one,
+  [BuildingType.Garden]: FRONTIER_BUILDING_NAMES[BuildingType.Garden].one,
+  [BuildingType.Meadow]: FRONTIER_BUILDING_NAMES[BuildingType.Meadow].one,
+  [BuildingType.Orchard]: FRONTIER_BUILDING_NAMES[BuildingType.Orchard].one,
+  [BuildingType.Grove]: FRONTIER_BUILDING_NAMES[BuildingType.Grove].one,
+  [BuildingType.Pasture]: FRONTIER_BUILDING_NAMES[BuildingType.Pasture].one,
 } as const satisfies Record<BuildingType, string>;
 
 const REALM_LEVEL_NAMES = {

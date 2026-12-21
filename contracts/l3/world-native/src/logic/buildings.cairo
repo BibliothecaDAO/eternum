@@ -112,6 +112,16 @@ pub fn pay_building_costs(
     labor_paid
 }
 
+pub fn counts(key: crate::resources::ResourceKey) -> crate::buildings::BuildingCounts {
+    let storage = crate::state::read().buildings;
+    crate::buildings::BuildingCounts {
+        buildings: storage.structure_buildings.read((key.game_id, key.entity_id)),
+        more: crate::buildings::StructureBuildingsMore {
+            packed_counts_4: storage.structure_buildings_more.read((key.game_id, key.entity_id)),
+        },
+    }
+}
+
 #[cfg(feature: "blitz")]
 pub fn board() -> crate::buildings::BoardRules {
     panic!("Blitz has no realm board")
@@ -122,10 +132,19 @@ pub fn board() -> crate::buildings::BoardRules {
     crate::balance::structures::BOARD
 }
 
+#[cfg(not(feature: "blitz"))]
+pub fn opens_at(category: u8) -> u8 {
+    assert!(category > 0 && category <= crate::buildings::BUILDING_CATEGORY_COUNT, "invalid building category");
+    *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
+}
+
 #[starknet::component]
 pub mod BuildingState {
     use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-    use crate::buildings::{Building, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings, change_count};
+    use crate::buildings::{
+        Building, BuildingKey, BuildingRule, BuildingRuleKey, StructureBuildings, StructureBuildingsMore,
+        change_building_count,
+    };
     use crate::events::{RowDeleted, RowSet};
     use crate::resources::ResourceKey;
     use crate::structures::StructureBase;
@@ -190,15 +209,11 @@ pub mod BuildingState {
         }
         fn create(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
             assert!(self.building(key).is_none(), "building location occupied");
-            let mut counts = self.data.buildings.structure_buildings.read((key.game_id, key.structure_id));
-            change_count(ref counts, building.category, true);
+            self.change_count(key, building.category, true);
             self.write_building(key, building);
-            self.write_counts(key.game_id, key.structure_id, counts);
         }
         fn remove(ref self: ComponentState<TContractState>, key: BuildingKey, building: Building) {
-            let mut counts = self.data.buildings.structure_buildings.read((key.game_id, key.structure_id));
-            change_count(ref counts, building.category, false);
-            self.write_counts(key.game_id, key.structure_id, counts);
+            self.change_count(key, building.category, false);
             self
                 .data
                 .buildings
@@ -220,6 +235,18 @@ pub mod BuildingState {
             building.serialize(ref values);
             self.emit(RowSet { version: 1, model: 'Building', keys: keys.span(), values: values.span() });
         }
+        fn change_count(ref self: ComponentState<TContractState>, key: BuildingKey, category: u8, adding: bool) {
+            let structure = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
+            let before = super::counts(structure);
+            let mut counts = before;
+            change_building_count(ref counts, category, adding);
+            if counts.buildings != before.buildings {
+                self.write_counts(key.game_id, key.structure_id, counts.buildings);
+            }
+            if counts.more != before.more {
+                self.write_more_counts(structure, counts.more);
+            }
+        }
         fn write_counts(
             ref self: ComponentState<TContractState>, game_id: u32, entity_id: u64, counts: StructureBuildings,
         ) {
@@ -232,6 +259,20 @@ pub mod BuildingState {
                         version: 1,
                         model: 'StructureBuildings',
                         keys: array![game_id.into(), entity_id.into()].span(),
+                        values: values.span(),
+                    },
+                );
+        }
+        fn write_more_counts(ref self: ComponentState<TContractState>, key: ResourceKey, more: StructureBuildingsMore) {
+            self.data.buildings.structure_buildings_more.write((key.game_id, key.entity_id), more.packed_counts_4);
+            let mut values = array![];
+            more.serialize(ref values);
+            self
+                .emit(
+                    RowSet {
+                        version: 1,
+                        model: 'StructureBuildingsMore',
+                        keys: array![key.game_id.into(), key.entity_id.into()].span(),
                         values: values.span(),
                     },
                 );

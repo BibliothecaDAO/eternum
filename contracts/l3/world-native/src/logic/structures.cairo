@@ -858,9 +858,10 @@ pub mod StructuresLogic {
             timestamp: u64,
             game_context: crate::commands::ExecutionContext,
         ) {
-            let counts = self.buildings.data.buildings.structure_buildings.read((key.game_id, key.entity_id));
-            const LABOR_COUNT_SCALE: u128 = 0x10000000000000000;
-            assert!(counts.packed_counts_2 / LABOR_COUNT_SCALE % 256 == 0, "realm already provisioned");
+            assert!(
+                crate::buildings::building_count(crate::logic::buildings::counts(key), crate::research::WORKSHOP) == 0,
+                "realm already provisioned",
+            );
             let grants = crate::logic::settlement::grants();
             self.grant_realm_troops(key, troops, grants.resources, timestamp, game_context);
             self.grant_non_troop_resources(key, grants.resources, timestamp, game_context);

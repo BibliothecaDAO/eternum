@@ -25,20 +25,23 @@ pub const SPIRE_LORE_LEVEL: u8 = 2;
 
 // Building categories used by construction and research.
 pub const STOREROOM: u8 = 2;
-pub const STOREROOM_LEVEL: u8 = 1;
 pub const WORKSHOP: u8 = 25;
 pub const BARRACKS: u8 = 28;
 pub const RANGE: u8 = 31;
-pub const RATIONS_DEPOT: u8 = 41;
-pub const CONSCRIPTION_CAMP: u8 = 44;
-pub const RANGE_LEVEL: u8 = 1;
-pub const CONSCRIPTION_CAMP_LEVEL: u8 = 1;
-pub const RATIONS_DEPOT_LEVEL: u8 = 2;
 pub const FARM: u8 = 37;
+pub const RATIONS_DEPOT: u8 = 41;
 pub const SUPPLY_YARD: u8 = 42;
-pub const SUPPLY_YARD_LEVEL: u8 = 2;
 pub const SCOUTS_LODGE: u8 = 43;
-pub const SCOUTS_LODGE_LEVEL: u8 = 1;
+pub const CONSCRIPTION_CAMP: u8 = 44;
+pub const LABOR_STORE: u8 = 45;
+pub const WHEAT_STORE: u8 = 46;
+pub const TROOP_STORE: u8 = 47;
+pub const POND: u8 = 48;
+pub const GARDEN: u8 = 49;
+pub const MEADOW: u8 = 50;
+pub const ORCHARD: u8 = 51;
+pub const GROVE: u8 = 52;
+pub const PASTURE: u8 = 53;
 
 // A tier's price at the castle. Building rows charge Essence and labor; castle rows charge Essence only.
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -77,37 +80,11 @@ pub fn row_category(row: u8) -> u8 {
     }
 }
 
-pub fn is_training(category: u8) -> bool {
-    category == SUPPLY_YARD || category == CONSCRIPTION_CAMP || category == RATIONS_DEPOT
-}
-
-pub fn one_per_realm(category: u8) -> bool {
-    is_training(category) || category == STOREROOM
-}
-
 pub fn lore_opens_at_level(tier: u8) -> u8 {
     if tier >= LORE_SPIRES {
         SPIRE_LORE_LEVEL
     } else if tier == LORE_SHRINES {
         SHRINE_LORE_LEVEL
-    } else {
-        0
-    }
-}
-
-pub fn opens_at_level(category: u8) -> u8 {
-    if category == SCOUTS_LODGE {
-        SCOUTS_LODGE_LEVEL
-    } else if category == RANGE {
-        RANGE_LEVEL
-    } else if category == CONSCRIPTION_CAMP {
-        CONSCRIPTION_CAMP_LEVEL
-    } else if category == STOREROOM {
-        STOREROOM_LEVEL
-    } else if category == RATIONS_DEPOT {
-        RATIONS_DEPOT_LEVEL
-    } else if category == SUPPLY_YARD {
-        SUPPLY_YARD_LEVEL
     } else {
         0
     }

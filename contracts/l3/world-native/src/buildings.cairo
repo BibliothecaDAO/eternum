@@ -23,10 +23,19 @@ pub struct StructureBuildings {
     pub packed_counts_3: u128,
     pub population: Population,
 }
+#[derive(Copy, Drop, Serde, Default, Debug, PartialEq)]
+pub struct StructureBuildingsMore {
+    pub packed_counts_4: u128,
+}
+#[derive(Copy, Drop, Default, Debug, PartialEq)]
+pub struct BuildingCounts {
+    pub buildings: StructureBuildings,
+    pub more: StructureBuildingsMore,
+}
 
 const BYTE_SCALE: u128 = 256;
-// Categories 41 to 44 are the four training buildings of a realm board.
-pub const BUILDING_CATEGORY_COUNT: u8 = 44;
+const MORE_COUNTS_FIELD: u8 = 3;
+pub const BUILDING_CATEGORY_COUNT: u8 = 53;
 const PAUSED_SCALE: u64 = 0x10000000000;
 
 pub impl BuildingPacking of starknet::storage_access::StorePacking<Building, felt252> {
@@ -70,32 +79,57 @@ fn count_position(category: u8) -> (u8, u128) {
 
 pub fn category_count(counts: StructureBuildings, category: u8) -> u8 {
     let (index, scale) = count_position(category);
-    let packed = match index {
-        0 => counts.packed_counts_1,
-        1 => counts.packed_counts_2,
-        _ => counts.packed_counts_3,
-    };
-    (packed / scale % BYTE_SCALE).try_into().unwrap()
+    count_at(packed_field(counts, index), scale)
 }
 
 pub fn change_count(ref counts: StructureBuildings, category: u8, adding: bool) {
     let (index, scale) = count_position(category);
-    let old = category_count(counts, category);
-    let count = if adding {
-        old + 1
-    } else {
-        old - 1
-    };
-    let packed = match index {
-        0 => counts.packed_counts_1,
-        1 => counts.packed_counts_2,
-        _ => counts.packed_counts_3,
-    };
-    let packed = packed - Into::<u8, u128>::into(old) * scale + Into::<u8, u128>::into(count) * scale;
+    let packed = counted(packed_field(counts, index), scale, adding);
     match index {
         0 => counts.packed_counts_1 = packed,
         1 => counts.packed_counts_2 = packed,
         _ => counts.packed_counts_3 = packed,
+    }
+}
+
+pub fn building_count(counts: BuildingCounts, category: u8) -> u8 {
+    let (index, scale) = count_position(category);
+    if index == MORE_COUNTS_FIELD {
+        count_at(counts.more.packed_counts_4, scale)
+    } else {
+        category_count(counts.buildings, category)
+    }
+}
+
+pub fn change_building_count(ref counts: BuildingCounts, category: u8, adding: bool) {
+    let (index, scale) = count_position(category);
+    if index == MORE_COUNTS_FIELD {
+        counts.more.packed_counts_4 = counted(counts.more.packed_counts_4, scale, adding);
+    } else {
+        change_count(ref counts.buildings, category, adding);
+    }
+}
+
+fn packed_field(counts: StructureBuildings, index: u8) -> u128 {
+    match index {
+        0 => counts.packed_counts_1,
+        1 => counts.packed_counts_2,
+        2 => counts.packed_counts_3,
+        _ => panic!("count kept in StructureBuildingsMore"),
+    }
+}
+
+fn count_at(packed: u128, scale: u128) -> u8 {
+    (packed / scale % BYTE_SCALE).try_into().unwrap()
+}
+
+fn counted(packed: u128, scale: u128, adding: bool) -> u128 {
+    if adding {
+        assert!(Into::<u8, u128>::into(count_at(packed, scale)) + 1 < BYTE_SCALE, "too many buildings of this category");
+        packed + scale
+    } else {
+        assert!(count_at(packed, scale) != 0, "no building of this category");
+        packed - scale
     }
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -192,6 +226,9 @@ pub trait IBuildingCommands<T> {
 }
 
 pub fn produced_resource(category: u8) -> u8 {
+    if category >= crate::research::LABOR_STORE {
+        return 0;
+    }
     match category {
         1 | 2 | 41 | 42 | 44 => 0,
         43 => 32,
