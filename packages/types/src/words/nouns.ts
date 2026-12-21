@@ -11,6 +11,7 @@
 import { ResourcesIds } from "../constants/resource-ids";
 import { type BlitzBuilding, BuildingType } from "../constants/structures";
 import type { GuardSlot } from "../constants/troops";
+import { buildingOpensAtLevel, isOnFrontierBoard } from "../constants/realmLevels";
 import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
 import { troopOfResource, type TroopTier, TroopType } from "../types/common";
@@ -81,27 +82,19 @@ export const structureName = (type: StructureType, mineKind?: number): string =>
 export const structurePlural = (type: StructureType, mineKind?: number): string =>
   structureForms(type, mineKind)?.other ?? sharedWords.unknown;
 
-/** The buildings Frontier raises, by Frontier's names: its barracks trains knights, its hut houses workers. */
 const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
-const FRONTIER_BUILDINGS = new Map<BuildingType, string>([
-  [BuildingType.ResourceWheat, FRONTIER_NAMED[BuildingType.ResourceWheat].one],
-  [BuildingType.ResourceLabor, FRONTIER_NAMED[BuildingType.ResourceLabor].one],
-  [BuildingType.ConscriptionCamp, sharedWords.buildingNames[BuildingType.ConscriptionCamp]],
-  [BuildingType.RationsDepot, sharedWords.buildingNames[BuildingType.RationsDepot]],
-  [BuildingType.SupplyYard, FRONTIER_NAMED[BuildingType.SupplyYard].one],
-  [BuildingType.ResourceKnightT1, FRONTIER_NAMED[BuildingType.ResourceKnightT1].one],
-  [BuildingType.ScoutsLodge, FRONTIER_NAMED[BuildingType.ScoutsLodge].one],
-  [BuildingType.ResourceArcherT1, FRONTIER_NAMED[BuildingType.ResourceArcherT1].one],
-  [BuildingType.Storehouse, FRONTIER_NAMED[BuildingType.Storehouse].one],
-]);
 
 export const frontierBuildingForms = (category: BuildingType | number): PluralForms | undefined =>
   (FRONTIER_NAMED as Partial<Record<number, PluralForms>>)[category];
 
-export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = [...FRONTIER_BUILDINGS.keys()];
+/** The buildings a Frontier castle opens, the earliest castle's first. */
+export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = Object.values(BuildingType)
+  .filter((category): category is BuildingType => typeof category === "number" && category !== BuildingType.None)
+  .filter(isOnFrontierBoard)
+  .sort((a, b) => buildingOpensAtLevel(a) - buildingOpensAtLevel(b) || a - b);
 
 /** Whether Frontier raises this building. */
-export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDINGS.has(category as BuildingType);
+export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDING_TYPES.includes(category);
 
 export const blitzBuildingsName = (building: BlitzBuilding, count: number): string => {
   const forms = sharedWords.blitzBuildingNames[building];
@@ -109,7 +102,7 @@ export const blitzBuildingsName = (building: BlitzBuilding, count: number): stri
 };
 
 export const buildingName = (category: BuildingType | number, frontier: boolean): string =>
-  (frontier ? FRONTIER_BUILDINGS.get(category as BuildingType) : undefined) ??
+  (frontier ? frontierBuildingForms(category)?.one : undefined) ??
   sharedWords.buildingNames[category as BuildingType] ??
   sharedWords.unknown;
 
