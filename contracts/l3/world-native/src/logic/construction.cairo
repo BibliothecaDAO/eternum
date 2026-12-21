@@ -1,7 +1,7 @@
 use starknet::storage::StorageMapReadAccess;
 
 fn opens_at(category: u8) -> u8 {
-    assert!(category > 0 && category <= crate::buildings::BUILDING_CATEGORY_COUNT, "invalid building category");
+    assert!(category > 0 && category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category");
     *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
 }
 

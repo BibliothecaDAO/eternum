@@ -34,8 +34,9 @@ pub struct BuildingCounts {
 }
 
 const BYTE_SCALE: u128 = 256;
-const MORE_COUNTS_FIELD: u8 = 3;
-pub const BUILDING_CATEGORY_COUNT: u8 = 53;
+const COUNTS_IN_FIELD: u8 = 16;
+pub const BUILDING_CATEGORY_COUNT: u8 = 44;
+pub const BOARD_CATEGORY_COUNT: u8 = 53;
 const PAUSED_SCALE: u64 = 0x10000000000;
 
 pub impl BuildingPacking of starknet::storage_access::StorePacking<Building, felt252> {
@@ -79,12 +80,28 @@ fn count_position(category: u8) -> (u8, u128) {
 
 pub fn category_count(counts: StructureBuildings, category: u8) -> u8 {
     let (index, scale) = count_position(category);
-    count_at(packed_field(counts, index), scale)
+    let packed = match index {
+        0 => counts.packed_counts_1,
+        1 => counts.packed_counts_2,
+        _ => counts.packed_counts_3,
+    };
+    (packed / scale % BYTE_SCALE).try_into().unwrap()
 }
 
 pub fn change_count(ref counts: StructureBuildings, category: u8, adding: bool) {
     let (index, scale) = count_position(category);
-    let packed = counted(packed_field(counts, index), scale, adding);
+    let old = category_count(counts, category);
+    let count = if adding {
+        old + 1
+    } else {
+        old - 1
+    };
+    let packed = match index {
+        0 => counts.packed_counts_1,
+        1 => counts.packed_counts_2,
+        _ => counts.packed_counts_3,
+    };
+    let packed = packed - Into::<u8, u128>::into(old) * scale + Into::<u8, u128>::into(count) * scale;
     match index {
         0 => counts.packed_counts_1 = packed,
         1 => counts.packed_counts_2 = packed,
@@ -92,45 +109,44 @@ pub fn change_count(ref counts: StructureBuildings, category: u8, adding: bool) 
     }
 }
 
+fn later_count_place(category: u8) -> (bool, u128) {
+    assert!(category > BUILDING_CATEGORY_COUNT && category <= BOARD_CATEGORY_COUNT, "invalid production building");
+    let (_, scale) = count_position((category - 1) % COUNTS_IN_FIELD + 1);
+    (category > 3 * COUNTS_IN_FIELD, scale)
+}
+
 pub fn building_count(counts: BuildingCounts, category: u8) -> u8 {
-    let (index, scale) = count_position(category);
-    if index == MORE_COUNTS_FIELD {
-        count_at(counts.more.packed_counts_4, scale)
+    if category <= BUILDING_CATEGORY_COUNT {
+        return category_count(counts.buildings, category);
+    }
+    let (in_more, scale) = later_count_place(category);
+    let packed = if in_more {
+        counts.more.packed_counts_4
     } else {
-        category_count(counts.buildings, category)
-    }
-}
-
-pub fn change_building_count(ref counts: BuildingCounts, category: u8, adding: bool) {
-    let (index, scale) = count_position(category);
-    if index == MORE_COUNTS_FIELD {
-        counts.more.packed_counts_4 = counted(counts.more.packed_counts_4, scale, adding);
-    } else {
-        change_count(ref counts.buildings, category, adding);
-    }
-}
-
-fn packed_field(counts: StructureBuildings, index: u8) -> u128 {
-    match index {
-        0 => counts.packed_counts_1,
-        1 => counts.packed_counts_2,
-        2 => counts.packed_counts_3,
-        _ => panic!("invalid production building"),
-    }
-}
-
-fn count_at(packed: u128, scale: u128) -> u8 {
+        counts.buildings.packed_counts_3
+    };
     (packed / scale % BYTE_SCALE).try_into().unwrap()
 }
 
-fn counted(packed: u128, scale: u128, adding: bool) -> u128 {
-    let old = count_at(packed, scale);
+pub fn change_building_count(ref counts: BuildingCounts, category: u8, adding: bool) {
+    if category <= BUILDING_CATEGORY_COUNT {
+        change_count(ref counts.buildings, category, adding);
+        return;
+    }
+    let (in_more, scale) = later_count_place(category);
+    let old = building_count(counts, category);
     let count = if adding {
         old + 1
     } else {
         old - 1
     };
-    packed - Into::<u8, u128>::into(old) * scale + Into::<u8, u128>::into(count) * scale
+    let removed = Into::<u8, u128>::into(old) * scale;
+    let added = Into::<u8, u128>::into(count) * scale;
+    if in_more {
+        counts.more.packed_counts_4 = counts.more.packed_counts_4 - removed + added;
+    } else {
+        counts.buildings.packed_counts_3 = counts.buildings.packed_counts_3 - removed + added;
+    }
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct BuildingRuleKey {
