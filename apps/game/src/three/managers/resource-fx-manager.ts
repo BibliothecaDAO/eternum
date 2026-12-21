@@ -1,9 +1,7 @@
 import { resourceMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { formatCharge, formatGain } from "@bibliothecadao/types";
 import * as THREE from "three";
-import { createWorldFxBackend, type WorldFxBackend, type WorldFxHandle } from "../fx/world-fx-backends";
-import type { RendererFxCapabilities } from "../renderer-fx-capabilities";
-import { snapshotRendererFxCapabilities } from "../renderer-fx-capabilities";
+import { WorldFx, type WorldFxHandle } from "../fx/world-fx";
 import type { PipelineCompiler } from "../pipeline-compiler";
 
 interface ResourceFXOptions {
@@ -15,8 +13,6 @@ interface ResourceFXOptions {
 }
 
 interface ResourceFXManagerOptions {
-  backendFactory?: typeof createWorldFxBackend;
-  capabilities?: RendererFxCapabilities;
   compilePipelines?: PipelineCompiler;
 }
 
@@ -25,25 +21,20 @@ interface ActiveResourceFx {
 }
 
 export class ResourceFXManager {
-  private readonly scene: THREE.Scene;
   private readonly resourceTextures: Map<number, THREE.Texture> = new Map();
   private readonly inflightLoads: Map<number, Promise<THREE.Texture>> = new Map();
   private readonly activeResourceFX: Set<ActiveResourceFx> = new Set();
   private readonly defaultSize: number;
   private readonly textureLoader: THREE.TextureLoader;
-  private readonly backend: WorldFxBackend;
+  private readonly worldFx: WorldFx;
   private readonly compilePipelines?: PipelineCompiler;
   private destroyed = false;
 
   constructor(scene: THREE.Scene, defaultSize: number = 1.2, options: ResourceFXManagerOptions = {}) {
-    this.scene = scene;
     this.defaultSize = defaultSize;
     this.compilePipelines = options.compilePipelines;
     this.textureLoader = new THREE.TextureLoader();
-    this.backend = (options.backendFactory ?? createWorldFxBackend)({
-      capabilities: options.capabilities ?? snapshotRendererFxCapabilities(),
-      scene,
-    });
+    this.worldFx = new WorldFx(scene);
   }
 
   public hasActiveFx(): boolean {
@@ -51,11 +42,11 @@ export class ResourceFXManager {
   }
 
   public setVisible(visible: boolean): void {
-    this.backend.setVisible(visible);
+    this.worldFx.setVisible(visible);
   }
 
   public update(deltaTime: number): void {
-    this.backend.update(deltaTime);
+    this.worldFx.update(deltaTime);
   }
 
   public async playResourceFxAtCoords(
@@ -78,7 +69,7 @@ export class ResourceFXManager {
     const fadeOutDuration = options.fadeOutDuration ?? 0.5;
     const floatHeight = options.floatHeight ?? 2.0;
 
-    const iconHandle = this.backend.spawnIconFx({
+    const iconHandle = this.worldFx.spawnIconFx({
       animate: (fx, elapsed) => {
         if (elapsed < 0.3) {
           fx.setOpacity(elapsed / 0.3);
@@ -112,7 +103,7 @@ export class ResourceFXManager {
       z,
     });
 
-    const amountHandle = this.backend.spawnTextFx({
+    const amountHandle = this.worldFx.spawnTextFx({
       color: amount > 0 ? "rgb(94, 232, 94)" : "rgb(255, 100, 100)",
       duration,
       fadeOutDuration,
@@ -141,7 +132,7 @@ export class ResourceFXManager {
   public destroy(): void {
     this.destroyed = true;
     this.activeResourceFX.clear();
-    this.backend.destroy();
+    this.worldFx.destroy();
     this.resourceTextures.forEach((texture) => {
       texture.dispose();
     });
@@ -176,11 +167,11 @@ export class ResourceFXManager {
             this.resourceTextures.set(resourceId, loadedTexture);
             resolve(loadedTexture);
           };
-          if (!this.compilePipelines || !this.backend.warmIconTexture) {
+          if (!this.compilePipelines) {
             finish();
             return;
           }
-          void this.backend
+          void this.worldFx
             .warmIconTexture(loadedTexture, this.compilePipelines)
             .catch(() => undefined)
             .finally(finish);

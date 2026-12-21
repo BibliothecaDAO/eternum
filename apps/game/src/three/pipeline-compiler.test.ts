@@ -18,14 +18,12 @@ import {
   PointsMaterial,
   RenderTarget,
   Scene,
-  Sprite,
-  SpriteMaterial,
   Texture,
   type Camera,
   type Object3D,
 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createWorldFxBackend } from "./fx/world-fx-backends";
+import { WorldFx } from "./fx/world-fx";
 import { MapFinish } from "./map-finish";
 import { createPipelineCompiler } from "./pipeline-compiler";
 import type { RendererSurfaceLike } from "./renderer-backend";
@@ -321,7 +319,7 @@ describe("createPipelineCompiler", () => {
     shadowMap.dispose();
   });
 
-  it("warms FX icon textures using each backend's exact drawn material and depth state", async () => {
+  it("warms FX icon textures using the exact drawn material and depth state", async () => {
     const texture = new Texture();
     const scene = new Scene();
     const compiledObjects: Object3D[] = [];
@@ -336,33 +334,14 @@ describe("createPipelineCompiler", () => {
       getCamera: () => new PerspectiveCamera(),
     });
 
-    const billboardBackend = createWorldFxBackend({
-      scene,
-      capabilities: {
-        activeMode: "webgpu",
-        supportsBillboardMeshFx: true,
-        supportsDomLabelFx: false,
-        supportsSpriteSceneFx: false,
-      },
-    });
-    await billboardBackend.warmIconTexture?.(texture, compile);
+    const worldFx = new WorldFx(scene);
+    await worldFx.warmIconTexture(texture, compile);
 
-    const legacyBackend = createWorldFxBackend({
-      scene,
-      capabilities: {
-        activeMode: "webgl2-fallback",
-        supportsBillboardMeshFx: false,
-        supportsDomLabelFx: false,
-        supportsSpriteSceneFx: true,
-      },
-    });
-    await legacyBackend.warmIconTexture?.(texture, compile);
-
-    expect(compiledObjects).toHaveLength(2);
-    const billboardMesh = compiledObjects[0] as Mesh;
-    expect(billboardMesh).toBeInstanceOf(Mesh);
-    expect(billboardMesh.material).toBeInstanceOf(MeshBasicMaterial);
-    expect(billboardMesh.material).toMatchObject({
+    expect(compiledObjects).toHaveLength(1);
+    const iconMesh = compiledObjects[0] as Mesh;
+    expect(iconMesh).toBeInstanceOf(Mesh);
+    expect(iconMesh.material).toBeInstanceOf(MeshBasicMaterial);
+    expect(iconMesh.material).toMatchObject({
       map: texture,
       transparent: true,
       side: DoubleSide,
@@ -370,19 +349,8 @@ describe("createPipelineCompiler", () => {
       depthWrite: false,
     });
 
-    const legacySprite = compiledObjects[1] as Sprite;
-    expect(legacySprite).toBeInstanceOf(Sprite);
-    expect(legacySprite.material).toBeInstanceOf(SpriteMaterial);
-    expect(legacySprite.material).toMatchObject({
-      map: texture,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-    });
-
     expect(initTexture).toHaveBeenCalledWith(texture);
-    billboardBackend.destroy();
-    legacyBackend.destroy();
+    worldFx.destroy();
   });
 
   it("renders live frames to the screen without overrideMaterial while compileAsync is paused mid-await", async () => {
