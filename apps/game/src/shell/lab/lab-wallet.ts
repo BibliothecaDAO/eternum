@@ -24,6 +24,7 @@ const NOTHING_STANDS: WalletStanding = {
 export const LAB_BACKUP_WALLET = "0x71c7656ec7ab88b098defb751b7401b5f6d8976f";
 
 export const LAB_WALLET_STANDINGS = {
+  open: NOTHING_STANDS,
   held: { ...NOTHING_STANDS, backup: LAB_BACKUP_WALLET },
   taking: {
     ...NOTHING_STANDS,

@@ -38,7 +38,7 @@ const NAMED_REFUSALS: Record<string, string> = {
   access_denied: "Sign-in cancelled. Try again.",
   please_restart_the_process: "Sign-in timed out. Try again.",
   HANDOFF_NOT_STARTED: "Start signing in here first, then enter the code it shows.",
-  WALLET_ALREADY_LINKED: "This account already has a payout wallet. Reload to see it.",
+  WALLET_ALREADY_LINKED: "This account already has a wallet. Reload to see it.",
   PASSKEY_INVALID: "This passkey cannot create a wallet. Try again.",
   SPONSOR_UNAVAILABLE: "Recovery opens soon. Your LORDS stay safe in your wallet.",
   SPONSOR_CAP_REACHED: "Daily recovery limit reached. Try again tomorrow.",

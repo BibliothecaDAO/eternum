@@ -2,6 +2,7 @@ import { type InvitedFriendState, type Partner } from "@realms-world/identity";
 import { aspectName, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 
 import { PARTNER_MARKS } from "@/shell/partners/partner-check";
+import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import type { UiPageSize } from "@/three/ui/parts/page";
@@ -33,7 +34,7 @@ import { serviceFailure } from "../windows/service-failure";
 import type { HallTab } from "./hall-tabs";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
 import type { HallVisitor } from "./use-hall-visitor";
-import type { BackupRow, BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
+import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
@@ -324,7 +325,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   );
 };
 
-const walletBody = (view: HallWalletView, { linkWallet, changeBackup }: HallLinks): UiChildren => [
+const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: HallLinks): UiChildren => [
   row(
     [
       figure({
@@ -350,6 +351,16 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup }: HallLink
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
+  view.hasWallet &&
+    listRow({
+      key: "spend-lords",
+      lead: [icon(iconUrl("shop"), ROW_ICON)],
+      title: words.wallet.spendLords,
+      detail: words.wallet.spendLordsLine,
+      wraps: true,
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: () => open(FRAGMENTS_PATH),
+    }),
   view.backup && backupRow(view.backup, changeBackup),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),

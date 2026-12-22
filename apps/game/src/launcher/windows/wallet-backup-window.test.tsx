@@ -79,7 +79,7 @@ const confirm = async (verb: string) => {
 };
 
 it("adds the connected Ethereum wallet once it signed for this Realms wallet and the passkey confirmed", async () => {
-  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  standAs("open");
   await openBackup();
   await settled(() => expect(page.button(said.choose)).toBeTruthy());
   await page.press(said.choose);
@@ -95,7 +95,7 @@ it("adds the connected Ethereum wallet once it signed for this Realms wallet and
 
 it("offers the wallet already connected in the Shop first, and sends nothing when it does not sign", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  standAs("open");
   useConnected.setState({ wallet: MASK() });
   privy.sign.mockRejectedValue(new Error("rejected"));
   await openBackup();
@@ -170,7 +170,7 @@ const buy = async (rail: "evm" | "solana") => {
 };
 
 it("offers the Ethereum wallet that just paid as a backup, once, and takes no for an answer", async () => {
-  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  standAs("open");
   const onDone = await buy("evm");
   await settled(() => expect(page.text()).toContain(said.offer(BACKUP)));
   expect(onDone).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ it("offers the Ethereum wallet that just paid as a backup, once, and takes no fo
 });
 
 it("offers nothing after a Solana payment, or to a player who has a backup", async () => {
-  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  standAs("open");
   expect(await buy("solana")).toHaveBeenCalledOnce();
   await page.close();
   standAs("held");

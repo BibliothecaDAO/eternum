@@ -5,7 +5,7 @@ import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
 import { LAB_REALMS_WALLET } from "@/shell/lab/app-lab-fixtures";
-import { answerWalletReads, labWalletAnswers } from "@/shell/lab/lab-wallet";
+import { answerWalletReads, LAB_WALLET_STANDINGS, labWalletAnswers } from "@/shell/lab/lab-wallet";
 
 import { giveTestPageAPasskeyDevice } from "./passkey-device";
 
@@ -50,6 +50,7 @@ export const signInTestPlayer = ({
     recover: vi.spyOn(identityClient, "startWalletRecovery").mockImplementation(startWalletRecovery!),
     create: vi.spyOn(identityClient, "createDefaultWallet").mockResolvedValue(wallet),
   };
+  vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.open);
   vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(hasWallet ? wallet : null);
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue({ success: true, expires_at: 0 });

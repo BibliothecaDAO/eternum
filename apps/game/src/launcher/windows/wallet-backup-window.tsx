@@ -11,7 +11,6 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
-import { failureText } from "./failure-text";
 import { PasskeyWindow, walletUnread } from "./passkey-window";
 import { smallWindow } from "./small-window";
 import { useSmallWindow } from "./window-slot";
@@ -63,7 +62,7 @@ const BackupChange = ({
   if (standing.backup !== null)
     return <RemoveBackup wallet={wallet} backup={standing.backup} onDone={onDone} onClose={onClose} />;
   if (standing.backupPage === null || privyAppId === null)
-    return <LineWindow body={[failureText(said.closed)]} onClose={onClose} />;
+    return <LineWindow body={[read(said.closed)]} onClose={onClose} />;
   return (
     <Suspense fallback={<LineWindow body={[loadingRows(said.title, 2)]} onClose={onClose} />}>
       <AddBackup wallet={wallet} privyAppId={privyAppId} offered={offered} onDone={onDone} onClose={onClose} />
