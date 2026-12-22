@@ -256,6 +256,7 @@ const baneRules = {
   production_percent: banesPreset.productionPercent,
 };
 
+const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const oathEffectBase = {
   attackStamina: stamina.staminaAttackReq,
   revealStamina: stamina.staminaExploreStaminaCost,
@@ -536,7 +537,6 @@ type DeepSiteKey = (typeof deepSites)[number]["key"];
 const deepSitesIn = (ring: DeepRing, key: DeepSiteKey) =>
   (ring.sites as Partial<Record<DeepSiteKey, number>>)[key] ?? 0;
 const deepRings = deepPreset.sizes.flat();
-const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const deepRingsHolding = (keys: readonly DeepSiteKey[]) =>
   deepRings.filter((ring) => keys.some((key) => deepSitesIn(ring, key) > 0));
 const deepPayOf = (key: DeepSiteKey) => n(deepRingsHolding([key])[0]!.pay);
