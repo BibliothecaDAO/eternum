@@ -57,6 +57,8 @@ export const useAccountOpening = () => {
   );
 };
 
+export const isTurnFree = (): boolean => useTurns.getState().holder === null;
+
 export const useStandingPrompt = (
   prompt: StandingPrompt,
   due: boolean,

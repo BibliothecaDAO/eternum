@@ -3,7 +3,7 @@ import { useState } from "react";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useWalletStanding } from "@/hooks/context/wallet-standing";
 import { usePartners } from "@/shell/partners/partner-check";
-import { useAccountOpening, useStandingPrompt } from "@/shell/standing-prompts";
+import { isTurnFree, useAccountOpening, useStandingPrompt } from "@/shell/standing-prompts";
 
 const PROMPT = "backup-offer";
 
@@ -18,7 +18,7 @@ export const useBackupOffer = (
   const canAdd = Boolean(standing && standing.backup === null && standing.backupPage !== null && !standing.takenOver);
   const { open } = useStandingPrompt(PROMPT, asked);
   const ask = () => {
-    const isDue = paidFromEthereum && canAdd && privyAppId !== null && isNew;
+    const isDue = paidFromEthereum && canAdd && privyAppId !== null && isNew && isTurnFree();
     setAsked(isDue);
     return isDue;
   };
