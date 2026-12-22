@@ -58,8 +58,11 @@ const staminaSpent = (store: NativeFactStore, now: number): LabFact[] => {
 /** DestroyBuilding (ChangeBuilding: the structure, then its plot as a Coord of alt, x and y): that plot's building gone. */
 export const demolish = (command: LabCommand, chain: NativeFactStore): LabFact[] => {
   const [, structureId, , col, row] = command.span.map(BigInt);
-  const board = [...chain.entries("Building")].filter(([, building]) => building.structure_id === structureId);
-  const gone = board.find(([, { inner_col, inner_row }]) => BigInt(inner_col) === col && BigInt(inner_row) === row)!;
-  const left = board.filter((plot) => plot !== gone).map(([, building]) => building.category);
-  return [{ model: "Building", key: gone[0], value: null }, ...buildingsCounted(chain, structureId!, left)];
+  const board = [...chain.inGame("Building", 1)].filter((building) => building.structure_id === structureId);
+  const gone = board.find(({ inner_col, inner_row }) => BigInt(inner_col) === col && BigInt(inner_row) === row)!;
+  const left = board.filter((building) => building !== gone).map(({ category }) => category);
+  return [
+    { model: "Building", key: chain.wireKeyOf("Building", gone)!, value: null },
+    ...buildingsCounted(chain, structureId!, left),
+  ];
 };
