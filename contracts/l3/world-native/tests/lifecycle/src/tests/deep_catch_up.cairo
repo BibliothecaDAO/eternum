@@ -955,7 +955,7 @@ fn every_guard_dying_on_the_first_tick_at_size_two_fits_one_play() {
             }
             for home in board.homes {
                 let key = ResourceKey { game_id: board.game_id, entity_id: *home };
-                assert_eq!(crate::logic::race::member(key).glory, 0);
+                assert_eq!(crate::logic::race::member(key), crate::race::RaceMember { glory: 0, contribution: 0 });
             }
         },
     );
@@ -1394,34 +1394,24 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
     }
     assert_first_root_draw(d, game_id, 2, root);
     assert_eq!(paid(d, game_id), final_now / TICK);
-    let (glory, height, altar) = interact_with_state(
+    let (height, altar) = interact_with_state(
         d.games,
         || {
-            let mut glory = 0;
             let mut height = 0;
             for member in homes {
                 let row = crate::logic::race::member(ResourceKey { game_id, entity_id: *member });
-                glory += row.glory;
                 height += row.contribution;
             }
-            (glory, height, crate::state::read().banes.altar_bars.read((game_id, 1)))
+            (height, crate::state::read().banes.altar_bars.read((game_id, 1)))
         },
     );
-    let (expected_glory, expected_height) = played_day_pay(game_id, 20);
-    let stage = interact_with_state(
-        d.games,
-        || crate::glory::stage_glory(
-            crate::logic::glory::rules(), expected_height.try_into().unwrap(), crate::logic::race::rules().stage_height,
-        ),
-    );
-    assert_eq!(glory, (expected_glory * crate::rules::RESOURCE_PRECISION + stage) * ticks.into());
+    let (expected_charge, expected_height) = played_day_pay(game_id, 20);
     assert_eq!(height, expected_height * ticks.into() * crate::rules::RESOURCE_PRECISION);
-    assert_eq!(altar.into(), (expected_glory - expected_height) * ticks.into());
+    assert_eq!(altar.into(), expected_charge * ticks.into());
     for member in homes {
         let row = interact_with_state(
             d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: *member }),
         );
-        assert_eq!(row.glory, glory / 2);
         assert_eq!(row.contribution, height / 2);
     }
     let digest = turn_digest(d, game_id, guards, homes);
@@ -1432,7 +1422,7 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
 
 fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
     let settings = crate::logic::deep_rules::rules();
-    let mut glory = 0;
+    let mut charge = 0;
     let mut height = 0;
     for ring in 0_u8..3 {
         let pay: u128 = crate::deep::site_pay(settings.building_pay, ring).into();
@@ -1440,13 +1430,12 @@ fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
         for kind in crate::deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(1, ring)) {
             if *kind == crate::rules::DEEP_FOUNDATION {
                 height += pay;
-                glory += pay;
             } else if crate::deep::is_altar(*kind) {
-                glory += pay;
+                charge += pay;
             }
         }
     }
-    (glory, height)
+    (charge, height)
 }
 
 #[test]
@@ -1518,6 +1507,7 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, now: u64, r
     let spacing = crate::logic::settlement::spacing();
     let coord = crate::troops::Coord { y: explorer.coord.y + 2 * spacing, ..explorer.coord };
     battlefield_position(d, army, coord);
+    super::deep_sites::beat_shadow_outside_a_play(d, army, now);
     army
 }
 
@@ -2068,9 +2058,8 @@ struct FinishVector {
     before: (u32, u32, u32, u32),
     sites: Span<FinishSite>,
     winner: u8,
-    finishers: Span<u8>,
     after: (u32, u32, u32, u32),
-    payouts: Span<(u64, u128, u128)>,
+    payouts: Span<(u64, u128)>,
 }
 
 fn finish_home(id: u64) -> u64 {
@@ -2132,7 +2121,6 @@ fn finishing_state(row: @FinishVector) {
         || {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!(result.winner, Some(*row.winner));
-            assert_eq!(*(*row.finishers).at(0), *row.winner);
             assert_eq!(result.ended_at, boundary);
             assert_eq!(crate::logic::game::game(game_id).end_at, boundary);
             let (one, two, three, four) = *row.after;
@@ -2141,14 +2129,13 @@ fn finishing_state(row: @FinishVector) {
                     crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect }).height, height,
                 );
             }
-            for (home, glory, contribution) in *row.payouts {
+            for (home, contribution) in *row.payouts {
                 let member = crate::logic::race::member(ResourceKey { game_id, entity_id: finish_home(*home) });
-                assert_eq!(member.glory, *glory);
                 assert_eq!(member.contribution, *contribution);
             }
         },
     );
-    for (home, _, _) in *row.payouts {
+    for (home, _) in *row.payouts {
         paid_homes.append(finish_home(*home));
     }
     let guarded = guarded.span();
@@ -2164,33 +2151,53 @@ fn finish_from_vector(index: u32) {
     let mut fields = vectors.span();
     let rows: Span<FinishVector> = Serde::deserialize(ref fields).unwrap();
     assert!(fields.is_empty());
-    assert_eq!(rows.len(), 5);
+    assert_eq!(rows.len(), 9);
     finishing_state(rows.at(index));
 }
 
 #[test]
-fn two_aspects_finishing_on_one_tick_record_one_winner_and_pay_once() {
+fn the_heart_and_an_archive_from_99998_beat_one_archive_from_99999() {
     finish_from_vector(0);
 }
 
 #[test]
-fn a_finishing_tie_between_ring_archives_follows_slot_order() {
+fn a_higher_total_on_the_last_minute_beats_the_map_order() {
     finish_from_vector(1);
 }
 
 #[test]
-fn a_finishing_tie_uses_the_same_slot_after_swapping_aspects() {
+fn a_higher_total_on_the_last_minute_beats_the_holder_of_the_heart() {
     finish_from_vector(2);
 }
 
 #[test]
-fn a_finishing_aspect_still_earns_glory_on_its_second_archive() {
+fn equal_totals_on_the_last_minute_go_to_the_holder_of_the_heart() {
     finish_from_vector(3);
 }
 
 #[test]
-fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+fn equal_totals_without_the_heart_go_to_the_first_archive_of_the_map() {
     finish_from_vector(4);
+}
+
+#[test]
+fn equal_totals_go_to_the_same_archive_after_swapping_aspects_while_a_third_aspect_holds_the_heart() {
+    finish_from_vector(5);
+}
+
+#[test]
+fn the_highest_of_three_aspects_finishing_at_once_wins() {
+    finish_from_vector(6);
+}
+
+#[test]
+fn a_finishing_aspect_builds_nothing_more_on_its_second_archive() {
+    finish_from_vector(7);
+}
+
+#[test]
+fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+    finish_from_vector(8);
 }
 
 #[test]
@@ -2213,10 +2220,7 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
             assert_eq!((result.winner, result.ended_at), (None, end));
             let member = crate::logic::race::member(ResourceKey { game_id, entity_id: home });
             let center = crate::logic::deep_rules::rules().building_pay.center;
-            let stage = crate::glory::stage_glory(
-                crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
-            );
-            assert_eq!(member.glory, 7 * (Into::<u32, u128>::into(center) * crate::rules::RESOURCE_PRECISION + stage));
+            assert_eq!(member.contribution, 7 * Into::<u32, u128>::into(center) * crate::rules::RESOURCE_PRECISION);
         },
     );
     assert!(stored_day(d, game_id, 1).is_none());
@@ -2294,8 +2298,8 @@ fn race_standing(d: Deployment, game_id: u32, homes: Span<u64>) -> Span<u128> {
             let mut values = array![];
             for home in homes {
                 let member = crate::logic::race::member(ResourceKey { game_id, entity_id: *home });
-                values.append(member.glory);
                 values.append(member.contribution);
+                values.append(member.glory);
             }
             values.span()
         },
@@ -2311,7 +2315,7 @@ fn idle_after_the_first_days_last_command(seed: felt252) -> (Deployment, u32, De
 }
 
 #[test]
-fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_their_last_glory() {
+fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_their_last_progress() {
     let (d, game_id, owner, homes, day_end) = idle_after_the_first_days_last_command(26);
     let end = day_start(d, game_id, 2) + 5 * TICK;
     end_season_at(d, game_id, end);

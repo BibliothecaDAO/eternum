@@ -8,21 +8,21 @@ import { GameIcon } from "@/components/GameIcon";
 
 # Beasts
 
-Every guard above the Deep belongs to one of {FRONTIER.beastFamiliesCount} families. The beast species changes as you go
-deeper, and its mark stays the same on the {FRONTIER.depths[0].name} and in the {FRONTIER.depths[2].name}. In the
-{FRONTIER.depths[1].name}, herds are the only beasts found besides the boss and fight with today's Veil Boss's mark,
-melee or ranged. Camps, rifts, herds, and Oathsworn share one guard size set by layer and ring (rings are
-{FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less; Dark guards also
-grow for each Dark tile revealed.
+Guards on the {FRONTIER.depths[0].name} and in the {FRONTIER.depths[1].name} belong to {FRONTIER.beastFamiliesCount}
+families (in the {FRONTIER.depths[1].name}, herds are the only beasts found besides the boss and fight with today's Veil
+Boss's mark, melee or ranged). The {FRONTIER.depths[2].name} holds corrupted stragglers and the Deep Shadow instead
+([The expedition](/frontier/expedition)). Across all three layers, guards share one size set by layer and ring (rings
+are {FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less, and Dark
+guards grow for each Dark tile revealed.
 
 ## The {FRONTIER.beastFamiliesCount} beast families
 
-| Family                                                                                  | Mark                               | Bring                             | Pays                             | {FRONTIER.depths[0].name}           | {FRONTIER.depths[1].name}        | {FRONTIER.depths[2].name}          |
-| --------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------- | -------------------------------- | ----------------------------------- | -------------------------------- | ---------------------------------- |
-| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> **{FRONTIER.beastFamilies[0].name}** | {FRONTIER.beastFamilies[0].weapon} | {FRONTIER.beastFamilies[0].bring} | {FRONTIER.beastFamilies[0].pays} | {FRONTIER.beastFamilies[0].surface} | {FRONTIER.beastFamilies[0].veil} | {FRONTIER.beastFamilies[0].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> **{FRONTIER.beastFamilies[1].name}** | {FRONTIER.beastFamilies[1].weapon} | {FRONTIER.beastFamilies[1].bring} | {FRONTIER.beastFamilies[1].pays} | {FRONTIER.beastFamilies[1].surface} | {FRONTIER.beastFamilies[1].veil} | {FRONTIER.beastFamilies[1].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> **{FRONTIER.beastFamilies[2].name}** | {FRONTIER.beastFamilies[2].weapon} | {FRONTIER.beastFamilies[2].bring} | {FRONTIER.beastFamilies[2].pays} | {FRONTIER.beastFamilies[2].surface} | {FRONTIER.beastFamilies[2].veil} | {FRONTIER.beastFamilies[2].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} | {FRONTIER.beastFamilies[3].surface} | {FRONTIER.beastFamilies[3].veil} | {FRONTIER.beastFamilies[3].hollow} |
+| Family                                                                                  | Mark                               | Bring                             | Pays                             | {FRONTIER.depths[0].name}           | {FRONTIER.depths[1].name}        |
+| --------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------- | -------------------------------- | ----------------------------------- | -------------------------------- |
+| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> **{FRONTIER.beastFamilies[0].name}** | {FRONTIER.beastFamilies[0].weapon} | {FRONTIER.beastFamilies[0].bring} | {FRONTIER.beastFamilies[0].pays} | {FRONTIER.beastFamilies[0].surface} | {FRONTIER.beastFamilies[0].veil} |
+| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> **{FRONTIER.beastFamilies[1].name}** | {FRONTIER.beastFamilies[1].weapon} | {FRONTIER.beastFamilies[1].bring} | {FRONTIER.beastFamilies[1].pays} | {FRONTIER.beastFamilies[1].surface} | {FRONTIER.beastFamilies[1].veil} |
+| <GameIcon name={FRONTIER.beastFamilies[2].icon} /> **{FRONTIER.beastFamilies[2].name}** | {FRONTIER.beastFamilies[2].weapon} | {FRONTIER.beastFamilies[2].bring} | {FRONTIER.beastFamilies[2].pays} | {FRONTIER.beastFamilies[2].surface} | {FRONTIER.beastFamilies[2].veil} |
+| <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} | {FRONTIER.beastFamilies[3].surface} | {FRONTIER.beastFamilies[3].veil} |
 
 See the [find odds by layer and ring](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
 [The Deep](/frontier/deep).

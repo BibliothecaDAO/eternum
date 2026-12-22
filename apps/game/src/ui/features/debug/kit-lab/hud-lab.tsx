@@ -497,6 +497,7 @@ const labPodium = (): SeasonPodiumPlace[] => {
       ruins: 0,
       beasts: 0,
       veil_bosses: 0,
+      deep_shadows: 0,
     },
   }));
   const prize = { pool: "300", top_n: 3, count: null, awards: [] };
@@ -1044,7 +1045,7 @@ export const HudLab = () => {
                   rank: 2,
                   order: 2,
 
-                  sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0 },
+                  sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0, deep_shadows: 0 },
                   chests: 9,
                   lords: 640,
                   depth: 0,
@@ -1122,7 +1123,6 @@ export const HudLab = () => {
           <ShopView
             place="page"
             fragments={lab.shop.fragments}
-            glory={null}
             pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}
             bonusNote={null}
@@ -1609,6 +1609,15 @@ const labSlots = (lab: LabState) => {
 /** The season the lab's season-over shows: prod's Playtest as its archive holds it, read by its third place. */
 const LAB_SEASON = { chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id };
 const LAB_SEASON_PLAYER = "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4";
+const ARCHIVED_BOARD = archivedSeason(LAB_SEASON)!.board;
+const LAB_SEASON_BOARD = {
+  ...ARCHIVED_BOARD,
+  entries: ARCHIVED_BOARD.entries.map((entry) => ({
+    ...entry,
+    sites_cleared: { ...entry.sites_cleared, ruins: 0, veil_bosses: 2, deep_shadows: 1 },
+    deepest_depth: 2,
+  })),
+};
 
 const LabResults = ({
   results,
@@ -1625,7 +1634,7 @@ const LabResults = ({
     <SeasonOverRecap
       gameRef={LAB_SEASON}
       game={ARCHIVED_SEASONS[0]}
-      board={archivedSeason(LAB_SEASON)!.board}
+      board={LAB_SEASON_BOARD}
       viewer={LAB_SEASON_PLAYER}
       ending={results === "over" ? "lifted" : "strong"}
       withdraw={

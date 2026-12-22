@@ -6,6 +6,8 @@ import { words } from "@/ui/design-system/kit/words";
 
 const troops = (whole: number) => ({ count: BigInt(whole) * RESOURCE_PRECISION_BIGINT }) as never;
 
+const unpowered = { charm: 0, shield: 0n, hitsInARow: 0, army: true };
+
 type FoughtForecast = Exclude<FightForecast, { outcome: "refused" }>;
 
 const fight = (overrides: Partial<FoughtForecast>): FightForecast => ({
@@ -17,6 +19,7 @@ const fight = (overrides: Partial<FoughtForecast>): FightForecast => ({
   staminaSpent: 60n,
   attacker: troops(1_078),
   defender: troops(0),
+  attackerStance: unpowered,
   ...overrides,
 });
 

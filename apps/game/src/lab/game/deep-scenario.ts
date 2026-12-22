@@ -21,6 +21,7 @@ import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
+const SHADOW_SITE = 380n;
 const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["key"];
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
@@ -72,6 +73,11 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
     ...deepRingRows(1).map((row, index) => ({ model: "DeepRing", key: `0xdeef${index}`, value: row })),
     { model: "DeepDay", key: "0xdee10", value: wire({ game_id: 1, day: 0n, size: 1, points: [0, 1, 2, 3] }) },
     ...(grown ? [{ model: "DeepDay", key: "0xdee11", value: wire({ game_id: 1, day: 1n, size, points }) }] : []),
+    {
+      model: "DeepShadow",
+      key: "0xdee12",
+      value: wire({ game_id: 1, aspect: 1, day: BigInt(day), site_id: SHADOW_SITE, beaten: true, joining: 0n }),
+    },
     { model: "HomeAspect", key: "0xdee1", value: { game_id: 1, home: String(home.entity_id), aspect: 1 } },
     { model: "HomeAspect", key: "0xdee2", value: { game_id: 1, home: String(allyHome), aspect: 1 } },
     { model: "Structure", key: "0xdee3", value: wire({ ...home, entity_id: allyHome, owner: "0x222" }) },

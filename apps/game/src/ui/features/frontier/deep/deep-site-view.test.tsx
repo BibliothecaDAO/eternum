@@ -69,7 +69,6 @@ describe("a Deep site's card", () => {
     expect(document.querySelector(".deep-title__name")?.textContent).toBe("Hyperstructure archive");
     expect(document.querySelector("[data-deep-holder]")).toBeNull();
     expect([...document.querySelectorAll("[data-rate]")].map((rate) => rate.getAttribute("data-rate"))).toEqual([
-      "glory",
       "height",
     ]);
     expect(document.querySelector(".deep-purpose")?.textContent).toBe(words.deep.purpose.foundation);
@@ -139,7 +138,6 @@ describe("a Deep site's card", () => {
     });
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(words.deep.side.own);
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael · ${aspectName(2)}`);
-    expect(document.querySelector("[data-deep-glory-won]")?.textContent).toBe(words.deep.glory(148));
     expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(
       `${words.deep.dayEndPoison} · ${words.deep.dayEndLost}`,
     );
@@ -238,7 +236,7 @@ describe("a Deep site's card", () => {
     act(() => ownTile.click());
     const ownPopover = document.querySelector("[data-unit-details-popover]")!;
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
-    expect(ownPopover.textContent).toContain(words.deep.slotShare(65, (fixture.rates.glory * 65) / 100, "2m"));
+    expect(ownPopover.textContent).toContain(words.deep.slotShare(65));
     expect(ownPopover.textContent).toContain(expectedTime);
     expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
       `${oathName(oaths.VITRIOL)}${oathEffectDescription(oaths.VITRIOL, { deepLossPerTick: LOSS })}${oathRule(oaths.VITRIOL)}`,
@@ -595,7 +593,6 @@ describe("a Deep site's card", () => {
       words.deep.guardCount(0, 4) + words.undefended,
     );
     expect(document.querySelector("[data-deep-undefended]")?.textContent).toBe(words.deep.undefendedLine);
-    expect(document.querySelector("[data-deep-glory-won]")?.getAttribute("data-tip")).toBe(words.deep.gloryIdleTip);
     expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
       ["add", true],
       ["empty", false],
@@ -620,7 +617,7 @@ describe("a Deep site's card", () => {
     );
   });
 
-  it("shows a rival's guards with muted empty tiles, no Glory of the player's, and Attack on the first guard", () => {
+  it("shows a rival's guards with muted empty tiles and Attack on the first guard", () => {
     draw(DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"]);
     expect(tiles().map((tile) => [tile.kind, tile.first, tile.button])).toEqual([
       ["empty", false, false],
@@ -632,7 +629,6 @@ describe("a Deep site's card", () => {
     expect(document.querySelector(".deep-guards__head")?.textContent).toBe(
       words.deep.guardCount(2, 4) + words.deep.slotOrder.seize,
     );
-    expect(document.querySelector("[data-deep-glory-won]")).toBeNull();
     expect(labels([words.deep.attack])).toHaveLength(1);
     expect(document.querySelector("[data-attack-stamina='30']")).not.toBeNull();
   });
@@ -688,7 +684,6 @@ describe("a Deep site's card", () => {
       order: { kind: "attack", verb: "take", stamina: 30, onAct },
     });
     expect(document.querySelector("[data-deep-undefended]")).toBeNull();
-    expect(document.querySelector("[data-deep-glory-won]")).toBeNull();
     act(() => labels([words.deep.take])[0]!.click());
     expect(onAct).toHaveBeenCalledTimes(1);
   });

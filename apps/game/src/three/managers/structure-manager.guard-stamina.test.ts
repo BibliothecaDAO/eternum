@@ -690,6 +690,7 @@ describe("a Frontier site's guards on its map plate", () => {
     Beasts: StructureType.Beasts,
     Rift: StructureType.Rift,
     VeilBoss: StructureType.VeilBoss,
+    DeepShadow: StructureType.DeepShadow,
   } satisfies Record<SiteKind, StructureType>;
 
   /** The site's guard on the plate the manager's refresh says, with the site's real guard row in the store. */

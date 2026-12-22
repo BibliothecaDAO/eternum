@@ -52,12 +52,10 @@ export {
 export {
   compareAspectMembers,
   gloryAmount,
-  ownHeldGlory,
   raceFinishHeight,
   raceStage,
   raceStageHeight,
   rankRaceStandings,
-  readGloryWonToday,
   readRaceBoard,
   RACE_MODELS,
   type RaceBoard,
@@ -73,7 +71,6 @@ export {
   type QuestBonusSource,
 } from "./views/quests";
 export {
-  activeDeepSitePayPerMinute,
   currentArmy,
   currentResourceWeight,
   deepAlliesGarrison,
@@ -94,6 +91,7 @@ export {
   deepSiteCount,
   type DeepGeometryRules,
   deepViewFor,
+  isWayDownOpen,
   deepZoneAt,
   deepZoneBounds,
   isDeepTile,

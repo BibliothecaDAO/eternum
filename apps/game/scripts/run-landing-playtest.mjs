@@ -29,7 +29,6 @@ export const LANDING_SCENARIOS = [
   "lab-deep-army-battle",
   "lab-realm-world",
   "lab-race",
-  "lab-shop-glory",
   "lab-panels",
   "lab-cosmetics",
   "lab-hud-sheets",

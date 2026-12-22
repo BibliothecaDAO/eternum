@@ -60,7 +60,6 @@ import { GuardSurvivorsRow } from "@/ui/features/military/battle/guard-survivors
 
 export interface DeepRates {
   tickSeconds: number;
-  glory: number;
   height: number;
   essence: number;
   labor: number;
@@ -96,7 +95,6 @@ export type DeepGuard =
       slots: readonly DeepGarrisonSlot[];
       mayAdd: boolean;
       alliesMayGuard: boolean;
-      gloryWon: number | undefined;
     };
 
 export type DeepBlock =
@@ -164,7 +162,6 @@ export interface DeepSiteProps {
   onClose: () => void;
 }
 
-type Taken = Extract<DeepGuard, { kind: "taken" }>;
 type Picking = {
   kind: "guard" | "withdraw";
   slot: number;
@@ -221,7 +218,7 @@ export const DeepSiteView = ({
         className="deep-site"
       >
         <div className="deep-yield">
-          {rates && <RateStrip rates={rates} guard={guard} />}
+          {rates && <RateStrip rates={rates} />}
           <p className="deep-purpose">{DEEP_SITE_FACES[siteFamily(site)].purpose}</p>
         </div>
         {fight && (
@@ -282,14 +279,13 @@ const DeepTitle = ({ site, name, guard }: { site: DeepSiteProps["site"]; name: s
   </span>
 );
 
-type Rate = { kind: "glory" | "height" | "essence" | "labor" | "bar"; amount: number };
+type Rate = { kind: "height" | "essence" | "labor" | "bar"; amount: number };
 
 const cadenceOf = (rates: DeepRates) => formatShortDuration(rates.tickSeconds);
 
 const ratesOf = (rates: DeepRates): Rate[] =>
   (
     [
-      { kind: "glory", amount: rates.glory },
       { kind: "essence", amount: rates.essence },
       { kind: "labor", amount: rates.labor },
       { kind: "height", amount: rates.height },
@@ -298,14 +294,13 @@ const ratesOf = (rates: DeepRates): Rate[] =>
   ).filter((rate) => rate.amount > 0);
 
 const RATE_ICONS = {
-  glory: "crown",
   height: "hyperstructure",
   essence: "essence",
   labor: "labor",
   bar: "flame",
 } as const satisfies Record<Rate["kind"], IconMeaning>;
 
-const RateStrip = ({ rates, guard }: { rates: DeepRates; guard: DeepGuard }) => {
+const RateStrip = ({ rates }: { rates: DeepRates }) => {
   const list = ratesOf(rates);
   return (
     <div data-deep-pay className="deep-rates">
@@ -324,27 +319,7 @@ const RateStrip = ({ rates, guard }: { rates: DeepRates; guard: DeepGuard }) => 
           </span>
         </Fragment>
       ))}
-      {guard.kind === "taken" && <GloryWon rates={rates} guard={guard} />}
     </div>
-  );
-};
-
-const viewerShare = (guard: Taken) =>
-  guard.slots.filter((slot) => slot.side === "own").reduce((sum, slot) => sum + slot.share, 0);
-
-const GloryWon = ({ rates, guard }: { rates: DeepRates; guard: Taken }) => {
-  if (rates.glory <= 0 || guard.gloryWon === undefined) return null;
-  if (guard.side !== "own" && guard.side !== "ally") return null;
-  const share = viewerShare(guard);
-  const tip =
-    share > 0
-      ? words.deep.gloryTip(Math.round(rates.glory * share) / 100, cadenceOf(rates), share)
-      : words.deep.gloryIdleTip;
-  return (
-    <span data-deep-glory-won data-tip={tip} className="deep-glory-won">
-      <Icon name="crown" size={13} />
-      {words.deep.glory(guard.gloryWon)}
-    </span>
   );
 };
 
@@ -513,7 +488,6 @@ const GuardTile = ({
   const ownerName = slot.side === "own" ? words.you : slot.ownerName;
   const cadence = rates ? cadenceOf(rates) : "";
   const drain = rates ? words.deep.slotDrain(slot.drain, cadence) : undefined;
-  const gloryRate = rates && rates.glory > 0 && slot.share > 0 ? Math.round(rates.glory * slot.share) / 100 : undefined;
   const art = troopMeaning(slot.troops);
   const troopName = frontierTroopName(slot.troops.category) ?? ownerName;
   const role = slot.side === "own" ? "ownGuard" : slot.side === "ally" ? "allyGuard" : "enemyGuard";
@@ -566,7 +540,7 @@ const GuardTile = ({
         relics: slot.relics,
         occupiedOwnSlot: slot.side === "own",
         deepPoison: rates && drain ? { base: rates.baseDrain, rate: drain } : undefined,
-        share: words.deep.slotShare(slot.share, gloryRate, cadence),
+        share: words.deep.slotShare(slot.share),
         timeLeft: slot.timeLeft,
         actions,
       }}

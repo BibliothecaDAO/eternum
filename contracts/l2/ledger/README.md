@@ -142,10 +142,10 @@ pnpm race status --addresses dev --shard 0x… --game 7
   rather than deploying a second class.
 - `fund` approves and funds one finished race in a single transaction, once, from the ledger admin account, with the
   exact amount the race owes. It computes that amount with the reader the relay and the co-signer post from
-  (`apps/value-relay/src/race-facts.ts`), over the shard the book's directory names, and prints the total in wei, the
-  number of homes and the sum of each Aspect. It refuses a race with no confirmed result: heights, Glory and the result
-  are written in one transaction and never change after it, so the total is exact from then on, and a race whose total
-  exceeds its pool can be neither posted nor closed.
+  (`apps/value-relay/src/race-facts.ts`), over the shard the book's directory names, and prints the total in wei. A pool
+  nobody shares adds nothing to it. It refuses a race that owes nobody, and a race with no confirmed result: heights,
+  Glory and the result are written in one transaction and never change after it, so the total is exact from then on, and
+  a race whose total exceeds its pool can be neither posted nor closed.
 - `status` prints the race as the class answers it and the relay's receipt of the rewards that were still unpaid when it
   closed (home, owner, amount, reason).
 

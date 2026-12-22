@@ -10,6 +10,7 @@ pub enum Discovery {
     Spire,
     BeastBand,
     VeilBoss,
+    DeepShadow,
 }
 
 #[cfg(feature: "blitz")]
@@ -50,4 +51,14 @@ pub trait IExpeditionReveal<T> {
     fn reveal_expedition_tile(
         ref self: T, key: crate::map::TileKey, explorer_id: u64, seed: u256, context: crate::commands::ActionContext,
     ) -> Discovery;
+}
+
+#[starknet::interface]
+pub trait ILayerGuardians<T> {
+    fn raise_guardian(
+        ref self: T,
+        home: crate::resources::ResourceKey,
+        center: crate::troops::Coord,
+        context: crate::commands::ActionContext,
+    );
 }

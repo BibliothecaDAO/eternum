@@ -23,9 +23,7 @@ export function readDeepSitePays(
   const banes = store.get("BaneRules", { game_id });
   if (!banes && !store.absenceKnown("BaneRules", { game_id }).known) return null;
   const family = deepSiteFamily(kind);
-  const resources = family === "core" || family === "mine";
   const pays: (DeepPay | false)[] = [
-    !resources && Boolean(race) && "glory",
     Boolean(race) && family === "foundation" && "height",
     family === "core" && "essence",
     family === "mine" && "labor",

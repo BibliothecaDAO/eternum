@@ -29,7 +29,10 @@ it("keeps one rigged delivery per catalogued beast, no static beast and no .blen
   const sources = readdirSync(new URL("../../asset-sources/frontier-beasts/refined/", import.meta.url));
   expect(staticModels.filter((name) => /^beast-.*\.glb$/.test(name))).toEqual([]);
   expect(riggedModels.filter((name) => name.endsWith(".glb")).sort()).toEqual(
-    FRONTIER_BEAST_SPECIES.map((species) => basename(FRONTIER_BEASTS[species].path)).sort(),
+    Object.values(FRONTIER_BEASTS)
+      .filter(({ path }) => path.includes("/rigged/"))
+      .map(({ path }) => basename(path))
+      .sort(),
   );
   expect(sources.filter((name) => name.endsWith(".blend"))).toEqual([]);
 });
@@ -56,7 +59,7 @@ for (const { species, spec, maxScale } of riggedDeliveries) {
     expect(primitives.some((primitive) => primitive.getMaterial()?.getBaseColorTexture() !== null)).toBe(true);
     expect(primitives.some((primitive) => primitive.getAttribute("TEXCOORD_0") !== null)).toBe(true);
     const nodeNames = new Set(root.listNodes().map((node) => node.getName().replaceAll(":", "")));
-    if (spec.attack.kind !== "blow") expect(nodeNames.has(spec.attack.bone)).toBe(true);
+    if ("bone" in spec.attack) expect(nodeNames.has(spec.attack.bone)).toBe(true);
     if (spec.aura) expect(nodeNames.has(spec.aura.bone)).toBe(true);
 
     const { vertices } = await readSkinnedIdleGeometry(modelPath);

@@ -13,7 +13,7 @@ pub fn bring_home(_home: ResourceKey, _haul: ResourceAmount, stored: u128, _time
 }
 
 #[inline(always)]
-pub fn send_troops_home(_home: ResourceKey, _day: u64, _survivors: Span<ResourceAmount>) {}
+pub fn send_troops_home(_home: ResourceKey, _day: u64, _survivors: Span<crate::resources::ReturningArmy>) {}
 
 #[inline(always)]
 pub fn unload_cart(

@@ -51,7 +51,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
     rootBone.add(bone);
     bones.push(bone);
   };
-  if (spec.attack.kind !== "blow") attachBone(spec.attack.bone);
+  if ("bone" in spec.attack) attachBone(spec.attack.bone);
   if (spec.aura) attachBone(spec.aura.bone);
 
   const geometry = new BoxGeometry(0.4, 0.8, 0.4);

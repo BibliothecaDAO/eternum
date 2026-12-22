@@ -51,7 +51,6 @@ export enum TransactionType {
   RESEARCH = "research",
   CHOOSE_OATH = "choose_oath",
   BUY_ITEM = "buy_item",
-  SPEND_GLORY = "spend_glory",
   USE_ITEM = "use_item",
   BUY_SEAL = "buy_seal",
   BUY_GIFT_SEAL = "buy_gift_seal",

@@ -19,6 +19,7 @@ struct Guard {
 
 #[derive(Copy, Drop)]
 struct Site {
+    is_heart: bool,
     kind: u8,
     aspect: u8,
     pay: u32,
@@ -33,7 +34,7 @@ struct Held {
     guards: Span<Guard>,
     counts: Span<u128>,
     ticks: Span<u64>,
-    glory: Span<u128>,
+    minutes: Span<u128>,
     contribution: Span<u128>,
     owed: Span<u128>,
     day_end: u64,
@@ -135,7 +136,7 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64
             return (last, true);
         }
         held = pay_sites(game_id, held, boundary, ref payouts);
-        if payouts.race.finish_tick(boundary) {
+        if payouts.race.finish_tick(heart_holder(held), boundary) {
             break;
         }
     }
@@ -178,8 +179,9 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             }
             let guard = crate::logic::guards::guard(key);
             assert!(guard.troops.count != 0, "empty garrison holds a Deep slot");
-            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, ring.poison, 0);
-            let antidote_loss = crate::army_relics::deep_loss_for_army(guard.oaths, ring.poison, guard.antidote.rank);
+            let poison = ring.poison + crate::logic::boss_powers::garrison_venom(key);
+            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, poison, 0);
+            let antidote_loss = crate::army_relics::deep_loss_for_army(guard.oaths, poison, guard.antidote.rank);
             guards
                 .append(
                     Guard {
@@ -204,7 +206,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         } else {
             (crate::deep::site_pay(rules.building_pay, site.ring), 0)
         };
-        sites.append(Site { kind: site.kind, aspect, pay, amount, first, last: guards.len() });
+        sites.append(Site { is_heart: index == 0, kind: site.kind, aspect, pay, amount, first, last: guards.len() });
     }
     let zeros = zeros.span();
     Held {
@@ -212,7 +214,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         guards: guards.span(),
         counts: counts.span(),
         ticks: ticks.span(),
-        glory: zeros,
+        minutes: zeros,
         contribution: zeros,
         owed: zeros,
         day_end,
@@ -282,32 +284,27 @@ fn alive(counts: Span<u128>) -> bool {
 }
 
 fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> Held {
-    let mut glory = array![];
+    let mut minutes = array![];
     let mut contribution = array![];
     let mut owed = array![];
     for site in held.sites {
         let shares = shares(@held, *site);
-        let (glories, contributions, payments) = if shares.is_empty() {
+        let (guarded, contributions, payments) = if shares.is_empty() {
             (array![].span(), array![].span(), array![].span())
         } else if pays_resources(*site.kind) {
             (array![].span(), array![].span(), crate::race::split_payment(*site.amount, shares))
+        } else if crate::deep::is_altar(*site.kind) {
+            charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
+            let minute = crate::race::split_payment(crate::rules::RESOURCE_PRECISION, shares);
+            (minute, array![].span(), array![].span())
         } else {
-            let fired = crate::deep::is_altar(*site.kind)
-                && charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
-            let bonus = if fired {
-                crate::logic::glory::rules().altar_fire
-            } else {
-                0
-            };
-            let (glories, contributions) = payouts
-                .race
-                .pay(*site.kind, *site.aspect, shares, *site.pay, bonus, boundary);
-            (glories, contributions, array![].span())
+            let progress = payouts.race.build_archive(*site.aspect, shares, *site.pay, boundary);
+            (array![].span(), progress, array![].span())
         };
         let mut share = 0;
         for index in *site.first..*site.last {
             let paid = *held.counts.at(index) != 0;
-            glory.append(*held.glory.at(index) + share_of(glories, share, paid));
+            minutes.append(*held.minutes.at(index) + share_of(guarded, share, paid));
             contribution.append(*held.contribution.at(index) + share_of(contributions, share, paid));
             owed.append(*held.owed.at(index) + share_of(payments, share, paid));
             if paid {
@@ -315,7 +312,16 @@ fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> H
             }
         }
     }
-    Held { glory: glory.span(), contribution: contribution.span(), owed: owed.span(), ..held }
+    Held { minutes: minutes.span(), contribution: contribution.span(), owed: owed.span(), ..held }
+}
+
+fn heart_holder(held: Held) -> u8 {
+    let first = *held.sites.at(0);
+    if first.is_heart && !shares(@held, first).is_empty() {
+        first.aspect
+    } else {
+        0
+    }
 }
 
 fn share_of(amounts: Span<u128>, share: u32, paid: bool) -> u128 {
@@ -337,24 +343,22 @@ fn shares(held: @Held, site: Site) -> Span<DeepShare> {
     shares.span()
 }
 
-fn charge_altar(game_id: u32, source: u8, amount: u32, boundary: u64, ref payouts: Payouts) -> bool {
+fn charge_altar(game_id: u32, source: u8, amount: u32, boundary: u64, ref payouts: Payouts) {
     let threshold = payouts.altar_threshold;
     let charge = crate::deep::altar_charge(payouts.altars.get(source.into()), amount, threshold);
-    let fired = charge == threshold;
-    let settled = if fired {
+    let settled = if charge == threshold {
         bridge(game_id).settle_altar(game_id, source, charge, boundary, payouts.race.heights())
     } else {
         charge
     };
     payouts.altars.insert(source.into(), settled);
-    fired
 }
 
 fn write_payouts(game_id: u32, ref payouts: Payouts, held: Held, boundary: u64, context: ExecutionContext) {
     for index in 0..held.guards.len() {
-        payouts.race.credit((*held.guards.at(index)).home, *held.glory.at(index), *held.contribution.at(index));
+        payouts.race.contribute((*held.guards.at(index)).home, *held.contribution.at(index));
     }
-    payouts.race.flush(boundary);
+    payouts.race.flush();
     let heights = payouts.race.heights();
     for aspect in 1_u8..5 {
         let charge = payouts.altars.get(aspect.into());
@@ -362,8 +366,19 @@ fn write_payouts(game_id: u32, ref payouts: Payouts, held: Held, boundary: u64, 
             bridge(game_id).settle_altar(game_id, aspect, charge, boundary, heights);
         }
     }
+    record_altar_minutes(game_id, held);
     grant_resources(game_id, held, boundary, context);
     settle_garrisons(held);
+}
+
+fn record_altar_minutes(game_id: u32, held: Held) {
+    for index in 0..held.guards.len() {
+        let minutes = *held.minutes.at(index);
+        if minutes != 0 {
+            let home = ResourceKey { game_id, entity_id: (*held.guards.at(index)).home };
+            crate::logic::achievements::add(home, crate::achievements::ALTAR_GUARD, minutes);
+        }
+    }
 }
 
 fn grant_resources(game_id: u32, held: Held, boundary: u64, context: ExecutionContext) {
@@ -396,15 +411,10 @@ fn grant_resources(game_id: u32, held: Held, boundary: u64, context: ExecutionCo
     };
     let historical = ExecutionContext { timestamp: boundary - 1, ..context };
     for (home, resource) in grants.span() {
-        let amount = owed.get((*home).into() * 256 + (*resource).into());
-        resources
-            .grant_resource(
-                ResourceKey { game_id, entity_id: *home },
-                *resource,
-                amount,
-                boundary,
-                crate::commands::resource_context(historical),
-            );
+        let home = ResourceKey { game_id, entity_id: *home };
+        let amount = owed.get(home.entity_id.into() * 256 + (*resource).into());
+        resources.grant_resource(home, *resource, amount, boundary, crate::commands::resource_context(historical));
+        crate::logic::achievements::add(home, crate::achievements::MINER, amount);
     }
 }
 

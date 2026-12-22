@@ -262,8 +262,8 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     let site_key = ResourceKey { game_id, entity_id: id };
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let home = ResourceKey { game_id, entity_id: army.owner };
-    if layer == crate::expeditions::VEIL {
-        raise_veil_boss(d, home, crate::expeditions::region_center(coord, SETTLEMENT_SPACING_STEPS), NOW);
+    if layer != 0 {
+        raise_guardian(d, home, crate::expeditions::region_center(coord, SETTLEMENT_SPACING_STEPS), NOW);
     }
     let wheat = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::WHEAT };
     let cap = super::building_commands::store_limit(d, home, crate::resources::WHEAT);
@@ -321,6 +321,8 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     let side = if layer == crate::expeditions::VEIL {
         let boss = snforge_std::interact_with_state(d.games, || crate::logic::veil_boss::kind_at(game_id, coord));
         crate::veil_boss::troop_of(boss)
+    } else if layer == crate::expeditions::HOLLOW {
+        crate::expeditions::straggler(ring, seed)
     } else if band {
         crate::troops::TroopType::Archer
     } else {
@@ -497,7 +499,7 @@ fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
         assert_eq!(army_discovery(d, key), Some(count));
 
         let expected = if count == 7 {
-            crate::discovery::Discovery::Camp
+            crate::discovery::Discovery::Beasts
         } else {
             crate::discovery::Discovery::None
         };
@@ -582,6 +584,8 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
                         snforge_std::interact_with_state(
                             d.games, || crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(game_id, coord)),
                         )
+                    } else if depth_index == crate::expeditions::HOLLOW.into() {
+                        expected.category
                     } else if discovery == crate::discovery::Discovery::BeastBand {
                         crate::troops::TroopType::Archer
                     } else {

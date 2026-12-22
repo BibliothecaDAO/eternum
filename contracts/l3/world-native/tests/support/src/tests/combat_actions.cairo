@@ -53,15 +53,10 @@ pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, a
     let context = crate::commands::ExecutionContext {
         timestamp: super::play_fixture::FIXTURE_START, ..crate::tests::context(d.games, 3),
     };
+    let (raiders, defenders) = (troop(d, attacker).unwrap(), troop(d, defender).unwrap());
     snforge_std::interact_with_state(
         d.games,
         || {
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: attacker }, home.entity_id, context,
-            );
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: defender }, target.entity_id, context,
-            );
             let own = crate::logic::aspects::home_aspect(home);
             let packed = crate::logic::aspects::rules();
             let mut order = 1;
@@ -73,6 +68,8 @@ pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, a
                 (target.game_id, target.entity_id),
                 crate::aspects::order_aspect(packed, order),
             );
+            crate::logic::deep_armies::enter(ExplorerKey { game_id: 3, explorer_id: attacker }, raiders, context);
+            crate::logic::deep_armies::enter(ExplorerKey { game_id: 3, explorer_id: defender }, defenders, context);
         },
     );
 }
@@ -80,7 +77,7 @@ pub fn troop(d: super::Deployment, id: u64) -> Option<ExplorerTroops> {
     GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: 3, explorer_id: id })
 }
 pub fn move_fixture(d: super::Deployment, id: u64, x: u32) {
-    move_to(d, id, Coord { alt: false, x, y: 2000000 });
+    move_to(d, id, Coord { alt: false, x, y: 1600000 });
 }
 pub fn move_to(d: super::Deployment, id: u64, coord: Coord) {
     let mut explorer = troop(d, id).unwrap();

@@ -129,7 +129,6 @@
   "apps/game/src/ui/features/frontier/hud/army-order.test.ts": 9,
   "apps/game/src/ui/features/frontier/hud/chat-page.test.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/frontier-nav.test.tsx": 4,
-  "apps/game/src/ui/features/frontier/hud/hud-glory.test.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/map-layers.test.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/menu-page.test.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/realm-panel.test.tsx": 1,

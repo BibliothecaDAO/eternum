@@ -22,23 +22,46 @@ pub fn create_site(key: crate::resources::ResourceKey, guards: Span<crate::troop
     );
 }
 
-pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
+pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear, tick: u64) {
+    let site = close_site(key, result);
+    if crate::rules::DEEP_IN_PLAY {
+        crate::logic::deep_shadow::site_fell(key, site, result, tick);
+    }
+}
+
+pub fn close_site(key: crate::resources::ResourceKey, result: SiteClear) -> ExpeditionSite {
     let mut site = expedition_site(key).expect('missing expedition site');
     assert!(site.clear.is_none(), "site already cleared");
     site.clear = Some(result);
     write_site(key, site);
     crate::logic::map::MapState::clear_expedition_site(key);
     crate::logic::structures::StructureState::remove(key);
+    site
 }
 
 pub fn reinforce_site(key: crate::resources::ResourceKey, troops: u128) {
-    let amount = troops * crate::rules::RESOURCE_PRECISION;
     let site = expedition_site(key).expect('missing expedition site');
-    write_site(key, ExpeditionSite { initial_guard_count: site.initial_guard_count + amount, ..site });
-    let slot = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 };
-    let mut guard = crate::logic::guards::guard(slot);
-    guard.troops.count += amount;
-    crate::logic::guards::GuardState::save(slot, guard);
+    recount_site(key, site, site_troops(key) + troops * crate::rules::RESOURCE_PRECISION);
+}
+
+pub fn recount_site(key: crate::resources::ResourceKey, site: ExpeditionSite, troops: u128) {
+    let initial_guard_count = site.initial_guard_count + troops - site_troops(key);
+    write_site(key, ExpeditionSite { initial_guard_count, ..site });
+    write_site_troops(key, troops);
+}
+
+pub fn site_troops(key: crate::resources::ResourceKey) -> u128 {
+    crate::logic::guards::guard(site_slot(key)).troops.count
+}
+
+pub fn write_site_troops(key: crate::resources::ResourceKey, troops: u128) {
+    let mut guard = crate::logic::guards::guard(site_slot(key));
+    guard.troops.count = troops;
+    crate::logic::guards::GuardState::save(site_slot(key), guard);
+}
+
+pub fn site_slot(key: crate::resources::ResourceKey) -> crate::guards::GuardKey {
+    crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 }
 }
 
 fn write_site(key: crate::resources::ResourceKey, site: ExpeditionSite) {
@@ -86,13 +109,25 @@ pub fn landing_corner(spire: Coord, below: Coord) -> Coord {
 pub fn site_guard(
     game_id: u32, coord: Coord, category: u8, band: bool, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> crate::troops::Troops {
+    if category == crate::taxonomy::DEEP_SHADOW_CATEGORY {
+        let shadow = crate::logic::deep_shadow::key_at(game_id, coord);
+        return crate::troops::Troops {
+            count: crate::logic::deep_shadow::troops_at_dawn(shadow),
+            ..crate::troops::discovered_guard(
+                crate::troops::TroopType::Knight, crate::troops::TroopTier::T1, 0, rules, timestamp,
+            ),
+        };
+    }
     let count = if category == crate::taxonomy::VEIL_BOSS_CATEGORY {
         crate::logic::veil_boss::troops_of(crate::logic::expedition_rules::veil_boss_rules().points_base)
     } else {
         found_guard_count(game_id, coord, seed)
     };
-    let troop = if depth_at(game_id, coord) == VEIL {
+    let depth = depth_at(game_id, coord);
+    let troop = if depth == VEIL {
         crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(game_id, coord))
+    } else if depth == HOLLOW {
+        straggler(ring_at(coord), seed)
     } else if band || category == crate::taxonomy::RIFT_CATEGORY {
         crate::troops::TroopType::Archer
     } else {
@@ -119,7 +154,7 @@ pub fn is_band(key: crate::resources::ResourceKey) -> bool {
         && guard.troops.category == crate::troops::TroopType::Archer
         && crate::expeditions::layer(
             Coord { alt: site.alt, x: site.col, y: site.row }, crate::logic::settlement::spacing(),
-        ) != VEIL
+        ) == 0
 }
 
 pub fn dark_key(game_id: u32, coord: Coord) -> crate::map::TileKey {

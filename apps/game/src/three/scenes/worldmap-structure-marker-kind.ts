@@ -17,6 +17,7 @@ const STRUCTURE_MARKER_KIND: Record<StructureType, StrategicStructureMarkerKind>
   [StructureType.Beasts]: "village",
   [StructureType.DeepSite]: "hyperstructure",
   [StructureType.VeilBoss]: "village",
+  [StructureType.DeepShadow]: "village",
 };
 
 /** The plainest marker: what a structure of a category this client does not know is drawn as. */

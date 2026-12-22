@@ -5,8 +5,8 @@ use crate::fragments::{
     BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
     FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
     PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, SWORDS_SHIELDS_PACK_QTY, SealCredit, ShopItemKind,
-    ShopPackId, SpendGlory, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS,
-    WELCOME_PACK_REROLLS, pack_id_index,
+    ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
+    pack_id_index,
 };
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{ExplorerRecordTrait, StaminaSource};
@@ -159,66 +159,6 @@ fn buy_gift_seal(d: super::Deployment, game_id: u32) {
     snforge_std::interact_with_state(
         d.games, || crate::logic::fragments::buy_gift_seal(game_id, d.actor, action(game_id)),
     );
-}
-
-const GLORY: u128 = crate::rules::RESOURCE_PRECISION;
-
-fn glory_home(won: u128) -> (super::Deployment, u32, crate::resources::ResourceKey) {
-    let d = super::registrar::setup();
-    let (game_id, home, _) = super::registrar::expedition_home(d);
-    snforge_std::interact_with_state(
-        d.games, || crate::state::write().season.race_members.write((game_id, home.entity_id), (won, 0)),
-    );
-    (d, game_id, home)
-}
-
-fn spend_glory(
-    d: super::Deployment, home: crate::resources::ResourceKey, actor: starknet::ContractAddress, amount: u128,
-) {
-    snforge_std::interact_with_state(
-        d.games,
-        || crate::logic::fragments::spend_glory(
-            home.game_id, actor, SpendGlory { home: home.entity_id, amount }, action(home.game_id),
-        ),
-    );
-}
-
-fn glory(d: super::Deployment, home: crate::resources::ResourceKey) -> (u128, u128) {
-    snforge_std::interact_with_state(
-        d.games, || (crate::logic::race::member(home).glory, crate::logic::race::glory_spent(home).spent),
-    )
-}
-
-#[test]
-fn glory_turns_into_as_many_fragments_and_leaves_the_glory_won_on_the_board() {
-    let (d, game_id, home) = glory_home(250 * GLORY + 5);
-    spend_glory(d, home, d.actor, 100);
-    assert_eq!(balance(d, game_id), 100);
-    assert_eq!(glory(d, home), (250 * GLORY + 5, 100 * GLORY));
-    spend_glory(d, home, d.actor, 150);
-    assert_eq!(balance(d, game_id), 250);
-    assert_eq!(glory(d, home), (250 * GLORY + 5, 250 * GLORY));
-}
-
-#[test]
-#[should_panic(expected: "not enough glory")]
-fn glory_past_what_the_home_holds_is_refused() {
-    let (d, _, home) = glory_home(100 * GLORY - 1);
-    spend_glory(d, home, d.actor, 100);
-}
-
-#[test]
-#[should_panic(expected: "glory is spent by its home's owner")]
-fn only_the_home_owner_spends_its_glory() {
-    let (d, _, home) = glory_home(100 * GLORY);
-    spend_glory(d, home, super::authority(), 1);
-}
-
-#[test]
-#[should_panic(expected: "invalid glory amount")]
-fn spending_no_glory_is_refused() {
-    let (d, _, home) = glory_home(100 * GLORY);
-    spend_glory(d, home, d.actor, 0);
 }
 
 fn buy_item(d: super::Deployment, game_id: u32, item_kind: ShopItemKind, quantity: u8) {
@@ -612,7 +552,7 @@ fn stamina_refill_item_is_refused_in_the_deep() {
     earn(d, game_id, ITEM_PRICE_STAMINA_REFILL.into());
     buy_item(d, game_id, ShopItemKind::StaminaRefill, 1);
     set_stamina(d, key, 20);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::StaminaRefill);
 }
 
@@ -827,7 +767,7 @@ fn fill_relics_item_is_refused_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into());
     buy_item(d, game_id, ShopItemKind::FillRelics, 1);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::FillRelics);
 }
 

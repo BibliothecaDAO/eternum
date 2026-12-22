@@ -1,5 +1,6 @@
 use snforge_std::{interact_with_state, spy_events, start_cheat_caller_address, stop_cheat_caller_address};
-use starknet::storage::StorageMapWriteAccess;
+use starknet::storage::{StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess, StoragePointerWriteAccess};
+use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::{FIXTURE_SEASON_SECONDS, FIXTURE_START, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, day_start, place_camp};
 use world_test_support::tests::resource_commands::grant;
@@ -12,29 +13,37 @@ use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite};
 use crate::guards::GuardKey;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
-use crate::stamina::StaminaSourceTrait;
 use crate::structures::{IStructureOperationsDispatcher, IStructureOperationsDispatcherTrait};
 use crate::troop_management::{ManageTroops, RecruitExplorer};
-use crate::troops::{Coord, ExplorerKey, ExplorerRecordTrait, RealmSlotKey};
+use crate::troops::{Coord, ExplorerKey, RealmSlotKey};
 use crate::veil_boss::{VEIL_BOSS_KINDS, VeilBoss, VeilBossKind};
 use super::ambush::{battles, swell};
 use super::army_activity::{army, muster, slot_army};
+use super::deep_sites::fill_stamina;
+use super::deep_ticks::waiting_oath;
 use super::expedition_spires::{Expedition, applied, enter, expedition, find_spire, occupier, refused, stand};
 use super::the_dark::{explore, out};
 
 const RING_ONE: u32 = 12;
-const RING_TWO: u32 = 7;
+pub const RING_TWO: u32 = 7;
 const STRONG: u128 = 200_000;
+pub const SMALL_ARMY: u128 = 30;
+const LARGE_TWIN: u128 = 2_000;
+const WOUNDED_BOSS: u128 = 150;
 
 #[derive(Copy, Drop)]
-struct Veil {
-    expedition: Expedition,
-    home: ResourceKey,
-    center: Coord,
-    now: u64,
+pub struct Veil {
+    pub expedition: Expedition,
+    pub home: ResourceKey,
+    pub center: Coord,
+    pub now: u64,
 }
 
 fn landed(scale: u8) -> Veil {
+    landed_before(scale, None)
+}
+
+pub fn landed_before(scale: u8, kind: Option<VeilBossKind>) -> Veil {
     let (d, game_id) = super::aspects::setup_aspects_with(
         CreateGameParams {
             seed: 93,
@@ -46,6 +55,9 @@ fn landed(scale: u8) -> Veil {
     );
     let expedition = expedition(d, game_id, 1);
     let now = FIXTURE_START + 600;
+    if let Some(kind) = kind {
+        draw_kind(d, ResourceKey { game_id, entity_id: expedition.home }, expedition.day, kind);
+    }
     find_spire(expedition, 1, now);
     applied(d, game_id, enter(expedition.key.explorer_id, 1), now);
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
@@ -57,52 +69,71 @@ fn landed(scale: u8) -> Veil {
     }
 }
 
+pub fn draw_kind(d: Deployment, home: ResourceKey, day: u64, kind: VeilBossKind) {
+    interact_with_state(
+        d.games,
+        || {
+            let game = crate::state::write().games.games.entry(home.game_id);
+            let region = crate::entity_ids::namespace(home.entity_id);
+            game.seed.write(same_calendar_seed(game.seed.read(), region, day, kind));
+        },
+    );
+}
+
+fn same_calendar_seed(current: felt252, region: u32, day: u64, kind: VeilBossKind) -> felt252 {
+    let bag = day / crate::days::DAYS_PER_BAG;
+    let lengths = crate::days::bag_lengths(current, bag);
+    let mut seed: felt252 = 1;
+    while crate::veil_boss::kind_of_day(seed, region, day) != kind || crate::days::bag_lengths(seed, bag) != lengths {
+        seed += 1;
+    }
+    seed
+}
+
 fn boss_on(veil: Veil, day: u64) -> Option<VeilBoss> {
     let key = ExpeditionDiscoveryKey { game_id: veil.home.game_id, structure_id: veil.home.entity_id, epoch: day };
     interact_with_state(veil.expedition.d.games, || crate::logic::veil_boss::read(key))
 }
 
-fn boss(veil: Veil) -> VeilBoss {
+pub fn boss(veil: Veil) -> VeilBoss {
     boss_on(veil, veil.expedition.day).unwrap()
 }
 
-fn site(veil: Veil, id: u64) -> ExpeditionSite {
+pub fn site(veil: Veil, id: u64) -> ExpeditionSite {
     let key = ResourceKey { entity_id: id, ..veil.home };
     interact_with_state(veil.expedition.d.games, || crate::logic::expeditions::expedition_site(key)).unwrap()
 }
 
-fn guard_troops(veil: Veil, id: u64) -> u128 {
+pub fn guard_troops(veil: Veil, id: u64) -> u128 {
     let key = GuardKey { game_id: veil.home.game_id, structure_id: id, slot: 0 };
     interact_with_state(veil.expedition.d.games, || crate::logic::guards::guard(key)).troops.count
 }
 
-fn beast(veil: Veil, direction: u8, distance: u32, troops: u128) -> u64 {
-    let games = veil.expedition.d.games;
+pub fn beast(veil: Veil, direction: u8, distance: u32, troops: u128) -> u64 {
+    place_beast(veil.expedition.d, veil.home, out(veil.center, direction, distance), troops, veil.now)
+}
+
+pub fn place_beast(d: Deployment, home: ResourceKey, coord: Coord, troops: u128, now: u64) -> u64 {
+    let games = d.games;
     let context = crate::commands::ExecutionContext {
-        timestamp: veil.now, ..world_test_support::tests::context(games, veil.home.game_id),
+        timestamp: now, ..world_test_support::tests::context(games, home.game_id),
     };
     start_cheat_caller_address(games, games);
     let id = IStructureOperationsDispatcher { contract_address: games }
         .create_discovery(
-            veil.home.game_id,
-            veil.home.entity_id,
-            out(veil.center, direction, distance),
-            Discovery::Beasts,
-            7,
-            veil.now,
-            crate::commands::action_context(context),
+            home.game_id, home.entity_id, coord, Discovery::Beasts, 7, now, crate::commands::action_context(context),
         );
     stop_cheat_caller_address(games);
     let count = troops * RESOURCE_PRECISION;
-    let found = site(veil, id);
     interact_with_state(
         games,
         || {
+            let found = crate::logic::expeditions::expedition_site(ResourceKey { entity_id: id, ..home }).unwrap();
             crate::state::write()
                 .structures
                 .expedition_sites
-                .write((veil.home.game_id, id), Some(ExpeditionSite { initial_guard_count: count, ..found }));
-            let slot = GuardKey { game_id: veil.home.game_id, structure_id: id, slot: 0 };
+                .write((home.game_id, id), Some(ExpeditionSite { initial_guard_count: count, ..found }));
+            let slot = GuardKey { game_id: home.game_id, structure_id: id, slot: 0 };
             let mut guard = crate::logic::guards::guard(slot);
             guard.troops.count = count;
             crate::logic::guards::GuardState::save(slot, guard);
@@ -111,7 +142,7 @@ fn beast(veil: Veil, direction: u8, distance: u32, troops: u128) -> u64 {
     id
 }
 
-fn fight(veil: Veil, id: u64, from: Coord, troops: u128) {
+pub fn fight(veil: Veil, id: u64, from: Coord, troops: u128) {
     let d = veil.expedition.d;
     let key = veil.expedition.key;
     stand(d, key, from);
@@ -124,37 +155,45 @@ fn fight(veil: Veil, id: u64, from: Coord, troops: u128) {
     );
 }
 
-fn rest(veil: Veil, count: u128) {
+pub fn rest(veil: Veil, count: u128) {
     let key = veil.expedition.key;
-    let category = army(veil.expedition.d, key).troops.category;
-    swell(veil.expedition.d, key, category, count);
-    interact_with_state(
-        veil.expedition.d.games,
-        || {
-            let original = crate::logic::troops::explorer(key).unwrap();
-            let mut rested = crate::logic::army_slot_storage::resolve(key, original, None);
-            let mut bar = rested.troops.stamina.inline();
-            bar.amount = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
-            bar.settled_at = veil.now.try_into().unwrap();
-            bar.remainder = 0;
-            rested.troops.stamina = crate::troops::StaminaSource::Inline(bar);
-            rested.troops.battle_cooldown_end = 0;
-            crate::logic::army_slot_storage::persist(key, original.into_record(), rested.troops);
-        },
-    );
+    swell(veil.expedition.d, key, army(veil.expedition.d, key).troops.category, count);
+    fill_stamina(veil.expedition.d, key, veil.now);
 }
 
-fn beat_beast(veil: Veil, direction: u8, distance: u32, troops: u128) {
+pub fn beat_beast(veil: Veil, direction: u8, distance: u32, troops: u128) {
     let id = beast(veil, direction, distance, troops);
     fight(veil, id, out(veil.center, direction, distance + 1), STRONG);
     assert!(site(veil, id).clear.is_some(), "the beast stands");
 }
 
-fn kill_boss(veil: Veil) {
+pub fn kill_boss(veil: Veil) {
     fight(veil, boss(veil).site_id, out(veil.center, 0, 1), STRONG);
 }
 
-fn recruit(veil: Veil, key: ExplorerKey, post: u64) -> Command {
+pub fn wound_the_boss_beside_a_twin(d: Deployment, key: ExplorerKey, home: ResourceKey, center: Coord, now: u64) {
+    let boss = occupier(d, key.game_id, center).unwrap().entity_id;
+    let slot = GuardKey { game_id: key.game_id, structure_id: boss, slot: 0 };
+    interact_with_state(
+        d.games,
+        || {
+            let mut guard = crate::logic::guards::guard(slot);
+            guard.troops.count = WOUNDED_BOSS * RESOURCE_PRECISION;
+            crate::logic::guards::GuardState::save(slot, guard);
+        },
+    );
+    let twin = second_army(d, home);
+    stand(d, twin, out(center, 0, 2));
+    swell(d, twin, crate::troops::TroopType::Knight, LARGE_TWIN);
+    applied(d, key.game_id, Command::ChooseOath(waiting_oath(d, key, crate::oaths::TWINS)), now);
+}
+
+fn second_army(d: Deployment, home: ResourceKey) -> ExplorerKey {
+    let slot = RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 1 };
+    ExplorerKey { game_id: home.game_id, explorer_id: slot_army(d, slot) }
+}
+
+pub fn recruit(veil: Veil, key: ExplorerKey, post: u64) -> Command {
     Command::ManageTroops(
         ManageTroops::RecruitExplorer(
             RecruitExplorer { explorer_id: key.explorer_id, amount: RESOURCE_PRECISION, supply_post: Some(post) },
@@ -286,29 +325,40 @@ fn a_second_army_landing_the_same_day_finds_the_same_boss() {
     let veil = landed(1);
     let d = veil.expedition.d;
     let raised = boss(veil);
-    let again = world_test_support::tests::registrar::raise_veil_boss(d, veil.home, veil.center, veil.now);
+    let again = world_test_support::tests::registrar::raise_guardian(d, veil.home, veil.center, veil.now);
     assert_eq!(again, raised.site_id);
     assert_eq!(boss(veil), raised);
 }
 
 #[test]
-fn a_boss_that_falls_to_no_home_pays_no_fragments_and_leaves_no_outpost() {
+fn a_boss_that_falls_with_the_last_army_is_won_by_its_realm() {
     let veil = landed(1);
     let d = veil.expedition.d;
+    let game_id = veil.home.game_id;
     let raised = boss(veil);
-    let key = ResourceKey { entity_id: raised.site_id, ..veil.home };
-    let fragments = interact_with_state(d.games, || crate::logic::fragments::balance(key.game_id, d.actor));
-    interact_with_state(
-        d.games,
-        || crate::logic::expeditions::clear_site(
-            key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None },
+    let fragments = interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor));
+    wound_the_boss_beside_a_twin(d, veil.expedition.key, veil.home, veil.center, veil.now);
+    fight(veil, raised.site_id, out(veil.center, 0, 1), SMALL_ARMY);
+
+    assert!(interact_with_state(d.games, || crate::logic::troops::explorer(veil.expedition.key)).is_none());
+    assert_eq!(boss(veil), VeilBoss { beaten: true, ..raised });
+    let paid = interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor)) - fragments;
+    assert_eq!(paid, VEIL_BOSS_POINTS_BASE.into());
+    assert_eq!(
+        site(veil, raised.site_id).clear,
+        Some(
+            crate::expeditions::SiteClear {
+                explorer_id: veil.expedition.key.explorer_id, home_id: veil.home.entity_id, reward: None,
+            },
         ),
     );
-    assert!(occupier(d, key.game_id, veil.center).is_none());
-    assert_eq!(boss(veil), raised);
-    beat_beast(veil, 0, RING_TWO, 3_000);
-    assert_eq!(boss(veil), raised);
-    assert_eq!(interact_with_state(d.games, || crate::logic::fragments::balance(key.game_id, d.actor)), fragments);
+
+    let next = second_army(d, veil.home);
+    stand(d, next, out(veil.center, 0, 1));
+    let before = army(d, next).troops;
+    grant(d, veil.home, crate::troops::troop_resource(before.category, 0), 10 * RESOURCE_PRECISION);
+    applied(d, game_id, recruit(veil, next, raised.site_id), veil.now);
+    assert_eq!(army(d, next).troops.count, before.count + RESOURCE_PRECISION);
 }
 
 #[test]

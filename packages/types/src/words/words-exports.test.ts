@@ -14,6 +14,7 @@ it("offers every phrase through sharedWords alone, the one table a language tran
     "DATE_LOCALE",
     "DEEPLESS_FOURTH_LAYER_BEASTS",
     "DEEP_BEASTS",
+    "DEEP_SHADOW",
     "FRONTIER_BUILDING_TYPES",
     "GAME_MODES",
     "LANGUAGE",

@@ -3,10 +3,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
-import { basename } from "node:path";
 import {
   BEASTS,
   BEAST_ROWS,
+  DEEP_SHADOW,
+  STRAGGLERS,
   StructureType,
   TroopType,
   beastModel,
@@ -19,7 +20,13 @@ import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
 import { FRONTIER_BEASTS, frontierBeast, frontierSiteComposition } from "./frontier-beast";
 import { RING_GUARDS } from "@/testing/frontier/site-guards";
-import { readFrontierBeast, readStandingFrontierBeast, VEIL_DEPTH } from "@bibliothecadao/eternum";
+import {
+  HOLLOW_DEPTH,
+  readFrontierBeast,
+  readStandingFrontierBeast,
+  siteReward,
+  VEIL_DEPTH,
+} from "@bibliothecadao/eternum";
 
 const scaled = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
 const facts = (
@@ -43,7 +50,8 @@ const facts = (
     },
     Guard: { troops: { category: guard, tier: "T1", count: scaled(remaining) } },
   };
-  return { get: (model: keyof typeof rows) => rows[model] } as never;
+  const read = (model: keyof typeof rows) => rows[model];
+  return { get: read, require: read } as never;
 };
 const without = (store: ReturnType<typeof facts>, missing: string) => {
   const original = store as { get: (model: string) => unknown };
@@ -86,7 +94,7 @@ describe("Frontier guard identity", () => {
       encoding: "utf8",
     })
       .map((file) => file.replace(/\\/g, "/"))
-      .filter((file) => file.endsWith(".glb") && basename(file).startsWith("beast-"))
+      .filter((file) => /(^|\/)(beast-|stragglers\/)[^/]*\.glb$/.test(file))
       .sort();
     expect(deliveries).toEqual(
       species.map((beast) => FRONTIER_BEASTS[beast].path.replace(/^\/models\/frontier\//, "")).sort(),
@@ -185,7 +193,7 @@ describe("Frontier guard identity", () => {
       });
     },
   );
-  it.each(RING_GUARDS)(
+  it.each(RING_GUARDS.filter(({ depth }) => depth !== HOLLOW_DEPTH))(
     "tells a herd from a band, which the Veil has none of, by the same $troops troops at layer $depth, ring $ring, through casualties",
     ({ depth, troops }) => {
       for (const [guard, family] of [
@@ -204,6 +212,18 @@ describe("Frontier guard identity", () => {
       }
     },
   );
+  it.each(Object.values(TroopType))("stands a corrupted %s in the Hollow, by its guard, that pays nothing", (guard) => {
+    const { model, name, scale } = STRAGGLERS[guard];
+    const standing = facts(StructureType.Beasts, HOLLOW_DEPTH, guard);
+    expect(readStandingFrontierBeast(standing, 1, 9)).toEqual({ beast: model, name, scale });
+    expect(siteReward(standing, (standing as { get: (model: string) => never }).get("ExpeditionSite"))).toBeNull();
+    expect(readStandingFrontierBeast(facts(StructureType.Beasts, VEIL_DEPTH, guard), 1, 9)?.beast).not.toBe(model);
+  });
+  it("stands the Deep Shadow as its own row, whatever its guard", () => {
+    const { model, name, scale } = DEEP_SHADOW;
+    const standing = without(facts(StructureType.DeepShadow, HOLLOW_DEPTH), "Guard");
+    expect(readStandingFrontierBeast(standing, 1, 9)).toEqual({ beast: model, name, scale });
+  });
   it("names no roaming beast while its guard is unknown", () => {
     expect(readFrontierBeast(without(facts(StructureType.Beasts), "Guard"), 1, 9)).toBeUndefined();
     expect(readFrontierBeast(without(facts(StructureType.Camp), "Guard"), 1, 9)?.name).toBe("Orc");

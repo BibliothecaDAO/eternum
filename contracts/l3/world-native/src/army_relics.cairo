@@ -75,6 +75,14 @@ pub impl ArmyRelicEffectPacking of starknet::storage_access::StorePacking<ArmyRe
 }
 
 
+pub fn straggler_relic(seed: u256, ring: u8, stragglers_per_relic: u8) -> Option<ArmyRelic> {
+    if crate::random::range(seed, 'straggler relic', stragglers_per_relic.into()) != 0 {
+        return None;
+    }
+    let kind = crate::random::range(seed, 'relic kind', RELIC_KINDS.span().len().into());
+    Some(ArmyRelic { kind: *RELIC_KINDS.span().at(kind.try_into().unwrap()), rank: ring + 1 })
+}
+
 #[starknet::interface]
 pub trait IArmyRelics<T> {
     fn army_relics(self: @T, key: ExplorerKey) -> ArmyRelics;

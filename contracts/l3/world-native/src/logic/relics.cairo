@@ -137,6 +137,7 @@ pub mod RelicState {
             let context = crate::commands::execution_context(site.game_id, context);
             let explorer_key = ExplorerKey { game_id: site.game_id, explorer_id };
             let explorer = crate::logic::troops::command_explorer(explorer_key, None, context.timestamp, context);
+            crate::logic::army_relics::take_from_straggler(explorer_key, explorer, site, context);
             let depth = crate::logic::expeditions::depth_at(site.game_id, explorer.coord);
             if depth < 3 && crate::logic::expeditions::is_band(site) {
                 crate::logic::oaths::offer(explorer_key, explorer.coord, context.raw_root);
@@ -180,6 +181,13 @@ pub mod RelicState {
             );
             if relic.kind == crate::army_relics::RelicKind::StaminaRegen {
                 crate::logic::army_relics::start_stamina_regen(key, explorer);
+            }
+            if relic.rank > 1 {
+                crate::logic::achievements::record(
+                    crate::resources::ResourceKey { game_id, entity_id: explorer.owner },
+                    crate::achievements::RELIC_MASTER,
+                    1,
+                );
             }
         }
 
@@ -238,6 +246,9 @@ fn use_frontier_site(
         offer_shrine_oaths(key, command.coord, context);
         crate::relics::SiteBenefit::Shrine(0)
     } else {
+        crate::logic::achievements::record(
+            crate::resources::ResourceKey { game_id, entity_id: army.owner }, crate::achievements::WELL_FINDER, 1,
+        );
         crate::relics::SiteBenefit::Well(refill_at_well(key, army, execution.rules.unbox().troop_stamina_config))
     };
     crate::logic::stories::emit_entity_story(

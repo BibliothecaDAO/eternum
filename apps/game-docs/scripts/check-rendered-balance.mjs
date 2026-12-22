@@ -30,6 +30,7 @@ import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
+  RACE_POOL_LORDS,
   RESOURCE_PRECISION,
   SEAL_PRICE_CENTS,
   TroopType,
@@ -52,6 +53,8 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 
 /** Thousands with commas, as the pages write them. */
 const n = (value) => value.toLocaleString("en-US");
+
+const poolLords = (wei) => n(Number(wei / 10n ** 18n));
 
 /** A building's price as the realm page states it: every resource it takes, by the catalog's name. */
 const buildingPrice = (config, id) =>
@@ -375,8 +378,10 @@ export const frontierPhrases = (
         ...aspects.map((aspect) => aspect.name),
         ...aspectOrders.map((order) => order.orderName),
         `${n(finishHeight)} height wins the season immediately.`,
-        "each Glory you still hold pays in LORDS: the lower of 1 cent",
-        "A home holding less than 1 Glory gets nothing.",
+        `up to ${poolLords(Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n))} LORDS are shared`,
+        `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that beat at least one Veil Boss`,
+        `Progress pool ${poolLords(RACE_POOL_LORDS.progress)} Realms that earned Progress`,
+        `Winners' bonus ${poolLords(RACE_POOL_LORDS.winnersBonus)} Realms of the winning Aspect`,
       ],
     },
     {
@@ -413,7 +418,9 @@ export const frontierPhrases = (
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
         `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
-        `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
+        `the Heart adds ${n(preset.deep.buildingPay.center)} hyperstructure height per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Aspect gains it).`,
+        `Each step you reach pays Glory once (${new Intl.ListFormat("en").format(preset.glory.byStep.map(n))} for steps 1 to ${n(preset.glory.byStep.length)}; Crown has ${n(preset.glory.achievements.crown.times.length)} steps).`,
+        `Renown raises your Glory by ${n(preset.glory.questRenownPercent)}% for each daily quest you finish, up to ${n(preset.glory.questRenownPercent * preset.glory.renownQuestLimit)}%.`,
         `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
@@ -462,7 +469,7 @@ export const frontierPhrases = (
       page: "frontier/relics",
       phrases: [
         `All ${relicKinds.length} relic kinds`,
-        `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
+        `These are the only ${relicKinds.length} relic kinds. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
@@ -493,7 +500,6 @@ export const frontierPhrases = (
         `adds +${n(preset.banes.chanceStep)}% to the chance of one on the next day.`,
         `${worldBaneHead(nativeBane.ASH_FALL, baneRules).name} applies to all realm building production (wheat, labor, and troop training).`,
         `Once ${n(preset.banes.quorumPercent)}% of your Aspect's members who deployed at least one army on the previous game day finish theirs, the World Bane ends for your Aspect`,
-        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.center)} at the Heart or ${n(preset.deep.buildingPay.ring)} in a ring per tick, split by troop count) during a Team Bane.`,
         `World Banes stop for the rest of the season.`,
         ...worldBanes.map((entry) => {
           const head = worldBaneHead(entry.id, baneRules);
@@ -549,7 +555,7 @@ export const frontierPhrases = (
         `${n(nativeFragments.REROLL_PACK_QTY)}× Oath Rerolls $${(nativeFragments.PACK_PRICE_REROLLS_10 / 100).toFixed(2)}`,
         `${n(nativeFragments.FILL_RELICS_PACK_QTY)}× Fill Relics $${(nativeFragments.PACK_PRICE_FILL_RELICS_10 / 100).toFixed(2)}`,
         `Nothing sold adds Glory:`,
-        `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
+        `reaches ${n(FRIEND_GLORY)} Glory pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
       ],
     },
     {

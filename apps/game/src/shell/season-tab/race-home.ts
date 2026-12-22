@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { aspects, sharesRaceReward, type AspectId } from "@bibliothecadao/types";
+import { aspects, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -25,7 +25,7 @@ const HOME_MODELS = ["Structure", "RaceMember", "QuestProgress"] as const;
 
 export type Tally = { count: number; more: boolean };
 
-type RaceDeeds = {
+export type RaceDeeds = {
   home: number;
   height: number;
   level: number;
@@ -66,7 +66,7 @@ const homeFacts = (snapshot: HeraldGameSnapshot, home: number) => {
 };
 
 const siteTotals = (payouts: readonly HeraldHistoryEvent[]): RaceDeeds["sites"] => {
-  const sites = { total: payouts.length, Camp: 0, Rift: 0, Ruin: 0, Beasts: 0, VeilBoss: 0 };
+  const sites = { total: payouts.length, Camp: 0, Rift: 0, Ruin: 0, Beasts: 0, VeilBoss: 0, DeepShadow: 0 };
   for (const { value } of payouts) {
     const { SitePayout } = value.story as { SitePayout: { category: unknown } };
     sites[siteKindOf(numberOf(SitePayout.category))] += 1;
@@ -106,6 +106,9 @@ type RaceHomeRead =
   | { state: "failed"; error: unknown; retry: () => void }
   | { state: "read"; home: RaceHome };
 
+export const raceDeedsKey = ({ chainId, gameId }: GameRef, home: number | undefined) =>
+  ["shell", "race-deeds", chainId, gameId, home] as const;
+
 export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
   const { data: player, isPending: namingPlayer } = useRealmsPlayer();
   const ref = gameRefOf(game);
@@ -115,7 +118,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
   const roster = useSeasonRewardRoster(ref, held?.aspect ?? null);
   const paid = useSeasonRewardLedger(ref, held?.home ?? null).data?.paid?.amount ?? 0n;
   const deeds = useQuery({
-    queryKey: ["shell", "race-deeds", ref.chainId, ref.gameId, held?.home],
+    queryKey: raceDeedsKey(ref, held?.home),
     queryFn: held ? () => readRaceDeeds(ref, held.player, held.home) : skipToken,
     staleTime: Infinity,
   });
@@ -152,8 +155,10 @@ const raceHomeOf = (
   };
 };
 
-export const gloryOf = ({ glory }: HeraldAspectRosterMember): number =>
-  sharesRaceReward(BigInt(glory)) ? gloryAmount(glory) : 0;
+export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): number => {
+  const shown = gloryAmount(glory);
+  return shown < 1 ? 0 : shown;
+};
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
@@ -177,7 +182,7 @@ export const useRaceChampions = ({ chainId, gameId }: GameRef): RaceChampion[] =
     })),
   }).flatMap(({ data }, index) => {
     const first = data?.members[0];
-    return first && sharesRaceReward(BigInt(first.glory))
-      ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryAmount(first.glory) }]
+    return first && gloryOf(first) > 0
+      ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryOf(first) }]
       : [];
   });

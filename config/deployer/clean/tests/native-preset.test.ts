@@ -313,10 +313,10 @@ describe("native presets", () => {
         [1200, 0, 0, 0, 0, 0, 0],
       ],
       [
-        [300, 300, 300, 700, 0, 0, 0],
-        [300, 300, 300, 700, 0, 0, 0],
-        [300, 300, 300, 700, 0, 0, 0],
-        [300, 300, 300, 0, 0, 0, 0],
+        [1500, 0, 0, 0, 0, 0, 0],
+        [2000, 0, 0, 0, 0, 0, 0],
+        [2500, 0, 0, 0, 0, 0, 0],
+        [3000, 0, 0, 0, 0, 0, 0],
       ],
     ]);
     expect(preset.settlement.depths.flatMap(({ chest }) => Object.values(chest))).toEqual(Array(20).fill(0));
@@ -1217,7 +1217,6 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "land",
     "rating",
     "map",
-    "glory",
   ]);
   const { t2_max_bonus, t3_max_bonus } = blitzReleaseDefinition().troops.stamina_tiers;
   expect(modules.troops).toContain(`t2_max_bonus: ${t2_max_bonus}, t3_max_bonus: ${t3_max_bonus}`);

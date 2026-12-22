@@ -46,7 +46,6 @@ const knights = { category: "Knight", tier: "T1" } as const;
 const base = { onClose: noop, ring: 0 };
 const rates = {
   tickSeconds: TICK_SECONDS,
-  glory: DEEP_RULES.building_pay.center,
   height: 0,
   essence: 0,
   labor: 0,
@@ -56,7 +55,6 @@ const rates = {
 const altarRates = {
   ...rates,
   bar: { perTick: DEEP_RULES.building_pay.ring, charge: 48, threshold: DEEP_RULES.altar_threshold },
-  glory: DEEP_RULES.building_pay.ring,
 };
 
 const ownAndAlly = [
@@ -148,7 +146,6 @@ export const DEEP_SITE_CASES = {
       slots: ownAndAlly,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -171,7 +168,6 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
@@ -187,7 +183,6 @@ export const DEEP_SITE_CASES = {
       slots: [],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -200,7 +195,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: PAY },
+    rates: { ...rates, labor: PAY },
     guard: {
       kind: "taken",
       ownerName: "Mira",
@@ -209,7 +204,6 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: false,
       alliesMayGuard: false,
-      gloryWon: undefined,
     },
     order: "ownerOnly",
   },
@@ -226,7 +220,6 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: "noAdjacent",
   },
@@ -247,7 +240,6 @@ export const DEEP_SITE_CASES = {
       ],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     order: "slotsFull",
   },
@@ -255,7 +247,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "core",
-    rates: { ...rates, glory: 0, essence: PAY },
+    rates: { ...rates, essence: PAY },
     guard: {
       kind: "taken",
       ownerName: "Vex",
@@ -264,7 +256,6 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: false,
       alliesMayGuard: false,
-      gloryWon: undefined,
     },
     order: "pickArmy",
   },
@@ -295,7 +286,6 @@ export const DEEP_SITE_CASES = {
       slots: rivals,
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: undefined,
     },
     fight: {
       army: 12_400,
@@ -310,7 +300,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: PAY },
+    rates: { ...rates, labor: PAY },
     guard: { kind: "beast", category: "Knight", troops: 10_000 },
     order: { kind: "short", line: "Needs 30 stamina, holds 12" },
   },
@@ -341,7 +331,6 @@ export const DEEP_SITE_CASES = {
       slots: [slot(0, "Kael", 2, "own", "Knight", LAST_GUARD_COUNT, 100)],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",
@@ -376,7 +365,6 @@ export const DEEP_SITE_CASES = {
       ],
       mayAdd: true,
       alliesMayGuard: true,
-      gloryWon: 148,
     },
     order: {
       kind: "guard",

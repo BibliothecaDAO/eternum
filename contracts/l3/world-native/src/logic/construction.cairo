@@ -14,8 +14,8 @@ pub mod ConstructionLogic {
     use crate::game::assert_playing;
     use crate::logic::buildings::BuildingState;
     use crate::logic::construction::building_output::{
-        CASTLE_PLOT, category_at, holds, is_nature_place, is_troop_output, nature_gain, output, output_level,
-        places_touching, production_percent, realm_output,
+        CASTLE_PLOT, category_at, gardens, holds, is_nature_place, is_troop_output, nature_gain, output, output_level,
+        places_touching, production_percent, realm_output, standing_buildings, touches_garden,
     };
     use crate::logic::release::ReleaseState;
     use crate::logic::structures::StructureState;
@@ -80,11 +80,11 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
-    impl VeilBosses of crate::veil_boss::IVeilBoss<ContractState> {
-        fn raise_veil_boss(
+    impl LayerGuardians of crate::discovery::ILayerGuardians<ContractState> {
+        fn raise_guardian(
             ref self: ContractState, home: ResourceKey, center: Coord, context: crate::commands::ActionContext,
         ) {
-            crate::logic::discovery::raise_veil_boss(home, center, context);
+            crate::logic::discovery::raise_guardian(home, center, context);
         }
     }
     #[abi(embed_v0)]
@@ -124,6 +124,9 @@ pub mod ConstructionLogic {
             self.buildings.write_building(location, Building { labor_paid, ..building });
             if crate::logic::stores::is_store_building(command.category) {
                 self.unload_cart(key, context);
+            }
+            if base.category == crate::taxonomy::REALM_CATEGORY {
+                record_board(key, base.level, coord);
             }
             crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
             ()
@@ -197,6 +200,7 @@ pub mod ConstructionLogic {
             crate::research::assert_learnable(row, level, base.level);
             let increase = context.rules.unbox().building_config.base_cost_percent_increase;
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
+            crate::logic::achievements::record(key, crate::achievements::SCHOLAR, 1);
             if command.row == crate::research::DOCTRINE_RESEARCH {
                 self.follow_doctrine(key, command.troop, level, context);
             } else {
@@ -230,14 +234,24 @@ pub mod ConstructionLogic {
             crate::logic::structures::StructureState::upgrade(
                 key, record.base, context.rules.unbox().troop_limit_config,
             );
-            if record.base.category == crate::taxonomy::REALM_CATEGORY && self.has_castle(key) {
-                self.raise_castle_labor(key, record.base.level, next_level, context);
+            if record.base.category == crate::taxonomy::REALM_CATEGORY {
+                if self.has_castle(key) {
+                    self.raise_castle_labor(key, record.base.level, next_level, context);
+                }
+                crate::logic::achievements::record_best(key, crate::achievements::CROWN, next_level.into());
             }
             self.unload_cart(key, context);
             crate::logic::upgrades::emit_level_up(key, actor, next_level, context.timestamp);
             ()
         }
     }
+    fn record_board(key: ResourceKey, level: u8, built: Coord) {
+        crate::logic::achievements::record_best(key, crate::achievements::BUILDER, standing_buildings(key));
+        if touches_garden(key, built) {
+            crate::logic::achievements::record_best(key, crate::achievements::GARDENER, gardens(key, level));
+        }
+    }
+
     #[generate_trait]
     impl Internal of InternalTrait {
         fn settle_before_store_change(
