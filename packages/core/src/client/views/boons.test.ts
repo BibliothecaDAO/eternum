@@ -124,9 +124,9 @@ it("leaves the castle's own labor out of the Worker's percent", () => {
     {
       model: "ResourceRule",
       key: `1:${ResourcesIds.Labor}`,
-      value: { game_id: 1, resource_type: ResourcesIds.Labor, weight: 0, realm_rate: castle, village_rate: 0 },
+      value: { game_id: 1, resource_type: ResourcesIds.Labor, unit_weight: 0, realm_rate: castle, village_rate: 0 },
     },
-  ] as never);
+  ]);
   expect(rateToday(store, ResourcesIds.Labor, castle)).toBe(castle);
   expect(rateToday(store, ResourcesIds.Labor, castle + 400n)).toBe(castle + 500n);
 });

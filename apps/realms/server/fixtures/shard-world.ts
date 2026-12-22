@@ -82,7 +82,13 @@ export const boonFacts = (bane: BoonKind | null) => {
         },
       ],
     },
-    { model: "HomeAspect", rows: [{ key: "0xb02", value: { game_id: GAME_ID, home: HOME, aspect: 1 } }] },
+    {
+      model: "HomeAspect",
+      rows: [HOME, NEIGHBOUR_HOME].map((home) => ({
+        key: `0xb02${home}`,
+        value: { game_id: GAME_ID, home, aspect: 1 },
+      })),
+    },
     {
       model: "BoonDay",
       rows: bane
