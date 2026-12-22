@@ -25,7 +25,7 @@ it("writes the words of a view drawn twice as large at twice their size", () => 
   };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
   const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
-  canvas.resize({ width: 100, height: 100, ratio: 1, origin: [0, 0] });
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
   canvas.paint((painter) => {
     painter.line(0, 0, NAME.text, NAME, PAGE);
     painter.moved({ x: 0, y: 0, scale: 2 }, () => painter.line(0, 0, NAME.text, NAME, PAGE));
