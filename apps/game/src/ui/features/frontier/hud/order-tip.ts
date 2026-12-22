@@ -19,6 +19,7 @@ type TileOrder = {
   exploreStamina: number;
   /** The food the order burns from the army's realm (orderFood). */
   food: OrderFood;
+  guardGrowth?: number;
   /** Whether the tile has been revealed. */
   explored: boolean;
   /** Why the planner gave the selected army no order here (ActionPaths.getRefusals). */
@@ -63,7 +64,7 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.UseSite]: words.use,
 };
 
-const orderOf = ({ path, exploreStamina, food, site, byRealm }: TileOrder): OrderTip | null => {
+const orderOf = ({ path, exploreStamina, food, guardGrowth, site, byRealm }: TileOrder): OrderTip | null => {
   const actionType = path && path.length >= 2 ? ActionPaths.getActionType(path) : undefined;
   // The realm's Help is a reinforcement, priced on its sheet.
   if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
@@ -79,6 +80,7 @@ const orderOf = ({ path, exploreStamina, food, site, byRealm }: TileOrder): Orde
     ...(stamina > 0 ? [`${formatCharge(stamina)} ${words.stamina}`] : []),
     ...(food.wheat > 0 ? [`${formatCharge(food.wheat)} wheat`] : []),
     ...(food.fish > 0 ? [`${formatCharge(food.fish)} fish`] : []),
+    ...(actionType === ActionType.Explore && guardGrowth ? [words.guardsLarger(guardGrowth)] : []),
   ];
   return { line, cost: pieces.length > 0 ? joinPieces(pieces) : null };
 };

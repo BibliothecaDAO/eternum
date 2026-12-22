@@ -17,6 +17,7 @@ export const OrderBar = ({
   kind,
   stamina,
   wheat,
+  guardGrowth,
   refill,
   onCancel,
   onGo,
@@ -24,6 +25,7 @@ export const OrderBar = ({
   kind: "explore" | "move";
   stamina: Cost;
   wheat: Cost;
+  guardGrowth?: number;
   /** Refill, offered in the row when the order's stamina is short. */
   refill?: ReactNode;
   onCancel: () => void;
@@ -41,6 +43,7 @@ export const OrderBar = ({
           after={(held) => `${held} → ${held - stamina.cost}`}
         />
         <CostLine icon="wheat" label={words.wheat} cost={wheat} after={() => `−${formatShort(wheat.cost)}`} />
+        {guardGrowth ? <span className="order-tray__cost">{words.guardsLarger(guardGrowth)}</span> : null}
         {!isCovered(stamina) && refill}
       </div>
       {covered && (

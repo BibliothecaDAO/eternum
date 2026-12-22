@@ -9,7 +9,7 @@ import type { PipelineCompiler } from "../pipeline-compiler";
 
 import { scheduleFrameBudgetWork, type FrameBudgetWorkScheduler } from "../frame-budget-work-queue";
 import { ProceduralTerrain, type TerrainPresentationDiagnostics, type TerrainQuality } from "./procedural-terrain";
-import { REGION_EDGE } from "./region-edge";
+import { BLITZ_EDGE } from "./blitz-edge";
 import { worldOrigin } from "../world-origin";
 import { hexCellKey } from "./hex-cell-key";
 import type { TerrainFogMask } from "./terrain-fog-mask";
@@ -258,7 +258,7 @@ export class WorldmapProceduralTerrain {
   constructor(options?: { compilePipelines?: PipelineCompiler; scene?: Scene }) {
     this.terrain = new ProceduralTerrain({
       streaming: true,
-      regionEdge: REGION_EDGE,
+      blitzEdge: BLITZ_EDGE,
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });

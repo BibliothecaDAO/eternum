@@ -172,12 +172,19 @@ const mistTime = (mist: MistUniforms) => mistAnimationTime.mul(MIST_MOTION).mul(
 const band = (reach: Node<"float">, at: number, width: Node<"float">) =>
   smoothstep(width, float(0), reach.sub(at).abs());
 
-export function mistColour(covered: Node<"float">, mist: MistUniforms = PLACE_MIST): Node<"vec3"> {
+export function mistTileLine(): Node<"float"> {
+  const reach = hexReach(nearestHexLocalPosition(positionWorld.xz)).div(TERRAIN_HEX_HORIZONTAL_SPACING / 2);
+  return band(reach, 1, fwidth(reach).mul(1.6).max(0.02));
+}
+
+export function mistColour(
+  covered: Node<"float">,
+  tileLine: Node<"float">,
+  mist: MistUniforms = PLACE_MIST,
+): Node<"vec3"> {
   return Fn(() => {
     const colour = vec3(0).toVar();
     const ground = positionWorld.xz;
-    const reach = hexReach(nearestHexLocalPosition(ground)).div(TERRAIN_HEX_HORIZONTAL_SPACING / 2);
-    const fine = fwidth(reach).mul(1.6).max(0.02).toVar();
     If(covered.greaterThan(0.01), () => {
       const time = mistTime(mist);
       const ray = positionWorld.sub(cameraPosition).normalize();
@@ -204,12 +211,7 @@ export function mistColour(covered: Node<"float">, mist: MistUniforms = PLACE_MI
         .mul(breathe)
         .mul(0.6);
       const edge = smoothstep(0.08, 0.45, covered).mul(smoothstep(0.85, 0.5, covered));
-      colour.assign(
-        body
-          .add(inner)
-          .add(mist.rim.mul(edge).mul(0.45))
-          .add(mist.top.mul(band(reach, 1, fine)).mul(0.5)),
-      );
+      colour.assign(body.add(inner).add(mist.rim.mul(edge).mul(0.45)).add(mist.top.mul(tileLine).mul(0.5)));
     });
     return colour;
   })();

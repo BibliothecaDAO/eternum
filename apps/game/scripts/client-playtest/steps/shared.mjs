@@ -1006,7 +1006,7 @@ export function idledOn(onMap) {
   };
 }
 
-async function meanViewChange(beforePath, afterPath, region = null) {
+export async function meanViewChange(beforePath, afterPath, region = null) {
   const pixels = (path) =>
     (region ? sharp(path).extract(region) : sharp(path)).resize(96, 54, { fit: "fill" }).greyscale().raw().toBuffer();
   const [before, after] = await Promise.all([pixels(beforePath), pixels(afterPath)]);
@@ -1239,6 +1239,8 @@ export async function focusTheArmyFromItsDock(browser) {
   return focusTheReadiestArmy(browser);
 }
 
+const ORDER_WORDS = `JSON.stringify((document.querySelector('[role="tooltip"][aria-hidden="false"]') ?? document.querySelector('section[aria-label="Explore"], section[aria-label="Move"]'))?.textContent ?? null)`;
+
 export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   const armyName = await focusTheArmyFromItsDock(browser);
   if (!armyName) return { offered: [], army: armyName };
@@ -1252,10 +1254,12 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
     const { target, scanned } = await findOrderTile(browser, [verb], armyAt);
     const offered = scanned.map((seen) => seen.verb);
     if (!target) return { army: armyName, armyId, armyAt, offered };
+    const order = browser.read(ORDER_WORDS);
     const before = extraScreenshot("before");
     const pressedAt = browser.observe().now;
     browser.rightClick(target.offset);
     return {
+      order,
       army: armyName,
       armyId,
       armyAt,
@@ -1285,10 +1289,12 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       taps.push({ at, offer, camera: selection?.camera ?? null, armySelected: Boolean(selection?.army) });
       if (offer !== verb && !selection?.army) await focusTheArmyFromItsDock(browser);
       if (offer === verb) {
+        const order = browser.read(ORDER_WORDS);
         const before = extraScreenshot("before");
         const pressedAt = browser.observe().now;
         browser.tap(at);
         return {
+          order,
           army: armyName,
           armyId,
           armyAt: army,
@@ -1337,7 +1343,9 @@ export function armyRegion([dx, dy]) {
 }
 
 export function tileRegion([dx, dy]) {
-  return { left: VIEWPORT.width / 2 + dx - 60, top: VIEWPORT.height / 2 + dy - 50, width: 120, height: 100 };
+  const left = Math.max(0, VIEWPORT.width / 2 + dx - 60);
+  const top = Math.max(0, VIEWPORT.height / 2 + dy - 50);
+  return { left, top, width: Math.min(120, VIEWPORT.width - left), height: Math.min(100, VIEWPORT.height - top) };
 }
 
 export const plateSteps = ({ opening, onMap }, { selectArmy }) => {

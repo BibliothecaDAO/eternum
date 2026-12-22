@@ -33,7 +33,8 @@ import {
   realmPlaceInLayer,
   LOCAL_VIEW_REACH,
   expeditionLandAt,
-  expeditionRegionSquare,
+  darkGrowthPercent,
+  isInTheDark,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
@@ -491,17 +492,42 @@ it("resolves the camera layer from expedition bands and shared Deep rules", () =
   expect(cameraLayer(rules, withDeep, 7, { col: 5, row: 15, alt: true })).toBe(0);
 });
 
-it("keeps a step in its region's inner square, a quarter of the spacing in from each side, as the contract's inside_region", () => {
+it("keeps a step in its own region, as the contract's inside_region", () => {
   const grid = { spacing: 40 };
   const origin = { col: 2_147_483_695, row: 2_147_483_695 };
   const regionStart = 2_147_483_680;
   const at = (col: number, row: number, alt = false) => insideExpeditionRegion(grid, origin, { col, row, alt });
-  expect([9, 10, 29, 30].map((local) => at(regionStart + local, origin.row))).toEqual([false, true, true, false]);
-  expect([9, 10, 29, 30].map((local) => at(origin.col, regionStart + local))).toEqual([false, true, true, false]);
+  expect([-1, 0, 39, 40].map((local) => at(regionStart + local, origin.row))).toEqual([false, true, true, false]);
+  expect([-1, 0, 39, 40].map((local) => at(origin.col, regionStart + local))).toEqual([false, true, true, false]);
   expect(at(regionStart + 40 + 15, origin.row)).toBe(false);
   expect(at(origin.col, regionStart - 40 + 15)).toBe(false);
   expect(at(origin.col, origin.row, true)).toBe(false);
   expect(at(origin.col + 1, origin.row)).toBe(true);
+});
+
+describe("the Dark past a map's three rings", () => {
+  const spacing = 200;
+  const middle = (depth: number) => ({ col: 100, row: depth * spacing + 100 });
+  const across = (depth: number, steps: number) => ({ ...middle(depth), col: middle(depth).col + steps });
+  const season = {
+    SettlementRules: { spacing },
+    SliceRules: { day_unit_seconds: 14_400 },
+    GameRegistry: { start_main_at: 0, scheduled_end_at: 1_000, end_at: 1_000, seed: 1n },
+    RingRules: { growth_percent: 5 },
+  };
+
+  it("begins on the sixteenth step from the middle of the Surface, the Veil and the Hollow, and never in the Deep", () => {
+    for (const depth of [0, 1, 2])
+      expect([15, 16, 90].map((steps) => isInTheDark({ spacing }, across(depth, steps)))).toEqual([false, true, true]);
+    expect(isInTheDark({ spacing }, across(3, 90))).toBe(false);
+  });
+
+  it("grows the next guards by the ring's percent for each tile opened there today", () => {
+    const opened = storeWith({ ...season, ExpeditionDark: { opened: 7 } });
+    expect(darkGrowthPercent(opened, 7, across(0, 16))).toBe(35);
+    expect(darkGrowthPercent(storeWith(season), 7, across(0, 16))).toBe(0);
+    expect(darkGrowthPercent(opened, 7, across(0, 15))).toBeUndefined();
+  });
 });
 
 describe("the land under a region's mist", () => {
@@ -544,11 +570,10 @@ describe("the land under a region's mist", () => {
     );
   });
 
-  it("is nothing past the region's edge, and bare rock in the shared Deep", () => {
-    const { first } = expeditionRegionSquare(spacing);
-    const edge = { col: 209_208_400 + first, row: 7_050, alt: false };
-    expect(expeditionLandAt(storeWith(season), 1, edge)).not.toBeNull();
-    expect(expeditionLandAt(storeWith(season), 1, { ...edge, col: edge.col - 1 })).toBeNull();
+  it("goes on to the region's last tile, is nothing on the other plane, and bare rock in the shared Deep", () => {
+    const corner = { col: 209_208_400, row: 7_000, alt: false };
+    expect(expeditionLandAt(storeWith(season), 1, corner)).not.toBeNull();
+    expect(expeditionLandAt(storeWith(season), 1, { ...corner, alt: true })).toBeNull();
     const centre = deepCenter(spacing);
     const deepRules = { game_id: 1, ring_spacing: 1, growth: [], edge_rings: 1 };
     expect(expeditionLandAt(storeWith({ ...season, DeepRules: deepRules }), 1, { ...centre, alt: false })).toBe(
