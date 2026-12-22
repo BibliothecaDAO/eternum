@@ -336,8 +336,7 @@ const FULL = "Full";
  */
 const STORAGE = "Storage";
 /** On a payout's Full mark: the storage took what it had room for. */
-/** A clear's payout over the store's room, on its chip: what goes past the limit is lost. */
-const REST_DID_NOT_FIT = "Storage full: extra lost";
+const REST_DID_NOT_FIT = "Full: extra waits on cart";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
 const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
