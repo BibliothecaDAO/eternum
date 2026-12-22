@@ -1,17 +1,20 @@
 import { backupProofMessage } from "@realms-world/identity";
 import { backupAddCall, backupRemoveCall } from "@realms-world/identity/wallet";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { create } from "zustand";
 
 import { identityClient } from "@/hooks/context/identity-session";
+import { appQueryClient } from "@/runtime/query-client";
 import { LAB_BACKUP_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
 import { settled } from "@/testing/launcher-page";
 import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
+import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 
+import { DeliveryWindow } from "../shop/pay/delivery-window";
 import { WalletAlert } from "./wallet-alert";
 import { WalletBackupWindow } from "./wallet-backup-window";
 
@@ -36,6 +39,15 @@ vi.mock("@privy-io/react-auth/solana", () => ({ toSolanaWalletConnectors: () => 
 const said = words.wallet.backup;
 const BACKUP = shortAddress(LAB_BACKUP_WALLET);
 const PROOF = "0x5160";
+const PAID = {
+  quoteId: "123e4567-e89b-12d3-a456-426614174000",
+  fragments: 1_000,
+  owner: null,
+  nonce: null,
+  hash: "0xab",
+  expiresAt: null,
+  at: Date.now(),
+} as const;
 
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 let player: ReturnType<typeof signInTestPlayer>;
@@ -130,4 +142,48 @@ it("asks to update the wallet only when a new co-signer waits", async () => {
   standAs("update");
   page = await openWindowInTestPage(<WalletAlert />);
   await settled(() => expect(page.title()).toBe(words.wallet.update.title));
+});
+
+const buy = async (rail: "evm" | "solana") => {
+  vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 1_000 });
+  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [] });
+  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation(async ({ seen }) => ({
+    reached: [],
+    seen: seen ?? [],
+  }));
+  useConnected.setState({ wallet: MASK() });
+  const onDone = vi.fn();
+  page = await openWindowInTestPage(
+    <DeliveryWindow
+      inFlight={{ ...PAID, rail }}
+      questBonusPercent={null}
+      onSettled={() => {}}
+      onAgain={() => {}}
+      onClose={() => {}}
+      onDone={onDone}
+    />,
+  );
+  await settled(() => expect(page.button(words.shop.collect)).toBeTruthy());
+  await act(async () => {});
+  await page.press(words.shop.collect);
+  return onDone;
+};
+
+it("offers the Ethereum wallet that just paid as a backup, once, and takes no for an answer", async () => {
+  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  const onDone = await buy("evm");
+  await settled(() => expect(page.text()).toContain(said.offer(BACKUP)));
+  expect(onDone).not.toHaveBeenCalled();
+  await page.press(said.offerNo);
+  expect(onDone).toHaveBeenCalledOnce();
+  expect(useOpeningStore.getState().seen.has("backup-offer")).toBe(true);
+});
+
+it("offers nothing after a Solana payment, or to a player who has a backup", async () => {
+  readStanding.mockResolvedValue({ ...LAB_WALLET_STANDINGS.held, backup: null });
+  expect(await buy("solana")).toHaveBeenCalledOnce();
+  await page.close();
+  standAs("held");
+  appQueryClient.clear();
+  expect(await buy("evm")).toHaveBeenCalledOnce();
 });
