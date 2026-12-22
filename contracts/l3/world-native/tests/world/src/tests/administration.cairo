@@ -2,14 +2,16 @@ use realms_vrf_verifier::vendor::ecvrf::{Point, Proof};
 use snforge_std::fs::{FileTrait, read_txt};
 use snforge_std::{
     start_cheat_resource_bounds_global, start_cheat_signature_global, start_cheat_transaction_hash_global,
-    start_cheat_transaction_version_global,
+    start_cheat_transaction_version_global, stop_cheat_caller_address,
 };
 use starknet::syscalls::get_class_hash_at_syscall;
+use crate::fragments::{PackCredit, SealCredit, ShopItemKind, ShopPackId, offer, pack_id_index};
 use crate::games::{
     IGamesPlaySafeDispatcher, IGamesRandomnessDispatcher, IGamesRandomnessSafeDispatcher,
     IGamesRandomnessSafeDispatcherTrait, IGamesRolesSafeDispatcher,
 };
 use super::*;
+use super::entry::{IHomeGrantsSafeDispatcher, IHomeGrantsSafeDispatcherTrait, set_operator};
 
 const VECTOR_WIDTH: usize = 9;
 
@@ -95,6 +97,130 @@ fn an_upgrade_keeps_every_game_release_and_role_and_the_games_play_on() {
     assert!(army_stands(d, first));
     let second = acting_army(d, 2);
     assert!(!army_stands(d, second));
+    play_stamped(d, action(d, 2), stamp(0)).unwrap();
+    assert!(army_stands(d, second));
+}
+
+const GAMES_0X2DDEE140: felt252 = 0x2ddee1403a5e2130a1de3a2992e8a78cb045424aae3a9cd063f137ae6b6ca36;
+
+fn games_0x2ddee140() -> ClassHash {
+    let class = *snforge_std::declare_from_file("../fixtures/games-0x2ddee140.sierra")
+        .unwrap()
+        .contract_class()
+        .class_hash;
+    assert_eq!(class.into(), GAMES_0X2DDEE140);
+    class
+}
+
+fn upgrade_in_place(d: Deployment, class: ClassHash) {
+    start_cheat_caller_address(d.games, authority());
+    IGamesRolesDispatcher { contract_address: d.games }.upgrade(class);
+    stop_cheat_caller_address(d.games);
+    assert_eq!(get_class_hash_at_syscall(d.games).unwrap(), class);
+}
+
+fn answer_of(result: Result<(), Array<felt252>>) -> Array<felt252> {
+    match result {
+        Ok(()) => array!['credited'],
+        Err(refusal) => refusal,
+    }
+}
+
+fn pack(d: Deployment, id: felt252, pack: ShopPackId) -> PackCredit {
+    PackCredit { id, account: d.actor, pack_id: pack_id_index(pack) }
+}
+
+#[feature("safe_dispatcher")]
+fn credit_answers(d: Deployment, game_id: u32) -> Array<Array<felt252>> {
+    let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
+    start_cheat_caller_address(d.games, authority());
+    let answers = array![
+        answer_of(grants.credit_pack(game_id, pack(d, 'welcome', ShopPackId::Welcome))),
+        answer_of(grants.credit_pack(game_id, pack(d, 'welcome', ShopPackId::Refills10))),
+        answer_of(grants.credit_pack(game_id, pack(d, 'second welcome', ShopPackId::Welcome))),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'seal', account: d.actor })),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'seal', account: authority() })),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'second seal', account: d.actor })),
+    ];
+    stop_cheat_caller_address(d.games);
+    answers
+}
+
+#[feature("safe_dispatcher")]
+fn pay_every_credit(d: Deployment, game_id: u32) -> Array<felt252> {
+    let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
+    start_cheat_caller_address(d.games, authority());
+    for (id, sold) in array![
+        ('welcome', ShopPackId::Welcome), ('expedition', ShopPackId::Expedition),
+        ('ten refills', ShopPackId::Refills10), ('ten rerolls', ShopPackId::Rerolls10),
+        ('ten fills', ShopPackId::FillRelics10),
+    ] {
+        grants.credit_pack(game_id, pack(d, id, sold)).unwrap();
+    }
+    grants.credit_seal(game_id, SealCredit { id: 'seal', account: d.actor }).unwrap();
+    stop_cheat_caller_address(d.games);
+    holdings(d, game_id)
+}
+
+fn holdings(d: Deployment, game_id: u32) -> Array<felt252> {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut held = array![];
+            crate::logic::fragments::balance(game_id, d.actor).serialize(ref held);
+            crate::logic::fragments::quest_boost_expires_at(game_id, d.actor).serialize(ref held);
+            crate::state::read().entry.seals.read((game_id, d.actor)).serialize(ref held);
+            for kind in array![ShopItemKind::StaminaRefill, ShopItemKind::OathReroll, ShopItemKind::FillRelics] {
+                crate::logic::fragments::item_count(game_id, d.actor, kind).serialize(ref held);
+            }
+            held
+        },
+    )
+}
+
+fn refills(d: Deployment) -> u16 {
+    snforge_std::interact_with_state(
+        d.games, || crate::logic::fragments::item_count(1, d.actor, ShopItemKind::StaminaRefill),
+    )
+}
+
+#[test]
+#[feature("safe_dispatcher")]
+fn a_games_0x2ddee140_upgraded_in_place_answers_its_game_and_pays_its_credits_as_before() {
+    let d = setup(true);
+    set_operator(d, authority());
+    set_key(d, stamp(0).key);
+    set_launcher(d, d.actor);
+    let first = acting_army(d, 1);
+    execute(d, action(d, 1));
+    upgrade_in_place(d, games_0x2ddee140());
+    let paid = pay_every_credit(d, 1);
+    let answers = credit_answers(d, 1);
+    assert_eq!(answers.at(0), @array!['credited']);
+    assert_eq!(answers.at(3), @array!['credited']);
+    for refused in array![1_usize, 2, 4, 5] {
+        assert!(answers.at(refused) != @array!['credited']);
+    }
+    assert_eq!(holdings(d, 1), paid);
+    let facts = administration(d);
+
+    upgrade_in_place(d, declare_logic("Games"));
+
+    assert_eq!(administration(d), facts);
+    assert_eq!(holdings(d, 1), paid);
+    assert_eq!(credit_answers(d, 1), answers);
+    assert_eq!(holdings(d, 1), paid);
+    assert_eq!(pay_every_credit(d, 2), paid);
+    assert!(army_stands(d, first));
+
+    let before = refills(d);
+    let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
+    start_cheat_caller_address(d.games, authority());
+    grants.credit_boon_pack(1, pack(d, 'boon', ShopPackId::Boon), 3).unwrap();
+    stop_cheat_caller_address(d.games);
+    assert_eq!(refills(d), before + (*offer(ShopPackId::Boon).item_counts.span().at(0)).into());
+
+    let second = acting_army(d, 2);
     play_stamped(d, action(d, 2), stamp(0)).unwrap();
     assert!(army_stands(d, second));
 }

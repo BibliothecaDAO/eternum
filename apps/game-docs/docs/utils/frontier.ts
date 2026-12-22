@@ -18,7 +18,8 @@ import {
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
+  type ShopPackId,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
@@ -273,7 +274,10 @@ const commandEnabled = (name: keyof typeof nativeCommandBits) =>
   (frontierPreset.commandMask & BigInt(nativeCommandBits[name])) !== 0n;
 
 const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandEnabled(name));
-const welcomePackDaysValue = Math.round(fragments.WELCOME_PACK_BOOST_SECONDS / 86_400);
+const welcomePackDaysValue = SHOP_PACKS.Welcome.questBoostDays;
+const packItems = (packId: ShopPackId) =>
+  SHOP_PACKS[packId].items.map(({ kind, count }) => `${n(count)}× ${words.shop.items[kind].name}`);
+const onlyItemCount = (packId: ShopPackId) => n(SHOP_PACKS[packId].items[0]!.count);
 const STAMINA_EXAMPLE_LEVEL = 6;
 const staminaExampleMax = stamina.staminaKnightMax + researchStamina(STAMINA_EXAMPLE_LEVEL);
 const wellRefillShare = `${n(rule.WELL_REFILL_PERCENT)}% of its maximum`;
@@ -1106,17 +1110,17 @@ export const FRONTIER = {
     staminaRefillFragments: n(fragments.ITEM_PRICE_STAMINA_REFILL),
     oathRerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     fillRelicsFragments: n(fragments.ITEM_PRICE_FILL_RELICS),
-    welcomePackPrice: dollars(SHOP_PACK_PRICE_CENTS.Welcome),
+    welcomePackPrice: dollars(SHOP_PACKS.Welcome.cents),
     welcomePackDays: n(welcomePackDaysValue),
-    welcomePackSummary: `Once per account. Grants ${n(fragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(fragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(fragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
-    expeditionPackPrice: dollars(SHOP_PACK_PRICE_CENTS.Expedition),
-    expeditionPackSummary: `${n(fragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(fragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(fragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
-    refills10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Refills10),
-    refills10Qty: n(fragments.REFILL_PACK_QTY),
-    rerolls10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.Rerolls10),
-    rerolls10Qty: n(fragments.REROLL_PACK_QTY),
-    fillRelics10PackPrice: dollars(SHOP_PACK_PRICE_CENTS.FillRelics10),
-    fillRelics10Qty: n(fragments.FILL_RELICS_PACK_QTY),
+    welcomePackSummary: `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${packItems("Welcome").join(", ")}, ${n(welcomePackDaysValue)} days of +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments total drip; stacks with Ancient Seal to +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)}/day).`,
+    expeditionPackPrice: dollars(SHOP_PACKS.Expedition.cents),
+    expeditionPackSummary: `${listAnd(packItems("Expedition"))}.`,
+    refills10PackPrice: dollars(SHOP_PACKS.Refills10.cents),
+    refills10Qty: onlyItemCount("Refills10"),
+    rerolls10PackPrice: dollars(SHOP_PACKS.Rerolls10.cents),
+    rerolls10Qty: onlyItemCount("Rerolls10"),
+    fillRelics10PackPrice: dollars(SHOP_PACKS.FillRelics10.cents),
+    fillRelics10Qty: onlyItemCount("FillRelics10"),
     packs: Object.values(STORE_PRODUCTS).map((pack) => ({
       fragments: n(pack.fragments),
       price: dollars(pack.cents),

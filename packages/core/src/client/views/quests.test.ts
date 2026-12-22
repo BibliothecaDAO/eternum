@@ -7,6 +7,7 @@ import { FRAGMENT_SPEND_COMMANDS, ResourcesIds, worldBanes, RESOURCE_PRECISION_B
 import {
   nativeBaneConstants,
   nativeFragmentConstants,
+  nativeOffers,
   nativeQuestConstants,
   nativeResearchConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
@@ -796,8 +797,9 @@ describe("daily quest fragment drip", () => {
     expect(chainFragmentDripReads()).toEqual(["quest_boosts", "quest_drip_grants", "seals", "welcome_drip_claims"]);
     expect(chainFragmentDripConstants()).toEqual([
       "SEAL_DAILY_QUEST_FRAGMENTS",
-      "WELCOME_PACK_BOOST_SECONDS",
+      "ShopPackId",
       "WELCOME_PACK_DAILY_QUEST_FRAGMENTS",
+      "offer",
     ]);
   });
 
@@ -848,7 +850,7 @@ describe("daily quest fragment drip", () => {
     ]);
     const day2Start = dayAtIndex(calendar, 2).start;
     const boostStart = day2Start + 60;
-    const boostExpires = boostStart + nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    const boostExpires = boostStart + nativeOffers.Welcome.questBoostDays * 86_400;
     store.applyFacts([
       { model: "QuestBoost", key: "1:0x111", value: { game_id: 1, account: "0x111", expires_at: boostExpires } },
       {

@@ -112,6 +112,7 @@ export {
   BEST_VALUE_PACK,
   directShopTargetCents,
   isOnceOnlyShopPack,
+  isShopPackId,
   shopItemKindsFor,
   shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
@@ -121,9 +122,8 @@ export {
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
-  SHOP_PACK_CONTENTS,
+  SHOP_PACKS,
   SHOP_PACK_IDS,
-  SHOP_PACK_PRICE_CENTS,
   type ShopItemKind,
   type ShopPackId,
 } from "./views/shop";

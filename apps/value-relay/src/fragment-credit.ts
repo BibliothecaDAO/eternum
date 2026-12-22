@@ -30,6 +30,7 @@ export const PackCredit = Schema.Struct({
   realmsId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
   id: Schema.String.pipe(Schema.check(Schema.isPattern(/^[!-~]{1,200}$/))),
   packId: Schema.Literals(SHOP_PACK_IDS),
+  boonDay: Schema.optional(Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 0, maximum: 0xffffffff })))),
 });
 export type PackCredit = typeof PackCredit.Type;
 
@@ -107,7 +108,8 @@ export async function creditFriendPack(target: FragmentCreditTarget, credit: Pac
     pack_id: SHOP_PACK_IDS.indexOf(credit.packId),
   };
   try {
-    await operator.admin("credit_pack", { game_id: credit.gameId, credit: onChain });
+    if (credit.boonDay === undefined) await operator.admin("credit_pack", { game_id: credit.gameId, credit: onChain });
+    else await operator.admin("credit_boon_pack", { game_id: credit.gameId, credit: onChain, day: credit.boonDay });
   } catch (error) {
     throw mapOperatorChainError(error, {
       unavailable: "pack_credit_unavailable",

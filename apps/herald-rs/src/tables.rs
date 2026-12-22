@@ -176,7 +176,7 @@ pub struct Tables {
     pub hollow_depth: i64,
     pub limits: Limits,
     pub quest: HashMap<String, i64>,
-    pub fragment: HashMap<String, i64>,
+    pub welcome_boost_days: i64,
     pub race: HashMap<String, i64>,
     pub release: HashMap<String, i64>,
     pub tile_packing: TilePacking,

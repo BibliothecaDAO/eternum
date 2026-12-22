@@ -474,6 +474,12 @@ export const factWireTypes = [
       { name: "Rerolls10", type: "()" },
       { name: "FillRelics10", type: "()" },
       { name: "SwordsShields5", type: "()" },
+      { name: "FirstPurchaseGift", type: "()" },
+      { name: "City", type: "()" },
+      { name: "Kingdom", type: "()" },
+      { name: "Empire", type: "()" },
+      { name: "Boss", type: "()" },
+      { name: "Boon", type: "()" },
     ],
   },
   {
@@ -1583,6 +1589,26 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "claimed", type: "core::bool" }],
     ),
     model(
+      "AccountPackClaimed",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
+      "BoonPackClaimed",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+        { name: "day", type: "core::integer::u64" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
       "QuestBoost",
       "game",
       [
@@ -2252,6 +2278,8 @@ export const syncScopes = {
   AccountGlory: { owners: ["account"] },
   AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
+  AccountPackClaimed: { owners: ["account"] },
+  BoonPackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },

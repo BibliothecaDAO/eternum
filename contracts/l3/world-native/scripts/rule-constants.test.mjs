@@ -14,6 +14,7 @@ import {
   readReleaseConstants,
   readStructureConstants,
 } from "./rule-constants.mjs";
+import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
@@ -61,7 +62,7 @@ test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", asy
 });
 
 const QUANTITY =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS)$/;
 const HASHED_QUANTITIES = [
   "rule.FRONTIER_REPORT_GRACE_SECONDS",
   "rule.DEEP_KIND_COUNT",
@@ -164,11 +165,25 @@ test("a change to Vitriol, Antidote or the Spire reveal limit changes the balanc
   }
 });
 
+test("an offer's price, contents and repeat are part of the balance identity", () => {
+  const identity = balanceIdentity({}, undefined, shopOffers);
+  for (const change of [
+    { cents: 399 },
+    { fragments: 501 },
+    { items: [] },
+    { questBoostDays: 6 },
+    { repeat: "always" },
+  ]) {
+    const changed = { ...shopOffers, Welcome: { ...shopOffers.Welcome, ...change } };
+    assert.notEqual(balanceIdentity({}, undefined, changed), identity, JSON.stringify(change));
+  }
+});
+
 test("the balance module publishes the identity of the numbers it carries", async () => {
   assert.match(
     await readBalanceModule(),
     new RegExp(
-      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root))}";$`,
+      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root), shopOffers)}";$`,
       "m",
     ),
   );

@@ -1372,6 +1372,16 @@ pub mod GamesFixture {
                 credit,
             )
         }
+        fn credit_boon_pack(ref self: TContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_boon_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+                day,
+            )
+        }
         fn credit_seal(ref self: TContractState, game_id: u32, credit: crate::fragments::SealCredit) {
             crate::entry::IHomeGrantsDispatcherTrait::credit_seal(
                 crate::entry::IHomeGrantsLibraryDispatcher {

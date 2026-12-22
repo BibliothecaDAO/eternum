@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readsSettled } from "@/testing/settles";
 import type { AccountHistory } from "@realms-world/identity";
-import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars } from "@bibliothecadao/types";
 
 vi.mock("../herald", async (importOriginal) => ({
@@ -26,7 +26,7 @@ const HISTORY: AccountHistory = {
       id: "q-2",
       rail: "starknet",
       target: { kind: "pack", packId: "Welcome", gift: true },
-      cents: SHOP_PACK_PRICE_CENTS.Welcome,
+      cents: SHOP_PACKS.Welcome.cents,
       paidAt: 1_800_000_000,
       refunded: false,
     },
@@ -103,7 +103,7 @@ it("lists what the player bought with its price, rail and date, what was credite
   const bought = [...container.querySelectorAll("[data-purchase]")].map((row) => row.textContent);
   const welcome = purchaseSummary({ kind: "pack", packId: "Welcome", gift: true }).label;
   expect(bought[0]).toContain(words.shop.giftOf(welcome));
-  expect(bought[0]).toContain(formatDollars(SHOP_PACK_PRICE_CENTS.Welcome));
+  expect(bought[0]).toContain(formatDollars(SHOP_PACKS.Welcome.cents));
   expect(bought[0]).toContain(words.fragmentsPage.rails.starknet);
   expect(bought[0]).toContain(words.purchases.day(1_800_000_000));
   expect(bought[1]).toContain(words.purchases.refunded);

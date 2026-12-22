@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4";
+export const nativeFactSchemaIdentity = "d2f72add9c78f60ce6bf1ada4edf0c86bf2a480de692484f7a5819368fdddaa6";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -150,11 +150,6 @@ export const nativeIdentifiers = {
     "PASTURE": 53
   },
   "fragment": {
-    "WELCOME_PACK_REFILLS": 1,
-    "WELCOME_PACK_REROLLS": 1,
-    "EXPEDITION_PACK_REFILLS": 3,
-    "EXPEDITION_PACK_REROLLS": 3,
-    "EXPEDITION_PACK_FILL_RELICS": 1,
     "SEASON_ITEM_MASK": 24
   },
   "family": {
@@ -278,7 +273,7 @@ export interface NativeRows {
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
-  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
+  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
@@ -286,7 +281,9 @@ export interface NativeRows {
   AccountGlory: { readonly account: bigint; readonly won: bigint };
   AccountSkin: { readonly account: bigint; readonly skin: number; readonly held: boolean };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly claimed: boolean };
+  AccountPackClaimed: { readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly claimed: boolean };
+  BoonPackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly day: bigint; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
@@ -413,7 +410,9 @@ export interface NativeKeys {
   AccountGlory: { readonly account: bigint };
   AccountSkin: { readonly account: bigint; readonly skin: number };
   CurrentSeason: { readonly family: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
+  AccountPackClaimed: { readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon" };
+  BoonPackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" | "FirstPurchaseGift" | "City" | "Kingdom" | "Empire" | "Boss" | "Boon"; readonly day: bigint };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
@@ -754,7 +753,13 @@ export const nativeFactModels = {
           "Refills10",
           "Rerolls10",
           "FillRelics10",
-          "SwordsShields5"
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
         ]
       }
     }
@@ -865,9 +870,73 @@ export const nativeFactModels = {
           "Refills10",
           "Rerolls10",
           "FillRelics10",
-          "SwordsShields5"
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
         ]
       },
+      "claimed": "boolean"
+    }
+  },
+  "AccountPackClaimed": {
+    "keys": [
+      "account",
+      "pack_id"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10",
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
+        ]
+      },
+      "claimed": "boolean"
+    }
+  },
+  "BoonPackClaimed": {
+    "keys": [
+      "game_id",
+      "account",
+      "pack_id",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "account": "felt",
+      "pack_id": {
+        "enum": [
+          "Welcome",
+          "Expedition",
+          "Refills10",
+          "Rerolls10",
+          "FillRelics10",
+          "SwordsShields5",
+          "FirstPurchaseGift",
+          "City",
+          "Kingdom",
+          "Empire",
+          "Boss",
+          "Boon"
+        ]
+      },
+      "day": "u64",
       "claimed": "boolean"
     }
   },
@@ -3142,6 +3211,16 @@ export const nativeSyncScopes = {
   },
   "AccountSkin": "shared",
   "PackClaimed": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountPackClaimed": {
+    "owners": [
+      "account"
+    ]
+  },
+  "BoonPackClaimed": {
     "owners": [
       "account"
     ]

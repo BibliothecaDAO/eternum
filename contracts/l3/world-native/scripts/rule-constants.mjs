@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|BOOST_SECONDS|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -15,7 +15,7 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, ringRules) {
+export function balanceIdentity(balance, ringRules, offers = {}) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
@@ -27,6 +27,8 @@ export function balanceIdentity(balance, ringRules) {
       throw new Error("Each ring's rules must be whole numbers");
     numbers.push(...ringNumbers);
   }
+  for (const { cents, fragments, items, questBoostDays, repeat } of Object.values(offers))
+    numbers.push(cents, fragments, ...items.flatMap(({ kind, count }) => [kind, count]), questBoostDays, repeat);
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
 }
 

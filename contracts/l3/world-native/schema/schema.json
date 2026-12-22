@@ -144,11 +144,6 @@
       "PASTURE": 53
     },
     "fragment": {
-      "WELCOME_PACK_REFILLS": 1,
-      "WELCOME_PACK_REROLLS": 1,
-      "EXPEDITION_PACK_REFILLS": 3,
-      "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1,
       "SEASON_ITEM_MASK": 24
     },
     "family": {
@@ -1817,6 +1812,26 @@
       },
       {
         "type": "function",
+        "name": "credit_boon_pack",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "credit",
+            "type": "world_native::fragments::PackCredit"
+          },
+          {
+            "name": "day",
+            "type": "core::integer::u64"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "credit_seal",
         "inputs": [
           {
@@ -3076,6 +3091,70 @@
         }
       ],
       "keyLength": 3,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountPackClaimed",
+      "identity": "0x4163636f756e745061636b436c61696d6564",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "BoonPackClaimed",
+      "identity": "0x426f6f6e5061636b436c61696d6564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
       "valueLength": 1
     },
     {
@@ -9933,6 +10012,30 @@
         {
           "name": "SwordsShields5",
           "type": "()"
+        },
+        {
+          "name": "FirstPurchaseGift",
+          "type": "()"
+        },
+        {
+          "name": "City",
+          "type": "()"
+        },
+        {
+          "name": "Kingdom",
+          "type": "()"
+        },
+        {
+          "name": "Empire",
+          "type": "()"
+        },
+        {
+          "name": "Boss",
+          "type": "()"
+        },
+        {
+          "name": "Boon",
+          "type": "()"
         }
       ]
     },
@@ -12928,5 +13031,5 @@
       ]
     }
   },
-  "identity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4"
+  "identity": "d2f72add9c78f60ce6bf1ada4edf0c86bf2a480de692484f7a5819368fdddaa6"
 }

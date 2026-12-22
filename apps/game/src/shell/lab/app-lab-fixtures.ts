@@ -2,7 +2,7 @@ import {
   questBonusPercent,
   questBonusPercents,
   SEAL_PRICE_CENTS,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
@@ -502,7 +502,7 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
               id: "lab-quote-2",
               rail: "starknet",
               target: { kind: "pack", packId: "Welcome", gift: true },
-              cents: SHOP_PACK_PRICE_CENTS.Welcome,
+              cents: SHOP_PACKS.Welcome.cents,
               paidAt: NOW - 3_600,
               refunded: false,
             },

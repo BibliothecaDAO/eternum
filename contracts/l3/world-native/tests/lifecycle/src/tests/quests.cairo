@@ -614,7 +614,8 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
     interact_with_state(
         d.games,
         || {
-            let expires_at = FIXTURE_START + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into();
+            let expires_at = FIXTURE_START
+                + crate::fragments::quest_boost_seconds(crate::fragments::ShopPackId::Welcome);
             assert_eq!(crate::logic::fragments::quest_boost_expires_at(game_id, d.actor), expires_at);
             assert_eq!(
                 crate::logic::quests::quest_bonus(home, d.actor, FIXTURE_START), crate::quests::QuestBonus::Highest,
@@ -713,7 +714,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     let before_welcome = interact_with_state(
         d_welcome.games, || crate::logic::fragments::balance(game_welcome, d_welcome.actor),
     );
-    assert_eq!(before_welcome, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
+    assert_eq!(before_welcome, crate::fragments::offer(crate::fragments::ShopPackId::Welcome).fragments.into());
     observe(d_welcome, home_welcome, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
@@ -733,7 +734,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     interact_with_state(d_both.games, || crate::logic::entry::grant_seal(game_both, d_both.actor));
     credit_welcome_pack(d_both, game_both, FIXTURE_START);
     let before_both = interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor));
-    assert_eq!(before_both, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
+    assert_eq!(before_both, crate::fragments::offer(crate::fragments::ShopPackId::Welcome).fragments.into());
     observe(d_both, home_both, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
@@ -777,7 +778,7 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
     let buy_at = FIXTURE_START + 1;
     credit_welcome_pack(d_cap, game_cap, buy_at);
     let before_cap = interact_with_state(d_cap.games, || crate::logic::fragments::balance(game_cap, d_cap.actor));
-    assert_eq!(before_cap, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
+    assert_eq!(before_cap, crate::fragments::offer(crate::fragments::ShopPackId::Welcome).fragments.into());
     let mut claim_day: u64 = 0;
     while claim_day < 6 {
         let day = claim_day;
@@ -798,7 +799,7 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
         } else {
             day_start
         };
-        assert!(at < buy_at + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into());
+        assert!(at < buy_at + crate::fragments::quest_boost_seconds(crate::fragments::ShopPackId::Welcome));
         interact_with_state(
             d_cap.games,
             || {

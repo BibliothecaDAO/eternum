@@ -34,6 +34,7 @@ const INVALID_INPUT_REASONS: readonly string[] = [
   "invalid fragment account",
   "empty pack credit",
   "invalid pack account",
+  "only a Boon pack names a day",
   "empty seal credit",
   "invalid seal account",
   "skin is not granted by hand",

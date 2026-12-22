@@ -17,6 +17,7 @@ import {
 } from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { frontierLandOfBiome, frontierLands } from "../../../../config/source/frontier/base";
+import { shopOffers, type OfferRepeat, type ShopOffer } from "../../../../config/source/frontier/offers";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
 import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
@@ -79,6 +80,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
     glory: gloryModule(present<GloryRules>(definition.economy.glory, "Glory"), achievementNames()),
     settlement: settlementModule(definition.settlement),
+    offers: offersModule(shopOffers),
   };
 }
 
@@ -97,6 +99,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     land: landModule(blitzLands, blitzLandOfBiome),
     rating: blitzRatingModule(blitzRating),
     map: blitzMapModule(blitzMap),
+    offers: offersModule(shopOffers),
   };
 }
 
@@ -262,6 +265,36 @@ function landModule(
       Object.values(lands).map(({ weak }) => troopTypeIndex(weak)),
     ),
   ].join("\n\n");
+}
+
+const CAIRO_REPEAT = {
+  always: "Always",
+  season: "Season",
+  account: "Account",
+  boon: "Boon",
+} as const satisfies Record<OfferRepeat, string>;
+
+function offersModule(offers: Record<string, ShopOffer>): string {
+  const ids = cairoVariants("src/fragments.cairo", "ShopPackId");
+  const kinds = cairoVariants("src/fragments.cairo", "ShopItemKind");
+  if (ids.join() !== Object.keys(offers).join())
+    throw new Error(`The offers must be the packs the contract numbers, in their order: ${ids.join(", ")}`);
+  return list(
+    "OFFERS",
+    "crate::fragments::ShopOffer",
+    Object.values(offers).map((offer) => cairoOffer(offer, kinds)),
+  );
+}
+
+function cairoOffer(offer: ShopOffer, kinds: string[]): string {
+  const counts = kinds.map((kind) => offer.items.find((item) => item.kind === kind)?.count ?? 0);
+  return `crate::fragments::ShopOffer { ${[
+    `repeat: crate::fragments::OfferRepeat::${CAIRO_REPEAT[offer.repeat]}`,
+    `fragments: ${offer.fragments}`,
+    `item_counts: [${counts.join(", ")}]`,
+    `quest_boost_days: ${offer.questBoostDays}`,
+    `archer_skin: ${offer.archerSkin}`,
+  ].join(", ")} }`;
 }
 
 function blitzRatingModule(rating: typeof blitzRating): string {
@@ -551,6 +584,12 @@ function cairoConstant(path: string, name: string): number {
   const value = readFileSync(new URL(path, world), "utf8").match(new RegExp(`pub const ${name}: u\\d+ = (\\d+);`))?.[1];
   if (value === undefined) throw new Error(`${path} defines no ${name}`);
   return Number(value);
+}
+
+function cairoVariants(path: string, name: string): string[] {
+  const body = readFileSync(new URL(path, world), "utf8").match(new RegExp(`pub enum ${name} \\{([^}]*)\\}`))?.[1];
+  if (body === undefined) throw new Error(`${path} defines no ${name}`);
+  return [...body.matchAll(/\w+/g)].map(([variant]) => variant);
 }
 
 function pascalCase(field: string): string {

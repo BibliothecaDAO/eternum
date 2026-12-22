@@ -220,7 +220,6 @@ fn welcome_claim_bounds(calendar: &Calendar, claimed: &HashSet<i64>, boost_start
 }
 
 fn fragment_drip_any(store: &FactStore, game: u32, account: Felt, timestamp: i64, day: i64) -> Read<bool> {
-    let fragment = |name: &str| constant(&TABLES.fragment, name);
     let granted_at = store.present_or_absent("Seal", &[game_key(game), ("account", account)])?.map(|row| number(field(row, "granted_at")));
     let expires = quest_boost_expiry(store, game, account)?;
     let boost_active = expires.is_some_and(|expires| timestamp < expires);
@@ -237,10 +236,9 @@ fn fragment_drip_any(store: &FactStore, game: u32, account: Felt, timestamp: i64
     let seal_max = granted_at.is_some_and(|granted| !claimed_today || day_start.is_some_and(|start| granted > start));
     let mut welcome_max = false;
     if let (true, Some(calendar), Some(boost_end)) = (boost_active, &calendar, expires) {
-        let boost_start = boost_end - fragment("WELCOME_PACK_BOOST_SECONDS");
+        let boost_start = boost_end - TABLES.welcome_boost_days * 86_400;
         let (used_min, _) = welcome_claim_bounds(calendar, &claimed, boost_start, boost_end, day)?;
-        let max_claims = fragment("WELCOME_PACK_BOOST_SECONDS") / 86_400;
-        welcome_max = (!claimed_today || day_start.is_some_and(|start| boost_start > start)) && used_min < max_claims;
+        welcome_max = (!claimed_today || day_start.is_some_and(|start| boost_start > start)) && used_min < TABLES.welcome_boost_days;
     }
     Ok(seal_max || welcome_max)
 }

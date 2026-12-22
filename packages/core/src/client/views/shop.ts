@@ -1,14 +1,18 @@
 import { FRAGMENT_CENTS, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
-import { nativeFragmentConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeFragmentConstants, nativeOffers } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
-const DAY_SECONDS = 86_400;
-
 export type ShopItemKind = NativeRows["AccountItem"]["item_kind"];
-export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
+type OfferId = keyof typeof nativeOffers;
+export type ShopPackId = {
+  [Id in OfferId]: (typeof nativeOffers)[Id]["moment"] extends "always" ? Id : never;
+}[OfferId];
 
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
-export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
+const isOfferId = (id: string): id is OfferId => Object.hasOwn(nativeOffers, id);
+export const isShopPackId = (id: unknown): id is ShopPackId =>
+  typeof id === "string" && isOfferId(id) && nativeOffers[id].moment === "always";
+export const SHOP_PACK_IDS: readonly ShopPackId[] = Object.keys(nativeOffers).filter(isShopPackId);
 
 const isSeasonItem = (kind: ShopItemKind): boolean =>
   ((nativeFragmentConstants.SEASON_ITEM_MASK >> SHOP_ITEM_KINDS.indexOf(kind)) & 1) === 1;
@@ -26,105 +30,45 @@ export const SHOP_ITEM_PRICE = {
   Shield: nativeFragmentConstants.ITEM_PRICE_SHIELD,
 } as const satisfies Record<ShopItemKind, number>;
 
-export const SHOP_PACK_PRICE_CENTS = {
-  Welcome: nativeFragmentConstants.PACK_PRICE_WELCOME,
-  Expedition: nativeFragmentConstants.PACK_PRICE_EXPEDITION,
-  Refills10: nativeFragmentConstants.PACK_PRICE_REFILLS_10,
-  Rerolls10: nativeFragmentConstants.PACK_PRICE_REROLLS_10,
-  FillRelics10: nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10,
-  SwordsShields5: nativeFragmentConstants.PACK_PRICE_SWORDS_SHIELDS_5,
-} as const satisfies Record<ShopPackId, number>;
-
-export const directShopTargetCents = (
-  target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId },
-): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACK_PRICE_CENTS[target.packId]);
-
-interface ShopPackContents {
-  readonly onceOnly: boolean;
+interface ShopPack {
+  readonly repeat: (typeof nativeOffers)[OfferId]["repeat"];
+  readonly cents: number;
   readonly fragments: number;
-  readonly boostDays: number;
-  readonly dailyDripFragments: number;
+  readonly questBoostDays: number;
   readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
 }
 
-export const SHOP_PACK_CONTENTS = {
-  Welcome: {
-    onceOnly: true,
-    fragments: nativeFragmentConstants.WELCOME_PACK_FRAGMENTS,
-    boostDays: Math.round(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / DAY_SECONDS),
-    dailyDripFragments: nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
-    items: [
-      { kind: "StaminaRefill", count: nativeFragmentConstants.WELCOME_PACK_REFILLS },
-      { kind: "OathReroll", count: nativeFragmentConstants.WELCOME_PACK_REROLLS },
-    ],
-  },
-  Expedition: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    dailyDripFragments: 0,
-    items: [
-      { kind: "StaminaRefill", count: nativeFragmentConstants.EXPEDITION_PACK_REFILLS },
-      { kind: "OathReroll", count: nativeFragmentConstants.EXPEDITION_PACK_REROLLS },
-      { kind: "FillRelics", count: nativeFragmentConstants.EXPEDITION_PACK_FILL_RELICS },
-    ],
-  },
-  Refills10: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    dailyDripFragments: 0,
-    items: [{ kind: "StaminaRefill", count: nativeFragmentConstants.REFILL_PACK_QTY }],
-  },
-  Rerolls10: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    dailyDripFragments: 0,
-    items: [{ kind: "OathReroll", count: nativeFragmentConstants.REROLL_PACK_QTY }],
-  },
-  FillRelics10: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    dailyDripFragments: 0,
-    items: [{ kind: "FillRelics", count: nativeFragmentConstants.FILL_RELICS_PACK_QTY }],
-  },
-  SwordsShields5: {
-    onceOnly: false,
-    fragments: 0,
-    boostDays: 0,
-    dailyDripFragments: 0,
-    items: [
-      { kind: "Sword", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
-      { kind: "Shield", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
-    ],
-  },
-} as const satisfies Record<ShopPackId, ShopPackContents>;
+export const SHOP_PACKS: Readonly<Record<ShopPackId, ShopPack>> = nativeOffers;
 
-export const isOnceOnlyShopPack = (packId: ShopPackId): boolean => SHOP_PACK_CONTENTS[packId].onceOnly;
+export const directShopTargetCents = (
+  target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId },
+): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACKS[target.packId].cents);
+
+export const isOnceOnlyShopPack = (packId: ShopPackId): boolean => SHOP_PACKS[packId].repeat !== "always";
 
 export const ONCE_ONLY_SHOP_PACKS: readonly ShopPackId[] = SHOP_PACK_IDS.filter(isOnceOnlyShopPack);
 
 export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
-  (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
+  (packId): packId is Exclude<ShopPackId, "Welcome"> => !isOnceOnlyShopPack(packId),
 );
 
-const needsSeason = (packId: ShopPackId): boolean =>
-  SHOP_PACK_CONTENTS[packId].items.some(({ kind }) => isSeasonItem(kind));
+const needsSeason = (packId: ShopPackId): boolean => SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
 
 export const shopPacksOffered = (season: number | null): readonly Exclude<ShopPackId, "Welcome">[] =>
   REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsSeason(packId));
 
 export const packRetailCents = (packId: ShopPackId): number => {
-  const content = SHOP_PACK_CONTENTS[packId];
+  const content = SHOP_PACKS[packId];
   const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
-  return (content.fragments + items + content.dailyDripFragments * content.boostDays) * FRAGMENT_CENTS;
+  return (
+    (content.fragments + items + nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS * content.questBoostDays) *
+    FRAGMENT_CENTS
+  );
 };
 
 export const packSavingsPercent = (packId: ShopPackId): number | null => {
   const retail = packRetailCents(packId);
-  const price = SHOP_PACK_PRICE_CENTS[packId];
+  const price = SHOP_PACKS[packId].cents;
   if (retail <= price || retail === 0) return null;
   return Math.round(((retail - price) / retail) * 100);
 };
