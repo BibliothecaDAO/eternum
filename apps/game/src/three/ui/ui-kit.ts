@@ -46,6 +46,7 @@ import { windowsOf } from "./ui-window";
 
 const FRAME = 6;
 const PAINTED_HEAD_HEIGHT = 104;
+const TIP_LINES_WIDTH = 264;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
@@ -274,30 +275,29 @@ export const kitOf = (look: UiLook) => {
   const tip = ({
     title,
     aside,
-    rule: line,
-    timing,
-    timingTone = TONE.gold,
+    lines = [],
+    attributes,
   }: {
-    title: string;
+    title?: string;
     aside?: string;
-    rule?: string | null;
-    timing?: string | null;
-    timingTone?: UiColor;
+    lines?: UiChildren;
+    attributes?: UiElement["attributes"];
   }): UiBox =>
     column(
       [
-        row([text(title, TYPE.labelStrong, TONE.ink), aside && text(aside, TYPE.label, TONE.gold)], {
-          gap: 8,
-          wrap: true,
-        }),
-        line && text(line, TYPE.label, TONE.muted),
-        timing && text(timing, TYPE.labelStrong, timingTone),
+        title !== undefined &&
+          row([text(title, TYPE.labelStrong, TONE.ink), aside && text(aside, TYPE.label, TONE.gold)], {
+            gap: 8,
+            wrap: true,
+          }),
+        ...lines,
       ],
       {
-        gap: 2,
+        width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
+        gap: 4,
         pad: [14, 20, 14, 20],
         paint: look.surface.card.rest,
-        element: { tag: "span", attributes: { role: "tooltip" } },
+        element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },
     );
 

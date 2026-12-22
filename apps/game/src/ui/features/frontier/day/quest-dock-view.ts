@@ -7,7 +7,6 @@ import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/ete
 import type { QuestBonusSource } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, formatFullAmount, formatShort, type QuestLine, ResourcesIds } from "@bibliothecadao/types";
 
-import type { BaneFace } from "./bane-face";
 import { type QuestCard, type QuestReward, questDockScreen } from "./quest-dock-screen";
 import type { QuestStanding } from "./quest-standing";
 
@@ -22,7 +21,7 @@ export interface DayQuestReading {
   target: number;
   reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
   overflow?: QuestRewardOverflow;
-  state: "running" | "done" | "collected" | "again";
+  state: "running" | "done" | "collected";
   boost?: QuestBoost | null;
 }
 
@@ -35,20 +34,11 @@ const QUEST_BOOST_ICON = {
   wonder: "realm",
 } as const satisfies Record<QuestBoost["source"], IconMeaning>;
 
-export interface BaneStanding extends BaneFace {
-  standing: string;
-  spoken: string;
-  broken: boolean;
-  sender: AspectId | null;
-}
-
 export interface QuestDockProps {
   speaker: AspectId;
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
   standing: QuestStanding;
-  bane: BaneStanding | null;
-  undrawn?: boolean;
   collecting: boolean;
   onCollect: () => void;
   onClose: () => void;
@@ -65,13 +55,11 @@ export const useQuestCard = ({
   quest,
   reading,
   standing,
-  bane,
-  undrawn = false,
   collecting,
   onCollect,
   onClose,
 }: QuestDockProps): QuestCard => {
-  const collectable = reading !== null && (reading.state === "done" || reading.state === "again");
+  const collectable = reading?.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const overflowLine = overflow && words.dayBanner.storageOverflow(overflow);
   const [askedOver, setAskedOver] = useState<string | null>(null);
@@ -83,8 +71,6 @@ export const useQuestCard = ({
     rewards: reading ? questRewards(reading) : [],
     overflowLine,
     standing,
-    bane,
-    undrawn,
     collecting,
     confirming: askedOver !== null,
     collect: overflow === null ? onCollect : () => setAskedOver(overflowLine),

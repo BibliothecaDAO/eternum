@@ -1,11 +1,5 @@
 import { useCallback, useState } from "react";
-import {
-  deepDayAt,
-  deepGateTiles,
-  isWayDownOpen,
-  type NativeFactStore,
-  TRIUMPH_MODELS,
-} from "@bibliothecadao/eternum/game-client";
+import { deepDayAt, deepGateTiles, isWayDownOpen, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
@@ -44,7 +38,6 @@ import { useApproachTile } from "./sites/approach";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const SPIRE_MODELS = [
-  ...TRIUMPH_MODELS,
   ...SLOT_MODELS,
   "ArmyDay",
   "GameRegistry",

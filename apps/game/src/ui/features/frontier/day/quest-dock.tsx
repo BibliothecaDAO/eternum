@@ -2,25 +2,16 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import {
-  QUEST_DOCK_MODELS,
-  questRewardOverflow,
-  readDailyQuest,
-  realmAspect,
-  UNROLLED_WORLD_DAY,
-  baneBroken,
-} from "@bibliothecadao/eternum";
+import { QUEST_DOCK_MODELS, questRewardOverflow, readDailyQuest, realmAspect } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
 import { teacherAspectOf } from "../opening/opening";
-import { type BaneFace, baneFace } from "./bane-face";
 import { dayQuestFace } from "./day-quest-face";
-import { type BaneStanding, QuestDockView } from "./quest-dock-view";
+import { QuestDockView } from "./quest-dock-view";
 import { questStanding } from "./quest-standing";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -32,11 +23,9 @@ export const closeQuestDock = () => useQuestDockState.setState({ open: false });
 
 type QuestReading = NonNullable<NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"]>;
 
-const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
-  if (ownAspect != null) return ownAspect;
-  const moment = reading?.bane ? "bane" : "quest";
-  const speaker = teacherAspectOf(moment, undefined);
-  if (speaker === null) throw new Error(`The ${moment} lesson names no Aspect of its own`);
+const questSpeaker = (ownAspect?: AspectId | null): AspectId => {
+  const speaker = ownAspect ?? teacherAspectOf("quest", undefined);
+  if (speaker === null) throw new Error("The quest lesson names no Aspect of its own");
   return speaker;
 };
 
@@ -52,11 +41,9 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const reading = today.reading.known;
   const ownAspect = realmAspect(setup.store, realm);
   const overflow =
-    reading && (reading.state === "done" || reading.state === "again")
-      ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now)
-      : undefined;
+    reading?.state === "done" ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now) : undefined;
   const collect = () => {
-    if (!reading || (reading.state !== "done" && reading.state !== "again") || key === null) return;
+    if (reading?.state !== "done" || key === null) return;
     return sendOnce("quest", key, true, () =>
       setup.systemCalls.claim_daily_quest({
         signer: account.account as unknown as Account,
@@ -69,12 +56,10 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   };
   return (
     <QuestDockView
-      speaker={questSpeaker(reading, ownAspect)}
+      speaker={questSpeaker(ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
       reading={reading ? questReading(reading, overflow) : null}
-      standing={reading ? questStanding(reading, now) : "running"}
-      undrawn={today.reading.unknown === UNROLLED_WORLD_DAY}
-      bane={reading?.bane ? baneStanding(baneFace(reading.bane, setup.store, realm.game_id), reading.bane, now) : null}
+      standing={reading ? questStanding(reading) : "running"}
       collecting={collecting}
       onCollect={collect}
       onClose={closeQuestDock}
@@ -94,14 +79,3 @@ const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRe
   state: reading.state,
   boost: reading.boost,
 });
-
-const baneStanding = (face: BaneFace, bane: NonNullable<QuestReading["bane"]>, now: number): BaneStanding => {
-  const broken = baneBroken(bane, now);
-  return {
-    ...face,
-    sender: bane.type === "team" ? catalogAspectId(bane.source) : null,
-    broken,
-    standing: broken ? words.dayBanner.baneLifted : words.dayBanner.baneProgress(bane.completed, bane.required),
-    spoken: broken ? words.dayBanner.baneLifted : words.dayBanner.baneProgressSpoken(bane.completed, bane.required),
-  };
-};

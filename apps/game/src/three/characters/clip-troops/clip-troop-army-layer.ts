@@ -2,12 +2,6 @@ import { type TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
-import {
-  createTroopTriumphEffect,
-  disposeTroopTriumphEffect,
-  stepTroopTriumphEffect,
-  type TroopTriumphEffect,
-} from "../../effects/triumph-troop-vfx";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
 import { clipTroopFighter } from "../../combat/fighters";
 import { worldYawBetween } from "../../utils/unit-facing";
@@ -41,7 +35,6 @@ interface ArmyActorRecord {
   color?: string;
   shieldEmblemKey: string;
   combatYaw?: number;
-  triumph?: TroopTriumphEffect;
   fate: "standing" | "falls in its fight" | "falling";
 }
 
@@ -125,28 +118,13 @@ export class ClipTroopArmyLayer {
   }
 
   update(deltaSeconds: number): void {
-    this.actors.forEach((record) => {
-      record.actor.update(deltaSeconds);
-      if (record.triumph) this.updateTriumph(record, deltaSeconds);
-    });
+    this.actors.forEach(({ actor }) => actor.update(deltaSeconds));
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
     this.awaitingFall.forEach((awaited, entityId) => {
       awaited.record.actor.update(deltaSeconds);
       awaited.waitedSeconds += deltaSeconds;
       if (awaited.waitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.layDown(entityId, awaited.record);
     });
-  }
-
-  playTriumphOnTroops(entityIds: Iterable<number>, aspectColorHex: string): number {
-    let lit = 0;
-    for (const entityId of entityIds) {
-      const record = this.actors.get(entityId);
-      if (!record) continue;
-      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
-      record.triumph = createTroopTriumphEffect(record.actor.object, record.color ?? aspectColorHex, aspectColorHex);
-      lit += 1;
-    }
-    return lit;
   }
 
   fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
@@ -181,7 +159,6 @@ export class ClipTroopArmyLayer {
   clearFallen(): void {
     this.actors.forEach((record, entityId) => {
       if (record.fate === "standing") return;
-      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
       record.actor.dispose();
       this.actors.delete(entityId);
     });
@@ -208,10 +185,7 @@ export class ClipTroopArmyLayer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.actors.forEach((record) => {
-      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
-      record.actor.dispose();
-    });
+    this.actors.forEach(({ actor }) => actor.dispose());
     this.actors.clear();
     this.awaitingFall.forEach(({ record }) => record.actor.dispose());
     this.awaitingFall.clear();
@@ -228,7 +202,6 @@ export class ClipTroopArmyLayer {
       const presented = this.desiredEntityIds.has(entityId);
       if (presented) return;
       if (record.fate === "falling") return this.fall(entityId);
-      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
       record.actor.dispose();
       this.actors.delete(entityId);
     });
@@ -254,29 +227,11 @@ export class ClipTroopArmyLayer {
 
   private dye(record: ArmyActorRecord, color: string): void {
     record.color = color;
-    if (record.triumph) record.triumph.baseColor.set(color);
-    else record.actor.dye(color);
-  }
-
-  private updateTriumph(record: ArmyActorRecord, deltaSeconds: number): void {
-    const effect = record.triumph;
-    if (!effect) return;
-    const { done, tint } = stepTroopTriumphEffect(effect, deltaSeconds);
-    if (done) {
-      disposeTroopTriumphEffect(effect);
-      record.triumph = undefined;
-      if (record.color) record.actor.dye(record.color);
-      return;
-    }
-    record.actor.dye(tint);
+    record.actor.dye(color);
   }
 
   private layDown(entityId: number, record: ArmyActorRecord, startsFalling = true): void {
     this.awaitingFall.delete(entityId);
-    if (record.triumph) {
-      disposeTroopTriumphEffect(record.triumph);
-      record.triumph = undefined;
-    }
     if (startsFalling) record.actor.fall();
     record.fate = "falling";
     if (this.actors.get(entityId) === record) return;

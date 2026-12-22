@@ -10,7 +10,7 @@ import {
 } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, settled, waitingOn } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -297,7 +297,7 @@ describe("Stripe Payment Element checkout", () => {
       target: { kind: "pack", packId: "Welcome" },
     });
     expect(stripeHost.textContent).toContain(words.shop.packs.Welcome);
-    expect(stripeHost.textContent).toContain(words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS.Welcome));
+    expect(stripeHost.textContent).toContain(words.fragmentsPage.price(SHOP_PACKS.Welcome.cents));
   });
 });
 

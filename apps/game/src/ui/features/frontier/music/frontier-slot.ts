@@ -21,7 +21,6 @@ const ROLLOVER_PHASES: ReadonlySet<DayEndPhase> = new Set(["summary", "nightfall
 export const FRONTIER_STINGERS = {
   questProgress: "quest.progress",
   questDone: "ui.levelup",
-  baneBroken: "combat.victory",
   lastHour: "event.gong",
   dayEnds: "day.ends",
   daySummary: "day.summary",
@@ -63,9 +62,6 @@ const isSameKnownDay = (before: FrontierMoment, after: FrontierMoment) =>
 const hasQuestFinished = (before: FrontierMoment, after: FrontierMoment) =>
   isSameKnownDay(before, after) && before.questDone === false && after.questDone === true;
 
-const hasBaneBroken = (before: FrontierMoment, after: FrontierMoment) =>
-  isSameKnownDay(before, after) && before.baneActive && !after.baneActive && after.phase === "day";
-
 const hasLastHourBegun = (before: FrontierMoment, after: FrontierMoment) =>
   isSameKnownDay(before, after) && !before.lastHour && after.lastHour;
 
@@ -83,7 +79,6 @@ export const stingersBetween = (before: FrontierMoment, after: FrontierMoment): 
   const stingers: SoundId[] = [];
   if (hasQuestMoved(before, after)) stingers.push(FRONTIER_STINGERS.questProgress);
   if (hasQuestFinished(before, after)) stingers.push(FRONTIER_STINGERS.questDone);
-  if (hasBaneBroken(before, after)) stingers.push(FRONTIER_STINGERS.baneBroken);
   if (hasLastHourBegun(before, after)) stingers.push(FRONTIER_STINGERS.lastHour);
   if (hasEntered("veil", before, after)) stingers.push(FRONTIER_STINGERS.dayEnds);
   if (hasEntered("summary", before, after)) stingers.push(FRONTIER_STINGERS.daySummary);

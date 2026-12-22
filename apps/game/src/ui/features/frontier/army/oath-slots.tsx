@@ -51,7 +51,7 @@ export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
   );
 }
 
-export function OathSockets({
+function OathSockets({
   oaths,
   slots,
   most,

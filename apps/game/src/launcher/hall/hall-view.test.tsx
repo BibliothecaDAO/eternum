@@ -1,6 +1,6 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
-import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars, formatOrdinal, FRIEND_GLORY } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
@@ -262,7 +262,7 @@ const HISTORY: AccountHistory = {
       id: "q-2",
       rail: "starknet",
       target: { kind: "pack", packId: "Welcome", gift: true },
-      cents: SHOP_PACK_PRICE_CENTS.Welcome,
+      cents: SHOP_PACKS.Welcome.cents,
       paidAt: 1_800_000_000,
       refunded: false,
     },
@@ -301,7 +301,7 @@ it("lists what was bought with its price and what was credited with its reason, 
   expect(credit).toContain(purchaseSummary({ kind: "pack", packId: "Expedition" }).label);
   expect(credit).toContain("Giveaway");
   expect(pack).toContain(words.shop.giftOf(purchaseSummary({ kind: "pack", packId: "Welcome", gift: true }).label));
-  expect(pack).toContain(formatDollars(SHOP_PACK_PRICE_CENTS.Welcome));
+  expect(pack).toContain(formatDollars(SHOP_PACKS.Welcome.cents));
   expect(seal).toContain(words.purchases.refunded);
   expect(seal).not.toContain(formatDollars(SEAL_PRICE_CENTS));
 });

@@ -24,7 +24,14 @@ const PAGE_SHARE = 0.52;
 const TALL_SHARE = 0.72;
 const FLOAT_GAP = 8;
 const FLOAT_END = 2;
-const CROWN_WORDS = 480;
+const FLOAT_BESIDE_LESSON = 2;
+const CROWN_FORMS = [
+  { named: true, dayRing: true, quest: "all" },
+  { named: true, dayRing: true, quest: "name" },
+  { named: true, dayRing: true, quest: "none" },
+  { named: false, dayRing: true, quest: "none" },
+  { named: false, dayRing: false, quest: "none" },
+] as const;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
 type Placed = (width: number, room: number) => UiNode | null;
@@ -35,6 +42,8 @@ export interface SafeArea {
   bottom: number;
   left: number;
 }
+
+type CrownForm = (typeof CROWN_FORMS)[number];
 
 export interface FrameView {
   form: "phone" | "tablet" | "sideways" | "desktop";
@@ -48,7 +57,7 @@ export interface FrameView {
   armies: Placed | null;
   tray: Placed | null;
   tabs: ((width: number, upright: boolean) => UiNode) | null;
-  crown: ((named: boolean, room: number) => readonly UiNode[]) | null;
+  crown: ((form: CrownForm) => readonly UiNode[]) | null;
   places: UiNode | null;
   menu: Placed | null;
   watching: readonly UiNode[];
@@ -132,7 +141,7 @@ const underBar = (look: HudLook, view: FrameView, width: number, height: number)
   const quest = drawn(look, view.partIn("quest"), width, room);
   return column(
     [
-      row([besideFloat(look, view, width, height), floatRow(view.float)], { gap: FLOAT_GAP, align: "start" }),
+      row([besideFloat(look, view, width, height), floatRows(view)], { gap: FLOAT_GAP, align: "start" }),
       view.watchingPanel,
       quest,
     ],
@@ -142,21 +151,29 @@ const underBar = (look: HudLook, view: FrameView, width: number, height: number)
 
 const besideFloat = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
   if (view.form !== "phone") return watchingChips(view);
-  const room = view.float.reduce((left, mark) => left - (mark.width ?? 0) - FLOAT_GAP, width - FLOAT_END);
+  const topRow = view.float.slice(-FLOAT_BESIDE_LESSON);
+  const room = topRow.reduce((left, mark) => left - (mark.width ?? 0) - FLOAT_GAP, width - FLOAT_END);
   return column([watchingChips(view), drawn(look, view.partIn("lesson"), room, height)], { grow: 1, gap: FLOAT_GAP });
 };
 
 const watchingChips = ({ watching }: FrameView): UiBox =>
   row(watching, { grow: 1, gap: 6, wrap: true, align: "center" });
 
-const floatRow = (float: readonly UiNode[]): UiBox | false =>
-  float.length > 0 &&
-  row(float, {
-    gap: FLOAT_GAP,
-    align: "start",
-    pad: [0, FLOAT_END, 0, 0],
-    element: { tag: "div", attributes: FRAME_FLOAT_MARK },
-  });
+const floatRows = ({ form, float, partIn }: FrameView): UiBox | false => {
+  const perRow = form === "phone" && partIn("lesson") ? FLOAT_BESIDE_LESSON : float.length;
+  const rows: UiBox[] = [];
+  for (let end = float.length; end > 0; end -= perRow)
+    rows.push(row(float.slice(Math.max(0, end - perRow), end), { gap: FLOAT_GAP, align: "start", justify: "end" }));
+  return (
+    rows.length > 0 &&
+    column(rows, {
+      gap: FLOAT_GAP,
+      align: "end",
+      pad: [0, FLOAT_END, 0, 0],
+      element: { tag: "div", attributes: FRAME_FLOAT_MARK },
+    })
+  );
+};
 
 const underSheet = (view: FrameView, width: number, height: number): UiNode | null => {
   const trayWidth = view.form === "tablet" ? TABLET_RAIL : width;
@@ -176,6 +193,7 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
         width: SIDE_RAIL,
         element: { tag: "div", attributes: HUD_COLUMN_MARK },
       }),
+      lessonOverMap(look, view, width - safe.left - safe.right - SIDE_RAIL - SIDE_COLUMN - GAP * 2, room),
       column(
         [
           atBothEnds(
@@ -183,7 +201,6 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
               [
                 view.bar(SIDE_COLUMN, room),
                 shown === null && underBar(look, view, SIDE_COLUMN, room),
-                drawn(look, view.partIn("lesson"), SIDE_COLUMN, room),
                 drawn(look, view.partIn("notice"), SIDE_COLUMN, room),
               ],
               { gap: GAP },
@@ -207,6 +224,15 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
   );
 };
 
+const lessonOverMap = (look: HudLook, view: FrameView, open: number, room: number): UiBox => {
+  const lesson = drawn(look, view.partIn("lesson"), Math.min(open, SIDE_COLUMN), room);
+  return stack([lesson && row([lesson], { element: { tag: "div", attributes: HUD_FOOT_MARK } })], {
+    width: open,
+    height: room,
+    align: "end",
+  });
+};
+
 const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
   const realm = view.realmCard?.(LEFT_COLUMN, height);
   const minimap = drawn(look, view.partIn("minimap"), LEFT_COLUMN, height);
@@ -220,6 +246,12 @@ const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
     LEFT_COLUMN,
     height,
   );
+};
+
+const crownWithin = (crown: FrameView["crown"], room: number): UiBox => {
+  const drawn = (form: CrownForm) => row(crown?.(form) ?? [], { grow: 1, gap: 10, justify: "center", align: "center" });
+  const fitting = CROWN_FORMS.find((form) => sizeWithin(drawn(form), Infinity).width <= room);
+  return drawn(fitting ?? CROWN_FORMS[CROWN_FORMS.length - 1]!);
 };
 
 const desktopFrame = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
@@ -237,19 +269,13 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const quest = drawn(look, view.partIn("quest"), FOOT_WIDTH, railHeight);
   return stack(
     [
-      row(
-        [
-          row(view.crown?.(crownWidth > CROWN_WORDS, crownWidth) ?? [], {
-            grow: 1,
-            gap: 10,
-            justify: "center",
-            align: "center",
-          }),
-          ...view.watching,
-          view.places,
-        ],
-        { width: width - crownLeft - EDGE, height: BAR, gap: COLUMN_GAP, align: "center", offset: [crownLeft, EDGE] },
-      ),
+      row([crownWithin(view.crown, crownWidth), ...view.watching, view.places], {
+        width: width - crownLeft - EDGE,
+        height: BAR,
+        gap: COLUMN_GAP,
+        align: "center",
+        offset: [crownLeft, EDGE],
+      }),
       {
         ...holdings(look, view, height - EDGE * 2),
         offset: [EDGE, EDGE] as const,

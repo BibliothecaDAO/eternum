@@ -50,7 +50,7 @@ fn settlement_cap() -> u128 {
 }
 
 fn full_race() -> u32 {
-    crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into()
+    crate::balance::race::RACE_GOAL.height
 }
 
 fn every_site_at_the_empire_cap() -> Shape {
@@ -329,11 +329,13 @@ fn append_accounting(ref values: Array<felt252>, game_id: u32, homes: Span<u64>)
     }
     for aspect in 1_u8..5 {
         values.append(state.season.aspect_heights.read((game_id, aspect)).into());
-        values.append(state.banes.altar_bars.read((game_id, aspect)).into());
-        for stage in 1_u8..crate::race::STAGE_COUNT {
-            values.append(state.season.triumph_days.read((game_id, aspect, stage)).unwrap_or(0).into());
-        }
+        values.append(altar_minutes(game_id, aspect).into());
     }
+}
+
+fn altar_minutes(game_id: u32, aspect: u8) -> u32 {
+    let bar = crate::logic::altars::minutes(crate::race::AspectKey { game_id, aspect });
+    bar.traveller + bar.hunter + bar.worker + bar.warrior
 }
 
 fn cap(guards: u64) -> u64 {
@@ -1402,7 +1404,7 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
                 let row = crate::logic::race::member(ResourceKey { game_id, entity_id: *member });
                 height += row.contribution;
             }
-            (height, crate::state::read().banes.altar_bars.read((game_id, 1)))
+            (height, altar_minutes(game_id, 1))
         },
     );
     let (expected_charge, expected_height) = played_day_pay(game_id, 20);
@@ -1430,8 +1432,8 @@ fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
         for kind in crate::deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(1, ring)) {
             if *kind == crate::rules::DEEP_FOUNDATION {
                 height += pay;
-            } else if crate::deep::is_altar(*kind) {
-                charge += pay;
+            } else if crate::deep::altar_kind(*kind).is_some() {
+                charge += 1;
             }
         }
     }

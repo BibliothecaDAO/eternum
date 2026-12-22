@@ -191,7 +191,6 @@ const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: Hu
           tag: "button",
           label: words.unitDetails.inspectLabel(unit.name),
           tip: unitDetailsCard(unit, look),
-          press: () => {},
           attributes: { "data-unit-details-trigger": unit.name },
         },
       })

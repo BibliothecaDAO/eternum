@@ -124,7 +124,14 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
           { key: "3", value: { pack_id: "Expedition", claimed: true } },
         ],
       },
-      { model: "WorldBane", rows: [{ key: "1", value: { day: "0x3", kind: "0x1" } }] },
+      {
+        model: "BoonDay",
+        rows: [
+          { key: "1", value: { day: "0x3", boon: "Worker", banes: [] } },
+          { key: "2", value: { day: "0x3", boon: null, banes: [{ kind: "Worker", sender: "0x1" }] } },
+          { key: "3", value: { day: "0x2", boon: null, banes: [{ kind: "Hunter", sender: "0x1" }] } },
+        ],
+      },
     ],
     3,
   );
@@ -134,7 +141,7 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
   assert.equal(summary.deepSites, 2);
   assert.equal(summary.seals, 1);
   assert.equal(summary.welcomePacksClaimed, 1);
-  assert.equal(summary.activeWorldBanes, 1);
+  assert.equal(summary.activeBanes, 1);
   assert.equal(summary.activeToday, 4);
 });
 

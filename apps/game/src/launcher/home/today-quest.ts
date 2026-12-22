@@ -1,5 +1,5 @@
 import { readGameRows, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
-import { questCatalog, questObjective } from "@bibliothecadao/types";
+import { dailyQuests, questObjective } from "@bibliothecadao/types";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
@@ -26,7 +26,7 @@ export const questDayOf = (game: DirectoryGame, now: number): QuestDay | null =>
   const quest = game.player_state?.today_quest;
   const realm = seasonRealm(game);
   const { day } = directoryDay(game, now);
-  const asked = questCatalog.find(({ id }) => id === quest?.quest_id);
+  const asked = dailyQuests.find(({ id }) => id === quest?.quest_id);
   if (!quest || !realm || day === undefined || !asked) return null;
   return {
     home: realm.entity_id,

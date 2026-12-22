@@ -36,7 +36,6 @@ export interface PlateWatched {
   mark: { letter: string; ink: "dark" | "light" } | null;
 }
 
-/** The colour a label is drawn in: its player's seat colour to a watching viewer, else its side's, as on the minimap. */
 export const plateTint = ({ relation, watched }: { relation: Side; watched?: PlateWatched }): UiColor =>
   ownerTint(watched ?? relation);
 
@@ -53,7 +52,6 @@ export interface PlateTroops {
 /** An army's plate: its owner over its troops and stamina; opened, the realm it comes from. */
 export interface ArmyPlate {
   kind: "army";
-  /** How the viewer stands to its owner: its colour (`plateTint`), and which label yields when they crowd. */
   relation: Side;
   owner: string;
   homeName: string;
@@ -73,7 +71,6 @@ export interface ArmyPlate {
  */
 export interface StructurePlate {
   kind: "structure";
-  /** How the viewer stands to its owner: its colour (`plateTint`), and which label yields when they crowd. */
   relation: Side;
   /** Whose it is; empty while its owner's name is unknown. */
   owner: string;

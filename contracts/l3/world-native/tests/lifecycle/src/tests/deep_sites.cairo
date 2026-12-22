@@ -1012,28 +1012,6 @@ fn a_garrison_slot_is_capped_by_its_army_owners_realm_level() {
 }
 
 #[test]
-fn beating_a_garrison_counts_its_size_for_the_cull_and_the_cleared_site_for_the_stand() {
-    for (bane, expected) in array![(crate::banes::BLOOD_MOON, 1_u128), (crate::banes::ASH_FALL, 100)] {
-        let (d, game_id) = setup(870 + bane.into());
-        interact_with_state(d.games, || crate::state::write().banes.world_days.write((game_id, 0), Some(bane)));
-        let target = site(d, game_id, crate::rules::DEEP_MINE);
-        let holder_player = player(d, 8701);
-        let guard = deployed(holder_player, game_id, 1, 100);
-        let held = seize(holder_player, guard, target, 0);
-        let rival = player(d, 8702);
-        deployed(player(d, 8703), game_id, 2, 100);
-        let attacker = deployed(rival, game_id, 2, 1500);
-        beside(d, attacker, target, 1);
-        let home = ResourceKey { game_id, entity_id: army(d, attacker).owner };
-        assert_eq!(interact_with_state(d.games, || crate::logic::quests::read(home, 0).progress), 0);
-        applied(rival, game_id, fight(attacker, target), FIXTURE_START);
-        assert_eq!(holder(d, held), 0);
-        assert_eq!(holding(d, target), 2);
-        assert_eq!(interact_with_state(d.games, || crate::logic::quests::read(home, 0).progress), expected);
-    }
-}
-
-#[test]
 fn beating_a_rivals_deep_guard_counts_one_for_the_hunt_whatever_its_size() {
     let mut seed = 900_u64;
     while crate::quests::daily_quest(seed.into(), 0) != crate::quests::HUNT {

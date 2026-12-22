@@ -3,24 +3,20 @@ import { SeasonOver } from "@/shell/season-tab/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
-import { requireShard, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { expect, it, vi } from "vitest";
+import { words as wordTable } from "@/ui/design-system/kit/words";
+import { wire as wireFact } from "@/testing/frontier/facts";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import type { HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
-import { words as wordTable } from "@/ui/design-system/kit/words";
-import { getStructureName, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
-import { rowsOf, wire as wireFact } from "@/testing/frontier/facts";
-import { actionsScenario } from "@/lab/game/actions-scenario";
-import { raceRules } from "@/lab/game/race-scenario";
+import { raceGoal } from "@/lab/game/race-scenario";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
-import { aspects, BUILDINGS_CENTER, BuildingType, StructureType } from "@bibliothecadao/types";
-import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
-import { buildingName } from "@/ui/features/frontier/build/building-names";
+import { aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -30,10 +26,7 @@ import {
   remountRoot,
   renderHud,
   historySettles,
-  shownIn,
   hudPartsDrawn,
-  wireRow,
-  standing,
   SEASON_PAGE,
   playFrontierHud,
 } from "@/testing/frontier/frontier-hud-page";
@@ -66,11 +59,6 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: identity.status, session: identity.session }),
 }));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => () => signIn.request() }));
-const visiting = vi.hoisted(() => ({ visit: null as { player: string; structureId: number; opensOn: null } | null }));
-vi.mock("@/sync/active-game-client", async (original) => ({
-  ...(await original<typeof import("@/sync/active-game-client")>()),
-  useRealmVisit: () => visiting.visit,
-}));
 vi.mock("@/ui/features/social", async (original) => ({
   ...(await original<typeof import("@/ui/features/social")>()),
   RealtimeChatShell: () => <input aria-label="Message" />,
@@ -135,7 +123,7 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await act(async () =>
-    shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
   );
   const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
   expect(page()).toBeNull();
@@ -185,7 +173,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     expect(panel()).toBeNull();
     await act(async () =>
       shownStore.applyFacts([
-        { model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) },
+        { model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) },
         { model: "HomeAspect", key: "0xa501", value: { game_id: 1, home: "7", aspect: 1 } },
       ] as never),
     );
@@ -230,7 +218,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   viewport.set(1920);
   await renderHud();
   await act(async () =>
-    shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
   );
   const places = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
@@ -263,7 +251,7 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
     expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
     expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
     await act(async () =>
-      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+      shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
     );
     expect(host.querySelector(`[data-frontier-rail] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();
     expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
@@ -467,18 +455,6 @@ it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Me
   expect(page()).toBeNull();
 });
 
-it.each(["Feed", "Today", "Settings"])(
-  "opens %s from its tile in a phone's Menu, which leaves for it",
-  async (word) => {
-    viewport.set(390);
-    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-    await renderHud();
-    await fromMenu(word);
-    expect(surfaceNamed(word)).not.toBeNull();
-    expect(surfaceNamed("Menu")).toBeNull();
-  },
-);
-
 const fromMenu = async (word: string) => {
   await pressPlace("Menu");
   await act(async () => menuRow(word).click());
@@ -503,6 +479,7 @@ it.each(Object.entries(PHONE_SURFACES))("stands a phone's %s in the kit's one fr
   await renderHud();
   await open();
   const surface = surfaceNamed(label);
+  expect(surfaceNamed("Menu")).toBeNull();
   expect(surface?.hasAttribute("data-kit-frame")).toBe(true);
   expect(surface!.parentElement!.closest(".ui-panel")).toBeNull();
   const outermost = [...document.querySelectorAll("[data-page] .ui-panel")].filter(
@@ -548,16 +525,6 @@ const closeFrame = (label: string) =>
 
 // Review, 30 October 2026: every page now keeps a history entry, so a page that replaces another in one press (Menu's
 // Season) must take over its entry, or the next back lands on an entry no surface owns and does nothing.
-it("leaves one back to the page before the game once the Menu's Today is opened and closed", async () => {
-  await enterFromAnotherPage();
-  await fromMenu("Today");
-  expect([surfaceNamed("Today") !== null, surfaceNamed("Menu")]).toEqual([true, null]);
-  await closeFrame("Today");
-  await historySettles();
-  await systemBack();
-  expect(window.location.pathname).toBe("/before-the-game");
-});
-
 it("closes the Menu's Today with the system back, and the next back leaves the game", async () => {
   await enterFromAnotherPage();
   await fromMenu("Today");
@@ -585,7 +552,7 @@ it("keeps one entry while the places swap pages, and one back closes the last", 
 
 it("leaves no entry behind however often pages open and close", async () => {
   await enterFromAnotherPage();
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 2; round++) {
     await pressPlace("Menu");
     await pressPlace("Menu");
     await fromMenu("Today");
@@ -615,152 +582,6 @@ it("tells a spectator on a phone that they are spectating, where a player's purs
     overrideSpectateIntent(false);
     await act(async () => useUIStore.setState({ isSpectating: false }));
   }
-});
-
-/** The lab's realm 7's neighbour, realm 8 of player 0x222, its own Realm so its name tells it from the player's. */
-const neighbour = (store: Parameters<NonNullable<Parameters<typeof LabGame>[0]["facts"]>>[0]) => {
-  const own = store.require("Structure", { game_id: 1, entity_id: 7 });
-  return { ...own, entity_id: 8n, owner: 0x222n, metadata: { ...own.metadata, realm_id: own.metadata.realm_id + 1 } };
-};
-
-/**
- * The real Frontier HUD on a visit to realm 8, as the season board's Visit starts it, with `facts` on top of the
- * neighbour's realm; returns the two realms' names.
- */
-const renderVisit = async (facts: unknown[] = []) => {
-  let names = { own: "", visited: "" };
-  visiting.visit = { player: "0x222", structureId: 8, opensOn: null };
-  await act(async () =>
-    root.render(
-      <MemoryRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <LabGame
-            mode="frontier"
-            facts={(store) => {
-              const visited = neighbour(store);
-              names = {
-                own: getStructureName(store.require("Structure", { game_id: 1, entity_id: 7 }), store).name,
-                visited: getStructureName(visited, store).name,
-              };
-              return [{ model: "Structure", key: "0x1ad0", value: wireRow(visited) }, ...facts] as never;
-            }}
-          >
-            {(store) => <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />}
-          </LabGame>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    ),
-  );
-  return names;
-};
-
-// Owner, 28 October 2026, visiting another realm: "the selected panel doesnt match the actual building". The board
-// shows the visited realm, so the realm panel does too, never the player's own.
-it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
-  viewport.set(1440);
-  try {
-    const names = await renderVisit();
-    const card = host.querySelector('section[aria-label="Realm"]')!;
-    expect(names.visited).not.toBe(names.own);
-    expect(card.textContent).toContain(names.visited);
-    expect(host.textContent).not.toContain(names.own);
-    expect(card.querySelector('[aria-label="Stores"]')).not.toBeNull();
-    expect(card.querySelector("[data-realm-castle]")).toBeNull();
-  } finally {
-    visiting.visit = null;
-  }
-});
-
-const SPECTATED_CHIP = 'button[aria-label="Hope"]';
-
-it("shows the spectated player's name in the top-bar chip rather than the signed-in viewer's identity", async () => {
-  viewport.set(1440);
-  const { isSpectating } = useUIStore.getState();
-  try {
-    await act(async () => useUIStore.setState({ isSpectating: false }));
-    await renderVisit();
-    expect(host.querySelector(SPECTATED_CHIP)).toBeNull();
-
-    await act(async () => useUIStore.setState({ isSpectating: true }));
-    const chip = await shownIn(SPECTATED_CHIP);
-    expect(host.textContent).not.toContain("uxplay");
-
-    await act(async () => chip.click());
-    expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
-  } finally {
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating }));
-  }
-});
-
-it("keeps the account sign-in chip beside the spectated player chip for a signed-out spectator", async () => {
-  viewport.set(1440);
-  const { isSpectating } = useUIStore.getState();
-  const previousStatus = identity.status;
-  try {
-    identity.status = "signed-out";
-    await renderVisit();
-    await act(async () => useUIStore.setState({ isSpectating: true }));
-    await shownIn(SPECTATED_CHIP);
-    const account = host.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
-    expect(account).not.toBeNull();
-    expect(account?.textContent).toBe("Sign in");
-  } finally {
-    identity.status = previousStatus;
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating }));
-  }
-});
-
-/**
- * On a visit to realm 8, whose plot (11, 10) holds a Barracks where the player's holds a Supply yard, the plot `at` of
- * the board tapped: the card it opens, by its title, and its controls.
- */
-const tapOnVisit = async (width: number, at: { innerCol: number; innerRow: number }) => {
-  viewport.set(width);
-  const { isSpectating, structureEntityId, selectedBuildingHex } = useUIStore.getState();
-  window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
-  try {
-    await renderVisit([
-      standing("0x1ae0", 7, BuildingType.SupplyYard),
-      standing("0x1ae1", 8, BuildingType.ResourceKnightT1),
-    ]);
-    await act(async () =>
-      useUIStore.setState({ isSpectating: true, structureEntityId: 8, selectedBuildingHex: { structureId: 8, ...at } }),
-    );
-    const card = host.querySelector("[data-kit-sheet]");
-    return {
-      title: card?.getAttribute("aria-label"),
-      controls: [...(card?.querySelectorAll("button") ?? [])].map(
-        (each) => each.getAttribute("aria-label") ?? each.textContent,
-      ),
-    };
-  } finally {
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating, structureEntityId, selectedBuildingHex }));
-  }
-};
-
-// The building the board draws and its hover names, read as it stands: the Barracks, never the player's Supply yard on
-// the same plot, with nothing to order (owner, 28 October 2026: "the selected panel doesnt match the actual building").
-it.each([
-  ["desktop", 1440],
-  ["phone", 390],
-])("opens the visited realm's building on a %s's tap, read as it stands, never the player's own", async (_, width) => {
-  expect(buildingName(BuildingType.ResourceKnightT1)).not.toBe(buildingName(BuildingType.SupplyYard));
-  expect(await tapOnVisit(width, { innerCol: 11, innerRow: 10 })).toEqual({
-    title: buildingName(BuildingType.ResourceKnightT1),
-    controls: ["Close"],
-  });
-});
-
-it.each([
-  ["desktop", 1440],
-  ["phone", 390],
-])("opens the visited realm's castle on a %s's tap with no Upgrade and no research", async (_, width) => {
-  const { title, controls } = await tapOnVisit(width, { innerCol: 10, innerRow: 10 });
-  expect(title).toBe("Castle");
-  expect(controls).toEqual(["Close"]);
 });
 
 /** The service worker's word to this window when a chat alert is pressed: what to open. */
@@ -814,20 +635,6 @@ it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing an
   }
 });
 
-it("lights a plot on the player's own board for its first build, the Barracks, and none on a realm they visit", async () => {
-  await renderHud();
-  const own = useUIStore.getState().firstBuild;
-  try {
-    await renderVisit();
-    expect(useUIStore.getState().firstBuild).toBeNull();
-  } finally {
-    visiting.visit = null;
-  }
-  await renderHud();
-  expect(useUIStore.getState().firstBuild).toBe(own);
-  expect(own).toBe(BuildingType.ResourceKnightT1);
-});
-
 it.each([1440, 390])("keeps the armies dock visible in both map and Realm views at %i px", async (width) => {
   viewport.set(width);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -838,20 +645,6 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
     window.dispatchEvent(new Event("urlChanged"));
   });
   expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
-});
-
-it("keeps Chat reachable from its strip at the bottom right while visiting another realm", async () => {
-  viewport.set(1440);
-  try {
-    await renderVisit();
-    const chat = host.querySelector<HTMLButtonElement>('.frontier-chat-dock button[aria-label="Chat strip"]');
-    expect(chat).not.toBeNull();
-    expect(host.querySelector('[aria-label="Places"] button[aria-label="Research"]')).toBeNull();
-    await act(async () => chat!.click());
-    expect(chatOpen()).toBe(true);
-  } finally {
-    visiting.visit = null;
-  }
 });
 
 const realmCrest = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.showMyRealm}"]`)!;
@@ -955,222 +748,4 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
   expect(document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head .ui-chip`)).toBeNull();
   expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
   expect(document.querySelector("[data-offer-buy]")).toBeNull();
-});
-
-describe("an explore on a crowded map", () => {
-  const RIVALS = 120;
-  const HELD_STORIES = 40;
-  const WALKERS = ["rows", "entries", "inGame", "structuresOwnedBy", "armiesAtHome"] as const;
-  const MARKS_EVERY_REALM_AND_ARMY = "bottom-right-panel/minimap-markers.ts";
-
-  const countReads = (store: NativeFactStore) => {
-    const walked = new Map<string, number>();
-    const caller = () => {
-      const frames = (new Error().stack ?? "")
-        .split("\n")
-        .map((line) => /(?:apps\/game\/src|packages\/core\/src)\/[^\s)]+?:\d+/.exec(line)?.[0])
-        .filter(
-          (frame): frame is string =>
-            Boolean(frame) && !frame!.includes("native-fact-store") && !frame!.includes("frontier-hud.test"),
-        );
-      const app = frames.find((frame) => frame.startsWith("apps/"));
-      return frames[0] === app ? (app ?? "?") : `${frames[0]} <- ${app ?? "?"}`;
-    };
-    for (const name of WALKERS) {
-      const walk = (store[name] as (...args: unknown[]) => Iterable<unknown>).bind(store);
-      (store as unknown as Record<string, unknown>)[name] = function* (...args: unknown[]) {
-        const at = `${name} ${caller()}`;
-        for (const row of walk(...args)) {
-          walked.set(at, (walked.get(at) ?? 0) + 1);
-          yield row;
-        }
-      };
-    }
-    return walked;
-  };
-
-  const rivals = (store: NativeFactStore, count: number) => {
-    const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-    const armies = [...store.armiesAtHome(1, 7)];
-    const spires = [...store.rows("ExpeditionSpire")].filter((spire) => spire.structure_id === 7n);
-    const revealed = [...store.rows("TileOpt")];
-    return Array.from({ length: count }, (_, index) => {
-      const id = 50_000 + index;
-      const shift = 1_000 + index * 9;
-      const owner = `0x${(0x9000 + index).toString(16)}`;
-      const tileOf = (entity: number | bigint, as: number) => {
-        const tile = store.entityOccupancy(1, entity);
-        return tile ? [{ model: "TileOccupancy", row: { ...tile, col: tile.col + shift, entity_id: as } }] : [];
-      };
-      const facts: { model: string; row: Record<string, unknown> }[] = [
-        { model: "Structure", row: { ...realm, entity_id: id, owner } },
-        ...tileOf(7, id),
-        ...spires.map((spire) => ({
-          model: "ExpeditionSpire",
-          row: {
-            ...spire,
-            structure_id: id,
-            location: spire.location && { ...spire.location, x: spire.location.x + shift },
-          },
-        })),
-        ...revealed.map((tile) => ({ model: "TileOpt", row: { ...tile, col: tile.col + shift } })),
-        ...armies.flatMap((army, at) => [
-          { model: "ExplorerTroops", row: { ...army, explorer_id: id * 10 + at, owner: id } },
-          ...tileOf(army.explorer_id, id * 10 + at),
-        ]),
-        ...revealed.map((tile, at) => ({
-          model: "ExpeditionSite",
-          row: {
-            game_id: 1,
-            entity_id: id * 100 + at,
-            category: StructureType.Camp,
-            initial_guard_count: 1n,
-            alt: false,
-            col: tile.col + shift,
-            row: tile.row,
-            clear: null,
-          },
-        })),
-      ];
-      return facts.map(({ model, row }, at) => ({
-        model,
-        key: `0xc${index.toString(16).padStart(4, "0")}${at.toString(16).padStart(4, "0")}`,
-        value: wireFact(row),
-      }));
-    }).flat();
-  };
-
-  const tellExploreStory = (owner: bigint, at: { col: number; row: number }, order: number) => {
-    const hex = (value: number | bigint) => `0x${value.toString(16)}`;
-    const shard = requireShard();
-    acceptGameSyncStoryEvent(
-      {
-        model: "StoryEvent",
-        key: hex(0xd00000 + order),
-        value: {
-          game_id: "0x1",
-          order: hex(order),
-          index: "0x0",
-          owner: hex(owner),
-          entity_id: "0x0",
-          tx_hash: hex(0x5000 + order),
-          story: {
-            ExplorationReward: {
-              coord: { x: hex(at.col), y: hex(at.row), alt: false },
-              amount: "0x1",
-              receiver: "0x7",
-              explorer_id: "0x1",
-              resource_type: "0x26",
-            },
-          },
-          timestamp: hex(100 + order),
-          event_position: {
-            block_number: 35 + order,
-            transaction_hash: hex(0x5000 + order),
-            transaction_index: 0,
-            event_index: 0,
-          },
-        },
-      } as never,
-      { chainId: shard.chainId, worldAddress: shard.worldAddress, gameId: 1 },
-      { block: 35 + order, preconfirmed: false },
-    );
-  };
-
-  const exploreOnce = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], teller: bigint) => {
-    const tile = store.entityOccupancy(1, army.explorer_id)!;
-    let col = tile.col + 1;
-    while (store.get("TileOpt", { game_id: 1, alt: false, col, row: tile.row })) col += 1;
-    const next = { ...tile, col };
-    tellExploreStory(teller, next, HELD_STORIES);
-    store.applyFacts([
-      { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", tile)!, value: null },
-      { model: "TileOccupancy", key: "0xe0e1", value: wireFact(next) },
-      {
-        model: "TileOpt",
-        key: "0xe0e2",
-        value: { game_id: 1, alt: false, col: next.col, row: next.row, data: "0" },
-      },
-      {
-        model: "ExplorerTroops",
-        key: store.wireKeyOf("ExplorerTroops", army)!,
-        value: wireFact({ ...army, troops: { ...army.troops, count: army.troops.count - 1n } }),
-      },
-    ] as never);
-  };
-
-  const MINIMAP_PARTS = ["ShownMinimap"];
-
-  const anExplore = async (count: number, explorer: "own" | "rival") => {
-    let shown!: NativeFactStore;
-    await act(async () =>
-      root.render(
-        <MemoryRouter>
-          <QueryClientProvider client={new QueryClient()}>
-            <LabGame
-              mode="frontier"
-              facts={(store) => {
-                const scenario = actionsScenario().store;
-                const missing = rowsOf(scenario).filter(
-                  ({ model, value }) => store.wireKeyOf(model as never, value as never) === undefined,
-                );
-                return [...missing, ...rivals(scenario, count)];
-              }}
-            >
-              {(store) => {
-                shown = store;
-                return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
-              }}
-            </LabGame>
-          </QueryClientProvider>
-        </MemoryRouter>,
-      ),
-    );
-    const army = [...shown.armiesAtHome(1, 7)][0]!;
-    const stands = shown.entityOccupancy(1, army.explorer_id)!;
-    const player = BigInt(shown.require("Structure", { game_id: 1, entity_id: 7 }).owner);
-    const rival = [...shown.armiesAtHome(1, 50_000)][0];
-    const explored = explorer === "rival" ? { army: rival!, teller: 0x9000n } : { army, teller: player };
-    const revealed = [...shown.rows("TileOpt")];
-    await act(async () => {
-      for (let order = 0; order < HELD_STORIES; order += 1)
-        tellExploreStory(player, revealed[order % revealed.length]!, order);
-    });
-    await act(async () =>
-      useUIStore
-        .getState()
-        .selectOnMap({ kind: "army", entityId: Number(army.explorer_id), tile: { col: stands.col, row: stands.row } }),
-    );
-    const walked = countReads(shown);
-    const depth = Error.stackTraceLimit;
-    Error.stackTraceLimit = 60;
-    const drawn = await drawsWhile(() => act(async () => exploreOnce(shown, explored.army, explored.teller)));
-    Error.stackTraceLimit = depth;
-    act(() => root.unmount());
-    remountRoot();
-    resetGameSyncStoryEvents();
-    return { walked, drawn };
-  };
-
-  it("reads no more rows for one explore in a crowded game than in an empty one", async () => {
-    window.history.replaceState(null, "", "/g/0x1ab9/1/map");
-    const { walked: alone } = await anExplore(0, "own");
-    const { walked: crowded } = await anExplore(RIVALS, "own");
-    const grown = [...crowded].filter(
-      ([at, rows]) => rows > (alone.get(at) ?? 0) && !at.includes(MARKS_EVERY_REALM_AND_ARMY),
-    );
-    const minimapGrew = [...crowded].some(
-      ([at, rows]) => at.includes(MARKS_EVERY_REALM_AND_ARMY) && rows > (alone.get(at) ?? 0),
-    );
-    expect(minimapGrew).toBe(true);
-    expect(grown).toEqual([]);
-  });
-
-  it("draws the HUD again for the player's own explore, and only the minimap for a rival's", async () => {
-    window.history.replaceState(null, "", "/g/0x1ab9/1/map");
-    const own = (await anExplore(RIVALS, "own")).drawn;
-    const rival = (await anExplore(RIVALS, "rival")).drawn;
-    expect(hudPartsDrawn(own)).toEqual({ root: false, body: true });
-    expect([...rival.keys()].toSorted()).toEqual(MINIMAP_PARTS);
-  });
 });

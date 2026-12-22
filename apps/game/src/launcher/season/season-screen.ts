@@ -29,7 +29,8 @@ import { APP_LOOK } from "@/three/ui/ui-look";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { type AspectCardData, isStatusLoading } from "@/ui/features/frontier/aspect/aspect-status-model";
+import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
+import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -307,7 +308,7 @@ const aspectCard = (card: AspectCardData): UiBox => {
             row(
               [
                 row(membersOf(card), { gap: 6, align: "center" }),
-                row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
+                row(card.effects === null ? [loadingMark()] : card.effects.map(effectMark), { gap: 6 }),
               ],
               { justify: "between", align: "center", height: 32 },
             ),
@@ -331,28 +332,30 @@ const altarMark = ({ aspectId, altar }: AspectCardData): UiNode => {
   return mark({
     ...face,
     label: words.seasonBoard.altarLine(charge, threshold),
-    ring: { share: threshold > 0 ? charge / threshold : 0, tint: aspectTone(aspectId) },
-    press: noPress,
+    ring: { share: shareOf(charge, threshold), tint: aspectTone(aspectId) },
+    opensTip: true,
     tip: tip({ title: words.seasonBoard.altar, aside: words.seasonBoard.altarCharge(charge, threshold) }),
   });
 };
 
-const noPress = () => {};
-
 const loadingMark = (): UiBox =>
-  row([mark({ size: 32, iconUrl: art("hourglass"), label: words.triumph.statusLoading, state: "faint" })], {
-    element: { tag: "span", label: words.triumph.statusLoading, attributes: { role: "status", "aria-busy": "true" } },
+  row([mark({ size: 32, iconUrl: art("hourglass"), label: words.seasonBoard.effectsLoading, state: "faint" })], {
+    element: {
+      tag: "span",
+      label: words.seasonBoard.effectsLoading,
+      attributes: { role: "status", "aria-busy": "true" },
+    },
   });
 
-const effectMark = ({ kind, label, detail, icon: meaning }: AspectCardData["badges"][number]): UiBox =>
+const effectMark = ({ effect, name, icon: meaning }: BoonFace): UiBox =>
   mark({
     size: 32,
     iconUrl: art(meaning),
-    label,
-    tint: kind === "bane" ? "bad" : "gold",
-    state: kind === "scheduled" ? "faint" : "lit",
-    press: noPress,
-    tip: tip({ title: label, rule: detail }),
+    label: name,
+    tint: effect === "bane" ? "bad" : "gold",
+    state: "lit",
+    opensTip: true,
+    tip: tip({ title: name }),
   });
 
 const boardTabs = (race: SeasonRace, actions: SeasonActions, phone: boolean): UiBox =>

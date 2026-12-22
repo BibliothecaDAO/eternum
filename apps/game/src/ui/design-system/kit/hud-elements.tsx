@@ -983,7 +983,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 type DialTone = ClockTone | "good";
 
-export const HudDial = ({
+const HudDial = ({
   size = "md",
   share,
   tone,
@@ -1023,7 +1023,7 @@ export const HudDial = ({
   );
 };
 
-export const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
+const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
 
 export const HudMedallion = ({
   icon,

@@ -9,9 +9,11 @@ type DialTone = Tone | "good";
 
 export const art = (name: IconMeaning, size: number, opacity = 1): UiNode => image(iconUrl(name), size, { opacity });
 
+export const HUD_PART = { "data-hud-part": "" };
+
 export const part = (element: UiElement): UiElement => ({
   ...element,
-  attributes: { "data-hud-part": "", ...element.attributes },
+  attributes: { ...HUD_PART, ...element.attributes },
 });
 
 export const toneColor = ({ tone }: HudLook, name: DialTone): UiColor =>
@@ -25,6 +27,15 @@ export const shownMark = (look: HudLook, options: MarkOptions): UiBox => ({
   element: undefined,
   silent: true,
 });
+
+export const INFO_MARK = {
+  sign: "i",
+  size: 20,
+  state: "open",
+  tint: "muted",
+  rim: "lineStrong",
+  opensTip: true,
+} as const satisfies Partial<MarkOptions>;
 
 export const closeButton = (look: HudLook, close: () => void, label: string): UiBox =>
   kitOf(look).iconButton(label, iconUrl("close"), close, { size: "small" });

@@ -151,7 +151,6 @@ const RACE: AspectSeasonGame = {
     finish_height: 10_000,
     season_days: 18,
     heights: { 1: 800, 2: 4_857, 3: 10_000, 4: 3_220 },
-    triumph_percents: { 1: 200, 2: 200, 3: 50, 4: 200 },
     winner: 3,
   },
 } as unknown as AspectSeasonGame;

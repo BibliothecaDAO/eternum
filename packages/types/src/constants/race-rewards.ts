@@ -9,7 +9,7 @@ export const RACE_POOL_LORDS = {
   winnersBonus: 50_000n * LORDS,
 } as const;
 
-export const FIRST_THREE_POOL_RELEASE = 52;
+const FIRST_THREE_POOL_RELEASE = 52;
 
 export const RACE_TERM_MODELS = ["RaceResult", "GameRelease"] as const;
 const FUNDED_POOL_MODELS = ["HomeAspect", "RaceMember", "GlorySpent"] as const;

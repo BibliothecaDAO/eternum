@@ -5,11 +5,13 @@ import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/u
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { HUD_PART } from "../frame/frame-marks";
+
 const WIDEST = 620;
 const PICTURE = { phone: 56, desktop: 88 } as const;
 const BODY_SIDES = 36;
 
-export interface QuestPanel {
+interface QuestPanel {
   tint: UiTint;
   pictureUrl: string;
   mark?: { url: string; label: string };
@@ -41,7 +43,7 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
     tint,
     corner: row(controls, { gap: 4, align: "center" }),
     foot: column(body, { gap: look.phone ? 4 : 2 }),
-    attributes,
+    attributes: { ...HUD_PART, ...attributes },
   });
 };
 

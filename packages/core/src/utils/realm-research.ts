@@ -1,3 +1,4 @@
+import { getProducedResource } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -88,6 +89,16 @@ const doctrineKinds: Readonly<Partial<Record<number, number>>> = {
   [research.RANGE]: research.DOCTRINE_ARCHERS,
   [research.SCOUTS_LODGE]: research.DOCTRINE_SCOUTS,
 };
+
+export function doctrineBpsOf(
+  store: Pick<NativeFactStore, "requireOrAbsent" | "require">,
+  gameId: number,
+  structureId: number | bigint,
+  resource: number,
+): number | undefined {
+  const maker = Object.keys(doctrineKinds).find((category) => getProducedResource(Number(category)) === resource);
+  return maker === undefined ? 0 : doctrineBps(store, gameId, structureId, Number(maker));
+}
 
 export function doctrineBps(
   store: Pick<NativeFactStore, "requireOrAbsent" | "require">,

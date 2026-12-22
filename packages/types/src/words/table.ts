@@ -1,9 +1,7 @@
-import {
-  nativeBaneConstants as bane,
-  nativeQuestConstants as quest,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { DeepSiteFamily } from "../constants/deep-sites";
-import type { BaneId, QuestId } from "../constants/quests";
+import type { QuestId } from "../constants/quests";
 import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
 import type { ResourceTier } from "../constants/resources";
@@ -377,16 +375,14 @@ const QUEST_WORDS = {
     verb: "Add",
     unit: { one: "building or 1 research level", other: "buildings or research levels" },
   },
-  [quest.STAND]: { name: "The Stand", verb: "Clear", unit: { one: "guarded site", other: "guarded sites" } },
-  [quest.LIGHTS]: { name: "The Lights", verb: "Reveal", unit: { one: "tile", other: "tiles" } },
-  [quest.CULL]: { name: "The Cull", verb: "Defeat", unit: { one: "guard troop", other: "guard troops" } },
 } as const satisfies Record<QuestId, { name: string; verb: string; unit: PluralForms }>;
 
-const BANE_NAMES = {
-  [bane.BLOOD_MOON]: "Blood Moon",
-  [bane.MIST_TIDE]: "Mist Tide",
-  [bane.ASH_FALL]: "Ash Fall",
-} as const satisfies Record<BaneId, string>;
+const BOON_NAMES = {
+  Traveller: { boon: "Tireless Stride", bane: "Heavy Step" },
+  Hunter: { boon: "Rich Prey", bane: "Cursed Bounty" },
+  Worker: { boon: "Golden Harvest", bane: "Rust and Rot" },
+  Warrior: { boon: "Scattered Foes", bane: "Swarming Foes" },
+} as const satisfies Record<NativeRows["BoonDay"]["banes"][number]["kind"], { boon: string; bane: string }>;
 
 const en = {
   unknown: UNKNOWN,
@@ -429,7 +425,7 @@ const en = {
   realmLevelNames: REALM_LEVEL_NAMES,
   guardSlotNames: GUARD_SLOT_NAMES,
   quests: QUEST_WORDS,
-  baneNames: BANE_NAMES,
+  boons: BOON_NAMES,
   alerts: ALERT_WORDS,
   seasonName: (season: number) => `Season ${season}`,
 } as const;

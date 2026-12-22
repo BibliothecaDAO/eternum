@@ -372,8 +372,8 @@ export function LiveDashboard() {
               <span>{gameStatusLabel}</span>
             </li>
             <li>
-              <span>World Banes today</span>
-              <span>{snapshot ? formatMaybe(snapshot.activeWorldBanes) : "—"}</span>
+              <span>Banes today</span>
+              <span>{snapshot ? formatMaybe(snapshot.activeBanes) : "—"}</span>
             </li>
           </ul>
         </article>

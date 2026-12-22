@@ -1,5 +1,6 @@
 pub mod achievements;
 pub mod base;
+pub mod boon_effects;
 pub mod boss_powers;
 pub mod capture;
 pub mod combat;

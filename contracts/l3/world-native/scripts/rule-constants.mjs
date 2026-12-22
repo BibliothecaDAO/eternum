@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|BOOST_SECONDS|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|TICKS_MIN|PER_REALM)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -15,7 +15,7 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, ringRules) {
+export function balanceIdentity(balance, ringRules, offers = {}) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
@@ -27,6 +27,8 @@ export function balanceIdentity(balance, ringRules) {
       throw new Error("Each ring's rules must be whole numbers");
     numbers.push(...ringNumbers);
   }
+  for (const { cents, fragments, items, questBoostDays, repeat } of Object.values(offers))
+    numbers.push(cents, fragments, ...items.flatMap(({ kind, count }) => [kind, count]), questBoostDays, repeat);
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
 }
 
@@ -42,8 +44,6 @@ export async function readBalanceConstants(root) {
     nativeRuleConstants: await readRuleConstants(root),
     nativeRingConstants: await readRingConstants(root),
     nativeQuestConstants: await readQuestConstants(root),
-    nativeBaneConstants: await readBaneConstants(root),
-    nativeRaceConstants: await readRaceConstants(root),
     nativeAchievementConstants: await readAchievementConstants(root),
     nativeArrivalConstants: await readArrivalConstants(root),
     nativeOathConstants: await readOathConstants(root),
@@ -75,9 +75,15 @@ export async function readRuleConstants(root) {
 function unsignedConstants(source, widths = "8|32") {
   return Object.fromEntries(
     [...source.matchAll(new RegExp(`^pub const ([A-Z][A-Z0-9_]*): u(?:${widths}) = ([0-9]+);$`, "gm"))].map(
-      ([, name, value]) => [name, Number(value)],
+      ([, name, value]) => [name, wholeNumber(name, value)],
     ),
   );
+}
+
+function wholeNumber(name, value) {
+  const number = Number(value);
+  if (!Number.isSafeInteger(number)) throw new Error(`${name} is too wide for the generated balance: ${value}`);
+  return number;
 }
 
 export async function readBlitzMapConstants(root) {
@@ -199,30 +205,13 @@ export async function readReleaseConstants(root) {
   return unsignedConstants(await readFile(new URL("src/logic/release.cairo", root), "utf8"));
 }
 
-async function readRaceConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/race.cairo", root), "utf8"));
-}
-
 async function readAchievementConstants(root) {
   const [names, balance] = await Promise.all(
     ["achievements", "balance/glory"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
   );
   return {
     ...unsignedConstants(names, "8"),
-    ...unsignedConstants(balance, "8|16"),
+    ...unsignedConstants(balance, "8|16|32|64|128"),
     ...unsignedLists(balance, "32|128"),
   };
-}
-
-async function readBaneConstants(root) {
-  const source = await readFile(new URL("src/banes.cairo", root), "utf8");
-  const quests = await readQuestConstants(root);
-  const resolved = source.replace(
-    /^pub const ([A-Z][A-Z0-9_]*): u8 = crate::quests::([A-Z][A-Z0-9_]*);$/gm,
-    (_line, name, quest) => {
-      if (!Object.hasOwn(quests, quest)) throw new Error(`Unknown bane quest ${quest}`);
-      return `pub const ${name}: u8 = ${quests[quest]};`;
-    },
-  );
-  return unsignedConstants(resolved);
 }

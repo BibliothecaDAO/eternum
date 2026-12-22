@@ -17,7 +17,8 @@ import { useFrontierRealm } from "../frontier-home";
 import { useFragmentsHeld } from "../value/fragments";
 import { useCoveredByWeb } from "./frame-room";
 import { useRealmCardFacts } from "./use-realm-facts";
-import { useBaneToday } from "../day/bane-face";
+import { baneOn } from "../day/bane-on";
+import { useBoonsToday } from "../day/boon-face";
 import { useDockArmies } from "../hud/dock-armies";
 import { type HudSurface, usePhoneMenuProps } from "../hud/frontier-nav";
 import { useStoreReadings } from "../hud/frontier-strip";
@@ -28,7 +29,6 @@ import type { MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { slotsCard, tokenRow } from "./army-slots";
-import { cutOn } from "./bane-cut";
 import type { FrameView } from "./frame-screen";
 import { useLandings } from "./landings";
 import { layerMenu, placeButtons, placeSwitch, tabBar } from "./places";
@@ -40,6 +40,7 @@ import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
 import { useArmySlots, useRolledStamina } from "./use-army-views";
+import { useBoonMarks } from "./use-boon-marks";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
 import { useMenuView } from "./use-menu-view";
@@ -48,14 +49,10 @@ import { useQuestView } from "./use-quest-view";
 import { storeFigure, useRolledStores } from "./use-store-figures";
 import { placeLines, useSwitchView } from "./use-switch-view";
 import { useTrayView } from "./use-tray-view";
-import { useTriumphView } from "./use-triumph-view";
 import { useViewerView, useVisitView } from "./use-watching";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
-const QUEST_IN_FULL = 680;
-const QUEST_NAMED = 560;
-const DAY_RING = 320;
 
 interface FrontierFrameProps {
   rules: ExpeditionRules;
@@ -109,16 +106,16 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const day = useDayView(rules, surface === "today", toggle("today"));
   const finished = useGameFinishedView();
   const quest = useQuestView(own, look);
-  const triumph = useTriumphView(own, rules, desktop ? 32 : 46);
+  const boons = useBoonMarks(useBoonsToday(own), rules, look, desktop ? 32 : 46);
   const sealed = useSealHolder(shown?.owner);
   const shop = own ? () => openSurface("shop") : undefined;
 
   const stores = useStoreReadings(shown, rules, STORE_KINDS);
   useRolledStores(stores, roll);
-  const bane = useBaneToday(shown);
+  const shownBoons = useBoonsToday(shown);
   const landingOn = useLandings(roll);
-  const storeMarks = { cut: cutOn(bane, "production"), landingOn };
-  const staminaCut = cutOn(bane, "stamina");
+  const storeMarks = { cut: baneOn(shownBoons, "Worker"), landingOn };
+  const staminaCut = baneOn(shownBoons, "Traveller");
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
   const storeFacts = useStoreCard(rules, own, openStore, () => setOpenStore(null));
   const realmFacts = shown &&
@@ -173,7 +170,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     look,
     (rolling) => {
       const kit = kitOf(look);
-      const triumphMark = triumph && kit.mark(triumph);
+      const boonMarks = boons.map((boon) => kit.mark(boon));
       return {
         form,
         coveredByWeb,
@@ -192,7 +189,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             },
             width,
           ),
-        float: [triumphMark, quest && questOrb(look, quest)].filter((node) => node !== null),
+        float: [...boonMarks, ...(quest ? [questOrb(look, quest)] : [])],
         realmCard: realmFacts
           ? (width) =>
               realmCard(
@@ -224,13 +221,11 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           ? null
           : (width, upright) => tabBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
         crown: desktop
-          ? (named, room) => [
-              placeSwitch(look, switchViews.switcher, named),
-              finished ? finishedPill(look, finished) : dayPill(look, day, room > DAY_RING),
-              ...(quest
-                ? [questPill(look, quest, room > QUEST_IN_FULL ? "all" : room > QUEST_NAMED ? "name" : "none")]
-                : []),
-              ...(triumphMark ? [triumphMark] : []),
+          ? (form) => [
+              placeSwitch(look, switchViews.switcher, form.named),
+              finished ? finishedPill(look, finished) : dayPill(look, day, form.dayRing),
+              ...(quest ? [questPill(look, quest, form.quest)] : []),
+              ...boonMarks,
             ]
           : null,
         places: desktop ? placeButtons(look, places, gloryView(glory)) : null,

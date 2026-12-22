@@ -24,10 +24,7 @@ export interface OpeningContext {
   readonly inVeil: boolean;
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
-  readonly hasActiveBane: boolean;
-  readonly hasBrokenBane: boolean;
   readonly dayEndingSoon: boolean;
-  readonly hyperstructureAdvanced: boolean;
   readonly hasAspectRace: boolean;
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
@@ -132,14 +129,6 @@ export const OPENING = {
     completesWhileShowing: (ctx) => ctx.openedToday,
     readyWhen: (rules) => rules.ownAspect !== undefined,
   },
-  bane: {
-    icon: "flame",
-    teacher: 3,
-    parts: ["bane-row"],
-    reachedWhen: (ctx) => ctx.hasActiveBane || ctx.hasBrokenBane,
-    showsWhen: (ctx) => ctx.hasActiveBane && ctx.deployedArmies > 0,
-    completesWhileShowing: (ctx) => ctx.openedQuest,
-  },
   deep: {
     icon: "depth-3",
     teacher: "own",
@@ -160,8 +149,7 @@ export const OPENING = {
     icon: "hyperstructure",
     teacher: "own",
     parts: [],
-    reachedWhen: (ctx) =>
-      (ctx.hasExplored && ctx.hasAspectRace) || ctx.inDeep || ctx.hasActiveBane || ctx.hyperstructureAdvanced,
+    reachedWhen: (ctx) => (ctx.hasExplored && ctx.hasAspectRace) || ctx.inDeep,
     showsWhen: (ctx) => ctx.hasExplored && ctx.hasAspectRace,
     completesWhileShowing: (ctx) => ctx.openedSeason,
     readyWhen: (rules) => rules.ownAspect !== undefined,

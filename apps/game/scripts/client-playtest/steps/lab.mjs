@@ -4,6 +4,8 @@ import {
   aspects,
   BEASTS,
   dailyQuests,
+  formatExact,
+  formatShort,
   layerName,
   TroopType,
   ResourcesIds,
@@ -16,7 +18,6 @@ import release from "../../../../../contracts/l3/world-native/schema/release-def
 import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
@@ -427,98 +428,6 @@ export const DAILY_QUEST_SETS = Object.fromEntries(
   }),
 );
 
-const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
-
-export const BANE_COLLECTIONS = {
-  world: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  again: {
-    button: wordAt("dayBanner.claimTwice"),
-    receipts: ["BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  late: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant", "BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  team: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "3 of 3",
-    head: "Prowess",
-  },
-};
-
-export const baneCollectionSteps = (expected) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  {
-    name: "collect-bane-quest",
-    play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-          const panel = document.querySelector('[data-daily-quest]');
-          const button = [...(panel?.querySelectorAll('button') ?? [])].find(b => b.textContent === ${JSON.stringify(expected.button)});
-          const meter = panel?.querySelector('[role="meter"]')?.getAttribute("aria-label");
-          return { text: [panel?.textContent, meter].join(" · "), collect: Boolean(button && !button.disabled) };
-        })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("bane-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(expected.button);
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
-      const grants = browser.read(
-        `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
-      );
-      return { ready, before, collected, grants };
-    },
-    watchMs: 0,
-    verify: ({ played }) => {
-      const [sent] = played.grants ?? [];
-      const receipts = sent?.answered.filter(({ model }) => model === "LaborGrant" || model === "BaneGrant") ?? [];
-      const balances = sent?.answered.filter(({ model }) => model === "ResourceBalance") ?? [];
-      const exact =
-        played.ready?.collect &&
-        played.collected &&
-        played.grants?.length === 1 &&
-        [expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
-        Number(sent.command.fields.home) === 7 &&
-        Number(sent.command.fields.day) === 1 &&
-        receipts.length === expected.receipts.length &&
-        expected.receipts.every((model) => receipts.filter((receipt) => receipt.model === model).length === 1) &&
-        receipts.every(
-          ({ value }) =>
-            Number(value.home) === 7 &&
-            Number(value.day) === 1 &&
-            value.amount === QUEST_LABOR_GRANT &&
-            value.essence === QUEST_ESSENCE_GRANT,
-        ) &&
-        balances.length === 2 &&
-        balanceChange(sent, ResourcesIds.Labor) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.amount), 0n) &&
-        balanceChange(sent, ResourcesIds.Essence) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.essence), 0n);
-      return exact
-        ? completed(played)
-        : failed("Bane collection must name the bane and its count and credit each exact receipt once", played);
-    },
-  },
-];
-
 export function staminaEffectSteps(wind) {
   return [
     { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -536,7 +445,7 @@ export function staminaEffectSteps(wind) {
       watchMs: 0,
       verify: ({ played }) => {
         const { reading } = played;
-        const minimum = wind ? 60 : 50;
+        const minimum = wind ? 65 : 55;
         return reading.visible &&
           reading.current >= minimum &&
           reading.current < minimum + 10 &&
@@ -2001,9 +1910,10 @@ export const SITE_EFFECT_STEPS = [
     },
     watchMs: 0,
     verify: ({ played }) =>
-      played.opened.after.sides.some((side) => side.includes("500")) && /3k|3,000/.test(played.text)
+      played.opened.after.sides.some((side) => side.includes(formatExact(1_150))) &&
+      [formatExact(1_875), formatShort(1_875)].some((pay) => played.text.includes(pay))
         ? completed(played)
-        : failed("The camp must show 500 guards and the doubled resource payout", played),
+        : failed("The camp must show 1,150 guards and the payout raised by a quarter", played),
   },
 ];
 

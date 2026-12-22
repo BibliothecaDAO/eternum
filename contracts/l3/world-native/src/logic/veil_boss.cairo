@@ -80,7 +80,8 @@ fn beat(key: ExpeditionDiscoveryKey, boss: VeilBoss, context: ExecutionContext) 
 
 fn strengthen(key: ExpeditionDiscoveryKey, boss: VeilBoss, troops: u128) {
     let site = ResourceKey { game_id: key.game_id, entity_id: boss.site_id };
-    if crate::logic::expeditions::expedition_site(site).expect('missing Veil boss site').clear.is_some() {
+    let standing = crate::logic::expeditions::expedition_site(site).expect('missing Veil boss site');
+    if standing.clear.is_some() {
         return;
     }
     let stronger = crate::veil_boss::count_beaten(boss, troops, veil_boss_rules());
@@ -89,7 +90,14 @@ fn strengthen(key: ExpeditionDiscoveryKey, boss: VeilBoss, troops: u128) {
     }
     write(key, stronger);
     if stronger.points != boss.points {
-        crate::logic::expeditions::reinforce_site(site, troops_of(stronger.points - boss.points));
+        let troops = troops_of(stronger.points - boss.points) * crate::rules::RESOURCE_PRECISION;
+        let home = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
+        crate::logic::expeditions::recount_site(
+            site,
+            standing.initial_guard_count + troops,
+            crate::logic::expeditions::site_troops(site)
+                + crate::logic::boon_effects::foes_sent(home, key.epoch, troops),
+        );
         crate::logic::boss_powers::fill_boss_shield(site, stronger);
     }
 }

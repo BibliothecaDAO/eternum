@@ -204,7 +204,6 @@ const FRONTIER = {
     finish_height: 7_500,
     season_days: 30,
     heights: { 1: 0, 2: 0, 3: 0, 4: 0 },
-    triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
   },
 };
 const openShard = () =>
@@ -276,7 +275,6 @@ const endedRace = () => ({
     finish_height: 7_500,
     season_days: 30,
     heights: { 1: 7_500, 2: 4_100, 3: 100, 4: 0 },
-    triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
     winner: 1,
   },
 });
@@ -515,7 +513,6 @@ it("lists every member of a roster longer than one page of Herald's", async () =
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 6_400, 2: 0, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
         },
       ],
@@ -542,9 +539,12 @@ it("lists every member of a roster longer than one page of Herald's", async () =
   }
 });
 
+const NO_MINUTES = { Traveller: 0, Hunter: 0, Worker: 0, Warrior: 0 };
+const NO_BOON = { boon: null, banes: [] };
+
 it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and one bar to the goal on each Aspect", async () => {
   const { canonicalRealm } = await import("@bibliothecadao/eternum");
-  const { aspectName, catalogOrder } = await import("@bibliothecadao/types");
+  const { aspectName, catalogOrder, sharedWords } = await import("@bibliothecadao/types");
   const ownRealm = canonicalRealm(1);
   const ownAspect = catalogOrder(ownRealm.order).aspect!;
   openShard();
@@ -572,7 +572,19 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 6_400, 2: 4_100, 3: 100, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+            altar_threshold: 3_000,
+            altars: {
+              1: { Traveller: 900, Hunter: 0, Worker: 500, Warrior: 0 },
+              2: NO_MINUTES,
+              3: NO_MINUTES,
+              4: NO_MINUTES,
+            },
+            boons: {
+              1: { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] },
+              2: NO_BOON,
+              3: NO_BOON,
+              4: NO_BOON,
+            },
           },
           player_state: {
             structures: [
@@ -610,6 +622,14 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(
       [...container.querySelectorAll("[data-aspect-id][data-own]")].map((card) => card.getAttribute("data-aspect-id")),
     ).toEqual([String(ownAspect)]);
+    const cardOf = (aspect: number) => container.querySelector(`[data-aspect-id="${aspect}"]`)!;
+    const marksOf = (aspect: number) =>
+      [...cardOf(aspect).querySelectorAll("button")].map((chip) => chip.getAttribute("aria-label"));
+    expect(marksOf(1)).toEqual([
+      words.seasonBoard.altarLine(1_400, 3_000),
+      sharedWords.boons.Worker.boon,
+      sharedWords.boons.Warrior.bane,
+    ]);
     await vi.waitFor(() => expect(container.querySelector('[data-roster="0"]')?.textContent).toContain("Canzi"));
     expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.season.globalRoster(35));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
@@ -668,7 +688,6 @@ it.each([1440, 390])(
               finish_height: 7_500,
               season_days: 30,
               heights: { 1: 6_400, 2: 4_100, 3: 0, 4: 0 },
-              triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
             },
           },
         ],
@@ -730,7 +749,6 @@ it.each([
               finish_height: 7_500,
               season_days: 30,
               heights: { 1: 100, 2: 200, 3: 50, 4: 0 },
-              triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
             },
             player_state: signedIn
               ? {
@@ -803,7 +821,6 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 100, 2: 80, 3: 50, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
           player_state: {
             structures: [
@@ -872,7 +889,6 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 100, 2: 0, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
           player_state: {
             structures: [
@@ -936,16 +952,24 @@ it("shows an Aspect's own roster while another Aspect's read fails", async () =>
   }
 });
 
-it("says a Triumph's status is loading between a day's end and the directory's next answer", async () => {
+it("says each Aspect's status is loading between a day's end and the directory's next answer", async () => {
   openShard();
-  const aspect_race = { ...FRONTIER.aspect_race, triumph_days: { 1: [{ stage: 1, day: 3 }] } };
+  const boons = {
+    1: { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] },
+    2: NO_BOON,
+    3: NO_BOON,
+    4: NO_BOON,
+  };
+  const aspect_race = { ...FRONTIER.aspect_race, boons };
   const day_ends_at = Math.floor(Date.now() / 1000) - 60;
   reads.directory = answered({ games: [{ ...FRONTIER, aspect_race, day_ends_at }] });
   const { container, unmount } = await mount(390);
   try {
     const loading = [...container.querySelectorAll('[data-aspect-id] [aria-busy="true"]')];
-    expect(loading.map((mark) => mark.getAttribute("aria-label"))).toEqual([words.triumph.statusLoading]);
-    expect(loading[0]!.closest("[data-aspect-id]")!.getAttribute("data-aspect-id")).toBe("1");
+    expect(loading.map((mark) => mark.getAttribute("aria-label"))).toEqual(
+      Array(4).fill(words.seasonBoard.effectsLoading),
+    );
+    expect(container.querySelector("[data-badge-kind]")).toBeNull();
   } finally {
     await unmount();
   }

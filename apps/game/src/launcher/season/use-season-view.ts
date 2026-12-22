@@ -29,13 +29,13 @@ import {
   aspectRaceStandings,
   directoryDay,
   endedSeasons,
+  isDayTurning,
   seasonDayLabel,
   seasonDaysOf,
   seasonEnded,
   seasonPlayerAspect,
   seasonPlayerHome,
   seasonTitle,
-  stageTriumphsOf,
 } from "@/shell/season";
 import { chooseSeason, seasonRealm } from "@/shell/season-pick";
 import { useWallClockMinutes } from "@/shell/use-now";
@@ -94,10 +94,8 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
           byAspect: race.byAspect,
           finishHeight: race.finishHeight,
           ownAspect,
-          triumphs: stageTriumphsOf(season.aspect_race),
           race: season.aspect_race,
-          dayIndex: day.day !== undefined ? day.day - 1 : null,
-          secondsLeft: day.secondsLeft,
+          dayTurning: isDayTurning(season, now),
         }),
         board,
         roster,

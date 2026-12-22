@@ -1,4 +1,4 @@
-import { type SHOP_PACK_PRICE_CENTS, shopItemKindsFor, shopPacksOffered } from "@bibliothecadao/eternum/game-client";
+import { type SHOP_PACKS, shopItemKindsFor, shopPacksOffered } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -18,7 +18,7 @@ import { SEAL_CALL_WORDS, sealSales } from "@/ui/features/frontier/shop/shop-con
 import { type ShopOpening, useShopOpening } from "./use-shop-opening";
 
 export type ShopTab = "packs" | "fragments" | "items";
-export type PackId = keyof typeof SHOP_PACK_PRICE_CENTS;
+export type PackId = keyof typeof SHOP_PACKS;
 export type ShopView = ReturnType<typeof useShopView>["view"];
 
 export const useShopView = (account: string, owner: string) => {

@@ -49,6 +49,7 @@ export type MarkOptions = {
   badge?: BadgeOptions;
   crownUrl?: string;
   press?: () => void;
+  opensTip?: boolean;
   expanded?: boolean;
   chosen?: boolean;
   named?: { word: string; width: number; count?: { iconUrl: string; word: string } };
@@ -127,6 +128,7 @@ export const markOf = (look: UiLook) => {
     badge,
     crownUrl,
     press,
+    opensTip = false,
     expanded,
     chosen,
     named,
@@ -160,7 +162,7 @@ export const markOf = (look: UiLook) => {
         ? text(sign!, letteredAt(look, size, isGem), signInk)
         : image(iconUrl, icon, { opacity: isDimmed(state) ? FAINT : 1 });
     const crown = Math.round(size * 0.6);
-    const isButton = press !== undefined || chosen !== undefined;
+    const isButton = press !== undefined || opensTip || chosen !== undefined;
     const element: UiElement = {
       tag: isButton ? "button" : "span",
       label,
@@ -170,7 +172,7 @@ export const markOf = (look: UiLook) => {
         ? {
             ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
             ...(chosen !== undefined && { "aria-pressed": String(chosen) }),
-            ...(!press && { disabled: "" }),
+            ...(!press && !opensTip && { disabled: "" }),
           }
         : { role: "img" },
     };

@@ -461,8 +461,8 @@ describe("the Deep's sites on the map", () => {
         },
       ],
       DeepDay: [{ game_id: gameId, day: 0n, ...gateDay }],
-      RaceRules: [{ game_id: gameId }],
-      BaneRules: [{ game_id: gameId }],
+      RaceGoal: [{ game_id: gameId }],
+      BoonRules: [{ game_id: gameId }],
       DeepSite: ringKinds.map((kind, index) => ({
         game_id: gameId,
         entity_id: BigInt(10 + index),
@@ -587,8 +587,8 @@ describe("the Deep's sites on the map", () => {
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
     ).toBe(words.deep.foundationPlate(3));
-    rows.BaneRules = [];
-    rows.RaceRules = [];
+    rows.BoonRules = [];
+    rows.RaceGoal = [];
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
     ).toBeUndefined();
@@ -602,8 +602,8 @@ describe("the Deep's sites on the map", () => {
     );
     expect(plateOf(altarSite).reward).toBeUndefined();
     noRulesManager.destroy();
-    rows.BaneRules = [{ game_id: gameId }];
-    rows.RaceRules = [{ game_id: gameId }];
+    rows.BoonRules = [{ game_id: gameId }];
+    rows.RaceGoal = [{ game_id: gameId }];
     heldSpy.mockClear();
     const watchedGame = { chainId: "WATCH_TEST", gameId, name: "WATCH_TEST" };
     setActiveGame(watchedGame);

@@ -5,7 +5,7 @@ import {
   SEAL_PRICE_CENTS,
   SHOP_ITEM_PRICE,
   type ShopItemKind,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
 } from "@bibliothecadao/eternum/game-client";
 
 import type { UiPageSize } from "@/three/ui/parts/page";
@@ -185,7 +185,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
     pictureSize,
     corner: percent === null || owned ? undefined : badge({ word: words.shop.saveBadge(percent), tint: "good" }),
     foot: priceButton({
-      word: words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId]),
+      word: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
       spoken: words.shop.packs[packId],
       buy: view.canBuyNow ? () => view.buy({ kind: "pack", packId, ...(owned && { gift: true as const }) }) : null,
       owned,

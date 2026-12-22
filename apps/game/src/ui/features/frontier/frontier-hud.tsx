@@ -24,7 +24,6 @@ import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
-import { TriumphAnnouncements } from "./aspect/triumph-announcements";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { useChatKey } from "./hud/chat-key";
@@ -203,7 +202,7 @@ function FrontierHudBodyView({
   const widePage =
     surface === "research" ||
     (surface === "season" &&
-      headerFacts.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) !== undefined);
+      headerFacts.store.get("RaceGoal", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
   const lesson = !(noticeAtFoot && questDock) && opening.line;
@@ -267,7 +266,7 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <AnnouncementLane banner={<TriumphAnnouncements realm={own} rules={rules} />} />
+      <AnnouncementLane />
       <DeepAttackHeadlines />
     </>
   );
@@ -321,4 +320,4 @@ function FrontierHudBodyView({
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
 
 const STRIP_GAP = 8;
-const RACE_MODELS = ["RaceRules"] as const;
+const RACE_MODELS = ["RaceGoal"] as const;

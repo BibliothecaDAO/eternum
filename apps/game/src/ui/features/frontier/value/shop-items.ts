@@ -3,7 +3,7 @@ import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-
 import {
   nativeFragmentConstants,
   shopItemKindsFor,
-  SHOP_PACK_CONTENTS,
+  SHOP_PACKS,
   type NativeFactStore,
   type ShopItemKind,
   type ShopPackId,
@@ -52,8 +52,8 @@ const benefitItems = (questBonusPercent: number | null, dailyFragments: number, 
 ];
 
 const packItems = (packId: ShopPackId, questBonusPercent: number | null): readonly OfferItem[] => {
-  const content = SHOP_PACK_CONTENTS[packId];
-  const days = content.boostDays;
+  const content = SHOP_PACKS[packId];
+  const days = content.questBoostDays;
   return [
     ...(content.fragments > 0 ? [fragmentsItem(content.fragments)] : []),
     ...content.items.map(({ kind, count }) => ({
@@ -62,7 +62,9 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
       label: words.shop.items[kind].name,
       line: words.shop.itemCount(kind, count),
     })),
-    ...(days > 0 ? benefitItems(questBonusPercent, content.dailyDripFragments, days) : []),
+    ...(days > 0
+      ? benefitItems(questBonusPercent, nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS, days)
+      : []),
   ];
 };
 
@@ -80,10 +82,10 @@ export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number 
   purchase.kind === "seal" ? sealItems(questBonusPercent) : packItems(purchase.packId, questBonusPercent);
 
 export const packHoldsSeveralKinds = (packId: ShopPackId): boolean =>
-  SHOP_PACK_CONTENTS[packId].items.length + (SHOP_PACK_CONTENTS[packId].fragments > 0 ? 1 : 0) > 1;
+  SHOP_PACKS[packId].items.length + (SHOP_PACKS[packId].fragments > 0 ? 1 : 0) > 1;
 
 export const packContents = (packId: ShopPackId): readonly { kind: ShopItemKind; count: number }[] =>
-  SHOP_PACK_CONTENTS[packId].items;
+  SHOP_PACKS[packId].items;
 
 const readAccountItemCount = (
   store: Pick<NativeFactStore, "get">,

@@ -158,8 +158,8 @@ export class MapSiteManager {
           change.model === "DeepTick" ||
           change.model === "DeepDay" ||
           change.model === "DeepRules" ||
-          change.model === "RaceRules" ||
-          change.model === "BaneRules" ||
+          change.model === "RaceGoal" ||
+          change.model === "BoonRules" ||
           change.model === "HomeAspect" ||
           change.model === "SliceRules" ||
           (change.model === "Guard" && this.guardsDeepSite(change.current ?? change.previous)) ||

@@ -1,13 +1,10 @@
 import { aspects, catalogOrder, formatDate, validUnixSeconds, type AspectId } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
-  nativeRaceConstants,
-  raceStageHeight,
   rankRaceStandings,
   questBonusPercents,
   spendsFragments,
   type QuestBonusPercents,
-  type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 
@@ -66,6 +63,9 @@ export const directoryDay = (
   };
 };
 
+export const isDayTurning = ({ day_ends_at }: Pick<DirectoryGame, "day_ends_at">, now: number): boolean =>
+  day_ends_at != null && day_ends_at <= now;
+
 export const seasonTitle = (
   season: Pick<DirectoryGame, "season_number" | "chainId" | "game_id" | "name" | "clock_scale">,
 ): string => {
@@ -86,12 +86,11 @@ export const seasonEnded = (season: DirectoryGame): string => {
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
 
-const SEASON_DAYS = Number(release.definition.economy.race.Some.season_days);
+const SEASON_DAYS = Number(release.definition.economy.race_goal.season_days);
 export const SEASON_DEEP: RaceDeep = {
   spacing: release.definition.settlement.spacing,
   ...release.definition.economy.deep.Some,
 };
-export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 
 export const questBonusOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,
@@ -108,46 +107,11 @@ export const seasonDayLabel = (day: number | undefined, seasonDays: number | nul
       ? words.dayOfSeason(String(day), String(seasonDays))
       : `${words.day} ${day}`;
 
-const TRIUMPH_ENTRIES = Object.entries(words.aspectPage.triumph).map(([stage, name]) => ({
-  stage: Number(stage) as TriumphStage,
-  name,
-}));
-
-const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = Array.from(
-  { length: RACE_STAGE_COUNT - 1 },
-  (_, index) => {
-    const stage = index + 1;
-    const entry = TRIUMPH_ENTRIES.find((item) => item.stage === stage);
-    if (!entry) throw new Error(`Missing Triumph name for stage ${stage}`);
-    return entry;
-  },
-);
-
-export const stageTriumphsOf = (
-  race: Pick<HeraldAspectRace, "finish_height" | "triumph_percents">,
-): { stage: TriumphStage; name: string; height: number; rule: string | null }[] => {
-  const stageHeight = raceStageHeight(race.finish_height);
-  return RACE_TRIUMPHS.map(({ stage, name }) => {
-    const percent = race.triumph_percents?.[stage];
-    return {
-      stage,
-      name,
-      height: stage * stageHeight,
-      rule: percent === undefined ? null : words.dayBanner.triumphRule[stage](percent),
-    };
-  });
-};
-
-if (TRIUMPH_ENTRIES.length !== RACE_TRIUMPHS.length) {
-  throw new Error(`Expected ${RACE_TRIUMPHS.length} Triumph names, found ${TRIUMPH_ENTRIES.length}`);
-}
-
 export type AspectRaceStanding = {
   id: AspectId;
   name: string;
   rank: number;
   height: number;
-  stage: number;
   finished: boolean;
   members: number | null;
 };
@@ -157,33 +121,30 @@ export const aspectRaceStandings = (
   members: Readonly<Record<AspectId, number>> | null,
 ): {
   finishHeight: number;
-  stageHeight: number;
   standings: AspectRaceStanding[];
   byAspect: Record<AspectId, AspectRaceStanding>;
   winner: AspectRaceStanding | null;
 } => {
   if (members === null && import.meta.env.DEV) console.error("aspect_race_without_members");
   const finishHeight = race.finish_height;
-  const stageHeight = raceStageHeight(finishHeight);
   const standings: AspectRaceStanding[] = rankRaceStandings(
     aspects.map((aspect) => ({
       aspect: aspect.id,
       name: aspect.name,
       height: race.heights[aspect.id],
     })),
-    stageHeight,
+    finishHeight,
   ).map((row) => ({
     id: row.aspect,
     name: row.name,
     rank: row.rank,
     height: row.height,
-    stage: row.stage,
     finished: row.finished,
     members: members?.[row.aspect] ?? null,
   }));
   const byAspect = Object.fromEntries(standings.map((row) => [row.id, row])) as Record<AspectId, AspectRaceStanding>;
   const winner = standings.find((row) => row.finished) ?? null;
-  return { finishHeight, stageHeight, standings, byAspect, winner };
+  return { finishHeight, standings, byAspect, winner };
 };
 
 export const realmHomeOf = (realmId: number) => {

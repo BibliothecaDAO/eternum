@@ -160,7 +160,7 @@ import {
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
   shopItemKindsFor,
   shopPacksOffered,
   TransactionNoAnswerError,
@@ -326,7 +326,7 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
   expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS));
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
   expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
-    packs.map((packId) => words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId])),
+    packs.map((packId) => words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
   );
   await turnTo(page, words.shop.fragmentsHeading);
   const bundles = Object.values(STORE_PRODUCTS);
@@ -565,7 +565,7 @@ it("shows a pack's contents at the bonus of the link's own game, before paying a
   directoryGames.games = [LIVE_GAME, { ...LIVE_GAME, game_id: 99, quest_bonus_percent: 25 }];
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
     fragments: 0,
-    cents: SHOP_PACK_PRICE_CENTS.Welcome,
+    cents: SHOP_PACKS.Welcome.cents,
     target: welcome,
     quote: QUOTE,
   });
@@ -574,8 +574,8 @@ it("shows a pack's contents at the bonus of the link's own game, before paying a
   await buy(page, words.shop.packs.Welcome);
   expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
   expect(rewardsIn(dialogIn(page), welcome, 50)).toBe(false);
-  await press(page, words.fragmentsPage.pay(SHOP_PACK_PRICE_CENTS.Welcome));
-  await payInLords(page, SHOP_PACK_PRICE_CENTS.Welcome);
+  await press(page, words.fragmentsPage.pay(SHOP_PACKS.Welcome.cents));
+  await payInLords(page, SHOP_PACKS.Welcome.cents);
   await settled(() => expect(page.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
   expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
 });

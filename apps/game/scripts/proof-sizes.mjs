@@ -16,7 +16,6 @@ const playtestSize = (width, height) => ({
   phone: width < 1024,
 });
 
-export const LANDSCAPE_PHONE = playtestSize(844, 390);
 export const PLAYTEST_SIZES = [
   playtestSize(360, 800),
   playtestSize(390, 844),
@@ -41,16 +40,6 @@ export const holdSize = (devTools, size) =>
 export const shootPage = async (devTools, out, name) => {
   const shot = join(out, `${name}.png`);
   const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(shot, Buffer.from(data, "base64"));
-  return shot;
-};
-
-export const shootBox = async (devTools, out, name, box) => {
-  const shot = join(out, `${name}.png`);
-  const { data } = await devTools.send("Page.captureScreenshot", {
-    format: "png",
-    clip: { ...box, scale: 1 },
-  });
   writeFileSync(shot, Buffer.from(data, "base64"));
   return shot;
 };

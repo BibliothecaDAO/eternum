@@ -1227,69 +1227,6 @@ it("requires one quest command, its exact receipt, both balances credited by it 
     expect(verify({ played: failed }).status).toBe("failed");
 });
 
-it.each([
-  [
-    "world",
-    ["LaborGrant"],
-    "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops",
-  ],
-  ["again", ["BaneGrant"], "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops"],
-  [
-    "late",
-    ["LaborGrant", "BaneGrant"],
-    "World Bane: Ash Fall · The Cull · Defeat 2,500 guard troops · 2,500 of 2,500 guard troops",
-  ],
-  ["team", ["LaborGrant"], "Bane from Prowess · The Stand · Clear 3 guarded sites · 3 of 3 guarded sites"],
-])(
-  "requires exact %s bane receipts, each credited once whatever the balances held, identity and collected UI",
-  (stage, models, text) => {
-    const verify = STEP_SETS[`lab-bane-${stage}`].steps[1].verify;
-    const held = { labor: 731_000_000_000n, essence: 42_000_000_000n };
-    const credited = (each) => String(BigInt(models.length) * each);
-    const sent = {
-      command: { fields: { home: "7", day: "1" } },
-      answered: [
-        ...models.map((model) => ({
-          model,
-          value: { home: "7", day: "1", amount: "1000000000000", essence: "1000000000000" },
-        })),
-        {
-          model: "ResourceBalance",
-          value: { resource_type: 23, balance: String(held.labor + BigInt(credited(1_000_000_000_000n))) },
-        },
-        {
-          model: "ResourceBalance",
-          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_000_000_000_000n))) },
-        },
-      ],
-      before: [...models.map(() => null), { balance: String(held.labor) }, { balance: String(held.essence) }],
-    };
-    const played = { ready: { collect: true, text }, collected: true, grants: [sent] };
-    expect(verify({ played }).status).toBe("completed");
-    const withAnswers = (answered) => ({ ...played, grants: [{ ...sent, answered }] });
-    for (const bad of [
-      { ...played, collected: false },
-      { ...played, ready: { collect: true, text: "A different quest" } },
-      { ...played, grants: [sent, sent] },
-      { ...played, grants: [{ ...sent, command: { fields: { home: "7", day: "0" } } }] },
-      withAnswers(sent.answered.slice(1)),
-      withAnswers([...sent.answered, sent.answered[0]]),
-      withAnswers(
-        sent.answered.map((fact) =>
-          fact.model === models[0] ? { ...fact, value: { ...fact.value, amount: "0" } } : fact,
-        ),
-      ),
-      withAnswers(
-        sent.answered.map((fact) =>
-          fact.model === "ResourceBalance" ? { ...fact, value: { ...fact.value, balance: "0" } } : fact,
-        ),
-      ),
-      withAnswers(sent.answered.filter((fact) => fact.model !== "ResourceBalance")),
-    ])
-      expect(verify({ played: bad }).status).toBe("failed");
-  },
-);
-
 it("reports the failed Oath capacity assertion without trying to time a missing result", async () => {
   const step = STEP_SETS["lab-oath-slots"].steps.find(({ name }) => name === "deploy-with-oath-slots");
   await expect(

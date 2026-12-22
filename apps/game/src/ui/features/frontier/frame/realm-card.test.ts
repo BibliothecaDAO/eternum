@@ -152,7 +152,7 @@ it("lays the player's bag out, the Seal with the season's items only, and opens 
 });
 
 it("marks the rate a bane cuts and says the bane after the store, and leaves a store with no rate alone", () => {
-  const cut: BaneCut = { figure: "production", mark: "▾", line: "Ash Fall", icon: "bane-world" };
+  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", icon: "bane-world" };
   const card = draw({}, cut);
   expect(card.cell("labor").textContent).toContain("+10/min ▾");
   expect(card.cell("labor").getAttribute("aria-label")).toBe(`${storeLine(FACTS.stores[1]!)} · Ash Fall`);

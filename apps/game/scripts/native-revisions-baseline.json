@@ -3,7 +3,6 @@
   "apps/game/src/ui/action-runners.tsx": 1,
   "apps/game/src/ui/features/frontier/army/reinforce.tsx": 1,
   "apps/game/src/ui/features/frontier/army/transfer-troops.tsx": 1,
-  "apps/game/src/ui/features/frontier/aspect/triumph-announcements.tsx": 1,
   "apps/game/src/ui/features/frontier/building/building-card.tsx": 1,
   "apps/game/src/ui/features/frontier/day/quest-dock.tsx": 1,
   "apps/game/src/ui/features/frontier/deep/deep-site-card.tsx": 1,

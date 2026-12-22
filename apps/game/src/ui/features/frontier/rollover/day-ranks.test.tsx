@@ -28,13 +28,13 @@ import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { InGame } from "@/testing/in-game";
 import { wire } from "@/testing/frontier/facts";
-import { raceRules } from "@/lab/game/race-scenario";
+import { raceGoal } from "@/lab/game/race-scenario";
 import { useClosingRankChange } from "./day-ranks";
 
 const gameThatRaces = (races: boolean) => {
   const store = new NativeFactStore();
   store.setSnapshot({ gameId: 1, complete: true, actor: null, timestamp: 0 });
-  if (races) store.applyFacts([{ model: "RaceRules", key: "0xa500", value: wire(raceRules()) }] as never);
+  if (races) store.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wire(raceGoal()) }] as never);
   return store;
 };
 

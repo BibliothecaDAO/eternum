@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
+import type { LabBoonDay } from "@/lab/game/boon-scenario";
 
-const { dayAtIndex, dayOf, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
-const { nativeBaneConstants, nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
+const { dayAtIndex, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
+const { nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
 const { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds } = await import("@bibliothecadao/types");
 const { researchedFact, researchRulesFact } = await import("@/ui/features/frontier/research/research-fixture");
+const { boonDayFacts } = await import("@/lab/game/boon-scenario");
 const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
 const { buildingsMake, castleLabor, storeMakerLines } = await import("./store-makers");
 const { readBuildOptions } = await import("../build/build-options");
@@ -17,38 +18,18 @@ const realm = () => {
   return { store, row: store.require("Structure", { game_id: 1, entity_id: 7 }), now: startsAt };
 };
 
-const firstBaneDay = (store: ReturnType<typeof realm>["store"]) =>
-  dayAtIndex(readExpeditionRules(store, 1)!, frontierSeasonOnePreset.banes.quietDays).start + 60;
+const boonDay = (store: ReturnType<typeof realm>["store"]) => dayAtIndex(readExpeditionRules(store, 1)!, 3);
 
-const ashFallToday = (store: ReturnType<typeof realm>["store"], now: number) => {
-  const day = dayOf(readExpeditionRules(store, 1)!, now)!.index;
+const giveToday = (store: ReturnType<typeof realm>["store"], today: LabBoonDay) =>
   store.applyFacts([
     { model: "HomeAspect", key: "0xa01", value: { game_id: 1, home: 7, aspect: 2 } },
-    ...(day > 0
-      ? [{ model: "AspectActivity", key: "0xa02", value: { game_id: 1, aspect: 2, day: day - 1, active: 5 } }]
-      : []),
-    {
-      model: "BaneRules",
-      key: "0xa03",
-      value: {
-        game_id: 1,
-        chance_step: frontierSeasonOnePreset.banes.chanceStep,
-        quorum_percent: 40,
-        beast_percent: 150,
-        stamina_percent: 50,
-        production_percent: 50,
-        quest_counts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10_000, 15_000],
-      },
-    },
-    { model: "WorldBane", key: "0xa05", value: { game_id: 1, day, kind: nativeBaneConstants.ASH_FALL } },
-    { model: "BaneProgress", key: "0xa06", value: { game_id: 1, aspect: 2, day, completed: 1, ended_at: 0 } },
+    ...boonDayFacts(store, 2, 3, today),
   ] as never);
-};
 
-const surfaces = (bane: boolean, kind: "wheat" | "troops", category: number) => {
+const surfaces = (today: LabBoonDay, kind: "wheat" | "troops", category: number) => {
   const { store, row } = realm();
-  const now = firstBaneDay(store);
-  if (bane) ashFallToday(store, now);
+  const now = boonDay(store).start + 60;
+  giveToday(store, today);
   const reading = readRealmStore(store, row, readExpeditionRules(store, 1)!, kind, { now });
   const build = readBuildOptions(store, row, now)!.find((option) => option.category === category)!;
   const standing = new ResourceManager(store, 7).current(kind === "wheat" ? ResourcesIds.Wheat : ResourcesIds.Knight)!
@@ -60,26 +41,31 @@ const surfaces = (bane: boolean, kind: "wheat" | "troops", category: number) => 
   };
 };
 
-it("gives the realm card, the building panel and Build one rate per store, cut alike while Ash Fall halves production", () => {
-  expect(surfaces(false, "wheat", BuildingType.ResourceWheat)).toEqual({
+it("gives the realm card, the building panel and Build one rate per store, moved alike by the Worker's Boon and Bane", () => {
+  expect(surfaces({}, "wheat", BuildingType.ResourceWheat)).toEqual({
     realmCard: "+19/min",
     buildingPanel: "+19/min",
     buildTimesStanding: "+19/min",
   });
-  expect(surfaces(true, "wheat", BuildingType.ResourceWheat)).toEqual({
-    realmCard: "+9.5/min",
-    buildingPanel: "+9.5/min",
-    buildTimesStanding: "+9.5/min",
+  expect(surfaces({ banes: [{ kind: "Worker", sender: 1 }] }, "wheat", BuildingType.ResourceWheat)).toEqual({
+    realmCard: "+14/min",
+    buildingPanel: "+14/min",
+    buildTimesStanding: "+14/min",
   });
-  expect(surfaces(false, "troops", BuildingType.ResourceKnightT1)).toEqual({
+  expect(surfaces({ boon: "Worker" }, "wheat", BuildingType.ResourceWheat)).toEqual({
+    realmCard: "+24/min",
+    buildingPanel: "+24/min",
+    buildTimesStanding: "+24/min",
+  });
+  expect(surfaces({}, "troops", BuildingType.ResourceKnightT1)).toEqual({
     realmCard: "+3.4/min",
     buildingPanel: "+3.4/min",
     buildTimesStanding: "+3.4/min",
   });
-  expect(surfaces(true, "troops", BuildingType.ResourceKnightT1)).toEqual({
-    realmCard: "+1.7/min",
-    buildingPanel: "+1.7/min",
-    buildTimesStanding: "+1.7/min",
+  expect(surfaces({ banes: [{ kind: "Worker", sender: 1 }] }, "troops", BuildingType.ResourceKnightT1)).toEqual({
+    realmCard: "+2.5/min",
+    buildingPanel: "+2.5/min",
+    buildTimesStanding: "+2.5/min",
   });
 });
 
@@ -99,8 +85,8 @@ it("gives the realm card's labor as its Workshops and its City castle at its own
   const { store, row, now } = realm();
   const card = readRealmStore(store, row, readExpeditionRules(store, 1)!, "labor", { now }).perHour! / 3_600;
   const workshops = buildingsMake(store, row, BuildingType.ResourceLabor, now)!.perSecond;
-  expect(castleLabor(store, row, now)! * 60).toBeCloseTo(1.68 * 2, 6);
-  expect(workshops + castleLabor(store, row, now)!).toBeCloseTo(card, 9);
+  expect(castleLabor(store, row)! * 60).toBeCloseTo(1.68 * 2, 6);
+  expect(workshops + castleLabor(store, row)!).toBeCloseTo(card, 9);
   expect(formatRate(card)).toBe("+18/min");
 });
 
@@ -127,6 +113,30 @@ it("raises only the kind the Doctrine picked, by its level", () => {
     researchedFact(research.DOCTRINE_KIND, research.DOCTRINE_ARCHERS),
   ] as never);
   expect(buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond).toBeCloseTo(knights, 9);
+});
+
+it("adds the Worker's percent to the Doctrine's, and leaves the castle's labor alone", () => {
+  const { store, row } = realm();
+  const now = boonDay(store).start + 60;
+  const make = (category: number) => buildingsMake(store, row, category, now)!.perSecond;
+  giveToday(store, {});
+  const [knights, labor, castle] = [
+    make(BuildingType.ResourceKnightT1),
+    readRealmStore(store, row, readExpeditionRules(store, 1)!, "labor", { now }).perHour!,
+    castleLabor(store, row)! * 3_600,
+  ];
+  store.applyFacts([
+    researchRulesFact(),
+    researchedFact(research.DOCTRINE_RESEARCH, 5),
+    researchedFact(research.DOCTRINE_KIND, research.DOCTRINE_KNIGHTS),
+  ] as never);
+  giveToday(store, { boon: "Worker" });
+  expect(make(BuildingType.ResourceKnightT1)).toBeCloseTo(knights * 1.75, 9);
+  expect(castleLabor(store, row)! * 3_600).toBeCloseTo(castle, 9);
+  expect(readRealmStore(store, row, readExpeditionRules(store, 1)!, "labor", { now }).perHour!).toBeCloseTo(
+    castle + (labor - castle) * 1.25,
+    6,
+  );
 });
 
 it("counts each kind of nature place beside a Farm once in what the Farms make", () => {

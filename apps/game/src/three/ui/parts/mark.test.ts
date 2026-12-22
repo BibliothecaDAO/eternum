@@ -77,3 +77,28 @@ it("stands over its name and count as one button that says whether it is picked"
   show({ size: 62, iconUrl: "/crest.png", label: "Crest", chosen: false, named });
   expect(surface.querySelector("button")!.disabled).toBe(true);
 });
+
+it("opens its own tip on a press, whatever lines the tip holds", () => {
+  const { tip, read } = kitOf(APP_LOOK);
+  const lines = [read("One line"), read("Another")];
+  show({ size: 20, sign: "i", label: "Tiers", opensTip: true, tip: tip({ title: "Every tier", lines }) });
+  const button = surface.querySelector<HTMLElement>('button[aria-label="Tiers"]')!;
+  expect(button.querySelector('[role="tooltip"]')!.textContent).toBe("Every tierOne lineAnother");
+  const platesDrawn = () => {
+    let plates = 0;
+    const nothing = () => {};
+    view.draw({
+      moved: (_by, draw) => draw(),
+      plate: () => (plates += 1),
+      ring: nothing,
+      line: nothing,
+      image: nothing,
+    });
+    return plates;
+  };
+  const shut = platesDrawn();
+  button.click();
+  expect(platesDrawn()).toBe(shut + 1);
+  button.click();
+  expect(platesDrawn()).toBe(shut);
+});

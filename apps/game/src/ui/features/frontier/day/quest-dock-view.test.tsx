@@ -3,10 +3,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
-import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { aspectName, questCatalog, questLine } from "@bibliothecadao/types";
+import { dailyQuests, questLine } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
 import { QuestDockView, type QuestDockProps } from "./quest-dock-view";
@@ -31,9 +31,7 @@ const panel = () => frame.surface.querySelector("[data-daily-quest]");
 const standing = () => panel()?.getAttribute("data-standing");
 const check = () => frame.surface.querySelector("[data-quest-check] [aria-label]")?.getAttribute("aria-label");
 const claims = () =>
-  [...frame.surface.querySelectorAll("button")].filter(({ textContent }) =>
-    [words.dayBanner.claim, words.dayBanner.claimTwice].some((word) => word === textContent),
-  );
+  [...frame.surface.querySelectorAll("button")].filter(({ textContent }) => textContent === words.dayBanner.claim);
 const draws = (icon: IconMeaning, size?: 256) =>
   picturesInFramePlace("quest", { phone: false }).includes(iconUrl(icon, size));
 const text = () => frame.surface.textContent ?? "";
@@ -118,70 +116,14 @@ describe("the quest dock", () => {
     expect(claims()).toEqual([]);
   });
 
-  it("offers Claim 2× when a second reward waits", () => {
-    draw(QUEST_DOCK_CASES["Second reward waits"]);
-    expect(button(words.dayBanner.claimTwice)).toBeDefined();
-  });
-
   it("says it is reading, and offers nothing, while the facts are not settled", () => {
     draw(QUEST_DOCK_CASES["Facts not settled"]);
     expect(text()).toContain(words.dayBanner.reading);
     expect(claims()).toEqual([]);
   });
 
-  it("heads a world bane with its painting, its quest's icon beside it and one ribbon: the effect and the quorum, no time left", () => {
-    draw(QUEST_DOCK_CASES["World bane"]);
-    const aside = panel()!;
-    expect(aside.getAttribute("aria-label")).toBe(
-      `${words.dayBanner.worldBaneKicker}: ${QUEST_DOCK_CASES["World bane"].bane.name}`,
-    );
-    const { quest, reading } = QUEST_DOCK_CASES["World bane"];
-    expect(draws("bane-ash-fall", 256)).toBe(true);
-    expect(draws(quest.icon)).toBe(true);
-    expect(draws(aspectMeaning(QUEST_DOCK_CASES["World bane"].speaker))).toBe(false);
-    const ribbon = frame.surface.querySelector("[data-bane-row] [aria-label]")!;
-    expect(ribbon.getAttribute("aria-label")).toBe(
-      `${words.dayBanner.productionBane(50)} · ${words.dayBanner.baneProgressSpoken(4, 12)}`,
-    );
-    expect(draws("people")).toBe(true);
-    expect(ribbon.textContent).toBe(`${words.dayBanner.productionChip(50)}${words.dayBanner.baneProgress(4, 12)}`);
-    expect(frame.surface.querySelector("[data-bane-twice] [aria-label]")?.getAttribute("aria-label")).toBe(
-      words.dayBanner.twiceIfBroken,
-    );
-    expect(standing()).toBe("bane");
-    expect(frame.surface.querySelector("[data-quest-objective]")?.textContent).toBe(questLine(quest, reading.target));
-  });
-
-  it("shows a Team Bane with the crest of the Aspect that sent it in its ribbon", () => {
-    draw(QUEST_DOCK_CASES["Team bane"]);
-    expect(panel()?.getAttribute("aria-label")).toBe(`${words.dayBanner.teamBaneKicker}: ${aspectName(3)}`);
-    expect(draws(aspectMeaning(3))).toBe(true);
-  });
-
-  it("stands orange with the check while the bane holds after your part, green with Claim 2× while its reward waits, gold once claimed, and back to the quest's colour when the team breaks it first", () => {
-    draw(QUEST_DOCK_CASES["World bane, part done"]);
-    expect(check()).toBe(words.dayBanner.claimed);
-
-    draw(QUEST_DOCK_CASES["World bane broken, reward waits"]);
-    expect(frame.surface.querySelector("[data-bane-row]")?.textContent).toBe(words.dayBanner.brokenTwice);
-    expect(button(words.dayBanner.claimTwice)).toBeDefined();
-    expect(frame.surface.querySelector("[data-bane-twice]")).toBeNull();
-
-    draw(QUEST_DOCK_CASES["World bane lifted"]);
-    expect(frame.surface.querySelector("[data-bane-row]")?.textContent).toBe(words.dayBanner.baneLifted);
-    expect(check()).toBe(words.dayBanner.claimed);
-
-    draw({
-      ...QUEST_DOCK_CASES["World bane lifted"],
-      standing: "running",
-      reading: { progress: 3_000, target: 6_000, reward: { labor: 4_000, essence: 6_000 }, state: "running" },
-    });
-    expect(frame.surface.querySelector("[data-bane-row]")?.textContent).toBe(words.dayBanner.baneLifted);
-    expect(frame.surface.querySelector("[data-quest-check]")).toBeNull();
-  });
-
   it("writes every quest's line with its target, one at a target of 1 and many above", () => {
-    for (const entry of questCatalog) {
+    for (const entry of dailyQuests) {
       expect(questLine(entry, 1)).toBe(`${entry.verb} 1 ${entry.unit.one}`);
       expect(questLine(entry, 15)).toBe(`${entry.verb} 15 ${entry.unit.other}`);
       expect(words.dayBanner.count(0, 1, entry.unit)).toBe(`0 of 1 ${entry.unit.one}`);

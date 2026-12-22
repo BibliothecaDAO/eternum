@@ -3,7 +3,6 @@ import { deepSites, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { hash, shortString } from "starknet";
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import releaseDefinition from "../schema/release-definition.json";
-import { nativeRaceConstants } from "../schema/balance.gen";
 
 type Axial = readonly [number, number];
 interface Slot {
@@ -351,7 +350,7 @@ interface FinishCase {
 }
 
 function finishVectors() {
-  const goal = race.stageHeight * nativeRaceConstants.STAGE_COUNT;
+  const goal = race.height;
   const near = (...left: number[]) => left.map((height) => goal - height);
   const cases: FinishCase[] = [
     {

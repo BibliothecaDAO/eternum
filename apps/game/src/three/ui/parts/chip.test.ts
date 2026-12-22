@@ -4,10 +4,11 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
+import { text } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { ChipOptions } from "./chip";
 
-const { chip } = kitOf(APP_LOOK);
+const { chip, mark } = kitOf(APP_LOOK);
 
 let view: UiView;
 let surface: HTMLElement;
@@ -45,4 +46,21 @@ it("is pressed, and says whether what it opens is open", () => {
   expect(button.getAttribute("aria-expanded")).toBe("true");
   button.click();
   expect(press).toHaveBeenCalledOnce();
+});
+
+it("stands a picture before its word and a figure after it, and carries what it is asked to", () => {
+  show("Day 12", {
+    pill: true,
+    press: () => {},
+    label: "Today",
+    edge: "good",
+    start: mark({ size: 24, iconUrl: "/sun.png", label: "Sun" }),
+    end: text("3h", APP_LOOK.type.strong, APP_LOOK.tone.ink),
+    attributes: { "data-hung": "" },
+  });
+  const button = surface.querySelector<HTMLElement>("button[data-hung]")!;
+  expect(button.getAttribute("aria-label")).toBe("Today");
+  expect(button.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Sun");
+  expect(button.textContent).toBe("Day 123h");
+  expect(chip("450", { edge: "good" }).paint?.border).toEqual(APP_LOOK.tone.good);
 });

@@ -71,10 +71,10 @@ it("adds how full an amber store is, and never rounds a filling one to 100%", ()
 });
 
 it("marks the rate and every maker on a bane day that cuts production", () => {
-  const cut: BaneCut = { figure: "production", mark: "▾", line: "Production 50%", icon: "bane-world" };
+  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Production 50%", icon: "bane-world" };
   const { surface } = draw({ makers: ["2 Farms +5/min"] }, cut);
   expect(
-    [...surface.querySelectorAll('[data-bane-figure="production"]')].map((figure) => figure.getAttribute("aria-label")),
+    [...surface.querySelectorAll('[data-bane-figure="Worker"]')].map((figure) => figure.getAttribute("aria-label")),
   ).toEqual([`+8.3/min, ${cut.line}`, `2 Farms +5/min, ${cut.line}`]);
-  expect(surface.querySelector('[data-bane-line="production"]')?.textContent).toBe(cut.line);
+  expect(surface.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(cut.line);
 });

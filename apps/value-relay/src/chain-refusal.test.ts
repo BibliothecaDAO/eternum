@@ -103,6 +103,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
       ...extractFunctionAsserts(games, [
         "credit_fragments",
         "credit_pack",
+        "credit_boon_pack",
         "credit_seal",
         "grant_skin",
         "register_entitlement",
@@ -114,6 +115,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
         "assert_ledger_operator",
         "credit_fragments",
         "credit_pack",
+        "credit_boon_pack",
         "credit_seal",
         "grant_skin",
         "catch_up_seal_drip",
@@ -121,9 +123,10 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
       ...extractFunctionAsserts(skins, ["grant"]),
       ...extractFunctionAsserts(fragments, [
         "credit",
-        "credit_pack",
+        "credit_offer",
         "credit_seal",
-        "grant_pack_contents",
+        "claim_offer",
+        "item_game",
         "checked_item_sum",
       ]),
       ...extractFunctionAsserts(settlementDomain, ["register_entitlement"]),

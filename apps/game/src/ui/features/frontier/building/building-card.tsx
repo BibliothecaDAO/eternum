@@ -150,14 +150,14 @@ export const BuildingCardView = ({
           {makes && (
             <span className="flex items-center gap-1.5 text-hud-title tabular-nums text-hud-ink">
               <Icon name={makes.icon} size={28} />
-              <BaneFigure figure="production" pill>
+              <BaneFigure figure="Worker" pill>
                 {makes.rate}
               </BaneFigure>
             </span>
           )}
           {orders?.demolish}
         </div>
-        {makes && <BaneLine figure="production" />}
+        {makes && <BaneLine figure="Worker" />}
         {troop && <TroopTraitCard category={troop.category} figures={troop.figures} />}
         {node && (
           <CompareRows
