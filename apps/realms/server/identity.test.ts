@@ -3315,24 +3315,44 @@ describe("default wallet", () => {
     });
 
     it.each([
-      ["canceled", { owner: false, nonceSpent: true }],
-      ["done", { owner: true }],
-    ])("sends no email or push still waiting about a recovery once it is %s", async (_, chain) => {
+      ["tells nothing more once it is canceled", { owner: false, nonceSpent: true }, null],
+      ["tells it finished, once, by email and on each device", { owner: true }, "recovered"],
+    ])("drops what still waits about a recovery's start when it ends, and %s", async (_, chain, told) => {
       resetPaymaster();
       const { realmsId, wallet } = await startedRecovery(async () => {
         throw new TypeError("connection reset");
       });
       await env.DB.prepare(
-        "INSERT INTO wallet_recovery_pushes SELECT attempt, 'device', realms_id, 1 FROM wallet_recoveries WHERE realms_id = ?",
+        `INSERT INTO "notification_push_subscriptions" ("id", "owner", "kind", "apnsToken", "revocationHash", "createdAt")
+         VALUES (?1, ?2, 'apns', ?1, ?1, 1)`,
+      )
+        .bind(crypto.randomUUID(), realmsId)
+        .run();
+      await env.DB.prepare(
+        `INSERT INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at)
+         SELECT attempt, 'device', realms_id, 1 FROM wallet_recoveries WHERE realms_id = ?`,
       )
         .bind(realmsId)
         .run();
-      const pushes = async () =>
-        (await env.DB.prepare("SELECT * FROM wallet_recovery_pushes WHERE realms_id = ?").bind(realmsId).all()).results;
-      const waiting = async () => [(await recoveryNotices(wallet.address)).results.length, (await pushes()).length];
-      expect(await waiting()).toEqual([1, 1]);
-      await finishWith(wallet.address, { escape: { status: "none", readyAt: null, newOwner: null }, ...chain });
-      expect(await waiting()).toEqual([0, 0]);
+      const waiting = async () => {
+        const [emails, pushes] = await env.DB.batch<{ kind: string }>([
+          env.DB.prepare("SELECT kind FROM wallet_change_notices WHERE address = ?").bind(wallet.address),
+          env.DB.prepare("SELECT kind FROM wallet_recovery_pushes WHERE realms_id = ?").bind(realmsId),
+        ]);
+        return [emails, pushes].map((rows) => rows!.results.map(({ kind }) => kind));
+      };
+      expect(await waiting()).toEqual([["recovery"], ["recovery"]]);
+      const over = { escape: { status: "none" as const, readyAt: null, newOwner: null }, ...chain };
+      await Promise.all([finishWith(wallet.address, over), finishWith(wallet.address, over)]);
+      const expected = told === null ? [] : [told];
+      expect(await waiting()).toEqual([expected, expected]);
+      const sent = vi.fn<SendWalletNotice>(async () => {});
+      await Effect.runPromise(deliverWalletNotices(env.DB, sent));
+      await finishWith(wallet.address, over);
+      await Effect.runPromise(deliverWalletNotices(env.DB, sent));
+      expect(sent.mock.calls.filter(([, address]) => address === wallet.address).map((call) => call[3])).toEqual(
+        expected,
+      );
       resetPaymaster();
     });
 

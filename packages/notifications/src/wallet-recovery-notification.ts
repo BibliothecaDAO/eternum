@@ -5,7 +5,15 @@ import { parseNotificationPayload, type LocalNotificationPayload } from "./deliv
 import { lifetimeOf, WALLET_RECOVERY_KIND } from "./notification-kinds";
 import { decodeNotification, notificationText, pushOwnerSchema } from "./validation";
 
+const NOTICES = {
+  recovery: sharedWords.alerts.pushes.walletRecovery,
+  recovered: sharedWords.alerts.pushes.walletRecovered,
+};
+
+export type WalletRecoveryNoticeKind = keyof typeof NOTICES;
+
 export interface WalletRecoveryNotificationInput {
+  kind: WalletRecoveryNoticeKind;
   attempt: string;
   owner: string;
   createdAt: number;
@@ -13,7 +21,7 @@ export interface WalletRecoveryNotificationInput {
 
 export function buildWalletRecoveryNotification(value: unknown, now: number): LocalNotificationPayload {
   const input = decodeNotification(recoveryInputSchema, value, "invalid_wallet_recovery_notification");
-  const { title, line } = sharedWords.alerts.pushes.walletRecovery;
+  const { title, line } = NOTICES[input.kind];
   return parseNotificationPayload(
     {
       version: 1,
@@ -31,6 +39,7 @@ export function buildWalletRecoveryNotification(value: unknown, now: number): Lo
 }
 
 const recoveryInputSchema = Schema.Struct({
+  kind: Schema.Literals(["recovery", "recovered"]),
   attempt: notificationText(100),
   owner: pushOwnerSchema,
   createdAt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
