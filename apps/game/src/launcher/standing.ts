@@ -23,7 +23,7 @@ export type PlaceName =
   | "hall"
   | "season";
 
-export const PLACE_FILES = {
+const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),

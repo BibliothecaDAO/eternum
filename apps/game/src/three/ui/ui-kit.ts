@@ -339,7 +339,7 @@ export const kitOf = (look: UiLook) => {
   };
 };
 
-export const { type: TYPE, tone: TONE, radius: RADIUS } = APP_LOOK;
+export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {
   viewStyle: VIEW_STYLE,
   read,

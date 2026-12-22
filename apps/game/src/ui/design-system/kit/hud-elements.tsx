@@ -1,5 +1,3 @@
-import "./card-grid.css";
-
 import type { RelicKind } from "../domain-icon-meaning";
 import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side } from "@/tokens";
 import {
@@ -2567,9 +2565,3 @@ export const HudMinimapFrame = ({
     {corner && <div className="ui-minimap__corner">{corner}</div>}
   </section>
 );
-
-export const CardGrid = ({
-  as: Tag = "ul",
-  className,
-  ...props
-}: { as?: "ul" | "div" } & HTMLAttributes<HTMLElement>) => <Tag {...props} className={cn("card-grid", className)} />;

@@ -6,7 +6,6 @@ import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import type { UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
-import { menuChoiceId } from "./menu";
 
 const { menu } = kitOf(APP_LOOK);
 
@@ -73,7 +72,7 @@ it("lights a suggestion while the keyboard stays in the field, a press included"
   show(menu({ id: "names", label: "Names", choices, active: 1 }));
 
   expect(surface.querySelector('[role="listbox"]')!.id).toBe("names");
-  const lit = document.getElementById(menuChoiceId("names", 1))!;
+  const lit = document.getElementById("names-1")!;
   expect(lit.textContent).toBe("Maelis");
   expect(shown().map((one) => one.getAttribute("aria-selected"))).toEqual(["false", "true"]);
   expect(lit.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))).toBe(false);

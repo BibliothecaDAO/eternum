@@ -14,7 +14,7 @@ const Where = () => {
   return <output data-where>{`${pathname}${search}${hash}`}</output>;
 };
 
-export const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
+const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
   giveTestPageAnInterfaceSurface();
   const leave = launcherLayers.standIn(page);
   launcherLayers.resize({ width, height: window.innerHeight });
