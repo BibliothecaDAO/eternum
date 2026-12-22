@@ -737,7 +737,7 @@ describe("the Deploy sheet", () => {
     host.remove();
   });
 
-  it("raises a fresh slot's maximum by the realm's trained Logistics (an uncommon Supply yard), not its start", () => {
+  it("starts a fresh slot at its full maximum, the realm's trained Logistics (an uncommon Supply yard) included", () => {
     const { store, row } = frontierDay(RealmLevels.City);
     const maximum = () => {
       const { host, root } = render(store, row);
@@ -749,10 +749,11 @@ describe("the Deploy sheet", () => {
       return read;
     };
     const [start, untrained] = maximum();
+    expect(start).toBe(String(untrained));
     store.applyFacts([
       { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(1n << 27n) } },
     ] as never);
-    expect(maximum()).toEqual([start, untrained + 30]);
+    expect(maximum()).toEqual([String(untrained + 30), untrained + 30]);
   });
 
   it("brings the map up once as it opens off it (the Realm board's dock), where the tile is picked; not on the map", () => {
