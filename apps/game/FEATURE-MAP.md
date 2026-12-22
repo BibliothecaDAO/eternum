@@ -81,11 +81,10 @@ last) inline, Cosmetics a tab on a phone; Referral program (`/referrals`, from *
 pre-season card, You's card and the in-game Season board, or You's **Referral program**) is the same page for everyone:
 the account's one invite link (**Copy link**, **Post on X**, ready before any Aspect), the reward per friend, and the
 friends the player brought, counted in the head ("Your friends (12)"), each with their state and Glory; a referral
-leader also sees their three bands of 40 friends in dollars, their bank ("$12.00 earned · $7.50 left") with **Give
-Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end in USDC, and their 5
-Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at `/lab/app/shared-days/referrals`); Results
-(`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1 Aspect race or archived Playtest overview);
-What's new (`/scroll`) writes out every release's patch notes, newest first.
+leader also sees what each friend pays them and their 5 Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a
+leader at `/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a Frontier season's 4-card chronicle recap
+(Season 1 Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's patch notes,
+newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game

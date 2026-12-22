@@ -39,22 +39,6 @@ export async function veilBossWinnersOn(
 /** One spelling per account address, whatever its padding or case. */
 export const accountKey = (address: string) => `0x${BigInt(address).toString(16)}`;
 
-export async function raceEndedAt(
-  env: Pick<IdentityEnv, "DB">,
-  fetchShard: typeof fetch,
-  game: { chainId: string; gameId: number },
-): Promise<number | null> {
-  const shard = await directoryShardOf(env.DB, game.chainId);
-  if (!shard) return null;
-  try {
-    const snapshot = await raceSnapshot(shard.url, game.gameId, fetchShard, ["RaceResult"]);
-    const result = snapshot.models[0]?.rows[0]?.value;
-    return result ? Number(BigInt(String(result.ended_at))) : null;
-  } catch {
-    return null;
-  }
-}
-
 const RACE_MODELS = ["RaceMember", "Structure"];
 const VEIL_BOSS_MODELS = ["VeilBoss", "Structure"];
 

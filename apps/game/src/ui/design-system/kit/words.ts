@@ -41,6 +41,7 @@ import {
   type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
+  LEADER_EXTRA_FRAGMENTS,
   structureName,
   StructureType,
   formatClockTime,
@@ -1444,17 +1445,7 @@ const REFERRALS_WORDS = {
     paid: "Paid",
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
-  band: (from: number, to: number, cents: number) =>
-    `Friends ${formatExact(from)}–${formatExact(to)}: ${formatDollars(cents)} each`,
-  counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
-  bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
-  cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
-  give: `Give ${sharedWords.fragments.other}`,
-  giveTo: (name: string) => `Give ${name} ${sharedWords.fragments.other}`,
-  bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
-  given: (fragments: number, name: string) =>
-    `Sent ${formatExact(fragments)} ${sharedWords.fragments.other} to ${name}.`,
-  giveFailed: `Could not send the ${sharedWords.fragments.other}. Try again.`,
+  leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
   sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 

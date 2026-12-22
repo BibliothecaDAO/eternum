@@ -97,11 +97,7 @@ export async function handleShareFriends(request: Request, auth: IdentityAuth, w
   const season = await leaders.seasonOf(sharer);
   return json({
     friends: friends.map(({ accounts, ...friend }) => ({ ...friend, glory: glory && gloryOf(glory, accounts) })),
-    leader: season && {
-      ...(await leaders.bankOf(sharer, season)),
-      codes: await leaderCodeEvents(sharer, season),
-      open: games.some((open) => open.chainId === season.chainId && open.gameId === season.gameId),
-    },
+    leader: season && { codes: await leaderCodeEvents(sharer, season) },
   });
 }
 
@@ -254,10 +250,10 @@ const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolea
   return false;
 };
 
-export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
+const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
   Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
-export const hasWon = (winners: ReadonlySet<string>, accounts: readonly string[]) =>
+const hasWon = (winners: ReadonlySet<string>, accounts: readonly string[]) =>
   accounts.some((account) => winners.has(accountKey(account)));
 
 async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[], now: number) {
