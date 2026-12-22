@@ -21,7 +21,5 @@ const DESKTOP = mediaStore(DESKTOP_QUERY);
 
 const currentLayout = (): Layout => (DESKTOP.matches() ? "desktop" : "phone");
 
-export const layoutNow = (): Layout => (typeof window === "undefined" ? "phone" : currentLayout());
-
 // A server render has no viewport; it draws the phone, the first layout.
 export const useLayout = (): Layout => useSyncExternalStore(DESKTOP.subscribe, currentLayout, () => "phone");

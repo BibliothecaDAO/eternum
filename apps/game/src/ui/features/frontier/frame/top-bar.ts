@@ -26,7 +26,7 @@ export interface DayView {
   press: () => void;
 }
 
-export interface PhoneBarView {
+interface PhoneBarView {
   realmName: string | null;
   sealed: boolean;
   realmOpen: boolean;

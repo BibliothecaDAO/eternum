@@ -15,7 +15,7 @@ import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { BeforeView } from "./before-view";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-const served = { phases: [] as object[], answer: null as Promise<Response> | null };
+const served = { phases: [] as object[], answer: null as Promise<Response> | null, members: {} };
 const [first, second] = ordersOfAspect(2);
 
 beforeEach(() => {
@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
     if (pathname === "/api/factory/calendar") return served.answer ?? Response.json({ phases: served.phases });
+    if (pathname === "/api/order-intent") return Response.json({ order: null, members: served.members });
     if (pathname === "/api/directory")
       return Response.json({ shard: { url: "https://herald.test", chainId: "0x1", manifest: null, games: [] } });
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
@@ -77,6 +78,16 @@ it.each([1440, 390, 360])(
     expect(address()).toBe(REFERRALS_PATH);
   },
 );
+
+it("shows a signed-out visitor how many players pre-registered, and each Aspect's own number", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  vi.mocked(identityClient.getOrderIntent).mockRestore();
+  served.members = { [first!.orderId]: 40, [second!.orderId]: 2, [ordersOfAspect(3)[0]!.orderId]: 69 };
+  const { page, says } = await stand(390);
+  await says(words.preseason.count(111));
+  expect(page.textContent).toMatch(new RegExp(`${aspectName(2)}\\D*42`));
+  expect(page.textContent).toMatch(new RegExp(`${aspectName(3)}\\D*69`));
+});
 
 it("opens the Orders on Pre-register, and offers Invite friends only once registered", async () => {
   vi.spyOn(identityClient, "chooseOrder").mockImplementation(async (order) => ({ order, members: { [order]: 1 } }));

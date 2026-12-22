@@ -19,8 +19,6 @@ type PlayBoard = {
   results: PlayItem[];
 };
 
-export const idleCard = (items: readonly PlayItem[]): boolean => items.every((item) => item.verb === null);
-
 export type PlayBoardFacts = {
   signedIn: boolean;
   games: readonly DirectoryGame[];

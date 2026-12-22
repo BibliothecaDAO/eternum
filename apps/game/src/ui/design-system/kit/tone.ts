@@ -17,10 +17,3 @@ export const TONE_STROKE: Record<Tone, string> = {
   amber: "stroke-kit-hot",
   ember: "stroke-kit-ember",
 };
-
-/** A tone as the HUD sheet's elements take it: calm is none, amber the warn tone, ember the bad. */
-export const HUD_TONE: Record<Tone, "warn" | "bad" | undefined> = {
-  calm: undefined,
-  amber: "warn",
-  ember: "bad",
-};

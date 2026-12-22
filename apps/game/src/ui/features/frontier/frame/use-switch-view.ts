@@ -109,7 +109,7 @@ interface SwitchInput extends PlaceSwitchProps {
   surfaceOpen: boolean;
 }
 
-export interface SwitchViews {
+interface SwitchViews {
   switcher: PlaceSwitchView;
   layers: { middle: number; entries: readonly LayerView[] } | null;
   close: () => void;
