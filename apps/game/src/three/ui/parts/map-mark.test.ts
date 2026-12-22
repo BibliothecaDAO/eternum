@@ -1,13 +1,18 @@
 import { beforeAll, expect, it } from "vitest";
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-
 import { hudLook } from "../hud-look";
 import { textLines } from "../ui-type";
 import type { UiBox, UiNode, UiText } from "../ui-node";
 import { mapMarkOf } from "./map-mark";
 
-beforeAll(giveTestPageAnInterfaceSurface);
+const WIDEST_LETTER = 0.6;
+
+beforeAll(() => {
+  const pen = { font: "", measureText: (line: string) => ({ width: line.length * sizeIn(pen.font) * WIDEST_LETTER }) };
+  HTMLCanvasElement.prototype.getContext = (() => pen) as never;
+});
+
+const sizeIn = (font: string): number => Number(/([\d.]+)px/.exec(font)![1]);
 
 const markWith = (value: string | undefined): UiBox =>
   mapMarkOf(hudLook("frontier", false))({
