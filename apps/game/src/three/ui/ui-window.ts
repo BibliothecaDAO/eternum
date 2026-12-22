@@ -12,6 +12,7 @@ import {
   type UiElement,
   type UiInsets,
   type UiNode,
+  type UiTextStyle,
 } from "./ui-node";
 
 interface UiPage {
@@ -27,6 +28,8 @@ const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 const CARVED = 36;
 const HEAD_EDGE = 14;
 const TITLE_ICON = 34;
+const TITLE_SIZE = { narrow: 25, wide: 28 };
+const NARROW = 400;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -82,7 +85,7 @@ export const windowsOf = (look: UiLook) => {
             row(
               [
                 iconUrl && image(iconUrl, TITLE_ICON),
-                text(title, type.title, tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true }),
+                text(title, titleWithin(width), tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true }),
                 ...(cue ?? []),
               ],
               { grow: 1, gap: 8, align: "center", justify: "center" },
@@ -114,6 +117,11 @@ export const windowsOf = (look: UiLook) => {
       },
     );
   };
+
+  const titleWithin = (width = Infinity): UiTextStyle => ({
+    ...type.title,
+    size: width > NARROW ? TITLE_SIZE.wide : TITLE_SIZE.narrow,
+  });
 
   const closeMark = ({ label, iconUrl, close }: UiClosing, size: number): UiBox =>
     row([image(iconUrl, 22)], {
