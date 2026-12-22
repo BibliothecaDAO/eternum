@@ -9,7 +9,7 @@ const WIDEST = 620;
 const PICTURE = { phone: 56, desktop: 88 } as const;
 const BODY_SIDES = 36;
 
-export interface QuestPanel {
+interface QuestPanel {
   tint: UiTint;
   pictureUrl: string;
   mark?: { url: string; label: string };
