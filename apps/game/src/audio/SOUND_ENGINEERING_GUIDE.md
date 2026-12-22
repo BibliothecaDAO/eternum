@@ -44,7 +44,8 @@ categoryVolumes: {
 
 - **Music**: 1.0 (controlled by category volume)
 
-- **Ambient**: 0.4-0.6 (very subtle, controlled by AmbienceManager)
+- **Ambient**: 0.4-0.6 (very subtle, controlled by AmbienceManager); Frontier's beds take the volume that plays each at
+  its planned level
 
 ### 4. Audio Ducking System
 
@@ -126,7 +127,17 @@ This keeps the mix cohesive without squashing dynamics.
 
 ### 8. Ambient Sound Design
 
-Current implementation is good! Key principles:
+**Frontier** plays beds: the area's (the Realm board's by the level of the realm in view, the Deep's own in the day's
+last hour), rain under rain and storms, and a storm layer over it in a storm, at most three at once.
+`src/ui/features/frontier/ambience/frontier-ambience-rule.ts` names them and moves their levels: a change of place
+crossfades over 3 s, as the music does, and rain and storm follow the weather's strength down as well as up. Each bed
+loops on a buffer source of its own (`AudioManager.loopBed`), decoded only while it plays and outside the effects'
+playback policy, so a bed's file is cut to an exact loop that Chrome's `decodeAudioData` returns sample for sample.
+
+The **Ambient** slider sets `AMBIENT` and `ENVIRONMENT`; **Effects** sets every other category but music.
+
+**Blitz and Eternum** keep `AmbienceManager` (`src/three/managers/ambience-manager.ts`); the HUD scene runs one or the
+other by the game's mode. Its key principles:
 
 - ✅ Random intervals prevent mechanical loops
 - ✅ Low volume (0.125-0.3 base)
@@ -152,17 +163,29 @@ Current preferred music volume is very low, with category volume set around `0.0
 
 #### Playlists and streaming
 
-- `MusicRouter` (`src/audio/providers/music-router.tsx`) plays one playlist: the app's outside a match, the mode's
-  inside one. The lists live in `src/audio/config/playlists.ts`, one per mode and one for the app, and every registered
-  music track belongs to at least one (`playlists.test.ts`).
+- `MusicRouter` (`src/audio/providers/music-router.tsx`) plays one playlist: the app's outside a match, Blitz's or
+  Eternum's inside one. The lists live in `src/audio/config/playlists.ts`, with Frontier's pools beside them, and every
+  registered music track belongs to at least one (`playlists.test.ts`). Another playlist wanted plays at once over 3 s,
+  from its start. Both it and Frontier's music stream through one hook (`use-music-stream.ts`).
 - Music streams through a media element (`AudioManager.streamMusic`) and is never decoded whole; `AudioManager.play`
   refuses a music track.
 - Every music file follows one encoding: MP3, 44.1 kHz, stereo, 160 kbps, -16 LUFS. `pnpm --dir apps/game music:encode`
   applies it and keeps files that already meet it; `playlists.test.ts` fails a music entry that is not an MP3.
-- Frontier picks its list by place and mood (`src/ui/features/frontier/music/frontier-slot.ts`): the realm board by time
-  of day, last hour and bane, the map by the layer the camera is on, and the rollover. A change of place switches at
-  once over 3 s; a mood change waits for the track's end, at most 60 s, then fades over 4 s; a layer change counts after
-  8 s. Each track crossfades into the next over its last 3 s.
+- Frontier's music is decided in one place, `decideFrontierMusic`
+  (`src/ui/features/frontier/music/frontier-music-rule.ts`), for every event that can start, stop or keep a track: a
+  moment of play, a track's crossfade or failure, a deadline passing, playback becoming possible. The pool for an area
+  and an hour: the Realm board and the Surface share one, the Veil and the Hollow one, the Deep its own; in the day's
+  first hour the first-hour pool replaces all but the Deep's, and in its last hour the last-hour pool replaces every
+  area's, the Deep's adding its own last-hour tracks, No Time and Signal, after Last Light. A pool left resumes at its
+  track and second; an hour pool only within its own day, so each day's last hour opens with Sunrise I'll Never See. A
+  song that no longer belongs where the player is plays on until its crossfade (the next track then comes from where the
+  player is), an immediate switch (between the Realm board and the map to another pool, a first-hour song entering the
+  Deep, one of the Deep's own last-hour tracks leaving it or the season ending on it), or 8 s out of place. From a day's
+  turn (its number changing, or a live day's end) until dawn, or 8 s for a viewer with no day's end, the song playing
+  carries on, and a song ending is followed from the outgoing day's last hour, never the Deep's own tracks; a summary
+  opened later carries it too, its successors from where the player is, never those tracks.
+  `frontier-pool-music.test.tsx` holds it to a model of the rule over seeded walks. Each track crossfades into the next
+  over its last 3 s.
 - Stingers (`AudioManager.playStinger`) dip the music by half for their length.
 - The audio context is suspended and music paused while the page is hidden or muted, and resumed when it shows again.
   The page keeps the browser's default audio mode, so the iPhone's silent switch mutes the game and a player's own music

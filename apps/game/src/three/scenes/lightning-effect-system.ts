@@ -1,3 +1,4 @@
+import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
 import { AmbientLight, DirectionalLight, Scene } from "three";
 import type { ThunderBoltManager } from "@/three/managers/thunderbolt-manager";
 
@@ -104,6 +105,7 @@ export class LightningEffectSystem {
     if (now < this.nextStormStrikeAt) return;
     this.nextStormStrikeAt = now + 8000;
     this.startLightningSequence();
+    frontierAmbience.thunder();
   }
 
   cleanup(): void {

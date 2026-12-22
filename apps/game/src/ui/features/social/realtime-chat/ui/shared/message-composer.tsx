@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   HudAspectName,
@@ -76,6 +77,7 @@ export function MessageComposer({
   const readCaret = () => setCaret(inputRef.current?.selectionStart ?? 0);
 
   const pickMention = (name: string) => {
+    playSound("ui.select");
     if (!typed) return;
     const next = insertMention(draft, typed.at, caret, name);
     setDraft(next.text);

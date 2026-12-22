@@ -1,7 +1,10 @@
+import { configManager } from "@bibliothecadao/eternum";
+import { getGameModeId } from "@/config/game-modes";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { AmbienceManager } from "@/three/managers/ambience-manager";
 import { WeatherManager, type WeatherState } from "@/three/managers/weather-manager";
 import { SceneManager } from "@/three/scene-manager";
+import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
 import { GRAPHICS_DEV_GUI_ENABLED, createGuiFolder } from "@/three/utils/gui-manager";
 import { clampCycleProgress } from "@/utils/cycle-progress";
 import { AmbientLight, HemisphereLight, OrthographicCamera, Scene } from "three";
@@ -20,7 +23,8 @@ export default class HUDScene {
   private ambientLight!: AmbientLight;
   private hemisphereLight!: HemisphereLight;
   private weatherManager!: WeatherManager;
-  private ambienceManager!: AmbienceManager;
+  /** Blitz's and Eternum's time-of-day layers; Frontier plays its own beds (frontier-ambience.ts) instead. */
+  private readonly timeOfDayAmbience: AmbienceManager | null;
   private cycleProgress: number = 0;
   private readonly debugTimeControls = {
     overrideTime: false,
@@ -42,7 +46,7 @@ export default class HUDScene {
     // Initialize weather and ambience systems
     this.weatherManager = new WeatherManager();
 
-    this.ambienceManager = new AmbienceManager();
+    this.timeOfDayAmbience = getGameModeId() === "frontier" ? null : new AmbienceManager();
     this.setupGraphicsDevEffectControls();
   }
 
@@ -66,7 +70,7 @@ export default class HUDScene {
 
     try {
       this.weatherManager.addGUIControls(this.GUIFolder);
-      this.ambienceManager.addGUIControls(this.GUIFolder);
+      this.timeOfDayAmbience?.addGUIControls(this.GUIFolder);
       this.addDebugTimeControls();
     } catch {
       // Dev GUI failures must not block HUD startup.
@@ -199,14 +203,28 @@ export default class HUDScene {
       this.syncDebugTimeControls(cycleProgress);
     }
 
-    // Get current weather state
-    const weatherState = this.weatherManager.getState();
-    const currentWeatherType = this.weatherManager.getCurrentWeather();
+    this.updateAmbience(deltaTime, this.weatherManager.getState());
+  }
 
+  /**
+   * A frame of the world standing still after an end, the season's or a Frontier day's: the weather and Blitz's and
+   * Eternum's layers hold, and once the season is over Frontier's beds fade out.
+   */
+  settle(deltaTime: number) {
+    if (this.timeOfDayAmbience) return;
+    if (configManager.isGameOver()) frontierAmbience.fadeOut(deltaTime);
+    else frontierAmbience.update(deltaTime, this.weatherManager.getState());
+  }
+
+  private updateAmbience(deltaTime: number, weatherState: WeatherState) {
+    if (!this.timeOfDayAmbience) {
+      frontierAmbience.update(deltaTime, weatherState);
+      return;
+    }
     // Drive time-of-day and weather layer scheduling in a single pass.
-    this.ambienceManager.update(
+    this.timeOfDayAmbience.update(
       this.cycleProgress,
-      currentWeatherType,
+      this.weatherManager.getCurrentWeather(),
       deltaTime,
       weatherState.rainIntensity,
       weatherState.stormIntensity,
@@ -231,9 +249,11 @@ export default class HUDScene {
       this.weatherManager.dispose();
     }
 
-    // Clean up ambience manager
-    if (this.ambienceManager) {
-      this.ambienceManager.dispose();
+    // Clean up ambience
+    if (this.timeOfDayAmbience) {
+      this.timeOfDayAmbience.dispose();
+    } else {
+      frontierAmbience.stop();
     }
 
     // Clean up lights

@@ -100,7 +100,8 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
   const check = () => {
     const rules = readExpeditionRules(world.store, world.gameId);
     if (!rules) return;
-    const chain = mapDay(rules, world.chainNow())?.index ?? null;
+    const today = mapDay(rules, world.chainNow());
+    const chain = today?.index ?? null;
     const block = mapDay(rules, world.blockNow())?.index ?? null;
     if (chainDay === undefined) {
       chainDay = chain;
@@ -111,7 +112,7 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
     // re-projection is let through.
     if (chain !== chainDay) {
       chainDay = chain;
-      if (chain !== null && realmSite()) useDayEndStore.getState().begin("live");
+      if (today && realmSite()) useDayEndStore.getState().begin("live", today.index > 0 ? today.start : undefined);
     }
     if (block !== blockDay) {
       blockDay = block;

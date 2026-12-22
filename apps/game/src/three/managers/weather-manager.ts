@@ -1,5 +1,6 @@
 import type GUI from "lil-gui";
 import { WindSystem } from "@/three/systems/wind-system";
+import { RAIN_PEAK, STORM_PEAK } from "./weather-peaks";
 
 export enum WeatherType {
   SUNNY = "sunny",
@@ -66,7 +67,7 @@ const WEATHER: Record<WeatherType, WeatherProfile> = {
   [WeatherType.RAIN]: {
     lighting: {
       intensity: 0.7,
-      rainIntensity: 0.7,
+      rainIntensity: RAIN_PEAK,
       stormIntensity: 0,
       fogDensity: 0.45,
       skyDarkness: 0.55,
@@ -81,7 +82,7 @@ const WEATHER: Record<WeatherType, WeatherProfile> = {
     lighting: {
       intensity: 0.95,
       rainIntensity: 1,
-      stormIntensity: 1,
+      stormIntensity: STORM_PEAK,
       fogDensity: 0.6,
       skyDarkness: 0.75,
       sunOcclusion: 1,

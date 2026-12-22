@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import "./unit-details-popover.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
@@ -174,6 +175,7 @@ export const UnitDetailsTrigger = ({
 
   const onClick = () => {
     if (!openOnClick) return;
+    if (ROLE_META[subject.role].guard) playSound("ui.select");
     useUnitDetailsStore.setState((state) =>
       state.open?.id === id && state.open.pinned ? { open: null } : { open: { id, pinned: true } },
     );

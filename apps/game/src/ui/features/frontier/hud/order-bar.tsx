@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import "./order-bar.css";
 
 import { formatDuration, formatShort } from "@bibliothecadao/types";
@@ -48,7 +49,16 @@ export const OrderBar = ({
           {VERBS[kind]}
         </HudButton>
       )}
-      <HudIconButton icon="close" label={words.cancel} kind="quiet" size="sm" onClick={onCancel} />
+      <HudIconButton
+        icon="close"
+        label={words.cancel}
+        kind="quiet"
+        size="sm"
+        onClick={() => {
+          playSound("ui.cancel");
+          onCancel();
+        }}
+      />
     </HudPanel>
   );
 };

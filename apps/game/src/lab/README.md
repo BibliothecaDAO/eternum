@@ -95,6 +95,18 @@ restoration of real network/identity behavior:
 pnpm --dir apps/game test src/lab/lab-app.test.tsx src/shell/lab/app-lab.test.tsx
 ```
 
+### Frontier sound
+
+Run `pnpm --dir apps/game playtest:landing --width 1 lab-actions lab-layers lab-visit` for desktop and phone.
+
+- In `/lab/game?scenario=actions`, select the Knight, Explore and Move. Selection and Explore each start a voice line.
+  The Move line and the movement start at the same audio time.
+- In `/lab/game?scenario=spire`, choose Hollow for down and Surface for up. Enter the Realm board from Hollow for up.
+  The board and Surface share a rank, so going between them is silent in both directions.
+- In `/lab/game?scenario=visit`, tap built plots and the central keep on the visited and home boards.
+
+The transcripts record each effect’s id, file and audio start time. The browser mutes its output.
+
 ## Facets icons
 
 The Facets catalog at `/lab/kit/icons` uses production artwork and the shared renderer. It includes size, family and

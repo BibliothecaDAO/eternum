@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./build-view.css";
 
 import { formatShortDuration, rankName } from "@bibliothecadao/types";
@@ -212,7 +213,7 @@ const TileButton = ({
       selected={chosen}
       tone={chosen && tile.standing.kind === "price" && tile.standing.short ? "bad" : undefined}
       data-locked={isUnavailable(tile.standing) || undefined}
-      onClick={tile.standing.kind === "built" ? undefined : onChoose}
+      onClick={tile.standing.kind === "built" ? undefined : withSelectSound(onChoose)}
     />
   </span>
 );

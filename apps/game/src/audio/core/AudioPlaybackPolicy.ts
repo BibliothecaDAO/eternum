@@ -1,17 +1,20 @@
 import { AudioCategory } from "../types";
 
+/** Thunder shares the interface gain on Effects but has its own two places for a strike and a roll. */
+export type PlaybackCategory = AudioCategory | "weather";
+
 export type PlaybackRejectionReason = "burst_limit" | "category_cap" | "cooldown";
 
 export interface PlaybackRequest {
   assetId: string;
-  category: AudioCategory;
+  category: PlaybackCategory;
   priority: number;
   nowMs: number;
 }
 
 export interface PlaybackRelease {
   assetId: string;
-  category: AudioCategory;
+  category: PlaybackCategory;
 }
 
 export interface PlaybackDecision {
@@ -23,7 +26,8 @@ const DEFAULT_REPEAT_INTERVAL_MS = 50;
 const BURST_WINDOW_MS = 300;
 const MAX_BURST_EVENTS = 4;
 
-const CATEGORY_CAPS: Record<AudioCategory, number> = {
+const CATEGORY_CAPS: Record<PlaybackCategory, number> = {
+  weather: 2,
   [AudioCategory.MUSIC]: 2,
   [AudioCategory.UI]: 3,
   [AudioCategory.RESOURCE]: 3,
@@ -52,7 +56,7 @@ const ASSET_PREFIX_COOLDOWNS_MS: Array<[prefix: string, cooldownMs: number]> = [
 const BURST_PROTECTED_ASSET_IDS = new Set(["combat.victory", "combat.defeat", "ui.tx_fail", "unit.command.attack"]);
 
 export class AudioPlaybackPolicy {
-  private activeByCategory = new Map<AudioCategory, number>();
+  private activeByCategory = new Map<PlaybackCategory, number>();
   private lastAcceptedAtByAsset = new Map<string, number>();
   private acceptedBurstTimeline: Array<Pick<PlaybackRequest, "assetId" | "category" | "nowMs">> = [];
 
@@ -98,7 +102,7 @@ export class AudioPlaybackPolicy {
     this.activeByCategory.set(release.category, activeCount - 1);
   }
 
-  getActiveCount(category: AudioCategory): number {
+  getActiveCount(category: PlaybackCategory): number {
     return this.activeByCategory.get(category) ?? 0;
   }
 
@@ -117,7 +121,7 @@ export class AudioPlaybackPolicy {
   }
 
   private shouldApplyBurstLimit(request: PlaybackRequest): boolean {
-    if (request.category === AudioCategory.MUSIC) return false;
+    if (request.category === AudioCategory.MUSIC || request.category === "weather") return false;
     return !BURST_PROTECTED_ASSET_IDS.has(request.assetId);
   }
 

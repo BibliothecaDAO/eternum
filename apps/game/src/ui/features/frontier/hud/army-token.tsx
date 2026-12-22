@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./army-token.css";
 
 import {
@@ -246,7 +247,7 @@ export const DeepDrain = ({
               aria-label={wordTable.deep.poisonBreakdownLabel}
               aria-expanded={breakdownOpen}
               onMouseEnter={() => setBreakdownOpen(true)}
-              onClick={() => setBreakdownOpen((open) => !open)}
+              onClick={withSelectSound(() => setBreakdownOpen((open) => !open))}
             >
               i
             </button>

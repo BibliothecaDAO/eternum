@@ -48,6 +48,7 @@ import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
 import { words as wordTable, type RankedWords, rankedText, type Rank, tierNumeral } from "./words";
 import type { SoundId } from "@/audio/config/registry";
+import { AudioManager } from "@/audio/core/AudioManager";
 import { playSound } from "@/audio/sound-cues";
 
 /**
@@ -159,6 +160,7 @@ export const HudButton = forwardRef<
   HTMLButtonElement,
   {
     kind: ButtonKind;
+    cancels?: boolean;
     size?: "md" | "sm";
     icon?: IconMeaning;
     /** Its order is on its way: this word in place of its own, and no second press. */
@@ -169,7 +171,7 @@ export const HudButton = forwardRef<
     onClick?: (event: MouseEvent<HTMLButtonElement>) => unknown;
     children?: ReactNode;
   } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick">
->(({ kind, size = "md", icon, busy, tone, children, disabled, onClick, ...rest }, ref) => {
+>(({ kind, size = "md", icon, busy, tone, children, disabled, onClick, cancels, ...rest }, ref) => {
   const sending = useSending();
   const waits = busy !== undefined || sending.now;
   return (
@@ -184,7 +186,11 @@ export const HudButton = forwardRef<
       data-size={size}
       data-tone={tone}
       onClick={(event) => {
-        playSound("ui.click");
+        playSound(
+          cancels || children === wordTable.cancel
+            ? AudioManager.getInstance().soundFor({ frontier: "ui.cancel", other: "ui.click" as const })
+            : "ui.click",
+        );
         sending.press(() => onClick?.(event));
       }}
     >
@@ -1918,7 +1924,7 @@ export const HudConfirm = ({
         {children}
       </div>
       <footer className="ui-window__foot ui-actions">
-        <HudButton ref={cancelRef} kind="quiet" onClick={onCancel}>
+        <HudButton cancels ref={cancelRef} kind="quiet" onClick={onCancel}>
           {cancel}
         </HudButton>
         <HudButton kind={tone === "bad" ? "danger" : "primary"} busy={busy} disabled={disabled} onClick={onConfirm}>

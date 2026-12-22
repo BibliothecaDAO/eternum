@@ -40,6 +40,7 @@ const frameDrawing = (drawMap: () => void) => {
         getScene: () => new Scene(),
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
         update: () => {},
+        settle: () => {},
       },
       labelRuntime: { render: () => shown.push("labels"), shouldRender: () => true },
     });

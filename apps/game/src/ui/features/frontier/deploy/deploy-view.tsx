@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./deploy-view.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
@@ -163,7 +164,7 @@ const TroopChoices = ({
           className="ui-pick deploy-troop-card"
           aria-label={choice.name}
           aria-pressed={selected === choice.category}
-          onClick={() => onPick(choice.category)}
+          onClick={withSelectSound(() => onPick(choice.category))}
         >
           <span className="deploy-troop-card__portrait">
             <Icon name={choice.art} size={46} />
@@ -194,7 +195,7 @@ const DeploySlots = ({
         className="ui-pick deploy-slot"
         aria-label={`${words.army} ${slot.number}`}
         aria-pressed={slot.slot === picked}
-        onClick={() => onPick(slot.slot)}
+        onClick={withSelectSound(() => onPick(slot.slot))}
       >
         {formatExact(slot.number)}
       </button>

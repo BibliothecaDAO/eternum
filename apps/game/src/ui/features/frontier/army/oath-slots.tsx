@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./oath-slots.css";
 
 import { heldOaths } from "@bibliothecadao/eternum";
@@ -99,7 +100,7 @@ export function OathSockets({
               aria-expanded={hint}
               className="oath-socket"
               data-open=""
-              onClick={() => setHint((shown) => !shown)}
+              onClick={withSelectSound(() => setHint((shown) => !shown))}
             >
               +
             </button>

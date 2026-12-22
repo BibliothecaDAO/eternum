@@ -1151,7 +1151,7 @@ export async function focusTheArmyFromItsDock(browser) {
   return focusTheReadiestArmy(browser);
 }
 
-export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
+export async function orderBesideArmy({ browser, extraScreenshot, beforeOrder }, verb) {
   const armyName = await focusTheArmyFromItsDock(browser);
   if (!armyName) return { offered: [], army: armyName };
   const selection = browser.observe().selection;
@@ -1165,6 +1165,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
     const offered = scanned.map((seen) => seen.verb);
     if (!target) return { army: armyName, armyId, armyAt, offered };
     const before = extraScreenshot("before");
+    beforeOrder?.();
     const pressedAt = browser.observe().now;
     browser.rightClick(target.offset);
     return {
@@ -1198,6 +1199,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       if (offer !== verb && !selection?.army) await focusTheArmyFromItsDock(browser);
       if (offer === verb) {
         const before = extraScreenshot("before");
+        beforeOrder?.();
         const pressedAt = browser.observe().now;
         browser.tap(at);
         return {

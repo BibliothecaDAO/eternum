@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { configManager, DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { MusicRouter } from "@/audio";
-import type { FrontierSlot } from "@/audio/config/playlists";
 import { AudioManager } from "@/audio/core/AudioManager";
-import { useCoarseNowSeconds } from "@/hooks/helpers/use-block-timestamp";
+import type { FrontierSoundPhase } from "@/audio/types";
+import { usePlayerAspect } from "@/hooks/use-player-aspect";
+import { useIsWatching } from "@/utils/can-issue-orders";
+import { FrontierDayEndSound } from "./frontier-day-end-sound";
+import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useViewedDepth } from "@/hooks/helpers/use-viewed-depth";
 import { useDayEndStore } from "@/hooks/store/use-day-end-store";
+import { useFrontierAmbience } from "../ambience/use-frontier-ambience";
 import { useBaneToday } from "../day/bane-face";
 import { useExpeditionRules, useFrontierRealm } from "../frontier-home";
-import { dayClock } from "../hud/day-clock";
-import { type FrontierMoment, frontierScreen, frontierSlot, stingersBetween } from "./frontier-slot";
-
-const DAY_STEP_SECONDS = 5;
-const SLOT_DWELL_MS = 8_000;
+import { dayClock, dayHour } from "../hud/day-clock";
+import { type FrontierMoment, layerSound, stingersBetween } from "./frontier-pool";
+import { FrontierPoolMusic } from "./frontier-pool-music";
 
 type QuestReading = NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"];
 
@@ -27,9 +28,29 @@ const useFrontierMoment = (): FrontierMoment => {
   const realm = useFrontierRealm();
   const { isMapView } = useQuery();
   const layer = useViewedDepth();
-  const now = useCoarseNowSeconds(DAY_STEP_SECONDS, rules !== null);
+  const now = useNowSeconds(rules !== null);
   const bane = useBaneToday(realm);
   const phase = useDayEndStore((state) => state.phase);
+  const watching = useIsWatching();
+  const aspect = usePlayerAspect(realm?.owner);
+  const player = Boolean(realm) && !watching;
+  const endsAt = rules ? dayClock(rules, now).endsAt : undefined;
+  const final = endsAt !== undefined && endsAt === rules?.endAt;
+  const winner = useNativeSelection(["RaceResult"], () => configManager.raceWinner());
+  const over =
+    useNativeSelection(["GameRegistry"], () => configManager.isGameOver()) || (rules !== null && now >= rules.endAt);
+  const [{ sound, through }, setSound] = useState<{ sound: FrontierSoundPhase; through: number }>({
+    sound: "day",
+    through: 0,
+  });
+  const [transition] = useState(() => new FrontierDayEndSound((sound, through) => setSound({ sound, through })));
+  useLayoutEffect(() => {
+    return transition.listen();
+  }, [transition]);
+  useLayoutEffect(() => {
+    transition.observe({ head: now, endsAt, final, player, aspect, winner, over });
+  }, [transition, now, endsAt, final, player, aspect, winner, over]);
+  const musicNow = Math.max(through, now);
   const select = useCallback(
     (store: NativeFactStore) =>
       realm
@@ -38,35 +59,25 @@ const useFrontierMoment = (): FrontierMoment => {
     [realm, now],
   );
   const quest = useNativeSelection(DAILY_QUEST_MODELS, select);
-  const clock = rules ? dayClock(rules, now) : undefined;
+  const day = rules ? dayClock(rules, musicNow).day : undefined;
   return {
     onMap: isMapView,
     layer,
-    day: clock?.day,
-    shareLeft: clock?.shareLeft,
-    lastHour: clock?.tone === "ember",
+    day,
+    hour: rules ? dayHour(rules, musicNow) : null,
     baneActive: bane !== null,
     questDone: quest?.done ?? null,
     questProgress: quest?.progress ?? null,
     phase,
-    seasonOver: configManager.isGameOver(),
+    sound,
   };
-};
-
-const useSettledSlot = (slot: FrontierSlot): FrontierSlot => {
-  const [settled, setSettled] = useState(slot);
-  const changesScreen = frontierScreen(slot) !== frontierScreen(settled);
-  useEffect(() => {
-    if (slot === settled) return;
-    const timer = setTimeout(() => setSettled(slot), changesScreen ? 0 : SLOT_DWELL_MS);
-    return () => clearTimeout(timer);
-  }, [slot, settled, changesScreen]);
-  return changesScreen ? slot : settled;
 };
 
 const useFrontierStingers = (moment: FrontierMoment) => {
   const previous = useRef(moment);
   useEffect(() => {
+    const layer = layerSound(previous.current, moment);
+    if (layer) void AudioManager.getInstance().play(layer);
     stingersBetween(previous.current, moment).forEach((stinger) => {
       void AudioManager.getInstance().playStinger(stinger);
     });
@@ -75,8 +86,11 @@ const useFrontierStingers = (moment: FrontierMoment) => {
 };
 
 export const FrontierMusic = () => {
+  useLayoutEffect(() => {
+    return AudioManager.getInstance().mountFrontier();
+  }, []);
   const moment = useFrontierMoment();
-  const slot = useSettledSlot(frontierSlot(moment));
   useFrontierStingers(moment);
-  return <MusicRouter playlist={slot} waitsForWorld />;
+  useFrontierAmbience(moment);
+  return <FrontierPoolMusic moment={moment} />;
 };

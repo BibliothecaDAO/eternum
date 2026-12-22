@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./realm-card.css";
 
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -272,7 +273,7 @@ const Cell = ({
       aria-expanded={open}
       data-open={open ? "true" : undefined}
       data-tip={label}
-      onClick={onPress}
+      onClick={withSelectSound(onPress)}
     >
       {face}
     </button>
