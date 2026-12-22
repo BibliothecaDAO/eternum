@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { useOnline } from "@/hooks/use-online";
 import type { PlaceScreen } from "@/three/launcher/place";
 
 import { usePlaceView } from "../use-place-view";
@@ -8,6 +9,12 @@ import { useHomeFacts } from "./use-home-facts";
 
 export const HomeView = () => {
   const facts = useHomeFacts();
-  usePlaceView(useCallback((screen: PlaceScreen) => homeScreen(facts, screen), [facts]));
+  const online = useOnline();
+  usePlaceView(
+    useCallback(
+      (screen: PlaceScreen) => homeScreen(online ? facts : { ...facts, news: null }, screen),
+      [facts, online],
+    ),
+  );
   return null;
 };

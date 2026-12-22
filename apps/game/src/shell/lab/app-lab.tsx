@@ -101,6 +101,7 @@ import {
   sharedPoolsKey,
   type SeasonRewardLedgerRead,
 } from "../value/season-reward";
+import { ConnectionNotice } from "@/launcher/connection-notice";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -172,6 +173,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
           <Route path="*" element={<LostPage />} />
         </Routes>
+        <ConnectionNotice />
       </SeasonRewardProvider>
     </PageAddress.Provider>
   );
@@ -279,7 +281,7 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN })),
     LAB_SCREENS[screen].signedIn,
   );
-  seedLabRosters(client, season?.game_id ?? 1, season);
+  seedLabRosters(client, season?.game_id ?? 1, season ?? null);
   for (const game of LAB_SCREENS[screen].games)
     if (game.aspect_members && game.game_id !== season?.game_id) seedLabRosters(client, game.game_id, game);
   seedLabSeasonReward(client, screen);

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const directory = vi.hoisted(() => ({ games: undefined as object[] | undefined }));
 vi.mock("../herald", async (original) => ({
@@ -11,6 +11,7 @@ vi.mock("../herald", async (original) => ({
 }));
 
 import { identityClient } from "@/hooks/context/identity-session";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 import { IdentityRequestError, type SealCode } from "@realms-world/identity";
 
@@ -18,6 +19,7 @@ import { SealCodeCard } from "./seal-code-card";
 
 const unmounts: (() => Promise<void>)[] = [];
 
+beforeEach(standGameInterfaceInTestPage);
 afterEach(async () => {
   directory.games = undefined;
   for (const unmount of unmounts.splice(0)) await unmount();
@@ -169,7 +171,7 @@ it.each<[string, SealCode, string]>([
   await vi.waitFor(() =>
     expect([...container.querySelectorAll("form .app-notice")].map((notice) => notice.textContent)).toEqual([line]),
   );
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
 });
 
 it("keeps the typed code and Try again after the service fails, and empties the field when Try again is granted", async () => {

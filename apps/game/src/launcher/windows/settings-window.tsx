@@ -121,12 +121,15 @@ const SettingsMenu = ({
       newsUnread: !newsRead,
       signIn: () => signIn(),
       open,
-      openGuide: () => void window.open(DOCS_ADDRESS, "_blank", "noopener,noreferrer"),
+      openGuide: () => openInNewTab(DOCS_ADDRESS),
+      openText: openInNewTab,
       close: onClose,
     }),
   );
   return null;
 };
+
+const openInNewTab = (address: string) => void window.open(address, "_blank", "noopener,noreferrer");
 
 const SignOutWindow = ({ onKeep }: { onKeep: () => void }) => {
   useSmallWindow(
