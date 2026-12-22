@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { bullets, button, loadingRows, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bullets, button, loadingRows, read, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -9,7 +9,6 @@ import { emailCodeNodes } from "./email-code-nodes";
 import { holdingRow } from "./holding-row";
 import { smallWindow } from "./small-window";
 import { type LeftInWallet, useAccountDeletion } from "./use-account-deletion";
-import { notice } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () => void }) => {

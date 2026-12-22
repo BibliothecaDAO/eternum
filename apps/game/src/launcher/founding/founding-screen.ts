@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, listRow, notice, outlined, plate, shade, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, listRow, notice, outlined, plate, shade, tabs, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -8,7 +8,6 @@ import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
-import { typingField } from "../windows/window-kit";
 
 export type FoundingMode = "realm" | "free";
 

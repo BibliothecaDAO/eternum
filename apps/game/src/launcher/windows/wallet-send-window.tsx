@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
-import { button, loadingRows, read } from "@/three/ui/ui-kit";
+import { button, loadingRows, read, notice, typingField } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -18,7 +18,6 @@ import { useSendForm } from "./use-send-form";
 import { type ConvertReview, isConvertible } from "./use-wallet-convert";
 import { ConvertWindow } from "./wallet-convert-window";
 import { TokensWindow } from "./wallet-tokens-window";
-import { notice, typingField } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 type Stage =

@@ -1,13 +1,12 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { button, read } from "@/three/ui/ui-kit";
+import { button, read, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { frame } from "./window-kit";
-
 const WINDOW_WIDTH = 460;
 const PAGE_MARGIN = 20;
+const PAGE_HEIGHT_MARGIN = 32;
 const WINDOW_SIDES = 48;
 const WINDOW_HEAD_AND_FOOT = 144;
 
@@ -31,7 +30,7 @@ export const smallWindow = ({ title, close, body, gap = 12, actions }: SmallWind
   close,
   dialog: (size) => {
     const width = widthIn(size);
-    const maxHeight = size.height - PAGE_MARGIN;
+    const maxHeight = size.height - PAGE_HEIGHT_MARGIN;
     return frame({
       title,
       closing: { label: words.close, iconUrl: iconUrl("close"), close },
@@ -69,6 +68,6 @@ export const questionWindow = ({
       body: [read(line)],
       actions: [button(keepWord, keep, { kind: "quiet" }), button(verb, act, { kind })],
       width: widthIn(size),
-      maxHeight: size.height - PAGE_MARGIN,
+      maxHeight: size.height - PAGE_HEIGHT_MARGIN,
     }),
 });
