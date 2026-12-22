@@ -1,3 +1,5 @@
+import { sharedWords } from "@bibliothecadao/types";
+
 import { wordAt } from "../words-table.mjs";
 import { readUntil } from "./wait.mjs";
 
@@ -21,21 +23,23 @@ export const untilClicked = (browser, selector, text = "") =>
     })())`),
   );
 
-export const BUNDLE = "[data-fragment-bundle]";
+export const BUNDLE = "[data-fragment-bundle] button";
+const SHELF_TAB = '[data-shop-page] [role="tab"]';
 const WALLET_ROW = "[data-pay-wallet]";
 export const SWITCH_WALLET = wordAt("fragmentsPage.walletPay.switchWallet");
 export const CHOOSE_WALLET = wordAt("fragmentsPage.chooseWallet");
 
-export async function openTheShelf(browser, shop) {
+export async function openTheShelf(browser, shop, offer = BUNDLE) {
   browser.run(["open", shop]);
-  const stands = await until(() => browser.read(`JSON.stringify(Boolean(${enabledNamed(BUNDLE, "")}))`));
-  return stands ? {} : { failed: "the shop offers no Fragments" };
+  if (offer === BUNDLE) await untilClicked(browser, SHELF_TAB, sharedWords.fragments.other);
+  const stands = await until(() => browser.read(`JSON.stringify(Boolean(${enabledNamed(offer, "")}))`));
+  return stands ? {} : { failed: `the shop does not sell ${offer}` };
 }
 
-export async function openTheWalletList(browser, shop, beforeTheList = () => undefined) {
-  const shelf = await openTheShelf(browser, shop);
+export async function openTheWalletList(browser, shop, { offer = BUNDLE, beforeTheList = () => undefined } = {}) {
+  const shelf = await openTheShelf(browser, shop, offer);
   if (shelf.failed) return shelf;
-  await untilClicked(browser, BUNDLE);
+  await untilClicked(browser, offer);
   beforeTheList();
   const listed = await until(() =>
     browser.read(`JSON.stringify((() => {
