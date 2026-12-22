@@ -68,7 +68,7 @@ it.each(SIZES)("shows every word whole at $width wide", (screen) => {
 it("chooses an open island by its sign, and offers no press on one that is not open", () => {
   stand({});
   pressLabelled(blitz);
-  expect(choose).toHaveBeenCalledExactlyOnceWith("blitz");
+  expect(choose.mock.calls).toEqual([["blitz"]]);
   expect(buttons().some((each) => each.getAttribute("aria-label")?.startsWith(eternum))).toBe(false);
 });
 

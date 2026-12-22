@@ -301,6 +301,7 @@ export async function raiseBanner(icon: string, cloth: string, size: number, lig
       );
   }
   const material = new MeshStandardNodeMaterial({ side: DoubleSide, roughness: 0.85 });
+  material.addEventListener("dispose", () => map.dispose());
   const down = uv().y.oneMinus();
   const wave = sin(uv().x.mul(5).add(down.mul(4)).sub(time.mul(2.2))).mul(down.mul(0.11));
   material.positionNode = positionLocal.add(vec3(0, 0, wave.add(down.mul(down).mul(0.12))));

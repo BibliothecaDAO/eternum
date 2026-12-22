@@ -29,9 +29,10 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import { gltfLoader } from "@/three/utils/gltf-loader";
+import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
+import { worldOrigin } from "@/three/world-origin";
 
 import { type Pose, setCameraToPose } from "./camera-walk";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
@@ -111,7 +112,7 @@ async function buildLand(
     nudge: [right, near] = [0, 0],
     lift = 0,
   }: Pick<Piece, "hex" | "nudge" | "lift">) => {
-    const { x, z } = terrainHexToWorld(col, row);
+    const { x, z } = latticeToWorld(col, row);
     return new Vector3(x + right, surfaceAt(x + right, z + near) + 0.02 + lift, z + near);
   };
   const placeOf = ({ yaw = 0, scale = 1, ...at }: Omit<Piece, "path">) =>
@@ -203,8 +204,7 @@ async function buildLand(
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();
-    const page = await terrain.preparePageAsync(landTerrain(set));
-    terrain.present([page], await terrain.prepareFogMaskAsync([page]));
+    await layGround(terrain, set);
     configureWorldSunShadows(lights.sun, true, SHADOW_MAP);
     scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
@@ -248,6 +248,14 @@ async function buildLand(
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
     dispose,
   };
+}
+
+async function layGround(terrain: ProceduralTerrain, set: LandSet): Promise<void> {
+  const origin = worldOrigin();
+  const page = await terrain.preparePageAsync(landTerrain(set));
+  const fog = await terrain.prepareFogMaskAsync([page]);
+  if (worldOrigin() !== origin) return layGround(terrain, set);
+  terrain.present([page], fog);
 }
 
 function spreadShadow({ shadow }: DirectionalLight, distance: number): void {
