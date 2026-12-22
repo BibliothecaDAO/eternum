@@ -317,7 +317,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
       coSignerOf(options, row).then((key) => options.isCoSigner(row.address, key)),
       options.isDeployed(row.address),
     ]);
-    return { backup, escape, coSignerReplacement, takenOver: deployed && !coSigned };
+    return { backup, backupPage: options.backupPage, escape, coSignerReplacement, takenOver: deployed && !coSigned };
   };
 
   const recoveringWalletOf = async (address: string, signed?: (row: DefaultWalletRow) => boolean) => {

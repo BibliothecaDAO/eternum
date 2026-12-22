@@ -2727,6 +2727,7 @@ describe("default wallet", () => {
   const readStanding = async (browser: ReturnType<typeof createBrowser>) =>
     (await (await browser.request("/api/auth/wallet/default/standing")).json()) as {
       backup: string | null;
+      backupPage: string | null;
       escape: WalletEscape;
       coSignerReplacement: { from: string; to: string } | null;
       takenOver: boolean;
@@ -3146,10 +3147,12 @@ describe("default wallet", () => {
       readEscape.mockResolvedValue(escape);
       isDeployed.mockResolvedValue(true);
       isCoSigner.mockResolvedValue(true);
-      const standing = { backup: made.address, escape, coSignerReplacement: null };
+      const standing = { backup: made.address, backupPage: PAGE, escape, coSignerReplacement: null };
       expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: false });
       isCoSigner.mockResolvedValue(false);
       expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: true });
+      publishBackupPage(undefined);
+      expect(await readStanding(made.browser)).toEqual({ ...standing, backupPage: null, takenOver: true });
       readBackup.mockRejectedValue(new TypeError("fetch failed"));
       const unread = await made.browser.request("/api/auth/wallet/default/standing");
       expect(await answered(unread)).toEqual([503, "WALLET_STANDING_UNREAD"]);
