@@ -2240,7 +2240,7 @@ export default class WorldmapScene extends WarpTravel {
     // The line stands beside its tile, clear of the opened plates (the plate layer places them together).
     const at = this.mapPlates.placeOrderLine({
       at: projectHexToScreen(hexCoords, this.camera),
-      size: orderLineSize(rankedText(tip.line), tip.cost && rankedText(tip.cost), tip.warning),
+      size: orderLineSize(rankedText(tip.line), tip.cost && rankedText(tip.cost)),
     });
     return at && { ...tip, at };
   }

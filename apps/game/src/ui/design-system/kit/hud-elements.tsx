@@ -629,9 +629,9 @@ const TransferControls = ({
  * tooltip, and beside a button, which carries its verb only (`costLine` writes it from the verb's prices); for a Use,
  * which costs nothing, what it gives ("[III] +1"). Nothing when it costs nothing.
  */
-export const HudCost = ({ line, tone }: { line: RankedWords | string; tone?: "bad" }) =>
+export const HudCost = ({ line }: { line: RankedWords | string }) =>
   line.length > 0 ? (
-    <span className="ui-cost" data-tone={tone}>
+    <span className="ui-cost">
       <HudRanked words={line} />
     </span>
   ) : null;

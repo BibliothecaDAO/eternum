@@ -338,9 +338,6 @@ a.ui-button {
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.ui-cost[data-tone="bad"] {
-  color: var(--hud-bad);
-}
 .ui-price {
   display: flex;
   align-items: center;
