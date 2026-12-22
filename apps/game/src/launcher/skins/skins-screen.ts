@@ -35,7 +35,9 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
               column(
                 [
                   text(view.name, TYPE.heading, TONE.gold, { lines: 1, element: { tag: "h2" } }),
-                  text(view.line, TYPE.label, TONE.muted, { lines: 2 }),
+                  text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, {
+                    lines: 2,
+                  }),
                 ],
                 { grow: 1, shrink: true },
               ),
@@ -49,6 +51,7 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
           ),
           tabs({
             label: words.rank,
+            face: "boxed",
             choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
             chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,
             choose: (chosen) => view.ranks.find(({ key }) => key === chosen)?.pick(),
@@ -58,7 +61,7 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
           width: wide,
           gap: CARD_GAP,
           pad: [PANEL_PAD, PANEL_PAD, PANEL_PAD, PANEL_PAD],
-          element: { tag: "section", label: words.cosmetics.title, attributes: { "data-skins": view.shown.id } },
+          element: { tag: "section", label: words.launcherHome.skins, attributes: { "data-skins": view.shown.id } },
         },
       ),
     ),
@@ -66,20 +69,23 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
 }
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
-  card({
-    key: id,
-    title: name,
-    pictureUrl: iconUrl(icon, 128),
-    pictureSize: picture,
-    state: worn ? "own" : standing === "owned" ? "plain" : "locked",
-    chosen: picked,
-    corner:
-      standing === "owned"
-        ? undefined
-        : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
-    press: pick,
-    attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
-  });
+  plate(
+    card({
+      key: id,
+      title: name,
+      pictureUrl: iconUrl(icon, 128),
+      pictureSize: picture,
+      state: worn ? "own" : standing === "owned" ? "plain" : "locked",
+      chosen: picked,
+      corner:
+        standing === "owned"
+          ? undefined
+          : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
+      press: pick,
+      attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
+    }),
+    { face: "quiet", chosen: picked },
+  );
 
 const ACTION_SIZE = { size: "regular" } as const;
 
@@ -88,7 +94,6 @@ function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox
     case "loading":
       return loadingRows(words.homeStep.loading, 1);
     case "note":
-      return button(action.line, () => {}, { ...ACTION_SIZE, disabled: true });
     case "locked":
       return null;
     case "wallet":

@@ -156,6 +156,7 @@ export function hallPanel(body: UiChildren, shown: string, { width, height, phon
 const hallTabs = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs): UiBox =>
   tabs({
     label: words.hall.tabsLabel,
+    face: "boxed",
     chosen,
     choose,
     choices: shown.map((key) => ({
