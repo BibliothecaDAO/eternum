@@ -6031,6 +6031,54 @@
       }
     },
     {
+      "name": "RealmCart",
+      "identity": "0x5265616c6d43617274",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128",
+          "id": "0x7768656174",
+          "feltLength": 1
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128",
+          "id": "0x6c61626f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No haul waits at this realm's gate."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -10699,6 +10747,24 @@
         }
       ]
     },
+    "world_native::resources::RealmCart": {
+      "type": "struct",
+      "name": "world_native::resources::RealmCart",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
     "world_native::resources::ResourceAmount": {
       "type": "struct",
       "name": "world_native::resources::ResourceAmount",
@@ -12154,5 +12220,5 @@
       ]
     }
   },
-  "identity": "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd"
+  "identity": "0a782b0bde54f7b95f4b00eb057c791463e34a9e67a608922827814feccfed3f"
 }

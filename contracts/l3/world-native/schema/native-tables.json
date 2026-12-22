@@ -219,6 +219,11 @@
         "structure_id"
       ]
     },
+    "RealmCart": {
+      "realms": [
+        "structure_id"
+      ]
+    },
     "ExpeditionSite": {
       "regions": [
         {
