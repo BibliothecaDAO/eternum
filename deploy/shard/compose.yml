@@ -79,6 +79,7 @@ services:
       - --otel-collector-endpoint=http://metrics:4317
       - --otel-export-metrics=true
       - --db-max-kept-snapshots=0
+      - --flush-every-n-blocks=1000
     environment:
       MALLOC_ARENA_MAX: "2"
     volumes: ["chain:/data", "public-config:/config:ro"]
