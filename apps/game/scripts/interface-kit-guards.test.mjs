@@ -84,6 +84,7 @@ it("refuses a press that does nothing, or that checks first and then may do noth
   expect(await pressesOf("kit.button(word, press ?? (() => undefined))")).toEqual(["empty"]);
   expect(await pressesOf("bigButton({ word, press: press ?? (() => {}) }, screen)")).toEqual(["empty"]);
   expect(await pressesOf("({ ask: () => members !== null && open(members) })")).toEqual(["checksFirst"]);
+  expect(await pressesOf("button(word, () => members !== null && open(members))")).toEqual(["checksFirst"]);
   expect(await pressesOf("button(word, members && (() => open(members)))")).toEqual([]);
   expect(await pressesOf("useStore(() => ready && read())")).toEqual([]);
 });

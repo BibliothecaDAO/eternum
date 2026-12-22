@@ -343,8 +343,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   check unavailable. Try again.**
 - Entering a game (the doorway, `ui/features/game-entry/doorway/`, one screen from the entry to play, the lazy game
   code's wait included): the realm under its Order's emblem, one bar with what runs (**Signing in**, **Preparing your
-  realm**, **Loading the map**, **Entering the world**), its percent (the steps' spans, the map's following the opening
-  view's model loads), and **About N s left** once the rate is known. Lab: `/lab/app/home/doorway/map`.
+  realm**, **Loading the map**, **Entering the world**) and its percent (the steps' spans, the map's following the
+  opening view's model loads). Lab: `/lab/app/home/doorway/map`.
 - Returning to a Frontier home (Play, then **Enter**) goes straight on: a Realm is chosen only when the home is founded,
   and founding free is final.
 - Sign-in is a window over the place, or the match, it was asked from, which is still there once it closes.

@@ -48,23 +48,6 @@
     ]
   },
   {
-    "name": "account/payout-wallet",
-    "frame": "panel",
-    "setup": [
-      {
-        "open": "/lab/app/wallet-none/profile/settings?next=%2F&capture=1"
-      },
-      {
-        "until": "document.documentElement.dataset.bootState === 'app-ready'",
-        "ms": 120000
-      },
-      {
-        "wait": 2500
-      }
-    ],
-    "crop": "[...document.querySelectorAll('section.app-panel, section.app-window')].find((s) => s.querySelector('h2')?.textContent.trim() === 'Payout wallet')"
-  },
-  {
     "name": "account/settings",
     "frame": "panel",
     "setup": [

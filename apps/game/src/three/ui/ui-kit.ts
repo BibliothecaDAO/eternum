@@ -36,6 +36,7 @@ import {
   type UiChildren,
   type UiElement,
   type UiNode,
+  type UiPress,
   type UiText,
   type UiTextStyle,
   withAlpha,
@@ -51,8 +52,6 @@ const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
 type UiButtonSize = "small" | "regular" | "large" | "largeOnPhone";
-
-export type UiPress = (() => unknown) | null;
 
 interface UiButtonOptions {
   size?: UiButtonSize;

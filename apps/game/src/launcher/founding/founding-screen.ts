@@ -33,7 +33,7 @@ export interface FoundingFacts {
   failure: PlaceFailure | null;
   refusal: string | null;
   realmNumber: { value: string; type: (value: string) => void; line: string } | null;
-  create: { note: string; press: (() => void) | null };
+  create: { note: string; press: (() => void) | null; disabled: boolean };
 }
 
 const FOOT = 24;
@@ -100,6 +100,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           word: words.launcherFounding.create,
           note: create.note,
           press: create.press,
+          disabled: create.disabled,
         },
         screen,
       ),

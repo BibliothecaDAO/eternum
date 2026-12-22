@@ -227,6 +227,35 @@ it("asks a Season 1 free home for its Aspect, then its Order, and confirms with 
   }
 });
 
+it("shows Create waiting while the kept Order is read, and off, never spinning, once that read failed", async () => {
+  state.settled = false;
+  state.founded = [];
+  const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
+  let fail = () => {};
+  const kept = vi
+    .spyOn(identityClient, "getOrderIntent")
+    .mockReturnValueOnce(new Promise((_, reject) => void (fail = () => reject(new Error("offline")))))
+    .mockRejectedValue(new Error("offline"));
+  state.entry = { ...state.entry, aspect_members: { 1: 12, 2: 9, 3: 0, 4: 31 } };
+  const { host, close } = await openEntry("settle");
+  const createLook = () => {
+    const create = buttonSaying(host, words.launcherFounding.create);
+    return [create?.disabled, create?.getAttribute("aria-busy")];
+  };
+  try {
+    expect(createLook()).toEqual([true, "true"]);
+    fail();
+    await act(async () => vi.advanceTimersByTimeAsync(20_000));
+    expect(host.textContent).toContain(words.aspectStep.keptUnread);
+    expect(createLook()).toEqual([true, null]);
+  } finally {
+    await close();
+    joined.mockRestore();
+    kept.mockRestore();
+    state.entry = { ...state.entry, aspect_members: undefined };
+  }
+});
+
 it("waits for the game preset without inventing a preset or founding a home", async () => {
   state.entryLoading = true;
   state.settled = false;

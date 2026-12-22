@@ -133,7 +133,10 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     });
   };
   const sideUnread = !inviteRead && registered === null && home !== null;
-  const canCreate = !founding && homesKnown && known && !sideUnread && (devNumber === null || isRealmNumber(devNumber));
+  const isRefusedNumber = devNumber !== null && !isRealmNumber(devNumber);
+  const unread = failure ?? (isFrontier && reread ? { line: words.heldRealmsUnreadable, retry: reread } : null);
+  const canCreate = !founding && homesKnown && known && !sideUnread && !isRefusedNumber;
+  const waitsForThePlayer = !founding && !canCreate && (isRefusedNumber || unread !== null);
 
   const noteOf = (): string => {
     if (founding) return words.homeStep.founding;
@@ -169,10 +172,10 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     aspects: asksAspect ? { chosen: chosenAspect, offered, choose: founding || !known ? null : askOrder } : null,
     line: lineOf(),
     linkWallet: isFrontier && ready && !linked && registered === null ? () => navigate(linkWalletHref(here)) : null,
-    failure: failure ?? (isFrontier && reread ? { line: words.heldRealmsUnreadable, retry: reread } : null),
+    failure: unread,
     refusal,
     realmNumber: devNumber === null ? null : { value: devNumber, type: setDevRealm, line: devRealmLine(devNumber) },
-    create: { note: noteOf(), press: canCreate ? create : null },
+    create: { note: noteOf(), press: canCreate ? create : null, disabled: waitsForThePlayer },
   };
 
   return (

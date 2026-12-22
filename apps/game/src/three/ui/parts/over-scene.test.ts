@@ -22,19 +22,18 @@ it.each([true, false])("keeps the gold button's usual width until its word needs
 const pressedPartOf = (node: UiNode): UiElement | undefined => {
   if (node.element?.tag === "button") return node.element;
   if (node.kind !== "box") return undefined;
-  return node.children
-    .filter((child) => !!child)
-    .map(pressedPartOf)
-    .find((found) => found !== undefined);
+  return node.children.map(pressedPartOf).find((found) => found !== undefined);
 };
 
-it("shows the gold button waiting while it has nothing to do yet, and ready once it has", () => {
+it("shows the gold button waiting while it has nothing to do yet, off when turned off, and ready once it has", () => {
   const go = () => {};
-  const [waiting, ready] = [null, go].map((press) =>
-    pressedPartOf(bigButton({ word: "Begin", press }, { phone: true })),
+  const [waiting, off, ready] = [{ press: null }, { press: null, disabled: true }, { press: go }].map((state) =>
+    pressedPartOf(bigButton({ word: "Begin", ...state }, { phone: true })),
   );
   expect(waiting).toMatchObject({ attributes: { disabled: "", "aria-busy": "true" } });
   expect(waiting!.press).toBeUndefined();
+  expect(off!.press).toBeUndefined();
+  expect(off!.attributes).toEqual({ disabled: "" });
   expect(ready!.press).toBe(go);
   expect(ready!.attributes).toBeUndefined();
 });

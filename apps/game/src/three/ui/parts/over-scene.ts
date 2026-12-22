@@ -6,6 +6,7 @@ import {
   text,
   type UiBox,
   type UiElement,
+  type UiPress,
   type UiText,
   type UiTextStyle,
   withAlpha,
@@ -17,7 +18,8 @@ import { spinner } from "./spinner";
 interface BigButtonOptions {
   word: string;
   note?: string | null;
-  press: (() => unknown) | null;
+  press: UiPress;
+  disabled?: boolean;
   href?: string;
   wide?: boolean;
 }
@@ -30,12 +32,12 @@ const BUSY_MARK = 24;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
 
-const bigButtonElement = ({ word, note, press, href }: BigButtonOptions): UiElement => ({
+const bigButtonElement = ({ word, note, press, href, disabled }: BigButtonOptions): UiElement => ({
   tag: href === undefined ? "button" : "a",
   href,
   label: [word, note].filter(Boolean).join(", "),
   voice: "click",
-  ...(press ? { press } : { attributes: { disabled: "", "aria-busy": "true" } }),
+  ...(press && !disabled ? { press } : { attributes: { disabled: "", ...(!disabled && { "aria-busy": "true" }) } }),
 });
 
 export const overSceneOf = (look: UiLook) => {
@@ -43,16 +45,17 @@ export const overSceneOf = (look: UiLook) => {
   const plate = plateOf(look);
 
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
-    const { note, wide, press } = options;
+    const { note, wide, press, disabled = false } = options;
+    const ink = disabled ? tone.muted : tone.ink;
     const word = options.word.toUpperCase();
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
-        row([press === null && spinner(tone.ink, BUSY_MARK), text(word, type.title, tone.ink, { lines: 1 })], {
+        row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, type.title, ink, { lines: 1 })], {
           gap: 10,
           align: "center",
         }),
-        note && text(note, type.label, tone.ink, { lines: 1 }),
+        note && text(note, type.label, ink, { lines: 1 }),
       ],
       { align: "center" },
     );
@@ -64,7 +67,7 @@ export const overSceneOf = (look: UiLook) => {
         justify: "center",
         element: bigButtonElement(options),
       }),
-      { face: "gold" },
+      { face: "gold", off: disabled },
     );
   };
 

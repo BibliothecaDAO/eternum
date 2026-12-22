@@ -51,6 +51,8 @@ interface UiLayer {
 
 export type UiVoice = "click" | "tab" | "on" | "off";
 
+export type UiPress = (() => unknown) | null;
+
 export interface UiElement {
   tag: "a" | "article" | "button" | "div" | "h1" | "h2" | "input" | "li" | "ol" | "p" | "section" | "span" | "ul";
   label?: string;

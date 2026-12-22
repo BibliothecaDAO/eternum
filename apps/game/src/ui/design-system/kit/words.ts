@@ -1409,7 +1409,7 @@ const SHARED_LINK_WORDS = {
   pickAspect: "Pick your Aspect when you create your Realm.",
   invitedTo: (name: string | null, aspect: string) => `${sharerName(name)} invited you to ${aspect}`,
   allies: "Members of one Aspect never fight each other.",
-  reward: `Beat your first ${layerName(1)} Boss and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
+  reward: `Beat your first ${VEIL_BOSS} and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
 const SEASON_ENDINGS = { lifted: "The mist lifted" } as const;

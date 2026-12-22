@@ -1,4 +1,5 @@
 import { formatCount } from "@bibliothecadao/types";
+import { INVITE_CODE_DAYS } from "@realms-world/identity";
 
 import { words } from "@/ui/design-system/kit/words";
 
@@ -46,7 +47,7 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "Friends",
     line: [
-      `Share your invite link. You earn 1 extra ticket for each friend who joins through your link after pre-registration opened, pre-registers, and earns their own ticket (up to ${mostForFriends} extra tickets from friends). Friends who joined before pre-registration opened do not count. An invite link works only for an account in its first 7 days.`,
+      `Share your invite link. You earn 1 extra ticket for each friend who joins through your link after pre-registration opened, pre-registers, and earns their own ticket (up to ${mostForFriends} extra tickets from friends). Friends who joined before pre-registration opened do not count. An invite link works only for an account in its first ${INVITE_CODE_DAYS} days.`,
     ],
   },
   {

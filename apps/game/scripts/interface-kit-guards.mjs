@@ -95,7 +95,8 @@ const composesParts = {
   },
 };
 
-const BUTTONS = "/^(bigButton|button|iconButton)$/";
+const BUTTONS = /^(bigButton|button|iconButton)$/;
+const isHandedToAHook = ({ parent }) => parent.type === "CallExpression" && !BUTTONS.test(calledName(parent));
 const doesNothing = ({ body }) =>
   body.type === "BlockStatement" ? body.body.length === 0 : body.type === "Identifier" && body.name === "undefined";
 
@@ -117,7 +118,7 @@ const pressActs = {
     "ArrowFunctionExpression[params.length=0] > LogicalExpression.body[operator='&&'][right.type='CallExpression']"(
       node,
     ) {
-      if (node.parent.parent.type !== "CallExpression") context.report({ node, messageId: "checksFirst" });
+      if (!isHandedToAHook(node.parent)) context.report({ node, messageId: "checksFirst" });
     },
   }),
 };

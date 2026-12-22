@@ -32,6 +32,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { appQueryClient } from "@/runtime/query-client";
 import { LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
+import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
@@ -83,7 +84,10 @@ const relayAnswers = (...answers: (() => Response)[]) => {
 const holding = (...realmIds: number[]) =>
   Response.json({ realms: realmIds, held: realmIds.map((realmId) => ({ realmId, map: null })) });
 
+let stopWalletReads = () => {};
+
 beforeEach(() => {
+  stopWalletReads = answerWalletReads(false);
   relayAnswers(() => holding());
   vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
   vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: null, partners: [] });
@@ -95,6 +99,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  stopWalletReads();
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
