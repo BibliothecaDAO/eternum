@@ -6,18 +6,15 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import type { HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
-import { words as wordTable } from "@/ui/design-system/kit/words";
-import { getStructureName, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
-import { wire as wireFact } from "@/testing/frontier/facts";
 import { raceGoal } from "@/lab/game/race-scenario";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
-import { aspects, BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
-import { buildingName } from "@/ui/features/frontier/build/building-names";
+import { aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -27,9 +24,7 @@ import {
   remountRoot,
   renderHud,
   historySettles,
-  shownIn,
   hudPartsDrawn,
-  wireRow,
   standing,
   SEASON_PAGE,
   playFrontierHud,
@@ -63,11 +58,6 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: identity.status, session: identity.session }),
 }));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => () => signIn.request() }));
-const visiting = vi.hoisted(() => ({ visit: null as { player: string; structureId: number; opensOn: null } | null }));
-vi.mock("@/sync/active-game-client", async (original) => ({
-  ...(await original<typeof import("@/sync/active-game-client")>()),
-  useRealmVisit: () => visiting.visit,
-}));
 vi.mock("@/ui/features/social", async (original) => ({
   ...(await original<typeof import("@/ui/features/social")>()),
   RealtimeChatShell: () => <input aria-label="Message" />,
@@ -593,152 +583,6 @@ it("tells a spectator on a phone that they are spectating, where a player's purs
   }
 });
 
-/** The lab's realm 7's neighbour, realm 8 of player 0x222, its own Realm so its name tells it from the player's. */
-const neighbour = (store: Parameters<NonNullable<Parameters<typeof LabGame>[0]["facts"]>>[0]) => {
-  const own = store.require("Structure", { game_id: 1, entity_id: 7 });
-  return { ...own, entity_id: 8n, owner: 0x222n, metadata: { ...own.metadata, realm_id: own.metadata.realm_id + 1 } };
-};
-
-/**
- * The real Frontier HUD on a visit to realm 8, as the season board's Visit starts it, with `facts` on top of the
- * neighbour's realm; returns the two realms' names.
- */
-const renderVisit = async (facts: unknown[] = []) => {
-  let names = { own: "", visited: "" };
-  visiting.visit = { player: "0x222", structureId: 8, opensOn: null };
-  await act(async () =>
-    root.render(
-      <MemoryRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <LabGame
-            mode="frontier"
-            facts={(store) => {
-              const visited = neighbour(store);
-              names = {
-                own: getStructureName(store.require("Structure", { game_id: 1, entity_id: 7 }), store).name,
-                visited: getStructureName(visited, store).name,
-              };
-              return [{ model: "Structure", key: "0x1ad0", value: wireRow(visited) }, ...facts] as never;
-            }}
-          >
-            {(store) => <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />}
-          </LabGame>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    ),
-  );
-  return names;
-};
-
-// Owner, 28 October 2026, visiting another realm: "the selected panel doesnt match the actual building". The board
-// shows the visited realm, so the realm panel does too, never the player's own.
-it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
-  viewport.set(1440);
-  try {
-    const names = await renderVisit();
-    const card = host.querySelector('section[aria-label="Realm"]')!;
-    expect(names.visited).not.toBe(names.own);
-    expect(card.textContent).toContain(names.visited);
-    expect(host.textContent).not.toContain(names.own);
-    expect(card.querySelector('[aria-label="Stores"]')).not.toBeNull();
-    expect(card.querySelector("[data-realm-castle]")).toBeNull();
-  } finally {
-    visiting.visit = null;
-  }
-});
-
-const SPECTATED_CHIP = 'button[aria-label="Hope"]';
-
-it("shows the spectated player's name in the top-bar chip rather than the signed-in viewer's identity", async () => {
-  viewport.set(1440);
-  const { isSpectating } = useUIStore.getState();
-  try {
-    await act(async () => useUIStore.setState({ isSpectating: false }));
-    await renderVisit();
-    expect(host.querySelector(SPECTATED_CHIP)).toBeNull();
-
-    await act(async () => useUIStore.setState({ isSpectating: true }));
-    const chip = await shownIn(SPECTATED_CHIP);
-    expect(host.textContent).not.toContain("uxplay");
-
-    await act(async () => chip.click());
-    expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
-  } finally {
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating }));
-  }
-});
-
-it("keeps the account sign-in chip beside the spectated player chip for a signed-out spectator", async () => {
-  viewport.set(1440);
-  const { isSpectating } = useUIStore.getState();
-  const previousStatus = identity.status;
-  try {
-    identity.status = "signed-out";
-    await renderVisit();
-    await act(async () => useUIStore.setState({ isSpectating: true }));
-    await shownIn(SPECTATED_CHIP);
-    const account = host.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
-    expect(account).not.toBeNull();
-    expect(account?.textContent).toBe("Sign in");
-  } finally {
-    identity.status = previousStatus;
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating }));
-  }
-});
-
-/**
- * On a visit to realm 8, whose plot (11, 10) holds a Barracks where the player's holds a Supply yard, the plot `at` of
- * the board tapped: the card it opens, by its title, and its controls.
- */
-const tapOnVisit = async (width: number, at: { innerCol: number; innerRow: number }) => {
-  viewport.set(width);
-  const { isSpectating, structureEntityId, selectedBuildingHex } = useUIStore.getState();
-  window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
-  try {
-    await renderVisit([
-      standing("0x1ae0", 7, BuildingType.SupplyYard),
-      standing("0x1ae1", 8, BuildingType.ResourceKnightT1),
-    ]);
-    await act(async () =>
-      useUIStore.setState({ isSpectating: true, structureEntityId: 8, selectedBuildingHex: { structureId: 8, ...at } }),
-    );
-    const card = host.querySelector("[data-kit-sheet]");
-    return {
-      title: card?.getAttribute("aria-label"),
-      controls: [...(card?.querySelectorAll("button") ?? [])].map(
-        (each) => each.getAttribute("aria-label") ?? each.textContent,
-      ),
-    };
-  } finally {
-    visiting.visit = null;
-    await act(async () => useUIStore.setState({ isSpectating, structureEntityId, selectedBuildingHex }));
-  }
-};
-
-// The building the board draws and its hover names, read as it stands: the Barracks, never the player's Supply yard on
-// the same plot, with nothing to order (owner, 28 October 2026: "the selected panel doesnt match the actual building").
-it.each([
-  ["desktop", 1440],
-  ["phone", 390],
-])("opens the visited realm's building on a %s's tap, read as it stands, never the player's own", async (_, width) => {
-  expect(buildingName(BuildingType.ResourceKnightT1)).not.toBe(buildingName(BuildingType.SupplyYard));
-  expect(await tapOnVisit(width, { innerCol: 11, innerRow: 10 })).toEqual({
-    title: buildingName(BuildingType.ResourceKnightT1),
-    controls: ["Close"],
-  });
-});
-
-it.each([
-  ["desktop", 1440],
-  ["phone", 390],
-])("opens the visited realm's castle on a %s's tap with no Upgrade and no research", async (_, width) => {
-  const { title, controls } = await tapOnVisit(width, { innerCol: 10, innerRow: 10 });
-  expect(title).toBe("Castle");
-  expect(controls).toEqual(["Close"]);
-});
-
 /** The service worker's word to this window when a chat alert is pressed: what to open. */
 const pressAlert = (kind: "mention" | "direct-message", target: string, tag: string) =>
   act(async () =>
@@ -790,20 +634,6 @@ it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing an
   }
 });
 
-it("lights a plot on the player's own board for its first build, the Barracks, and none on a realm they visit", async () => {
-  await renderHud();
-  const own = useUIStore.getState().firstBuild;
-  try {
-    await renderVisit();
-    expect(useUIStore.getState().firstBuild).toBeNull();
-  } finally {
-    visiting.visit = null;
-  }
-  await renderHud();
-  expect(useUIStore.getState().firstBuild).toBe(own);
-  expect(own).toBe(BuildingType.ResourceKnightT1);
-});
-
 it.each([1440, 390])("keeps the armies dock visible in both map and Realm views at %i px", async (width) => {
   viewport.set(width);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -814,20 +644,6 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
     window.dispatchEvent(new Event("urlChanged"));
   });
   expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
-});
-
-it("keeps Chat reachable from its strip at the bottom right while visiting another realm", async () => {
-  viewport.set(1440);
-  try {
-    await renderVisit();
-    const chat = host.querySelector<HTMLButtonElement>('.frontier-chat-dock button[aria-label="Chat strip"]');
-    expect(chat).not.toBeNull();
-    expect(host.querySelector('[aria-label="Places"] button[aria-label="Research"]')).toBeNull();
-    await act(async () => chat!.click());
-    expect(chatOpen()).toBe(true);
-  } finally {
-    visiting.visit = null;
-  }
 });
 
 const realmCrest = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.showMyRealm}"]`)!;

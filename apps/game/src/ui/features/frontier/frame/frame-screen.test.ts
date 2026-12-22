@@ -3,7 +3,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { afterEach, beforeAll, expect, it } from "vitest";
+import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { slotsCard } from "./army-slots";
 import type { ArmyView } from "./army-view";
