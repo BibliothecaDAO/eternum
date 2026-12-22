@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, bigTitle, button, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -34,7 +34,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
       figures.length > 0 &&
         row(
           figures.map(({ value, caption }) =>
-            plate(figure({ key: caption, ...FIGURE, value, caption, size: "small" }), { face: "strip" }),
+            figure({ key: caption, ...FIGURE, value, caption, size: "small", well: true }),
           ),
           { gap: 8 },
         ),

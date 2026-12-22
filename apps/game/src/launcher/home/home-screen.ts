@@ -2,7 +2,7 @@ import { formatOrdinal } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { badge, bigButton, button, plate, portrait, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, bigButton, button, plate, portrait, shade, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -40,7 +40,6 @@ const PLATE_HEIGHT = 44;
 const DOOR = { width: 116, height: 66 };
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
-const NEWS_LINES = 3;
 const INVITE_WIDTH = 380;
 const FOOT = 24;
 
@@ -81,32 +80,16 @@ const nameplate = (
     { face: "button" },
   );
 
-const newsPlate = ({ icon, title, line, danger, action }: HomeNews): UiBox => {
-  const words = column(
-    [
-      text(title, TYPE.strong, TONE.ink, { lines: NEWS_LINES }),
-      line !== null && text(line, TYPE.label, TONE.muted, { lines: NEWS_LINES }),
-    ],
-    { grow: 1, shrink: true },
-  );
-  return plate(
-    row(
-      [
-        image(iconUrl(icon), 34),
-        words,
-        action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
-      ],
-      {
-        grow: 1,
-        gap: 8,
-        pad: [8, 10, 8, 12],
-        align: "center",
-        element: { tag: "section", label: title, attributes: { role: danger ? "alert" : "status" } },
-      },
-    ),
-    { face: "strip", ...(danger && { edge: "bad", edgeWidth: 2 }) },
-  );
-};
+const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
+  notice({
+    tint: danger ? "bad" : "gold",
+    urgent: danger,
+    dense: true,
+    iconUrl: iconUrl(icon),
+    title,
+    line: line ?? undefined,
+    action: action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
+  });
 
 const door = (
   { icon, word, href, count }: Door,
@@ -174,7 +157,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
     phone && plate({ ...door(facts.settings, facts.follow, 68, 28, TYPE.label), height: 56 }, { face: "button" });
   const visitorSettings = !facts.player && settings;
   const head = headRow(facts, visitorSettings, inside);
-  const news = facts.news && row([newsPlate(facts.news)], phone ? { grow: 1, shrink: true } : { width: 340 });
+  const news = facts.news && { ...newsNotice(facts.news), ...(phone ? { grow: 1, shrink: true } : { width: 340 }) };
   const link = facts.isLinkUnknown
     ? unknownLinkNotice()
     : facts.invite && row([inviteCard(facts.invite, phone ? inside : INVITE_WIDTH)]);

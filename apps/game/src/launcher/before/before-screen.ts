@@ -1,12 +1,12 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, bigTitle, button, chip, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, chip, figure, outlined, shade, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { friendRewardPlate, unknownLinkNotice } from "../invite/invite-card";
+import { friendRewardNotice, unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
@@ -39,14 +39,10 @@ const REWARD = 400;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
 
-const linePlate = (line: string, tone: UiColor) =>
-  plate(
-    column([text(line, TYPE.strong, tone, { align: "center", element: { tag: "p" } })], {
-      pad: [8, 14, 8, 14],
-      align: "center",
-    }),
-    { face: "button" },
-  );
+const lineNotice = (line: string, tone: UiColor) => {
+  const said = text(line, TYPE.strong, tone, { align: "center", shrink: true, element: { tag: "p" } });
+  return notice({ tint: tone, dense: true, line: row([said], { grow: 1, justify: "center" }) });
+};
 
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
@@ -73,7 +69,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
     [
       failure && failurePlate(failure),
       aspectRow(aspects, phone),
-      line !== null && linePlate(line, facts.isRegistered ? TONE.gold : TONE.ink),
+      line !== null && lineNotice(line, facts.isRegistered ? TONE.gold : TONE.ink),
       bigButton({ wide: true, ...lead }, screen),
       row(
         [
@@ -115,7 +111,10 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               facts.isRegistered && chip(words.preseason.registered, { iconUrl: iconUrl("check"), tint: "good" }),
               facts.isLinkUnknown && unknownLinkNotice(),
               facts.invite && chip(facts.invite.line, { iconUrl: iconUrl("people"), tint: "gold" }),
-              facts.invite?.reward && friendRewardPlate(facts.invite.reward, Math.min(REWARD, within)),
+              facts.invite?.reward && {
+                ...friendRewardNotice(facts.invite.reward),
+                width: Math.min(REWARD, within),
+              },
             ],
             { gap: 6, align: "center" },
           ),

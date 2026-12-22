@@ -1,6 +1,6 @@
 import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 
-import { mark, notice, plate, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { mark, notice, rule, TONE, TYPE, panel } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -9,18 +9,9 @@ import type { InviteFacts } from "./invite-facts";
 
 const CREST = 62;
 const ORDER = 22;
-const FRAGMENTS = 30;
 
-export const friendRewardPlate = (line: string, width?: number): UiBox =>
-  plate(
-    row([image(iconUrl("fragment"), FRAGMENTS), text(line, TYPE.label, TONE.ink, { shrink: true })], {
-      width,
-      gap: 10,
-      pad: [8, 12, 8, 12],
-      align: "center",
-    }),
-    { face: "well" },
-  );
+export const friendRewardNotice = (line: string): UiBox =>
+  notice({ tint: "gold", dense: true, iconUrl: iconUrl("fragment"), line });
 
 const teamOf = ({ aspect, members }: InviteFacts): UiBox | null =>
   aspect &&
@@ -48,15 +39,19 @@ export const inviteCard = (invite: InviteFacts, width: number): UiBox => {
     { gap: 4, grow: 1, shrink: true, align },
   );
   const crest = isTeam && mark({ size: CREST, iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect) });
-  return plate(
-    column(
-      [
-        row([crest, names], { gap: 12, align: "center" }),
-        isTeam && rule(),
-        text(line, TYPE.body, TONE.ink, { align: "center", element: { tag: "p" } }),
-        reward !== null && friendRewardPlate(reward),
-      ],
-      { width, gap: 10, pad: [16, 16, 16, 16], element: { tag: "section", label: from ?? title } },
-    ),
-  );
+  const card = panel({
+    body: [
+      column(
+        [
+          row([crest, names], { gap: 12, align: "center" }),
+          isTeam && rule(),
+          text(line, TYPE.body, TONE.ink, { align: "center", element: { tag: "p" } }),
+          reward !== null && friendRewardNotice(reward),
+        ],
+        { gap: 10 },
+      ),
+    ],
+    attributes: { "aria-label": from ?? title },
+  });
+  return { ...card, width };
 };

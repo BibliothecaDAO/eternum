@@ -5,12 +5,12 @@ import {
   listRow,
   notice,
   outlined,
-  plate,
   shade,
   tabs,
   TONE,
   TYPE,
   typingField,
+  panel,
 } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -40,26 +40,24 @@ const FOOT = 24;
 const WIDTH = 440;
 const MARGIN = 24;
 
-const homePlate = ({ name, line, bonus, pictureUrl, change }: NonNullable<FoundingFacts["home"]>, width: number) =>
-  plate(
-    column(
-      [
-        listRow({
-          key: "home",
-          pictureUrl,
-          title: name,
-          detail: line,
-          end: change ? [button(words.launcherFounding.change, change)] : undefined,
-        }),
-        bonus && text(bonus, TYPE.strong, TONE.gold, { align: "center" }),
-      ],
-      {
-        width,
-        gap: 4,
-        pad: [8, 12, 10, 12],
-      },
-    ),
-  );
+const homePanel = (
+  { name, line, bonus, pictureUrl, change }: NonNullable<FoundingFacts["home"]>,
+  width: number,
+): UiBox => ({
+  ...panel({
+    body: [
+      listRow({
+        key: "home",
+        pictureUrl,
+        title: name,
+        detail: line,
+        end: change ? [button(words.launcherFounding.change, change)] : undefined,
+      }),
+      bonus && text(bonus, TYPE.strong, TONE.gold, { align: "center" }),
+    ],
+  }),
+  width,
+});
 
 export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
@@ -70,30 +68,27 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
       failure && failurePlate(failure),
       refusal !== null && notice({ tint: "bad", line: refusal, urgent: true }),
       mode &&
-        plate(
-          tabs({
-            label: words.homeStep.title,
-            face: "boxed",
-            choices: [
-              { key: "realm" as const, label: words.launcherFounding.myRealm },
-              { key: "free" as const, label: words.launcherFounding.freeRealm },
-            ],
-            chosen: mode.chosen,
-            choose: mode.choose,
-          }),
-        ),
-      home && homePlate(home, inside),
+        tabs({
+          label: words.homeStep.title,
+          face: "boxed",
+          choices: [
+            { key: "realm" as const, label: words.launcherFounding.myRealm },
+            { key: "free" as const, label: words.launcherFounding.freeRealm },
+          ],
+          chosen: mode.chosen,
+          choose: mode.choose,
+        }),
+      home && homePanel(home, inside),
       aspects && aspectRow(aspects, phone),
-      realmNumber &&
-        plate(
-          column(
-            [
-              typingField({ label: words.realmNumber, value: realmNumber.value, onType: realmNumber.type }),
-              text(realmNumber.line, TYPE.label, TONE.muted),
-            ],
-            { width: inside, gap: 6, pad: [10, 12, 10, 12] },
-          ),
-        ),
+      realmNumber && {
+        ...panel({
+          body: [
+            typingField({ label: words.realmNumber, value: realmNumber.value, onType: realmNumber.type }),
+            text(realmNumber.line, TYPE.label, TONE.muted),
+          ],
+        }),
+        width: inside,
+      },
       line !== null &&
         text(line, outlined(TYPE.label), TONE.ink, {
           align: "center",
