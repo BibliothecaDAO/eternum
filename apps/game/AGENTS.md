@@ -687,10 +687,10 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
-The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss beside the realm's army in the Veil.
-`lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's troops against the
-forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its points, its payout and
-nightfall.
+The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
+army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
+troops against the forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its
+points, its payout and nightfall.
 
 Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
 or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside

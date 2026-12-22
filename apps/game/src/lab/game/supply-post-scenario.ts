@@ -17,6 +17,7 @@ import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export const SUPPLY_POST = 711;
 const BOSS_TROOPS = 13_000n * RESOURCE_PRECISION_BIGINT;
+const BOSS_TROOPS_LEFT = 5_000n * RESOURCE_PRECISION_BIGINT;
 const ARMY_TROOPS = 20_000n * RESOURCE_PRECISION_BIGINT;
 
 export function supplyPostScenario(): LabScenario {
@@ -61,7 +62,7 @@ export function veilBossScenario(): LabScenario {
       key: store.wireKeyOf("ExplorerTroops", army)!,
       value: wire({ ...army, troops: { ...army.troops, count: ARMY_TROOPS } }),
     },
-    ...siteAt(store, bossTile, { ...army.troops, count: BOSS_TROOPS }, "VeilBoss", BOSS_TROOPS),
+    ...siteAt(store, bossTile, { ...army.troops, count: BOSS_TROOPS_LEFT }, "VeilBoss", BOSS_TROOPS),
   ] as never);
   return {
     ...game,

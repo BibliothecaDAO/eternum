@@ -1743,7 +1743,7 @@ function supplyPostSteps() {
 }
 
 const VEIL_BOSS_NAMES = Object.values(VEIL_BOSSES).map(({ name }) => name);
-const BOSS_TROOPS = 13_000;
+const BOSS_TROOPS_LEFT = 5_000;
 
 export const LAB_VEIL_BOSS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -1764,7 +1764,7 @@ function openTheVeilBoss(context) {
 
 function veilBossShown({ played }) {
   if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
-  return played.state.text.includes(BOSS_TROOPS.toLocaleString("en-US"))
+  return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
     ? completed(played)
     : failed("The Veil boss must show its troops", played);
 }

@@ -76,7 +76,8 @@ it("turns the beaten Veil boss's tile into the Outpost the army reinforces from,
     fields: { attacker_id: String(SPIRE_ARMY), defender_id: String(SITE) },
     span: [],
   };
-  chain.applyFacts(game.answer(attack, chain, game.startsAt) as never);
+  const answered = game.answer(attack, chain, game.startsAt);
+  chain.applyFacts(answered.filter(({ model }) => model !== "StoryEvent" && model !== "BattleEvent") as never);
   expect(chain.entityOccupancy(1, SITE)).toEqual({ ...boss, category: TileOccupier.SupplyPost });
   const left = chain.require("ExplorerTroops", ARMY).troops.count;
   expect(left).toBeGreaterThan(0n);

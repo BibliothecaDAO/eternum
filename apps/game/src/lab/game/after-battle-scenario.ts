@@ -2,13 +2,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE, SITE_OCCUPIER } from "@/ui/features/frontier/sites/site-fixture";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import {
-  ResourcesIds,
-  StructureType,
-  TileOccupier,
-  type TroopType,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, type TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
