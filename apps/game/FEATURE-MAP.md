@@ -1175,7 +1175,7 @@ Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/
 camp card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
 also cover Ward, expiry and incomplete snapshots in the site-card regressions.
 
-Map signs: an army's running relics ring it in each kind's colour (all five at once), and a Team Bane puts a crimson
+Map signs: an army's running relics ring it in each kind's colour (all kinds at once), and a Team Bane puts a crimson
 barbed ring under each of its armies and around its realm. While the viewer's own team is under a Team Bane the mist
 turns red and the day's own light is filtered red; when the bane lifts, a burst of light clears it.
 `pnpm playtest --steps lab-map-signs` (`/lab/game?scenario=map-signs`: six armies with relics around a baned realm at
