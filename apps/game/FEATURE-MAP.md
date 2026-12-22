@@ -1152,13 +1152,17 @@ same home badge.
 
 ## Ethereal depths
 
-Frontier: select an army beside its realm’s Spire → **Spire** → **Enter Ethereal I, II or III**. The army and camera
-move into the chosen band. `src/three/terrain/ethereal-depths.json` owns Violet descent’s material and mineral values;
-the renderer selects them from each tile’s contract depth. Eternum’s alternate layer retains its original basalt.
+Frontier: select an army beside a Spire → **Spire** → **Enter** the layer below: the Surface's Spire leads to the
+realm's own Veil, the Veil's to the Hollow its Aspect shares, and the Hollow's centre to the Deep. The army and camera
+move into that layer, and the tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.json` owns
+Violet descent’s material and mineral values; the renderer selects them from each tile’s contract depth. Eternum’s
+alternate layer retains its original basalt.
 
 Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approved depths and the original material through
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire
-lore learned, explored landing areas, and a Spire beside each arrival for scale. No live game is used.
+lore learned, the Hollow's landing and centre explored, every layer at the place the contract gives it. No live game is
+used. `pnpm --dir apps/game playtest:landing lab-way-down` walks one army from the Surface to the Deep and takes every
+tab between, on desktop and phone.
 
 A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
 phone sizes:
