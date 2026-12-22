@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-compact-hud";
+import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { openGameView } from "@/three/game-ui/game-layers";
@@ -30,13 +31,14 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
   room: ReturnType<typeof followFrameRoom>;
   safeAreaAt: ReturnType<typeof readSafeArea>;
 };
-type FrameContent = Omit<FrameView, "safe" | "keyboard" | "partIn">;
+type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
 export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): void => {
   const opened = useRef<OpenedFrame | null>(null);
   const style = useMemo(() => kitOf(look).viewStyle, [look]);
   const keyboard = useKeyboardHeight();
+  const noticeFoot = useNoticeBandStore((state) => state.foot);
 
   useEffect(() => {
     const frame = openGameView("frame", style);
@@ -55,7 +57,7 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
     const show = () => {
       view.show((width, height) => {
         const safe = safeAreaAt(width, height);
-        return frameScreen(look, { ...draw(roll), keyboard, safe, partIn }, width, height);
+        return frameScreen(look, { ...draw(roll), keyboard, noticeFoot, safe, partIn }, width, height);
       });
       room.frameShown();
     };
@@ -70,5 +72,5 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
       stopPlaces();
       stopCamera();
     };
-  }, [style, look, draw, keyboard, roll]);
+  }, [style, look, draw, keyboard, noticeFoot, roll]);
 };

@@ -1,3 +1,4 @@
+import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { HudBanner } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -83,10 +84,11 @@ const usePublishedHeight = (ref: RefObject<HTMLElement>, variable: string) => {
     if (!element) return;
     const root = document.documentElement.style;
     const publish = () => {
-      const height = element.getBoundingClientRect().height;
+      const { height, bottom } = element.getBoundingClientRect();
       const gap = Number.parseFloat(getComputedStyle(element).rowGap) || 0;
       if (height > 0) root.setProperty(variable, `${Math.round(height + gap)}px`);
       else root.removeProperty(variable);
+      useNoticeBandStore.setState({ foot: height > 0 ? Math.round(bottom + gap) : 0 });
     };
     publish();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(publish) : null;
@@ -94,6 +96,7 @@ const usePublishedHeight = (ref: RefObject<HTMLElement>, variable: string) => {
     return () => {
       observer?.disconnect();
       root.removeProperty(variable);
+      useNoticeBandStore.setState({ foot: 0 });
     };
   }, [ref, variable]);
 };
