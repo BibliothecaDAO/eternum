@@ -10,16 +10,8 @@ import { assertWalletOnL2 } from "@/ui/modules/identity/l2-wallet";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
 import { WrongWalletError } from "@/ui/modules/identity/wallet-send";
 
-/** The opened wallet's account, connected on the build's L2, with its connector's id and the L2 provider. */
 export type OnAccount = (account: AccountInterface, connectorId: string, provider: ProviderInterface) => Promise<void>;
 
-/**
- * One wallet action at a time: `open` connects a connector's wallet and hands its account to `onAccount`, `pending`
- * names the connector under way, `signing` says its account is in hand and being used, and `error` is the one line of
- * why it stopped. A wallet may never answer the connection (its window closed, or blocked by the browser), so a new
- * `open` while connecting starts over and the one it replaces is ignored; once an account is in hand, nothing else
- * starts until it is done, so nothing is signed or sent twice.
- */
 export const useWalletAction = (failure: "link" | "pay", onAccount: OnAccount) => {
   const { provider } = useProvider();
   const connect = useL2Account();
@@ -63,7 +55,6 @@ const failureLine = (failure: "link" | "pay", cause: unknown) => {
   return cause instanceof WrongNetworkError ? failureSentence("link", cause) : words.wallet.paymentFailed;
 };
 
-/** The chosen wallet, connected and on the build's L2. */
 const useL2Account = () => {
   const { connectAsync, connector: connectedConnector } = useConnect();
   const { disconnectAsync } = useDisconnect();
@@ -73,7 +64,6 @@ const useL2Account = () => {
       if (connectedConnector) await disconnectAsync();
       await connectAsync({ connector });
       assertWalletOnL2(await connector.chainId());
-      // Use the selected connector immediately; React's account state may still describe the previous wallet.
       const account = await connector.account(provider);
       rememberOpened(account.address, connector.id);
       return account;

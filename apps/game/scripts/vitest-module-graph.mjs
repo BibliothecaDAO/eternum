@@ -21,7 +21,6 @@ const importedLateBy = (mod) => {
   return (imported) => late.has(imported.url) && !atOnce.has(imported.url);
 };
 
-/** The modules loaded with this one: those its code imports only later, by a call, are left out. */
 export const importedAtOnce = (mod) => {
   const isLate = importedLateBy(mod);
   return importsOf(mod).filter((imported) => !isLate(imported));
