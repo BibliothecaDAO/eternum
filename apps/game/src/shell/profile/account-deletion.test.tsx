@@ -7,13 +7,14 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 const balances = vi.hoisted(() => new Map<bigint, string>());
+const tokensRead = vi.hoisted(() => new Set<bigint>());
 vi.mock("@/runtime/l2-rpc", async (actual) => ({
   ...(await actual<typeof import("@/runtime/l2-rpc")>()),
   l2Provider: () => ({
-    callContract: async ({ contractAddress }: { contractAddress: string }) => [
-      balances.get(BigInt(contractAddress)) ?? "0",
-      "0",
-    ],
+    callContract: async ({ contractAddress }: { contractAddress: string }) => {
+      tokensRead.add(BigInt(contractAddress));
+      return [balances.get(BigInt(contractAddress)) ?? "0", "0"];
+    },
   }),
 }));
 
@@ -74,6 +75,7 @@ afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   vi.restoreAllMocks();
   balances.clear();
+  tokensRead.clear();
   useIdentitySessionStore.getState().applySession(null);
 });
 
@@ -100,7 +102,9 @@ const accountWithWallet = (realmsId: string) => {
     origin: window.location.origin,
     rpId: window.location.hostname,
   });
-  useIdentitySessionStore.getState().applySession({ ...SESSION, user: { ...SESSION.user, realmsId } });
+  const session = { ...SESSION, user: { ...SESSION.user, realmsId } };
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
+  useIdentitySessionStore.getState().applySession(session);
 };
 
 const heldInSheet = () =>
@@ -124,12 +128,14 @@ it("says nothing of an empty wallet", async () => {
   accountWithWallet("0x71");
   await mount();
   await press(words.accountDeletion.title);
+  await vi.waitFor(() => expect(tokensRead.size).toBe(Object.keys(MAINNET_TOKENS).length));
   await vi.waitFor(() => expect(document.body.querySelector("[role=status]")).toBeNull());
   expect(document.body.textContent).not.toContain(words.accountDeletion.walletHolds);
   expect(document.body.textContent).toContain(words.accountDeletion.sendCode);
 });
 
 it("deletes the account with the emailed code, says a wrong one, and lands signed out on Play", async () => {
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
   useIdentitySessionStore.getState().applySession(SESSION);
   const sendCode = vi
     .spyOn(identityClient, "sendSignInCode")
