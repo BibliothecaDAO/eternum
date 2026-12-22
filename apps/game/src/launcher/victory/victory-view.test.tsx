@@ -89,7 +89,10 @@ const BLITZ = sharedWords.gameModeNames.blitz.toUpperCase();
 const unit = BigInt(VICTORY_POINTS_MULTIPLIER);
 
 const open = async (width?: number) => {
-  const { page } = await openLauncherPage({ "/results/:id": <VictoryView /> }, { at: `/results/${CHAIN}-10`, width });
+  const { page } = await openLauncherPage(
+    { "/results/:id": <VictoryView /> },
+    { at: `/results/${CHAIN}-10`, width, land: false },
+  );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };

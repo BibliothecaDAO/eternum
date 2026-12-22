@@ -1,7 +1,7 @@
 import { p256 } from "@noble/curves/nist";
 import { sha256 } from "@noble/hashes/sha2";
 import { ChainId, LORDS } from "@realms-world/chain";
-import { keccak, poseidonHashMany } from "@scure/starknet";
+import { keccak, poseidonHash, poseidonHashMany } from "@scure/starknet";
 import { counterfactualAddress } from "./account";
 
 /**
@@ -57,6 +57,7 @@ export class PasskeyAssertionError extends Error {}
 
 /** The short string 'Webauthn Signer' (`signer_signature.cairo`), the first felt of a passkey signer's GUID. */
 const WEBAUTHN_SIGNER_TYPE = BigInt(`0x${[..."Webauthn Signer"].map((c) => c.charCodeAt(0).toString(16)).join("")}`);
+const STARKNET_SIGNER_TYPE = BigInt(`0x${[..."Starknet Signer"].map((c) => c.charCodeAt(0).toString(16)).join("")}`);
 const SIGNER_STARKNET = 0n;
 const SIGNER_WEBAUTHN = 4n;
 const OPTION_SOME = 0n;
@@ -104,6 +105,15 @@ export const WALLET_RECOVERY = {
   finish: "escape_owner",
   cancel: "cancel_escape",
 } as const;
+
+export const starknetSignerGuid = (publicKey: string): string =>
+  toHex(poseidonHash(STARKNET_SIGNER_TYPE, BigInt(publicKey)));
+
+export const coSignerReplacement = (wallet: string, from: string, to: string): AskedCall => ({
+  contractAddress: wallet,
+  entrypoint: "change_guardians",
+  calldata: ["0x1", starknetSignerGuid(from), "0x1", toHex(SIGNER_STARKNET), toHex(BigInt(to))],
+});
 
 /**
  * The account's deployment, salted with the Realms id so one account's wallet is never another's even if a key

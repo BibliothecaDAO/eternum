@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buildEntryHref } from "@/play/navigation/play-route";
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
+import { LAB_GUARDIAN, LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
+import { resultsHref } from "@/shell/season-tab/results-link";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -15,12 +17,13 @@ const { blitz, frontier } = sharedWords.gameModeNames;
 const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
 const CHAIN = "0x5245414c4d53";
 const JOINED = "2027-01-01T19:00:00.000Z";
-const served = { queue: OPEN, phases: [] as object[] };
+const served = { queue: OPEN, phases: [] as object[], games: [] as readonly object[] };
 const sent: string[] = [];
 
 beforeEach(() => {
   served.queue = OPEN;
   served.phases = [];
+  served.games = [];
   sent.length = 0;
   useIdentitySessionStore.setState({
     status: "signed-in",
@@ -37,7 +40,10 @@ beforeEach(() => {
     }
     if (pathname === "/api/factory/calendar") return Response.json({ phases: served.phases });
     if (pathname === "/api/directory")
-      return Response.json({ shard: { url: "https://herald.test", chainId: CHAIN, manifest: null, games: [] } });
+      return Response.json({
+        shard: { url: "https://herald.test", chainId: CHAIN, manifest: null, games: served.games },
+      });
+    if (pathname === "/api/guardian") return Response.json(LAB_GUARDIAN);
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
   });
 });
@@ -49,7 +55,10 @@ afterEach(async () => {
 });
 
 const stand = async (width?: number) => {
-  const { page } = await openLauncherPage({ [ISLANDS_PATH]: <IslandsView /> }, { at: ISLANDS_PATH, width });
+  const { page } = await openLauncherPage(
+    { [ISLANDS_PATH]: <IslandsView /> },
+    { at: ISLANDS_PATH, width, land: false },
+  );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };
@@ -86,9 +95,29 @@ it("says no match was found when the window closed, and Close leaves the queue",
   await settled(() => expect(sent).toContain("DELETE"));
 });
 
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+it("leads who played last season and never opened its Results to the next one, with Results beside it", async () => {
+  served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
+  served.games = LAB_SCREENS["preseason-returning"].games;
+  const { page, says, address } = await stand(390);
+  await says(`${words.seasonNamed(1)} · ${words.app.results}`);
+  expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  await press(page, words.app.enter);
+  expect(address()).toBe(NEXT_SEASON_PATH);
+});
+
+it("opens last season's Results from beside the next season", async () => {
+  served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
+  served.games = LAB_SCREENS["preseason-returning"].games;
+  const { page, says, address } = await stand();
+  await says(words.app.results);
+  await press(page, words.app.results);
+  expect(address()).toBe(resultsHref({ chainId: CHAIN, gameId: 3 }));
+});
+
 it("leads Frontier to the sealed gate while its season has not begun", async () => {
-  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-  served.phases = [{ phase: "frontier", startsAt: inDays(3), endsAt: inDays(53) }];
+  served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   const { page, address } = await stand();
   await settled(() => expect(page.textContent).toMatch(new RegExp(`${frontier}.*Starts`)));
   await press(page, words.app.enter);

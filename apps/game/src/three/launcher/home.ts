@@ -114,7 +114,7 @@ export const homeLand = (
   troops: guarded ? GUARDS : [],
   towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
   spires: [],
-  async dress({ add, heightAt, toSun, phone }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
     const stones: [number, number, number][] = [];
     for (let row = -6; row < 90; row++)
@@ -160,7 +160,7 @@ export const homeLand = (
       }),
     );
     for (const [x, z, yaw] of guarded ? BANNERS : []) {
-      const banner = await raiseBanner("order-brilliance", "#0f6b62", 0.4, toSun);
+      const banner = await raiseBanner(emblemUrl, "#0f6b62", 0.4, toSun);
       banner.position.set(x, heightAt(x, z), z);
       banner.rotation.y = yaw;
       add(banner);

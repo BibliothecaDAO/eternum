@@ -29,7 +29,7 @@ const stand = async (view: ReturnType<typeof doorwayView>, opensAt: number | nul
         />
       ),
     },
-    { at: GATE, width },
+    { at: GATE, width, land: false },
   );
   return { page, address: () => page.querySelector("[data-where]")?.textContent };
 };
@@ -58,7 +58,8 @@ it("says the map could not be drawn and offers the realm beside Try again", asyn
 it("offers the retry alone when no realm can be opened", async () => {
   const { page } = await stand(doorwayView({ ...failing, failedScene: "map", realmCanOpen: false }));
   expect(buttonSaying(page, words.doorway.openRealm)).toBeUndefined();
-  expect(buttonSaying(page, words.tryAgain)).toBeDefined();
+  await press(page, words.tryAgain);
+  expect(retry).toHaveBeenCalledOnce();
 });
 
 it("leads a finished game to its Results", async () => {

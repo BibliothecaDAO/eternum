@@ -7,6 +7,8 @@ import { decodeLaunchEnv, type LaunchEnv } from "./env";
 import { shardChainOf } from "./executor";
 import { registrarOf } from "./registrar";
 import { runLaunchSchedule } from "./schedule";
+import { seasonOverOn } from "./season-game";
+import { seasonWaitOn } from "./season-release";
 import { D1SlotStore } from "./slot-store";
 import { D1LaunchStore } from "./store";
 
@@ -20,7 +22,7 @@ export default {
       const chain = await officialChain(env.IDENTITY);
       if (chain) {
         const { launches, calendar } = launchStoresOf(env, chain.chainId);
-        await Effect.runPromise(runLaunchSchedule(launches, calendar));
+        await Effect.runPromise(runLaunchSchedule(launches, calendar, seasonWaitOn(env.IDENTITY)));
       }
       await blitzQueueOf(env).openDevWindow(Date.now());
     } finally {
@@ -35,7 +37,7 @@ const launchStoresOf = (env: LaunchEnv, chainId?: string | null) => {
   return {
     launches,
     slots: new D1SlotStore(env.DB, launches, env.VALUE_RELAY),
-    calendar: new D1CalendarStore(env.DB),
+    calendar: new D1CalendarStore(env.DB, seasonOverOn(env.IDENTITY)),
   };
 };
 
@@ -58,6 +60,7 @@ const launchAppOf = (env: LaunchEnv, chainId?: string | null) => {
       accountForRealmsId: (realmsId) => env.IDENTITY.accountForRealmsId(realmsId),
     },
     calendar,
+    seasonWait: seasonWaitOn(env.IDENTITY),
     registrar: {
       armFor: (dueAt) => registrarOf(env).armFor(dueAt),
       joinFailure: () => registrarOf(env).joinFailure(),

@@ -55,6 +55,8 @@ interface UiButtonOptions {
   size?: UiButtonSize;
   kind?: UiButtonKind;
   iconUrl?: string;
+  picture?: { url: string; size: number };
+  tint?: UiTint;
   end?: UiNode;
   busy?: string;
   disabled?: boolean;
@@ -64,6 +66,8 @@ interface UiButtonOptions {
 }
 
 const DISABLED_STRENGTH = 0.45;
+const PICTURE_ROOM = 8;
+const PICTURE_SIDE = 10;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
@@ -185,20 +189,12 @@ export const kitOf = (look: UiLook) => {
   };
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
-    const {
-      kind = "secondary",
-      size = "regular",
-      iconUrl,
-      end,
-      busy,
-      disabled = false,
-      href,
-      spoken,
-      ...placement
-    } = options;
+    const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end } = options;
+    const { busy, disabled = false, href, spoken, grow } = options;
     const type = look.button.type[kind];
     const face = look.surface[kind];
-    const { height, sidePad, iconSize, letters } = sizes[size];
+    const { height, sidePad: usual, iconSize, letters } = sizes[size];
+    const sidePad = picture ? PICTURE_SIDE : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
@@ -206,14 +202,15 @@ export const kitOf = (look: UiLook) => {
       [
         busy !== undefined && spinner(TONE.ink, iconSize),
         busy === undefined && iconUrl && icon(iconUrl, iconSize, strength),
-        text(busy ?? label, { ...type, ...letters }, TONE.ink, { shrink: true, lines: 1 }),
+        busy === undefined && picture && image(picture.url, picture.size, { opacity: strength }),
+        text(busy ?? label, { ...type, ...letters }, tintOf(look, tint), { shrink: true, lines: 1 }),
         busy === undefined && end,
       ],
       {
-        ...placement,
+        grow,
         sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
         gap: 8,
-        height,
+        height: picture ? picture.size + PICTURE_ROOM : height,
         pad: [0, sidePad, 0, sidePad],
         leastSidePad: 8,
         align: "center",

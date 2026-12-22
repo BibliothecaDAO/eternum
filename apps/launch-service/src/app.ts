@@ -8,6 +8,7 @@ import { createSlotRoutes } from "./slot-routes";
 import type { CalendarStore } from "./calendar";
 import { createCalendarRoutes } from "./calendar-routes";
 import type { SlotStore } from "./slots";
+import { readDueSeason, type DueSeason, type ReadSeasonWait } from "./season-release";
 import { toFactoryRunRecord, type LaunchRun } from "./model";
 import { testnetRequest, TestnetRefused, type CreateGameRequest, type TestnetInput } from "./schemas";
 import type { LaunchServiceStore } from "./store";
@@ -34,6 +35,7 @@ interface LaunchAppDependencies {
   blitz: BlitzQueue;
   identity: PlayerIdentity;
   calendar: CalendarStore;
+  seasonWait: ReadSeasonWait;
   /** The registrar that executes runs: every run queued here arms it for the run's due time. */
   registrar: {
     armFor(dueAt: number): Promise<void>;
@@ -136,6 +138,9 @@ const strandedRunReport = ({ chainId, environment, name, status }: LaunchRun) =>
   status,
 });
 
+const waitingSeasonReport = (due: DueSeason | null) =>
+  due?.wait ? { season: due.phase.season, startsAt: due.phase.startsAt, wait: due.wait } : null;
+
 export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   const app = new Hono();
   app.use("*", logger());
@@ -155,29 +160,33 @@ export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   // The schedule never requeues a failed season; its operator must continue it. Health names every failed run.
   app.get("/api/factory/health", async (context) => {
     const now = Date.now();
-    const [runs, registrar] = await Promise.all([
+    const [runs, registrar, dueSeason] = await Promise.all([
       readHealthDependency("store", () => Promise.all([dependencies.store.failed(), dependencies.store.pending()])),
       readHealthDependency("registrar", () =>
         Promise.all([dependencies.registrar.joinFailure(), dependencies.registrar.wakeAt()]),
       ),
+      readHealthDependency("calendar", () => readDueSeason(dependencies.calendar, dependencies.seasonWait, now)),
     ]);
     const identity = { service: "launch", ...dependencies.deployment };
-    const named = { dependencies: [runs.dependency, registrar.dependency] };
-    if (!runs.value || !registrar.value) return context.json({ ...identity, ...named }, 503);
+    const named = { dependencies: [runs.dependency, registrar.dependency, dueSeason.dependency] };
+    if (!runs.value || !registrar.value || !dueSeason.dependency.ok)
+      return context.json({ ...identity, ...named }, 503);
     const [failed, pending] = runs.value;
     const [joinFailure, wakeAt] = registrar.value;
     const stranded = pending.filter(
       (run) => (run.status === "running" || Date.parse(run.dueAt) <= now) && (wakeAt === null || wakeAt > now),
     );
+    const waitingSeason = waitingSeasonReport(dueSeason.value);
     return context.json(
       {
         ...identity,
         ...named,
+        waitingSeason,
         failedRuns: failed.map(failedRunReport),
         joinFailure,
         strandedRuns: stranded.map(strandedRunReport),
       },
-      failed.length || stranded.length || joinFailure ? 503 : 200,
+      failed.length || stranded.length || joinFailure || waitingSeason ? 503 : 200,
     );
   });
 

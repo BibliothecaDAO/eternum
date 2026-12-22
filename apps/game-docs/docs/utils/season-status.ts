@@ -1,4 +1,4 @@
-import { isSeasonGame } from "@bibliothecadao/types";
+import { isSeasonGame, sharedWords } from "@bibliothecadao/types";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
 import { pickDefaultGame } from "./dashboard-data";
 
@@ -31,7 +31,7 @@ export function seasonStatusOf(games: readonly HeraldGameDirectoryEntry[], nowMs
   if (!season) return null;
   const { start_main_at: startsAt, end_at: endsAt } = season.clock;
   return {
-    name: season.season_number ? `Season ${season.season_number}` : "Season",
+    name: season.season_number ? sharedWords.seasonName(season.season_number) : "Season",
     phase: phaseAt(startsAt, endsAt, nowMs / 1_000),
     startsAt: utcDateTime(startsAt),
     endsAt: utcDateTime(endsAt),

@@ -57,7 +57,7 @@ const useFrontierEntry = (item: PlayItem | null, signedIn: boolean): IslandsFact
 
 const usePreseason = ({ opening, board, now }: PlayFacts) => {
   const navigate = useNavigate();
-  if (!opening || !board || board.lead) return null;
+  if (!opening || !board || (board.lead && board.lead.verb !== "results")) return null;
   const line = countdownLine("starts", opening.startsAt, now);
   return {
     sign: { line, open: true },
@@ -106,6 +106,7 @@ export const useIslandsFacts = () => {
       chosen === "frontier"
         ? (preseason?.enter ?? frontier)
         : joinBlitz && { word: words.app.enter, note: `${BLITZ} · ${blitz.sign.line}`, press: joinBlitz },
+    results: chosen === "frontier" && preseason && item?.verb === "results" ? frontier : null,
     failure: usePlaceFailure(facts),
     purse,
     open: (path) => navigate(path),

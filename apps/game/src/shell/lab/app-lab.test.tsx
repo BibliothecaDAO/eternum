@@ -117,6 +117,7 @@ it.each([
   ["doorway/sign-in", wordTable.doorway.signInToPlay],
   ["doorway/no-seat", wordTable.doorway.noSeat],
   ["doorway/waiting", "Starts"],
+  ["pre-registration", wordTable.preseason.rulesTitle(2)],
   ["doorway/devices", wordTable.doorway.deviceLimit],
   ["terms", wordTable.footer.terms],
   ["no-such-page", wordTable.appState.nothingHere],
@@ -141,6 +142,7 @@ it("draws a new account's refused name as refused", async () => {
 // The pages this file draws for real: a reading page and an unknown path, neither one any place holds (qa-app-1 P3-3:
 // the legal pages lit What's new).
 it.each([
+  ["pre-registration", []],
   ["terms", []],
   ["no-such-page", []],
 ])("lights the place of the page it draws at %s, as the app does", async (page, lit) => {

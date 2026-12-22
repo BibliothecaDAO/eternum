@@ -28,8 +28,11 @@ const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 const CARVED = 36;
 const HEAD_EDGE = 14;
 const TITLE_ICON = 34;
-const TITLE_SIZE = { narrow: 25, wide: 28 };
-const NARROW = 400;
+const TITLE_SIZES = [
+  { from: 400, size: 28 },
+  { from: 350, size: 25 },
+  { from: 0, size: 22 },
+] as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -122,7 +125,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
 
   const titleWithin = (width = Infinity): UiTextStyle => ({
     ...type.title,
-    size: width > NARROW ? TITLE_SIZE.wide : TITLE_SIZE.narrow,
+    size: TITLE_SIZES.find(({ from }) => width > from)!.size,
   });
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });

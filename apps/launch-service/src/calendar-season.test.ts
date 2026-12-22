@@ -7,7 +7,7 @@ import { createCalendarRoutes } from "./calendar-routes";
 import { frontierSeasonRequest } from "./schemas";
 import { D1LaunchStore } from "./store";
 import { toFactoryRunRecord } from "./model";
-import { createLaunchTestDatabase, testChain } from "./test-database";
+import { createLaunchTestDatabase, testChain, seasonStillRuns } from "./test-database";
 import type { FrontierSeasonPhase } from "./calendar";
 
 let database: D1Database;
@@ -21,6 +21,7 @@ const START = "2026-11-08T18:30:00.000Z";
 const bagSeconds = seasonSeconds(1, frontierSeasonOnePreset.dayUnitSeconds);
 const season = (bags: number): FrontierSeasonPhase => ({
   phase: "frontier",
+  season: 1,
   startsAt: START,
   endsAt: new Date(Date.parse(START) + bags * bagSeconds * 1000).toISOString(),
 });
@@ -28,7 +29,7 @@ const oneBag = season(1);
 const twoBags = season(2);
 const before = Date.parse(START) - 1;
 const put = (body: unknown, phase = "frontier", now = before) =>
-  createCalendarRoutes(new D1CalendarStore(database), () => now).request(`/${phase}`, {
+  createCalendarRoutes(new D1CalendarStore(database, seasonStillRuns), () => now).request(`/${phase}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -77,7 +78,7 @@ test("a concurrent calendar edit and precreation agree on one season window", as
   await put(oneBag);
   const launches = new D1LaunchStore(database, testChain());
   const [edit, launch] = await Promise.allSettled([put(twoBags), launches.schedule(frontierSeasonRequest(oneBag))]);
-  const phases = await new D1CalendarStore(database).list();
+  const phases = await new D1CalendarStore(database, seasonStillRuns).list();
   const runs = await launches.list("madara.frontier");
   expect(edit.status).toBe("fulfilled");
   if (launch.status === "fulfilled") {
@@ -108,6 +109,7 @@ test("the published race calendar admits its full season and refuses a tick beyo
   const duration = seasonSeconds(preset.race.seasonDays / DAYS_PER_BAG, preset.dayUnitSeconds);
   const full: FrontierSeasonPhase = {
     phase: "frontier",
+    season: 1,
     startsAt: START,
     endsAt: new Date(start + duration * 1000).toISOString(),
   };
@@ -115,7 +117,7 @@ test("the published race calendar admits its full season and refuses a tick beyo
     (await put({ ...full, endsAt: new Date(start + (duration + FRONTIER_ARMIES_TICK_SECONDS) * 1000).toISOString() }))
       .status,
   ).toBe(409);
-  expect(await new D1CalendarStore(database).list()).toEqual([]);
+  expect(await new D1CalendarStore(database, seasonStillRuns).list()).toEqual([]);
   expect((await put(full)).status).toBe(200);
   const launches = new D1LaunchStore(database, testChain());
   const run = await launches.schedule(frontierSeasonRequest(full));
@@ -126,5 +128,5 @@ test("the published race calendar admits its full season and refuses a tick beyo
 
 test("the calendar keeps no preset: a body that names one is stored as dates alone", async () => {
   expect((await put({ ...oneBag, presetId: 7 })).status).toBe(200);
-  expect(await new D1CalendarStore(database).list()).toEqual([oneBag]);
+  expect(await new D1CalendarStore(database, seasonStillRuns).list()).toEqual([oneBag]);
 });

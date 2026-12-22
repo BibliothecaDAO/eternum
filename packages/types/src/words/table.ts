@@ -431,6 +431,7 @@ const en = {
   quests: QUEST_WORDS,
   baneNames: BANE_NAMES,
   alerts: ALERT_WORDS,
+  seasonName: (season: number) => `Season ${season}`,
 } as const;
 
 type SharedWords = Translation<typeof en>;

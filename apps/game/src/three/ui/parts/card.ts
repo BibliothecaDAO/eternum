@@ -19,7 +19,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   title: string;
   line?: string;
   pictureUrl?: string;
-  pictureAt?: "top" | "behind" | "side";
+  pictureAt?: "top" | "behind" | "side" | "plaque";
   pictureSize?: number;
   pictureMark?: UiNode;
   kicker?: string;
@@ -41,7 +41,8 @@ interface UiCardGridOptions {
   leastHeight?: number;
 }
 
-const PICTURE_SIZE = { top: 56, behind: 220, side: 60 } as const;
+const PICTURE_SIZE = { top: 56, behind: 220, side: 60, plaque: 46 } as const;
+const PLAQUE_HEIGHT = 60;
 const FRAME = 6;
 const OWN_TICK = 18;
 const CLEAR_OF_CARVING = [4, 10, 0, 0] as const;
@@ -141,6 +142,21 @@ export const cardsOf = (look: UiLook) => {
     );
   };
 
+  const onPlaque = (options: UiCardOptions): UiBox => {
+    const { title, line, state } = options;
+    const isShut = state === "locked";
+    return row(
+      [
+        pictureOf(options, PICTURE_SIZE.plaque),
+        column([
+          text(title, type.heading, isShut ? tone.muted : tone.gold, { lines: 1 }),
+          line !== undefined && text(line, type.label, isShut ? tone.muted : tone.ink, { lines: 1 }),
+        ]),
+      ],
+      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, 16, 0, 12], align: "center" },
+    );
+  };
+
   const besideColouredPicture = (options: UiCardOptions, color: UiColor): UiBox => {
     const { title, kicker, line, foot, corner, pictureUrl, pictureSize = PICTURE_SIZE.side, pictureMark } = options;
     const head = row(
@@ -184,7 +200,7 @@ export const cardsOf = (look: UiLook) => {
     return row([inside], { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] });
   };
 
-  const drawnAt = { top: underPicture, behind: overPicture, side: besidePicture };
+  const drawnAt = { top: underPicture, behind: overPicture, side: besidePicture, plaque: onPlaque };
 
   const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
@@ -238,7 +254,7 @@ const overPictureFoot = (mark: UiNode, pictureSize: number): UiBox =>
     align: "end",
   });
 
-const elementOf = ({ press, chosen = false, title, label = title, attributes }: UiCardOptions): UiElement => {
-  if (!press) return { tag: "article", label, attributes };
-  return { tag: "button", press, attributes: { "aria-pressed": String(chosen), ...attributes } };
+const elementOf = ({ press, chosen = false, title, label, attributes }: UiCardOptions): UiElement => {
+  if (!press) return { tag: "article", label: label ?? title, attributes };
+  return { tag: "button", label, press, attributes: { "aria-pressed": String(chosen), ...attributes } };
 };

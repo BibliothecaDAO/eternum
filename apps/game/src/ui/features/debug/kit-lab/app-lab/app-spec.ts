@@ -67,9 +67,9 @@ export const APP_SPEC: readonly SpecPage[] = [
     why: "The Scroll left the app (owner, 19 October): its posts are on realms.world.",
   },
   {
-    page: "Terms, Privacy, Credits",
-    route: "/terms, /privacy, /credits",
-    job: "Plain reading with numbered sections, from the footer.",
+    page: "Terms, Privacy, Credits, Pre-registration rules",
+    route: "/terms, /privacy, /credits, /pre-registration",
+    job: "Plain reading with numbered sections, from the footer or the countdown's Prizes.",
     primary: "Read.",
     verdict: "merge",
     why: "Three pages of one kind: one Legal page with its three documents as tabs.",
