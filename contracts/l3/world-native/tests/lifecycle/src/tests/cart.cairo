@@ -209,8 +209,11 @@ fn essence_is_stored_whole_and_never_waits_on_the_cart() {
     let scene = scene(SETTLEMENT);
     let held = 2 * base_store(3);
     stand_in_ring(scene.d, scene.key, 0, 2);
-    hunt(scene, Discovery::Rift, ESSENCE, held, whole(4_000));
-    assert_eq!(stored(scene.d, scene.home, ESSENCE), held + whole(4_000));
+    let tile = crate::geometry::neighbor(army(scene.d, scene.key).coord, 0);
+    let haul = whole(40) * ring_rules_at(scene.d, tile).pay_percent.into();
+    assert!(haul != 0);
+    hunt(scene, Discovery::Rift, ESSENCE, held, haul);
+    assert_eq!(stored(scene.d, scene.home, ESSENCE), held + haul);
     assert_eq!(on_cart(scene, NOW), (0, 0));
 }
 
