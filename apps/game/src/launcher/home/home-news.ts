@@ -11,7 +11,7 @@ import type { TodayQuest } from "./today-quest";
 export interface HomeNews {
   icon: IconMeaning;
   title: string;
-  line: string;
+  line: string | null;
   danger?: true;
   action?: { word: string; press: () => void; busy?: string };
 }
@@ -37,8 +37,9 @@ const questNews = ({
     };
   return {
     icon: "hourglass",
-    title: words.opening.titles["daily-quest"](),
-    line: standing === "failed" ? words.launcherHome.claimFailed : words.launcherHome.questReward,
+    ...(standing === "failed"
+      ? { title: words.launcherHome.claimFailed, line: null }
+      : { title: words.opening.titles["daily-quest"](), line: words.launcherHome.questReward }),
     action: {
       word: words.dayBanner.claim,
       press: claim,

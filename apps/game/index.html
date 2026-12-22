@@ -70,9 +70,8 @@
       }
       /* brand: end */
 
-      /* The first frame (spec 14): the lettered mark on the ground, the same as the install's splash; never a black page. */
-      html[data-boot-state="booting"] body,
-      html[data-boot-state="react-mounted"] body {
+      body,
+      #boot-shell {
         background: var(--ground);
       }
 
@@ -82,122 +81,110 @@
         z-index: 2147483647;
         display: flex;
         flex-direction: column;
+        align-items: center;
         overflow: hidden;
-        background: var(--ground);
-        transition:
-          opacity 360ms ease,
-          visibility 360ms ease;
+        color: var(--cream);
+        font:
+          700 16px/1.3 "Exo 2",
+          system-ui,
+          sans-serif;
+        text-align: center;
       }
 
-      .boot-shell__painting {
+      .boot-shell__castle {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: 50% 45%;
       }
 
       .boot-shell__scrim {
         position: absolute;
         inset: 0;
-        background:
-          radial-gradient(
-            ellipse 92% 54% at 50% 18%,
-            color-mix(in srgb, var(--gold) 36%, transparent) 0%,
-            transparent 72%
-          ),
-          linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--ground) 44%, transparent) 0%,
-            color-mix(in srgb, var(--ground) 20%, transparent) 44%,
-            color-mix(in srgb, var(--ground) 70%, transparent) 78%,
-            var(--ground) 100%
-          );
+        background: color-mix(in srgb, var(--ground) 42%, transparent);
       }
 
-      #boot-shell > main {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: max(2rem, env(safe-area-inset-top)) 1.5rem 1rem;
-      }
-
-      .boot-shell__lockup {
-        display: block;
-        width: auto;
-        height: clamp(8.5rem, 23dvh, 11.75rem);
-        object-fit: contain;
+      .boot-shell__mark {
+        position: absolute;
+        top: 21dvh;
+        height: 18dvh;
         filter: drop-shadow(0 8px 24px rgb(0 0 0 / 0.65));
       }
 
       #boot-shell footer {
-        position: relative;
-        z-index: 1;
-        width: 100%;
-        padding: 0 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+        position: absolute;
+        bottom: max(9%, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: min(320px, 100% - 48px);
       }
 
-      @media (max-width: 1023px) {
-        #boot-shell > main {
-          justify-content: flex-start;
-          padding-top: max(2.25rem, env(safe-area-inset-top));
-        }
+      #boot-shell p {
+        margin: 0;
+        text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
       }
 
-      @media (min-width: 1024px) {
-        #boot-shell footer {
-          padding: 0 1.75rem 1.5rem;
-        }
+      #boot-shell a {
+        box-sizing: border-box;
+        width: 262px;
+        padding: 16px;
+        border: 3px solid #ffd368;
+        border-radius: 12px;
+        background: linear-gradient(#ffe68c, #f6b941 45%, #d98412);
+        box-shadow: 0 5px 0 #6d3a08;
+        color: #2b1503;
+        font:
+          700 24px/1.2 "Realms Letterpress SC",
+          serif;
+        text-decoration: none;
+        text-transform: uppercase;
       }
 
       #boot-shell i {
-        position: relative;
-        display: block;
+        box-sizing: border-box;
         width: 100%;
-        height: 0.5rem;
+        max-width: 262px;
+        height: 10px;
         overflow: hidden;
-        border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-        border-radius: 9999px;
-        background: color-mix(in srgb, var(--plate2) 82%, transparent);
+        border: 1px solid #b9700f;
+        border-radius: 5px;
+        background: #1d120b;
       }
 
       #boot-shell i::after {
         content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: 38%;
-        border-radius: 9999px;
-        background: linear-gradient(90deg, var(--gold), var(--gold2));
-        animation: boot-shell-bar 1.5s ease-in-out infinite;
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(#ffe68c, #d98412);
+        transform: scaleX(var(--boot-share, 0.1));
+        transform-origin: left;
+        transition: transform 600ms ease-out;
       }
 
-      @keyframes boot-shell-bar {
-        from {
-          transform: translateX(-100%);
-        }
-        to {
-          transform: translateX(270%);
-        }
+      #boot-shell [hidden],
+      #boot-shell [data-when],
+      html[data-boot-cover="blocked"] #boot-shell [data-opening],
+      html[data-boot-cover="failed"] #boot-shell [data-opening] {
+        display: none;
       }
 
-      @media (prefers-reduced-motion: reduce) {
-        #boot-shell i::after {
-          animation: none;
-          width: 100%;
-          opacity: 0.5;
-        }
+      html[data-boot-cover="blocked"] #boot-shell [data-when="blocked"],
+      html[data-boot-cover="failed"] #boot-shell [data-when="failed"] {
+        display: block;
       }
 
-      html[data-boot-state="app-loading"] #boot-shell,
-      html[data-boot-state="app-ready"] #boot-shell {
+      html[data-boot-state="app-loading"]:not([data-boot-cover]) #boot-shell,
+      html[data-boot-state="app-ready"]:not([data-boot-cover]) #boot-shell {
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+        transition:
+          opacity 360ms ease,
+          visibility 360ms ease;
       }
     </style>
   </head>
@@ -210,16 +197,29 @@
         } catch {}
       }
     </script>
-    <div id="boot-shell" aria-hidden="true">
-      <img src="%BOOT_MIST_SRC%" srcset="%BOOT_MIST_SRCSET%" sizes="100vw" alt="" class="boot-shell__painting" />
+    <div id="boot-shell">
+      <picture>
+        <source
+          media="(min-width: 1024px) and (orientation: landscape), (min-width: 1440px)"
+          srcset="/images/launcher/castle-desktop.webp"
+        />
+        <img src="/images/launcher/castle-phone.webp" alt="" class="boot-shell__castle" />
+      </picture>
       <div class="boot-shell__scrim"></div>
-      <main>
-        <img src="%BOOT_LOCKUP_SRC%" alt="" class="boot-shell__lockup" />
-      </main>
+      <img src="%BOOT_LOCKUP_SRC%" alt="Realms" class="boot-shell__mark" />
       <footer>
-        <i></i>
+        <a id="boot-play" href="/islands" data-opening hidden>Play</a>
+        <p data-opening>Loading your Realm</p>
+        <i data-opening></i>
+        <p role="alert" data-when="blocked">
+          Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.
+        </p>
+        <a href="" data-when="failed">Try again</a>
       </footer>
     </div>
+    <script>
+      document.getElementById("boot-play").hidden = location.pathname !== "/";
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

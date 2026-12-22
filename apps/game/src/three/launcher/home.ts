@@ -6,6 +6,7 @@ import { SIDE_HEX } from "@/tokens";
 import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
 import type { Pose } from "./camera-walk";
 import { landPlace } from "./land";
+import type { PlaceScreen } from "./place";
 import {
   type LandSet,
   type Piece,
@@ -165,4 +166,12 @@ export const homeLand = (
   },
 });
 
-export const homePlace = landPlace(homeLand(), ({ phone }) => HOME_POSES[phone ? "phone" : "desktop"]);
+const restingPose = ({ phone }: PlaceScreen): Pose => HOME_POSES[phone ? "phone" : "desktop"];
+
+export const homePlace = landPlace(homeLand(), restingPose, {
+  arriveFrom: () => ({ pose: { target: [-2, 3.4, -4], distance: 30, tilt: 82, turn: 26, fov: 48 }, seconds: 2 }),
+  leaveTo: (screen) => ({
+    pose: { ...restingPose(screen), target: [0.1, 0.75, 2.6], distance: 4.6 },
+    seconds: 0.9,
+  }),
+});

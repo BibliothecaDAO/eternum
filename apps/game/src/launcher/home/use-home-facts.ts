@@ -1,36 +1,30 @@
-import { aspects, formatShort, sharedWords } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { sharedWords } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { type DirectoryGame, gameRefOf, isAspectSeason, useAllAspectRosters } from "@/shell/herald";
-import { type PlayFacts, usePlayFacts } from "@/shell/play/play-facts";
+import type { DirectoryGame } from "@/shell/herald";
+import { usePlayFacts } from "@/shell/play/play-facts";
 import { PROFILE_PATH, PROFILE_TAB_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { directoryDay, seasonTitle } from "@/shell/season";
-import { chooseSeason, seasonRealm } from "@/shell/season-pick";
-import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
+import { chooseSeason } from "@/shell/season-pick";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { holdingsOf } from "@/shell/value/holdings-pill";
-import { lordsShortTextOf } from "@/shell/value/ledger";
 import { useSeasonEnd } from "@/shell/value/season-reward";
-import { useLordsBalance } from "@/shell/value/use-lords-balance";
-import { usePayer } from "@/shell/value/use-payer";
-import { failureLine, type Service } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
+import { usePlaceFailure } from "../place-failure";
 import { ISLANDS_PATH } from "../places-route";
+import { useRaceRank } from "../race-rank";
+import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
 import { homeNewsOf, prizeLineOf } from "./home-news";
 import type { Door, HomeFacts } from "./home-screen";
 import { useTodayQuest } from "./today-quest";
-
-type Failure = { service: Service; error: unknown; retry: () => void };
 
 const SEASON_DOOR: Door = { icon: "crown", word: words.desktopAppPlace.season, href: "/season" };
 const SHOP_DOOR: Door = { icon: "shop", word: words.desktopAppPlace.shop, href: FRAGMENTS_PATH };
@@ -43,30 +37,6 @@ const SETTINGS_DOOR: Door = {
 };
 const CHAT_DOOR: Door = { icon: "chat", word: words.chat.chat, href: "/chat" };
 
-const failedRead = ({ identityFailure, directory, gaps }: PlayFacts): Failure | null => {
-  if (identityFailure) return { service: "identity", ...identityFailure };
-  if (directory.isError) return { service: "directory", error: directory.error, retry: () => void directory.refetch() };
-  return gaps.find((gap) => gap.kind === "failed") ?? null;
-};
-
-const useFailure = (facts: PlayFacts): HomeFacts["failure"] => {
-  const failure = failedRead(facts);
-  const { service, error } = failure ?? {};
-  useEffect(() => {
-    if (service) console.error("shell_read_failed", { service, error });
-  }, [service, error]);
-  return failure && { line: failureLine(failure.service), retry: failure.retry };
-};
-
-const useRaceRank = (season: DirectoryGame | null): number | null => {
-  const realm = season ? seasonRealm(season) : null;
-  const rosters = useAllAspectRosters(season && realm && isAspectSeason(season) ? gameRefOf(season) : null);
-  const served = rosters.flatMap(({ data }, index) => (data ? [{ aspect: aspects[index]!.id, roster: data }] : []));
-  if (!realm || served.length < aspects.length) return null;
-  const own = mergeAspectRosters(served).rows.find(({ member }) => member.entity_id === String(realm.entity_id));
-  return own?.rank ?? null;
-};
-
 const usePlayer = (season: DirectoryGame | null): HomeFacts["player"] => {
   const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
@@ -77,17 +47,6 @@ const usePlayer = (season: DirectoryGame | null): HomeFacts["player"] => {
     name: user.name || words.app.you,
     portraitUrl: playerPortraitUrl(account, user.image) ?? null,
     rank,
-  };
-};
-
-const usePurse = (signedIn: boolean, games: readonly DirectoryGame[]): HomeFacts["purse"] => {
-  const { payer } = usePayer();
-  const { lords } = useLordsBalance(payer ?? null);
-  const fragments = holdingsOf(games, null)?.fragments ?? null;
-  if (!signedIn) return null;
-  return {
-    lords: lords === null ? null : lordsShortTextOf(lords),
-    fragments: fragments === null ? null : formatShort(fragments),
   };
 };
 
@@ -108,8 +67,8 @@ export const useHomeFacts = (): HomeFacts => {
   const attack = useGuardAttack(own, now);
   const end = useSeasonEnd();
   const player = usePlayer(own);
-  const purse = usePurse(signedIn, games);
-  const failure = useFailure(facts);
+  const purse = usePurse();
+  const failure = usePlaceFailure(facts);
   const follow = (href: string) => navigate(href);
   return {
     player,
@@ -137,8 +96,6 @@ export const useHomeFacts = (): HomeFacts => {
     play: { note: dayLine(season, now), href: ISLANDS_PATH },
     doors: [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],
     settings: SETTINGS_DOOR,
-    walletHref: WALLET_PATH,
-    shopHref: FRAGMENTS_PATH,
     profileHref: PROFILE_PATH,
     follow,
   };
