@@ -398,11 +398,15 @@ fn a_structure_counts_for_two_realms_on_one_day_once_each_and_again_the_next_day
     assert_eq!(interact_with_state(d.games, || crate::logic::glory::day(game_id, now)), 0);
 
     let now = next_day(d, home);
+    assert_eq!(holding(d, mine), 0);
+    let first = back_beside(Realm { d, home, aspect: 1 }, mine, 0, now);
+    take(d, first, mine, now);
+    assert_eq!((holding(d, mine), held()), (1, (1, 1, 1)));
+    let now = wait(d, home, now, 60);
     let second = back_beside(Realm { d: rival, home: rival_home, aspect: 2 }, mine, 1, now);
     take(rival, second, mine, now);
     assert_eq!((holding(d, mine), held()), (2, (1, 2, 1)));
     let now = wait(d, home, now, 60);
-    let first = back_beside(Realm { d, home, aspect: 1 }, mine, 0, now);
     take(d, first, mine, now);
     assert_eq!((holding(d, mine), held()), (1, (2, 2, 1)));
     assert_eq!(interact_with_state(d.games, || crate::logic::glory::day(game_id, now)), 1);
