@@ -122,7 +122,8 @@
       "SEASON_ONE_REALM_SKIN": 2,
       "WONDER_REALM_SKIN": 3,
       "DEVCON_REALM_SKIN": 4,
-      "GOLDEN_DEVCON_REALM_SKIN": 5
+      "GOLDEN_DEVCON_REALM_SKIN": 5,
+      "STARKNET_REALM_SKIN": 6
     }
   },
   "tilePackingConstants": {
@@ -1798,6 +1799,18 @@
       },
       {
         "type": "function",
+        "name": "grant_skin",
+        "inputs": [
+          {
+            "name": "grant",
+            "type": "world_native::skins::SkinGrant"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "register_entitlement",
         "inputs": [
           {
@@ -2757,6 +2770,33 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountSkin",
+      "identity": "0x4163636f756e74536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "held",
+          "type": "core::bool",
+          "id": "0x68656c64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
       "valueLength": 1
     },
     {
@@ -11157,6 +11197,20 @@
         {
           "name": "spacing",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::skins::SkinGrant": {
+      "type": "struct",
+      "name": "world_native::skins::SkinGrant",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
         }
       ]
     },

@@ -128,7 +128,8 @@ export const nativeIdentifiers = {
     "SEASON_ONE_REALM_SKIN": 2,
     "WONDER_REALM_SKIN": 3,
     "DEVCON_REALM_SKIN": 4,
-    "GOLDEN_DEVCON_REALM_SKIN": 5
+    "GOLDEN_DEVCON_REALM_SKIN": 5,
+    "STARKNET_REALM_SKIN": 6
   }
 } as const;
 export const nativeReleaseConstants = {
@@ -231,6 +232,7 @@ export interface NativeRows {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
   AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
   AccountGlory: { readonly account: bigint; readonly won: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number; readonly held: boolean };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
@@ -343,6 +345,7 @@ export interface NativeKeys {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
   AccountRating: { readonly account: bigint };
   AccountGlory: { readonly account: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number };
   CurrentSeason: { readonly family: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
@@ -665,6 +668,18 @@ export const nativeFactModels = {
     "fields": {
       "account": "felt",
       "won": "u128"
+    }
+  },
+  "AccountSkin": {
+    "keys": [
+      "account",
+      "skin"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "skin": "u16",
+      "held": "boolean"
     }
   },
   "CurrentSeason": {
@@ -2703,6 +2718,7 @@ export const nativeSyncScopes = {
       "account"
     ]
   },
+  "AccountSkin": "shared",
   "PackClaimed": {
     "owners": [
       "account"

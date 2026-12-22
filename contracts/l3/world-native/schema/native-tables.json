@@ -152,6 +152,7 @@
         "account"
       ]
     },
+    "AccountSkin": "shared",
     "PackClaimed": {
       "owners": [
         "account"
