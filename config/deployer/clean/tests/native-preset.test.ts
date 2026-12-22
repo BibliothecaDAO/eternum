@@ -909,7 +909,7 @@ test("an optional Deep preset serializes its growth, its kinds in order and each
         row(0, 2000, 0, 0),
       ],
     ]);
-    const names = new Map(deepSites.map(({ id, key }) => [id, key]));
+    const names = new Map<number, string>(deepSites.map(({ id, key }) => [id, key]));
     expect(built.economy.deep_rings![1]![2]!.sites.map((kind) => names.get(kind))).toEqual([
       ...Array(3).fill("richCore"),
       ...Array(3).fill("richMine"),
