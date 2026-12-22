@@ -129,8 +129,12 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     size: TITLE_SIZES.find(({ from }) => width > from)!.size,
   });
 
-  const actionRow = (actions: UiChildren, wholeFoot: boolean): UiBox =>
-    row(actions, { gap: 8, align: "center", justify: "end", wrap: wholeFoot, grow: wholeFoot ? 1 : undefined });
+  const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;
+
+  const actionRow = (actions: UiChildren, wholeFoot: boolean): UiBox => {
+    if (wholeFoot && isAlone(actions)) return column(actions, { grow: 1 });
+    return row(actions, { gap: 8, align: "center", justify: "end", wrap: wholeFoot, grow: wholeFoot ? 1 : undefined });
+  };
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
 

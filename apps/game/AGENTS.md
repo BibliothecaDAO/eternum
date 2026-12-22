@@ -317,8 +317,8 @@ rendered back to back until the GPU finished both ways, its CPU and whole cost p
 player's connection serves it), `--chain-id` and `--game-id`, `--steps ownership-rings` (the map unselected, the
 player's realm selected with its owner's holdings ringed, held and panned, then cleared: the rings' frame cost; each
 phase checks the selection and ring count the page reports in `window.__eternumMapSelection`, and fails on a build that
-does not report them), `--steps blitz-orders` (a seated player in a Blitz game, entered by its card's **Enter**: the
-world map, Tab to select the readiest army, then orders by right-click on a tile whose hover tooltip offers Move or
+does not report them), `--steps blitz-orders` (a seated player in a Blitz game, entered from the islands by **Enter**:
+the world map, Tab to select the readiest army, then orders by right-click on a tile whose hover tooltip offers Move or
 Explore, each held at the network while the selection is read: the army stays selected through an order's confirmation
 and is offered orders from its new tile, the tile panel's selected hex on that tile, a second order goes without
 selecting it again, a refused one leaves it selected where it stood, and one deselected with Escape while its order is
@@ -560,9 +560,9 @@ pnpm --dir apps/game exec agent-browser --session game-check \
    `eternum_account_store.state.accountName`. If both are already present, do not wait for the user; proceed to the live
    game.
 
-4. Prefer a game under `Your games` on the home page with an `Enter game` button. This is a live, playable game where
-   the logged-in account is registered. Use spectate or review only if the user explicitly asks for it or no playable
-   registered game exists.
+4. Enter by **Play** on the home page, then **Enter** on the islands. This is a live, playable game where the logged-in
+   account is registered. Use spectate or review only if the user explicitly asks for it or no playable registered game
+   exists.
 
 5. For requests about UI "in the game" or "current live game", enter the live match first and use in-game controls. Do
    not use shell routes such as `/results` unless the user explicitly asks for the results page.

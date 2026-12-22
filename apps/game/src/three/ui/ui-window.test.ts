@@ -165,6 +165,18 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
   expect([placed.height, scroller.y + scroller.height]).toEqual([500, 466]);
 });
 
+it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {
+  const act = button("Act", () => {});
+  const widthOfAct = (foot: { actions: UiNode[]; note?: UiNode }) => {
+    view.show(() => overPage(PAGE, frame({ title: "Order", width: 330, maxHeight: 500, body: [], ...foot })));
+    return parseFloat(buttonNamed("Act").style.width);
+  };
+  const own = widthOfAct({ actions: [button("Back", () => {}), act] });
+  expect(own).toBeLessThan(150);
+  expect(widthOfAct({ actions: [act], note: text("Free", TYPE.body, INK) })).toBe(own);
+  expect(widthOfAct({ actions: [act] })).toBe(258);
+});
+
 it("closes a list that asks for it on a press outside it, and leaves its opener's press to its opener", () => {
   const close = vi.fn();
   const opener = { tag: "button", label: "Places", attributes: { "aria-expanded": "true" } } as const;

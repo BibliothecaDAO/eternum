@@ -2,12 +2,7 @@ import { realmOrderAspect } from "@bibliothecadao/eternum";
 import { aspectName, catalogOrder, type AspectId } from "@bibliothecadao/types";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
-import { iconUrl, type IconMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
-
-export const orderEmblem = (order: number): { art: string; name: string } => {
-  const meaning = orderMeaning(order);
-  return { art: iconUrl(meaning), name: catalogOrder(order).fullOrderName };
-};
+import { type IconMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
 
 export const OrderEmblem = ({
   order,
