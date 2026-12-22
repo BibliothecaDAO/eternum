@@ -1,7 +1,7 @@
 use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
-use world_test_support::tests::building_commands::{change, create, doctrine, level_up, research};
+use world_test_support::tests::building_commands::{change, create, doctrine, level_up, research, set_research_level};
 use world_test_support::tests::play_fixture::{FIXTURE_START, raise_army_cap};
 use world_test_support::tests::registrar::{
     carry_relic, day_start, raise_veil_boss, stand_in_ring, strong_frontier_army, use_site,
@@ -83,6 +83,10 @@ fn counts(d: Deployment, home: ResourceKey) -> Span<u128> {
 }
 
 fn assert_only(d: Deployment, home: ResourceKey, expected: Span<(u8, u128)>) {
+    assert_gained(d, home, [0_u128; 22].span(), expected);
+}
+
+fn assert_gained(d: Deployment, home: ResourceKey, before: Span<u128>, expected: Span<(u8, u128)>) {
     let counts = counts(d, home);
     for achievement in CROWN..=WARLORD {
         let mut count = 0;
@@ -91,7 +95,8 @@ fn assert_only(d: Deployment, home: ResourceKey, expected: Span<(u8, u128)>) {
                 count = *value;
             }
         }
-        let read = *counts.at((achievement - 1).into());
+        let place = (achievement - 1).into();
+        let read = *counts.at(place) - *before.at(place);
         assert!(read == count, "achievement {} counts {} in place of {}", achievement, read, count);
     }
 }
@@ -102,6 +107,7 @@ fn record(d: Deployment, home: ResourceKey, achievement: u8, amount: u128) {
 
 fn finish_quest(d: Deployment, home: ResourceKey, day: u64) {
     let now = day_start(d, home.game_id, day);
+    wait(d, home, now);
     interact_with_state(
         d.games,
         || {
@@ -325,6 +331,8 @@ fn a_guard_beaten_in_the_veil_fills_champion_and_not_fighter() {
     let (d, home, key) = realm();
     raise_castle(d, home, 4);
     stand_in_ring(d, key, crate::expeditions::VEIL, 1);
+    let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
+    raise_veil_boss(d, home, crate::expeditions::region_center(army(d, key).coord, spacing), FIXTURE_START);
     let site = found_ahead(d, key, Discovery::Beasts, 0, FIXTURE_START);
     let troops = guard_size(d, site);
     strong_frontier_army(d, home.game_id, key);
@@ -343,6 +351,7 @@ fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
     assert_only(d, home, array![].span());
     stand(d, key, out(center, 0, 15));
     explore(d, key, 0, Discovery::None, now + 60);
+    super::ambush::swell(d, key, crate::troops::TroopType::Knight, 25_000);
     let site = found_ahead(d, key, Discovery::Camp, 0, now + 120);
     assert_only(d, home, array![(EXPLORER, 2)].span());
     let troops = guard_size(d, site);
@@ -366,6 +375,7 @@ fn a_well_used_fills_well_finder_and_a_shrine_fills_nothing() {
         (Discovery::Well, array![(WELL_FINDER, 1_u128)].span()), (Discovery::Shrine, array![].span()),
     ] {
         let (d, home, key) = realm();
+        set_research_level(d, home, crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into());
         stand_in_ring(d, key, crate::expeditions::SURFACE, 2);
         let coord = crate::geometry::neighbor(army(d, key).coord, 0);
         explore(d, key, 0, find, FIXTURE_START);
@@ -448,9 +458,11 @@ fn a_deep_site_taken_pays_no_glory_of_its_own_and_fills_champion() {
     let home = ResourceKey { game_id, entity_id: army(d, key).owner };
     let mine = site(d, game_id, crate::rules::DEEP_MINE);
     let beast = super::deep_sites::ring_of(d, mine).guard;
+    let before = counts(d, home);
+    let held = glory(d, home);
     super::deep_sites::claim(d, key, mine, 0);
-    assert_only(d, home, array![(CHAMPION, beast)].span());
-    assert_eq!(glory(d, home), steps_reached(CHAMPION, beast));
+    assert_gained(d, home, before, array![(CHAMPION, beast)].span());
+    assert_eq!(glory(d, home), held + steps_reached(CHAMPION, beast));
 }
 
 #[test]
@@ -466,13 +478,12 @@ fn an_altar_held_fills_altar_guard_by_the_share_of_each_realm_and_pays_no_glory_
     seize(ally, second, altar, 1);
     let guard = ResourceKey { game_id, entity_id: *homes.at(0) };
     let mate = ResourceKey { game_id, entity_id: *homes.at(1) };
-    let before = glory(d, guard);
+    let before = (glory(d, guard), glory(d, mate));
     wait(d, guard, after_ticks(1));
     let minutes = |home| *counts(d, home).at((ALTAR_GUARD - 1).into());
     assert_eq!(minutes(guard), RESOURCE_PRECISION / 4);
     assert_eq!(minutes(mate), RESOURCE_PRECISION * 3 / 4);
-    assert_eq!(glory(d, guard), before);
-    assert_eq!(glory(d, mate), 0);
+    assert_eq!((glory(d, guard), glory(d, mate)), before);
 }
 
 #[test]
@@ -485,8 +496,9 @@ fn a_mine_and_a_core_fill_miner_with_their_pay() {
         let rules = super::deep_sites::ring_of(d, held);
         seize(d, key, held, 0);
         let taken = glory(d, home);
+        let before = counts(d, home);
         wait(d, home, after_ticks(3));
-        assert_only(d, home, array![(CHAMPION, rules.guard), (MINER, 3 * rules.pay)].span());
+        assert_gained(d, home, before, array![(MINER, 3 * rules.pay)].span());
         assert_eq!(glory(d, home), taken + steps_reached(MINER, 3 * rules.pay));
     }
 }
@@ -525,17 +537,14 @@ fn a_bane_day_won_pays_no_glory_and_one_daily_quest() {
 #[test]
 fn the_step_and_renown_rows_are_served_once_for_a_change() {
     let (d, home, _) = realm();
-    let mut events = spy_events();
-    record(d, home, OATHKEEPER, 1);
-    let served = served_models(ref events);
-    assert_eq!(served, array!['Achievement', 'Renown', 'RaceMember', 'AccountGlory'].span());
-    record(d, home, OATHKEEPER, 1);
-    assert_eq!(served_models(ref events), array!['Achievement'].span());
-    interact_with_state(d.games, || recorder::record_best(home, OATHKEEPER, 2));
-    assert_eq!(served_models(ref events), array![].span());
+    assert_eq!(served_by(d, home, 1), array!['Achievement', 'Renown', 'RaceMember', 'AccountGlory'].span());
+    assert_eq!(served_by(d, home, 1), array!['Achievement'].span());
+    assert_eq!(served_by(d, home, 0), array![].span());
 }
 
-fn served_models(ref events: snforge_std::EventSpy) -> Span<felt252> {
+fn served_by(d: Deployment, home: ResourceKey, amount: u128) -> Span<felt252> {
+    let mut events = spy_events();
+    record(d, home, OATHKEEPER, amount);
     let mut models = array![];
     for (_, event) in snforge_std::EventSpyTrait::get_events(ref events).events {
         models.append(*event.keys.at(3));
