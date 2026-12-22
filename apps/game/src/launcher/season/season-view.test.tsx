@@ -143,20 +143,14 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-beforeAll(() => {
-  giveTestPageAnInterfaceSurface();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
-});
+beforeAll(giveTestPageAnInterfaceSurface);
 
 /** Where a row led: the Results address it opened. */
 const Opened = () => <p data-opened>{useLocation().pathname}</p>;
 
-let reading: QueryClient;
-const drawnAfter = async (run: () => void) => {
-  flushSync(run);
-  await vi.waitFor(() => expect(reading.isFetching()).toBe(0));
-  await new Promise((drawn) => setTimeout(drawn, 10));
-};
+const press = (button: HTMLElement) => flushSync(() => button.click());
+const opens = (container: HTMLElement, path: string) =>
+  vi.waitFor(() => expect(container.querySelector("[data-opened]")?.textContent).toBe(path));
 
 const mount = async (width: number) => {
   setViewportWidth(width);
@@ -166,8 +160,8 @@ const mount = async (width: number) => {
   const leave = launcherLayers.standIn(container);
   launcherLayers.resize({ width, height: window.innerHeight });
   const root = createRoot(page);
-  reading = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  await drawnAfter(() =>
+  const reading = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  flushSync(() =>
     root.render(
       <QueryClientProvider client={reading}>
         <MemoryRouter initialEntries={["/season"]}>
@@ -183,6 +177,7 @@ const mount = async (width: number) => {
       </QueryClientProvider>,
     ),
   );
+  await vi.waitFor(() => expect(container.querySelector("h1")).not.toBeNull());
   return {
     container,
     unmount: async () => {
@@ -307,8 +302,8 @@ it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a 
     const link = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")].find(
       (twin) => twin.textContent === word,
     );
-    await drawnAfter(() => link!.click());
-    expect(container.querySelector("[data-opened]")?.textContent).toBe(to);
+    press(link!);
+    await opens(container, to);
   } finally {
     await unmount();
   }
@@ -382,8 +377,8 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
         "PlaytestEnded 31 Oct1Volcanic",
       ]),
     );
-    await drawnAfter(() => container.querySelectorAll<HTMLElement>("[data-past-seasons] button[data-row]")[1]!.click());
-    expect(container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-2");
+    press(container.querySelectorAll<HTMLElement>("[data-past-seasons] button[data-row]")[1]!);
+    await opens(container, "/results/0x52-2");
   } finally {
     await unmount();
   }
@@ -414,8 +409,8 @@ it("leads a player who took part in an ended season to its Results, and offers a
   reads.settled = answered([{ ...ended, player_state: OWN_STATE }]);
   const played = await mount(390);
   try {
-    await drawnAfter(() => buttonSaying(played.container, words.seasonReward.seeSeason)!.click());
-    expect(played.container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-1");
+    press(buttonSaying(played.container, words.seasonReward.seeSeason)!);
+    await opens(played.container, "/results/0x52-1");
   } finally {
     await played.unmount();
   }
@@ -654,7 +649,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     const ownTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
       (tab) => tab.textContent === aspectName(ownAspect),
     )!;
-    await drawnAfter(() => ownTab.click());
+    press(ownTab);
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain(
         words.season.aspectRoster(12),
@@ -779,7 +774,7 @@ it.each([
       const luminaryTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
         (tab) => tab.textContent === "Luminary",
       )!;
-      await drawnAfter(() => luminaryTab.click());
+      press(luminaryTab);
       await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain("Canzi"));
       expect(roster.asked).toContain("/games/1/aspects/2/members?offset=0&limit=100");
       const section = container.querySelector('[data-roster="2"]')!;
@@ -788,8 +783,8 @@ it.each([
       expect(section.textContent).toContain("Volcanic");
       expect(section.textContent).toContain("190");
       const firstRow = section.querySelector<HTMLButtonElement>("ol > li button")!;
-      await drawnAfter(() => firstRow.click());
-      expect(container.querySelector("[data-opened]")?.textContent).toBe("/p/qc7af5");
+      press(firstRow);
+      await opens(container, "/p/qc7af5");
     } finally {
       shards.open.mockImplementation(async () => {
         throw new Error("unexpected shard read");
@@ -853,7 +848,7 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
     const ownTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
       (tab) => tab.textContent === aspectName(ownAspect),
     )!;
-    await drawnAfter(() => ownTab.click());
+    press(ownTab);
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain(
         `No Realms in ${aspectName(ownAspect)} yet.`,
@@ -862,7 +857,7 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
     const insightTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
       (tab) => tab.textContent === "Insight",
     )!;
-    await drawnAfter(() => insightTab.click());
+    press(insightTab);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-roster="4"]')?.textContent).toContain(
         words.season.aspectRosterEmpty("Insight"),
@@ -923,7 +918,7 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
     )!;
     expect(retry).toBeDefined();
     roster.fail = false;
-    await drawnAfter(() => retry.click());
+    press(retry);
     await vi.waitFor(() => expect(section().textContent).toContain("Volcanic"));
   } finally {
     shards.open.mockImplementation(async () => {
@@ -944,10 +939,12 @@ it("shows an Aspect's own roster while another Aspect's read fails", async () =>
     );
     const tab = (label: string) =>
       [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find(({ textContent }) => textContent === label)!;
-    await drawnAfter(() => tab(aspectName(2)).click());
+    press(tab(aspectName(2)));
     await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain("Volcanic"));
-    await drawnAfter(() => tab(aspectName(4)).click());
-    expect(container.querySelector('[data-roster="4"]')?.textContent).toContain(words.seasonError);
+    press(tab(aspectName(4)));
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-roster="4"]')?.textContent).toContain(words.seasonError),
+    );
   } finally {
     await unmount();
   }

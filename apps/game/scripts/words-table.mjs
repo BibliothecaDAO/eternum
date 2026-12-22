@@ -80,7 +80,7 @@ export const wordAt = (path, source) => {
 
 export const wordTemplateAt = (path, formattedValues, source) => {
   const expression = expressionAt(path, readingOf(source));
-  const body = expression?.type === "ArrowFunctionExpression" ? expression.body : undefined;
+  const body = expression?.type === "ArrowFunctionExpression" ? expression.body : expression;
   const branches = body?.type === "ConditionalExpression" ? [body.consequent, body.alternate] : [body];
   const template = branches.find(
     (branch) => branch?.type === "TemplateLiteral" && branch.expressions.length === formattedValues.length,

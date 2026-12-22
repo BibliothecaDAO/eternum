@@ -39,8 +39,7 @@ import { PlacePage } from "@/launcher/place-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
-import { directTargetCents } from "../shop/fragment-payment";
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { directShopTargetCents, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "@/launcher/results-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
@@ -508,8 +507,8 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
         typeof purchase === "number"
           ? purchase * FRAGMENT_CENTS
           : purchase.kind === "seal"
-            ? directTargetCents({ kind: "seal" })
-            : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+            ? directShopTargetCents({ kind: "seal" })
+            : directShopTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
       const fragments = typeof purchase === "number" ? purchase : 0;
       const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
       const split = splitLordsPayment(LAB_FRAGMENT_QUOTE, total);

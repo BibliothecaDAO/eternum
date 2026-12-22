@@ -168,7 +168,7 @@ import {
 import { identityClient } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
-import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import {
   buttonSaying,
@@ -903,7 +903,7 @@ it.each([
     pricesFragments();
     const { page, leave } = await open();
     if (where === "the Shop") await buyFragments(page);
-    else await askInGame(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
+    else await askInGame(GAME, STORE_PRODUCTS["fragments-500"].fragments, null);
     if (!stripe) {
       await settled(() => expect(buttonSaying(page, words.fragmentsPage.walletPay.switchWallet)).toBeDefined());
       await press(page, words.fragmentsPage.walletPay.switchWallet);

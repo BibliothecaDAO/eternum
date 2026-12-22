@@ -11,7 +11,6 @@ import {
   realmSkinIcon,
   wardrobeFamilySkin,
   wardrobeFamilyStanding,
-  wornRealmSkin,
   wornWardrobeFamily,
   type RealmSkinFacts,
 } from "./realm-skins";
@@ -105,37 +104,39 @@ describe("a wardrobe family's standing, from the facts alone", () => {
   });
 });
 
+const shownWorn = (facts: RealmSkinFacts) => wardrobeFamilySkin(wornWardrobeFamily(facts), facts.aspect);
+
 describe("the skin a realm wears", () => {
   const wonderRealm: RealmSkinFacts = { ...NOTHING, skins: [SEASON_ONE], aspect: 3, hasWonder: true };
 
   it("wears the highest held family while its owner equips nothing and maps to the wardrobe family", () => {
-    expect(wornRealmSkin(NOTHING)?.id).toBe("base");
+    expect(shownWorn(NOTHING)?.id).toBe("base");
     expect(wornWardrobeFamily(NOTHING).id).toBe("base");
-    expect(wornRealmSkin({ ...NOTHING, skins: [SEASON_ONE], aspect: 3 })?.id).toBe("season-1-havoc");
+    expect(shownWorn({ ...NOTHING, skins: [SEASON_ONE], aspect: 3 })?.id).toBe("season-1-havoc");
     expect(wornWardrobeFamily({ ...NOTHING, skins: [SEASON_ONE], aspect: 3 }).id).toBe("season-1");
-    expect(wornRealmSkin(wonderRealm)?.id).toBe("wonder-havoc");
+    expect(shownWorn(wonderRealm)?.id).toBe("wonder-havoc");
     expect(wornWardrobeFamily(wonderRealm).id).toBe("wonder");
   });
 
   it("wears the family its owner equipped while the realm holds it and the game can draw it", () => {
-    expect(wornRealmSkin({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })?.id).toBe("base");
-    expect(wornRealmSkin({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN })?.id).toBe(
+    expect(shownWorn({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.BASE_REALM_SKIN })?.id).toBe("base");
+    expect(shownWorn({ ...wonderRealm, equipped: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN })?.id).toBe(
       "season-1-havoc",
     );
     const withoutTheSkin = { ...wonderRealm, skins: [], equipped: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN };
-    expect(wornRealmSkin(withoutTheSkin)?.id).toBe("wonder-havoc");
-    expect(wornRealmSkin({ ...NOTHING, skins: [DEVCON] }).id).toBe("devcon");
-    expect(wornRealmSkin({ ...NOTHING, skins: [GOLDEN] }).id).toBe("devcon-golden");
+    expect(shownWorn(withoutTheSkin)?.id).toBe("wonder-havoc");
+    expect(shownWorn({ ...NOTHING, skins: [DEVCON] }).id).toBe("devcon");
+    expect(shownWorn({ ...NOTHING, skins: [GOLDEN] }).id).toBe("devcon-golden");
     expect(
-      wornRealmSkin({
+      shownWorn({
         ...NOTHING,
         skins: [DEVCON, GOLDEN],
         equipped: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
       }).id,
     ).toBe("devcon");
-    expect(wornRealmSkin({ ...NOTHING, aspect: 3, devUnlocked: true }).id).toBe("base");
+    expect(shownWorn({ ...NOTHING, aspect: 3, devUnlocked: true }).id).toBe("base");
     expect(
-      wornRealmSkin({
+      shownWorn({
         ...NOTHING,
         aspect: 3,
         devUnlocked: true,
@@ -143,7 +144,7 @@ describe("the skin a realm wears", () => {
       }).id,
     ).toBe("devcon-golden");
     expect(
-      wornRealmSkin({
+      shownWorn({
         ...NOTHING,
         aspect: 3,
         devUnlocked: true,
@@ -169,7 +170,7 @@ describe("the skin the page shows worn, against how the game draws the realm", (
       for (const aspect of [1, 2, 3, 4] as const)
         for (const hasWonder of [false, true])
           for (const equipped of Object.values(REALM_SKIN_FAMILIES)) {
-            const worn = wornRealmSkin({ skins, aspect, hasWonder, equipped });
+            const worn = shownWorn({ skins, aspect, hasWonder, equipped });
             expect(worn?.family === "wonder", `${skins} ${aspect} ${hasWonder} ${equipped}`).toBe(
               showsWonder({ hasWonder, skins, aspect }, equipped),
             );
@@ -177,7 +178,7 @@ describe("the skin the page shows worn, against how the game draws the realm", (
   });
 
   it("falls back to the base skin for a Wonder realm without an Aspect", () => {
-    const worn = wornRealmSkin({ ...NOTHING, hasWonder: true });
+    const worn = shownWorn({ ...NOTHING, hasWonder: true });
     expect(worn.id).toBe("base");
     expect(worn.aspect).toBeUndefined();
   });

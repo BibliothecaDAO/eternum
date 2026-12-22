@@ -22,7 +22,7 @@ import {
   type Eip1193Provider,
 } from "@/shell/shop/evm-wallet";
 import recordedSwaps from "../../../../../realms/server/fixtures/layerswap-swaps.json";
-import { availableMethods, otherWalletChainsOf, shopRefusalOf } from "@/shell/shop/fragment-payment";
+import { otherWalletChainsOf, shopRefusalOf } from "@/shell/shop/fragment-payment";
 import { paidOrderOf, type DirectPurchaseTarget, type ShopOrder } from "@/shell/shop/fragments-route";
 import { OtherWalletWindow } from "./other-wallet-window";
 import { paymentStatusOf, reportPayment } from "@/shell/shop/payment-in-flight";
@@ -154,22 +154,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("available payment methods", () => {
-  it("offers the wallet checkout only through Layerswap, for the wallet families it bridges, and card and Starknet as configured", () => {
-    expect(availableMethods(undefined)).toEqual(["starknet"]);
-    expect(availableMethods({ ...LORDS_METHODS, stripe: { publishableKey: "pk_test_123" } })).toEqual([
-      "stripe",
-      "starknet",
-      "wallet",
-    ]);
-    expect(availableMethods({ ...LORDS_METHODS, layerswap: null })).toEqual(["starknet"]);
-    expect(otherWalletChainsOf(LORDS_METHODS)).toEqual({ ethereum: true, solana: true });
-    const solanaOnly = { ...LORDS_METHODS, layerswap: { families: ["solana" as const], privyAppId: "privy-test-app" } };
-    expect([availableMethods(solanaOnly), otherWalletChainsOf(solanaOnly)]).toEqual([
-      ["starknet", "wallet"],
-      { ethereum: false, solana: true },
-    ]);
-  });
+it("offers the other wallets' chains only through Layerswap, for the families it bridges", () => {
+  expect(otherWalletChainsOf(undefined)).toEqual({ ethereum: false, solana: false });
+  expect(otherWalletChainsOf({ ...LORDS_METHODS, layerswap: null })).toEqual({ ethereum: false, solana: false });
+  expect(otherWalletChainsOf(LORDS_METHODS)).toEqual({ ethereum: true, solana: true });
+  const solanaOnly = { ...LORDS_METHODS, layerswap: { families: ["solana" as const], privyAppId: "privy-test-app" } };
+  expect(otherWalletChainsOf(solanaOnly)).toEqual({ ethereum: false, solana: true });
 });
 
 describe("Ethereum wallet calls", () => {

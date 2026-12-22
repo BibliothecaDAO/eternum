@@ -11,15 +11,12 @@ import { useDirectory } from "../herald";
 import type { ShopOrder } from "./fragments-route";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
-type PaymentMethodKey = "stripe" | "starknet" | "wallet";
 type ShopRefusal = keyof typeof words.fragmentsPage.refused;
 
 export interface ShopGameRef {
   readonly chainId: string;
   readonly gameId: number;
 }
-
-export const directTargetCents = directShopTargetCents;
 
 export const cancelCheckoutLabel = (order: ShopOrder): string =>
   typeof order === "number" ? words.fragmentsPage.cancelCheckout : words.fragmentsPage.goBack;
@@ -36,13 +33,13 @@ export const purchaseSummary = (
   }
   if (target.kind === "seal") {
     return {
-      cents: directTargetCents(target),
+      cents: directShopTargetCents(target),
       label: words.fragmentsPage.sealCardTitle,
       icon: "final-seal",
     };
   }
   return {
-    cents: directTargetCents(target),
+    cents: directShopTargetCents(target),
     label: words.shop.packs[target.packId],
     icon: shopPackMeaning(target.packId),
   };
@@ -87,16 +84,6 @@ const isShopRefusal = (code: string | undefined): code is ShopRefusal =>
 
 export const shopRefusalOf = (error: unknown): ShopRefusal | null =>
   error instanceof IdentityRequestError && isShopRefusal(error.code) ? error.code : null;
-
-export const availableMethods = (methods: ShopPaymentMethods | undefined): PaymentMethodKey[] => {
-  if (!methods) return ["starknet"];
-  const offered: PaymentMethodKey[] = [];
-  if (methods.stripe?.publishableKey) offered.push("stripe");
-  if (methods.starknet) offered.push("starknet");
-  const chains = otherWalletChainsOf(methods);
-  if (chains.ethereum || chains.solana) offered.push("wallet");
-  return offered;
-};
 
 export const otherWalletChainsOf = (methods: ShopPaymentMethods | undefined) => ({
   ethereum: methods?.layerswap?.families.includes("evm") === true,

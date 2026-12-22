@@ -186,7 +186,7 @@ export const wardrobeFamilyStanding = (family: WardrobeSkinFamily, facts: RealmS
   return facts.aspect !== null && holdsRealmSkin(facts, family.code) ? "owned" : "wonder";
 };
 
-export const wornRealmSkin = (facts: RealmSkinFacts): RealmSkin => {
+const wornRealmSkin = (facts: RealmSkinFacts): RealmSkin => {
   const code = wornRealmSkinFamily(facts, facts.equipped);
   return REALM_SKINS.find((skin) => skin.code === code && isSkinWearableOnRealm(skin, facts)) ?? BASE_REALM_SKIN;
 };

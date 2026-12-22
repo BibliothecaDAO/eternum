@@ -1,9 +1,11 @@
 import { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { sharedWords } from "@bibliothecadao/types";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season.ts";
 import { blocked, completed, describeOrders, failed, judgeNextOrder, refusalErrors } from "../evidence.mjs";
 import { watchReleaseMove } from "../stale-release.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
-import { wordAt } from "../../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { openOrderSendGate } from "../browser-session.mjs";
 import { judgeHudLayout } from "../hud-layout.mjs";
 import { labelCount } from "../map-labels.mjs";
@@ -205,7 +207,8 @@ function seasonReadAndClosed({ played }) {
   return completed(played);
 }
 
-const seasonBoardTitle = (desktop) => wordAt(desktop ? "seasonBoard.title" : "seasonBoard.phoneTitle");
+const SEASON_NAME = sharedWords.seasonName(FRONTIER_SEASON);
+const seasonBoardTitle = (desktop) => (desktop ? wordTemplateAt("seasonBoard.title", [SEASON_NAME]) : SEASON_NAME);
 
 const WHEAT_STORE = 'section[aria-label="Realm"] [data-store="wheat"]';
 

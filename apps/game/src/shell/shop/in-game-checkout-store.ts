@@ -1,10 +1,8 @@
-import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { create } from "zustand";
 
 import type { ShopGameRef } from "./fragment-payment";
 import type { ShopOrder } from "./fragments-route";
 
-export const DEFAULT_FRAGMENT_BUNDLE = STORE_PRODUCTS["fragments-500"].fragments;
 export const SHOP_RETURN = "#shop";
 
 export interface InGameShopCheckoutRequest {

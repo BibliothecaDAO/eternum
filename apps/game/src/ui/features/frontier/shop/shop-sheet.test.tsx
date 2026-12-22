@@ -65,7 +65,7 @@ import { wire } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { transferArmies } from "../army/transfer-fixture";
 import { useAccountItemCount, purchaseItems } from "../value/shop-items";
-import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
+import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { SHOP_TABS, type ShopTab } from "./shop-offers";
 import { sharedWords, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
@@ -519,11 +519,11 @@ describe("the shop", () => {
   it("opens in-game checkout drawer state with active game context for a Fragment bundle, Direct Seal, and every Pack without leaving the game route", () => {
     useInGameShopCheckoutStore.getState().close();
     renderShop([]);
-    act(() => buyCard(`fragments:${DEFAULT_FRAGMENT_BUNDLE}`)!.click());
+    act(() => buyCard(`fragments:${STORE_PRODUCTS["fragments-500"].fragments}`)!.click());
     expect(host.querySelector("[data-opened]")).toBeNull();
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
-      selection: DEFAULT_FRAGMENT_BUNDLE,
+      selection: STORE_PRODUCTS["fragments-500"].fragments,
     });
 
     useInGameShopCheckoutStore.getState().close();
