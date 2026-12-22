@@ -159,6 +159,48 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [],
     },
     {
+      id: "results",
+      does: "The live site shows Season 1's results from the saved board, so they outlive its chain",
+      wayBack: "not needed: nothing changes",
+      look: async ({ boardShown }) =>
+        (await boardShown())
+          ? done("the live client carries the saved board")
+          : waiting("the live client does not carry the saved board: publish the launcher's place for it first"),
+      commands: [],
+    },
+    {
+      id: "players",
+      does: "The site names Season 1's players on its saved board",
+      wayBack: "not needed: a second send changes nothing",
+      look: ({ playersNamed }) => look(playersNamed, "sent", "not sent"),
+      commands: [
+        {
+          argv: [
+            "bun",
+            "--no-env-file",
+            join(root, "apps/realms/scripts/season-one-board.ts"),
+            "players",
+            settings.archives.seasonOne,
+            target.origin,
+          ],
+          operator: true,
+        },
+      ],
+      record: "players",
+    },
+    {
+      id: "calendar",
+      does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
+      wayBack: "the dates can move until the opening",
+      look: ({ calendarSeason }) =>
+        look(
+          calendarSeason === NEXT_SEASON,
+          `season ${NEXT_SEASON}`,
+          `season ${calendarSeason ?? "none"}; dates from inputs.json`,
+        ),
+      commands: [pnpm("season", environment, directory)],
+    },
+    {
       id: "close",
       does: "Season 1's chain takes no more writes",
       wayBack: `pnpm run final-copy reopen ${environment}`,
@@ -199,16 +241,6 @@ export function changeSteps(change: Change): ChangeStep[] {
       wayBack: `pnpm run final-copy remove ${environment}`,
       look: beforeRemoval(({ box }) => look(box.copyEquals, "no row differs", "not compared")),
       commands: [pnpm("final-copy", "compare", environment, backup)],
-    },
-    {
-      id: "results",
-      does: "The live site shows Season 1's results from the saved board, so they outlive its chain",
-      wayBack: "not needed: nothing changes",
-      look: async ({ boardShown }) =>
-        (await boardShown())
-          ? done("the live client carries the saved board")
-          : waiting("the live client does not carry the saved board: publish the launcher's place for it first"),
-      commands: [],
     },
     {
       id: "remove",
@@ -275,26 +307,6 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [pnpm("deploy:cloudflare", environment, directory)],
     },
     {
-      id: "players",
-      does: "The site names Season 1's players on its saved board",
-      wayBack: "not needed: a second send changes nothing",
-      look: ({ playersNamed }) => look(playersNamed, "sent", "not sent"),
-      commands: [
-        {
-          argv: [
-            "bun",
-            "--no-env-file",
-            join(root, "apps/realms/scripts/season-one-board.ts"),
-            "players",
-            settings.archives.seasonOne,
-            target.origin,
-          ],
-          operator: true,
-        },
-      ],
-      record: "players",
-    },
-    {
       id: "proof",
       does: "The box refuses to make the chain a second time",
       wayBack: "not needed: nothing changes",
@@ -315,18 +327,6 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
-    {
-      id: "calendar",
-      does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
-      wayBack: "the dates can move until the opening",
-      look: ({ calendarSeason }) =>
-        look(
-          calendarSeason === NEXT_SEASON,
-          `season ${NEXT_SEASON}`,
-          `season ${calendarSeason ?? "none"}; dates from inputs.json`,
-        ),
-      commands: [pnpm("season", environment, directory)],
-    },
     {
       id: "opening",
       does: `Season ${NEXT_SEASON}'s game opens by itself at its start`,

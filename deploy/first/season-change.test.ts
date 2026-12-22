@@ -144,6 +144,8 @@ test("the whole change runs in its order, one step a command, and ends with noth
   await season.runUntil("end");
   await expect(season.run("remove-copy")).rejects.toThrow("Every step is done");
   const order = [
+    "season-one-board.ts players /kept/one",
+    "run season production",
     "final-copy close",
     "final-copy take",
     "final-copy start",
@@ -154,13 +156,11 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "deploy:cloudflare",
     "run deploy production",
     "deploy:cloudflare",
-    "season-one-board.ts players /kept/one",
     "genesis-proof.sh",
     "-- prepare",
     "-- chain REALMS",
     "eternal https",
     "send /kept/one",
-    "run season production",
     "fragments https",
     "send /kept/one",
     "final-copy remove",
@@ -175,6 +175,8 @@ test("the whole change runs in its order, one step a command, and ends with noth
 
 test("a step is refused before its turn, and nothing runs", async () => {
   const season = new Season();
+  await season.runUntil("close");
+  season.ran.length = 0;
   await expect(season.run("remove", "season-1-final")).rejects.toThrow("The next step is close, not remove");
   expect(season.ran).toEqual([]);
 });
@@ -192,7 +194,7 @@ test("Season 1's shard stays until the copy beside it holds every row, and then 
 
 test("nothing is copied while the relay still owes or holds a payment", async () => {
   const season = new Season();
-  await season.run("close");
+  await season.runUntil("paid");
   for (const relay of [
     { ...PAID, success: false },
     { ...PAID, held: [{}] },
@@ -237,6 +239,7 @@ test("a copy that stopped is started again before the next step, until it is rem
 
 test("a command that ends well but leaves its check failing is an error", async () => {
   const season = new Season();
+  await season.runUntil("close");
   await expect(runStep(season.steps, { step: "close" }, { ...season.runner, execute: async () => {} })).rejects.toThrow(
     "close ran but its check does not pass",
   );
@@ -244,13 +247,13 @@ test("a command that ends well but leaves its check failing is an error", async 
 
 test("the list names the next step, every way back, and runs nothing", async () => {
   const season = new Season();
-  await season.run("close");
+  await season.runUntil("paid");
   season.relay = { ...PAID, held: [{}] };
   season.ran.length = 0;
   await showSteps(season.steps, season.runner);
   expect(season.said.filter((line) => line.includes("way back: "))).toHaveLength(season.steps.length);
   expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
-  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 3);
+  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 6);
   expect(season.ran).toEqual([]);
 });
 
@@ -271,11 +274,12 @@ test("Season 1's shard is neither removed nor unlisted until the live site shows
   const season = new Season();
   season.boardShown = false;
   await season.runUntil("results");
-  for (const step of ["remove", "unlist"])
+  for (const step of ["close", "remove", "unlist"])
     await expect(season.run(step, "season-1-final")).rejects.toThrow(`The next step is results, not ${step}`);
   await expect(season.run("results")).rejects.toThrow("the live client does not carry the saved board");
   expect(season.ran.some((line) => /teardown|unlist/.test(line))).toBe(false);
   season.boardShown = true;
+  await season.runUntil("remove");
   await season.runApproved("remove");
   expect(await season.run("unlist")).toBe(true);
 });
