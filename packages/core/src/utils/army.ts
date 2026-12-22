@@ -1,4 +1,4 @@
-import { SITE_EFFECT_MODELS, readSiteEffects, effectiveGuardCount } from "../client/views/site-effects";
+import { SITE_EFFECT_MODELS } from "../client/views/site-effects";
 import { guardAfterVenom } from "./boss-powers";
 import { currentResourceWeight } from "./deep";
 import { safeInteger } from "./safe-integer";
@@ -71,13 +71,6 @@ export const getGuardsByStructure = (
   store: NativeFactStore,
   timestamp?: number,
 ) => {
-  const site = store.get("ExpeditionSite", { game_id: structure.game_id, entity_id: structure.entity_id });
-  let beastBps = 10_000;
-  if (site) {
-    const effects = readSiteEffects(store, site, timestamp);
-    if (!effects.known) return undefined;
-    beastBps = effects.known.beastBps;
-  }
   const now = timestamp ?? getBlockTimestamp().currentDefaultTick;
   const delay = configManager.getTroopConfig().troop_limit_config.guard_resurrection_delay;
   const tickSeconds = configManager.getTick(TickIds.Armies);
@@ -95,7 +88,7 @@ export const getGuardsByStructure = (
             troops: inlineTroops(
               {
                 ...guard.troops,
-                count: effectiveGuardCount(guardAfterVenom(store, guard, guard.troops.count, now), beastBps),
+                count: guardAfterVenom(store, guard, guard.troops.count, now),
               },
               store.require("SliceRules", { game_id: structure.game_id }),
             ),

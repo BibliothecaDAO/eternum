@@ -7,7 +7,7 @@ import { ResourceManager } from "../../managers/resource-manager";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { dayAtIndex } from "../../utils/days";
 import { NativeFactStore } from "../native-fact-store";
-import { BOON_KINDS, type BoonDay, boonPercent, foesSent, readWorkerRates, underBane } from "./boons";
+import { BOON_KINDS, type BoonDay, boonPercent, readWorkerRates, underBane } from "./boons";
 
 const DAY_SECONDS = 100;
 const TODAY = 3;
@@ -76,14 +76,6 @@ it("raises a kind by its step under its Boon, lowers it under its Bane, the Warr
     for (const other of BOON_KINDS.filter((each) => each !== kind))
       expect(boonPercent(RULES, { boon: kind, banes: [] }, other)).toBe(100);
   });
-});
-
-it("sends a guard of 4,000 with 3,400 under the Warrior's Boon and 4,600 under its Bane, in whole troops", () => {
-  const troops = 4_000n * RESOURCE_PRECISION_BIGINT;
-  expect(foesSent(troops, 100 - warriorPercent, RESOURCE_PRECISION_BIGINT)).toBe(3_400n * RESOURCE_PRECISION_BIGINT);
-  expect(foesSent(troops, 100 + warriorPercent, RESOURCE_PRECISION_BIGINT)).toBe(4_600n * RESOURCE_PRECISION_BIGINT);
-  const seven = 7n * RESOURCE_PRECISION_BIGINT;
-  expect(foesSent(seven, 100 - warriorPercent, RESOURCE_PRECISION_BIGINT)).toBe(5n * RESOURCE_PRECISION_BIGINT);
 });
 
 it("holds a home under any uncancelled Bane, through its day alone", () => {

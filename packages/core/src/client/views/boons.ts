@@ -44,9 +44,6 @@ export function boonPercent(rules: NativeRows["BoonRules"], day: BoonDay, kind: 
 export const isBanePercent = (kind: BoonKind, percent: number): boolean =>
   kind === "Warrior" ? percent > 100 : percent < 100;
 
-export const foesSent = (troops: bigint, warriorPercent: number, precision: bigint): bigint =>
-  warriorPercent === 100 ? troops : ((troops * BigInt(warriorPercent)) / 100n / precision) * precision;
-
 export function readBoonDay(
   store: NativeFactStore,
   gameId: number,

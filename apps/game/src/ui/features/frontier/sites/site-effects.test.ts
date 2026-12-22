@@ -5,7 +5,7 @@ import {
   readExpeditionRules,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import { readSiteEffects, readSiteReward } from "@bibliothecadao/eternum/game-client";
+import { readSiteReward } from "@bibliothecadao/eternum/game-client";
 import { boonDayFacts, type LabBoonDay } from "@/lab/game/boon-scenario";
 import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -40,22 +40,17 @@ function effectSite(today: LabBoonDay) {
 
 const swarming = { kind: "Warrior", sender: 2 } as const;
 
-it.each([
-  [{ bane: swarming }, 1265],
-  [{ boon: "Warrior" }, 935],
-  [{ boon: "Warrior", bane: swarming }, 1100],
-] as readonly [LabBoonDay, number][])(
-  "counts the guards of a day of %o alike on the map and the card",
-  (today, count) => {
-    const { store, site, structure } = effectSite(today);
-    expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(BigInt(count) * RESOURCE_PRECISION_BIGINT);
-    expect(readSiteCard(store, site, structure, null).guard?.count).toBe(count);
-    expect(store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 }).troops.count).toBe(1_100_000_000_000n);
-  },
-);
+it("shows the guards the contract stored, already moved by the Warrior, on the map and the card", () => {
+  const { store, site, structure } = effectSite({ bane: swarming });
+  const guard = store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 });
+  const sent = 1_265n * RESOURCE_PRECISION_BIGINT;
+  store.applyFacts([{ model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, count: sent } } }]);
+  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(sent);
+  expect(readSiteCard(store, site, structure, null).guard?.count).toBe(1_265);
+});
 
-it("resolves effects through the actual realm ID inside a home namespace", () => {
-  const { store, site, structure } = effectSite({ boon: "Hunter", bane: swarming });
+it("reads the Hunter through the actual realm ID inside a home namespace", () => {
+  const { store, site } = effectSite({ boon: "Hunter" });
   const home = store.require("Structure", { game_id: 1, entity_id: 7n });
   const homeKey = store.wireKeyOf("Structure", { game_id: 1, entity_id: 7n })!;
   const actualHome = (7n << 32n) + 1n;
@@ -65,8 +60,6 @@ it("resolves effects through the actual realm ID inside a home namespace", () =>
     { model: "Structure", key: "0xb001", value: { ...home, entity_id: actualHome } },
     { model: "HomeAspect", key: "0xb002", value: { game_id: 1, home: actualHome, aspect: 1 } },
   ]);
-  expect(readSiteEffects(store, site)).toEqual({ known: { foePercent: 115, payPercent: 125 } });
-  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_265_000_000_000n);
   expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 1_031_250_000_000n } });
 });
 
@@ -97,17 +90,14 @@ it("uses the Hunter's Boon for the preview while receipts retain the exact credi
   });
 });
 
-it("leaves the Deep unchanged and refuses unknown effect facts", () => {
-  const { store, site, structure } = effectSite({ boon: "Hunter", bane: swarming });
+it("pays nothing for a Deep row and no reward while the home's Aspect is unknown", () => {
+  const { store, site } = effectSite({ boon: "Hunter" });
   const deep = { ...site, row: 32 };
   store.applyFacts([{ model: "ExpeditionSite", key: "0x72", value: deep }]);
-  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_100_000_000_000n);
-  expect(readSiteEffects(store, deep)).toEqual({ known: { foePercent: 100, payPercent: 100 } });
   expect(readSiteReward(store, deep).known).toBeUndefined();
   store.applyFacts([
     { model: "ExpeditionSite", key: "0x72", value: site },
     { model: "HomeAspect", key: "0xa002", value: null },
   ]);
   expect(readSiteReward(store, site).known).toBeUndefined();
-  expect(getGuardsByStructure(structure, store)).toBeUndefined();
 });
