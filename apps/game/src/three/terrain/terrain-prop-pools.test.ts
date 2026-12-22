@@ -6,17 +6,21 @@ import { TERRAIN_PROP_PAGE_SLOT_CAPACITY } from "./terrain-prop-catalog";
 import { loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS, TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainPropInstance } from "./terrain-types";
+import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: windBentCatalog }),
+}));
+
+const windBentCatalog = (() => {
   const scene = createTerrainPropCatalogFixture();
   const { geometry } = scene.getObjectByName("grass-tuft") as Mesh;
   geometry.scale(0.12, 0.12, 0.12);
   const heights = geometry.getAttribute("position");
   const baked = Float32Array.from({ length: heights.count }, (_, index) => (heights.getY(index) + 0.06) / 0.12);
   geometry.setAttribute("_wind_bend", new BufferAttribute(baked, 1));
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene }) };
-});
+  return scene;
+})();
 
 const MATRIX_FLOATS = 16;
 

@@ -190,7 +190,6 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
 // The armies are not what this card is about: none ended with the day.
 vi.mock("../frontier-home", () => ({ endedHomeArmies: () => [], homecomingAtNextDeploy: () => null }));
 vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
-  const { RECORDED_DAY: recorded } = await import("./recorded-day-history");
   return {
     ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
     buildStoryEventPresentation: () => ({ title: "" }),
@@ -199,7 +198,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
     getStructureName: () => ({ name: "Temtinos", originalName: "Temtinos" }),
     // The day's turn reads the game's calendar and the realm's site from the facts: realm 7's day-3 site.
     readExpeditionRules: () => ({
-      ...recorded.calendar,
+      ...RECORDED_DAY.calendar,
       scheduledEndAt: herald.scheduledEndAt,
       endAt: Number(herald.game.end_at),
       spacing: 100,

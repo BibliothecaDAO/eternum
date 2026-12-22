@@ -8,6 +8,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sharedWords, formatCount } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { DockArmy } from "../hud/dock-armies";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
+
+const sliceRules = { ...release.definition.rules, game_id: 1 };
 
 const game = vi.hoisted(() => ({
   spendPoint: vi.fn(() => Promise.resolve({ transaction_hash: "0x7" })),
@@ -82,13 +85,13 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () => {
-  const { default: release } =
-    await import("../../../../../../../contracts/l3/world-native/schema/release-definition.json");
+vi.mock("@/hooks/helpers/use-native-facts", () => {
   const held: Record<string, unknown> = {
     ArmyProgress: game.progress,
     ResearchRules: game.researchRules,
-    SliceRules: { ...release.definition.rules, game_id: 1 },
+    get SliceRules() {
+      return sliceRules;
+    },
   };
   const store = {
     get: (model: string) => held[model],
