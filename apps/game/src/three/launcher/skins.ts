@@ -8,7 +8,7 @@ import { createStructureModel } from "@/three/structures/structure-model-factory
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import type { Pose } from "./camera-walk";
-import { homeLand } from "./home-land";
+import { homeLand } from "./home";
 import { landPlace } from "./land";
 import type { Place, PlaceBuilding, PlaceFiles } from "./place";
 

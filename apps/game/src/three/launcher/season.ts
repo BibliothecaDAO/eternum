@@ -11,13 +11,13 @@ import {
 } from "@/three/race/aspect-race-scene";
 import {
   projectRacePlateAnchors,
-  type RaceDeep,
   raceFogRange,
   type RaceLook,
   raceStand,
   type RaceTowerEntry,
   SEASON_RACE_LOOKS,
 } from "@/three/race/aspect-race-world";
+import { SEASON_DEEP } from "@/shell/season";
 import { settledGraphics, settledRenderProfile } from "@/three/render-profile";
 
 import { setCameraToPose } from "./camera-walk";
@@ -39,7 +39,7 @@ const FOOT_RANGE = [3, 97] as const;
 const lookOf = ({ phone }: PlaceScreen): RaceLook => SEASON_RACE_LOOKS[phone ? "phone" : "desktop"];
 const aspectOf = ({ width, height }: PlaceScreen): number => width / height;
 
-export const seasonPlace = (deep: RaceDeep): PlaceFiles<SeasonPlace> => ({
+export const seasonPlace: PlaceFiles<SeasonPlace> = {
   load: async () => {},
   async build({ compile, screen }: PlaceBuilding) {
     const eye = new PerspectiveCamera();
@@ -48,13 +48,13 @@ export const seasonPlace = (deep: RaceDeep): PlaceFiles<SeasonPlace> => ({
       compile,
       display: settledRenderProfile().visuals,
       look: lookOf(screen()),
-      deep,
+      deep: SEASON_DEEP,
       standings: [],
       finishHeight: 0,
     });
     return standSeason(world, screen);
   },
-});
+};
 
 function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
   const movesAtRest = settledGraphics()?.device.look.seasonMovesAtRest ?? true;

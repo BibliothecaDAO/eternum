@@ -1,9 +1,7 @@
-import { CODE_PURCHASES, type InvitedFriendState, type Partner } from "@realms-world/identity";
+import { type InvitedFriendState, type Partner } from "@realms-world/identity";
 import { aspectName, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 
 import { PARTNER_MARKS } from "@/shell/partners/partner-check";
-import { giftSealShareUrl } from "@/shell/play/gifted-seal-codes";
-import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import type { UiPageSize } from "@/three/ui/parts/page";
@@ -23,16 +21,18 @@ import {
   TYPE,
 } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
-import { colorOf, column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { colorOf, column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { ASPECT_HEX } from "@/tokens";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingAtWidth } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
+import { giftRow } from "../codes/gift-row";
 import { serviceFailure } from "../windows/service-failure";
 import type { HallTab } from "./hall-tabs";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
+import type { HallVisitor } from "./use-hall-visitor";
 import type { HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
@@ -52,8 +52,8 @@ const THUMB_PIXELS = 96;
 export interface HallLinks {
   open: (path: string) => void;
   showRealms: () => void;
-  linkWallet: () => void;
-  sendLords: () => void;
+  linkWallet: (() => void) | null;
+  sendLords: (() => void) | null;
   invite: () => void;
   check: (partner: Partner) => void;
 }
@@ -71,8 +71,8 @@ export interface HallTabs {
   prizeWaits: boolean;
 }
 
-export function hallScreen(page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox {
-  const panel = column(
+export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox =>
+  hallPanel(
     [
       hallTabs(page.tab, tabsOf),
       column(pageBody(page, links), {
@@ -81,21 +81,40 @@ export function hallScreen(page: HallPage, tabsOf: HallTabs, links: HallLinks, s
       }),
       pageAction(page, links),
     ],
-    {
-      width: size.phone ? size.width - PHONE_EDGE * 2 : PANEL_WIDTH,
-      gap: PAD,
-      pad: [PAD, PAD, PAD, PAD],
-      paint: APP_LOOK.surface.card.rest,
-      element: { tag: "section", label: words.hall.title, attributes: { "data-hall": page.tab } },
-    },
+    page.tab,
+    size,
   );
-  const edge = size.phone ? PHONE_EDGE : DESKTOP_EDGE;
-  return row([panel], {
-    width: size.width,
-    height: size.height,
-    align: size.phone ? "end" : "center",
-    justify: size.phone ? "center" : "end",
-    pad: [0, edge, size.phone ? PHONE_EDGE : 0, edge],
+
+export const hallStranger = (
+  { line, verb, signIn, signOut }: Extract<HallVisitor, { state: "stranger" }>,
+  size: UiPageSize,
+): UiBox =>
+  hallPanel(
+    [
+      text(words.signIn.enterHeading, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+      line !== null && text(line, TYPE.strong, TONE.ink),
+      button(verb, signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
+      signOut && button(words.profile.signOut, signOut),
+    ],
+    "stranger",
+    size,
+  );
+
+export function hallPanel(body: UiChildren, shown: string, { width, height, phone }: UiPageSize): UiBox {
+  const edge = phone ? PHONE_EDGE : DESKTOP_EDGE;
+  const panel = column(body, {
+    width: phone ? width - PHONE_EDGE * 2 : PANEL_WIDTH,
+    gap: PAD,
+    pad: [PAD, PAD, PAD, PAD],
+    paint: APP_LOOK.surface.card.rest,
+    element: { tag: "section", label: words.hall.title, attributes: { "data-hall": shown } },
+  });
+  return stack([panel], {
+    width,
+    height,
+    align: phone ? "end" : "center",
+    justify: phone ? "center" : "end",
+    pad: [0, edge, phone ? PHONE_EDGE : 0, edge],
   });
 }
 
@@ -133,7 +152,8 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
 function pageAction(page: HallPage, { invite, sendLords }: HallLinks): UiNode {
   if (page.tab === "friends")
     return button(words.referrals.invite, invite, { kind: "primary", size: "large", iconUrl: iconUrl("share") });
-  if (page.tab === "wallet" && page.wallet.hasWallet) return button(words.hall.sendLords, sendLords, { size: "large" });
+  if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
+    return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
 }
 
@@ -228,7 +248,7 @@ const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks):
         lead,
         title: words.yourRealms,
         detail: words.profile.noWallet,
-        controls: [button(words.fragmentsPage.linkWallet, linkWallet)],
+        controls: linkWallet ? [button(words.fragmentsPage.linkWallet, linkWallet)] : undefined,
       });
     case "empty":
       return listRow({ key: "realms", lead, title: words.yourRealms, detail: words.noHeldRealms });
@@ -286,7 +306,10 @@ const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren
     { gap: GAP, align: "stretch" },
   ),
   view.unread && serviceFailure("ledger", view.unread),
-  !view.hasWallet && !view.unread && button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
+  !view.hasWallet &&
+    !view.unread &&
+    linkWallet &&
+    button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
@@ -296,14 +319,14 @@ const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren
   ...(view.lines ?? []).map(walletLine),
 ];
 
-const prizeNotice = (reward: SeasonRewardState | null, linkWallet: () => void): UiNode => {
+const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["linkWallet"]): UiNode => {
   if (!reward || reward.status === "unposted") return null;
   if (reward.status === "waiting")
     return notice({
       tint: reward.urgent ? "bad" : "gold",
       iconUrl: iconUrl("lords"),
       line: `${words.seasonReward.waitingCompact(formatDuration(reward.secondsLeft))} · ${words.seasonReward.closesAt(formatDate(reward.deadline))}`,
-      action: button(words.seasonReward.linkAction, linkWallet, { kind: "primary" }),
+      action: linkWallet && button(words.seasonReward.linkAction, linkWallet, { kind: "primary" }),
       urgent: reward.urgent,
     });
   if (reward.status === "sending")
@@ -320,26 +343,6 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: () => void): 
     action:
       transactionUrl !== null &&
       button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
-  });
-};
-
-const giftRow = (
-  { code, eventId, redeemed, kind = "seal" }: HallWalletView["gifts"][number],
-  { copy, copied }: HallWalletView["copying"],
-): UiBox => {
-  const { icon: meaning, label } = purchaseSummary(CODE_PURCHASES[kind]);
-  const link = `link:${eventId}`;
-  return listRow({
-    key: eventId,
-    lead: [icon(iconUrl(meaning), ROW_ICON)],
-    title: code ?? (redeemed ? words.shop.giftCodeUsed : words.shop.gifting),
-    detail: words.shop.giftCodeOf(label),
-    end: redeemed ? [chip(words.shop.giftCodeUsed, { tint: "good" })] : undefined,
-    controls:
-      redeemed || code === null
-        ? undefined
-        : [button(copied(link) ? words.shop.copied : words.shop.copyLink, () => copy(link, giftSealShareUrl(code)))],
-    attributes: { "data-gifted-code": code ?? eventId },
   });
 };
 

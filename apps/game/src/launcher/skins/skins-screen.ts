@@ -1,6 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { badge, button, card, cardGrid, loadingRows, panel, read, tabs } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -21,35 +21,39 @@ interface SkinsLinks {
   open: (path: string) => void;
 }
 
-export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, phone }: UiPageSize): UiBox {
+export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height, phone }: UiPageSize): UiBox {
   const wide = phone ? width - PHONE_EDGE * 2 : Math.min(PANEL_WIDTH, width - PHONE_EDGE * 2);
-  if (view.state === "loading") return column([loadingRows(words.homeStep.loading, 2)], { width: wide });
+  const atFoot = (part: UiBox): UiBox =>
+    stack([part], { width, height, align: "end", justify: "center", pad: [0, 0, PHONE_EDGE * 2, 0] });
+  if (view.state === "loading") return atFoot(column([loadingRows(words.homeStep.loading, 2)], { width: wide }));
   const layout = phone ? "phone" : "desktop";
-  return column(
-    [
-      row([lookTabs(words.cosmetics.matchesRealmAspect, view.aspects), lookTabs(words.rank, view.ranks)], {
-        gap: CARD_GAP,
-        wrap: true,
-        justify: "center",
-      }),
-      panel({
-        flush: true,
-        attributes: { "data-skins": view.shown.id },
-        body: [
-          column(
-            [
-              cardGrid(
-                view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
-                { width: wide - PANEL_PAD * 2, across: CARDS_ACROSS[layout], gap: CARD_GAP },
-              ),
-            ],
-            { pad: [4, PANEL_PAD - 6, 4, PANEL_PAD - 6] },
-          ),
-        ],
-      }),
-      row([{ ...actionNode(view.action, links), width: Math.min(ACTION_WIDTH, wide) }], { justify: "center" }),
-    ],
-    { width: wide, gap: 12, align: "stretch" },
+  return atFoot(
+    column(
+      [
+        row([lookTabs(words.cosmetics.matchesRealmAspect, view.aspects), lookTabs(words.rank, view.ranks)], {
+          gap: CARD_GAP,
+          wrap: true,
+          justify: "center",
+        }),
+        panel({
+          flush: true,
+          attributes: { "data-skins": view.shown.id },
+          body: [
+            column(
+              [
+                cardGrid(
+                  view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
+                  { width: wide - PANEL_PAD * 2, across: CARDS_ACROSS[layout], gap: CARD_GAP },
+                ),
+              ],
+              { pad: [4, PANEL_PAD - 6, 4, PANEL_PAD - 6] },
+            ),
+          ],
+        }),
+        row([{ ...actionNode(view.action, links), width: Math.min(ACTION_WIDTH, wide) }], { justify: "center" }),
+      ],
+      { width: wide, gap: 12, align: "stretch" },
+    ),
   );
 }
 

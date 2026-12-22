@@ -47,7 +47,7 @@ vi.mock("../profile/profile-pages", () => ({
   SettingsRedirect: () => null,
 }));
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
-vi.mock("../season-tab/season-page", () => ({ SeasonPage: () => null }));
+vi.mock("@/launcher/place-page", () => ({ PlacePage: () => null }));
 vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;

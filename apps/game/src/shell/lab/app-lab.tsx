@@ -45,7 +45,7 @@ import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
-import { SeasonPage } from "../season-tab/season-page";
+import { PlacePage } from "@/launcher/place-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -145,7 +145,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlayPage />} />
-          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />

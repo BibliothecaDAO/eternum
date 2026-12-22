@@ -86,7 +86,10 @@ const BANNERS = [
   [1.36, 1.82, -0.1],
 ] as const;
 
-const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CASTLE, guarded = true): LandSet => ({
+export const homeLand = (
+  keep: Pick<Piece, "path" | "order" | "scale"> | null = HOME_CASTLE,
+  guarded = true,
+): LandSet => ({
   key: "launcher-home",
   mood: "gold",
   bounds: { col: [-26, 26], row: [-26, 22] },
@@ -101,7 +104,7 @@ const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CASTLE, g
   },
   clear: (x, z) => Math.hypot(x, z - 1) < 8,
   pieces: [
-    { hex: [0, 0], ...keep },
+    ...(keep ? [{ hex: [0, 0] as const, ...keep }] : []),
     ...TOWN,
     ...(guarded ? [{ path: "/models/units/ship.glb", hex: [-6, -3] as const, yaw: 0.7, scale: 1.5 }] : []),
   ],
