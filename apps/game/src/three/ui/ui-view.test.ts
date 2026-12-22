@@ -284,23 +284,24 @@ it("makes a tip card no taller than its words need at the card's own width", () 
 });
 
 it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
-  const said: string[] = [];
+  let drawn = 0;
   const painter: UiPainter = {
     moved: (_by, draw) => draw(),
-    plate: () => {},
+    plate: () => (drawn += 1),
     ring: () => {},
-    line: (_x, _y, line) => said.push(line),
+    line: () => {},
     image: () => {},
   };
+  const tip = column([], { width: 60, height: 20, paint: { fill: INK } });
   const part = (tag: "button" | "span", press?: () => void) =>
-    column([], { width: 40, height: 40, element: { tag, press, tip: "Wood in store" } });
+    column([], { width: 40, height: 40, element: { tag, press, tip } });
   view.show(() => row([part("button", () => {}), part("span")]));
   surface.querySelector("button")!.click();
   view.draw(painter);
-  expect(said).toEqual([]);
+  expect(drawn).toBe(0);
   surface.querySelector("span")!.click();
   view.draw(painter);
-  expect(said).toEqual(["Wood in store"]);
+  expect(drawn).toBe(1);
 });
 
 it("keeps a mark and its number on one line, and breaks a word longer than the line", () => {
