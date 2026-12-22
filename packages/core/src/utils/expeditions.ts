@@ -122,7 +122,7 @@ const expeditionBand = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: num
 export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   expeditionBand(rules, coord) % 4;
 
-export const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: { col: number; row: number }): number => {
+const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: { col: number; row: number }): number => {
   const { DARK, RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
   const centerOf = (at: number) => Math.floor(at / rules.spacing) * rules.spacing + rules.spacing / 2;
   const steps = journeyDistance({ x: tile.col, y: tile.row }, { x: centerOf(tile.col), y: centerOf(tile.row) });
