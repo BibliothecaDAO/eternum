@@ -1,5 +1,5 @@
 import { aspects, BiomeType } from "@bibliothecadao/types";
-import { DirectionalLight, InstancedMesh, Matrix4, Mesh, type Object3D, Scene } from "three";
+import { DirectionalLight, InstancedMesh, Matrix4, type Object3D, Scene } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ import { settleGraphics } from "@/three/render-profile";
 import { buildTerrainFogMask } from "@/three/terrain/terrain-fog-mask";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { SHIPPED_FLORA_SPECIES } from "@/three/terrain/terrain-prop-catalog";
+import { createTerrainPropCatalogFixture } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import { landPlace } from "./land";
@@ -94,8 +95,8 @@ const MEADOW: LandSet = {
 const sunOver = async (chosen: GraphicsPreferences | null) => {
   onWebGL2(chosen);
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
-    const flora = new Mesh();
     const [id] = Object.entries(SHIPPED_FLORA_SPECIES).find(([, species]) => species.path === path)!;
+    const flora = createTerrainPropCatalogFixture().getObjectByName(id)!;
     flora.name = `${id}-a`;
     return { scene: new Scene().add(flora) } as unknown as GLTF;
   });
