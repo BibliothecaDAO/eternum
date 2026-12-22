@@ -62,7 +62,10 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
   return {
     scene: world.scene,
     stand: (at) => raceStand(lookOf(at), aspectOf(at)),
-    standTowers: (entries, goal) => standTowers(world, entries, goal),
+    standTowers(entries, goal) {
+      standTowers(world, entries, goal);
+      if (!movesAtRest) settleRaceWorld(world);
+    },
     feet(at) {
       const { camera, entries, towerHeights } = world;
       camera.clearViewOffset();

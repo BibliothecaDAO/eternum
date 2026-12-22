@@ -9,6 +9,7 @@ export interface RenderVisualProfile {
   animationCullDistance: number;
   pixelRatio: number;
   shadowMapSize: number;
+  landShadowMapSize: number;
   shadows: boolean;
 }
 
@@ -22,9 +23,9 @@ type QualityProfile = { maxFps: number; visuals: Omit<RenderVisualProfile, "shad
 const ANIMATION = { animationCullDistance: 120 };
 
 const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
-  low: { maxFps: 30, visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512 } },
-  balanced: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512 } },
-  high: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024 } },
+  low: { maxFps: 30, visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 } },
+  balanced: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 } },
+  high: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 } },
 };
 
 export function createRenderProfile(quality: GraphicsQuality, shadows: boolean): RenderProfile {
