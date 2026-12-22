@@ -15,7 +15,7 @@
     "dev": "pnpm --dir ./apps/game dev",
     "dev:docs": "pnpm --dir ./apps/game-docs dev",
     "preview": "pnpm --dir ./apps/game preview",
-    "fixtures:native": "pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && bun contracts/l3/world-native/scripts/generate-oath-vectors.ts && node contracts/l3/world-native/tests/fixtures/generate-relic-pickup-vectors.mjs && node contracts/l3/world-native/tests/fixtures/generate-troop-transfer-vectors.mjs && bun contracts/l3/world-native/scripts/generate-clock-vectors.ts && bun contracts/l3/world-native/scripts/generate-building-output-vectors.ts",
+    "fixtures:native": "pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && bun contracts/l3/world-native/scripts/generate-oath-vectors.ts && node contracts/l3/world-native/tests/fixtures/generate-relic-pickup-vectors.mjs && node contracts/l3/world-native/tests/fixtures/generate-troop-transfer-vectors.mjs && bun contracts/l3/world-native/scripts/generate-clock-vectors.ts && bun contracts/l3/world-native/scripts/generate-building-output-vectors.ts && bun contracts/l3/world-native/scripts/generate-veil-boss-vectors.ts",
     "schema:native": "bun contracts/l3/world-native/scripts/generate-schema.mjs && bun contracts/l3/world-native/scripts/generate-blitz-routes.mjs",
     "config:generate": "pnpm --dir ./config run config:generate",
     "seasonpass:deploy:local": "cd ./contracts/l2/season_pass/ext/scripts && ./deploy.sh",
