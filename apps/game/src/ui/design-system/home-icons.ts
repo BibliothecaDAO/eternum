@@ -1,5 +1,4 @@
 import {
-  devconHoldingOf,
   realmAspect,
   realmOrderAspect,
   REALM_SKIN_FAMILIES,
@@ -78,24 +77,19 @@ export const realmSkinPainting = (
 
 export const entryRealmPainting = (
   entry: {
-    readonly address?: string;
     readonly order: number;
     readonly has_wonder?: boolean;
-    readonly ancient_seal?: boolean;
-    readonly starknet_skin?: boolean;
+    readonly skins?: readonly number[];
     readonly realm_skin?: number;
   },
   devUnlocked = false,
 ): { readonly hasWonder: boolean; readonly painting: HomePaintingKind } => {
   const aspect = realmOrderAspect(entry.order);
-  const devcon = devconHoldingOf(entry.address);
   const family = wornRealmSkinFamily(
     {
       hasWonder: entry.has_wonder === true,
-      sealHeld: entry.ancient_seal === true,
-      starknetHeld: entry.starknet_skin === true,
+      skins: entry.skins ?? [],
       aspect,
-      ...devcon,
       devUnlocked,
     },
     entry.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,

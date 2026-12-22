@@ -8,7 +8,7 @@ import { readTriumphPeriod, TRIUMPH_MODELS } from "./triumphs";
 import { readOptionalSeasonRow } from "./season-rows";
 import { oathRegenBonusPerHour } from "../../utils/oaths";
 
-export const SLOT_MODELS = ["TroopSlot", "ArmySlot"] as const;
+export const SLOT_MODELS = ["RealmSlot", "TroopSlot", "ArmySlot"] as const;
 
 export const STAMINA_MODELS = [
   ...BANE_MODELS,
@@ -43,7 +43,8 @@ export function readStaminaEffects(
   if (!calendar) return { known: { until: Infinity, windows: [] } };
   const day = dayAtIndex(calendar, Number(epoch));
   const until = day.end;
-  const bonusPerHour = oathRegenBonusPerHour(oaths);
+  const { clock_scale } = store.require("GameRegistry", { game_id: gameId });
+  const bonusPerHour = oathRegenBonusPerHour(oaths, clock_scale);
   const bonus = bonusPerHour > 0 ? { bonusPerHour } : {};
   if (depth === 3) return { known: { until, windows: [], ...bonus } };
   const bane = readBaneEffects(store, gameId, home, from, until);

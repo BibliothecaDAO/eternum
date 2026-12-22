@@ -317,7 +317,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
     }
   });
 
-  it("agrees across Cosmetics page, world map, and realm view for every Seal, Aspect, Wonder, equipped skin, and level", () => {
+  it("agrees across Cosmetics page, world map, and realm view for every held skin, Aspect, Wonder, equipped skin, and level", () => {
     expect(SEASON_ONE_REALM_KIT_LEVELS).toEqual(REALM_RANKS);
     const keepBuilding = {
       category: BuildingType.ResourceLabor,
@@ -326,13 +326,13 @@ describe("Season 1 procedural Aspect Realm kit", () => {
       structureType: StructureType.Realm,
     };
 
-    for (const sealHeld of [false, true]) {
+    for (const skins of [[], [REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]]) {
       for (const { id: aspect } of aspects) {
         for (const hasWonder of [false, true]) {
           for (const equipped of Object.values(REALM_SKIN_FAMILIES)) {
             for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
-              const wornFamily = wornRealmSkinFamily({ sealHeld, aspect, hasWonder }, equipped);
-              const cosmeticsSkin = wornRealmSkin({ sealHeld, aspect, hasWonder, equipped });
+              const wornFamily = wornRealmSkinFamily({ skins, aspect, hasWonder }, equipped);
+              const cosmeticsSkin = wornRealmSkin({ skins, aspect, hasWonder, equipped });
               const showsWonder = wornFamily === REALM_SKIN_FAMILIES.WONDER_REALM_SKIN;
               const mapIndex = realmModelIndex(level, showsWonder, aspect, wornFamily);
               const mapAsset = REALM_ASSETS[mapIndex];
@@ -371,10 +371,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
       [REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN, "golden"],
     ] as const) {
       for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
-        const wornFamily = wornRealmSkinFamily(
-          { sealHeld: false, aspect: 1, hasWonder: false, goldenDevconHeld: true },
-          family,
-        );
+        const wornFamily = wornRealmSkinFamily({ skins: [family], aspect: 1, hasWonder: false }, family);
         expect(wornFamily).toBe(family);
         expect(REALM_ASSETS[realmModelIndex(level, false, 1, wornFamily)]!.path).toBe(
           devconRealmKitPath(variant, level),

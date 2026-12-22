@@ -546,6 +546,7 @@ pub mod TroopsLogic {
                 (0, (0, 0), (0, 0))
             };
             let antidote = if seat_loadout {
+                give_up_oaths(game_id, command.source);
                 guard_antidote(game_id, command.source, timestamp)
             } else {
                 Default::default()
@@ -730,6 +731,12 @@ pub mod TroopsLogic {
             crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Blade, timestamp),
             crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Ward, timestamp),
         )
+    }
+
+    fn give_up_oaths(game_id: u32, source: crate::troop_management::Army) {
+        if let crate::troop_management::Army::Explorer(explorer_id) = source {
+            crate::logic::progression::give_up_oaths(ExplorerKey { game_id, explorer_id });
+        }
     }
 
     fn guard_antidote(

@@ -705,27 +705,30 @@ twice through the card, recording each command, army, guard and last-target fact
 and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
 
 Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
-third at a Kingdom. An army deploys with no Oath, so Deploy shows none; an army's panel shows the slots it keeps from
-creation. `/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the second slot through Research, check that its
-exact price is paid in Essence alone, and deploy an army with two slots beside the older one with one, on desktop and
-phone. These are lab proofs; native tests cover that an army keeps the slots it was created with.
+third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
+day every place holds none. An army's panel shows the slots it keeps from creation. `/lab/game?scenario=oath-slots` and
+`lab-oath-slots` buy the second slot through Research, check that its exact price is paid in Essence alone, and deploy
+an army with two slots beside the older one with one, on desktop and phone. These are lab proofs; native tests cover
+that an army keeps the slots it was created with.
 
-An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
-commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
-opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the pick for no reward. The open pick
-cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its round button: it asks first, with
-the price, then replaces that card with an Oath neither held nor shown, and marks only that card New while the others
-keep theirs. The head shows the price once (an owned Oath Reroll is used before Fragments; none in the Deep) while a
-card can still reroll. The question stands in place of the pick's buttons until its Cancel, or its verb's answer is
-applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The playtest rerolls the first card
-before it chooses. `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick,
-a reroll and a replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and
-`lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
-signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
-then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
-Shrine uses, persistence, deletion and remustering with an empty Oath record; these browser proofs use recorded offers.
-`lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
+An earned Oath offers three cards, drawn at random from the Oaths no army, kept place or Deep guard of the Realm holds
+that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
+Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
+full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
+pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its
+round button: it asks first, with the price, then replaces that card with an Oath neither held nor shown, and marks only
+that card New while the others keep theirs. The head shows the price once (an owned Oath Reroll is used before
+Fragments; none in the Deep) while a card can still reroll. The question stands in place of the pick's buttons until its
+Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
+playtest rerolls the first card before it chooses.
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
+replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
+`/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the signed choice and resulting held
+Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the
+army and Oath record disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on
+it and picks another troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these
+browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no
+stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop

@@ -60,6 +60,7 @@ export interface ValueOperatorPort {
   creditPack(credit: unknown): Promise<RelayAnswer>;
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
   carryGlory(carry: unknown): Promise<RelayAnswer>;
+  grantSkin(grant: unknown): Promise<RelayAnswer>;
   grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
   removeDevice(removal: DeviceRemoval): Promise<RelayAnswer>;
   joinDevice(join: DeviceJoin): Promise<RelayAnswer>;
@@ -95,11 +96,17 @@ export async function handleOperatorCredit(
   return response;
 }
 
-export async function handleGloryCarry(request: Request, env: Pick<IdentityEnv, "VALUE_RELAY">): Promise<Response> {
-  if (request.method !== "POST") return json({ error: "not_found" }, 404);
-  const raw = await readJsonBody(request);
-  return relayResponse(() => env.VALUE_RELAY.carryGlory(raw));
-}
+const relayCarry =
+  (operation: "carryGlory" | "grantSkin") =>
+  async (request: Request, env: Pick<IdentityEnv, "VALUE_RELAY">): Promise<Response> => {
+    if (request.method !== "POST") return json({ error: "not_found" }, 404);
+    const raw = await readJsonBody(request);
+    return relayResponse(() => env.VALUE_RELAY[operation](raw));
+  };
+
+export const handleGloryCarry = relayCarry("carryGlory");
+
+export const handleSkinGrant = relayCarry("grantSkin");
 
 const recordOf = (
   credit: keyof typeof RECORDED_CREDITS,

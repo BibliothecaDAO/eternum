@@ -20,6 +20,10 @@
       "DEEP_KIND_COUNT": 4,
       "DEEP_GUARD_SLOTS": 4
     },
+    "ring": {
+      "RING_COUNT": 3,
+      "DARK": 4
+    },
     "quest": {
       "HUNT": 0,
       "CAMPS": 1,
@@ -119,7 +123,8 @@
       "SEASON_ONE_REALM_SKIN": 2,
       "WONDER_REALM_SKIN": 3,
       "DEVCON_REALM_SKIN": 4,
-      "GOLDEN_DEVCON_REALM_SKIN": 5
+      "GOLDEN_DEVCON_REALM_SKIN": 5,
+      "STARKNET_REALM_SKIN": 6
     }
   },
   "tilePackingConstants": {
@@ -1795,6 +1800,18 @@
       },
       {
         "type": "function",
+        "name": "grant_skin",
+        "inputs": [
+          {
+            "name": "grant",
+            "type": "world_native::skins::SkinGrant"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "register_entitlement",
         "inputs": [
           {
@@ -2754,6 +2771,33 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountSkin",
+      "identity": "0x4163636f756e74536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "held",
+          "type": "core::bool",
+          "id": "0x68656c64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
       "valueLength": 1
     },
     {
@@ -5462,6 +5506,71 @@
       }
     },
     {
+      "name": "RealmSlot",
+      "identity": "0x5265616c6d536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8",
+          "id": "0x726566696c6c73",
+          "feltLength": 1
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16",
+          "id": "0x6f61746873",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 7,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
+      }
+    },
+    {
       "name": "ExplorerTroops",
       "identity": "0x4578706c6f72657254726f6f7073",
       "scope": "game",
@@ -5951,6 +6060,54 @@
       }
     },
     {
+      "name": "RealmCart",
+      "identity": "0x5265616c6d43617274",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128",
+          "id": "0x7768656174",
+          "feltLength": 1
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128",
+          "id": "0x6c61626f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No haul waits at this realm's gate."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -6093,6 +6250,29 @@
       ],
       "keyLength": 1,
       "valueLength": 10,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "NatureRules",
+      "identity": "0x4e617475726552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>",
+          "id": "0x6761696e73",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
       "derivedFrom": "preset"
     },
     {
@@ -6658,8 +6838,8 @@
       "derivedFrom": "preset"
     },
     {
-      "name": "RingGuard",
-      "identity": "0x52696e674775617264",
+      "name": "RingRules",
+      "identity": "0x52696e6752756c6573",
       "scope": "game",
       "keys": [
         {
@@ -6696,10 +6876,28 @@
           "type": "core::integer::u8",
           "id": "0x67726f7774685f70657263656e74",
           "feltLength": 1
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16",
+          "id": "0x7061795f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16",
+          "id": "0x72657665616c5f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules",
+          "id": "0x646973636f76657279",
+          "feltLength": 8
         }
       ],
       "keyLength": 3,
-      "valueLength": 3,
+      "valueLength": 13,
       "derivedFrom": "preset"
     },
     {
@@ -7992,6 +8190,34 @@
         }
       ]
     },
+    "world_native::buildings::NatureGain": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureGain",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "building",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "gain_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::NatureRules": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureRules",
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>"
+        }
+      ]
+    },
     "world_native::buildings::Population": {
       "type": "struct",
       "name": "world_native::buildings::Population",
@@ -8904,9 +9130,47 @@
         }
       ]
     },
-    "world_native::expeditions::RingGuard": {
+    "world_native::expeditions::FrontierDiscoveryRules": {
       "type": "struct",
-      "name": "world_native::expeditions::RingGuard",
+      "name": "world_native::expeditions::FrontierDiscoveryRules",
+      "members": [
+        {
+          "name": "herd_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "band_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "camp_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rift_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ruin_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "shrine_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "well_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "empty_reveal_limit",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::expeditions::RingRules": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingRules",
       "members": [
         {
           "name": "troops",
@@ -8919,6 +9183,18 @@
         {
           "name": "growth_percent",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules"
         }
       ]
     },
@@ -10551,6 +10827,24 @@
         }
       ]
     },
+    "world_native::resources::RealmCart": {
+      "type": "struct",
+      "name": "world_native::resources::RealmCart",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
     "world_native::resources::ResourceAmount": {
       "type": "struct",
       "name": "world_native::resources::ResourceAmount",
@@ -11299,6 +11593,20 @@
         }
       ]
     },
+    "world_native::skins::SkinGrant": {
+      "type": "struct",
+      "name": "world_native::skins::SkinGrant",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::spires::ExpeditionSpire": {
       "type": "struct",
       "name": "world_native::spires::ExpeditionSpire",
@@ -11705,6 +12013,50 @@
         }
       ]
     },
+    "world_native::troops::RealmSlot": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlot",
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::troops::RealmSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::troops::Stamina": {
       "type": "struct",
       "name": "world_native::troops::Stamina",
@@ -11962,5 +12314,5 @@
       ]
     }
   },
-  "identity": "c2b4d4a63cebc10a461c3a4ec3b6fec7d1805c85b15bc4d53df128e304940a36"
+  "identity": "597312c65953b2570ab24e993ff7650b3f5c0b9e07726df8919614bf3fe584e0"
 }

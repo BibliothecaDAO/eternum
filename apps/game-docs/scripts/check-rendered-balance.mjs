@@ -74,6 +74,26 @@ export const frontierGuardPhrases = (preset) => [
   ),
 ];
 
+const RING_NAMES = ["Ring 1", "Ring 2", "Ring 3", "the Dark"];
+
+export const frontierFindPhrases = (preset) => {
+  const [surface] = preset.rings.layers;
+  return [
+    ...surface.guardPayPercents.map(
+      (percent, ring) =>
+        `${sharedWords.layerNames[0]}, ${RING_NAMES[ring]} ${surface.emptyTilePayPercent}% of army in labor ${percent}%`,
+    ),
+    ...[0, 1].flatMap((layer) =>
+      preset.rings.layers[layer].findPercents.map((find, ring) => {
+        const odds = [find.herd, find.camp, find.rift, find.band, find.shrine, find.well];
+        const nothing = 100 - odds.reduce((sum, percent) => sum + percent, 0);
+        return `${sharedWords.layerNames[layer]}, ${RING_NAMES[ring]} ${[...odds, nothing].map((percent) => `${percent}%`).join(" ")}`;
+      }),
+    ),
+    `After ${n(preset.rings.emptyRevealLimit)} empty reveals in a row`,
+  ];
+};
+
 export const frontierPhrases = (
   config,
   preset,
@@ -111,7 +131,6 @@ export const frontierPhrases = (
     oathSitePay,
     relicsPerLayer,
     previewRuinGuardBounds,
-    depthRewardPercent,
     researchStamina,
     researchRow,
     mainnetTokens,
@@ -125,6 +144,7 @@ export const frontierPhrases = (
   },
 ) => {
   const stamina = config.troop.stamina;
+  const surfacePays = preset.rings.layers[0].guardPayPercents;
   const tick = config.tick.armiesTickIntervalInSeconds;
   const start = (id) => n(config.startingResources.find((r) => r.resource === id).amount);
   const limit = config.troop.limit;
@@ -272,7 +292,6 @@ export const frontierPhrases = (
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
-        `A slot's first army starts with ${n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax))} stamina.`,
         `Two adjacent armies of the same troop kind can merge, moving troops only.`,
         `beside any camp your realm cleared today (supply post) on the ${personalLayersOr}`,
         `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum (${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
@@ -297,33 +316,18 @@ export const frontierPhrases = (
     },
     {
       page: "frontier/expedition",
-      phrases: (() => {
-        const campBps = preset.depths[0].campLaborBps;
-        if (preset.depths.some((depth) => depth.campLaborBps !== campBps)) {
-          throw new Error("Camp Labor ratio differs across layers; update expedition balance check");
-        }
-        const riftBps = preset.depths[0].riftEssenceBps;
-        if (preset.depths.some((depth) => depth.riftEssenceBps !== riftBps)) {
-          throw new Error("Rift Essence ratio differs across layers; update expedition balance check");
-        }
-        return [
-          ...preset.depths.map(
-            (depth, index) => `${sharedWords.layerNames[index]} ${depth.revealPercent}% ${n(depth.revealCap)}`,
-          ),
-          `${n(contract.herdGuardMultiplier)}x its starting guard on the ${sharedWords.layerNames[0]}`,
-          `${n(campBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}, ${n(depthRewardPercent(1))}% of that in the ${sharedWords.layerNames[1]}, ${n(depthRewardPercent(2))}% in the ${sharedWords.layerNames[2]}`,
-          `${n(riftBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}`,
-          `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
-          `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
-          `Each ruin holds either a relic or a Glory cache, never both.`,
-          `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
-        ];
-      })(),
+      phrases: [
+        ...frontierFindPhrases(preset),
+        `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
+        `Stands on the tile until an adjacent army presses Use, opening an Oath pick of ${n(contract.oathDrawCount)} Oaths and removing the shrine.`,
+        `Each ruin holds either a relic or a Glory cache, never both.`,
+        `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
+      ],
     },
     {
       page: "frontier/beasts",
       phrases: [
-        `Labor (${n(preset.depths[0].campLaborBps / 100)}% starting guard) + supply post`,
+        `Labor (${surfacePays[0]}% to ${surfacePays.at(-1)}% of starting guard, ${sharedWords.layerNames[0]} only) + supply post`,
         `rings are ${preset.rings.width} tiles wide, with the Dark outside them), ${preset.rings.layers[0].spreadPercent}% more or less`,
         ...frontierGuardPhrases(preset),
         ...[0, 1, 2].map((depth) => {
@@ -422,8 +426,8 @@ export const frontierPhrases = (
     {
       page: "frontier/oaths",
       phrases: [
-        `to open a pick of ${n(contract.oathDrawCount)} Oaths and remove the shrine.`,
-        `award a pick of ${n(contract.oathDrawCount)} Oaths to the army that lands the last hit.`,
+        `to open an Oath pick of ${n(contract.oathDrawCount)} Oaths and remove the shrine.`,
+        `Clearing one opens an Oath pick of ${n(contract.oathDrawCount)} Oaths for the army that lands the last hit and pays no resources.`,
         `All ${aspectOrderCount} Oaths`,
         ...aspectOrders.map(
           (order) =>
@@ -538,7 +542,7 @@ export const frontierPhrases = (
         `${fragmentsPageWords.methods.wallet} (${fragmentsPageWords.methodNotes.wallet}):`,
         `Through Layerswap, it accepts ${layerswapRoutes} (plus ${directEvmTokens} on Ethereum).`,
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
-        `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence, +${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
+        `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence and +${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
         `Realm NFT (your home settled on it) +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%`,
         `Wonder Realm NFT (your home settled on it) +${n(preset.dailyQuest.bonusPercent - 100)}%`,
         shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
@@ -749,7 +753,6 @@ export const loadBalanceSources = async () => {
     const { seasonDayUnitSeconds } = await server.ssrLoadModule(
       join(here, "../../../config/source/common/season-clock.ts"),
     );
-    const { depthRewardPercent } = await server.ssrLoadModule(join(here, "../docs/utils/contract-constants.ts"));
     const { CONTRACT: contract } = await server.ssrLoadModule(
       join(here, "../../../packages/types/src/constants/contract-constants.ts"),
     );
@@ -851,7 +854,6 @@ export const loadBalanceSources = async () => {
       oathSitePay,
       relicsPerLayer,
       previewRuinGuardBounds,
-      depthRewardPercent,
       researchStamina,
       researchRow,
       mainnetTokens,

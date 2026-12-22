@@ -29,8 +29,8 @@ pub mod GamesFixture {
         fn depth_rules(self: @TContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
             crate::logic::expedition_rules::depth_rules(depth)
         }
-        fn ring_guard(self: @TContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingGuard {
-            crate::logic::expedition_rules::ring_guard(layer, ring)
+        fn ring_rules(self: @TContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingRules {
+            crate::logic::expedition_rules::ring_rules(layer, ring)
         }
         fn expedition_dark(self: @TContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
             crate::logic::expeditions::dark(key)
@@ -1387,6 +1387,14 @@ pub mod GamesFixture {
                     class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
                 },
                 carry,
+            )
+        }
+        fn grant_skin(ref self: TContractState, grant: crate::skins::SkinGrant) {
+            crate::entry::IHomeGrantsDispatcherTrait::grant_skin(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                grant,
             )
         }
     }

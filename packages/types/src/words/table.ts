@@ -136,6 +136,7 @@ const REVERT_WORDS = {
   insufficientResources: "You do not have enough resources for this.",
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  oathHeld: "Your Realm already holds that Oath today.",
   refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
   buildingPlace: "You cannot build there. Pick another place.",

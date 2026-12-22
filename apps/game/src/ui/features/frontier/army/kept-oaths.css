@@ -1,0 +1,10 @@
+.kept-oaths {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: theme(spacing[0.5]);
+  color: rgb(var(--hud-gold));
+}
+.kept-oaths > span {
+  display: inline-flex;
+}

@@ -57,6 +57,39 @@ const opensAt = {
   [BuildingType.Pasture]: Empire,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
+type ProducingBuilding =
+  | BuildingType.ResourceWheat
+  | BuildingType.ResourceLabor
+  | BuildingType.ResourceKnightT1
+  | BuildingType.ResourceArcherT1
+  | BuildingType.ScoutsLodge;
+type NaturePlace =
+  | BuildingType.Pond
+  | BuildingType.Garden
+  | BuildingType.Meadow
+  | BuildingType.Orchard
+  | BuildingType.Grove
+  | BuildingType.Pasture;
+
+const troopBuildings = (percent: number) => ({
+  [BuildingType.ResourceKnightT1]: percent,
+  [BuildingType.ResourceArcherT1]: percent,
+  [BuildingType.ScoutsLodge]: percent,
+});
+const everyBuilding = (percent: number) => ({
+  [BuildingType.ResourceWheat]: percent,
+  [BuildingType.ResourceLabor]: percent,
+  ...troopBuildings(percent),
+});
+const natureGainPercent = {
+  [BuildingType.Pond]: everyBuilding(15),
+  [BuildingType.Garden]: everyBuilding(15),
+  [BuildingType.Meadow]: everyBuilding(15),
+  [BuildingType.Orchard]: { [BuildingType.ResourceWheat]: 30 },
+  [BuildingType.Grove]: { [BuildingType.ResourceLabor]: 30 },
+  [BuildingType.Pasture]: troopBuildings(30),
+} satisfies Record<NaturePlace, Partial<Record<ProducingBuilding, number>>>;
+
 export const seasonOneDesign = {
   clock: {
     armyTickSeconds: 60,
@@ -81,6 +114,7 @@ export const seasonOneDesign = {
     firstLaborByCastle: [1000, 2000, 4000, 8000],
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
+    natureGainPercent,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -132,7 +166,7 @@ export const seasonOneDesign = {
     angerAttackStamina: 20,
     furyRefundPercent: 50,
     titansStamina: 60,
-    enlightenmentStaminaPerHour: 75,
+    enlightenmentStaminaPerHour: 90,
     foxRevealDiscountPercent: 20,
     reflectionWellPercent: 80,
     detectionEmptyRevealLimit: 4,
@@ -156,17 +190,34 @@ export const seasonOneDesign = {
     ],
   },
   exploration: {
-    siteOddsPercentByLayer: [
-      { herd: 3, band: 3, camp: 3, rift: 3, ruin: 2, shrine: 2, well: 2 },
-      { herd: 3, band: 5, camp: 3, rift: 3, ruin: 3, shrine: 2, well: 2 },
-      { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 2, well: 2 },
+    siteOddsPercentByLayerAndRing: [
+      [
+        { herd: 4, band: 0, camp: 4, rift: 0, ruin: 0, shrine: 0, well: 2 },
+        { herd: 0, band: 1, camp: 4, rift: 3, ruin: 0, shrine: 2, well: 2 },
+        { herd: 0, band: 3, camp: 3, rift: 5, ruin: 0, shrine: 2, well: 2 },
+        { herd: 6, band: 0, camp: 7, rift: 7, ruin: 0, shrine: 0, well: 0 },
+      ],
+      [
+        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 2 },
+        { herd: 5, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 2 },
+        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 3 },
+        { herd: 12, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 0 },
+      ],
+      [
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 0, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+      ],
     ],
     emptyRevealsBeforeFind: 7,
     spireFoundByReveal: 40,
-    revealPayPercentByLayer: [5, 5, 5],
-    revealCapByLayer: [500, 750, 1000],
-    campLaborPercentByLayer: [70, 70, 70],
-    riftEssencePercentByLayer: [150, 150, 150],
+    guardPayPercentByLayerAndRing: [
+      [50, 75, 100, 125],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ],
+    emptyTilePayPercentByLayer: [1, 0, 0],
   },
   beasts: {
     ringWidth: 5,

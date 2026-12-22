@@ -1,11 +1,13 @@
 import {
   BuildingType,
   formatCharge,
+  formatRate,
   REALM_LEVELS,
   RESOURCE_PRECISION,
   ResourcesIds,
   sharedWords,
 } from "@bibliothecadao/types";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -382,7 +384,7 @@ async function refillTheArmy({ browser, extraScreenshot }) {
 
 const staminaRefilled = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "TroopSlot")?.value.stamina.amount;
+  const bought = answer?.answered.find(({ model }) => model === "RealmSlot")?.value.stamina.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));
@@ -528,21 +530,70 @@ const lonePondRedrawn =
   ({ actionLatency }) =>
     changed(actionLatency) && { presented: `building:${LONE_POND}:${BuildingType.Pond}` };
 
+const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
+const ORCHARD = sharedWords.frontierBuildingNames[BuildingType.Orchard].one;
+const BUILDING_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
+
+const farmRate = (places) => {
+  const { realm_rate } = release.definition.resources.resources.find(
+    ({ resource_type }) => resource_type === ResourcesIds.Wheat,
+  );
+  const gained = release.definition.structures.nature_rules.Some.gains
+    .filter(({ place, building }) => building === BuildingType.ResourceWheat && places.includes(place))
+    .reduce((sum, { gain_bps }) => sum + gain_bps, 0);
+  return formatRate((Number(realm_rate) / RESOURCE_PRECISION) * (1 + gained / 10_000));
+};
+
+const theFarm = () => (onADesktop() ? [-260, 115] : [-156, 69]);
+
+async function readTheFarmCard({ browser }) {
+  browser.press("Escape");
+  browser.tap(theFarm());
+  const sheet = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (name) => name === FARM,
+    SHEET_WAIT_MS,
+  );
+  return { sheet, card: browser.read(BUILDING_CARD) };
+}
+
+const farmReads = (name, places) => ({
+  name,
+  play: readTheFarmCard,
+  watchMs: 0,
+  verify: ({ played }) => {
+    const rate = farmRate(places);
+    return played.card?.includes(rate)
+      ? completed({ ...played, rate })
+      : failed(`the Farm's card does not read ${rate}`, played);
+  },
+});
+
 export const NATURE_PLACES_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  farmReads("farm-beside-pond-and-gardens", [BuildingType.Pond, BuildingType.Garden]),
   clickToResultStep(
     "pond-joins",
     "CreateBuilding",
     (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
     lonePondRedrawn(builtBesideThePond),
   ),
+  farmReads("farm-beside-two-ponds", [BuildingType.Pond, BuildingType.Garden]),
   clickToResultStep(
     "pond-parts",
     "DestroyBuilding",
     (context) => demolishABuilding(context, besideThePond()),
     lonePondRedrawn(partedFromThePond),
   ),
+  clickToResultStep(
+    "build-orchard",
+    "CreateBuilding",
+    (context) => buildOnAnOpenPlot(context, ORCHARD, besideThePond()),
+    ({ actionLatency }) =>
+      builtBesideThePond(actionLatency) && { presented: `building:${PLOT_BESIDE_THE_POND}:${BuildingType.Orchard}` },
+  ),
+  farmReads("farm-beside-the-orchard", [BuildingType.Pond, BuildingType.Garden, BuildingType.Orchard]),
 ];
 
 function buildingDemolished({ actionLatency }) {

@@ -87,13 +87,13 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     interact_with_state(
         d.games, || crate::logic::quest_progress::record(home, crate::quests::LIGHTS, lights - 2, tomorrow),
     );
-    let slot = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 };
+    let slot = crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 };
     let explorer_id = super::army_activity::slot_army(d, slot);
-    let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
+    let discovery = crate::logic::discovery::lore_rules(0, 1, 0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
             game_id,
-            crate::expeditions::FrontierDiscoveryRules { shrine_bps: 0, well_bps: 0, ..discovery },
+            discovery,
             200,
             step.try_into().unwrap(),
             Some(crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }),
@@ -107,7 +107,7 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
         interact_with_state(
             d.games,
             || {
-                let bar = crate::logic::army_slot_storage::read(slot).unwrap().stamina;
+                let bar = crate::logic::slot_rows::read(slot).unwrap().stamina;
                 let gained = if step == 0 {
                     0
                 } else if step == 1 {
@@ -338,7 +338,7 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
                 assert!(execute_in_game(d, game_id, super::army_activity::muster(home.entity_id, 0, 0, 10), now));
             }
             let explorer_id = super::army_activity::slot_army(
-                d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
+                d, crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 },
             );
             let key = crate::troops::ExplorerKey { game_id, explorer_id };
             let origin = super::army_activity::army(d, key).coord;
@@ -392,9 +392,6 @@ fn clear_mist_root(game_id: u32, rules: crate::expeditions::FrontierDiscoveryRul
         if !spires && empty_without_mist && misted == crate::discovery::Discovery::Camp {
             return (raw, crate::taxonomy::CAMP_OCCUPIER);
         }
-        if !spires && empty_without_mist && misted == crate::discovery::Discovery::Rift {
-            return (raw, crate::taxonomy::RIFT_OCCUPIER);
-        }
         if spires && misted == crate::discovery::Discovery::None && spire >= 250 && spire < 500 {
             return (raw, crate::taxonomy::NONE_OCCUPIER);
         }
@@ -428,7 +425,7 @@ fn moons_project_each_battle_and_preserve_base_losses(blood: bool, pale: bool) {
     let key = crate::troops::ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 },
         ),
     };
     let discovery = home_discovery(d, home);
@@ -553,7 +550,7 @@ fn spoils_clear(category: u8) {
     let key = crate::troops::ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 },
         ),
     };
     let units = super::army_activity::army(d, key).troops.count / RESOURCE_PRECISION;
@@ -572,11 +569,22 @@ fn spoils_clear(category: u8) {
     } else {
         crate::discovery::Discovery::Ruin(relic)
     };
+    let ring = if category == crate::taxonomy::RIFT_CATEGORY {
+        2
+    } else {
+        1
+    };
+    world_test_support::tests::registrar::stand_in_ring(d, key, 0, ring);
     let destination = crate::geometry::neighbor(super::army_activity::army(d, key).coord, 0);
-    let root = world_test_support::tests::registrar::discovery_root(
-        game_id, home_discovery(d, home), 200, 0, Some(relic), expected,
-    );
-    assert!(world_test_support::tests::registrar::explore_with_root(d, game_id, key.explorer_id, root, now));
+    if category == crate::taxonomy::RUIN_CATEGORY {
+        world_test_support::tests::registrar::place_ruin(d, home, destination, relic, 123, now);
+    } else {
+        let root = world_test_support::tests::registrar::discovery_root(
+            game_id, world_test_support::tests::registrar::next_finds(d, key), 200, 0, Some(relic), expected,
+        );
+        assert!(world_test_support::tests::registrar::explore_with_root(d, game_id, key.explorer_id, root, now));
+    }
+    world_test_support::tests::registrar::strong_frontier_army(d, game_id, key);
     let site_key = interact_with_state(
         d.games,
         || ResourceKey {
@@ -603,14 +611,14 @@ fn spoils_clear(category: u8) {
         d.games,
         || {
             let receipt = crate::logic::expeditions::expedition_site(site_key).unwrap().clear.unwrap();
-            let rules = crate::logic::expedition_rules::depth_rules(0);
+            let pay_percent = crate::logic::expedition_rules::ring_rules(0, ring).pay_percent;
             assert_eq!(crate::logic::progression::require(key).oath_pick, 0);
             if category == crate::taxonomy::RUIN_CATEGORY {
                 assert_eq!(receipt.reward, None);
                 let found = discovered_relic.unwrap();
                 assert_eq!(crate::army_relics::rank_of(crate::logic::army_relics::read(key), found.kind), found.rank);
             } else {
-                let base = crate::expeditions::site_reward(category, site, 0, false, rules);
+                let base = crate::expeditions::site_reward(category, site, false, pay_percent);
                 assert_eq!(
                     receipt.reward,
                     base.map(|reward| crate::resources::ResourceAmount { amount: reward.amount * 2, ..reward }),
@@ -645,6 +653,8 @@ fn spoils_keeps_a_ruin_relic() {
 fn home_discovery(d: Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
     interact_with_state(
         d.games,
-        || crate::logic::discovery::lore_rules(0, crate::logic::research::level(home, crate::research::LORE_RESEARCH)),
+        || crate::logic::discovery::lore_rules(
+            0, 1, crate::logic::research::level(home, crate::research::LORE_RESEARCH),
+        ),
     )
 }

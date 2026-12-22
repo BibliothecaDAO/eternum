@@ -17,6 +17,7 @@ const HELD_SHARED_MODELS: Record<string, string> = {
   RaceMember: "entity_id",
   DeepArmy: "explorer_id",
   Seal: "account",
+  AccountSkin: "account",
 };
 
 interface Served {

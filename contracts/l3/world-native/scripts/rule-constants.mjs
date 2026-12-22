@@ -15,33 +15,32 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, discovery) {
+export function balanceIdentity(balance, ringRules) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
-  if (discovery) {
-    const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"];
-    const discoveryNumbers = [
-      discovery.empty_reveal_limit,
-      ...discovery.layers.flatMap((layer) => weights.map((name) => layer[name])),
-    ];
-    if (discoveryNumbers.some((number) => !Number.isSafeInteger(number)))
-      throw new Error("Frontier discovery balance must contain integer weights and an empty-reveal limit");
-    numbers.push(...discoveryNumbers);
+  if (ringRules) {
+    const ringNumbers = ringRules
+      .flat()
+      .flatMap(({ discovery, ...rule }) => [...Object.values(rule), ...Object.values(discovery)]);
+    if (ringNumbers.some((number) => !Number.isSafeInteger(number)))
+      throw new Error("Each ring's rules must be whole numbers");
+    numbers.push(...ringNumbers);
   }
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
 }
 
-export async function readDiscoveryBalance(root) {
+export async function readRingRules(root) {
   const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));
-  const discovery = release.definition.economy.discovery.Some;
-  if (!discovery) throw new Error("The Frontier release definition is missing its discovery balance");
-  return discovery;
+  const rules = release.definition.settlement.rings?.rules;
+  if (!rules) throw new Error("The Frontier release definition is missing its ring rules");
+  return rules;
 }
 
 export async function readBalanceConstants(root) {
   return {
     nativeRuleConstants: await readRuleConstants(root),
+    nativeRingConstants: await readRingConstants(root),
     nativeQuestConstants: await readQuestConstants(root),
     nativeBaneConstants: await readBaneConstants(root),
     nativeRaceConstants: await readRaceConstants(root),
@@ -81,6 +80,13 @@ function unsignedConstants(source, widths = "8|32") {
 
 export async function readBlitzMapConstants(root) {
   return unsignedConstants(await readFile(new URL("src/balance/blitz/map.cairo", root), "utf8"), "32|128");
+}
+
+async function readRingConstants(root) {
+  const [rings, balance] = await Promise.all(
+    ["expeditions", "balance/expeditions"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
+  );
+  return { ...unsignedConstants(rings), ...unsignedConstants(balance) };
 }
 
 async function readQuestConstants(root) {
@@ -123,37 +129,6 @@ export async function readLands(root) {
     frontier: unsignedLists(await readFile(new URL("src/balance/land.cairo", root), "utf8")),
     blitz: unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8")),
   };
-}
-
-export async function readDevconHolders(root) {
-  const source = await readFile(new URL("src/devcon_holders.cairo", root), "utf8");
-  const lists = Object.fromEntries(
-    [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[felt252; ([0-9]+)\] = \[([0-9a-fx,\s]*)\];$/gm)].map(
-      ([, name, length, body]) => {
-        const values = body
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean);
-        if (values.length !== Number(length))
-          throw new Error(`${name} declares ${length} values and lists ${values.length}`);
-        for (let index = 0; index < values.length; index++) {
-          if (!/^0x[1-9a-f][0-9a-f]*$/.test(values[index]))
-            throw new Error(`${name}[${index}] must be canonical lowercase hex`);
-          if (index > 0 && BigInt(values[index]) <= BigInt(values[index - 1]))
-            throw new Error(`${name} must be strictly sorted ascending`);
-        }
-        return [name, values];
-      },
-    ),
-  );
-  const golden = lists.GOLDEN_DEVCON_HOLDERS;
-  const regular = lists.REGULAR_DEVCON_HOLDERS;
-  if (!golden || !regular) throw new Error("Missing GOLDEN_DEVCON_HOLDERS or REGULAR_DEVCON_HOLDERS");
-  const goldenSet = new Set(golden);
-  for (const holder of regular) {
-    if (goldenSet.has(holder)) throw new Error("Devcon golden and regular holder sets overlap");
-  }
-  return { GOLDEN_DEVCON_HOLDERS: golden, REGULAR_DEVCON_HOLDERS: regular };
 }
 
 function unsignedLists(source) {

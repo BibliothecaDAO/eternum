@@ -59,10 +59,9 @@ pub mod ResourcesLogic {
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
             assert!(site.clear.is_none(), "site already cleared");
             let category = site.category;
-            let depth = crate::logic::expeditions::depth_at(
-                key.game_id, crate::troops::Coord { alt: site.alt, x: site.col, y: site.row },
-            );
-            let rules = crate::logic::expedition_rules::depth_rules(depth);
+            let coord = crate::troops::Coord { alt: site.alt, x: site.col, y: site.row };
+            let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
+            let pay_percent = crate::logic::expeditions::ring_rules_at(key.game_id, coord).pay_percent;
             let band = crate::logic::expeditions::is_band(key);
             if band {
                 crate::logic::glory::win(
@@ -71,7 +70,7 @@ pub mod ResourcesLogic {
                     context.timestamp,
                 );
             }
-            let reward = crate::expeditions::site_reward(category, site, depth, band, rules);
+            let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
             let spoils: u128 = if depth < 3 {
                 crate::logic::triumphs::effects(home, context.timestamp).spoils_percent.into()
@@ -84,7 +83,7 @@ pub mod ResourcesLogic {
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
                 let reward = crate::logic::army_relics::site_reward(explorer, reward, context.timestamp);
-                let amount = self
+                let stored = self
                     .grant_resource(
                         home,
                         reward.resource_type,
@@ -92,6 +91,7 @@ pub mod ResourcesLogic {
                         context.timestamp,
                         crate::commands::resource_context(context),
                     );
+                let amount = crate::logic::stores::bring_home(home, reward, stored, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
@@ -318,7 +318,18 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let rule = crate::logic::resources::rule(resource_type);
-            self.resources.grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let stored = self
+                .resources
+                .grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let haul = crate::resources::ResourceAmount { resource_type, amount };
+            crate::logic::stores::bring_home(key, haul, stored, timestamp);
+        }
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl CartUnloading of crate::resources::ICartUnloading<ContractState> {
+        fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
+            self.resources.unload_cart(key, timestamp.try_into().unwrap());
         }
     }
 
@@ -349,10 +360,9 @@ pub mod ResourcesLogic {
                 let amount = amount - core::cmp::min(amount, discount);
                 // A realm never underpays a fraction of a recipe.
                 let cost = (amount * troops + denominator - 1) / denominator;
-                let (previous, mut stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
+                let (previous, stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
                 assert!(stock.balance >= cost, "realm cannot pay to raise troops");
-                crate::resources::spend(*input.resource_type, ref stock.balance, ref stock.weight, cost, unit_weight);
-                self.resources.commit_resource(store, *input.resource_type, previous, stock);
+                self.resources.pay(store, *input.resource_type, previous, stock, cost, unit_weight, now);
             }
         }
     }

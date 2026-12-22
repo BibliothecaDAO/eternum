@@ -1,14 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  GOLDEN_DEVCON_HOLDERS,
-  REGULAR_DEVCON_HOLDERS,
-} from "../../../../contracts/l3/world-native/schema/devcon-holders.gen";
-import {
-  devconHoldingOf,
+  accountSkins,
+  DRAWN_REALM_SKINS,
   equippedRealmSkin,
   holdsRealmSkin,
-  holdsStarknetWalletGrant,
   realmAspect,
   realmOrderAspect,
   REALM_SKIN_FAMILIES,
@@ -17,7 +13,6 @@ import {
   showsWonder,
   wornRealmSkinFamily,
 } from "./realm-skin";
-import { starknetWalletCredit } from "./starknet-wallet-grant";
 
 const {
   DEFAULT_REALM_SKIN,
@@ -36,31 +31,32 @@ const realm = (hasWonder: boolean, order = 1, owner = 99n) =>
     owner,
     metadata: { has_wonder: hasWonder, order },
   }) as Parameters<typeof realmShowsWonder>[1];
-const holding = (
-  hasWonder: boolean,
-  sealHeld = false,
-  aspect: number | null = null,
-  extra?: { devconHeld?: boolean; goldenDevconHeld?: boolean; devUnlocked?: boolean },
-) => ({
+const holding = (hasWonder: boolean, skins: readonly number[] = [], aspect: number | null = null) => ({
   hasWonder,
-  sealHeld,
+  skins,
   aspect,
-  ...extra,
 });
-const storeWith = (family: number | undefined, devModeOn = false) => ({
-  get: (model: string, key: { game_id: number; entity_id?: bigint }) => {
-    if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n && family !== undefined) {
+const storeWith = (
+  family: number | undefined,
+  { devModeOn = false, skins = [], aspect }: { devModeOn?: boolean; skins?: readonly number[]; aspect?: number } = {},
+) => ({
+  get: (
+    model: string,
+    key: { game_id?: number; entity_id?: bigint; home?: bigint; account?: bigint; skin?: number },
+  ) => {
+    if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n && family !== undefined)
       return { game_id: 1, entity_id: 7n, family };
-    }
-    if (model === "GameRegistry" && key.game_id === 1) {
-      return { game_id: 1, dev_mode_on: devModeOn };
-    }
+    if (model === "GameRegistry" && key.game_id === 1) return { game_id: 1, dev_mode_on: devModeOn };
+    if (model === "HomeAspect" && key.game_id === 1 && key.home === 7n && aspect !== undefined)
+      return { game_id: 1, home: 7n, aspect };
+    if (model === "AccountSkin" && key.game_id === undefined && key.account === 99n && skins.includes(key.skin!))
+      return { account: 99n, skin: key.skin, held: true };
     return undefined;
   },
 });
 
 describe("the families a realm holds, as the chain decides them", () => {
-  it("matches the contract's vectors for every Seal, Aspect, Wonder, Devcon, dev unlock and family", () => {
+  it("matches the contract's vectors for every held skin, Aspect, Wonder, dev unlock and family", () => {
     const fields = readFileSync(
       new URL("../../../../contracts/l3/world-native/tests/fixtures/realm-skin-holds.txt", import.meta.url),
       "utf8",
@@ -68,75 +64,32 @@ describe("the families a realm holds, as the chain decides them", () => {
       .trim()
       .split(/\s+/)
       .map(Number);
-    expect(fields).toHaveLength(9216);
+    expect(fields).toHaveLength(1920);
     while (fields.length) {
-      const [seal, aspect, wonder, devcon, goldenDevcon, starknet, devUnlocked, family, held] = fields.splice(
-        0,
-        9,
-      ) as number[];
+      const [accountHeld, aspect, wonder, devUnlocked, family, held] = fields.splice(0, 6) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ];
       const state = {
-        sealHeld: seal === 1,
-        aspect: aspect!,
+        skins: accountHeld === 1 ? [family] : [],
+        aspect,
         hasWonder: wonder === 1,
-        devconHeld: devcon === 1,
-        goldenDevconHeld: goldenDevcon === 1,
-        starknetHeld: starknet === 1,
         devUnlocked: devUnlocked === 1,
       };
-      expect(
-        holdsRealmSkin(state, family!),
-        `${seal} ${aspect} ${wonder} ${devcon} ${goldenDevcon} ${starknet} ${devUnlocked} ${family}`,
-      ).toBe(held === 1);
+      expect(holdsRealmSkin(state, family), `${accountHeld} ${aspect} ${wonder} ${devUnlocked} ${family}`).toBe(
+        held === 1,
+      );
     }
   });
 
-  it("recognizes every Golden Devcon holder and every Devcon holder from the Season 0 archive without overlap", () => {
-    expect(GOLDEN_DEVCON_HOLDERS).toHaveLength(9);
-    expect(REGULAR_DEVCON_HOLDERS).toHaveLength(116);
-    const archive = JSON.parse(
-      readFileSync(new URL("../sync/season-archives/season-zero.json", import.meta.url), "utf8"),
-    ) as { leaderboard: { entries: readonly { address: string }[] } };
-    const archiveSet = new Set(archive.leaderboard.entries.map((entry) => BigInt(entry.address)));
-    for (const address of GOLDEN_DEVCON_HOLDERS) {
-      expect(devconHoldingOf(address)).toEqual({ devconHeld: true, goldenDevconHeld: true });
-      expect(devconHoldingOf(BigInt(address))).toEqual({ devconHeld: true, goldenDevconHeld: true });
-    }
-    for (const address of REGULAR_DEVCON_HOLDERS) {
-      expect(archiveSet.has(BigInt(address))).toBe(true);
-      expect(devconHoldingOf(address)).toEqual({ devconHeld: true, goldenDevconHeld: false });
-      expect(devconHoldingOf(BigInt(address))).toEqual({ devconHeld: true, goldenDevconHeld: false });
-    }
-    expect(devconHoldingOf(99n)).toEqual({ devconHeld: false, goldenDevconHeld: false });
-    expect(devconHoldingOf(null)).toEqual({ devconHeld: false, goldenDevconHeld: false });
-    expect(devconHoldingOf("")).toEqual({ devconHeld: false, goldenDevconHeld: false });
-  });
-});
-
-describe("the Starknet Bunker, held through the Starknet wallet credit", () => {
-  const creditedStore = (credited: bigint, owner: bigint, family = DEFAULT_REALM_SKIN) => ({
-    get: (model: string, key: { game_id: number; entity_id?: bigint; id?: bigint }) => {
-      if (model === "FragmentCredit" && key.game_id === 1 && key.id === starknetWalletCredit(owner).id) {
-        return { game_id: 1, id: key.id, account: credited, amount: 100n };
-      }
-      if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n) return { family };
-      return undefined;
-    },
-  });
-
-  it("is held by the account its credit names and by no other", () => {
-    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 1, 99n)).toBe(true);
-    expect(holdsStarknetWalletGrant(creditedStore(98n, 99n) as never, 1, 99n)).toBe(false);
-    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 1, 98n)).toBe(false);
-    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 2, 99n)).toBe(false);
-  });
-
-  it("is worn by a credited realm that equips it, and falls back to the base skin without the credit", () => {
-    expect(realmWornSkinFamily(creditedStore(99n, 99n, STARKNET_REALM_SKIN) as never, realm(false))).toBe(
-      STARKNET_REALM_SKIN,
-    );
-    expect(realmWornSkinFamily(creditedStore(98n, 99n, STARKNET_REALM_SKIN) as never, realm(false))).toBe(
-      BASE_REALM_SKIN,
-    );
+  it("reads the skins an account holds from its own rows, whatever the game", () => {
+    const store = storeWith(undefined, { skins: [STARKNET_REALM_SKIN, SEASON_ONE_REALM_SKIN] }) as never;
+    expect(accountSkins(store, 99n)).toEqual([SEASON_ONE_REALM_SKIN, STARKNET_REALM_SKIN]);
+    expect(accountSkins(store, 98n)).toEqual([]);
   });
 });
 
@@ -146,38 +99,32 @@ describe("the family a realm wears, which the game draws", () => {
     expect(wornRealmSkinFamily(holding(false), DEFAULT_REALM_SKIN)).toBe(BASE_REALM_SKIN);
   });
 
-  it("wears Golden Devcon and Devcon by default order and allows Golden Devcon holders to equip regular Devcon", () => {
-    const regularOwner = BigInt(REGULAR_DEVCON_HOLDERS[0]!);
-    const goldenOwner = BigInt(GOLDEN_DEVCON_HOLDERS[0]!);
-    expect(realmWornSkinFamily(storeWith(DEFAULT_REALM_SKIN) as never, realm(false, 1, regularOwner))).toBe(
-      DEVCON_REALM_SKIN,
-    );
-    expect(realmWornSkinFamily(storeWith(GOLDEN_DEVCON_REALM_SKIN) as never, realm(false, 1, regularOwner))).toBe(
-      DEVCON_REALM_SKIN,
-    );
-    expect(realmWornSkinFamily(storeWith(DEFAULT_REALM_SKIN) as never, realm(false, 1, goldenOwner))).toBe(
-      GOLDEN_DEVCON_REALM_SKIN,
-    );
-    expect(realmWornSkinFamily(storeWith(DEVCON_REALM_SKIN) as never, realm(false, 1, goldenOwner))).toBe(
-      DEVCON_REALM_SKIN,
-    );
-    expect(wornRealmSkinFamily(holding(false, true, 2, { goldenDevconHeld: true }), DEFAULT_REALM_SKIN)).toBe(
-      SEASON_ONE_REALM_SKIN,
-    );
+  it("wears an account's best skin until its owner chooses, and only a skin the account holds", () => {
+    const both = { skins: [DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN] };
+    const goldenAlone = { skins: [GOLDEN_DEVCON_REALM_SKIN] };
+    const regularAlone = { skins: [DEVCON_REALM_SKIN] };
+    const bunker = { skins: [STARKNET_REALM_SKIN] };
+    const worn = (family: number, held: { skins: number[] }, owner = 99n) =>
+      realmWornSkinFamily(storeWith(family, held) as never, realm(false, 1, owner));
+    expect(worn(DEFAULT_REALM_SKIN, both)).toBe(GOLDEN_DEVCON_REALM_SKIN);
+    expect(worn(DEVCON_REALM_SKIN, both)).toBe(DEVCON_REALM_SKIN);
+    expect(worn(DEVCON_REALM_SKIN, goldenAlone)).toBe(GOLDEN_DEVCON_REALM_SKIN);
+    expect(worn(GOLDEN_DEVCON_REALM_SKIN, regularAlone)).toBe(DEVCON_REALM_SKIN);
+    expect(worn(STARKNET_REALM_SKIN, bunker)).toBe(STARKNET_REALM_SKIN);
+    expect(worn(STARKNET_REALM_SKIN, bunker, 98n)).toBe(BASE_REALM_SKIN);
+    expect(
+      wornRealmSkinFamily(holding(false, [SEASON_ONE_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN], 2), DEFAULT_REALM_SKIN),
+    ).toBe(SEASON_ONE_REALM_SKIN);
   });
 
   it("unlocks every drawn skin on dev games when explicitly equipped without overriding default order on prod or dev", () => {
     const ordinary = realm(false, 2, 99n);
-    expect(realmWornSkinFamily(storeWith(DEFAULT_REALM_SKIN, true) as never, ordinary)).toBe(BASE_REALM_SKIN);
-    for (const family of [
+    expect(realmWornSkinFamily(storeWith(DEFAULT_REALM_SKIN, { devModeOn: true }) as never, ordinary)).toBe(
       BASE_REALM_SKIN,
-      SEASON_ONE_REALM_SKIN,
-      WONDER_REALM_SKIN,
-      DEVCON_REALM_SKIN,
-      GOLDEN_DEVCON_REALM_SKIN,
-    ]) {
-      expect(realmWornSkinFamily(storeWith(family, true) as never, ordinary)).toBe(family);
-      expect(realmWornSkinFamily(storeWith(family, false) as never, ordinary)).toBe(BASE_REALM_SKIN);
+    );
+    for (const family of DRAWN_REALM_SKINS) {
+      expect(realmWornSkinFamily(storeWith(family, { devModeOn: true }) as never, ordinary)).toBe(family);
+      expect(realmWornSkinFamily(storeWith(family) as never, ordinary)).toBe(BASE_REALM_SKIN);
     }
   });
 
@@ -196,46 +143,24 @@ describe("the family a realm wears, which the game draws", () => {
     ).toEqual([true, false, true]);
   });
 
-  it("resolves Season 1 across all ranks while the Seal and Aspect are held, falling back when the Seal is lost", () => {
-    const ordinary = realm(false, 1);
-    const wonderRealm = realm(true, 3);
-    const storeFor = (family: number | undefined, hasSeal: boolean) => ({
-      get: (model: string, key: { game_id: number; entity_id?: bigint; account?: bigint }) => {
-        if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n && family !== undefined) {
-          return { game_id: 1, entity_id: 7n, family };
-        }
-        if (model === "Seal" && key.game_id === 1 && key.account === 99n && hasSeal) {
-          return { game_id: 1, account: 99n };
-        }
-        return undefined;
-      },
-    });
-    expect(realmWornSkinFamily(storeFor(DEFAULT_REALM_SKIN, true) as never, ordinary, 1)).toBe(SEASON_ONE_REALM_SKIN);
-    expect(realmWornSkinFamily(storeFor(SEASON_ONE_REALM_SKIN, true) as never, ordinary, 1)).toBe(
-      SEASON_ONE_REALM_SKIN,
-    );
-    expect(realmWornSkinFamily(storeFor(SEASON_ONE_REALM_SKIN, false) as never, ordinary, 1)).toBe(BASE_REALM_SKIN);
-    expect(realmWornSkinFamily(storeFor(BASE_REALM_SKIN, true) as never, ordinary, 1)).toBe(BASE_REALM_SKIN);
-    expect(wornRealmSkinFamily(holding(true, true, 3), SEASON_ONE_REALM_SKIN)).toBe(SEASON_ONE_REALM_SKIN);
-    expect(wornRealmSkinFamily(holding(true, false, 3), SEASON_ONE_REALM_SKIN)).toBe(WONDER_REALM_SKIN);
-    expect(showsWonder(holding(true, true, 3), SEASON_ONE_REALM_SKIN)).toBe(false);
-    expect(realmShowsWonder(storeFor(SEASON_ONE_REALM_SKIN, true) as never, wonderRealm)).toBe(false);
-    expect(showsWonder(holding(true, false, 3), SEASON_ONE_REALM_SKIN)).toBe(true);
-    expect(realmShowsWonder(storeFor(SEASON_ONE_REALM_SKIN, false) as never, wonderRealm)).toBe(true);
+  it("wears Season 1 while the account holds it and the realm has an Aspect, else the default", () => {
+    const held = { skins: [SEASON_ONE_REALM_SKIN] };
+    const worn = (family: number, options: { skins?: number[] }, hasWonder = false, order = 1) =>
+      realmWornSkinFamily(storeWith(family, options) as never, realm(hasWonder, order));
+    expect(worn(DEFAULT_REALM_SKIN, held)).toBe(SEASON_ONE_REALM_SKIN);
+    expect(worn(SEASON_ONE_REALM_SKIN, held)).toBe(SEASON_ONE_REALM_SKIN);
+    expect(worn(SEASON_ONE_REALM_SKIN, held, false, 0)).toBe(BASE_REALM_SKIN);
+    expect(worn(SEASON_ONE_REALM_SKIN, {})).toBe(BASE_REALM_SKIN);
+    expect(worn(BASE_REALM_SKIN, held)).toBe(BASE_REALM_SKIN);
+    expect(worn(DEFAULT_REALM_SKIN, held, true, 3)).toBe(WONDER_REALM_SKIN);
+    expect(showsWonder(holding(true, [SEASON_ONE_REALM_SKIN], 3), SEASON_ONE_REALM_SKIN)).toBe(false);
+    expect(showsWonder(holding(true, [], 3), SEASON_ONE_REALM_SKIN)).toBe(true);
+    expect(realmShowsWonder(storeWith(SEASON_ONE_REALM_SKIN, held) as never, realm(true, 3))).toBe(false);
+    expect(realmShowsWonder(storeWith(SEASON_ONE_REALM_SKIN) as never, realm(true, 3))).toBe(true);
   });
 
   it("reads HomeAspect ahead of legacy order and falls back to order when HomeAspect is absent", () => {
-    const storeWithAspect = (aspect?: number, hasSeal = false) => ({
-      get: (model: string, key: { game_id: number; home?: bigint; account?: bigint }) => {
-        if (model === "HomeAspect" && key.game_id === 1 && key.home === 7n && aspect !== undefined) {
-          return { game_id: 1, home: 7n, aspect };
-        }
-        if (model === "Seal" && key.game_id === 1 && key.account === 99n && hasSeal) {
-          return { game_id: 1, account: 99n };
-        }
-        return undefined;
-      },
-    });
+    const storeWithAspect = (aspect?: number, skins: number[] = []) => storeWith(undefined, { aspect, skins });
     const unaligned = realm(true, 0);
     expect(realmOrderAspect(0, 3)).toBe(3);
     expect(realmOrderAspect(1, 3)).toBe(3);
@@ -244,6 +169,8 @@ describe("the family a realm wears, which the game draws", () => {
     expect(realmAspect(storeWithAspect(3) as never, unaligned)).toBe(3);
     expect(realmAspect(storeWithAspect(undefined) as never, unaligned)).toBeNull();
     expect(realmAspect(storeWithAspect(undefined) as never, realm(true, 1))).toBe(1);
-    expect(realmWornSkinFamily(storeWithAspect(3, true) as never, realm(false, 0))).toBe(SEASON_ONE_REALM_SKIN);
+    expect(realmWornSkinFamily(storeWithAspect(3, [SEASON_ONE_REALM_SKIN]) as never, realm(false, 0))).toBe(
+      SEASON_ONE_REALM_SKIN,
+    );
   });
 });

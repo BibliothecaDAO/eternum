@@ -3,8 +3,8 @@ import { getNeighborHexes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/typ
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { campBeside } from "../sites/site-fixture";
 
-const TRANSFER_PICKED = { col: 41, row: 12 };
-export const TRANSFER_TAPPED = getNeighborHexes(41, 12)[0]!;
+const TRANSFER_PICKED = { col: 41, row: 2 };
+export const TRANSFER_TAPPED = getNeighborHexes(41, 2)[0]!;
 export const transferArmies = (pickedStamina = 1, tappedStamina = 0) => {
   const { store } = campBeside();
   const first = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
@@ -38,12 +38,14 @@ export const transferArmies = (pickedStamina = 1, tappedStamina = 0) => {
         },
       },
       {
-        model: "TroopSlot",
+        model: "RealmSlot",
         key: slot === 0 ? "0x9" : "0xf2023",
         value: {
           game_id: 1,
           structure_id: 7,
-          category: 0,
+          day: 0,
+          refills: 0,
+          oaths: 0,
           slot,
           explorer_id: id,
           stamina: { amount: slot === 0 ? "7" : "100", settled_at: "350", remainder: 0 },
@@ -72,7 +74,7 @@ export const transferArmies = (pickedStamina = 1, tappedStamina = 0) => {
 
 export const transferTrainedArmies = () => {
   const store = transferArmies(2, 1);
-  store.applyFacts([{ model: "TroopSlot", key: "0xf2023", value: null }]);
+  store.applyFacts([{ model: "RealmSlot", key: "0xf2023", value: null }]);
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const facts = [
     { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level: 1 } } },
@@ -93,12 +95,14 @@ export const transferTrainedArmies = () => {
           },
         },
         {
-          model: "TroopSlot",
+          model: "RealmSlot",
           key: index === 0 ? "0x9" : "0xf2024",
           value: {
             game_id: 1,
             structure_id: 7,
-            category: 0,
+            day: 0,
+            refills: 0,
+            oaths: 0,
             slot,
             explorer_id: id,
             stamina: { amount: index === 0 ? "5" : "15", settled_at: "350", remainder: 0 },

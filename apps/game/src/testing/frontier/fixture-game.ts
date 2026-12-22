@@ -116,7 +116,7 @@ export const eventStories = (store: NativeFactStore): ProcessedStoryEvent[] => {
   ];
 };
 
-const FIRST_KNIGHT_SLOT = { game_id: 1, structure_id: 7, category: 0, slot: 0 };
+const FIRST_SLOT = { game_id: 1, structure_id: 7, slot: 0 };
 
 export const installLabGame = (
   mode: GameType,
@@ -132,9 +132,9 @@ export const installLabGame = (
       value: { ...registry, family: GAME_FAMILIES[mode], ...(finished ? { end_at: "300" } : {}) },
     },
     {
-      model: "TroopSlot",
-      key: store.wireKeyOf("TroopSlot", FIRST_KNIGHT_SLOT)!,
-      value: { ...store.require("TroopSlot", FIRST_KNIGHT_SLOT), explorer_id: 0 },
+      model: "RealmSlot",
+      key: store.wireKeyOf("RealmSlot", FIRST_SLOT)!,
+      value: { ...store.require("RealmSlot", FIRST_SLOT), explorer_id: 0 },
     },
     {
       model: "StructureBuildings",

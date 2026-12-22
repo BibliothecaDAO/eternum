@@ -1,6 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::expeditions::*;
-use crate::logic::expedition_rules::{depth_rules, ring_guard, ring_width};
+use crate::logic::expedition_rules::{depth_rules, ring_rules, ring_width};
 use crate::troops::Coord;
 
 pub fn expedition_site(key: crate::resources::ResourceKey) -> Option<ExpeditionSite> {
@@ -56,6 +56,10 @@ pub fn ring_at(coord: Coord) -> u8 {
     crate::expeditions::ring(coord, crate::logic::settlement::spacing(), ring_width())
 }
 
+pub fn ring_rules_at(game_id: u32, coord: Coord) -> RingRules {
+    ring_rules(depth_at(game_id, coord), ring_at(coord))
+}
+
 pub fn holds_spire(coord: Coord) -> bool {
     crate::expeditions::layer(coord, crate::logic::settlement::spacing()) == 0 && ring_at(coord) == 3
 }
@@ -78,7 +82,7 @@ pub fn site_guard(
     } else {
         0
     };
-    let count = guard_count(ring_guard(depth_at(game_id, coord), ring), opened, seed);
+    let count = guard_count(ring_rules_at(game_id, coord), opened, seed);
     let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
         crate::troops::TroopType::Archer
     } else {

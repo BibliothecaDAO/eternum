@@ -338,6 +338,14 @@ fn derive_release_facts(
     if let Some(board) = some(&structures["board"])? {
         emit("BoardRules", board, json!({}));
     }
+    if let Some(nature) = structures
+        .get("nature_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("NatureRules", nature, json!({}));
+    }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),
@@ -385,11 +393,11 @@ fn derive_release_facts(
             json!({ "depth": depth }),
         );
     }
-    for (layer, guards) in list(&settlement["rings"]["guards"]).iter().enumerate() {
-        for (index, guard) in list(guards).iter().enumerate() {
+    for (layer, rings) in list(&settlement["rings"]["rules"]).iter().enumerate() {
+        for (index, rules) in list(rings).iter().enumerate() {
             emit(
-                "RingGuard",
-                guard.clone(),
+                "RingRules",
+                rules.clone(),
                 json!({ "layer": layer, "ring": index + 1 }),
             );
         }

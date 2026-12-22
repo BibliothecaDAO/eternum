@@ -1,18 +1,10 @@
 import { catalogAspectId, orderAspect, type AspectId } from "@bibliothecadao/types";
 import { nativeIdentifiers, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import {
-  GOLDEN_DEVCON_HOLDERS,
-  REGULAR_DEVCON_HOLDERS,
-} from "../../../../contracts/l3/world-native/schema/devcon-holders.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { STARKNET_REALM_SKIN, starknetWalletCredit } from "./starknet-wallet-grant";
 
-export const REALM_SKIN_FAMILIES = {
-  ...nativeIdentifiers.realmSkin,
-  STARKNET_REALM_SKIN,
-} as const;
-export const REALM_SKIN_MODELS = ["RealmSkin", "Seal", "HomeAspect", "GameRegistry", "FragmentCredit"] as const;
+export const REALM_SKIN_FAMILIES = nativeIdentifiers.realmSkin;
+export const REALM_SKIN_MODELS = ["RealmSkin", "AccountSkin", "HomeAspect", "GameRegistry"] as const;
 
 export const realmSkinEnabled = (commandMask: bigint): boolean =>
   (commandMask & BigInt(nativeCommandBits.SetRealmSkin)) !== 0n;
@@ -24,49 +16,13 @@ const {
   WONDER_REALM_SKIN,
   DEVCON_REALM_SKIN,
   GOLDEN_DEVCON_REALM_SKIN,
+  STARKNET_REALM_SKIN,
 } = REALM_SKIN_FAMILIES;
 
-const GOLDEN_DEVCON_SET = new Set<bigint>(GOLDEN_DEVCON_HOLDERS.map((address) => BigInt(address)));
-const REGULAR_DEVCON_SET = new Set<bigint>(REGULAR_DEVCON_HOLDERS.map((address) => BigInt(address)));
-
-const parseOwnerAddress = (owner: bigint | string | null | undefined): bigint | null => {
-  if (typeof owner === "bigint") return owner;
-  if (typeof owner !== "string" || owner.trim() === "") return null;
-  try {
-    return BigInt(owner);
-  } catch {
-    return null;
-  }
-};
-
-export const devconHoldingOf = (
-  owner: bigint | string | null | undefined,
-): { readonly devconHeld: boolean; readonly goldenDevconHeld: boolean } => {
-  const parsed = parseOwnerAddress(owner);
-  if (parsed === null) return { devconHeld: false, goldenDevconHeld: false };
-  const goldenDevconHeld = GOLDEN_DEVCON_SET.has(parsed);
-  const devconHeld = goldenDevconHeld || REGULAR_DEVCON_SET.has(parsed);
-  return { devconHeld, goldenDevconHeld };
-};
-
-export const holdsStarknetWalletGrant = (
-  store: Pick<NativeFactStore, "get">,
-  gameId: number,
-  owner: bigint | string | null | undefined,
-): boolean => {
-  const account = parseOwnerAddress(owner);
-  if (account === null) return false;
-  const credit = store.get("FragmentCredit", { game_id: gameId, id: starknetWalletCredit(account).id });
-  return credit !== undefined && BigInt(credit.account) === account;
-};
-
 interface RealmSkinHolding {
-  readonly sealHeld: boolean;
+  readonly skins: readonly number[];
   readonly aspect: number | null;
   readonly hasWonder: boolean;
-  readonly devconHeld?: boolean;
-  readonly goldenDevconHeld?: boolean;
-  readonly starknetHeld?: boolean;
   readonly devUnlocked?: boolean;
 }
 
@@ -75,13 +31,9 @@ export const holdsRealmSkin = (realm: RealmSkinHolding, family: number): boolean
   const hasAspect = realm.aspect !== null && realm.aspect !== 0;
   if (family === DEFAULT_REALM_SKIN || family === BASE_REALM_SKIN) return true;
   if (family === WONDER_REALM_SKIN) return realm.hasWonder || (devUnlocked && hasAspect);
-  if (family === SEASON_ONE_REALM_SKIN) return (realm.sealHeld || devUnlocked) && hasAspect;
-  if (family === DEVCON_REALM_SKIN) {
-    return realm.devconHeld === true || realm.goldenDevconHeld === true || devUnlocked;
-  }
-  if (family === GOLDEN_DEVCON_REALM_SKIN) return realm.goldenDevconHeld === true || devUnlocked;
-  if (family === STARKNET_REALM_SKIN) return realm.starknetHeld === true || devUnlocked;
-  return false;
+  if (!isDrawnRealmSkin(family)) return false;
+  const isUnlocked = realm.skins.includes(family) || devUnlocked;
+  return isUnlocked && (family !== SEASON_ONE_REALM_SKIN || hasAspect);
 };
 
 export type DrawnRealmSkin =
@@ -120,6 +72,9 @@ type RealmSkinStructure = Pick<NativeRows["Structure"], "game_id" | "entity_id" 
   readonly metadata: Pick<NativeRows["Structure"]["metadata"], "has_wonder" | "order">;
 };
 
+export const accountSkins = (store: Pick<NativeFactStore, "get">, account: bigint): number[] =>
+  DRAWN_REALM_SKINS.filter((skin) => store.get("AccountSkin", { account, skin })?.held === true);
+
 export const holdsWonder = (realm: Pick<RealmSkinStructure, "metadata">): boolean => realm.metadata.has_wonder;
 
 export const realmOrderAspect = (order: number | undefined, homeAspect?: AspectId | null): AspectId | null => {
@@ -149,12 +104,9 @@ export const realmWornSkinFamily = (
   aspect?: number | null,
 ): DrawnRealmSkin => {
   const resolvedAspect = aspect !== undefined ? aspect : realmAspect(store, realm);
-  const sealHeld = store.get("Seal", { game_id: realm.game_id, account: realm.owner }) !== undefined;
-  const devcon = devconHoldingOf(realm.owner);
-  const starknetHeld = holdsStarknetWalletGrant(store, realm.game_id, realm.owner);
   const devUnlocked = devCosmeticsUnlocked(store.get("GameRegistry", { game_id: realm.game_id }));
   return wornRealmSkinFamily(
-    { hasWonder: holdsWonder(realm), sealHeld, aspect: resolvedAspect, ...devcon, starknetHeld, devUnlocked },
+    { hasWonder: holdsWonder(realm), skins: accountSkins(store, realm.owner), aspect: resolvedAspect, devUnlocked },
     equippedRealmSkin(store, realm),
   );
 };

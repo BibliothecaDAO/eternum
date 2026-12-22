@@ -1,4 +1,4 @@
-use starknet::storage::StorageMapReadAccess;
+pub mod building_output;
 
 fn opens_at(category: u8) -> u8 {
     assert!(category > 0 && category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category");
@@ -13,6 +13,9 @@ pub mod ConstructionLogic {
     use crate::events::RowSet;
     use crate::game::assert_playing;
     use crate::logic::buildings::BuildingState;
+    use crate::logic::construction::building_output::{
+        CASTLE_PLOT, category_at, holds, is_nature_place, nature_gain, output, output_level, places_touching,
+    };
     use crate::logic::release::ReleaseState;
     use crate::logic::structures::StructureState;
     use crate::map::TileKey;
@@ -95,7 +98,7 @@ pub mod ConstructionLogic {
             self.assert_board_category(key, command.category);
             self.settle_before_store_change(key, command.category, context);
             self.erect_building(key, actor, location, coord, command.category, context.timestamp);
-            self.change_board_building(key, base, command.category, board, true, context);
+            self.change_board_building(key, base, coord, command.category, board, true, context);
             let count = self.standing(key, command.category);
             let labor_paid = crate::logic::buildings::pay_building_costs(
                 key,
@@ -110,6 +113,9 @@ pub mod ConstructionLogic {
             );
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
+            if crate::logic::stores::is_store_building(command.category) {
+                self.unload_cart(key, context);
+            }
             ()
         }
         fn destroy_building(
@@ -123,27 +129,20 @@ pub mod ConstructionLogic {
 
             let key = ResourceKey { game_id, entity_id: command.structure_id };
             let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
-            let location = crate::logic::buildings::building_key(key, command.coord);
+            let coord = Coord { alt: false, ..command.coord };
+            let location = crate::logic::buildings::building_key(key, coord);
             let building = self.buildings.building(location).expect('missing building');
-            assert!(
-                building.category != 25 || command.coord.x != 10 || command.coord.y != 10,
-                "cannot destroy labor building",
-            );
+            assert!(building.category != 25 || coord != CASTLE_PLOT, "cannot destroy labor building");
             self.settle_before_store_change(key, building.category, context);
             self.buildings.remove(location, building);
             let board = crate::logic::buildings::board();
-            self.change_board_building(key, base, building.category, board, false, context);
+            self.change_board_building(key, base, coord, building.category, board, false, context);
             let refund = crate::math::PercentageImpl::get(building.labor_paid, board.demolition_refund_bps.into());
             self
                 .resources_dispatcher(game_id)
                 .grant_resource(key, 23, refund, context.timestamp, crate::commands::resource_context(context));
             crate::logic::buildings::emit_building_change(
-                key,
-                actor,
-                command.coord,
-                building.category,
-                crate::ownership::BuildingChange::Destroyed,
-                context.timestamp,
+                key, actor, coord, building.category, crate::ownership::BuildingChange::Destroyed, context.timestamp,
             );
             ()
         }
@@ -217,6 +216,7 @@ pub mod ConstructionLogic {
             if record.base.category == crate::taxonomy::REALM_CATEGORY && self.has_castle(key) {
                 self.raise_castle_labor(key, record.base.level, next_level, context);
             }
+            self.unload_cart(key, context);
             crate::logic::upgrades::emit_level_up(key, actor, next_level, context.timestamp);
             ()
         }
@@ -231,6 +231,15 @@ pub mod ConstructionLogic {
                     .resources_dispatcher(key.game_id)
                     .settle_production(key, context.timestamp, crate::commands::resource_context(context));
             }
+        }
+        fn unload_cart(ref self: ContractState, key: ResourceKey, context: crate::commands::ExecutionContext) {
+            crate::resources::ICartUnloadingDispatcherTrait::unload_cart(
+                crate::resources::ICartUnloadingLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
+                },
+                key,
+                context.timestamp,
+            );
         }
         fn erect_building(
             ref self: ContractState,
@@ -304,28 +313,75 @@ pub mod ConstructionLogic {
             if count == 0 {
                 return;
             }
-            let (resource_type, old_rate) = self.buildings.board_output(key, base, category, board, before);
-            let (_, new_rate) = self.buildings.board_output(key, base, category, board, after);
-            if old_rate != new_rate {
-                self.change_board_output(key, resource_type, old_rate * count, false, game_context);
-                self.change_board_output(key, resource_type, new_rate * count, true, game_context);
-            }
+            let none = array![].span();
+            let (resource_type, old_rate) = output(base, category, board, before, none);
+            let (_, new_rate) = output(base, category, board, after, none);
+            self.move_board_output(key, resource_type, old_rate * count, new_rate * count, game_context);
         }
         fn change_board_building(
             ref self: ContractState,
             key: ResourceKey,
             base: StructureBase,
+            coord: Coord,
             category: u8,
             board: crate::buildings::BoardRules,
             adding: bool,
             game_context: crate::commands::ExecutionContext,
         ) {
-            let level = match crate::research::output_research(category) {
-                Some(row) => crate::logic::research::level(key, row),
-                None => 0,
-            };
-            let (resource_type, rate) = self.buildings.board_output(key, base, category, board, level);
+            if is_nature_place(category) {
+                self.change_touched_buildings(key, base, coord, category, board, adding, game_context);
+                return;
+            }
+            let places = places_touching(key, coord, coord).span();
+            let (resource_type, rate) = output(base, category, board, output_level(key, category), places);
             self.change_board_output(key, resource_type, rate, adding, game_context);
+        }
+        fn change_touched_buildings(
+            ref self: ContractState,
+            key: ResourceKey,
+            base: StructureBase,
+            coord: Coord,
+            place: u8,
+            board: crate::buildings::BoardRules,
+            adding: bool,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            for direction in 0_u8..6 {
+                let touched = crate::geometry::neighbor(coord, direction);
+                if touched == CASTLE_PLOT {
+                    continue;
+                }
+                let category = category_at(key, touched);
+                if nature_gain(place, category) == 0 {
+                    continue;
+                }
+                let mut places = places_touching(key, touched, coord);
+                if holds(places.span(), place) {
+                    continue;
+                }
+                let level = output_level(key, category);
+                let (resource_type, without) = output(base, category, board, level, places.span());
+                places.append(place);
+                let (_, with) = output(base, category, board, level, places.span());
+                if adding {
+                    self.move_board_output(key, resource_type, without, with, game_context);
+                } else {
+                    self.move_board_output(key, resource_type, with, without, game_context);
+                }
+            }
+        }
+        fn move_board_output(
+            ref self: ContractState,
+            key: ResourceKey,
+            resource_type: u8,
+            before: u64,
+            after: u64,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            if before != after {
+                self.change_board_output(key, resource_type, before, false, game_context);
+                self.change_board_output(key, resource_type, after, true, game_context);
+            }
         }
         fn change_board_output(
             ref self: ContractState,
@@ -378,13 +434,7 @@ pub mod ConstructionLogic {
             self.resources_dispatcher(key.game_id).spend_resource(key, resource_type, amount, timestamp, game_context);
         }
         fn has_castle(self: @ContractState, key: ResourceKey) -> bool {
-            let centre = BuildingKey {
-                game_id: key.game_id, structure_id: key.entity_id, inner_col: 10, inner_row: 10,
-            };
-            match crate::logic::buildings::building(centre) {
-                Some(building) => building.category == crate::research::WORKSHOP,
-                None => false,
-            }
+            category_at(key, CASTLE_PLOT) == crate::research::WORKSHOP
         }
         fn raise_castle_labor(
             ref self: ContractState,
@@ -417,14 +467,10 @@ pub mod ConstructionLogic {
 }
 
 pub fn army_allowance(
-    home_key: crate::resources::ResourceKey,
+    _home_key: crate::resources::ResourceKey,
     home: crate::structures::Structure,
     _category: crate::troops::TroopType,
     rules: crate::rules::SliceRules,
 ) -> u8 {
-    let armies = crate::troops::armies_at_level(rules.troop_limit_config, home.base.level);
-    assert!(
-        crate::state::read().troops.home_counts.read((home_key.game_id, home_key.entity_id)) < armies, "army limit",
-    );
-    armies.try_into().unwrap()
+    crate::troops::armies_at_level(rules.troop_limit_config, home.base.level).try_into().unwrap()
 }

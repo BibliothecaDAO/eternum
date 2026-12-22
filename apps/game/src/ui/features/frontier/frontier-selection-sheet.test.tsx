@@ -45,7 +45,7 @@ import { campBeside, otherArmyAt, reloadSiteFacts, SITE, SITE_TILE } from "./sit
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import { BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
+import { BEASTS, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { words } from "@/ui/design-system/kit/words";
@@ -154,7 +154,7 @@ describe("Frontier's selection sheet", () => {
         expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
-        expect(sheet.textContent).not.toContain(words.siteCleared.cleared("Golem"));
+        expect(sheet.textContent).not.toContain(words.siteCleared.cleared(BEASTS.troll.name));
         const army = store.entityOccupancy(1, 201)!;
         await act(async () => sheet.querySelector<HTMLButtonElement>("[data-supply-army]")!.click());
         expect(useUIStore.getState().mapSelection).toEqual({
@@ -216,7 +216,7 @@ describe("Frontier's selection sheet", () => {
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
         if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
-        expect(host.textContent!.includes(words.siteCleared.cleared("Golem"))).toBe(foreign);
+        expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.troll.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
         const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
         expect(close).not.toBeNull();

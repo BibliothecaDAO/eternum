@@ -81,7 +81,7 @@ fn an_armys_own_maximum_reads_its_stamina_level_and_a_troops_without_progress() 
 }
 
 #[test]
-fn stamina_research_reaches_only_armies_deployed_after_it_and_raises_their_maximum_over_the_slots_bar() {
+fn stamina_research_reaches_only_armies_deployed_after_it_and_a_fresh_place_fills_their_raised_maximum() {
     let d = super::registrar::setup();
     let (game_id, home, category) = super::registrar::expedition_home(d);
     snforge_std::start_cheat_caller_address(d.games, d.games);
@@ -116,7 +116,7 @@ fn stamina_research_reaches_only_armies_deployed_after_it_and_raises_their_maxim
         d.games, || crate::logic::progression::stamina_max(trained, troops.category, troops.tier, rules),
     );
     assert_eq!(trained_max, untrained_max + stamina_step());
-    assert_eq!(troops.stamina.inline().amount, untrained_max);
+    assert_eq!(troops.stamina.inline().amount, trained_max);
 }
 
 #[test]

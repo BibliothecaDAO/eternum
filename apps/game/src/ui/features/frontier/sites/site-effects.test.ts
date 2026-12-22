@@ -105,7 +105,7 @@ it("resolves effects through the actual realm ID inside a home namespace", () =>
   ]);
   expect(readSiteEffects(store, site)).toEqual({ known: { beastBps: 7500, spoilsPercent: 200 } });
   expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(825_000_000_000n);
-  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 2_310_000_000_000n } });
+  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 1_650_000_000_000n } });
 });
 
 it("stops Blood Moon at the recorded quorum while preserving Pale Moon and base losses", () => {
@@ -127,9 +127,9 @@ it("stops Blood Moon at the recorded quorum while preserving Pale Moon and base 
 it("uses Spoils for the preview while receipts retain the exact credited reward", () => {
   const { store, site, structure } = effectSite(false, false, true);
   expect(readSiteCard(store, site, structure, null)).toMatchObject({
-    payout: { resourceId: ResourcesIds.Labor, amount: 2310, fits: 2310 },
+    payout: { resourceId: ResourcesIds.Labor, amount: 1650, fits: 1650 },
   });
-  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 2310, unit: "Labor" });
+  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 1650, unit: "Labor" });
   store.applyFacts([
     {
       model: "ExpeditionSite",
@@ -153,17 +153,11 @@ it("uses Spoils for the preview while receipts retain the exact credited reward"
 
 it("leaves the Deep unchanged and refuses unknown effect facts", () => {
   const { store, site, structure } = effectSite(true, true, true);
-  const depthOne = store.require("DepthRules", { game_id: 1, depth: 1 });
   const deep = { ...site, row: 32 };
-  store.applyFacts([
-    { model: "DepthRules", key: "0x903", value: { ...depthOne, depth: 3 } },
-    { model: "ExpeditionSite", key: "0x72", value: deep },
-  ]);
+  store.applyFacts([{ model: "ExpeditionSite", key: "0x72", value: deep }]);
   expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_100_000_000_000n);
-  expect(readSiteReward(store, deep).known?.reward).toEqual({
-    resourceType: ResourcesIds.Labor,
-    amount: 1_925_000_000_000n,
-  });
+  expect(readSiteEffects(store, deep)).toEqual({ known: { beastBps: 10_000, spoilsPercent: 100 } });
+  expect(readSiteReward(store, deep).known).toBeUndefined();
   store.applyFacts([
     { model: "ExpeditionSite", key: "0x72", value: site },
     { model: "HomeAspect", key: "0xa002", value: null },
@@ -174,12 +168,12 @@ it("leaves the Deep unchanged and refuses unknown effect facts", () => {
 
 it("composes Spoils with Plunder at the selected attack second", () => {
   const { store, site, structure, attack, at } = effectSite(false, false, true);
-  const action = { ...attack({ col: 41, row: 12, alt: false }), timestamp: at };
+  const action = { ...attack({ col: 41, row: 2, alt: false }), timestamp: at };
   store.applyFacts([relicEffectFact("Plunder", 1, at + 50)]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
-    payout: { amount: 2772, fits: 2772 },
+    payout: { amount: 1980, fits: 1980 },
   });
   expect(readSiteCard(store, site, structure, { ...action, timestamp: at + 50 })).toMatchObject({
-    payout: { amount: 2310, fits: 2310 },
+    payout: { amount: 1650, fits: 1650 },
   });
 });

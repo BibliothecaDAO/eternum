@@ -52,21 +52,18 @@ pub mod PrizesLogic {
         ) -> () {
             let context = crate::commands::execution_context(game_id, context);
             let explorer = crate::logic::extraction::revealing_explorer(game_id, actor, explorer_id, context);
-            let rules = context.rules.unbox();
+            let reveal_percent = crate::logic::expeditions::ring_rules_at(game_id, coord).reveal_percent;
+            let stands_on_empty_tile = explorer.coord == coord;
+            if reveal_percent == 0 || !stands_on_empty_tile {
+                return ();
+            }
             let key = tile_key(game_id, coord);
             let tile = crate::logic::map::tile(key).expect('unrevealed extraction tile');
             assert!(tile.data / BIOME_SCALE % BYTE_RANGE != 0, "tile must be revealed");
-            let mut root = context.raw_root;
-            let seed = crate::random::game_root(ref root, game_id);
             if tile.data / crate::map::REWARD_EXTRACTED_FLAG % 2 == 1 {
                 return ();
             }
-            let reward = crate::exploration_rewards::reveal_reward(
-                explorer.troops,
-                rules.troop_limit_config,
-                crate::logic::expeditions::depth_rules_at(game_id, coord),
-                seed,
-            );
+            let reward = crate::exploration_rewards::reveal_reward(explorer.troops, reveal_percent);
             let oaths = crate::logic::progression::held_oaths(
                 crate::troops::ExplorerKey { game_id, explorer_id }, context,
             );

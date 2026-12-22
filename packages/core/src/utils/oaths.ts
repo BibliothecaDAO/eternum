@@ -38,16 +38,24 @@ const oathCard = (pick: number, index: number) => ((pick >> (index * 4)) & 15) +
 export function oathRerollIndex(pick: number, oaths: number, oath: number): number | null {
   const index = [0, 1, 2].find((at) => oathCard(pick, at) === oath);
   if (index === undefined) throw new Error("Oath not offered");
-  const left = 16 - heldOaths(oaths).length - oathCards(pick).length;
+  const taken = oathCards(pick).reduce((mask, id) => mask | oathBit(id), oaths);
+  const left = 16 - heldOaths(taken).length;
   return left > 0 && !isOathSlotRerolled(pick, index) ? index : null;
 }
 
-export function rerollOath(progress: NativeRows["ArmyProgress"], expected: number, index: number, oath: number) {
+export function rerollOath(
+  progress: NativeRows["ArmyProgress"],
+  heldElsewhere: number,
+  expected: number,
+  index: number,
+  oath: number,
+) {
+  const unavailable = progress.oaths | heldElsewhere;
   if (expected === 0 || progress.oath_pick !== expected) throw new Error("Oath pick changed");
   if (!Number.isInteger(index) || index < 0 || index >= OATH_PICK_SLOTS) throw new Error("Card not rerollable");
-  if (oathRerollIndex(expected, progress.oaths, oathCard(expected, index)) !== index)
+  if (oathRerollIndex(expected, unavailable, oathCard(expected, index)) !== index)
     throw new Error("Card not rerollable");
-  if (holdsOath(progress.oaths, oath) || oathCards(expected).includes(oath)) throw new Error("Oath not drawable");
+  if (holdsOath(unavailable, oath) || oathCards(expected).includes(oath)) throw new Error("Oath not drawable");
   const scale = 1 << (index * 4);
   const pick = expected - (oathCard(expected, index) - 1) * scale + (oath - 1) * scale + oathSlotRerollBit(index);
   return { ...progress, oath_pick: pick };
@@ -55,6 +63,7 @@ export function rerollOath(progress: NativeRows["ArmyProgress"], expected: numbe
 
 export function chooseOath(
   progress: NativeRows["ArmyProgress"],
+  heldElsewhere: number,
   expected: number,
   oath: number | null,
   replace: number | null,
@@ -64,6 +73,7 @@ export function chooseOath(
   const held = heldOaths(oaths);
   if (oath !== null) {
     if (!oathCards(expected).includes(oath) || held.includes(oath)) throw new Error("Oath not offered");
+    if (holdsOath(heldElsewhere, oath)) throw new Error("Oath already held");
     if (held.length === progress.oath_slots) {
       if (replace === null || !held.includes(replace)) throw new Error("Choose an Oath to replace");
       oaths &= ~oathBit(replace);
@@ -106,8 +116,8 @@ export function oathStaminaBonus(oaths: number): number {
   return holdsOath(oaths, oathRules.TITANS) ? oathRules.TITANS_STAMINA : 0;
 }
 
-export function oathRegenBonusPerHour(oaths: number): number {
-  return holdsOath(oaths, oathRules.ENLIGHTENMENT) ? oathRules.ENLIGHTENMENT_REGEN_STAMINA : 0;
+export function oathRegenBonusPerHour(oaths: number, clockScale: number): number {
+  return holdsOath(oaths, oathRules.ENLIGHTENMENT) ? oathRules.ENLIGHTENMENT_REGEN_STAMINA * clockScale : 0;
 }
 
 export function oathWellStamina(oaths: number, maximum: number): number {

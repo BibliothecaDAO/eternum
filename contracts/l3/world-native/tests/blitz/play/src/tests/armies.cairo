@@ -1,3 +1,4 @@
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 pub use world_test_support::tests::troop_management::*;
 use super::building_commands::balance;
 use super::fixture::{GRASSLAND, REALM_COORD, blitz_realm};
@@ -169,4 +170,35 @@ fn an_army_gives_troops_to_the_guard_of_its_realm() {
     assert!(execute_in_game(d, home.game_id, give, DAYS_LATER));
     assert_eq!(army(d, home, id).unwrap().troops.count, troops(60));
     assert_eq!(garrison(d, home).troops.count, troops(40));
+}
+
+#[test]
+fn an_army_in_a_slot_the_old_code_wrote_moves_to_its_troop_slot_once_and_keeps_it() {
+    let (d, home, id) = super::fixture::blitz_army();
+    let key = ExplorerKey { game_id: home.game_id, explorer_id: id };
+    let typed = crate::troops::TroopSlotKey {
+        game_id: home.game_id, structure_id: home.entity_id, category: 0, slot: 0,
+    };
+    let (day, written) = snforge_std::interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::write();
+            let day = (home.game_id, home.entity_id, crate::logic::army_days::require(key), 0_u8);
+            let place = (typed.game_id, typed.structure_id, typed.category, typed.slot);
+            let record = state.troops.troop_slots.read(place);
+            state.troops.troop_slots.write(place, Default::default());
+            state.troops.slots.write(day, record);
+            (day, record.value)
+        },
+    );
+    for _ in 0..2_u8 {
+        snforge_std::interact_with_state(
+            d.games,
+            || {
+                crate::logic::army_slots::resolve(key, crate::logic::troops::explorer(key).unwrap(), None);
+                assert_eq!(crate::logic::slot_rows::read(typed), Some(written));
+                assert!(!crate::state::read().troops.slots.read(day).initialized);
+            },
+        );
+    }
 }

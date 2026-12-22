@@ -13,6 +13,7 @@ import { wire } from "@/testing/frontier/facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { raceScenario } from "./race-scenario";
 import { balancesPaid, spireScenario } from "./spire-scenario";
+import { troopStock } from "./troop-stock";
 
 /**
  * The first ring's six plots, each with a building Frontier raises (frontier/build/building-names.ts), as a Settlement
@@ -178,12 +179,6 @@ export const realmWorldScenario = (): LabScenario => {
       balance: String(amount * RESOURCE_PRECISION_BIGINT),
     },
   });
-  const knightRecipe = race.store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
-  const troopRecipeFact = (resourceType: ResourcesIds, fallbackKey: string): LabFact => ({
-    model: "ProductionRecipe",
-    key: race.store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: resourceType }) ?? fallbackKey,
-    value: wire({ ...knightRecipe, resource_type: resourceType }),
-  });
   const board = race.store.require("BoardRules", { game_id: 1 });
   const workshopRate = BigInt(Math.round(frontierSeasonOnePreset.board.workshopRate * RESOURCE_PRECISION));
   const realmRate = (resourceType: ResourcesIds) =>
@@ -224,8 +219,8 @@ export const realmWorldScenario = (): LabScenario => {
       },
     })),
     ...castleRecipes(),
-    troopRecipeFact(ResourcesIds.Archer, "0x1ac95"),
-    troopRecipeFact(ResourcesIds.Paladin, "0x1ac96"),
+    ...troopStock(race.store, 7, ResourcesIds.Archer, 900n),
+    ...troopStock(race.store, 7, ResourcesIds.Paladin, 400n),
     {
       model: "BoardRules",
       key: race.store.wireKeyOf("BoardRules", { game_id: 1 })!,
@@ -240,8 +235,6 @@ export const realmWorldScenario = (): LabScenario => {
     balanceFact(ResourcesIds.Wheat, 1_900n, "0x1ac91"),
     balanceFact(ResourcesIds.Essence, 420n, "0x1ac92"),
     balanceFact(ResourcesIds.Knight, 1_200n, "0x1ac97"),
-    balanceFact(ResourcesIds.Archer, 900n, "0x1ac98"),
-    balanceFact(ResourcesIds.Paladin, 400n, "0x1ac99"),
     {
       model: "StructureBuildings",
       key: race.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,

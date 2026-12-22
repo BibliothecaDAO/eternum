@@ -1,4 +1,4 @@
-use crate::expeditions::{DepthRules, RingGuard};
+use crate::expeditions::{DepthRules, RingRules};
 use crate::troops::Coord;
 
 pub fn is_dark(_coord: Coord) -> bool {
@@ -9,7 +9,7 @@ pub fn ring_width() -> u32 {
     panic!("Blitz has no depth rules")
 }
 
-pub fn ring_guard(_layer: u8, _ring: u8) -> RingGuard {
+pub fn ring_rules(_layer: u8, _ring: u8) -> RingRules {
     panic!("Blitz has no depth rules")
 }
 

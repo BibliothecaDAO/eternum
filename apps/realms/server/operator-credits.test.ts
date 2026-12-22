@@ -4,7 +4,7 @@ import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
-import { handleGloryCarry, handleOperatorCredit } from "./fragment-credit";
+import { handleGloryCarry, handleOperatorCredit, handleSkinGrant } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { awardCodeMinterOf } from "./seal-codes";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
@@ -31,6 +31,7 @@ const setup = async (held: { seal: boolean; welcome: boolean }) => {
     creditPack: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
     grantDirectSeal: vi.fn(async (_grant: unknown) => ({ entry: { id: "0x1", granted: true } })),
     carryGlory: vi.fn(async (_carry: unknown) => ({ entry: { glory: "629250000000" } })),
+    grantSkin: vi.fn(async (_grant: unknown) => ({ entry: { skin: 4 } })),
   };
   const env = { DB: db, OPERATOR_TOKEN: "operator-secret", BETTER_AUTH_SECRET: "hash-secret", VALUE_RELAY: relay };
   const world = {
@@ -186,4 +187,16 @@ it("sends a Season 1 Glory carry to the relay as given and keeps no credit recor
     env as unknown as IdentityEnv,
   );
   expect(refused.status).toBe(404);
+});
+
+it("sends an account's skin to the relay as given and keeps no credit record of it, its receipt being on the chain", async () => {
+  const { relay, env, history } = await setup({ seal: false, welcome: false });
+  const grant = { chainId: "0x1", realmsId: PLAYER, skin: 4 };
+  const response = await handleSkinGrant(
+    new Request("https://realms.test/api/operator/skin-grant", { method: "POST", body: JSON.stringify(grant) }),
+    env as unknown as IdentityEnv,
+  );
+  expect([response.status, await response.json()]).toEqual([200, { skin: 4 }]);
+  expect(relay.grantSkin).toHaveBeenCalledWith(grant);
+  expect((await history()).credits).toEqual([]);
 });
