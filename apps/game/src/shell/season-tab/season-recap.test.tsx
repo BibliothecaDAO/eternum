@@ -202,11 +202,10 @@ it("tells the season and its ending, then the player's four cards: their place, 
   // No pool that season: no prize on the card.
   expect(place.querySelector(".season-card__prize")).toBeNull();
   expect(text(card(host, "podium")!.querySelector("h2"))).toBe(`Volcanic ${wordTable.recap.tookTheSeason}`);
-  // Camps, rifts, ruins and beasts, as Herald counts them; no Depth for a realm that never went through.
   const sites = card(host, "sites")!;
   expect(text(sites.querySelector(".season-card__big"))).toBe("114");
   expect(tiles(sites)).toEqual(
-    SITE_KINDS.map((kind, index) => [["19", "32", "3", "60"][index], TARGET_MARKS[kind].word]),
+    SITE_KINDS.map((kind, index) => [["19", "32", "3", "60", "0"][index], TARGET_MARKS[kind].word]),
   );
   expect(sites.querySelector(".season-card__depth")).toBeNull();
   expect(tiles(card(host, "haul")!)).toEqual([

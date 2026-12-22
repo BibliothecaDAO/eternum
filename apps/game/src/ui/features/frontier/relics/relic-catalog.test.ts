@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants, nativeRuleConstants as rule } from "@bibliothecadao/eternum/game-client";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -52,6 +53,6 @@ describe("the relic catalog", () => {
 
   it("draws and prices only the four relics an army can carry", () => {
     expect(RELIC_KINDS).toEqual(["Blade", "Ward", "StaminaRegen", "Antidote"]);
-    for (const kind of RELIC_KINDS) expect(relicEffect({ kind, rank: 1 }, {})).not.toBe("");
+    for (const kind of nonEmpty(RELIC_KINDS)) expect(relicEffect({ kind, rank: 1 }, {})).not.toBe("");
   });
 });

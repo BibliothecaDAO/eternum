@@ -9,6 +9,7 @@ import {
   frontierBeast,
   readExpeditionRules,
   siteDisplayName,
+  VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds, StructureType } from "@bibliothecadao/types";
@@ -354,7 +355,7 @@ const guardsAt = (depth: number) =>
     [StructureType.Camp, "Knight", `beast-${frontierBeast(depth, "camp").beast}`],
     [StructureType.Rift, "Archer", `beast-${frontierBeast(depth, "rift").beast}`],
     [StructureType.Beasts, "Knight", `beast-${frontierBeast(depth, "herd").beast}`],
-    [StructureType.Beasts, "Archer", `beast-${frontierBeast(depth, "band").beast}`],
+    [StructureType.Beasts, "Archer", `beast-${frontierBeast(depth, depth === VEIL_DEPTH ? "herd" : "band").beast}`],
     [StructureType.Ruin, "Knight", `beast-${frontierBeast(depth).beast}`],
   ] as const;
 const beatenGuard = (category: string) => ({

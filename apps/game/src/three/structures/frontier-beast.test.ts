@@ -193,11 +193,11 @@ describe("Frontier guard identity", () => {
     },
   );
   it.each(RING_GUARDS.filter(({ depth }) => depth !== HOLLOW_DEPTH))(
-    "tells a herd from a band of the same $troops troops at layer $depth, ring $ring, through casualties",
+    "tells a herd from a band, which the Veil has none of, by the same $troops troops at layer $depth, ring $ring, through casualties",
     ({ depth, troops }) => {
       for (const [guard, family] of [
         [TroopType.Knight, "herd"],
-        [TroopType.Archer, "band"],
+        [TroopType.Archer, depth === VEIL_DEPTH ? "herd" : "band"],
       ] as const) {
         const { name, scale, ...row } = beastsOfFamily(family)[depth];
         const beast = beastModel(row);

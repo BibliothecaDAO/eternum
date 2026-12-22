@@ -4,6 +4,7 @@ import {
   deepRingRates,
   deepRingRows,
 } from "../../../../../packages/core/src/test-support/deep-rules";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
@@ -13,7 +14,7 @@ import {
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
 import { BiomeType, deepSites, getHexesWithinRadius, StructureType, TileOccupier } from "@bibliothecadao/types";
-import { applySpireDiscovery, LAYER_SPACING, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
 import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
@@ -33,7 +34,8 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
   const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
-  const center = deepCenter(LAYER_SPACING);
+  const { spacing } = release.definition.settlement;
+  const center = deepCenter(spacing);
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
   const home = store.require("Structure", { game_id: 1, entity_id: army.owner });
   const slice = store.require("SliceRules", { game_id: 1 });
@@ -42,11 +44,11 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const slot = store.require("RealmSlot", realmSlotKey(army, 0));
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const [allyHome, fieldAlly] = [9n, 399n];
-  const layout = deepLayout(LAYER_SPACING, DEEP_RULES, size);
+  const layout = deepLayout(spacing, DEEP_RULES, size);
   const kinds = deepBoardKinds(size, layout);
   const heldId = siteId(variant === "settling" ? SETTLING_HELD_SITE : HELD_SITE, size);
   const held = layout[Number(heldId) - FIRST_SITE]!;
-  const { col: gateCol, row: gateRow } = deepGateTiles(DEEP_RULES, { size, points }, LAYER_SPACING)[0]!;
+  const { col: gateCol, row: gateRow } = deepGateTiles(DEEP_RULES, { size, points }, spacing)[0]!;
   const gate = { col: gateCol, row: gateRow };
   const first = variant === "crowded" ? gate : { col: held.col - 1, row: held.row };
   const second =
@@ -233,7 +235,7 @@ const FIRST_SITE = 800;
 
 export const siteId = (key: (typeof deepSites)[number]["key"], size = 1): bigint => {
   const kind = deepSites.find((site) => site.key === key)!.id;
-  const place = deepBoardKinds(size, deepLayout(LAYER_SPACING, DEEP_RULES, size)).indexOf(kind);
+  const place = deepBoardKinds(size, deepLayout(release.definition.settlement.spacing, DEEP_RULES, size)).indexOf(kind);
   if (place < 0) throw new Error(`The Deep of size ${size} has no ${key}`);
   return BigInt(FIRST_SITE + place);
 };

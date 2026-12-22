@@ -20,6 +20,7 @@ export interface FighterTiming {
 }
 
 interface FightOutcome {
+  ambush: boolean;
   attackerStruck: boolean;
   defenderStruck: boolean;
   attackerFalls: boolean;
@@ -84,7 +85,7 @@ function strikeOrder(timing: Record<FightSide, FighterTiming>, outcome: FightOut
   if (outcome.attackerStruck) struck.push("attacker");
   if (outcome.defenderStruck) struck.push("defender");
   if (struck.length === 0) return ["attacker"];
-  const rangedDefends = timing.defender.reach === "ranged" && timing.attacker.reach === "melee";
+  const rangedDefends = !outcome.ambush && timing.defender.reach === "ranged" && timing.attacker.reach === "melee";
   return struck.length === 2 && rangedDefends ? ["defender", "attacker"] : struck;
 }
 
@@ -116,8 +117,9 @@ export interface BattleSideCount {
   after: number;
 }
 
-export function fightOutcome(attacker: BattleSideCount, defender: BattleSideCount): FightOutcome {
+export function fightOutcome(attacker: BattleSideCount, defender: BattleSideCount, ambush = false): FightOutcome {
   return {
+    ambush,
     attackerStruck: defender.after < defender.before,
     defenderStruck: attacker.after < attacker.before,
     attackerFalls: attacker.after === 0,

@@ -17,11 +17,10 @@ import { TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { TerrainWildlife } from "./terrain-wildlife";
 import type { TerrainCellInput } from "./terrain-types";
 
-vi.mock("./creatures/biome-creature-assets", async (importOriginal) => {
-  const original = await importOriginal<typeof import("./creatures/biome-creature-assets")>();
-  const { createZebraRigFixture } = await import("./creatures/biome-creature-rig.fixture");
-  return { ...original, loadBiomeCreature: vi.fn(async () => createZebraRigFixture()) };
-});
+vi.mock("./creatures/biome-creature-assets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./creatures/biome-creature-assets")>()),
+  loadBiomeCreature: vi.fn(async () => createZebraRigFixture()),
+}));
 
 function cells(size = 24): TerrainCellInput[] {
   return Array.from({ length: size * size }, (_, i) => ({

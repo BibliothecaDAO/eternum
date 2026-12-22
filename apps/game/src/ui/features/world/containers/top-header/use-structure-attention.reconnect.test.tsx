@@ -26,9 +26,7 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
   configManager: { getActiveGameId: () => 1 },
 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowMs: () => world.now * 1000 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () =>
-  (await import("@/hooks/helpers/native-facts-mock")).nativeFactsMock(() => world.revision),
-);
+vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeFacts: () => useGameFacts(world.revision) }));
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (select: (state: unknown) => unknown) => select({ account: { address: "0xabc" } }),
   useAccountAddress: () => 0xabcn,
@@ -43,6 +41,7 @@ vi.mock("@/three/utils/utils", async (importOriginal) => ({
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { readsSettled } from "@/testing/settles";
+import { useGameFacts } from "@/hooks/helpers/game-facts-fixture";
 import { useStructureAttention } from "./use-structure-attention";
 const scope = { chainId: "0x1", worldAddress: "0xabc", gameId: 1 };
 const connectedAtStart = useConnectionStore.getState();

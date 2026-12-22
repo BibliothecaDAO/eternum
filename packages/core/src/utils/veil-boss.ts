@@ -7,7 +7,7 @@ export const VEIL_BOSS_KINDS = Object.keys(VEIL_BOSSES) as VeilBossKind[];
 const VEIL_BOSS_DRAW = BigInt(shortString.encodeShortString("veil boss"));
 const KIND_ORDERS = 720n;
 
-export const veilBossOrder = (seed: bigint, regionId: number): VeilBossKind[] => {
+const veilBossOrder = (seed: bigint, regionId: number): VeilBossKind[] => {
   let order = Number(BigInt(poseidonOf([seed, VEIL_BOSS_DRAW, BigInt(regionId)])) % KIND_ORDERS);
   const left: VeilBossKind[] = [...VEIL_BOSS_KINDS];
   return VEIL_BOSS_KINDS.map(() => {

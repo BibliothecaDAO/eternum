@@ -25,8 +25,7 @@ vi.mock("@/hooks/context/game-context", () => ({
     },
   }),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () => {
-  const { useGame } = await import("@/hooks/context/game-context");
+vi.mock("@/hooks/helpers/use-native-facts", () => {
   return {
     useNativeRevision: () => 0,
     useNativeRow: () => undefined,
@@ -47,6 +46,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
     structure.entity_id === 5n ? { x: 70, y: 80 } : null,
 }));
 
+import { useGame } from "@/hooks/context/game-context";
 import { FeedRowLine } from "./feed-row-line";
 import { eventsReads, selectEventStories } from "./event-stories";
 import { StoryFeedRow } from "./story-feed-row";

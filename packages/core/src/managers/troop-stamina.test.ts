@@ -6,7 +6,6 @@ import {
   nextStaminaRefill,
   projectedFullAt,
   staminaAt,
-  staminaRefillGain,
   staminaWaitStatus,
   troopStaminaLimits,
   type TroopStaminaRules,
@@ -303,20 +302,19 @@ describe("stamina under one game's rules", () => {
 
 describe("Stamina Refill", () => {
   it("gives a fifth less at each repeat of the day, rounded down, on two bars", () => {
-    const gains = (max: number) => [0, 1, 2, 3, 4].map((used) => staminaRefillGain(max, used));
+    const gains = (max: number) => [0, 1, 2, 3, 4].map((used) => nextStaminaRefill({ current: 0, max }, used));
     expect(gains(240)).toEqual([240, 192, 153, 122, 98]);
     expect(gains(450)).toEqual([450, 360, 288, 230, 184]);
   });
 
-  it("gives nothing once a repeat rounds down to zero, and stays exact far past it", () => {
-    expect(staminaRefillGain(240, 24)).toBe(1);
-    expect(staminaRefillGain(240, 25)).toBe(0);
-    expect(staminaRefillGain(240, 255)).toBe(0);
-  });
-
-  it("adds only the room the bar has left", () => {
-    expect(nextStaminaRefill({ current: 20, max: 240 }, 1)).toBe(192);
-    expect(nextStaminaRefill({ current: 100, max: 240 }, 1)).toBe(140);
-    expect(nextStaminaRefill({ current: 240, max: 240 }, 0)).toBe(0);
+  it.each([
+    ["the last repeat worth a point", 0, 24, 1],
+    ["nothing once a repeat rounds down to zero", 0, 25, 0],
+    ["nothing far past it", 0, 255, 0],
+    ["a whole repeat when the bar has the room", 20, 1, 192],
+    ["only the room the bar has left", 100, 1, 140],
+    ["nothing on a full bar", 240, 0, 0],
+  ])("gives %s", (_case, current, usedToday, gain) => {
+    expect(nextStaminaRefill({ current, max: 240 }, usedToday)).toBe(gain);
   });
 });

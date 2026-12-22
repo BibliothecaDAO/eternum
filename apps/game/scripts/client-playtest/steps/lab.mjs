@@ -10,6 +10,7 @@ import {
   RESOURCE_PRECISION,
   resourceName,
   questLine,
+  VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -1778,7 +1779,40 @@ function supplyPostSteps() {
   ];
 }
 
-async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: null }) {
+const VEIL_BOSS_NAMES = Object.values(VEIL_BOSSES).map(({ name }) => name);
+const BOSS_TROOPS_LEFT = 5_000;
+
+export const LAB_VEIL_BOSS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-boss", play: openTheVeilBoss, watchMs: 0, verify: veilBossShown },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  clickToResultStep("beat-boss", "BattleGuard", attackFromTheSiteCard, ({ played, actionLatency }) => {
+    const rows = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1)?.answered ?? [];
+    const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
+    const left = army && (BigInt(army.troops.count) / 1_000_000_000n).toLocaleString("en-US");
+    return left && played.forecast?.[0]?.includes(`→ ${left},`) ? { watch: "fought" } : undefined;
+  }),
+  { name: "open-outpost", play: (context) => openTheSupplyPost(context), watchMs: 0, verify: supplyPostOpen },
+];
+
+function openTheVeilBoss(context) {
+  return openBesideTheArmy(context, (sheet) => VEIL_BOSS_NAMES.some((name) => sheet.includes(name)), "veil-boss");
+}
+
+function veilBossShown({ played }) {
+  if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
+  return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
+    ? completed(played)
+    : failed("The Veil boss must show its troops", played);
+}
+
+async function openTheSupplyPost(context, post = { offset: null }) {
+  const opened = await openBesideTheArmy(context, (sheet) => SUPPLY_POST_SHEET.test(sheet), "supply-post");
+  if (opened.found) post.offset = opened.offset;
+  return opened;
+}
+
+async function openBesideTheArmy({ browser, extraScreenshot }, isTheSheet, shot) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
   browser.press("Escape");
   if (!armyAt) return { found: false };
@@ -1786,13 +1820,12 @@ async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: 
     browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
     const state = await readUntil(
       () => browser.read(REINFORCE_STATE),
-      (shown) => SUPPLY_POST_SHEET.test(shown.sheet ?? ""),
+      (shown) => isTheSheet(shown.sheet ?? ""),
       SHEET_WAIT_MS,
     );
-    if (SUPPLY_POST_SHEET.test(state.sheet ?? "")) {
-      extraScreenshot("supply-post");
-      post.offset = [dx, dy];
-      return { found: true, state };
+    if (isTheSheet(state.sheet ?? "")) {
+      extraScreenshot(shot);
+      return { found: true, offset: [dx, dy], state };
     }
     browser.press("Escape");
   }

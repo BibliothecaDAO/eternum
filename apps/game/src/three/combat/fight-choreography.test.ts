@@ -54,8 +54,15 @@ const BOTH_DESTROYED = outcome(0, 0);
 
 describe("a fight's choreography", () => {
   it("reads who struck and who fell from the troops each side had before and after the battle", () => {
-    expect(DRAW).toEqual({ attackerStruck: true, defenderStruck: true, attackerFalls: false, defenderFalls: false });
+    expect(DRAW).toEqual({
+      ambush: false,
+      attackerStruck: true,
+      defenderStruck: true,
+      attackerFalls: false,
+      defenderFalls: false,
+    });
     expect(UNANSWERED_KILL).toEqual({
+      ambush: false,
       attackerStruck: true,
       defenderStruck: false,
       attackerFalls: false,
@@ -78,6 +85,13 @@ describe("a fight's choreography", () => {
     expect(plan.defender.strike).toMatchObject({ clip: "attack_2", at: 0, blowLandsAt: 0.32 });
     expect(plan.attacker.strike?.blowLandsAt).toBeCloseTo(0.62);
     expect(plan.defender.hit?.at).toBeCloseTo(0.62);
+  });
+
+  it("has a foe that ambushes strike first, even one that ambushes archers", () => {
+    const ambushed = fightOutcome({ before: 100, after: 60 }, { before: 100, after: 50 }, true);
+    const plan = planFight({ attacker: knight, defender: archer }, ambushed, first);
+    expect(plan.attacker.strike).toMatchObject({ clip: "attack", at: 0, blowLandsAt: 0.32 });
+    expect(plan.defender.strike?.blowLandsAt).toBeCloseTo(0.62);
   });
 
   it("drops a defender that deals nothing where the attacker's blow lands, without a swing of its own", () => {

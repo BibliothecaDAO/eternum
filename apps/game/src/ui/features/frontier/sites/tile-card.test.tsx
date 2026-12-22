@@ -242,7 +242,7 @@ describe("the tile card", () => {
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
     expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
-    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825Post");
+    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
     expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.troll.name));

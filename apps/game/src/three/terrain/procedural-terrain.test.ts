@@ -23,12 +23,12 @@ import { prepareTerrainPage } from "./terrain-page-builder";
 import { LAYER_PROP_IDS } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainCellInput } from "./terrain-types";
+import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }) };
-});
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }),
+}));
 
 describe("ProceduralTerrain", () => {
   it("draws the Veil and Hollow on the layer ground, the Deep on its floor, and retains Eternum basalt", () => {

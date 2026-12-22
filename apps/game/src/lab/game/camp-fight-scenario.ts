@@ -7,6 +7,7 @@ import {
   getNeighborHexes,
   ResourcesIds,
   StructureType,
+  TileOccupier,
   TroopType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -94,7 +95,7 @@ const campScenario = (
     wallet: LAB_LINKED_WALLET,
     answer: (command, chain, now) =>
       command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
-        ? clearTheCamp(chain, BigInt(command.fields.attacker_id), spire.player, now)
+        ? clearTheSite(chain, BigInt(command.fields.attacker_id), spire.player, now, TROOPS_LOST)
         : spire.answer(command, chain, now),
   };
 };
@@ -115,17 +116,22 @@ const twoTilesFrom = (store: NativeFactStore, army: { col: number; row: number }
   return { col: tile.col, row: tile.row };
 };
 
-const clearTheCamp = (chain: NativeFactStore, explorerId: bigint, player: string, now: number): LabFact[] => {
+export const clearTheSite = (
+  chain: NativeFactStore,
+  explorerId: bigint,
+  player: string,
+  now: number,
+  troopsLost: bigint,
+): LabFact[] => {
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
   const guard = chain.require("Guard", { game_id: 1, structure_id: BigInt(SITE), slot: 0 });
   const site = chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) });
-  const paid = siteReward(chain, site)!;
-  const reward = { resource_type: paid.resourceType, amount: paid.amount };
-  const balanceKey = { game_id: 1, entity_id: BigInt(HOME), resource_type: paid.resourceType };
-  const balance = chain.require("ResourceBalance", balanceKey);
+  const paid = siteReward(chain, site);
+  const reward = paid ? { resource_type: paid.resourceType, amount: paid.amount } : null;
+  const occupancy = chain.entityOccupancy(1, SITE)!;
   const stamina = army.troops.stamina as { Inline: { amount: bigint } };
   const before = army.troops.count;
-  const after = before - TROOPS_LOST * RESOURCE_PRECISION_BIGINT;
+  const after = before - troopsLost * RESOURCE_PRECISION_BIGINT;
   return [
     {
       model: "Structure",
@@ -139,19 +145,16 @@ const clearTheCamp = (chain: NativeFactStore, explorerId: bigint, player: string
     },
     {
       model: "TileOccupancy",
-      key: chain.wireKeyOf("TileOccupancy", chain.entityOccupancy(1, SITE)!)!,
-      value: null,
+      key: chain.wireKeyOf("TileOccupancy", occupancy)!,
+      value:
+        site.category === StructureType.VeilBoss ? wire({ ...occupancy, category: TileOccupier.SupplyPost }) : null,
     },
     {
       model: "ExpeditionSite",
       key: chain.wireKeyOf("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) })!,
       value: wire({ ...site, clear: { explorer_id: explorerId, home_id: HOME, reward } }),
     },
-    {
-      model: "ResourceBalance",
-      key: chain.wireKeyOf("ResourceBalance", balanceKey)!,
-      value: wire({ ...balance, balance: balance.balance + paid.amount }),
-    },
+    ...(paid ? [balanceWith(chain, paid)] : []),
     {
       model: "ExplorerTroops",
       key: chain.wireKeyOf("ExplorerTroops", { game_id: 1, explorer_id: explorerId })!,
@@ -178,7 +181,7 @@ const clearTheCamp = (chain: NativeFactStore, explorerId: bigint, player: string
             structure_id: HOME,
             explorer_id: explorerId,
             site_id: SITE,
-            category: StructureType.Camp,
+            category: site.category,
             reward,
           },
         },
@@ -198,4 +201,14 @@ const clearTheCamp = (chain: NativeFactStore, explorerId: bigint, player: string
       timestamp: now,
     }),
   ];
+};
+
+const balanceWith = (chain: NativeFactStore, paid: { resourceType: ResourcesIds; amount: bigint }): LabFact => {
+  const key = { game_id: 1, entity_id: BigInt(HOME), resource_type: paid.resourceType };
+  const held = chain.require("ResourceBalance", key);
+  return {
+    model: "ResourceBalance",
+    key: chain.wireKeyOf("ResourceBalance", key)!,
+    value: wire({ ...held, balance: held.balance + paid.amount }),
+  };
 };

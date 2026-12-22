@@ -34,6 +34,7 @@ describe("a double-click on the world map goes inside only what has an inside", 
       Ruin: "nothing",
       Beasts: "nothing",
       DeepSite: "nothing",
+      VeilBoss: "nothing",
     });
   });
 });

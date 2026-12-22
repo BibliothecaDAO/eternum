@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import { SHOP_ITEM_PRICE, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { realmSlotKey, staminaRefillGain } from "@bibliothecadao/eternum/troop-stamina";
+import { nextStaminaRefill, realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
@@ -78,7 +78,7 @@ it("answers each refill of a day with less than the one before, as the contract 
     return Number(chain.require("RealmSlot", slot).stamina.amount);
   });
 
-  expect(gains).toEqual([0, 1, 2, 3, 4].map((used) => staminaRefillGain(max, used)));
+  expect(gains).toEqual([0, 1, 2, 3, 4].map((used) => nextStaminaRefill({ current: 0, max }, used)));
   drain();
   const worn = { ...chain.require("RealmSlot", slot), refills: 200 };
   applied([{ model: "RealmSlot", key: chain.wireKeyOf("RealmSlot", slot)!, value: wire(worn) }]);

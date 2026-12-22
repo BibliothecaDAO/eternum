@@ -15,11 +15,13 @@ import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
   "lab-supply-post",
+  "lab-veil-boss",
   "lab-scouts",
   "lab-town",
   "lab-oath-slots",
   "lab-actions-oath-pick",
   "lab-actions-oath-replace",
+  "lab-actions-refills",
   "lab-oath-decline",
   "lab-oath-battle-target",
   "lab-deep-grown",
@@ -44,6 +46,7 @@ const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
   "lab-beasts": ["1440x900", "390x844"],
   "lab-actions-oath-pick": ["1440x900", "390x844"],
+  "lab-actions-refills": ["1440x900", "390x844"],
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-deep-take": ["1440x900", "384x832"],
   "lab-region-edge": ["1440x900", "384x832"],

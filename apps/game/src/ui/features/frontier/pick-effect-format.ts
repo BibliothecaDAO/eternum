@@ -17,7 +17,7 @@ export interface PickEffectBase {
 const fromToEffect = (label: string, from: string, to: string, note?: string): string =>
   note ? `${label}: ${from} → ${to} (${note})` : `${label}: ${from} → ${to}`;
 
-export const percentFromTo = (label: string, fromPercent: number, toPercent: number, note?: string): string =>
+const percentFromTo = (label: string, fromPercent: number, toPercent: number, note?: string): string =>
   fromToEffect(label, formatPercent(fromPercent / 100), formatPercent(toPercent / 100), note);
 
 export const damageDealtEffect = (deltaPercent: number): string =>

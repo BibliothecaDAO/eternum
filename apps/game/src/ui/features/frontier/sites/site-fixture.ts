@@ -51,7 +51,7 @@ const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   DeepShadow: StructureType.DeepShadow,
 };
 
-const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
+export const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
   Camp: TileOccupier.Camp,
   Rift: TileOccupier.Rift,
   Ruin: TileOccupier.Ruin,

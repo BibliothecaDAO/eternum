@@ -139,6 +139,14 @@ describe("daily quest facts", () => {
     expect(readDailyQuest(store, 1, 7, 100)).toBeUndefined();
   });
 
+  it("reads no quest in a game whose rules hold an earlier season's seven targets", () => {
+    const { store, read } = fixture();
+    const rules = store.require("QuestRules", { game_id: 1 });
+    expect(read()).toMatchObject({ reading: { known: { quest: { id: nativeQuestConstants.MAP } } } });
+    store.applyFacts([{ model: "QuestRules", key: "1", value: { ...rules, base_counts: [2, 2, 1, 1, 1, 3, 15] } }]);
+    expect(read()).toBeUndefined();
+  });
+
   it("keeps the level recorded at completion after the Realm upgrades, then reads the collection receipt", () => {
     const { store, read, progress } = fixture();
     progress(Number(MAP_TARGETS[0]), 1);

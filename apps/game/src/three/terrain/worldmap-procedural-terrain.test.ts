@@ -7,16 +7,16 @@ import { terrainHexToWorld } from "./terrain-coordinates";
 import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import type { PreparedTerrainPage } from "./terrain-types";
+import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 import {
   WorldmapProceduralTerrain,
   buildWorldmapTerrainPageRequests,
   type TerrainPresentationEvent,
 } from "./worldmap-procedural-terrain";
 
-vi.mock("./terrain-prop-asset-cache", async () => {
-  const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
-  return { loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }) };
-});
+vi.mock("./terrain-prop-asset-cache", () => ({
+  loadTerrainPropCatalog: () => Promise.resolve({ scene: createTerrainPropCatalogFixture() }),
+}));
 
 describe("WorldmapProceduralTerrain", () => {
   afterEach(() => vi.restoreAllMocks());

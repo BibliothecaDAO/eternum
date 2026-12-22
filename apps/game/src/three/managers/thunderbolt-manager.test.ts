@@ -1,5 +1,4 @@
-vi.mock("../utils/utils", async () => {
-  const { latticeHexAt } = await import("../utils/hex-lattice");
+vi.mock("../utils/utils", () => {
   return {
     loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())),
     // Strikes land where the test names their hex; the camera's hex comes from the real lattice.
@@ -12,6 +11,7 @@ vi.mock("../utils/utils", async () => {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, Texture, Vector3 } from "three";
 vi.mock("../constants", () => ({ HEX_SIZE: 1 }));
+import { latticeHexAt } from "../utils/hex-lattice";
 import { ThunderBoltManager } from "./thunderbolt-manager";
 beforeEach(() => {
   vi.spyOn(Math, "random").mockReturnValue(0);

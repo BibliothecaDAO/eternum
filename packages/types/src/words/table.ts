@@ -259,7 +259,8 @@ const REVERT_WORDS = {
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
   deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
   oathHeld: "Your Realm already holds that Oath today.",
-  refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
+  refillsSpent:
+    "Another Stamina Refill would add 0 stamina to this army today. You keep it, and refills give a full bar again next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
   buildingPlace: "You cannot build there. Pick another place.",
   buildingClosed: "This building cannot be built in this match.",

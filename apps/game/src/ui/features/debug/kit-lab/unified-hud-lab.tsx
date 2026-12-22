@@ -100,7 +100,7 @@ const ViewLab = ({ view }: { view: View }) => {
           ...(frontier ? [] : pointsRace(store)),
           ...(army
             ? [
-                ...labArmyOut(store, tired ? TIRED_STAMINA : LAB_ARMY_STAMINA),
+                ...(frontier ? labArmyInRealmSlot(store) : labArmyOut(store, tired ? TIRED_STAMINA : LAB_ARMY_STAMINA)),
                 ...(attack ? enemyArmyBeside(store) : []),
               ]
             : stocked
@@ -284,6 +284,7 @@ const lastRealmLost = (store: NativeFactStore): unknown[] => {
 export const LAB_ARMY_ID = 90;
 
 const LAB_ARMY_STAMINA = "90";
+const LAB_ARMY_COUNT = String(5_000n * RESOURCE_PRECISION_BIGINT);
 const TIRED_STAMINA = "5";
 
 export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): unknown[] => {
@@ -300,7 +301,7 @@ export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): 
         owner: 7,
         troops: {
           ...ROW_SET.expected.value.troops,
-          count: String(5_000n * RESOURCE_PRECISION_BIGINT),
+          count: LAB_ARMY_COUNT,
           stamina: { Inline: { amount: stamina, settled_at: "350000", remainder: "0" } },
         },
       },
@@ -321,6 +322,33 @@ export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): 
     { model: "ArmyProgress", key: "0x9a2", value: { ...LAB_PROGRESS, explorer_id: LAB_ARMY_ID } },
   ];
 };
+
+const LAB_ARMY_SLOT = { game_id: 1, structure_id: 7, slot: 0 };
+
+const labArmyInRealmSlot = (store: NativeFactStore): unknown[] => [
+  ...labArmyOut(store),
+  {
+    model: "ExplorerTroops",
+    key: "0x9a0",
+    value: {
+      game_id: 1,
+      explorer_id: LAB_ARMY_ID,
+      owner: LAB_ARMY_SLOT.structure_id,
+      troops: { ...ROW_SET.expected.value.troops, count: LAB_ARMY_COUNT, stamina: { Slot: LAB_ARMY_SLOT.slot } },
+    },
+  },
+  {
+    model: "RealmSlot",
+    key: store.wireKeyOf("RealmSlot", LAB_ARMY_SLOT)!,
+    value: {
+      ...store.require("RealmSlot", LAB_ARMY_SLOT),
+      explorer_id: LAB_ARMY_ID,
+      stamina: { amount: LAB_ARMY_STAMINA, settled_at: "350000", remainder: "0" },
+      day: "0",
+      refills: 0,
+    },
+  },
+];
 
 /** An enemy army of 3,000 beside the lab army, sent out by an enemy realm. */
 const ENEMY_ARMY_ID = 91;

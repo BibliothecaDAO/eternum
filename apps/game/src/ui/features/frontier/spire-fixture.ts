@@ -9,8 +9,7 @@ import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture"
 
 type Hex = { col: number; row: number };
 
-const { spacing: LAYER_SPACING, rings } = release.definition.settlement;
-export { LAYER_SPACING };
+const { spacing, rings } = release.definition.settlement;
 const RINGS_REACH = 3 * rings.width;
 
 /** The fixture realm's army, and the second of day 0 the fixture is read at. */
@@ -32,7 +31,7 @@ export const spireDay = ({
     {
       model: "SettlementRules",
       key: "0x2",
-      value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: LAYER_SPACING },
+      value: { ...store.require("SettlementRules", { game_id: 1 }), spacing },
     },
   ] as never);
   const rules = readExpeditionRules(store, 1)!;
