@@ -229,11 +229,11 @@ describe("the shop", () => {
   it("offers a pack of season items only while a Blitz season is open, and never features one", () => {
     const offered = () =>
       [...panel("packs")!.querySelectorAll("[data-shop-pack]")].map((el) => el.getAttribute("data-shop-pack"));
-    view({ packs: shopPacksOffered(null) });
+    view({ packs: shopPacksOffered(null, 7) });
     expect(offered()).not.toContain("SwordsShields5");
     expect(offered()).toHaveLength(REPEATABLE_SHOP_PACKS.length - 1);
     expect(offered()).toContain(BEST_VALUE_PACK);
-    view({ packs: shopPacksOffered(7) });
+    view({ packs: shopPacksOffered(7, 7) });
     expect(offered()).toEqual([...REPEATABLE_SHOP_PACKS]);
   });
   it("makes each offer one card that is the button, with its price on it, and no other button inside", () => {
