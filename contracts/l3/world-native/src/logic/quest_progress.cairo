@@ -31,9 +31,6 @@ pub fn discovered(home: ResourceKey, result: crate::discovery::Discovery, timest
         return;
     }
     record(home, crate::quests::FINDS, 1, timestamp);
-    if let crate::discovery::Discovery::Ruin(_) = result {
-        record(home, crate::quests::RELICS, 1, timestamp);
-    }
 }
 
 pub fn oath_taken(home: ResourceKey, timestamp: u64) {

@@ -216,8 +216,8 @@ fn apply_stamina_refill(
 fn apply_fill_relics(game_id: u32, actor: ContractAddress, key: crate::troops::ExplorerKey, timestamp: u64) {
     let mut loadout = crate::logic::army_relics::read(key);
     let mut filled: u8 = 0;
-    for kind_id in 0_u8..crate::army_relics::RELIC_KIND_COUNT {
-        let kind = crate::army_relics::kind_at(kind_id);
+    for kind in crate::army_relics::RELIC_KINDS.span() {
+        let kind = *kind;
         if crate::army_relics::rank_of(loadout, kind) != 0 {
             continue;
         }
