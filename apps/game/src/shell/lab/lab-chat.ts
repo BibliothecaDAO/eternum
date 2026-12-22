@@ -8,7 +8,7 @@ import {
 
 import { LAB_SESSION } from "./app-lab-fixtures";
 
-export interface LabConversation {
+interface LabConversation {
   thread: DirectMessageThread;
   messages: readonly DirectMessage[];
 }
