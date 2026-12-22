@@ -24,6 +24,7 @@ import { PasskeyWindow } from "./passkey-window";
 const WARNING_ICON = 32;
 
 interface WalletAsk {
+  id: string;
   title: string;
   body: UiNode;
   call: Call;
@@ -36,11 +37,12 @@ export const WalletAlert = () => {
   const address = useOwnWallet().wallet?.address ?? null;
   const escape = useWalletEscape(address);
   const { standing } = useWalletStanding();
-  const [closed, setClosed] = useState(false);
+  const [closedAsk, setClosedAsk] = useState<string | null>(null);
   const ask = address === null ? null : (recoveryAsk(address, escape) ?? standingAsk(address, standing));
-  if (address === null || ask === null || closed) return null;
+  if (address === null || ask === null || ask.id === closedAsk) return null;
   return (
     <PasskeyWindow
+      key={ask.id}
       title={ask.title}
       body={[ask.body]}
       calls={[ask.call]}
@@ -48,7 +50,7 @@ export const WalletAlert = () => {
       verb={ask.verb}
       kind={ask.kind}
       onLanded={() => void readWalletStandingAgain(address)}
-      onClose={() => setClosed(true)}
+      onClose={() => setClosedAsk(ask.id)}
     />
   );
 };
@@ -56,6 +58,7 @@ export const WalletAlert = () => {
 const recoveryAsk = (address: string, escape: ReturnType<typeof useWalletEscape>): WalletAsk | null =>
   escape && isRecoveryStanding(escape)
     ? {
+        id: `recovery:${address}:${escape.readyAt}`,
         title: words.wallet.realmsWallet,
         body: warningLine(words.wallet.recoveryUnderWay(formatDate(escape.readyAt ?? undefined))),
         call: { contractAddress: address, entrypoint: WALLET_RECOVERY.cancel, calldata: [] },
@@ -69,6 +72,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
   const { backup, escape, coSignerReplacement: replacement } = standing;
   if (backup !== null && escape.kind === "backup" && isEscapeStanding(escape))
     return {
+      id: `backup:${address}:${escape.readyAt}`,
       title: words.wallet.realmsWallet,
       body: warningLine(words.wallet.backup.takingOver(formatDate(escape.readyAt ?? undefined))),
       call: callOf(backupRemoveCall(address, backup)),
@@ -78,6 +82,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
     };
   if (replacement)
     return {
+      id: `update:${address}:${replacement.to}`,
       title: words.wallet.update.title,
       body: read(words.wallet.update.line),
       call: callOf(coSignerReplacement(address, replacement.from, replacement.to)),
