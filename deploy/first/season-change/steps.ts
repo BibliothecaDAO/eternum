@@ -22,7 +22,7 @@ export interface BoxFacts {
   writesClosed: boolean;
   head: number | null;
   osCopyHead: number | null;
-  copyPassed: boolean;
+  copyTaken: boolean;
   copyChain: string | null;
   copyRuns: boolean;
   copyEquals: boolean;
@@ -268,7 +268,7 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "copy",
       does: "A final copy is taken, proven to restore and kept off the box",
       wayBack: `pnpm run final-copy reopen ${environment}; the copy stays, unused`,
-      look: ({ box }) => look(box.copyPassed, `${backup} restores`, `${box.freeGigabytes} GB free on the box`),
+      look: ({ box }) => look(box.copyTaken, `${backup} is taken whole`, `${box.freeGigabytes} GB free on the box`),
       commands: [pnpm("final-copy", "take", environment, backup)],
     },
     {

@@ -75,7 +75,7 @@ class BoxFactsTest(unittest.TestCase):
         (self.run_directory / "data/initialized.json").write_text("{}")
         self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
         self.assertEqual(self.facts(), {
-            "chain": "SEASON_1", "initialized": True, "writesClosed": False, "head": 41, "osCopyHead": None, "copyPassed": False, "copyChain": None,
+            "chain": "SEASON_1", "initialized": True, "writesClosed": False, "head": 41, "osCopyHead": None, "copyTaken": False, "copyChain": None,
             "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
             "missing": [], "backupUnits": None, "backupTimerActive": False, "backedUpSinceInstalled": False,
             "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
@@ -101,6 +101,10 @@ class BoxFactsTest(unittest.TestCase):
         self.containers.clear()
         self.assertIsNone(self.facts()["head"])
 
+    def test_a_copy_that_restores_but_was_not_sent_is_not_taken(self):
+        self.write(self.backup / "restore-test/result.json", {"passed": True})
+        self.assertFalse(self.facts()["copyTaken"])
+
     def test_only_a_backup_that_passed_after_the_files_were_installed_counts(self):
         self.units[0].touch()
         self.succeeded.touch()
@@ -116,13 +120,13 @@ class BoxFactsTest(unittest.TestCase):
 
     def test_the_original_is_removed_only_once_its_teardown_finished(self):
         copy = self.shard("production-beside", "SEASON_1")
-        self.write(self.backup / "restore-test/result.json", {"passed": True})
+        self.write(self.root / "taken-season-1-final/taken.json", {"backup": str(self.backup)})
         self.write(copy / "compared.json", {"backup": str(self.backup)})
         self.write(self.logs / "teardown-production.json", {"backup": str(self.backup)})
         self.write(self.logs / "teardown-OLDER.json", {"backup": "/opt/athanor/backups/other"})
         found = self.facts()
         self.assertEqual(found["removedAfter"], [])
-        self.assertEqual((found["chain"], found["copyPassed"], found["copyChain"], found["copyRuns"], found["copyEquals"]),
+        self.assertEqual((found["chain"], found["copyTaken"], found["copyChain"], found["copyRuns"], found["copyEquals"]),
                          (None, True, "SEASON_1", True, True))
         self.write(self.logs / "teardown-SEASON_1.json", {"backup": str(self.backup)})
         self.assertEqual(self.facts()["removedAfter"], ["SEASON_1"])

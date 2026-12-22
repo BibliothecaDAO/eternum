@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-case "${1:-}" in
-  dev) NAME=REALMS_DEV_2 CHAIN=0x5245414c4d535f4445565f32 ORIGIN=https://play.dev-realms.party ;;
-  production) NAME=REALMS CHAIN=0x5245414c4d53 ORIGIN=https://play.realms.party ;;
-  *) echo "usage: realms-chain-genesis-proof.sh dev|production" >&2; exit 1 ;;
-esac
-BOX=realms-$1
-RUN=/opt/athanor/runs/$1
+here=$(cd "$(dirname "$0")" && pwd)
+settings=$(python3 - "$here/../environments.json" "${1:-}" <<'EOF'
+import json, sys
+target = json.load(open(sys.argv[1])).get(sys.argv[2]) or sys.exit("usage: genesis-proof.sh dev|production")
+name = target["chainName"]
+print(name, "0x" + name.encode().hex(), target["origin"], target["box"], target["runDirectory"])
+EOF
+)
+read -r NAME CHAIN ORIGIN BOX RUN <<< "$settings"
 box() { ssh -o BatchMode=yes $BOX bash -s; }
 state() {
   box <<EOF
@@ -29,8 +31,7 @@ box <<EOF || { echo "STOP: the box does not run a finished $NAME. Nothing was to
 grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/init-configuration.json
 EOF
 
-here=$(cd "$(dirname "$0")" && pwd)
-ssh -o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
+ssh-o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
   { echo "STOP: $NAME could not take proofs later. Nothing was touched."; exit 1; }
 
 before=$(state)

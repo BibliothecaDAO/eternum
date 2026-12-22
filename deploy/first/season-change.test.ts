@@ -64,7 +64,7 @@ class Season {
       writesClosed: false,
       head: 1_700_000,
       osCopyHead: null,
-      copyPassed: false,
+      copyTaken: false,
       copyChain: null,
       copyRuns: false,
       copyEquals: false,
@@ -108,7 +108,7 @@ class Season {
 
   private readonly effects: [RegExp, () => void][] = [
     [/final-copy close/, () => (this.facts.box.writesClosed = true)],
-    [/final-copy take/, () => (this.facts.box.copyPassed = true)],
+    [/final-copy take/, () => (this.facts.box.copyTaken = true)],
     [/final-copy start/, () => (this.facts.box.copyRuns = true)],
     [/final-copy compare/, () => (this.facts.box.copyEquals = true)],
     [/final-copy remove/, () => (this.facts.box.copyRuns = false)],
@@ -396,6 +396,25 @@ test("a chain is ready only with the records its own deploy asks for", async () 
   await requireReleaseRecord("REALMS_DEV_2");
   await expect(requireReleaseRecord("UNRECORDED")).rejects.toThrow("UNRECORDED.json records None");
 });
+
+test.each(["dev", "production"] as const)(
+  "on %s the proof touches nothing while another chain is listed",
+  (environment) => {
+    const { chainName, origin, box } = environments[environment];
+    const asked = join(directory, "asked");
+    const answer = `#!/bin/sh\necho "$@" >> ${asked}\ncat >> ${asked}\necho '{"shard":{"chainId":"0x1"}}'\n`;
+    writeFileSync(join(directory, "ssh"), answer, { mode: 0o755 });
+    const script = join(root, "deploy/first/season-change/genesis-proof.sh");
+    const proof = Bun.spawnSync(["bash", script, environment], {
+      env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
+    });
+    expect(proof.exitCode).toBe(1);
+    expect(proof.stdout.toString()).toBe(
+      `STOP: seen from the box, the directory lists 0x1, not ${chainName}. Nothing was touched.\n`,
+    );
+    expect(readFileSync(asked, "utf8")).toBe(`-o BatchMode=yes ${box} bash -s\ncurl -fsS ${origin}/api/directory\n`);
+  },
+);
 
 test("the proof hides a file without which the deploy takes the chain for an unfinished one", () => {
   const proof = readFileSync(join(root, "deploy/first/season-change/genesis-proof.sh"), "utf8");

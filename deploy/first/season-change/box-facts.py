@@ -28,7 +28,7 @@ def facts(directory, backup):
         "writesClosed": bool(settings) and exists(volume_file(settings["SHARD_NAME"], "public-config", "writes-closed")),
         "head": latest_block(settings),
         "osCopyHead": captured_head(BACKUPS / f"os-check-{settings.get('CHAIN_ID')}"),
-        "copyPassed": (as_root_json(backup / "restore-test/result.json") or {}).get("passed") is True,
+        "copyTaken": (read_json(directory.with_name(f"taken-{backup.name}") / "taken.json") or {}).get("backup") == str(backup),
         "copyChain": env(beside).get("CHAIN_ID"),
         "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]) and makes_blocks(env(beside)["RPC_PORT"]),
         "copyEquals": (read_json(beside / "compared.json") or {}).get("backup") == str(backup),

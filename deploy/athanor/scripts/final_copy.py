@@ -4,8 +4,9 @@
     final_copy.py take|start|compare dev|production /opt/athanor/backups/NAME
 
 Close refuses every write and keeps the reads, reopen lifts it. Take captures the closed shard, proves the copy
-restores, verifies it and, on production, sends it encrypted to the bucket. Start brings that copy into service as a
-second shard, on ports of its own and closed to writes. Compare holds it to the environment's own shard row by row
+restores, verifies it and, on production, sends it encrypted to the bucket; only then it keeps the shard's settings
+and says the copy is taken. Start brings that copy into service from those settings, as a second shard on ports of its
+own and closed to writes. Compare holds it to the environment's own shard row by row
 and keeps the answer in the copy's run directory. Remove deletes the running copy and nothing else, never the backup.
 Put-back starts the shard a teardown stopped and kept, until another chain stands in its place. Delete-kept deletes
 those kept files, once the chain that took its place runs.
@@ -45,6 +46,10 @@ def beside_directory(original):
     return original.with_name(f"{original.name}-beside")
 
 
+def taken_directory(original, backup):
+    return original.with_name(f"taken-{backup.name}")
+
+
 def close(original, _directory, _backup):
     return backup_tool("quiesce", shard.run_identity(original)["project"])
 
@@ -59,11 +64,19 @@ def take(original, _directory, backup):
     verified = backup_tool("verify", project, str(backup))
     if original == Path(deploy.environment_target("production")["runDirectory"]):
         backup_tool("send", str(backup), *BUCKET)
-    return {"backup": str(backup), **verified}
+    taken = taken_directory(original, backup)
+    copy_settings(original, taken, {})
+    result = {"backup": str(backup), **verified}
+    shard.write_json(taken / "taken.json", result)
+    return result
 
 
 def start(original, directory, backup):
-    write_settings(original, directory)
+    taken = taken_directory(original, backup)
+    if not (taken / "taken.json").exists():
+        raise deploy.DeploymentRefused(f"{backup} is not taken whole: run final-copy take again")
+    name = shard.read_private_environment(taken / ".env")["SHARD_NAME"]
+    copy_settings(taken, directory, {"SHARD_NAME": f"{name}-beside", **PORTS})
     identity = shard.run_identity(directory)
     if not deploy.running(directory, "madara"):
         backup_tool("restore", identity["project"], identity["chain_id"], str(directory / "data"), str(backup))
@@ -74,13 +87,10 @@ def start(original, directory, backup):
     return {"running": identity["project"], **PORTS}
 
 
-def write_settings(original, directory):
-    if all((directory / name).exists() for name in SETTINGS):
-        return
-    values = shard.read_private_environment(original / ".env")
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    shutil.copyfile(original / "compose.yml", directory / "compose.yml")
-    shard.write_private_environment(directory / ".env", {**values, "SHARD_NAME": f"{values['SHARD_NAME']}-beside", **PORTS})
+def copy_settings(source, target, changed):
+    target.mkdir(mode=0o700, parents=True, exist_ok=True)
+    shutil.copyfile(source / "compose.yml", target / "compose.yml")
+    shard.write_private_environment(target / ".env", {**shard.read_private_environment(source / ".env"), **changed})
 
 
 def compare(original, directory, backup):

@@ -462,14 +462,16 @@ pnpm run final-copy delete-kept production
 ```
 
 `close` refuses every write and keeps the reads; `reopen` lifts it. `take` captures the closed shard, proves that the
-copy restores and verifies, and on production sends it to the bucket. `start` then runs that copy on the same box as a
-second shard, `PROJECT-beside`, so its rows can still be read once the environment's own shard is gone. It answers on
-loopback only, Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and
-the first still at the copy's head: it counts every row their databases hold and every row their Heralds serve, names
-what either lacks, and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its
-run directory. `remove` deletes the running copy and its volumes, never the backup. `put-back` starts the shard a
-teardown kept, and is refused once another chain stands in its place; `delete-kept` deletes it, and only once such a
-chain runs. Each is safe to run again.
+copy restores and verifies, and on production sends it to the bucket. Only then it keeps the shard's own settings in
+`taken-NAME`, beside the run directory, with `taken.json`: without that file the copy is not taken, and `take` goes on
+where it stopped. `start` runs that copy from those settings on the same box as a second shard, `PROJECT-beside`, so its
+rows can still be read once the environment's own shard is gone, and again after `remove`. It answers on loopback only,
+Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and the first still
+at the copy's head: it counts every row their databases hold and every row their Heralds serve, names what either lacks,
+and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its run directory.
+`remove` deletes the running copy and its volumes, never the backup. `put-back` starts the shard a teardown kept, and is
+refused once another chain stands in its place; `delete-kept` deletes it, and only once such a chain runs. Each is safe
+to run again.
 
 ## Private state and recovery
 

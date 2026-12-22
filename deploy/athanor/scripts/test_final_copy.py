@@ -53,8 +53,13 @@ class FinalCopyTest(unittest.TestCase):
             code = final_copy.run(list(arguments))
         return code, json.loads(output.getvalue())
 
+    def start_taken(self):
+        self.run_copy("take", "production", COPY)
+        self.commands.clear()
+        return self.run_copy("start", "production", COPY)
+
     def test_the_copy_starts_under_its_own_name_and_ports_and_closed_to_writes(self):
-        code, answer = self.run_copy("start", "production", COPY)
+        code, answer = self.start_taken()
         self.assertEqual((code, answer), (0, {"running": "realms-production-beside", "HERALD_PORT": 18081, "RPC_PORT": 18080}))
         self.assertEqual(self.commands, [
             f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}",
@@ -80,8 +85,29 @@ class FinalCopyTest(unittest.TestCase):
         self.assertIn("2 transactions were accepted after the capture", answer["message"])
         self.assertNotIn("send", [command.split(" ")[0] for command in self.commands])
 
+    def test_a_copy_whose_sending_failed_is_not_taken_until_a_second_take_sends_it(self):
+        self.answers["send"] = (1, {"problem": "The bucket answered 500"})
+        self.assertEqual(self.run_copy("take", "production", COPY)[0], 1)
+        code, answer = self.run_copy("start", "production", COPY)
+        self.assertEqual(code, 1)
+        self.assertIn("run final-copy take again", answer["message"])
+        self.answers.clear()
+        self.assertEqual(self.run_copy("take", "production", COPY)[0], 0)
+        self.assertEqual(json.loads((self.root / "taken-season-1-final/taken.json").read_text()), {"backup": COPY})
+        self.assertEqual(self.run_copy("start", "production", COPY)[0], 0)
+
+    def test_a_copy_no_longer_there_starts_again_once_another_chain_runs_in_the_shard_s_place(self):
+        self.start_taken()
+        self.copy.rename(self.root / "gone")
+        (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
+        (self.original / "compose.yml").write_text("services: {next: {}}\n")
+        self.commands.clear()
+        self.assertEqual(self.run_copy("start", "production", COPY)[0], 0)
+        self.assertEqual(self.commands[0], f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}")
+        self.assertEqual((self.copy / "compose.yml").read_text(), "services: {}\n")
+
     def test_a_second_start_keeps_the_running_chain_and_needs_nothing_of_the_original(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
         self.commands.clear()
         self.node_runs = True
@@ -90,7 +116,7 @@ class FinalCopyTest(unittest.TestCase):
         self.assertIn("CHAIN_ID=SEASON_1", (self.copy / ".env").read_text())
 
     def test_a_copy_that_equals_the_shard_is_recorded_and_one_that_differs_is_not(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         self.answers["compare"] = (1, {"problems": ["public.herald_history_events: 1 rows missing in the copy, 0 only there"]})
         code, answer = self.run_copy("compare", "production", COPY)
         self.assertEqual(code, 1)
@@ -102,7 +128,7 @@ class FinalCopyTest(unittest.TestCase):
                          {"backup": COPY, "block": HEAD, "stored_rows": 5, "problems": []})
 
     def test_remove_takes_the_copy_alone_and_runs_again_on_nothing(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         self.commands.clear()
         self.assertEqual(self.run_copy("remove", "production")[0], 0)
         self.assertEqual(self.commands, ["down --volumes --remove-orphans", f"delete {self.copy}"])
