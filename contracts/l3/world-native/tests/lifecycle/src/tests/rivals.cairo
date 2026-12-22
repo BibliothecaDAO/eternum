@@ -2,7 +2,7 @@ use snforge_std::interact_with_state;
 use starknet::storage::StorageMapWriteAccess;
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::registrar::raise_guardian;
+use world_test_support::tests::registrar::{day_start, raise_guardian};
 use crate::achievements::{ALLY, AchievementKey, DUELIST, RAIDER, TACTICIAN, WARLORD};
 use crate::balance::glory::{
     RAIDER_HELD_TICKS_MIN, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
@@ -14,10 +14,13 @@ use crate::troops::{ExplorerKey, RealmSlotKey};
 use crate::veil_boss::VeilBossKind;
 use super::army_activity::{army, player, slot_army};
 use super::boss_powers::{Rivals, attack, duel, give_power, interval, left, ready, rivals, whole};
+use super::deep_shadow::{Realm, mustered};
 use super::deep_sites::{
     applied, beside, claim, deployed, descend, fight, fill_stamina, garrison, garrisoned, holding, land_in_hollow,
     seize, site, slot, stand_beside_the_shadow, wound_beast,
 };
+use super::deep_ticks::waiting_oath;
+use super::expedition_spires::stand;
 
 const ARMY: u128 = 30_000;
 const HALF: u128 = 15_000;
@@ -147,6 +150,53 @@ fn a_guard_of_half_the_army_counts_for_tactician_and_a_smaller_one_does_not() {
         assert_eq!(counted(at.d, home, TACTICIAN), wins);
         assert_eq!((counted(at.d, home, DUELIST), counted(at.d, home, WARLORD)), (0, 0));
     }
+}
+
+#[test]
+fn a_rivals_garrison_of_half_the_army_counts_for_tactician_under_15_percent_lost() {
+    for (seed, guard, lost, wins) in array![
+        (618_felt252, HALF, 4_200_u128, 1_u128), (619, HALF, 4_500, 0), (620, HALF - 3, 4_200, 0),
+    ] {
+        let at = rivals(seed);
+        let (home, rival_home) = (home_of(at.d, at.hunter), home_of(at.d, at.prey));
+        let mine = site(at.d, at.game_id, crate::rules::DEEP_MINE);
+        ready(at.rival, at.prey, guard, FIXTURE_START);
+        let held = seize(at.rival, at.prey, mine, 1);
+        assert_eq!((holding(at.d, mine), garrisoned(at.d, held)), (2, whole(guard)));
+        ready_to_execute(at.d, at.hunter, guard / 3 - lost);
+        applied(at.d, at.game_id, fight(at.hunter, mine), FIXTURE_START);
+        assert_eq!(left(at.d, at.hunter), whole(ARMY - lost));
+        assert_eq!((holding(at.d, mine), garrisoned(at.d, held)), (1, 0));
+        assert_eq!(counted(at.d, home, TACTICIAN), wins);
+        assert_eq!((counted(at.d, home, DUELIST), counted(at.d, home, WARLORD)), (1, whole(10_000)));
+        assert_eq!(counted(at.d, rival_home, WARLORD), whole(lost));
+        assert_eq!((counted(at.d, rival_home, DUELIST), counted(at.d, rival_home, TACTICIAN)), (0, 0));
+    }
+}
+
+#[test]
+fn two_armies_that_fall_in_one_hit_have_each_beaten_the_other_and_neither_is_a_tactician() {
+    let at = rivals(621);
+    let (home, rival_home) = (home_of(at.d, at.hunter), home_of(at.d, at.prey));
+    let place = RealmSlotKey { game_id: at.game_id, structure_id: home.entity_id, slot: 1 };
+    let twin = ExplorerKey { game_id: at.game_id, explorer_id: slot_army(at.d, place) };
+    descend(at.d, twin, FIXTURE_START);
+    stand(at.d, twin, crate::geometry::neighbor(army(at.d, at.hunter).coord, 0));
+    applied(
+        at.d, at.game_id, Command::ChooseOath(waiting_oath(at.d, at.hunter, crate::oaths::TWINS)), FIXTURE_START,
+    );
+    for key in array![at.hunter, at.prey] {
+        give_power(at.d, key, VeilBossKind::Basilisk, 30, true);
+    }
+    ready(at.d, twin, 12_000, FIXTURE_START);
+    ready(at.d, at.hunter, 1_000, FIXTURE_START);
+    ready(at.rival, at.prey, 2_100, FIXTURE_START);
+    attack(at.d, at.hunter, at.prey);
+    assert_fallen(at.d, at.hunter);
+    assert_fallen(at.d, at.prey);
+    assert_eq!((counted(at.d, home, DUELIST), counted(at.d, rival_home, DUELIST)), (1, 1));
+    assert_eq!((counted(at.d, home, WARLORD), counted(at.d, rival_home, WARLORD)), (whole(2_100), whole(1_000)));
+    assert_eq!((counted(at.d, home, TACTICIAN), counted(at.d, rival_home, TACTICIAN)), (0, 0));
 }
 
 #[test]
@@ -298,6 +348,65 @@ fn raids(scale: u8) {
     take(d, first, mine, now);
     assert_eq!((holding(d, mine), held(home)), (1, 1));
     assert_eq!(interact_with_state(d.games, || crate::logic::glory::day(game_id, now)), 0);
+}
+
+fn next_day(d: Deployment, home: ResourceKey) -> u64 {
+    let now = day_start(d, home.game_id, 1);
+    let nudge = crate::names::SetEntityName { entity_id: home.entity_id, name: 'nudge' };
+    let mut plays = 0_u8;
+    while !interact_with_state(d.games, || crate::logic::deep_sites::is_ready(home.game_id, 1)) {
+        assert!(plays < 64, "the Deep does not open its next day");
+        applied(d, home.game_id, Command::SetEntityName(nudge), now);
+        plays += 1;
+    }
+    now
+}
+
+fn back_beside(realm: Realm, target: ResourceKey, direction: u8, now: u64) -> ExplorerKey {
+    let key = mustered(realm, now);
+    descend(realm.d, key, now);
+    beside(realm.d, key, target, direction);
+    key
+}
+
+#[test]
+fn a_structure_counts_for_two_realms_on_one_day_once_each_and_again_the_next_day() {
+    let (d, game_id) = super::deep_shadow::game(1);
+    let (rival, friend) = (player(d, 62200), player(d, 62201));
+    let first = deployed(d, game_id, 1, 1000);
+    let second = deployed(rival, game_id, 2, 1000);
+    let third = deployed(friend, game_id, 1, 1000);
+    let (home, rival_home, friend_home) = (home_of(d, first), home_of(d, second), home_of(d, third));
+    let mine = site(d, game_id, crate::rules::DEEP_MINE);
+    let held = || (counted(d, home, RAIDER), counted(d, rival_home, RAIDER), counted(d, friend_home, RAIDER));
+    for (direction, owner, key) in array![(0_u8, d, first), (1, rival, second), (2, friend, third)] {
+        beside(owner, key, mine, direction);
+        ready(owner, key, 200_000, FIXTURE_START);
+    }
+
+    wound_beast(d, mine, 0);
+    take(rival, second, mine, FIXTURE_START);
+    assert_eq!((holding(d, mine), held()), (2, (0, 0, 0)));
+    let now = wait(d, home, FIXTURE_START, 60);
+    take(d, first, mine, now);
+    assert_eq!((holding(d, mine), held()), (1, (1, 0, 0)));
+    let now = wait(d, home, now, 60);
+    take(rival, second, mine, now);
+    assert_eq!((holding(d, mine), held()), (2, (1, 1, 0)));
+    let now = wait(d, home, now, 60);
+    take(friend, third, mine, now);
+    assert_eq!((holding(d, mine), held()), (1, (1, 1, 1)));
+    assert_eq!(interact_with_state(d.games, || crate::logic::glory::day(game_id, now)), 0);
+
+    let now = next_day(d, home);
+    let second = back_beside(Realm { d: rival, home: rival_home, aspect: 2 }, mine, 1, now);
+    take(rival, second, mine, now);
+    assert_eq!((holding(d, mine), held()), (2, (1, 2, 1)));
+    let now = wait(d, home, now, 60);
+    let first = back_beside(Realm { d, home, aspect: 1 }, mine, 0, now);
+    take(d, first, mine, now);
+    assert_eq!((holding(d, mine), held()), (1, (2, 2, 1)));
+    assert_eq!(interact_with_state(d.games, || crate::logic::glory::day(game_id, now)), 1);
 }
 
 #[test]
