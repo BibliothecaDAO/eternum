@@ -45,6 +45,7 @@ beforeEach(() => {
     disconnect: vi.fn(),
     dispose: vi.fn(),
     visit: vi.fn(),
+    setup: { store: null },
   } as unknown as GameClient);
   signInAs({ id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" });
 });
@@ -58,7 +59,6 @@ const neighbour = (store: Parameters<NonNullable<Parameters<typeof LabGame>[0]["
 
 const renderVisit = async (facts: unknown[] = []) => {
   let names = { own: "", visited: "" };
-  startRealmVisit({ player: "0x222", structureId: 8, opensOn: null });
   await act(async () =>
     root.render(
       <MemoryRouter>
@@ -80,6 +80,7 @@ const renderVisit = async (facts: unknown[] = []) => {
       </MemoryRouter>,
     ),
   );
+  await act(async () => startRealmVisit({ player: "0x222", structureId: 8, opensOn: null }));
   return names;
 };
 it("shows the visited realm on the desktop top bar without duplicating the player's own identity", async () => {
