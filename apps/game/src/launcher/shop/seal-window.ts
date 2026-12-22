@@ -1,6 +1,8 @@
 import { nativeFragmentConstants, SEAL_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { bundleForFragments } from "@bibliothecadao/types";
 
+import { useEffect, useRef } from "react";
+
 import { button, notice, tabs } from "@/three/ui/ui-kit";
 import { image, row } from "@/three/ui/ui-node";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
@@ -29,6 +31,17 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
   const sale = sales[sealFor];
   const missing = SEAL_FRAGMENTS - fragments;
   const bundle = missing > 0 ? bundleForFragments(missing) : null;
+  const shown = useRef<SealFor | null>(sealFor);
+  useEffect(() => {
+    shown.current = sealFor;
+    return () => {
+      shown.current = null;
+    };
+  }, [sealFor]);
+  const spendFragments = async () => {
+    await sale?.spend?.();
+    if (shown.current === sealFor) onClose();
+  };
   useSmallWindow(
     smallWindow({
       title: sealFor === "gift" ? words.shop.giftPass : words.shop.pass,
@@ -53,19 +66,12 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           sellsInDollars &&
           notice({ tint: "muted", line: words.shop.short(fragments, bundle.fragments, bundle.cents) }),
         sale?.spend &&
-          button(
-            words.shop.payFragments(SEAL_FRAGMENTS),
-            () => {
-              void sale.spend?.();
-              onClose();
-            },
-            {
-              kind: "primary",
-              iconUrl: iconUrl("fragment"),
-              disabled: missing > 0,
-              busy: sale.busy ?? undefined,
-            },
-          ),
+          button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
+            kind: "primary",
+            iconUrl: iconUrl("fragment"),
+            disabled: missing > 0,
+            busy: sale.busy ?? undefined,
+          }),
         sale?.dollars &&
           button(
             words.fragmentsPage.pay(SEAL_PRICE_CENTS),
@@ -73,7 +79,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
               onClose();
               buy(sale.target);
             },
-            { kind: sale.spend && missing <= 0 ? "secondary" : "primary", disabled: !canBuyNow },
+            { kind: sale.spend && missing <= 0 ? "secondary" : "primary", disabled: !canBuyNow || sale.busy !== null },
           ),
       ],
     }),

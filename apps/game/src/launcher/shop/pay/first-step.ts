@@ -6,7 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 const PAYER_NAMES = {
   realms: words.wallet.realmsWallet,
-  payout: words.wallet.payoutWallet,
+  payout: words.wallet.starknetWallet,
 } as const satisfies Record<PayerKey, string>;
 
 export const starknetPayerOf = ({ key, address }: PayerSource): StarknetPayer => ({

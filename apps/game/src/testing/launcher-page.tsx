@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { setViewportWidth } from "@/shell/frame/test-viewport";
-import { launcherLayers } from "@/three/game-ui/game-layers";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 
 const Where = () => {
   const { pathname, search, hash } = useLocation();
@@ -31,6 +31,7 @@ export const openLauncherPage = async (
   document.body.append(page);
   const leaveLayers = launcherLayers.standIn(page);
   launcherLayers.resize({ width, height: window.innerHeight });
+  forwardLayers.bring(launcherLayers);
   const root = createRoot(react);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const draw = () =>
@@ -55,6 +56,7 @@ export const openLauncherPage = async (
     isLeft = true;
     await act(async () => root.unmount());
     leaveLayers();
+    forwardLayers.bring(gameLayers);
     page.remove();
   };
   leavings.push(leave);

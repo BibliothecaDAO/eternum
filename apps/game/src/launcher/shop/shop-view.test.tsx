@@ -1,0 +1,889 @@
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
+import { act } from "react";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+
+const appChannel = vi.hoisted(() => ({ current: "web" as "web" | "play" | "app-store" }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => appChannel.current,
+  allowsWebCheckout: () => appChannel.current === "web",
+}));
+const { EVM_TOKENS } = vi.hoisted(() => ({
+  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
+}));
+const paymentMethods = vi.hoisted(() => ({
+  read: {
+    starknet: true,
+    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
+    stripe: null as { publishableKey: string } | null,
+    layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
+  },
+}));
+
+const l2 = vi.hoisted(() => ({ lords: "0x10e5" }));
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  get L2_LORDS() {
+    return l2.lords;
+  },
+  l2Provider: () => ({ callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"] }),
+}));
+vi.mock("@/hooks/context/starknet-provider", () => ({
+  get StarknetProvider() {
+    return StandInStarknetProvider;
+  },
+}));
+const sessionWallet = vi.hoisted(() => ({ address: "0x4a1" as string | null, signedIn: true }));
+vi.mock("@/hooks/context/identity-session", async (original) => ({
+  ...(await original<typeof import("@/hooks/context/identity-session")>()),
+  useIdentitySession: () => ({
+    status: sessionWallet.signedIn ? "signed-in" : "anonymous",
+    session: sessionWallet.signedIn
+      ? { user: { realmsId: "realms-1", name: "Ysolde", address: sessionWallet.address } }
+      : null,
+  }),
+}));
+const defaultWallet = vi.hoisted(() => ({
+  read: { wallet: null as DefaultWallet | null | undefined, failed: false, retry: () => {} },
+}));
+const currentSeason = vi.hoisted(() => ({ game: 7 as number | null }));
+const directoryGames = vi.hoisted(() => ({
+  games: [] as {
+    chainId: string;
+    game_id: number;
+    name: string;
+    season_number?: number;
+    mode: string;
+    status: string;
+    clock_scale?: number;
+    quest_bonus_percent?: number | null;
+    clock: { start_main_at: number; end_at: number };
+    player_state?: {
+      ancient_seal: boolean;
+      welcome_pack: boolean;
+      structures: never[];
+      fragments: number | null;
+      fragment_spends?: FragmentSpendCommand[];
+    };
+  }[],
+  isError: false,
+  error: null as unknown,
+  refetch: () => {},
+}));
+vi.mock("@/hooks/context/default-wallet", () => ({
+  useDefaultWallet: () => defaultWallet.read,
+  useOwnWallet: () => defaultWallet.read,
+}));
+const sounds = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@/audio/sound-cues", async (original) => ({
+  ...(await original<typeof import("@/audio/sound-cues")>()),
+  playSound: sounds.play,
+}));
+const gameCommands = vi.hoisted(() => ({
+  signer: { address: "0x5e1" },
+  awaitBlock: vi.fn(),
+  submitted: [] as { gameId: number; call: string; signer: unknown; itemKind?: string }[],
+  answer: { status: "SUCCEEDED", block: 41 } as { status: "SUCCEEDED" | "REJECTED"; block: number | null } | Error,
+  held: Promise.resolve() as Promise<void>,
+  askReceipt:
+    vi.fn<
+      (
+        rpc: unknown,
+        world: string,
+        hash: string,
+      ) => Promise<{ hash: string; status: "SUCCEEDED" | "REJECTED"; block: number }>
+    >(),
+}));
+vi.mock("@/shell/gameplay-signer", () => ({ gameplaySignerFor: async () => gameCommands.signer }));
+vi.mock("@/init/bootstrap", () => ({
+  attachGameClient: async (context: { gameId: number }) => {
+    const call =
+      (name: string) =>
+      async ({ signer, itemKind }: { signer: unknown; itemKind?: string }) => {
+        gameCommands.submitted.push({ gameId: context.gameId, call: name, signer, ...(itemKind && { itemKind }) });
+        return { transaction_hash: "0x5ea1" };
+      };
+    return {
+      setup: {
+        systemCalls: { buy_seal: call("buy_seal"), buy_gift_seal: call("buy_gift_seal"), buy_item: call("buy_item") },
+        network: { provider: { provider: {} } },
+      },
+      shard: { worldAddress: "0x1ab" },
+      waitForAction: async (hash: string) => {
+        await gameCommands.held;
+        if (gameCommands.answer instanceof Error) throw gameCommands.answer;
+        return { hash, ...gameCommands.answer, revertReason: "seal already held" };
+      },
+    };
+  },
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
+  ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
+  waitForSettledActionReceipt: gameCommands.askReceipt,
+}));
+vi.mock("@/shell/herald", async (original) => ({
+  ...(await original<typeof import("@/shell/herald")>()),
+  useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
+  useCurrentSeason: () => currentSeason.game,
+  useRealmsPlayer: () => ({ data: "realms-1" }),
+  useDirectory: () => ({
+    data: directoryGames.isError ? undefined : { games: directoryGames.games },
+    isPending: false,
+    isError: directoryGames.isError,
+    error: directoryGames.error,
+    refetch: directoryGames.refetch,
+  }),
+}));
+const season = vi.hoisted(() => ({ spendsFragments: true }));
+vi.mock("@/shell/season", async (original) => ({
+  ...(await original<typeof import("@/shell/season")>()),
+  get SEASON_SPENDS_FRAGMENTS() {
+    return season.spendsFragments;
+  },
+}));
+
+import { splitLordsPayment } from "@realms-world/chain";
+import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
+import { bundleForFragments, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
+import {
+  nativeFragmentConstants,
+  REPEATABLE_SHOP_PACKS,
+  SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_PRICE_CENTS,
+  shopItemKindsFor,
+  shopPacksOffered,
+  TransactionNoAnswerError,
+} from "@bibliothecadao/eternum/game-client";
+import { identityClient } from "@/hooks/context/identity-session";
+import { holdOnce } from "@/hooks/store/use-actions-in-flight";
+import { paySealOnce } from "@/hooks/store/use-seal-payment";
+import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { useConnectStore } from "@/shell/sign-in/connect";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import {
+  buttonSaying,
+  dialogIn,
+  leaveLauncherPages,
+  type LauncherPage,
+  openLauncherPage,
+  press,
+  settled,
+} from "@/testing/launcher-page";
+import { words } from "@/ui/design-system/kit/words";
+import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
+import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
+
+import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
+import { ShopView } from "./shop-view";
+
+const WALLET = "0x4a1";
+const REALMS_WALLET: DefaultWallet = {
+  address: "0xd3f",
+  credentialId: "credential-1",
+  publicKeyX: "0x7",
+  origin: "https://realms.test",
+  rpId: "realms.test",
+};
+const WEI = 10n ** 18n;
+const GAME = { chainId: "0x52", gameId: 7 };
+const QUOTE_SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_750n * WEI);
+const QUOTE = {
+  id: "quote-1",
+  lordsWei: String(2_750n * WEI),
+  token: "0x10e5",
+  treasury: "0x7a",
+  treasuryWei: String(QUOTE_SPLIT.treasuryWei),
+  veLords: "0x91b",
+  veLordsWei: String(QUOTE_SPLIT.veLordsWei),
+  expiresAt: Math.floor(Date.now() / 1000) + 600,
+};
+const LIVE_GAME = {
+  chainId: GAME.chainId,
+  game_id: GAME.gameId,
+  name: "frontier-1795248000",
+  season_number: 1,
+  mode: "frontier",
+  status: "Live",
+  clock_scale: 1,
+  quest_bonus_percent: 50,
+  clock: { start_main_at: 100, end_at: 9_999_999_999 },
+};
+
+const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
+
+const gameBeforeItsStart = (
+  sealHeld: boolean,
+  fragments: number,
+  fragment_spends: FragmentSpendCommand[] = ["BuySeal", "BuyGiftSeal"],
+) => ({
+  ...LIVE_GAME,
+  status: "Registration",
+  clock: { start_main_at: 9_000_000_000, end_at: 9_999_999_999 },
+  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments, fragment_spends },
+});
+
+const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
+  JSON.stringify({ owner: null, nonce: null, expiresAt: null, at: 1, ...payment });
+
+const KEPT = "realms.payment-in-flight:realms-1";
+const LORDS_ROW = '[data-pay-token="lords"]';
+
+const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>
+  openLauncherPage({ "/shop": <ShopView /> }, { at, width });
+
+const turnTo = (page: Element, label: string) =>
+  act(async () => {
+    [...page.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent === label)!.click();
+  });
+
+const priceOf = (page: Element, name: string) =>
+  [...page.querySelectorAll<HTMLButtonElement>("[data-shop-page] button")].find((button) =>
+    button.getAttribute("aria-label")?.startsWith(`${name}, `),
+  );
+
+const buy = (page: Element, name: string) => act(async () => priceOf(page, name)!.click());
+
+const buyFragments = async (page: Element, fragments = 500) => {
+  await turnTo(page, words.shop.fragmentsHeading);
+  await buy(page, words.fragmentsPage.pack(fragments));
+};
+
+const payTokens = (page: Element) => [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]")];
+
+const payInLords = async (page: Element, cents = 500) => {
+  const pay = words.fragmentsPage.payIn(cents, "LORDS");
+  await settled(() => expect(buttonSaying(page, pay)?.disabled).toBe(false));
+  await press(page, pay);
+};
+
+const kept = () => JSON.parse(localStorage.getItem(KEPT) ?? "null");
+
+const rewardsIn = (root: Element | null, purchase: Parameters<typeof purchaseItems>[0], bonus: number | null) =>
+  purchaseItems(purchase, bonus).every(
+    ({ figure, label }) => root?.textContent?.includes(figure) && root.textContent.includes(label),
+  );
+
+const openInGame = async (): Promise<LauncherPage> =>
+  openLauncherPage({ "/g/:chain/:game/:scene": <InGameShopCheckoutHost /> }, { at: "/g/0x52/7/map" });
+
+const askInGame = (...request: Parameters<ReturnType<typeof useInGameShopCheckoutStore.getState>["open"]>) =>
+  act(async () => useInGameShopCheckoutStore.getState().open(...request));
+
+const delivers = (delivered: Awaited<ReturnType<typeof identityClient.payFragments>>) => {
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue(delivered);
+  return vi.spyOn(identityClient, "payFragments").mockResolvedValue(delivered);
+};
+
+const pricesFragments = () =>
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
+
+beforeAll(giveTestPageAnInterfaceSurface);
+beforeEach(() => {
+  directoryGames.games = [LIVE_GAME];
+  vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
+});
+
+afterEach(async () => {
+  useInGameShopCheckoutStore.getState().close();
+  await leaveLauncherPages();
+  sounds.play.mockClear();
+  appChannel.current = "web";
+  paymentMethods.read = { starknet: true, evm: null, stripe: null, layerswap: null };
+  l2.lords = QUOTE.token;
+  sessionWallet.address = WALLET;
+  sessionWallet.signedIn = true;
+  defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
+  season.spendsFragments = true;
+  currentSeason.game = 7;
+  Object.assign(directoryGames, { games: [], isError: false, error: null, refetch: () => {} });
+  gameCommands.awaitBlock.mockReset();
+  gameCommands.submitted = [];
+  gameCommands.answer = { status: "SUCCEEDED", block: 41 };
+  gameCommands.held = Promise.resolve();
+  gameCommands.askReceipt.mockReset();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
+  const { page } = await openShop("/shop", width);
+  expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS));
+  for (const packId of ["Welcome", ...REPEATABLE_SHOP_PACKS] as const)
+    expect(priceOf(page, words.shop.packs[packId])?.textContent).toBe(
+      words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId]),
+    );
+  await turnTo(page, words.shop.fragmentsHeading);
+  for (const { fragments, cents } of Object.values(STORE_PRODUCTS))
+    expect(priceOf(page, words.fragmentsPage.pack(fragments))?.textContent).toBe(words.fragmentsPage.price(cents));
+  await turnTo(page, words.shop.itemsHeading);
+  const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
+  expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
+});
+
+it("offers no season item while no Blitz season is open", async () => {
+  currentSeason.game = null;
+  const { page } = await openShop();
+  const packs = [...page.querySelectorAll("[data-shop-pack]")].map((card) => card.getAttribute("data-shop-pack"));
+  expect(packs).toEqual(["Welcome", ...shopPacksOffered(null)]);
+  expect(packs).not.toContain("SwordsShields5");
+  await turnTo(page, words.shop.itemsHeading);
+  const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
+  expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
+  expect(supplies).not.toContain("Sword");
+});
+
+it("pays Fragments as one transaction of two LORDS transfers, shows them delivered, and goes back to the shelf", async () => {
+  const wallet = installWallet("argentX", { account: WALLET });
+  const price = pricesFragments();
+  const pay = delivers({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(page.querySelector('[data-fragments-delivered="500"]')).not.toBeNull());
+  expect(price).toHaveBeenCalledWith(GAME, 500);
+  expect(wallet.transactions()).toEqual([
+    [
+      { contract_address: QUOTE.token, entry_point: "transfer", calldata: [QUOTE.treasury, QUOTE.treasuryWei, "0"] },
+      { contract_address: QUOTE.token, entry_point: "transfer", calldata: [QUOTE.veLords, QUOTE.veLordsWei, "0"] },
+    ],
+  ]);
+  expect(pay).toHaveBeenCalledWith(QUOTE.id, "0xtx");
+  expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.fragmentsAdded);
+  await press(page, words.shop.collect);
+  expect(dialogIn(page)).toBeNull();
+  expect(kept()).toBeNull();
+});
+
+it("pays from the Realms wallet first, and lists each wallet once behind Switch wallet", async () => {
+  pricesFragments();
+  defaultWallet.read = { wallet: REALMS_WALLET, failed: false, retry: () => {} };
+  const { page, leave } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.wallet.realmsWallet));
+  await press(page, words.fragmentsPage.walletPay.switchWallet);
+  const wallets = (root: Element) =>
+    [...root.querySelectorAll("[data-pay-wallet]")].map((row) => row.getAttribute("data-pay-wallet"));
+  await settled(() => expect(wallets(page)).toEqual(["realms", "payout"]));
+  await leave();
+
+  sessionWallet.address = REALMS_WALLET.address;
+  const { page: again } = await openShop();
+  await buyFragments(again);
+  await settled(() => expect(dialogIn(again)?.textContent).toContain(words.wallet.realmsWallet));
+  await press(again, words.fragmentsPage.walletPay.switchWallet);
+  await settled(() => expect(wallets(again)).toEqual(["realms"]));
+});
+
+it("shows what the wallet holds before the price answers, and opens the token once it does", async () => {
+  installWallet("argentX", { account: WALLET, approves: false });
+  let answer = (_price: Awaited<ReturnType<typeof identityClient.priceFragments>>) => {};
+  vi.spyOn(identityClient, "priceFragments").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const { page } = await openShop();
+  await buyFragments(page);
+  const lords = () => page.querySelector<HTMLButtonElement>(LORDS_ROW);
+  await settled(() => expect(lords()?.textContent).toContain(words.fragmentsPage.holds(1_000_000)));
+  expect(payTokens(page).every(({ disabled }) => disabled)).toBe(true);
+  await act(async () => answer({ fragments: 500, cents: 500, quote: QUOTE }));
+  await settled(() => expect(lords()?.disabled).toBe(false));
+});
+
+it("says when a day's Fragments are bought already, and pays nothing", async () => {
+  const wallet = installWallet("argentX", { account: WALLET });
+  vi.spyOn(identityClient, "priceFragments").mockRejectedValue(new IdentityRequestError(429, "daily_cap"));
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.dailyCap));
+  expect(payTokens(page)).toEqual([]);
+  expect(wallet.transactions()).toEqual([]);
+});
+
+it.each(["game_ended", "game_not_found", "already_credited", "seal_already_held"] as const)(
+  "says why the shop refused the price (%s), never its raw code, and offers no Try again",
+  async (code) => {
+    installWallet("argentX", { account: WALLET });
+    vi.spyOn(identityClient, "priceFragments").mockRejectedValue(new IdentityRequestError(409, code));
+    const { page } = await openShop();
+    await buyFragments(page);
+    await settled(() => expect(dialogIn(page)?.textContent).toContain(words.shop.refused[code]));
+    expect(dialogIn(page)?.textContent).not.toContain(code);
+    expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
+  },
+);
+
+it("asks the wallet nothing until the player presses Pay", async () => {
+  const wallet = installWallet("argentX", { account: WALLET });
+  pricesFragments();
+  delivers({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(buttonSaying(page, words.fragmentsPage.payIn(500, "LORDS"))?.disabled).toBe(false));
+  expect(wallet.transactions()).toEqual([]);
+  await payInLords(page);
+  await settled(() => expect(wallet.transactions()).toHaveLength(1));
+});
+
+it("keeps a payment whose wallet answer was lost, and offers no second Pay for it", async () => {
+  const lost = Promise.reject(new Error("the answer was lost"));
+  lost.catch(() => {});
+  const wallet = installWallet("argentX", { account: WALLET, signs: lost });
+  pricesFragments();
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.wallet.checkWallet));
+  expect(buttonSaying(page, words.fragmentsPage.payIn(500, "LORDS"))).toBeUndefined();
+  expect(wallet.transactions()).toHaveLength(1);
+  expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null, nonce: "0x5" });
+});
+
+it("says a payment declined in the wallet was not made, and Try again offers it once more", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  installWallet("argentX", { account: WALLET, approves: false });
+  pricesFragments();
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.walletPay.declined));
+  expect(kept()).toBeNull();
+  await press(page, words.wallet.tryAgain);
+  await settled(() => expect(buttonSaying(page, words.fragmentsPage.payIn(500, "LORDS"))?.disabled).toBe(false));
+});
+
+it("closes while the wallet is asked, keeps the payment, and shows it again instead of a second purchase", async () => {
+  installWallet("argentX", { account: WALLET, signs: false });
+  pricesFragments();
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id }));
+  await press(page, words.close);
+  expect(dialogIn(page)).toBeNull();
+  await buyFragments(page, 100);
+  expect(dialogIn(page)?.textContent).toContain(words.wallet.checkWallet);
+  expect(payTokens(page)).toEqual([]);
+});
+
+it("follows a payment kept from before the page closed, asks again after a failed read, and reports nothing twice", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xsent", fragments: 500, rail: "starknet" }));
+  const pay = vi.spyOn(identityClient, "payFragments");
+  const status = vi
+    .spyOn(identityClient, "fragmentQuoteStatus")
+    .mockRejectedValueOnce(new IdentityRequestError(503, "unavailable"))
+    .mockResolvedValue({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.checkoutFailed.check));
+  expect(kept()).not.toBeNull();
+  await press(page, words.wallet.tryAgain);
+  await settled(() => expect(page.querySelector("[data-fragments-delivered]")).not.toBeNull());
+  expect(status.mock.calls).toEqual([[QUOTE.id], [QUOTE.id]]);
+  expect(pay).not.toHaveBeenCalled();
+  expect(kept()).toBeNull();
+});
+
+it("keeps a sent payment whose price expired until a second read delivers it", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "sol-sig-1", fragments: 500, rail: "solana" }));
+  vi.spyOn(identityClient, "externalQuoteStatus")
+    .mockRejectedValueOnce(new IdentityRequestError(410, "quote_expired"))
+    .mockResolvedValueOnce({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.refused.quote_expired));
+  expect(kept()).not.toBeNull();
+  await press(page, words.wallet.tryAgain);
+  await settled(() => expect(page.querySelector("[data-fragments-delivered]")).not.toBeNull());
+  expect(kept()).toBeNull();
+});
+
+it("shows how many blocks an Ethereum payment has waited", async () => {
+  localStorage.setItem(
+    KEPT,
+    inFlight({ quoteId: QUOTE.id, hash: `0x${"ab".repeat(32)}`, fragments: 500, rail: "evm" }),
+  );
+  vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({
+    state: "delivering",
+    progress: { confirmations: 2, needed: 3 },
+  });
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.confirmingBlocks(2, 3)));
+});
+
+it.each([
+  { rail: "starknet", hash: "0xdeadbeef", read: "fragmentQuoteStatus" },
+  { rail: "evm", hash: `0x${"ab".repeat(32)}`, read: "externalQuoteStatus" },
+] as const)("reads a $rail payment closed for a refund as a refund, though its amount is null", async (sent) => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: sent.hash, fragments: 500, rail: sent.rail }));
+  const closed = createIdentityClient({
+    apiUrl: "https://realms.test/api",
+    fetch: async () =>
+      Response.json({ error: "refund_due", refund: { token: QUOTE.token, wei: null } }, { status: 409 }),
+  });
+  vi.spyOn(identityClient, sent.read).mockImplementation(closed[sent.read]);
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.refused.refund_due));
+  expect(dialogIn(page)?.textContent).not.toContain("refund_due");
+  expect(buttonSaying(page, words.wallet.tryAgain)).toBeUndefined();
+  await settled(() => expect(kept()).toBeNull());
+});
+
+it("offers to read the account's wallet again when its read failed", async () => {
+  const retry = vi.fn();
+  defaultWallet.read = { wallet: undefined, failed: true, retry };
+  sessionWallet.address = null;
+  const { page } = await openShop();
+  await buyFragments(page);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.wallet.walletUnread));
+  await press(page, words.wallet.tryAgain);
+  expect(retry).toHaveBeenCalledOnce();
+});
+
+it("shows a pack's contents at the bonus of the link's own game, before paying and once delivered", async () => {
+  const welcome = { kind: "pack", packId: "Welcome" } as const;
+  installWallet("argentX", { account: WALLET });
+  directoryGames.games = [LIVE_GAME, { ...LIVE_GAME, game_id: 99, quest_bonus_percent: 25 }];
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SHOP_PACK_PRICE_CENTS.Welcome,
+    target: welcome,
+    quote: QUOTE,
+  });
+  delivers({ state: "delivered", target: welcome });
+  const { page } = await openShop(`/shop?chain=${GAME.chainId}&game=99`);
+  await buy(page, words.shop.packs.Welcome);
+  expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
+  expect(rewardsIn(dialogIn(page), welcome, 50)).toBe(false);
+  await press(page, words.fragmentsPage.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+  await payInLords(page, SHOP_PACK_PRICE_CENTS.Welcome);
+  await settled(() => expect(page.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
+  expect(rewardsIn(dialogIn(page), welcome, 25)).toBe(true);
+});
+
+it("marks what the player holds as owned, and buys the Seal they hold as a gift whose code it shows", async () => {
+  const gift = { kind: "seal", gift: true } as const;
+  directoryGames.games = [
+    { ...LIVE_GAME, player_state: { ancient_seal: true, welcome_pack: true, structures: [], fragments: null } },
+  ];
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({
+    gifts: [
+      {
+        eventId: "bought:new",
+        chainId: GAME.chainId,
+        gameId: GAME.gameId,
+        purchaseId: "1",
+        kind: "seal",
+        redeemed: false,
+        redeemedAt: null,
+        code: "NEWB2345",
+      },
+    ],
+  });
+  installWallet("argentX", { account: WALLET });
+  const price = vi
+    .spyOn(identityClient, "priceFragments")
+    .mockResolvedValue({ fragments: 0, cents: SEAL_PRICE_CENTS, target: gift, quote: QUOTE });
+  delivers({ state: "delivered", target: gift, giftEventId: "bought:new" });
+  const { page } = await openShop();
+  for (const name of [words.shop.pass, words.shop.packs.Welcome])
+    expect(priceOf(page, name)?.textContent).toBe(words.shop.owned);
+  await buy(page, words.shop.pass);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.giftNote);
+  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+  await payInLords(page, SEAL_PRICE_CENTS);
+  await settled(() => expect(page.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
+  expect(price).toHaveBeenCalledWith(GAME, gift);
+});
+
+const sealFragments = (page: Element) => buttonSaying(page, words.shop.payFragments(SEAL_FRAGMENTS));
+const sealDollars = (page: Element) => buttonSaying(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+
+it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
+  "offers a Seal for Fragments only as the game sells it, when it sells %s alone",
+  async (sold) => {
+    directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS, [sold])];
+    const { page } = await openShop();
+    await buy(page, words.shop.pass);
+    for (const [label, command] of [
+      [words.shop.forMe, "BuySeal"],
+      [words.shop.asGift, "BuyGiftSeal"],
+    ] as const) {
+      await turnTo(dialogIn(page)!, label);
+      expect(sealFragments(page) !== undefined, label).toBe(command === sold);
+      expect(sealDollars(page)?.disabled).toBe(false);
+    }
+  },
+);
+
+it.each([
+  ["buy_seal", words.shop.forMe],
+  ["buy_gift_seal", words.shop.asGift],
+])("sends %s once for a double press, and closes when the game confirms it", async (call, label) => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await turnTo(dialogIn(page)!, label);
+  await act(async () => {
+    const pay = sealFragments(page)!;
+    pay.click();
+    pay.click();
+  });
+  await settled(() => expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41));
+  expect(gameCommands.submitted).toEqual([{ gameId: GAME.gameId, call, signer: gameCommands.signer }]);
+  await settled(() => expect(dialogIn(page)).toBeNull());
+});
+
+it("sells the Seal for Fragments only to a player holding its price", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(sealDollars(page)?.disabled).toBe(false);
+});
+
+it("says on the shelf that the game refused a Seal, and takes another", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  gameCommands.answer = { status: "REJECTED", block: 41 };
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
+  await settled(() => expect(page.textContent).toContain(words.shop.passFailed));
+  expect(gameCommands.awaitBlock).not.toHaveBeenCalled();
+  expect(dialogIn(page)).toBeNull();
+  await buy(page, words.shop.pass);
+  expect(sealFragments(page)?.disabled).toBe(false);
+  await act(() => paySealOnce(GAME.gameId, "buy_seal", async () => "0x3"));
+  expect(page.textContent).not.toContain(words.shop.passFailed);
+});
+
+const expectSealHeld = async (page: Element, busy: string) => {
+  for (const label of [words.shop.forMe, words.shop.asGift]) {
+    await turnTo(dialogIn(page)!, label);
+    expect(buttonSaying(dialogIn(page)!, busy)?.disabled).toBe(true);
+    expect(sealDollars(page)?.disabled).toBe(true);
+  }
+};
+
+it("holds every Seal payment while one waits for its answer, through closing, leaving and coming back", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  gameCommands.answer = new TransactionNoAnswerError("0x5ea1");
+  let give = (_status: "SUCCEEDED" | "REJECTED") => {};
+  gameCommands.askReceipt.mockImplementation(
+    (_rpc, _world, hash) => new Promise((resolve) => (give = (status) => resolve({ hash, status, block: 41 }))),
+  );
+  const { page, leave } = await openShop();
+  await buy(page, words.shop.pass);
+  await turnTo(dialogIn(page)!, words.shop.asGift);
+  await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
+  await settled(() => expect(gameCommands.askReceipt).toHaveBeenCalledOnce());
+  await expectSealHeld(page, words.shop.gifting);
+  await press(page, words.close);
+  await buy(page, words.shop.pass);
+  await expectSealHeld(page, words.shop.gifting);
+  await leave();
+
+  const { page: back } = await openShop();
+  await buy(back, words.shop.pass);
+  await expectSealHeld(back, words.shop.gifting);
+  await act(async () => give("SUCCEEDED"));
+  await settled(() => expect(sealFragments(back)?.disabled).toBe(false));
+  expect(gameCommands.submitted.map(({ call }) => call)).toEqual(["buy_gift_seal"]);
+  expect(back.textContent).not.toContain(words.shop.giftFailed);
+});
+
+it("holds the Seal's payments, dollars too, while one sent in the match waits for its answer", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  let answer = () => {};
+  const inGame = holdOnce("seal", GAME.gameId, "buy_seal", () => new Promise<void>((resolve) => (answer = resolve)));
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await expectSealHeld(page, words.shop.getting);
+  await act(async () => {
+    answer();
+    await inGame;
+  });
+  expect(sealFragments(page)?.disabled).toBe(false);
+  expect(sealDollars(page)?.disabled).toBe(false);
+});
+
+const supply = SHOP_ITEM_KINDS[0]!;
+const supplyPrice = SHOP_ITEM_PRICE[supply];
+const askSupply = async (page: Element) => {
+  await turnTo(page, words.shop.itemsHeading);
+  await buy(page, words.shop.items[supply].name);
+};
+
+it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, supplyPrice, ["BuyItem"])];
+  const { page } = await openShop();
+  await askSupply(page);
+  await press(page, words.shop.payFragments(supplyPrice));
+  await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.itemBought(supply)));
+  expect(gameCommands.submitted).toEqual([
+    { gameId: GAME.gameId, call: "buy_item", signer: gameCommands.signer, itemKind: supply },
+  ]);
+  expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
+  await press(page, words.shop.done);
+  expect(dialogIn(page)).toBeNull();
+});
+
+it("says when the game refused a supply, and keeps its Buy", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  directoryGames.games = [gameBeforeItsStart(false, supplyPrice, ["BuyItem"])];
+  gameCommands.answer = { status: "REJECTED", block: 41 };
+  const { page } = await openShop();
+  await askSupply(page);
+  await press(page, words.shop.payFragments(supplyPrice));
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.shop.itemFailed));
+  expect(buttonSaying(page, words.shop.payFragments(supplyPrice))?.disabled).toBe(false);
+});
+
+it("offers a player short of Fragments the bundle that covers a supply, and opens its payment", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 0, ["BuyItem"])];
+  const price = pricesFragments();
+  const bundle = bundleForFragments(supplyPrice)!;
+  const { page } = await openShop();
+  await askSupply(page);
+  await press(page, words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)));
+  await settled(() => expect(price).toHaveBeenCalledWith(GAME, bundle.fragments));
+});
+
+it("sells nothing into a practice game its link names, and says why", async () => {
+  directoryGames.games = [LIVE_GAME, { ...LIVE_GAME, game_id: 5, name: "testnet-1795248000" }];
+  const price = vi.spyOn(identityClient, "priceFragments");
+  const { page } = await openShop(`/shop?chain=${GAME.chainId}&game=5`);
+  expect(page.textContent).toContain(words.fragmentsPage.refused.no_shop_outside_a_frontier_game);
+  expect(priceOf(page, words.shop.pass)?.disabled).toBe(true);
+  expect(priceOf(page, words.shop.packs.Welcome)?.disabled).toBe(true);
+  await buyFragments(page, 100);
+  expect(dialogIn(page)).toBeNull();
+  expect(price).not.toHaveBeenCalled();
+});
+
+it("keeps the shelf shown and unsold off season", async () => {
+  directoryGames.games = [{ ...LIVE_GAME, name: "testnet-1795248000" }];
+  const { page } = await openShop();
+  expect(page.textContent).toContain(words.fragmentsPage.noLiveSeason);
+  expect(priceOf(page, words.shop.pass)?.disabled).toBe(true);
+});
+
+it("says the season could not be read rather than that none is live, and reads it again", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const refetch = vi.fn();
+  Object.assign(directoryGames, { isError: true, error: new Error("502"), refetch });
+  const { page } = await openShop();
+  expect(page.textContent).not.toContain(words.fragmentsPage.noLiveSeason);
+  await press(page, words.tryAgain);
+  expect(refetch).toHaveBeenCalledOnce();
+});
+
+it.each(["play", "app-store"] as const)(
+  "shows no dollar price in the %s app, and still sells for Fragments",
+  async (channel) => {
+    appChannel.current = channel;
+    directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+    const { page } = await openShop();
+    expect(page.textContent).toContain(words.fragmentsPage.webCheckoutOnly);
+    expect(page.textContent).not.toContain("$");
+    expect(page.querySelectorAll("[data-shop-pack], [data-fragment-bundle]")).toHaveLength(0);
+    await buy(page, words.shop.pass);
+    expect(sealDollars(page)).toBeUndefined();
+    expect(sealFragments(page)?.disabled).toBe(false);
+    expect(page.textContent).not.toContain("$");
+  },
+);
+
+it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
+  season.spendsFragments = false;
+  const { page } = await openShop();
+  expect(page.textContent).toContain(words.fragmentsPage.closedTitle);
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  await press(page, words.sealCode.haveCode);
+  expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull();
+});
+
+it("asks a stranger to sign in", async () => {
+  sessionWallet.signedIn = false;
+  sessionWallet.address = null;
+  const { page } = await openShop();
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  await press(page, words.app.signIn);
+  expect(useConnectStore.getState().request).toEqual({ next: null });
+});
+
+it("goes back where the shop was opened from once the payment is delivered", async () => {
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 100 });
+  const { page } = await openShop("/shop?chain=0x52&game=99&next=%2Fg%2F0x52%2F99%2Fmap");
+  await settled(() => expect(page.querySelector("[data-fragments-delivered]")).not.toBeNull());
+  await press(page, words.shop.collect);
+  expect(page.querySelector("[data-where]")?.textContent).toBe("/g/0x52/99/map");
+});
+
+it.each([
+  ["the Shop", openShop],
+  ["the match", openInGame],
+] as const)("names card payment only while the server offers it, opened from %s", async (where, open) => {
+  const walletsOffered = async (stripe: typeof paymentMethods.read.stripe) => {
+    paymentMethods.read = {
+      starknet: true,
+      evm: null,
+      stripe,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
+    };
+    pricesFragments();
+    const { page, leave } = await open();
+    if (where === "the Shop") await buyFragments(page);
+    else await askInGame(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
+    if (!stripe) {
+      await settled(() => expect(buttonSaying(page, words.fragmentsPage.walletPay.switchWallet)).toBeDefined());
+      await press(page, words.fragmentsPage.walletPay.switchWallet);
+    }
+    await settled(() => expect(page.querySelector('[data-pay-wallet="solana"]')).not.toBeNull());
+    const offered = [...page.querySelectorAll("[data-pay-wallet]")].map((row) => row.getAttribute("data-pay-wallet"));
+    await leave();
+    return offered;
+  };
+  expect(await walletsOffered({ publishableKey: "pk_test_1" })).toEqual(["stripe", "payout", "ethereum", "solana"]);
+  expect(await walletsOffered(null)).toEqual(["payout", "ethereum", "solana"]);
+});
+
+it("reports and keeps a payment the wallet sends after the match's checkout closed, and shows it when it opens again", async () => {
+  let sign = () => {};
+  installWallet("argentX", { account: WALLET, signs: new Promise<void>((resolve) => (sign = resolve)) });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal" },
+    quote: QUOTE,
+  });
+  const report = delivers({ state: "delivering" });
+  const { page } = await openInGame();
+  await askInGame(GAME, { kind: "seal" }, null);
+  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
+  await payInLords(page, SEAL_PRICE_CENTS);
+  await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null }));
+  await press(page, words.close);
+  expect(dialogIn(page)).toBeNull();
+  await act(async () => sign());
+  await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: "0xtx", target: { kind: "seal" } }));
+  await settled(() => expect(report.mock.calls).toEqual([[QUOTE.id, "0xtx"]]));
+  await askInGame(GAME, null, null);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.deliveringItem));
+});
+
+it("opens nothing in a store's app from the match", async () => {
+  appChannel.current = "app-store";
+  const { page } = await openInGame();
+  await askInGame(GAME, { kind: "seal" }, null);
+  expect(dialogIn(page)).toBeNull();
+});

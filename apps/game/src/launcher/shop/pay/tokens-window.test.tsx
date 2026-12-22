@@ -86,7 +86,7 @@ const mount = async () => {
     {
       "/shop": (
         <TokensWindow
-          from={{ address: "0x4a1", name: words.wallet.payoutWallet, passkey: false }}
+          from={{ address: "0x4a1", name: words.wallet.starknetWallet, passkey: false }}
           order={999}
           game={{ chainId: "0x52", gameId: 7 }}
           onAsking={() => () => {}}
