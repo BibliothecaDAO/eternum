@@ -548,12 +548,16 @@ fn beating_ammit_at_thirty_points_shields_every_army_until_nightfall_and_a_deplo
     ammit_shields_a_realm_until_nightfall(30);
 }
 
+fn side_by_side(veil: Veil, first: ExplorerKey, second: ExplorerKey) {
+    let d = veil.expedition.d;
+    stand(d, first, out(veil.center, 3, 4));
+    stand(d, second, out(veil.center, 3, 3));
+}
+
 fn transfer(veil: Veil, source: ExplorerKey, target: ExplorerKey) {
     let d = veil.expedition.d;
     swell(d, source, TroopType::Knight, 500);
     swell(d, target, TroopType::Knight, 500);
-    stand(d, source, out(veil.center, 3, 3));
-    stand(d, target, crate::geometry::neighbor(army(d, source).coord, 0));
     let command = world_test_support::tests::troop_management::reviewed_transfer(
         d,
         source.game_id,
@@ -586,6 +590,7 @@ fn a_transfer_takes_venom_and_charm_along_and_the_receiver_keeps_the_larger_one(
 
         face(veil, boss(veil).site_id, 900, 900);
         assert_eq!((effects(d, first), effects(d, second)), (small, none));
+        side_by_side(veil, first, second);
         transfer(veil, first, second);
         assert_eq!((effects(d, first), effects(d, second)), (small, small));
 
@@ -593,9 +598,9 @@ fn a_transfer_takes_venom_and_charm_along_and_the_receiver_keeps_the_larger_one(
         let of_second = Veil {
             expedition: super::expedition_spires::Expedition { key: second, ..veil.expedition }, ..veil,
         };
-        stand(d, first, out(veil.center, 3, 3));
         face(of_second, boss(veil).site_id, 900, 900);
         assert_eq!((effects(d, first), effects(d, second)), (small, large));
+        side_by_side(veil, first, second);
         transfer(veil, first, second);
         assert_eq!((effects(d, first), effects(d, second)), (small, large));
         transfer(veil, second, first);
