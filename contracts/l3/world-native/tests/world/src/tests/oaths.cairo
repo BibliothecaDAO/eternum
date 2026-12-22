@@ -252,7 +252,7 @@ fn the_offer_entry_grants_on_the_surface_and_preserves_progress_in_the_deep() {
     );
     assert!(super::resource_commands::execute_in_game(d, key.game_id, decline, FIXTURE_START + 10));
     let before = read_progress(d, key);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     let deep_coord = snforge_std::interact_with_state(d.games, || crate::logic::troops::explorer(key).unwrap().coord);
     snforge_std::interact_with_state(
         d.games, || crate::oaths::IOathsDispatcherTrait::offer_oaths(offers, key, deep_coord, 2),
@@ -710,7 +710,7 @@ fn no_card_is_rerolled_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     open_pick(d, key, reroll_offer());
     earn_fragments(d, game_id, crate::fragments::ITEM_PRICE_OATH_REROLL.into());
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     reroll_card(d, key, reroll_offer(), 2, FIXTURE_START + 14);
 }
 
