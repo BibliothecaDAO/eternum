@@ -19,11 +19,10 @@ import { usePlaceFailure } from "../place-failure";
 import { NEXT_SEASON_PATH } from "../places-route";
 import { useRaceRank } from "../race-rank";
 import { usePurse } from "../use-purse";
-import type { IslandSign, IslandsFacts } from "./islands-screen";
+import { CLOSED, type IslandsFacts } from "./islands-screen";
 import { useBlitzIsland } from "./use-blitz-island";
 
 const { frontier: FRONTIER, blitz: BLITZ } = sharedWords.gameModeNames;
-const CLOSED: IslandSign = { line: words.launcherIslands.notOpenYet, open: false };
 
 const frontierLine = ({ game, verb }: PlayItem, now: number): string => {
   if (verb === "results") return seasonEnded(game);
@@ -80,7 +79,6 @@ const useFrontierGames = (items: readonly PlayItem[]) => {
 
 export const useIslandsFacts = () => {
   const navigate = useNavigate();
-  const requestSignIn = useRequestSignIn();
   const facts = usePlayFacts();
   const { board, signedIn, now } = facts;
   const preseason = usePreseason(facts);
@@ -97,7 +95,6 @@ export const useIslandsFacts = () => {
     eternum: CLOSED,
   };
   const chosen = picked ?? (preseason || item || !blitz.sign.open ? "frontier" : "blitz");
-  const joinBlitz = signedIn ? blitz.join : () => requestSignIn();
   const screen: IslandsFacts = {
     signs,
     chosen,
@@ -106,7 +103,7 @@ export const useIslandsFacts = () => {
     enter:
       chosen === "frontier"
         ? (preseason?.enter ?? frontier)
-        : joinBlitz && { word: words.app.enter, note: `${BLITZ} · ${blitz.sign.line}`, press: joinBlitz },
+        : blitz.join && { word: words.app.enter, note: `${BLITZ} · ${blitz.sign.line}`, press: blitz.join },
     results: chosen === "frontier" && preseason && item?.verb === "results" ? frontier : null,
     failure: usePlaceFailure(facts),
     purse,
