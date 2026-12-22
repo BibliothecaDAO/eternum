@@ -20,7 +20,7 @@ import { type Island, ISLAND_POSES, ISLAND_PORTS, islandSignAt, type Port } from
 import { landPlace } from "./land";
 import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Spot, wobble } from "./land-set";
 import { buildPier, hangLantern } from "./pier";
-import type { Place, PlaceFiles } from "./place";
+import type { Place, PlaceFiles, PlaceScreen } from "./place";
 
 const { Knight, Archer, Paladin } = TroopType;
 
@@ -210,12 +210,18 @@ const islandsAt = (phone: boolean): PlaceFiles => {
 };
 
 export interface IslandsPlace extends Place {
-  signAt: typeof islandSignAt;
+  signAt(island: Island, screen: PlaceScreen): ReturnType<typeof islandSignAt>;
 }
 
-const eitherSize = bySize(islandsAt(true), islandsAt(false));
+export const withSigns = (land: PlaceFiles): PlaceFiles<IslandsPlace> => ({
+  load: land.load,
+  build: async (building) => {
+    const { phone } = building.screen();
+    const built = await land.build(building);
+    return Object.assign(built, {
+      signAt: (island: Island, screen: PlaceScreen) => islandSignAt(island, { ...screen, phone }),
+    });
+  },
+});
 
-export const islandsPlace: PlaceFiles<IslandsPlace> = {
-  load: eitherSize.load,
-  build: async (building) => Object.assign(await eitherSize.build(building), { signAt: islandSignAt }),
-};
+export const islandsPlace = withSigns(bySize(islandsAt(true), islandsAt(false)));

@@ -79,7 +79,6 @@ export class Launcher {
   pause(): void {
     this.turn += 1;
     this.stopDrawing();
-    this.standing?.place.hide?.();
     this.screen.standPlace(false);
   }
 
@@ -128,20 +127,28 @@ export class Launcher {
     const move = next.place.arriveFrom?.(placeScreen());
     if (move) void next.walk.arrive(move);
     this.show(next);
-    left?.place.hide?.();
     left?.place.dispose();
   }
 
   private show(standing: Standing): void {
     this.fitCamera();
-    standing.place.show?.();
     this.screen.standPlace(true);
-    this.stopLoop ??= runRaceLoop(settledRenderProfile().maxFps, (seconds) => this.draw(seconds), reportPlaceFailure);
+    this.stopLoop ??= runRaceLoop(
+      settledRenderProfile().maxFps,
+      (seconds) => this.draw(seconds),
+      (error) => this.stopAfter(error),
+    );
   }
 
   private stopDrawing(): void {
     this.stopLoop?.();
     this.stopLoop = null;
+  }
+
+  private stopAfter(error: unknown): void {
+    this.stopDrawing();
+    this.standing?.walk.cut();
+    console.error("launcher_place_failed", error);
   }
 
   private draw(seconds: number): void {
@@ -161,8 +168,4 @@ export class Launcher {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
   }
-}
-
-function reportPlaceFailure(error: unknown): void {
-  console.error("launcher_place_failed", error);
 }
