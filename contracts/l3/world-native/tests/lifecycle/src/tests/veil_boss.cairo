@@ -66,12 +66,16 @@ pub fn landed_before(scale: u8, kind: Option<VeilBossKind>) -> Veil {
 }
 
 pub fn draw_kind(d: Deployment, home: ResourceKey, day: u64, kind: VeilBossKind) {
-    let region = crate::entity_ids::namespace(home.entity_id);
+    let seed = seed_that_draws(crate::entity_ids::namespace(home.entity_id), day, kind);
+    interact_with_state(d.games, || crate::state::write().games.games.entry(home.game_id).seed.write(seed));
+}
+
+fn seed_that_draws(region: u32, day: u64, kind: VeilBossKind) -> felt252 {
     let mut seed: felt252 = 1;
     while crate::veil_boss::kind_of_day(seed, region, day) != kind {
         seed += 1;
     }
-    interact_with_state(d.games, || crate::state::write().games.games.entry(home.game_id).seed.write(seed));
+    seed
 }
 
 fn boss_on(veil: Veil, day: u64) -> Option<VeilBoss> {
