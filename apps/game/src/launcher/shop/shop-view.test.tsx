@@ -8,13 +8,14 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
-const { EVM_TOKENS } = vi.hoisted(() => ({
-  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
-}));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
-    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
+    evm: null as {
+      chainId: 1 | 11155111;
+      tokens: readonly { key: "lords"; symbol: string; decimals: number }[];
+      privyAppId: string;
+    } | null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -312,13 +313,15 @@ afterEach(async () => {
 it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
   expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS));
-  for (const packId of ["Welcome", ...REPEATABLE_SHOP_PACKS] as const)
-    expect(priceOf(page, words.shop.packs[packId])?.textContent).toBe(
-      words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId]),
-    );
+  const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
+  expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
+    packs.map((packId) => words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId])),
+  );
   await turnTo(page, words.shop.fragmentsHeading);
-  for (const { fragments, cents } of Object.values(STORE_PRODUCTS))
-    expect(priceOf(page, words.fragmentsPage.pack(fragments))?.textContent).toBe(words.fragmentsPage.price(cents));
+  const bundles = Object.values(STORE_PRODUCTS);
+  expect(bundles.map(({ fragments }) => priceOf(page, words.fragmentsPage.pack(fragments))?.textContent)).toEqual(
+    bundles.map(({ cents }) => words.fragmentsPage.price(cents)),
+  );
   await turnTo(page, words.shop.itemsHeading);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);

@@ -1,9 +1,9 @@
-import { act, type ReactNode } from "react";
+import { act, type ReactElement } from "react";
 
 import { standGameInterfaceInTestPage } from "./game-interface";
 import { buttonSaying, openLauncherPage, press } from "./launcher-page";
 
-export const openWindowInTestPage = async (window: ReactNode, at = "/") => {
+export const openWindowInTestPage = async (window: ReactElement, at = "/") => {
   standGameInterfaceInTestPage();
   const { leave } = await openLauncherPage({ "*": window }, { at, width: 390 });
   const dialog = () => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1) ?? null;

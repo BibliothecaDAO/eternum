@@ -174,7 +174,7 @@ it("returns a player sent to link a wallet once it is linked, and keeps one who 
 it("offers to link a wallet where the player's Realms would stand, and asks for none before", async () => {
   const asked = relayAnswers(() => holding());
   const { page } = await openHall();
-  expect(asked.some((url) => url.endsWith(HELD_REALMS))).toBe(false);
+  expect(asked.join(" ")).not.toContain(HELD_REALMS);
   await press(page, words.fragmentsPage.linkWallet);
   expect(dialogIn(page)).not.toBeNull();
 });
