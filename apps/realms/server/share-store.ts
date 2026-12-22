@@ -296,31 +296,37 @@ export function createShareStore(db: D1Database) {
     ).results.map((row) => ({ ...row, accounts: row.accounts?.split(",") ?? [] }));
 
   const recordFriendPayout = async ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) => {
-    if (!(await isOwnMailbox(sharer, friend))) return;
+    if (await isMailboxCounted(sharer, friend)) return;
     await db
       .prepare(
         `INSERT OR IGNORE INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
-         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3)`,
+         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3)
+           AND NOT EXISTS (SELECT 1 FROM "account_browsers" f
+                           JOIN "account_browsers" o ON o."browser" = f."browser" AND o."realmsId" <> f."realmsId"
+                           WHERE f."realmsId" = ?3
+                             AND (o."realmsId" = ?2
+                                  OR EXISTS (SELECT 1 FROM "share_payouts" p WHERE p."friend" = o."realmsId")))`,
       )
       .bind(`friend:${friend}`, sharer, friend, game.chainId, game.gameId, FRIEND_FRAGMENTS, now)
       .run();
   };
 
-  const isOwnMailbox = async (sharer: string, friend: string) => {
-    const others = await db
-      .prepare(
-        `SELECT u."email" FROM "user" u WHERE u."realmsId" = ?1
-         UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."sharer" = ?1 AND p."friend" <> ?2`,
-      )
-      .bind(sharer, friend)
-      .all<{ email: string }>();
+  const isMailboxCounted = async (sharer: string, friend: string) => {
     const own = await db
       .prepare('SELECT "email" FROM "user" WHERE "realmsId" = ?')
       .bind(friend)
       .first<{ email: string }>();
-    return own !== null && !others.results.some(({ email }) => mailboxOf(email) === mailboxOf(own.email));
+    if (own === null) return true;
+    const counted = await db
+      .prepare(
+        `SELECT "email" FROM "user" WHERE "realmsId" = ?1
+         UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
+         WHERE p."friend" <> ?2`,
+      )
+      .bind(sharer, friend)
+      .all<{ email: string }>();
+    return counted.results.some(({ email }) => mailboxOf(email) === mailboxOf(own.email));
   };
 
   const unpaidPayouts = async (games: readonly ShareGame[]): Promise<SharePayout[]> => {
