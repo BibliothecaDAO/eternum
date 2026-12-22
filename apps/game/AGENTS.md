@@ -513,7 +513,7 @@ component tests.
 
 The race board opens from Season, or by selecting a fixed Aspect hyperstructure in the Deep. It reads heights, Glory,
 the Boon bars and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
-recording standings and member screenshots on desktop and phone. After a finish the player's season cards cover the map:
+recording standings and member screenshots on desktop and phone. After a finish the match leaves for its victory place:
 `--steps lab-race-finished` and `--steps lab-race-expired` check them. Their lab snapshots are `/lab/game?scenario=race`
 and `race-finished`. Contract payment, bane and finish behavior is checked by the native lifecycle suite; the lab
 fixtures prove its presentation.

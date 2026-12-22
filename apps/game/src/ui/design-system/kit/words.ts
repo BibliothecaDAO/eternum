@@ -1315,30 +1315,14 @@ const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,
   ofAspectRealms: (field: string, aspect: string) => `of ${field} in ${aspect}`,
   prize: "Prize",
-  cardNames: { place: "Your place", podium: "Podium", sites: "Your sites", haul: "Rewards" },
-  overviewCardNames: {
-    podium: "Podium",
-    field: "The field",
-    sites: "Sites cleared",
-    haul: "Rewards",
-  },
   season: "Your season",
-  champions: "First in each Aspect",
-  theSeason: "The season",
   heightAdded: "Height added",
   battles: "Battles",
   tiles: "Tiles explored",
   quests: "Quests done",
   realm: "Your Realm",
-  actions: "Actions",
-  daysRun: "Days",
   atLeast: (count: string) => `${count}+`,
-  realms: (count: number) => (count === 1 ? COUNT_WORDS.realm.one : COUNT_WORDS.realm.other),
   tookTheSeason: WON_THE_SEASON,
-  cards: "Your season cards",
-  next: "Next card",
-  previous: "Previous card",
-  fileName: "my-season.png",
   seasonOneScale:
     "Season 1 Glory is shown at 10× for everyone to match the new scale. Places and prizes did not change.",
 } as const;
@@ -1435,7 +1419,7 @@ const SHARED_LINK_WORDS = {
   reward: `Beat your first ${layerName(1)} Boss and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
-const SEASON_ENDINGS = { lifted: "The mist lifted", strong: "The mist grew too strong" } as const;
+const SEASON_ENDINGS = { lifted: "The mist lifted" } as const;
 
 const SEASON_ERROR = "Season unavailable.";
 /** A day's totals the player's history cannot give: the read keeps only the newest stories, or did not answer. */
@@ -3360,7 +3344,6 @@ const en = {
   linkWalletBy: linkWalletBy,
   transaction: TRANSACTION,
   paidWhenResumed: paidWhenResumed,
-  automaticLordsPayout: AUTOMATIC_LORDS_PAYOUT,
   withdrawalUnknown: withdrawalUnknown,
   addToHomeScreen: ADD_TO_HOME_SCREEN,
   alertsPopup: ALERTS_POPUP,

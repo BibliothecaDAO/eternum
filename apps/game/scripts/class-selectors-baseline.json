@@ -30,8 +30,6 @@
   "apps/game/src/shell/profile/you-signed-in.test.tsx": 1,
   "apps/game/src/shell/season-tab/results-archive.test.tsx": 6,
   "apps/game/src/shell/season-tab/results-withdraw.test.tsx": 2,
-  "apps/game/src/shell/season-tab/season-over.test.tsx": 2,
-  "apps/game/src/shell/season-tab/season-recap.test.tsx": 24,
   "apps/game/src/shell/shop/fragments-page.test.tsx": 5,
   "apps/game/src/shell/sign-in/connect-flow.test.tsx": 3,
   "apps/game/src/shell/value/lords-balance-pill.test.tsx": 2,

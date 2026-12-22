@@ -6,7 +6,6 @@ import { formatMoment } from "@bibliothecadao/types";
 
 import { linkWalletLine } from "./link-wallet";
 import { type WithdrawStep, WithdrawSheet } from "./withdraw-sheet";
-import { SeasonPayoutRow } from "./season-payout";
 import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -102,36 +101,5 @@ describe("the wallet link's deadline", () => {
     const deadline = 10_000 + 7 * 86_400;
     expect(linkWalletLine(deadline, 10_000, 10_000)).toBe(words.linkWalletBy(formatMoment(deadline - 86_400, 10_000)));
     expect(linkWalletLine(deadline, 10_001, 10_000)).toBe(words.linkWalletForLords);
-  });
-});
-
-describe("the realm's LORDS on the season-over card", () => {
-  const show = (lords: number | undefined, linkWalletLine: string | null = null, onLinkWallet = vi.fn()) => {
-    act(() =>
-      root.render(<SeasonPayoutRow lords={lords} linkWalletLine={linkWalletLine} onLinkWallet={onLinkWallet} />),
-    );
-    return onLinkWallet;
-  };
-
-  it("shows the remaining LORDS and automatic payout without requiring a withdrawal", () => {
-    show(1_240);
-    expect(host.textContent).toContain("1,240");
-    expect(host.textContent).toContain(words.automaticLordsPayout);
-    expect(host.querySelector("button")).toBeNull();
-  });
-
-  it("tells an account with no linked wallet to link one, with Link wallet, never the automatic payout", () => {
-    const onLinkWallet = show(1_240, words.linkWalletForLords);
-    expect(host.textContent).toContain(words.linkWalletForLords);
-    expect(host.textContent).not.toContain("paid out automatically");
-    act(() => button("Link wallet")!.click());
-    expect(onLinkWallet).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows nothing after the sweep consumes the balance, or while the balance is unknown", () => {
-    show(0);
-    expect(host.textContent).toBe("");
-    show(undefined);
-    expect(host.textContent).toBe("");
   });
 });

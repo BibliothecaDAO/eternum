@@ -78,7 +78,6 @@ const SELECTION_CARD_SWEEP = {
 const OVERLAY_SHEET_SWEEP = {
   "oath-pick": "oath-pick",
   deploy: "deploy",
-  "season-over": "season-over",
   "day-done": "day-done",
 } as const satisfies Record<FrontierOverlaySheetKind, PanelSweepId>;
 
@@ -167,7 +166,6 @@ describe("panel sweep registry", () => {
       "season",
       "oath-pick",
       "deploy",
-      "season-over",
       "day-done",
       "deep-site",
       "rift",
@@ -284,8 +282,8 @@ describe("panel sweep registry", () => {
       .filter(
         (name) => !["AnnouncementLane", "BuildingsInFlight", "DeepAttackHeadlines", "VictoryBurst"].includes(name),
       );
-    expect(overlayComponents.sort()).toEqual(["DayDone", "FrontierOathPick", "FrontierSurfaces", "SeasonOver"]);
-    expect(Object.keys(OVERLAY_SHEET_SWEEP).sort()).toEqual(["day-done", "deploy", "oath-pick", "season-over"]);
+    expect(overlayComponents.sort()).toEqual(["DayDone", "FrontierOathPick", "FrontierSurfaces"]);
+    expect(Object.keys(OVERLAY_SHEET_SWEEP).sort()).toEqual(["day-done", "deploy", "oath-pick"]);
 
     const appSource = readFileSync(resolve(import.meta.dirname, "../../../../app.tsx"), "utf8");
     const appBodyMatch = appSource.match(/function App\(\) \{([\s\S]*?)\n\}/);

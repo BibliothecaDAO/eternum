@@ -1,8 +1,65 @@
-/*
- * The day's card (day-card.tsx), drawn at the size it is shared (1200 × 675 wide, 1080 × 1350 tall): a poster in the
- * season recap's pieces (its portrait, Order, tiles and type, season-recap.css). This sheet lays them out for a day and
- * draws the best moment and the painting under it all.
- */
+.day-card__face {
+  position: relative;
+}
+.day-card__order {
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0));
+}
+.day-card__name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+}
+.day-card__prize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 19px;
+  font-weight: 700;
+  color: rgb(var(--app-gold));
+}
+.day-card__big {
+  font-family: var(--font-game);
+  font-size: 76px;
+  line-height: 0.95;
+}
+.day-card__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.day-card__tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.day-card__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-ink) 5%, transparent);
+}
+.day-card__tile b {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.day-card__tile small {
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--app-muted);
+}
+
 .day-card {
   --hero-glow: 214 168 87;
   position: relative;
@@ -57,7 +114,7 @@
  * A short line never wraps: the image is made from a copy of the card whose boxes keep the widths the screen measured,
  * and a word a pixel wider there would drop to a second line.
  */
-.day-card :is(.season-card__tile b, .season-card__tile small, .season-card__prize, .day-card__detail, .day-card__realm),
+.day-card :is(.day-card__tile b, .day-card__tile small, .day-card__prize, .day-card__detail, .day-card__realm),
 .day-card__foot > span {
   white-space: nowrap;
 }
@@ -128,12 +185,11 @@
 .day-card__who > * {
   grid-column: 2;
 }
-.day-card__who .season-card__who {
+.day-card__who .day-card__face {
   grid-column: 1;
   grid-row: 1 / span 4;
   width: 128px;
 }
-/* The player's portrait in the recap's gold ring. */
 .day-card__portrait {
   display: block;
   width: 100%;
@@ -145,10 +201,10 @@
     0 0 0 4px rgb(var(--app-gold) / 0.18),
     0 0 36px rgb(var(--app-gold) / 0.35);
 }
-.day-card__who .season-card__order {
+.day-card__who .day-card__order {
   right: -10px;
 }
-.day-card__who .season-card__prize {
+.day-card__who .day-card__prize {
   justify-content: flex-start;
 }
 .day-card__day {
@@ -163,16 +219,16 @@
 .day-card__haul:is([data-count="3"], [data-count="5"], [data-count="6"]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.day-card .season-card__tile {
+.day-card .day-card__tile {
   padding: 10px 4px;
   background: rgb(14 11 8 / 0.62);
   border: 1px solid var(--app-line-strong);
 }
 /* Each line's height is set, never the browser's "normal", which the image's copy measures differently. */
-.day-card .season-card__tile :is(b, small) {
+.day-card .day-card__tile :is(b, small) {
   line-height: 1.25;
 }
-.day-card .season-card__tile b {
+.day-card .day-card__tile b {
   font-size: 26px;
 }
 .day-card__foot {
@@ -213,26 +269,26 @@
 .day-card[data-cut="tall"] :is(.day-card__detail, .day-card__realm) {
   font-size: 28px;
 }
-.day-card[data-cut="tall"] :is(.day-card__paid, .season-card__prize) {
+.day-card[data-cut="tall"] :is(.day-card__paid, .day-card__prize) {
   font-size: 30px;
 }
 .day-card[data-cut="tall"] .day-card__who {
   grid-template-columns: 180px minmax(0, 1fr);
   column-gap: 32px;
 }
-.day-card[data-cut="tall"] .day-card__who .season-card__who {
+.day-card[data-cut="tall"] .day-card__who .day-card__face {
   width: 180px;
 }
-.day-card[data-cut="tall"] .season-card__name {
+.day-card[data-cut="tall"] .day-card__name {
   font-size: 44px;
 }
 .day-card[data-cut="tall"] .day-card__day {
   font-size: 92px;
 }
-.day-card[data-cut="tall"] .season-card__tile {
+.day-card[data-cut="tall"] .day-card__tile {
   padding: 14px 4px;
 }
-.day-card[data-cut="tall"] .season-card__tile b {
+.day-card[data-cut="tall"] .day-card__tile b {
   font-size: 36px;
 }
 .day-card[data-cut="tall"] .day-card__foot {

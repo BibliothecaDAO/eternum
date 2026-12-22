@@ -1,5 +1,5 @@
 import { drawsWhile } from "@/testing/draws";
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";

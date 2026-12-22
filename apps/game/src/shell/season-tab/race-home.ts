@@ -9,8 +9,8 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { aspects, formatExact, rankName, type AspectId } from "@bibliothecadao/types";
-import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
+import { formatExact, rankName, type AspectId } from "@bibliothecadao/types";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { requireOpenShard } from "@/runtime/world/shards";
@@ -185,27 +185,3 @@ export const deedsOf = (home: RaceHome): Deed[] =>
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
-
-export const useSeasonTotals = ({ chainId, gameId }: GameRef) =>
-  useQuery({
-    queryKey: ["shell", "season-totals", chainId, gameId],
-    queryFn: async () => readHerald((await requireOpenShard(chainId)).url, "stats", { id: gameId }),
-    staleTime: Infinity,
-  }).data;
-
-export type RaceChampion = { aspect: AspectId; owner: string; glory: number };
-
-export const useRaceChampions = ({ chainId, gameId }: GameRef): RaceChampion[] =>
-  useQueries({
-    queries: aspects.map(({ id }) => ({
-      queryKey: ["shell", "race-champion", chainId, gameId, id],
-      queryFn: async () =>
-        readHerald((await requireOpenShard(chainId)).url, "aspectMembers", { id: gameId, aspect_id: id, limit: 1 }),
-      staleTime: Infinity,
-    })),
-  }).flatMap(({ data }, index) => {
-    const first = data?.members[0];
-    return first && gloryOf(first) > 0
-      ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryOf(first) }]
-      : [];
-  });

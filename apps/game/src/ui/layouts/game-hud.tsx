@@ -1,4 +1,4 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { BlitzHud } from "../features/blitz/blitz-hud";
 import { FrontierHud } from "../features/frontier/frontier-hud";

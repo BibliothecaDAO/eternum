@@ -251,69 +251,25 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   has its **Check** there until verified. Another player's hall shows their card and games, with **Message** and
   **Mute** to a signed-in visitor.
 - **A season's name** is one rule (`seasonTitle`, `src/shell/season.ts`), read by every surface that shows one (the
-  Season tab's clock and calendar chips and Past seasons, the recap's header, its deck's foot and the X post's line, and
-  so Results): an archived season goes by its archive entry's own name, with no number (prod's October season is the
-  **Playtest**); any other by the number the directory serves, counted from 1 on each chain (the season of 2 December is
-  "Season 1").
-- **A Frontier season's end** is one recap, shown in the game (`src/shell/season-tab/season-recap.tsx`; the owner's pick
-  B, 1 November 2026: four cards, Wrapped style). It shows the season and how it ended, then your four cards:
-  - **Your place:** your portrait with your Order, your place ("#3 of 45 realms"), your name (wrapped, never cut), and
-    the prize your podium place pays when the season has a pool.
-  - **Podium:** "… won the season", then the ledger's prize places once a pool is published (each holder, or Pending,
-    with its LORDS), else the board's first three, each with its sites. Each place has its numeral, portrait and name on
-    one line and its sites and LORDS under the name, in columns shared from place to place, and the title and places
-    stand centred in the card, however few the places.
-  - **Your sites:** how many you cleared, each kind with its painting, and your depth once through the spire.
-  - **Rewards:** chests, LORDS, Essence and Labor.
-
-  A season the Aspects raced (`src/shell/season-tab/season-race-recap.tsx`) tells its own four: **Your place** by Glory
-  in your Aspect ("#8 of 313 in Luminary") with your LORDS, or, when you earned no Glory, your Aspect's mark and who won
-  the season, with no number; the **Podium** of the four Aspects, each with its height and LORDS, yours lit; **Your
-  sites**; and **Your season**, the first four of your Glory, height added, battles, tiles explored, quests done and
-  your Realm ("500+" past the one page it reads). A visitor, and a player who cleared no site and earned no Glory, sees
-  the season instead: the Aspects, the Realms in each, what was done in it and the first Realm of each Aspect.
-
-  Under the cards is a foot with Frontier's lockup, the season and the site's address. Last come the page's steps in one
-  row, ending with the two steps to post: **1 Copy image**, then **2 Post on X**, the gold one, under the line "Copy the
-  image, then paste it in your post on X."
-  - **A desktop** sees the four cards side by side, flipping in one after another (none under reduced motion). Over the
-    HUD the cards take the height the season and the steps leave, so the whole recap, its steps included, stands on one
-    screen down to 1280 × 720, LORDS to withdraw or not; they shrink no further than their smallest words (19 px in the
-    deck) reading at the app's 14 px, and a screen shorter than that scrolls.
-  - **A phone** steps through them as a story: a strip of four marks on top, a tap at the right or a swipe left for the
-    next card, a tap at the left or a swipe right for the one before.
-  - **In the game,** the recap covers the HUD once the season is over, with one **Exit** (to Play) before the two steps
-    to post, and the realm's LORDS still to withdraw, which a desktop shows beside the season's heading and a phone
-    above its steps. A phone draws Exit as its icon and the two steps by their words and numbers, so the row fits its
-    width. It is drawn at the app's size, never the desktop HUD's zoom. A phone holds the steps at the screen's foot.
-    Once the season's end has come, no day's end plays.
-  - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, and
-    Exit stands alone.
-  - **1 Copy image** makes the deck on screen into a PNG at its own size (modern-screenshot, loaded on the press): the
-    four cards side by side at 1200 × 675 from a desktop, two by two at 1080 × 1350 from a phone (the phone's story is a
-    view over that same deck, so the image holds all four cards). It puts the image on the clipboard and reads "Image
-    copied". Where the clipboard takes no PNG (`ClipboardItem` not supporting `image/png`), the step is **1 Save
-    image**: it saves `my-season.png`, reads "Image saved", and the line says to add the image to the post. An image
-    that cannot be made says "Could not create image.", and the step stays.
-  - **2 Post on X** opens X's post (`x.com/intent/tweet`, `src/utils/x-post.ts`) in a new tab with the season's line
-    ("Playtest · #3 of 45 realms") and its Results address; the player pastes the image there.
-  - **Lab:**
-    - `/lab/kit/hud/season-over`: the game's cover over prod's Playtest, read by its third place;
-      `/lab/kit/hud/season-over-strong` shows the other ending.
-    - `/lab/game?scenario=race-finished` and `race-expired`: the same cover over an Aspect race won and one nobody
-      finished, read by the steps `lab-race-finished` and `lab-race-expired`.
-    - `/lab/game?scenario=race-finishing-1` to `-4`: an Aspect wins 30 seconds in, in front of the player, so the mist
-      breaks over the map before the cards (the number is the winning Aspect's); read by the step `lab-race-finishing`.
-    - `/lab/app/season-over/results/0x5245414c4d53-3`: Results for a season with a pool, two places paid and one
-      pending, the lab's player twelfth; `/lab/app/long-name/results/0x5245414c4d53-3` shows the same with the lab's
-      longest name, wrapped; `/lab/app/season-over-one/…` and `/lab/app/season-over-two/…` the same season with a podium
-      of one place (the player alone, paid) and of two.
-    - `/lab/app/home/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1`: the Playtest from its archive,
-      for a reader with no realm in it.
-    - `pnpm --dir apps/game prove:app <base-url> <new-dir> recap` shoots the cover at 1440 × 900, 1366 × 768, 1280 × 720
-      and on a phone (each card of its story), presses 1 Copy image and 2 Post on X, and checks the one-screen fit, the
-      deck's smallest words, nothing cut by a card, the podium's lines and columns, the copied image's size and the
-      post's address.
+  Season tab's clock and calendar chips and Past seasons, its victory place and so Results): an archived season goes by
+  its archive entry's own name, with no number (prod's October season is the **Playtest**); any other by the number the
+  directory serves, counted from 1 on each chain (the season of 2 December is "Season 1").
+- **A Frontier season's end** in a match leads to the launcher's victory place (`src/launcher/season/season-over.tsx`,
+  mounted round the HUD by `frontier-hud.tsx`). An Aspect winning in front of the player first shows on the map: its
+  mark, "… won the season", then "The mist lifted" as the mist breaks (`season-ending-screen.ts`; a press skips it).
+  Then, once the directory says the season is over, the match's address is replaced by `/results/<game>?end`: Victory or
+  the season's name, who won, the player's place, Glory and LORDS, **Play again**, **Home**, **Results** (the Season
+  place on that season) and **Share**. A season nobody finished, or one opened after its end, goes there at once. Until
+  the directory says so, the HUD stays. Lab:
+  - `/lab/game?scenario=race-finished` and `race-expired`: an Aspect race won and one nobody finished, read by the steps
+    `lab-race-finished` and `lab-race-expired`.
+  - `/lab/game?scenario=race-finishing-1` to `-4`: an Aspect wins 30 seconds in, in front of the player (the number is
+    the winning Aspect's); read by the step `lab-race-finishing`.
+  - `/lab/app/season-over/results/0x5245414c4d53-3`: Results for a season with a pool, two places paid and one pending;
+    `/lab/app/long-name/…`, `/lab/app/season-over-one/…` and `/lab/app/season-over-two/…` the same season with the
+    longest name, one place and two; add `?end` for its victory place.
+  - `/lab/app/home/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1`: the Playtest from its archive,
+    for a reader with no realm in it.
 
 - **Realms** (the Great Hall's **You**): how many your linked wallet holds, opening their list (each by number and name,
   **Market**; the failed read says so with **Try again**). With no linked wallet the row offers **Link wallet**.
@@ -787,10 +743,10 @@ painting stands in for the token. The official source and verified file hash are
 mapping. The SVG keeps the account portal's original paths and viewBox, with white currentColor for external image use.
 Its source commit is pinned in the SVG. The former 44 px PNG is deleted.
 
-In `/lab/kit/icons`, search **lords** to inspect the mark at 24/32/64 px. `/lab/kit/unified/frontier`,
-`/lab/kit/hud/season-over` and `/lab/kit/hud/withdraw` show the purse, Frontier results and withdrawal with production
-components. `pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --lords` also checks the results fixtures at
-desktop and phone widths, requiring every LORDS image to decode from the official token path.
+In `/lab/kit/icons`, search **lords** to inspect the mark at 24/32/64 px. `/lab/kit/unified/frontier` and
+`/lab/kit/hud/withdraw` show the purse and withdrawal with production components.
+`pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --lords` also checks the results fixtures at desktop and
+phone widths, requiring every LORDS image to decode from the official token path.
 
 ### Resource icon comparison
 
@@ -971,32 +927,31 @@ part (`HUD_LAYERS.map`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRo
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the
 HUD's modal layer, then two steps, **Copy image** (Save image where the clipboard takes no PNG) and **Post on X**, in
-the HUD's buttons. The card is a poster in the season recap's pieces (`shell/share/day-card.tsx`): Frontier's painting
-under it all; the day's best moment large over its glow (the clear of the strongest guard with the guard and its payout,
-else the land revealed: `dayBest`); the player's portrait with their realm's Order, their name and realm, the day and
-the rank it closed at; only the numbers the day moved, in the recap's tiles; and the recap's foot (lockup, Free to play,
-the site's address). Its image grows every box that holds text past the size the page drew it at, so type the image
-measures wider wraps without spilling over the next line; `/lab/app/home/share/cards` lays out the card at its longest
-hero of every kind in both cuts, and every landing's playtest (`--steps lab-share-cards`) fails on any text the image
-would draw over other text, its type measured 4% wider. The post's trail is the day in order from the player's own
-stories: each site cleared by its kind and each fight that cleared nothing (army lost, guard holds), 18 marks and then
-"+N". The post's text is the day as a line of emoji (`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`)
-and links the signed-in player's own link for that day, `/s/<code>`, made by identity as the sheet opens (the game's
-address while it is made, or when nobody is signed in); Post records the post. Nothing leaves the device until a way to
-post is pressed: Post on X (or a phone's Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of
-Frontier"; closing the sheet publishes nothing. The link's landing says who shared which day and leads into the game,
-recording the visit for this browser; an account made on that browser afterwards is the link's, and counts as activated
-once it holds `FRIEND_GLORY` Glory in the link's game (`apps/realms` README, Shared links), which pays the sharer
-Fragments once per friend. A phone's sheet shows and copies the tall cut (1080 × 1350) and draws the wide cut out of
-sight for the unfurl. A phone whose share sheet takes images also gets **Share** above the two steps: the tall card's
-PNG, the post's line and the link, to any app (the season recap stays X only). Each link carries the button that made it
-(`?via=x`, `?via=system`), which its landing hands identity with the visit. The friends a shared day brought are listed
-in the Great Hall's Friends with the invite's, each with their Glory and state; the sheet says what the player's days
-brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done`
-shows the button, and Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code:
-`rollover/day-share.ts` (best moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`,
-which both places open it through) and `system-share.tsx`, `shell/share/` (its steps, the account's links in
-`own-shares.ts`, and the landing), `launcher/hall/`.
+the HUD's buttons. The card is a poster (`shell/share/day-card.tsx`): Frontier's painting under it all; the day's best
+moment large over its glow (the clear of the strongest guard with the guard and its payout, else the land revealed:
+`dayBest`); the player's portrait with their realm's Order, their name and realm, the day and the rank it closed at;
+only the numbers the day moved, in tiles; and its foot (lockup, Free to play, the site's address). Its image grows every
+box that holds text past the size the page drew it at, so type the image measures wider wraps without spilling over the
+next line; `/lab/app/home/share/cards` lays out the card at its longest hero of every kind in both cuts, and every
+landing's playtest (`--steps lab-share-cards`) fails on any text the image would draw over other text, its type measured
+4% wider. The post's trail is the day in order from the player's own stories: each site cleared by its kind and each
+fight that cleared nothing (army lost, guard holds), 18 marks and then "+N". The post's text is the day as a line of
+emoji (`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`) and links the signed-in player's own link for
+that day, `/s/<code>`, made by identity as the sheet opens (the game's address while it is made, or when nobody is
+signed in); Post records the post. Nothing leaves the device until a way to post is pressed: Post on X (or a phone's
+Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of Frontier"; closing the sheet publishes
+nothing. The link's landing says who shared which day and leads into the game, recording the visit for this browser; an
+account made on that browser afterwards is the link's, and counts as activated once it holds `FRIEND_GLORY` Glory in the
+link's game (`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows
+and copies the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone whose share sheet
+takes images also gets **Share** above the two steps: the tall card's PNG, the post's line and the link, to any app.
+Each link carries the button that made it (`?via=x`, `?via=system`), which its landing hands identity with the visit.
+The friends a shared day brought are listed in the Great Hall's Friends with the invite's, each with their Glory and
+state; the sheet says what the player's days brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich
+day), `day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's **Yesterday's recap** opens yesterday's;
+`/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best moment, trail and post),
+`rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it through) and `system-share.tsx`,
+`shell/share/` (its steps, the account's links in `own-shares.ts`, and the landing), `launcher/hall/`.
 
 Coming back to a tab the browser put away (a phone's, mostly): a lost GPU (WebGL's context, which phones take from a tab
 in the background, or WebGPU's device) boots the page again on its route once it is seen, and a Herald stream silent for

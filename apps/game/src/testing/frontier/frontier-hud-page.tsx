@@ -2,7 +2,7 @@ import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/et
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { setActiveGame } from "@/runtime/world";
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import { stateSettles } from "@/testing/settles";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";

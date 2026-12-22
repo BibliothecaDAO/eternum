@@ -21,16 +21,7 @@ const PRESS_WAIT_MS = 10_000;
  * Frontier's windows of the same area (its castle and research, the season board), as the Frontier HUD's lab
  * draws them at /lab/kit/hud/<state>.
  */
-const FRONTIER_STATES = [
-  "castle",
-  "castle-short",
-  "research",
-  "season",
-  "season-detail",
-  "season-over",
-  "season-over-payout",
-  "season-over-payout-no-wallet",
-];
+const FRONTIER_STATES = ["castle", "castle-short", "research", "season", "season-detail"];
 
 /** The surfaces the lab lists, by the name in their address; none when the lab never drew its list. */
 const listedSurfaces = async (b, baseUrl) => {
@@ -147,21 +138,6 @@ const proveSurface = async (b, baseUrl, out, surface) => {
   await waitFor(b, PAGE_AT_REST, READY_MS);
   b.run("screenshot", join(out, fileName(surface)));
   record.checks.push(...windowChecks(b));
-  if (surface === "frontier/season-over-payout-no-wallet")
-    record.checks.push({
-      check:
-        "An account with no linked wallet is told the claim deadline to link one by, with Link wallet, not paid out",
-      ok: b.evaluate(`/Link a wallet by .+ or these LORDS return to the treasury/.test(document.body.innerText) &&
-      !document.body.innerText.includes("paid out automatically") &&
-      [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Link wallet")`),
-    });
-  if (surface === "frontier/season-over-payout")
-    record.checks.push({
-      check: "The remaining LORDS are paid automatically, with no end-of-season withdrawal action",
-      ok: b.evaluate(`document.body.innerText.includes("1,240") &&
-      document.body.innerText.includes("LORDS are paid out automatically at season end") &&
-      ![...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Withdraw")`),
-    });
   if (surface === "settings") await proveSettings(b, out, record);
   // A tab can change the tabs beside it (a market's view): the list is read again after each press.
   const shown = new Set();

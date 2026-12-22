@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

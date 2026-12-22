@@ -1,4 +1,3 @@
-import "@/shell/season-tab/season-recap.css";
 import "./day-card.css";
 
 import { formatAmount, orderAspect } from "@bibliothecadao/types";
@@ -35,13 +34,6 @@ export interface SharedDay {
   realm: { name: string; order: number | undefined };
 }
 
-/**
- * The day's card, the node the image is made of, a poster in the season recap's pieces (owner's pick, 10 November
- * 2026): its tiles, type and portrait ring, drawn from plain images, since the card is drawn inside the HUD, whose kit
- * it may not use. Frontier's painting is under all of it, the day's best moment large over its glow, the player beside it (under
- * it, tall) with their realm, the day and the rank it closed at, then only the numbers the day moved, in the recap's
- * tiles, and the recap's foot: Frontier's lockup, free to play, and this site's address.
- */
 export const DayCard = ({
   cardRef,
   cut,
@@ -75,10 +67,10 @@ const Player = ({ shared }: { shared: SharedDay }) => {
   const aspect = shared.realm.order !== undefined ? orderAspect(shared.realm.order) : null;
   return (
     <div className="day-card__who">
-      <span className="season-card__who">
+      <span className="day-card__face">
         <img className="day-card__portrait" src={playerPortraitUrl(shared.player, profile.portrait)} alt={name} />
         {shared.realm.order !== undefined && (
-          <span className="season-card__order">
+          <span className="day-card__order">
             {aspect ? (
               <AspectMark aspect={aspect} size={56} decorative />
             ) : (
@@ -91,13 +83,13 @@ const Player = ({ shared }: { shared: SharedDay }) => {
           </span>
         )}
       </span>
-      <HudAspectName aspect={aspect} className="season-card__name">
+      <HudAspectName aspect={aspect} className="day-card__name">
         {name}
       </HudAspectName>
       <span className="day-card__realm">{shared.realm.name}</span>
-      <b className="season-card__big day-card__day">{`${words.day} ${shared.day}`}</b>
+      <b className="day-card__big day-card__day">{`${words.day} ${shared.day}`}</b>
       {shared.rank && (
-        <span className="season-card__prize">
+        <span className="day-card__prize">
           <Icon name="victory" size={30} />
           {[`#${formatAmount(shared.rank.to)}`, rankMove(shared.rank), words.dayShare.rank].filter(Boolean).join(" ")}
         </span>
@@ -117,7 +109,7 @@ const Hero = ({ best }: { best: DayBest }) => {
       <b className="day-card__headline">{hero.title}</b>
       {hero.detail && <span className="day-card__detail">{hero.detail}</span>}
       {hero.paid && (
-        <span className="season-card__prize day-card__paid">
+        <span className="day-card__prize day-card__paid">
           <Icon name={hero.paid.icon} size={34} />
           {`${hero.paid.value} ${hero.paid.name}`}
         </span>
@@ -126,11 +118,10 @@ const Hero = ({ best }: { best: DayBest }) => {
   );
 };
 
-/** The numbers the day moved, in the recap's tiles: a total the day left at zero is not on the card. */
 const Haul = ({ totals }: { totals: DayTotals }) => {
   const cells = dayTotalCells(totals).filter(({ total }) => (totals[total] ?? 0) > 0);
   return (
-    <div className="season-card__tiles day-card__haul" data-count={cells.length}>
+    <div className="day-card__tiles day-card__haul" data-count={cells.length}>
       {cells.map((cell) => (
         <CardTile key={cell.total} icon={cell.icon} value={cell.value} label={cell.name} />
       ))}

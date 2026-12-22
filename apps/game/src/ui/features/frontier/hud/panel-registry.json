@@ -129,19 +129,6 @@
       "action": "open-deploy"
     }
   },
-  "season-over": {
-    "label": "Season Over",
-    "category": "overlay-sheet",
-    "viewports": ["desktop", "phone"],
-    "selector": ".season-recap",
-    "local": {
-      "kind": "route",
-      "path": "/lab/kit/hud/season-over"
-    },
-    "dev": {
-      "action": "lab-only"
-    }
-  },
   "day-done": {
     "label": "Day Done",
     "category": "overlay-sheet",

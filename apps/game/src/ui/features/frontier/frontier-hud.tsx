@@ -3,7 +3,6 @@ import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
@@ -59,7 +58,7 @@ type ExpeditionRules = NonNullable<ReturnType<typeof useExpeditionRules>>;
 
 type FrontierHudProps = {
   rules: ExpeditionRules;
-  seasonOver: ComponentType<{ withdraw?: ReactNode; unread?: ReactNode }>;
+  seasonOver: ComponentType<{ children: ReactNode }>;
 };
 
 /**
@@ -128,7 +127,6 @@ function FrontierHudBodyView({
   });
   const navForm = useHudNavForm();
   const desktop = navForm === "desktop";
-  const seasonWon = useSeasonEndingStore((ending) => ending.phase !== "playing");
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   useEffect(() => {
@@ -261,7 +259,6 @@ function FrontierHudBodyView({
       <FrontierSurfaces realm={realm} rules={rules} />
       {showsCard && card?.sheet}
       {railSheet}
-      {surface !== "season" && <SeasonOver />}
       {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} />}
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
@@ -314,10 +311,10 @@ function FrontierHudBodyView({
       </ShopOpener.Provider>
     </BaneDayProvider>
   );
-  return seasonWon ? <SeasonOver unread={hud} /> : hud;
+  return <SeasonOver>{hud}</SeasonOver>;
 }
 
-export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
+export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 
 const STRIP_GAP = 8;
 const RACE_MODELS = ["RaceGoal"] as const;

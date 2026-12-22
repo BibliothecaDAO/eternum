@@ -16,7 +16,6 @@
   "apps/game/src/shell/profile/profile-pages.tsx": 1,
   "apps/game/src/shell/profile/realms-wallet-convert.tsx": 1,
   "apps/game/src/shell/profile/realms-wallet-funds.tsx": 1,
-  "apps/game/src/shell/season-tab/season-recap.tsx": 2,
   "apps/game/src/shell/shop/shop-checkout-drawer.tsx": 3,
   "apps/game/src/shell/sign-in/code-step.tsx": 1,
   "apps/game/src/shell/sign-in/fields.tsx": 1,

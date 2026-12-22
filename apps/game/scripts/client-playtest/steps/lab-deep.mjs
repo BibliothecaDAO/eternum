@@ -420,18 +420,18 @@ const OPENING_STATE = `JSON.stringify({
 
 const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\\/leaderboard|\\/days\\/\\d+\\/ranks/.test(name)))`;
 
-const RACE_END_STATE = `JSON.stringify((() => {
-  const recap = document.querySelector("[data-cover]");
+const VICTORY_STATE = `JSON.stringify((() => {
+  const screen = document.querySelector("[data-game-interface]");
   return {
-    text: recap?.textContent ?? "",
-    cards: [...(recap?.querySelectorAll("[data-card]") ?? [])].map((card) => card.dataset.card),
-    heights: [...(recap?.querySelectorAll("[data-race-aspect]") ?? [])].map((row) => row.textContent),
+    path: location.pathname + location.search,
+    text: screen?.textContent ?? "",
+    buttons: [...(screen?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") ?? button.textContent),
   };
 })())`;
 
 const SEASON_ENDING_STATE = `JSON.stringify({
   line: document.querySelector("[data-season-ending]")?.textContent ?? null,
-  covered: document.querySelector("[data-cover]") !== null,
+  left: !location.pathname.startsWith("/lab/game") && !location.pathname.startsWith("/g/"),
   markers: [...document.querySelectorAll("[data-label-face]")].filter((face) => face.getClientRects().length > 0).length,
 })`;
 
@@ -442,45 +442,48 @@ const mistBreaksStep = (ending) => ({
   play: async ({ browser, extraScreenshot }) => {
     const opening = await readUntil(
       () => browser.read(SEASON_ENDING_STATE),
-      (state) => state.line?.includes(wordAt("seasonEndings.lifted")) || state.covered,
+      (state) => state.line?.includes(wordAt("seasonEndings.lifted")) || state.left,
       RACE_FINISH_WAIT_MS,
     );
     extraScreenshot("winner-line");
     return opening;
   },
   verify: ({ played }) =>
-    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered && played.markers === 0
+    played.line?.toLowerCase() === `${ending}${wordAt("seasonEndings.lifted")}`.toLowerCase() &&
+    !played.left &&
+    played.markers === 0
       ? completed(played)
       : failed(
-          "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the cards",
+          "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the victory place",
           played,
         ),
 });
 
-const LEADING_HEIGHT = 64_000;
-const FINISH_HEIGHT = release.definition.economy.race_goal.height;
-
 export function raceEndSteps(result) {
-  const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;
+  const won = wordAt("recap.tookTheSeason");
+  const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${won}`;
   return [
-    ...(result === "expired" ? [enterOnMap("Deep")] : []),
-    ...(result === "finishing" ? [enterOnMap("Surface"), mistBreaksStep(ending)] : []),
+    ...(result === "finishing" ? [enterOnMap("Surface"), mistBreaksStep(`Luminary${won}`)] : []),
     {
-      name: "season-end-cards",
+      name: "season-ends-at-victory",
       play: async ({ browser }) =>
         readUntil(
-          () => browser.read(RACE_END_STATE),
-          (state) => state.heights.length > 0,
+          () => browser.read(VICTORY_STATE),
+          (state) => state.path.endsWith("?end") && state.text.includes(ending),
           PLAYABLE_WAIT_MS,
         ),
       verify: ({ played }) =>
+        played.path.startsWith("/results/") &&
+        played.path.endsWith("?end") &&
         played.text.includes(ending) &&
-        ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
-        played.heights.length === 4 &&
-        played.heights[0].includes("Luminary") &&
-        played.heights[0].includes(formatExact(result === "expired" ? LEADING_HEIGHT : FINISH_HEIGHT))
+        [wordAt("launcherVictory.playAgain"), wordAt("app.results")].every((word) =>
+          played.buttons.some((button) => button.toLowerCase().includes(word.toLowerCase())),
+        )
           ? completed(played)
-          : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
+          : failed(
+              "A finished season must leave the match for the victory place, with its Results behind a button",
+              played,
+            ),
     },
   ];
 }

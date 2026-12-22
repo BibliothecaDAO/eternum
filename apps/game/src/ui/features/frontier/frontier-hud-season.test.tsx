@@ -1,4 +1,4 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
+import { SeasonOver } from "@/launcher/season/season-over";
 import { mapRouteHex } from "@/play/navigation/play-route";
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
