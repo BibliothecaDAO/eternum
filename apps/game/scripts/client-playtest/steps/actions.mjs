@@ -38,6 +38,7 @@ import {
   clickToResultStep,
   deployFromTheDock,
   elementAt,
+  exactly,
   exploreBesideArmy,
   focusTheArmyFromItsDock,
   findOrderTile,
@@ -385,21 +386,13 @@ async function spendTheRefilledBar(browser) {
   );
 }
 
-const TRAY_REFILL_GAIN = `(() => {
-  const gain = document.querySelector("[data-refill-gain]");
-  const button = gain?.closest("button");
-  if (!button) return 0;
-  const words = document.createRange();
-  words.selectNodeContents(button);
-  const [inside, around] = [words.getBoundingClientRect(), button.getBoundingClientRect()];
-  return inside.left >= around.left && inside.right <= around.right ? Number(gain.dataset.refillGain) : 0;
-})()`;
+const REFILL_ON_THE_TRAY = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
 
 async function gainOnThePhoneTray(browser, extraScreenshot) {
   await focusTheArmyFromItsDock(browser);
-  const gain = await readUntil(() => browser.read(TRAY_REFILL_GAIN), Boolean, SHEET_WAIT_MS);
+  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_ON_THE_TRAY)), Boolean, SHEET_WAIT_MS);
   extraScreenshot("refill-on-the-tray");
-  return gain;
+  return Number(refill?.name.match(REFILL_ON_THE_TRAY).at(-1).replaceAll(",", "") ?? 0);
 }
 
 const refillTheArmy =

@@ -415,7 +415,7 @@ const OPENING_STATE = `JSON.stringify({
   lines: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.textContent),
   places: [...(document.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
   banner: document.querySelector("[data-daily-quest]")?.textContent ?? "",
-  stores: [...document.querySelectorAll("[data-store-kind], [data-kind]")].map((node) => node.getAttribute("data-store-kind") ?? node.getAttribute("data-kind")),
+  stores: [...document.querySelectorAll("[data-store]")].map((node) => node.getAttribute("data-store")),
 })`;
 
 const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\\/leaderboard|\\/days\\/\\d+\\/ranks/.test(name)))`;
