@@ -2,9 +2,12 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, type TroopType } from "@bibliothecadao/types";
 import type { Object3D, Vector3 } from "three";
 
+import type { FrontierSpecies } from "@/three/structures/frontier-beast";
 import type { SpireLayerVariant } from "@/three/structures/spire-layer";
-import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
+
+import { latticeToWorld } from "@/three/utils/hex-lattice";
+import { fromRenderHex } from "@/three/world-origin";
 
 import type { MoodName } from "./moods";
 
@@ -49,6 +52,8 @@ export interface LandSet {
   troops: readonly Troop[];
   towers: readonly (Standing & { progress: number })[];
   spires: readonly (Standing & { layer: SpireLayerVariant })[];
+  light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
+  beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;
 }
 
@@ -68,11 +73,10 @@ export function landTerrain(set: LandSet): TerrainPageRequest {
   const cells: TerrainPageRequest["cells"][number][] = [];
   for (let r = row[0]; r <= row[1]; r++)
     for (let c = col[0]; c <= col[1]; c++) {
-      const { x, z } = terrainHexToWorld(c, r);
+      const { x, z } = latticeToWorld(c, r);
       const biome = set.biomeAt(x, z);
       cells.push({
-        col: c,
-        row: r,
+        ...fromRenderHex(c, r),
         biome,
         previewBiome: biome ?? BiomeType.Taiga,
         occupied: occupied.has(`${c}:${r}`) || Boolean(set.clear?.(x, z)),

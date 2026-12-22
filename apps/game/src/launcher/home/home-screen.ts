@@ -2,7 +2,7 @@ import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { badge, button, iconButton, plate, portrait, price, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, plate, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
 import {
   colorOf,
   column,
@@ -18,6 +18,9 @@ import {
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { failurePlate, type PlaceFailure } from "../place-failure";
+import { pursePlate } from "../place-frame";
+import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
 
 export interface Door {
@@ -29,15 +32,13 @@ export interface Door {
 
 export interface HomeFacts {
   player: { name: string; portraitUrl: string | null; rank: number | null } | null;
-  purse: { lords: string | null; fragments: string | null } | null;
+  purse: Purse | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
-  failure: { line: string; retry: () => void } | null;
+  failure: PlaceFailure | null;
   play: { note: string | null; href: string };
   doors: readonly Door[];
   settings: Door;
-  walletHref: string;
-  shopHref: string;
   profileHref: string;
   follow: (href: string) => void;
 }
@@ -71,7 +72,7 @@ const shade = (width: number, height: number, from: "top" | "foot", power: numbe
 const nameplate = (
   { name, portraitUrl, rank }: NonNullable<HomeFacts["player"]>,
   facts: HomeFacts,
-  placeOf: (rank: number) => string,
+  placeOf: ((rank: number) => string) | null,
 ): UiBox =>
   plate(
     row(
@@ -80,7 +81,7 @@ const nameplate = (
         column(
           [
             text(name, TYPE.strong, TONE.ink, { lines: 1, writtenByPlayer: true, shrink: true }),
-            rank !== null && text(placeOf(rank), TYPE.label, TONE.gold, { lines: 1 }),
+            rank !== null && placeOf && text(placeOf(rank), TYPE.label, TONE.gold, { lines: 1 }),
           ],
           { shrink: true },
         ),
@@ -97,31 +98,12 @@ const nameplate = (
     { face: "button" },
   );
 
-const purse = ({ lords, fragments }: NonNullable<HomeFacts["purse"]>, facts: HomeFacts): UiBox => {
-  const lordsAmount = lords !== null && {
-    ...price({ amounts: [{ iconUrl: iconUrl("lords"), value: lords, label: sharedWords.lords }] }),
-    height: PLATE_HEIGHT,
-    element: linkTo(facts.walletHref, facts.follow, `${lords} ${sharedWords.lords}`),
-  };
-  const fragmentsAmount =
-    fragments !== null &&
-    price({ amounts: [{ iconUrl: iconUrl("fragment"), value: fragments, label: sharedWords.fragments.other }] });
-  return plate(
-    row(
-      [
-        lordsAmount,
-        fragmentsAmount,
-        iconButton(words.app.shop, iconUrl("plus"), () => facts.follow(facts.shopHref), { size: "small" }),
-      ],
-      { height: PLATE_HEIGHT, gap: 10, pad: [0, 6, 0, 10], align: "center" },
-    ),
-    { face: "button" },
-  );
-};
-
 const newsPlate = ({ icon, title, line, danger, action }: HomeNews): UiBox => {
   const words = column(
-    [text(title, TYPE.strong, TONE.ink, { lines: 1 }), text(line, TYPE.label, TONE.muted, { lines: 1 })],
+    [
+      text(title, TYPE.strong, TONE.ink, { lines: line === null ? 2 : 1 }),
+      line !== null && text(line, TYPE.label, TONE.muted, { lines: 1 }),
+    ],
     { grow: 1, shrink: true },
   );
   return plate(
@@ -202,26 +184,20 @@ const playPlate = ({ play: { note, href }, follow }: HomeFacts, phone: boolean):
     { face: "gold" },
   );
 
-const failurePlate = ({ line, retry }: NonNullable<HomeFacts["failure"]>): UiBox =>
-  plate(
-    row([text(line, TYPE.label, TONE.ink, { shrink: true }), button(words.tryAgain, retry, { size: "small" })], {
-      gap: 10,
-      pad: [8, 10, 8, 14],
-      align: "center",
-      element: { tag: "div", attributes: { role: "alert" } },
-    }),
-    { face: "strip" },
-  );
+const PLACE_LINES: readonly (((rank: number) => string) | null)[] = [words.launcherHome.place, formatOrdinal, null];
+
+const nameplateWithin = (player: NonNullable<HomeFacts["player"]>, facts: HomeFacts, room: number): UiBox => {
+  const plates = PLACE_LINES.map((placeOf) => nameplate(player, facts, placeOf));
+  return plates.find((each) => sizeWithin(each, Infinity).width <= room) ?? plates.at(-1)!;
+};
 
 const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number): UiBox => {
   const { player, signIn } = facts;
-  const held = facts.purse && purse(facts.purse, facts);
-  const named = player && nameplate(player, facts, words.launcherHome.place);
-  const room = inside - HEAD_GAP - (held ? sizeWithin(held, inside).width : 0);
-  const fits = named !== null && sizeWithin(named, inside).width <= room;
+  const held = facts.purse && pursePlate(facts.purse, facts.follow);
+  const room = inside - (held ? sizeWithin(held, inside).width + HEAD_GAP : 0);
   return row(
     [
-      fits ? named : player && nameplate(player, facts, formatOrdinal),
+      player && nameplateWithin(player, facts, room),
       signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person") }),
       held,
       settings,
