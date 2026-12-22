@@ -2,7 +2,6 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, type TroopType } from "@bibliothecadao/types";
 import type { Object3D, Vector3 } from "three";
 
-import type { FrontierSpecies } from "@/three/structures/frontier-beast";
 import type { SpireLayerVariant } from "@/three/structures/spire-layer";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
@@ -29,9 +28,6 @@ export interface Troop extends Standing {
   category: TroopType;
   color: string;
 }
-interface Beast extends Standing {
-  species: FrontierSpecies;
-}
 
 export interface Stage {
   add(object: Object3D): void;
@@ -51,7 +47,6 @@ export interface LandSet {
   clear?: (x: number, z: number) => boolean;
   pieces: readonly Piece[];
   troops: readonly Troop[];
-  beasts: readonly Beast[];
   towers: readonly (Standing & { progress: number })[];
   spires: readonly (Standing & { layer: SpireLayerVariant })[];
   dress(stage: Stage): Promise<void>;
@@ -67,7 +62,7 @@ export const realmCastle = (level: number) => `procedural:base-realm:${level}`;
 const CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 
 export function landTerrain(set: LandSet): TerrainPageRequest {
-  const standing = [...set.pieces, ...set.troops, ...set.beasts, ...set.towers, ...set.spires];
+  const standing = [...set.pieces, ...set.troops, ...set.towers, ...set.spires];
   const occupied = new Set(standing.map(({ hex }) => hex.join(":")));
   const { col, row } = set.bounds;
   const cells: TerrainPageRequest["cells"][number][] = [];
