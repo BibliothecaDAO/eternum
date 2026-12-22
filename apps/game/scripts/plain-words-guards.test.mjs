@@ -16,7 +16,6 @@ import {
   readBannedWords,
 } from "./plain-words-guards.mjs";
 import { scanSource } from "../../../scripts/words/check.mjs";
-import { words } from "../src/ui/design-system/kit/words";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const BASE = {
