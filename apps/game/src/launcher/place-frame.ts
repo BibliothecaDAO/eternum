@@ -58,7 +58,7 @@ export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => 
             tag: "span",
             attributes: { role: "img" },
           }),
-        iconButton(words.app.shop, iconUrl("plus"), () => open(FRAGMENTS_PATH), { size: "small" }),
+        iconButton(words.app.shop, iconUrl("plus"), () => open(FRAGMENTS_PATH), { size: "small", kind: "primary" }),
       ],
       { height: HEAD_HEIGHT, gap: 10, pad: [0, 6, 0, 10], align: "center" },
     ),
