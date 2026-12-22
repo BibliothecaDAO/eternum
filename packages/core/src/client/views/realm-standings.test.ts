@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, type VeilBossKind } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { dayAtIndex } from "../../utils/days";
@@ -118,19 +118,19 @@ describe("the Veil boss of the day", () => {
   });
 
   it("gives each power the strength the rules name at 10 and at 30 points", () => {
-    const strengths = (["Hydra", "Wyvern", "Ammit", "Kappa", "Kitsune", "Basilisk"] as const).map((kind) => [
-      kind,
-      bossPowerStrength({ kind, points: 10 }),
-      bossPowerStrength({ kind, points: 30 }),
-    ]);
-    expect(strengths).toEqual([
-      ["Hydra", 10, 30],
-      ["Wyvern", 5, 15],
-      ["Ammit", 10, 30],
-      ["Kappa", 10, 30],
-      ["Kitsune", 5, 15],
-      ["Basilisk", 90, 70],
-    ]);
+    const strengths: Record<VeilBossKind, [number, number]> = {
+      Hydra: [10, 30],
+      Wyvern: [5, 15],
+      Ammit: [10, 30],
+      Kappa: [10, 30],
+      Kitsune: [5, 15],
+      Basilisk: [90, 70],
+    };
+    for (const [kind, expected] of Object.entries(strengths) as [VeilBossKind, [number, number]][])
+      expect(
+        [10, 30].map((points) => bossPowerStrength({ kind, points })),
+        kind,
+      ).toEqual(expected);
   });
 });
 
