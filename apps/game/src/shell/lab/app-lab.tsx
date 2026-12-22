@@ -79,7 +79,7 @@ import {
   LAB_SHARE_CODE,
   type LabScreen,
 } from "./app-lab-fixtures";
-import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
+import { LabConnect, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
@@ -155,7 +155,6 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
-          <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="pay/:state" element={<LabPay />} />
           <Route path="message/:name" element={<LabMessage />} />

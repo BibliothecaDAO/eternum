@@ -3,7 +3,6 @@ import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
-import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 import type { DayBest } from "@/ui/features/frontier/rollover/day-share";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import type { SiteKind } from "@bibliothecadao/eternum";
@@ -212,15 +211,6 @@ export const LabShareCards = () => {
     </div>
   );
 };
-
-export const LabDayShare = () => (
-  <PageAddress.Provider value="/">
-    <PlacePage name="home" />
-    <div data-hud-mode="frontier">
-      <DayShareSheet shared={LAB_SHARED_DAY} onClose={noop} />
-    </div>
-  </PageAddress.Provider>
-);
 
 const LAB_PARTNER_STEPS = {
   ask: "ask",
