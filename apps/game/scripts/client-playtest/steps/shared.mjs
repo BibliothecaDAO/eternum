@@ -2036,6 +2036,8 @@ export async function waitFor(browser, predicate, timeoutMs) {
 
 export const ARMY_BAR = release.definition.rules.troop_stamina_config.stamina_knight_max;
 
+const DOCK_SETTLE_MS = 500;
+
 export const readArmyStep = (number, { slots, stamina }) => ({
   name: `read-army-${number}`,
   play: async ({ browser }) => {
@@ -2047,8 +2049,12 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         SHEET_WAIT_MS,
       );
     }
-    const name = browser.read(dockArmyName(number));
-    const army = name && browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`));
+    const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
+    const army =
+      name &&
+      (await readUntilStill(() => browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`)), SHEET_WAIT_MS, {
+        everyMs: DOCK_SETTLE_MS,
+      }));
     if (!army) return { army };
     browser.tap(army.offset);
     const details = await readUntil(
