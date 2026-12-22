@@ -24,6 +24,7 @@ const ERROR_CONSTRUCTOR = /Error$/;
 
 export const calleeName = (call) => {
   const expression = call.expression;
+  if (expression.kind === ts.SyntaxKind.ImportKeyword) return "import";
   if (ts.isIdentifier(expression)) return expression.text;
   if (ts.isPropertyAccessExpression(expression)) {
     const owner = ts.isIdentifier(expression.expression) ? `${expression.expression.text}.` : "";

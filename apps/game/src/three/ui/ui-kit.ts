@@ -101,6 +101,8 @@ export const kitOf = (look: UiLook) => {
 
   const panel = ({
     title,
+    label = title,
+    chosen = false,
     iconUrl,
     cue,
     paintingUrl,
@@ -109,6 +111,8 @@ export const kitOf = (look: UiLook) => {
     attributes,
   }: {
     title?: string;
+    label?: string;
+    chosen?: boolean;
     iconUrl?: string;
     cue?: UiNode;
     paintingUrl?: string;
@@ -125,8 +129,8 @@ export const kitOf = (look: UiLook) => {
         }),
       ],
       {
-        paint: look.surface.card.rest,
-        element: { tag: "section", label: title, attributes: { ...HUD_PART_MARK, ...attributes } },
+        paint: look.surface.card[chosen ? "chosen" : "rest"],
+        element: { tag: "section", label, attributes: { ...HUD_PART_MARK, ...attributes } },
       },
     );
 

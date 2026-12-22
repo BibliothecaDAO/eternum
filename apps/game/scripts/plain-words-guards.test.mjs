@@ -83,6 +83,12 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     expect(found).toEqual([{ ruleId: expectedRule, message: expect.stringMatching(/^Plain words:/) }]);
   });
 
+  it("reads no player words in the address of a module loaded late", async () => {
+    expect(
+      await hits("apps/game/src/launcher/zz.ts", `export const late = () => import("@/three/launcher/founding");`),
+    ).toEqual([]);
+  });
+
   it("refuses banned words in shared packages too", async () => {
     const found = await hits(CORE, "export const title = (r: string) => `${r} founded`;");
     expect(found).toEqual([{ ruleId: PLAIN_WORDS_STRICT_RULE, message: expect.stringMatching(/^Plain words:/) }]);

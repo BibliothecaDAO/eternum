@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
 import type { PlayFacts } from "@/shell/play/play-facts";
-import { button, plate, TONE, TYPE } from "@/three/ui/ui-kit";
-import { row, text, type UiBox } from "@/three/ui/ui-node";
+import { button, notice } from "@/three/ui/ui-kit";
+import type { UiBox } from "@/three/ui/ui-node";
 import { failureLine, type Service } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -29,12 +29,4 @@ export const usePlaceFailure = (facts: PlayFacts): PlaceFailure | null => {
 };
 
 export const failurePlate = ({ line, retry }: PlaceFailure): UiBox =>
-  plate(
-    row([text(line, TYPE.label, TONE.ink, { shrink: true }), button(words.tryAgain, retry, { size: "small" })], {
-      gap: 10,
-      pad: [8, 10, 8, 14],
-      align: "center",
-      element: { tag: "div", attributes: { role: "alert" } },
-    }),
-    { face: "strip" },
-  );
+  notice({ tint: "bad", line, action: button(words.tryAgain, retry, { size: "small" }), urgent: true });
