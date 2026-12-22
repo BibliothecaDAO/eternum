@@ -455,6 +455,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     phases: [
       {
         phase: "frontier",
+        season: 2,
         startsAt: new Date(from * 1000).toISOString(),
         endsAt: new Date((from + 50 * DAY) * 1000).toISOString(),
       },
@@ -1042,6 +1043,7 @@ it("disables every game-entry button on Play and Countdown while directory statu
     phases: [
       {
         phase: "frontier",
+        season: 2,
         startsAt: new Date(seasonStarts * 1000).toISOString(),
         endsAt: new Date((seasonStarts + 50 * DAY) * 1000).toISOString(),
       },

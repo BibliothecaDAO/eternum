@@ -131,6 +131,13 @@ pub enum QuestRows {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FrontierSeason {
+    pub season: i64,
+    pub games_from: i64,
+}
+
+#[derive(Deserialize)]
 pub struct SiteKind {
     pub category: i64,
     pub kind: String,
@@ -191,6 +198,7 @@ pub struct Tables {
     pub no_world_bane: i64,
     pub quiet_days: i64,
     pub triumph_percents: serde_json::Map<String, serde_json::Value>,
+    pub frontier_seasons: Vec<FrontierSeason>,
     pub fragment_spend_commands: Vec<String>,
     pub realm_skins: HashMap<String, i64>,
     pub quest_level_step: i64,

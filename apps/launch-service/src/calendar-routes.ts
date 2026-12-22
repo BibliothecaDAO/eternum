@@ -8,7 +8,10 @@ const Instant = Schema.String.pipe(
   ),
 );
 const Dates = { startsAt: Instant, endsAt: Instant };
-const PhaseRequest = Schema.Struct(Dates);
+const SeasonNumber = Schema.Number.pipe(
+  Schema.check(Schema.makeFilter((value: number) => Number.isSafeInteger(value) && value >= 1)),
+);
+const PhaseRequest = Schema.Struct({ season: SeasonNumber, ...Dates });
 const PHASES = new Set(["frontier"]);
 
 export function createCalendarRoutes(calendar: CalendarStore, now: () => number = Date.now) {
@@ -25,7 +28,7 @@ export function createCalendarRoutes(calendar: CalendarStore, now: () => number 
       const body = await context.req.json();
       requested = { phase: phase as SeasonPhase["phase"], ...Schema.decodeUnknownSync(PhaseRequest)(body) };
     } catch {
-      return context.json({ error: "A phase needs whole-second dates" }, 400);
+      return context.json({ error: "A phase needs its season number and whole-second dates" }, 400);
     }
     try {
       return context.json(await calendar.set(requested, now()));

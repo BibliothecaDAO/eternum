@@ -374,9 +374,10 @@ retry: that would generate different accounts. Restore its backup. The process l
 sharing an account nonce.
 
 If a calendar phase's start has passed but its end is still in the future, rerun with the same dates. For future
-seasons, edit the two dates in `inputs.json`, then run season; the calendar replaces its ended phases. Running or future
-seasons are never replaced. If a production collection or rating token needs an upgrade, its cold owner must complete
-the reviewed upgrade first; this command grants no new upgrade power and never obtains the upgrade key.
+seasons, edit the two dates in `inputs.json`, then run season; the calendar replaces its ended phases with the season
+this commit's rules play (`FRONTIER_SEASON`, `config/source/frontier/season.ts`). Running or future seasons are never
+replaced. If a production collection or rating token needs an upgrade, its cold owner must complete the reviewed upgrade
+first; this command grants no new upgrade power and never obtains the upgrade key.
 
 Declarations, contract deployments, transfers and successful setup cannot be undone. Check the public book, roles and
 two displayed dates before applying. A wrong published contract or immutable preset causes a refusal; changing private
