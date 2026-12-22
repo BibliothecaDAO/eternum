@@ -252,6 +252,7 @@ describe("the page a run opens", () => {
       "lab-visit",
       // Its Leave is judged as the visit's is: the player's own realm board, read off the drawn world.
       "lab-far-place",
+      "lab-ambush",
       "frame-census",
       "lab-map-signs-lifting",
       "lab-map-signs-deep-lifting",

@@ -26,6 +26,7 @@ import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 import { beastsScenario } from "./beasts-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "./day-end-scenario";
+import { ambushScenario } from "./ambush-scenario";
 import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "./after-battle-scenario";
 import { campScenario } from "./camp-scenario";
 import { clearedCampScenario } from "./cleared-camp-scenario";
@@ -204,6 +205,8 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "aspect-settle-invited": aspectSettleInvitedScenario,
   explore: () => exploreScenario(),
   discovery: discoveryScenario,
+  ambush: () => ambushScenario(TroopType.Knight, TroopType.Archer),
+  "ambush-archers": () => ambushScenario(TroopType.Archer, TroopType.Knight),
   "painted-buildings": () => paintedBuildingsScenario(),
   "nature-places": naturePlacesScenario,
   visit: visitScenario,
@@ -216,6 +219,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "day-turn-asleep": dayTurnScenario("asleep"),
   "day-later-quiet": dayTurnScenario("later", "unplayed"),
   "day-later-skipped": dayTurnScenario("later", "skipped"),
+  "day-later-ambushed": dayTurnScenario("later", "ambushed"),
   "day-later-played-on": dayTurnScenario("later", "played-on"),
   "season-opens": seasonOpensScenario,
 };

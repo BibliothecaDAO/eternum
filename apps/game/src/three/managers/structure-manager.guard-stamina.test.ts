@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { StructureType, TileOccupier, orderAspect, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { StructureType, TileOccupier, TroopType, orderAspect, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { Matrix4, Object3D, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -433,6 +433,49 @@ describe("Frontier camp and supply post models", () => {
     const attacker = new Vector3(-3, 0, 0);
     manager.combatFighter(SITE, attacker, true);
     expect(fighter).toHaveBeenCalledWith(SITE, attacker, true);
+  });
+
+  it("draws the beast of a site its own step uncovered and cleared for its fight alone, once its model is loaded", () => {
+    const { store, site } = campBeside();
+    placeSite(store);
+    store.applyFacts([
+      {
+        model: "ExpeditionSite",
+        key: "0x72",
+        value: { ...site, clear: { explorer_id: 201n, home_id: 7n, reward: null } },
+      },
+      { model: "Structure", key: "0x71", value: null },
+      { model: "Guard", key: "0x73", value: null },
+    ] as never);
+    const projection = new WorldSpatialProjection({ store });
+    projection.start();
+    const beast = { strike: vi.fn() };
+    const mounted = new Set<number>();
+    const loaded = new Set<string>();
+    const riggedBeasts = {
+      hasSpecies: (species: string) => loaded.has(species),
+      ensureSpecies: vi.fn(async (species: string) => void loaded.add(species)),
+      mount: vi.fn((entityId: number) => void mounted.add(entityId)),
+      unmount: vi.fn((entityId: number) => void mounted.delete(entityId)),
+      fighter: vi.fn((entityId: number) => (mounted.has(entityId) ? beast : undefined)),
+    };
+    const manager = Object.assign(bindManager(new Map()), {
+      store,
+      worldSpatialProjection: projection,
+      scratchCompactLabelPosition: new Vector3(),
+      beastLayerOf: () => 0,
+      riggedBeasts,
+    }) as unknown as Pick<StructureManager, "combatFighter">;
+    const army = new Vector3(-3, 0, 0);
+
+    expect(manager.combatFighter(SITE, army, false, TroopType.Knight)).toBeUndefined();
+    expect(manager.combatFighter(SITE, army, true, TroopType.Knight)).toBeUndefined();
+    expect(riggedBeasts.ensureSpecies).toHaveBeenCalledOnce();
+    expect(manager.combatFighter(SITE, army, true, TroopType.Knight)).toBe(beast);
+    expect(riggedBeasts.fighter).toHaveBeenLastCalledWith(SITE, army, true);
+    expect(riggedBeasts.mount).toHaveBeenCalledOnce();
+    expect([...mounted]).toEqual([]);
+    projection.dispose();
   });
 
   it("swaps an occupied camp and standing beast guard live to the freed camp flying its holder's Order banner in their Aspect to every viewer", async () => {
