@@ -59,7 +59,7 @@ const WALLET_CHANGE_REFUSALS: Record<string, string> = {
   BACKUP_ALREADY_SET: "Your Realms wallet already has a backup. Remove it first.",
   BACKUP_NOT_PROVEN: "This wallet cannot be a backup. Choose another Ethereum wallet.",
   RECOVERY_UNDER_WAY: "Wallet recovery is in progress. Cancel it or wait for it to finish, then add a backup.",
-  SPONSOR_UNAVAILABLE: "Your wallet cannot be changed right now. Try again later.",
+  SPONSOR_UNAVAILABLE: words.wallet.backup.closed,
   SPONSOR_CAP_REACHED: "You have used all wallet changes for today. Try again tomorrow.",
   PAYMASTER_REFUSED: "The change was refused. Nothing changed. Try again.",
   SEND_UNCERTAIN: "No network reply. The change may still finish. Check again in a minute.",

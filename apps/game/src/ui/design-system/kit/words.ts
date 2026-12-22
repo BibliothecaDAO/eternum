@@ -2163,7 +2163,7 @@ const WALLET_WORDS = {
       `Your backup wallet takes control of your Realms wallet on ${date}. Not you? Remove it.`,
     removeNow: "Remove backup wallet",
     takenOver: "Your backup wallet can now send from your Realms wallet on its own, without Realms.",
-    closed: "Backup wallets open soon.",
+    closed: "Your wallet cannot be changed right now. Try again later.",
     declined: "Not signed. Try again.",
     offer: (wallet: string) =>
       `Use ${wallet} as your backup wallet too? If you lose your passkey or Realms closes, it can open your Realms wallet after 7 days.`,

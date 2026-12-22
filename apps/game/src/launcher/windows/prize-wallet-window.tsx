@@ -1,5 +1,5 @@
 import { formatDate } from "@bibliothecadao/types";
-import { isSameStarknetAddress, type NewPasskey } from "@realms-world/identity";
+import { type DefaultWallet, isSameStarknetAddress, type NewPasskey } from "@realms-world/identity";
 import { isEscapeStanding } from "@realms-world/identity/wallet";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Suspense, useState } from "react";
@@ -136,7 +136,8 @@ const ChooseWindow = ({
   recover: () => void;
   onClose: () => void;
 }) => {
-  const { failed, retry } = useDefaultWallet();
+  const { wallet, failed, retry } = useDefaultWallet();
+  const isRealmsLinked = isLinkedRealmsWallet(wallet, payoutAddressOf(player.user));
   const creation = useWalletCreation(player, onCreated, onCodeNeeded);
   const waiting = useWaitingPrize();
   const lostPasskey = useLostPasskey(recover);
@@ -149,15 +150,19 @@ const ChooseWindow = ({
         text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
         ...waiting,
         failed && walletUnread(retry),
-        answer(words.wallet.realmsWallet, words.wallet.realmsWalletLine),
-        button(words.wallet.createWallet, creation.create, {
-          kind: "primary",
-          size: "large",
-          iconUrl: iconUrl("lock"),
-          disabled: creation.unknown,
-          busy: creation.busy ? words.wallet.confirmPasskey : undefined,
-        }),
-        failureText(creation.error),
+        ...(isRealmsLinked
+          ? []
+          : [
+              answer(words.wallet.realmsWallet, words.wallet.realmsWalletLine),
+              button(words.wallet.createWallet, creation.create, {
+                kind: "primary",
+                size: "large",
+                iconUrl: iconUrl("lock"),
+                disabled: creation.unknown,
+                busy: creation.busy ? words.wallet.confirmPasskey : undefined,
+              }),
+              failureText(creation.error),
+            ]),
         ...(opensThirdPartySignIn()
           ? [
               answer(words.wallet.ownWallet, words.wallet.ownWalletLine),
@@ -170,6 +175,9 @@ const ChooseWindow = ({
   );
   return null;
 };
+
+const isLinkedRealmsWallet = (wallet: DefaultWallet | null | undefined, linked: string | null): boolean =>
+  !!wallet && linked !== null && isSameStarknetAddress(wallet.address, linked);
 
 const answer = (title: string, line: string): UiNode =>
   column([text(title, TYPE.strong, TONE.ink), text(line, TYPE.body, TONE.muted)], { gap: 4 });
@@ -201,7 +209,8 @@ const LinkedWindow = ({
   onClose: () => void;
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
-  const isRealms = !!wallet && isSameStarknetAddress(wallet.address, address);
+  const isRealms = isLinkedRealmsWallet(wallet, address);
+  const hasAnotherChoice = !isRealms || opensThirdPartySignIn();
   const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
   const linkedRow = useWalletRow(address, title);
   const realmsRow = useWalletRow(wallet?.address ?? address, words.wallet.realmsWallet);
@@ -217,7 +226,7 @@ const LinkedWindow = ({
         ...(wallet && !isRealms ? realmsRow() : []),
         row(
           [
-            button(words.wallet.replace, replace, { iconUrl: iconUrl("refresh") }),
+            hasAnotherChoice && button(words.wallet.replace, replace, { iconUrl: iconUrl("refresh") }),
             button(words.wallet.unlink, unlink, { kind: "danger", iconUrl: iconUrl("lock") }),
           ],
           { gap: 8, wrap: true },
