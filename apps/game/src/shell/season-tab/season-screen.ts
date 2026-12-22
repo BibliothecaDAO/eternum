@@ -32,6 +32,7 @@ import {
   type AspectCardData,
   type AspectTriumphChip,
   completedStagesOf,
+  isStatusLoading,
   TRIUMPH_ICONS,
   triumphTimingLine,
   type TriumphStatus,
@@ -247,11 +248,17 @@ const aspectCard = (card: AspectCardData): UiBox => {
           },
         },
       ),
-      row([row(membersOf(card), { gap: 4, align: "center" }), row(card.badges.map(badge), { gap: 4 })], {
-        justify: "between",
-        align: "center",
-        height: 28,
-      }),
+      row(
+        [
+          row(membersOf(card), { gap: 4, align: "center" }),
+          row([...card.badges.map(badge), isStatusLoading(card) && loadingBadge()], { gap: 4 }),
+        ],
+        {
+          justify: "between",
+          align: "center",
+          height: 28,
+        },
+      ),
     ],
     {
       key: `aspect-${card.aspectId}`,
@@ -368,6 +375,14 @@ const stagePip = (card: AspectCardData, index: number, completed: number, tone: 
     { grow: 1, gap: 4, align: "stretch" },
   );
 };
+
+const loadingBadge = (): UiBox =>
+  row([], {
+    width: 28,
+    height: 28,
+    paint: { fill: withAlpha(TONE.line, 0.4), border: withAlpha(TONE.line, 0.65), borderWidth: 1.5, radius: 14 },
+    element: { tag: "span", label: words.triumph.statusLoading, attributes: { role: "status", "aria-busy": "true" } },
+  });
 
 const badge = ({ kind, label, detail, icon: meaning }: AspectCardData["badges"][number]): UiBox => {
   const tone = kind === "bane" ? TONE.bad : TONE.gold;

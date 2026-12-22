@@ -895,3 +895,18 @@ it("shows an Aspect's own roster while another Aspect's read fails", async () =>
     await unmount();
   }
 });
+
+it("says a Triumph's status is loading between a day's end and the directory's next answer", async () => {
+  openShard();
+  const aspect_race = { ...FRONTIER.aspect_race, triumph_days: { 1: [{ stage: 1, day: 3 }] } };
+  const day_ends_at = Math.floor(Date.now() / 1000) - 60;
+  reads.directory = answered({ games: [{ ...FRONTIER, aspect_race, day_ends_at }] });
+  const { container, unmount } = await mount(390);
+  try {
+    const loading = [...container.querySelectorAll('[data-aspect-id] [aria-busy="true"]')];
+    expect(loading.map((mark) => mark.getAttribute("aria-label"))).toEqual([words.triumph.statusLoading]);
+    expect(loading[0]!.closest("[data-aspect-id]")!.getAttribute("data-aspect-id")).toBe("1");
+  } finally {
+    await unmount();
+  }
+});

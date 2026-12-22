@@ -8,12 +8,12 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-import { type AspectCardData, type AspectStatusBadge, completedStagesOf } from "./aspect-status-model";
+import { type AspectCardData, type AspectStatusBadge, completedStagesOf, isStatusLoading } from "./aspect-status-model";
 
 export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
   const completed = completedStagesOf(card.height, card.finishHeight, card.stages);
   const name = aspectName(card.aspectId);
-  const unknownStatus = card.baneState === "unknown" || card.triumphs.some((triumph) => triumph.status === "unknown");
+  const unknownStatus = isStatusLoading(card);
 
   return (
     <article

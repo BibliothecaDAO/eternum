@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import type { SeasonStage, TowerFoot } from "@/three/season/season-stage";
 import type { RaceTowerEntry } from "@/three/race/aspect-race-world";
 import { canDraw3d } from "@/three/renderer-backend";
-import { hrefAfterDeviceLoss } from "@/three/renderer-device-loss-recovery";
 import type { UiNode } from "@/three/ui/ui-node";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
@@ -13,6 +12,7 @@ import { lateLoads } from "@/utils/late-loads";
 
 import type { useLayout } from "../frame/layout";
 import { SEASON_DEEP } from "../season";
+import { useGraphicsDevice } from "./use-graphics-device";
 
 type Build = (feet: readonly TowerFoot[], width: number, height: number) => UiNode;
 
@@ -34,9 +34,8 @@ export const useSeasonScene = (input: SeasonSceneInput) => {
   const latest = useRef(input);
   latest.current = input;
   const [feet, setFeet] = useState(NO_FEET);
-  const [ready, setReady] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const [href, setHref] = useState(() => window.location.href);
+  const [scene, setScene] = useState<"opening" | "shown" | "blocked">("opening");
+  const { device, replace: replaceDevice } = useGraphicsDevice();
 
   useEffect(() => {
     const shown = new UiView(surface.current!, VIEW_STYLE);
@@ -54,7 +53,7 @@ export const useSeasonScene = (input: SeasonSceneInput) => {
   useEffect(() => {
     const host = canvasHost.current!;
     if (typeof ResizeObserver === "undefined" || !canDraw3d()) {
-      setBlocked(true);
+      setScene("blocked");
       return;
     }
     releaseRaceScene();
@@ -62,7 +61,7 @@ export const useSeasonScene = (input: SeasonSceneInput) => {
     const failed = (cause: unknown) => {
       if (left) return;
       console.error("season_scene_failed", cause);
-      setBlocked(true);
+      setScene("blocked");
     };
     const syncDrawing = () => stage.current?.setPaused(document.visibilityState !== "visible");
     void lateLoads
@@ -74,13 +73,13 @@ export const useSeasonScene = (input: SeasonSceneInput) => {
           view: view.current!,
           layout,
           isMobileDevice: IS_MOBILE,
-          search: new URL(href).search,
+          search: new URL(device.href).search,
           deep: SEASON_DEEP,
           standings: latest.current.towers,
           finishHeight: latest.current.finishHeight,
           onTowerFeet: setFeet,
-          onDeviceLost: ({ activeMode }) => setHref(hrefAfterDeviceLoss(activeMode, href)),
-          onSceneShown: () => !left && setReady(true),
+          onDeviceLost: ({ activeMode }) => !left && replaceDevice(activeMode),
+          onSceneShown: () => !left && setScene("shown"),
           onError: failed,
         }),
       )
@@ -97,14 +96,14 @@ export const useSeasonScene = (input: SeasonSceneInput) => {
       document.removeEventListener("visibilitychange", syncDrawing);
       stage.current?.dispose();
       stage.current = null;
-      setReady(false);
+      setScene("opening");
     };
-  }, [layout, href]);
+  }, [layout, device, replaceDevice]);
 
   const standings = JSON.stringify([input.towers, input.finishHeight]);
   useEffect(() => {
     stage.current?.setStandings(latest.current.towers, latest.current.finishHeight);
   }, [standings]);
 
-  return { canvasHost, surface, ready, blocked };
+  return { canvasHost, surface, ready: scene === "shown", blocked: scene === "blocked" };
 };
