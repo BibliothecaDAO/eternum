@@ -20,14 +20,13 @@ import {
   VICTORY_POINTS_MULTIPLIER,
 } from "@bibliothecadao/types";
 import { gameEndTimeline } from "@/three/effects/endgame/sequence";
-import { mountInterfaceOn } from "@/three/game-ui/interface-page";
-import { HUD_COLORS } from "@/tokens";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
 import ROW_SET from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame } from "../../../../testing/frontier/lab-game";
+import { DrawnGround } from "./drawn-ground";
 
 const VIEWS = {
   blitz: { mode: "blitz", spectating: false, finished: false, army: false, attack: false },
@@ -89,7 +88,7 @@ const ViewLab = ({ view }: { view: View }) => {
   }, []);
   return (
     <>
-      {frontier ? <DrawnGround /> : <PlainGround />}
+      {frontier ? <DrawnGround lab="unified" /> : <PlainGround />}
       <LabGame
         mode={mode}
         spectating={spectating}
@@ -133,17 +132,6 @@ const PlainGround = () => (
     className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
   />
 );
-
-const DrawnGround = () => {
-  const page = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const mounting = mountInterfaceOn(page.current!, HUD_COLORS.ground).catch((cause: unknown) =>
-      console.error("interface_page_failed", { cause }),
-    );
-    return () => void mounting.then((unmount) => unmount?.());
-  }, []);
-  return <div ref={page} data-lab="unified" className="fixed inset-0" />;
-};
 
 /** The news that the game has begun, as the game shows it over the HUD. */
 const GameStartNews = () => <NewsHeadlineBanner headline={gameStartHeadline(0)} />;
