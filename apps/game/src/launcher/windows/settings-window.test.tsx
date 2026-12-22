@@ -62,6 +62,7 @@ it("offers a visitor sign-in, and nothing of an account", async () => {
 
 it("offers no sign-in while the session is still being read, then opens the part its address asked for", async () => {
   player = signInTestPlayer();
+  vi.spyOn(identityClient, "getSession").mockRejectedValue(new Error("503"));
   useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
   await openSettings("deletion");
   expect(page.button(words.app.signIn)).toBeUndefined();
@@ -172,7 +173,7 @@ it.each([
 ])("marks the newest release unread only to an account it came after: made %s, %s", async (createdAt, marked) => {
   player = signInTestPlayer({ createdAt });
   await openSettings();
-  expect(page.text().includes(words.chat.unread)).toBe(marked);
+  expect(page.dialog()!.querySelector(`[aria-label="${words.chat.unread}"]`) !== null).toBe(marked);
 });
 
 it("asks a visitor to sign in to chat", async () => {

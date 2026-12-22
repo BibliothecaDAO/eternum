@@ -67,19 +67,22 @@ export const useLabPlayer = () =>
     return useAccountStore.subscribe(hold);
   }, []);
 
+export const openLabShard = () =>
+  openShard("https://127.0.0.1:1", LAB_SCHEMA, undefined, {
+    version: 1,
+    chainId: LAB_CHAIN,
+    releases: releaseLine(LAB_SCHEMA, [1]),
+    rpcUrl: "https://127.0.0.1:1/rpc",
+    accountClassHash: "0x1",
+    contracts: { games: "0x1" },
+    guardianPublicKey: "0x1",
+    l2GasBound: "0x1",
+  });
+
 const useLabShard = () => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    void openShard("https://127.0.0.1:1", LAB_SCHEMA, undefined, {
-      version: 1,
-      chainId: LAB_CHAIN,
-      releases: releaseLine(LAB_SCHEMA, [1]),
-      rpcUrl: "https://127.0.0.1:1/rpc",
-      accountClassHash: "0x1",
-      contracts: { games: "0x1" },
-      guardianPublicKey: "0x1",
-      l2GasBound: "0x1",
-    }).then(() => {
+    void openLabShard().then(() => {
       setActiveGame(labGameProfile());
       setOpen(true);
     });

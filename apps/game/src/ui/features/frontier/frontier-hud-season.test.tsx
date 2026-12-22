@@ -18,7 +18,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { wire as wireFact } from "@/testing/frontier/facts";
 import { raceScenario } from "@/lab/game/race-scenario";
-import { LabGame } from "@/testing/frontier/lab-game";
+import { LabGame, openLabShard } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { setActiveGame } from "@/runtime/world";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
@@ -759,13 +759,13 @@ it("keeps What's new off a new realm's tutorial step, and the next step off What
     shownStore.applyFacts([
       {
         model: "Structure",
-        key: "0x7",
+        key: shownStore.wireKeyOf("Structure", { game_id: 1, entity_id: 7 })!,
         value: wireRow({ ...realm, base: { ...realm.base, level: RealmLevels.City } }),
       },
     ] as never),
   );
   expect([news() !== null, step()]).toEqual([true, null]);
-  await act(async () => closeIn(news()!)!.click());
+  await act(async () => news()!.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.notNow}"]`)!.click());
   await shownIn('[data-tutorial-dock="city"]');
   expect(news()).toBeNull();
 });
@@ -815,6 +815,7 @@ it.each([1920, 390])(
     };
 
     try {
+      await openLabShard();
       const { opensOn } = raceScenario(false);
       window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${opensOn.col}&row=${opensOn.row}`);
       window.dispatchEvent(new Event("urlChanged"));
