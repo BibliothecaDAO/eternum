@@ -129,13 +129,47 @@ export const mapDayIndexOf = (rules: Pick<ExpeditionRules, "spacing">, row: numb
 export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   expeditionBand(rules, coord) % 4;
 
-const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: { col: number; row: number }): number => {
+type ExpeditionTile = { col: number; row: number };
+
+export const expeditionCenter = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): ExpeditionTile => {
+  const centerOf = (at: number) => Math.floor(at / rules.spacing) * rules.spacing + Math.floor(rules.spacing / 2);
+  return { col: centerOf(tile.col), row: centerOf(tile.row) };
+};
+
+export const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): number => {
   const { DARK, RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
-  const centerOf = (at: number) => Math.floor(at / rules.spacing) * rules.spacing + rules.spacing / 2;
-  const steps = journeyDistance({ x: tile.col, y: tile.row }, { x: centerOf(tile.col), y: centerOf(tile.row) });
+  const center = expeditionCenter(rules, tile);
+  const steps = journeyDistance({ x: tile.col, y: tile.row }, { x: center.col, y: center.row });
   const outward = Math.ceil(Math.max(steps, 1) / RING_WIDTH_STEPS);
   if (outward > RING_COUNT) return DARK;
   return expeditionDepth(rules, { y: tile.row }) === 0 ? outward : DARK - outward;
+};
+
+export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): boolean =>
+  expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH && expeditionRing(rules, tile) === nativeRingConstants.DARK;
+
+export const DARK_GROWTH_MODELS = [
+  "ExpeditionDark",
+  "RingRules",
+  "SliceRules",
+  "GameRegistry",
+  "SettlementRules",
+] as const;
+
+export const darkGrowthPercent = (
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
+  tile: ExpeditionTile,
+): number | undefined => {
+  const rules = readExpeditionRules(store, gameId);
+  if (!rules || !isInTheDark(rules, tile)) return undefined;
+  const ring = store.get("RingRules", {
+    game_id: gameId,
+    layer: expeditionDepth(rules, { y: tile.row }),
+    ring: nativeRingConstants.DARK,
+  });
+  const dark = store.get("ExpeditionDark", { game_id: gameId, alt: false, ...expeditionCenter(rules, tile) });
+  return ring && ring.growth_percent * (dark?.opened ?? 0);
 };
 
 /** An Ethereal layer, I to III: a Frontier depth below the day's surface. */
@@ -377,24 +411,14 @@ const realmSiteOnDay = (
   return { col: (regionId - 1) * rules.spacing + half, row: (day * 4 + layer) * rules.spacing + half };
 };
 
-export const expeditionRegionSquare = (spacing: number): { first: number; last: number } => {
-  const margin = Math.floor(spacing / 4);
-  return { first: margin, last: spacing - margin - 1 };
-};
-
 export const insideExpeditionRegion = (
-  rules: Pick<ExpeditionRules, "spacing">,
+  { spacing }: Pick<ExpeditionRules, "spacing">,
   origin: { col: number; row: number },
   destination: { col: number; row: number; alt: boolean },
-): boolean => {
-  const { spacing } = rules;
-  const { first, last } = expeditionRegionSquare(spacing);
-  const insideSquare = (value: number) => value % spacing >= first && value % spacing <= last;
-  const sameRegion =
-    Math.floor(origin.col / spacing) === Math.floor(destination.col / spacing) &&
-    Math.floor(origin.row / spacing) === Math.floor(destination.row / spacing);
-  return !destination.alt && sameRegion && insideSquare(destination.col) && insideSquare(destination.row);
-};
+): boolean =>
+  !destination.alt &&
+  Math.floor(origin.col / spacing) === Math.floor(destination.col / spacing) &&
+  Math.floor(origin.row / spacing) === Math.floor(destination.row / spacing);
 
 const climateOfDay = (climate: BiomeClimateConfig, rules: ExpeditionRules, row: number): BiomeClimateConfig => {
   const shift = Math.floor(rules.startMainAt / rules.dayUnitSeconds) + Math.floor(row / rules.spacing / 4);
@@ -415,7 +439,7 @@ export const expeditionLandAt = (
   if (!rules) return null;
   const deep = sharedDeepRules(store, gameId);
   if (deep && isDeepTile(rules.spacing, deep, hex)) return BiomeType.Underground;
-  if (!insideExpeditionRegion(rules, hex, hex)) return null;
+  if (hex.alt) return null;
   const { biome_climate_config } = store.require("SliceRules", { game_id: gameId });
   return Biome.getBiome(hex.col, hex.row, climateOfDay(biome_climate_config, rules, hex.row));
 };

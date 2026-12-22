@@ -23,6 +23,7 @@ it("offers every phrase through sharedWords alone, the one table a language tran
     "PLAIN_WORDS",
     "REALM_LEVELS",
     "STRAGGLERS",
+    "SURFACE_DARK_BEASTS",
     "VEIL_BOSSES",
     "VOICE_RULES",
     "sharedWords",

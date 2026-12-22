@@ -73,6 +73,7 @@ import {
   aspects,
   baneQuests,
   beastOf,
+  SURFACE_DARK_BEASTS,
   buildingName,
   castleLaborScale,
   CONTRACT,
@@ -709,6 +710,12 @@ const beastFamilies = [
   },
 ] as const;
 
+const surfaceDark = {
+  herd: SURFACE_DARK_BEASTS.herd.name,
+  camp: SURFACE_DARK_BEASTS.camp.name,
+  rift: SURFACE_DARK_BEASTS.rift.name,
+};
+
 const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
 if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
 const ringSpread = `${[...spreads][0]}%`;
@@ -816,6 +823,7 @@ export const FRONTIER = {
   },
   beastFamiliesCount: n(beastFamilies.length),
   beastFamilies,
+  surfaceDark,
   layers: {
     personalAnd: personalLayersAnd,
     personalOr: personalLayersOr,

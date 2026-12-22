@@ -33,19 +33,20 @@ const facts = (
   category: StructureType,
   depth = 0,
   guard: TroopType = TroopType.Knight,
-  { troops = 1_000, remaining = 1, cleared = false } = {},
+  { troops = 1_000, remaining = 1, cleared = false, spacing = 10, stepsOut = 0 } = {},
 ) => {
   const rows = {
     SliceRules: { day_unit_seconds: 86400 },
     GameRegistry: { start_main_at: 0, seed: 1 },
-    SettlementRules: { spacing: 10 },
+    SettlementRules: { spacing },
     Structure: { game_id: 1, entity_id: 9, base: { category } },
     ExpeditionSite: {
       game_id: 1,
       entity_id: 9,
       category,
       initial_guard_count: scaled(troops),
-      row: depth * 10 + 5,
+      col: spacing / 2 + stepsOut,
+      row: depth * spacing + spacing / 2,
       clear: cleared ? { explorer_id: 1n, home_id: 7n, reward: null } : null,
     },
     Guard: { troops: { category: guard, tier: "T1", count: scaled(remaining) } },
@@ -141,6 +142,25 @@ describe("Frontier guard identity", () => {
       "No ruin beast on layer 3",
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
+  });
+  it("stands three stronger beasts in the Surface's Dark, and each layer's own everywhere else", () => {
+    const standing = (depth: number, stepsOut: number) =>
+      (
+        [
+          [StructureType.Beasts, TroopType.Knight],
+          [StructureType.Camp, TroopType.Knight],
+          [StructureType.Rift, TroopType.Archer],
+          [StructureType.Beasts, TroopType.Archer],
+          [StructureType.Ruin, TroopType.Knight],
+        ] as const
+      ).map(
+        ([category, guard]) =>
+          readStandingFrontierBeast(facts(category, depth, guard, { spacing: 100, stepsOut }), 1, 9)?.name,
+      );
+    expect(standing(0, 15)).toEqual(["Cyclops", "Orc", "Fairy", "Wraith", "Wyvern"]);
+    expect(standing(0, 16)).toEqual(["Tarrasque", "Ettin", "Banshee", "Wraith", "Wyvern"]);
+    expect(standing(1, 16)).toEqual(standing(1, 0));
+    expect(standing(2, 16)).toEqual(standing(2, 0));
   });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
