@@ -75,7 +75,7 @@ pub fn learn_spire_lore(d: super::Deployment, home: crate::resources::ResourceKe
         super::building_commands::level_up(d, home, timestamp);
     }
     for _ in learned..spires {
-        let buy = Command::Research(crate::research::Research { structure_id: home.entity_id, row: lore });
+        let buy = Command::Research(crate::research::Research { structure_id: home.entity_id, row: lore, troop: 0 });
         assert!(execute_in_game(d, home.game_id, buy, timestamp), "Spire lore purchase refused");
     }
 }

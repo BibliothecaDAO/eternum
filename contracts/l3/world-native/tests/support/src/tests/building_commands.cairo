@@ -49,7 +49,11 @@ pub fn research_world() -> (super::Deployment, ResourceKey) {
     (d, home)
 }
 pub fn research(home: ResourceKey, row: u8) -> Command {
-    Command::Research(crate::research::Research { structure_id: home.entity_id, row })
+    Command::Research(crate::research::Research { structure_id: home.entity_id, row, troop: 0 })
+}
+pub fn doctrine(home: ResourceKey, troop: u8) -> Command {
+    let row = crate::research::DOCTRINE_RESEARCH;
+    Command::Research(crate::research::Research { structure_id: home.entity_id, row, troop })
 }
 pub fn build_toward(home: ResourceKey, category: u8, direction: u8) -> Command {
     Command::CreateBuilding(

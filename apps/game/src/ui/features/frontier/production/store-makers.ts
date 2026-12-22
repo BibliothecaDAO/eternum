@@ -1,6 +1,6 @@
 import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { buildingOutputLevel, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
+import { buildingOutputLevel, doctrineBps, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
@@ -86,8 +86,10 @@ export const buildingRate = (
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
   const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
-  if (level === undefined || percent === undefined) return undefined;
-  return (buildingOutput(store, realm, category, { level, touching }).total * percent) / 100;
+  const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
+  if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
+  const { total } = buildingOutput(store, realm, category, { level, touching });
+  return (((total * (10_000 + doctrine)) / 10_000) * percent) / 100;
 };
 
 /**

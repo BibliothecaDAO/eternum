@@ -43,6 +43,7 @@ const BUILD_MODELS = [
   "StructureBuildingsMore",
   // What the realm has researched sets what each building type gives.
   "RealmResearch",
+  "ResearchRules",
   "BoardRules",
   "NatureRules",
 ] as const;

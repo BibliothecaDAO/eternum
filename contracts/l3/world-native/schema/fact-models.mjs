@@ -230,6 +230,7 @@ export const factWireTypes = [
     name: "world_native::research::ResearchRules",
     members: [
       { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
+      { name: "doctrine_step_bps", type: "core::integer::u16" },
       { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
     ],
   },

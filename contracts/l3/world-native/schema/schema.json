@@ -86,6 +86,11 @@
       "OATH_SLOTS_RESEARCH": 4,
       "STAMINA_RESEARCH": 5,
       "RATIONS_RESEARCH": 6,
+      "DOCTRINE_RESEARCH": 7,
+      "DOCTRINE_KIND": 8,
+      "DOCTRINE_KNIGHTS": 1,
+      "DOCTRINE_ARCHERS": 2,
+      "DOCTRINE_SCOUTS": 3,
       "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
       "WORKSHOP": 25,
@@ -6238,6 +6243,12 @@
           "feltLength": null
         },
         {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x646f637472696e655f737465705f627073",
+          "feltLength": 1
+        },
+        {
           "name": "rows",
           "type": "core::array::Span::<world_native::research::ResearchRow>",
           "id": "0x726f7773",
@@ -10807,6 +10818,10 @@
         {
           "name": "row",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -10853,6 +10868,10 @@
         {
           "name": "first_essence",
           "type": "core::array::Span::<core::integer::u128>"
+        },
+        {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16"
         },
         {
           "name": "rows",

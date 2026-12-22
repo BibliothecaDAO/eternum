@@ -144,6 +144,7 @@ const REVERT_WORDS = {
   buildingTop: "This building is at its highest level.",
   noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
+  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
   armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",

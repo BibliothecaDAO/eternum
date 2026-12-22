@@ -128,6 +128,7 @@ export const seasonOneDesign = {
   },
   research: {
     firstEssence: [1000, 2000, 4000, 8000],
+    doctrineStepPercent: 10,
     rows: {
       fields: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
       tools: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
@@ -136,6 +137,7 @@ export const seasonOneDesign = {
       oathSlots: { opensAt: RealmLevels.City, lastLevel: 2, ladder: false },
       stamina: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
       rations: { opensAt: RealmLevels.Empire, lastLevel: 19, ladder: true },
+      doctrine: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
     },
   },
   armies: {

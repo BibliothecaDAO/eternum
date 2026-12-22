@@ -189,7 +189,7 @@ const buildAndPay: Answer = (command, chain, now) =>
 const demolishAndRefund: Answer = (command, chain, now) =>
   settledThen(chain, now, (after) => {
     const [gone] = demolish(command, chain);
-    const building = [...chain.entries("Building")].find(([key]) => key === gone!.key)![1];
+    const building = [...chain.inGame("Building", 1)].find((held) => chain.wireKeyOf("Building", held) === gone!.key)!;
     const refund = (building.labor_paid * BigInt(board.Some.demolition_refund_bps)) / 10_000n;
     const fewer = counted(after, building.category, -1);
     after.applyFacts([keyedAsHeldOnChain(fewer)] as never);

@@ -63,6 +63,7 @@ const firstLaborByCastle = () =>
   });
 const generatedResearch = () => ({
   firstEssence: researchRules.first_essence.map(whole),
+  doctrineStepPercent: percent(researchRules.doctrine_step_bps),
   rows: Object.fromEntries(
     researchRules.rows.map(({ row, opens_at, last_level, ladder }) => [
       named(researchRowIds, row),

@@ -92,6 +92,11 @@ export const nativeIdentifiers = {
     "OATH_SLOTS_RESEARCH": 4,
     "STAMINA_RESEARCH": 5,
     "RATIONS_RESEARCH": 6,
+    "DOCTRINE_RESEARCH": 7,
+    "DOCTRINE_KIND": 8,
+    "DOCTRINE_KNIGHTS": 1,
+    "DOCTRINE_ARCHERS": 2,
+    "DOCTRINE_SCOUTS": 3,
     "OATH_SLOTS_FIRST": 1,
     "STOREROOM": 2,
     "WORKSHOP": 25,
@@ -326,7 +331,7 @@ export interface NativeRows {
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
   RealmCart: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly wheat: bigint; readonly labor: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
-  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
+  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly doctrine_step_bps: number; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
   NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
@@ -2305,6 +2310,7 @@ export const nativeFactModels = {
       "first_essence": [
         "u128"
       ],
+      "doctrine_step_bps": "u16",
       "rows": [
         {
           "row": "u8",
