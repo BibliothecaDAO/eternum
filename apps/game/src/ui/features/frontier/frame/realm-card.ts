@@ -8,7 +8,8 @@ import { art, closeButton, part, storeColor } from "./frame-marks";
 import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-export const CARD_PAD = 20;
+export const CARD_PAD = 10;
+const WORDS_PAD = 10;
 const ROW_CELL_HEIGHT = 40;
 const COLUMN_CELL_HEIGHT = 76;
 
@@ -153,7 +154,11 @@ const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, clos
       },
     },
   );
-  return row([identity, close && closeButton(look, close, words.close)], { gap: 8, align: "center" });
+  return row([identity, close && closeButton(look, close, words.close)], {
+    gap: 8,
+    align: "center",
+    pad: [0, WORDS_PAD, 0, WORDS_PAD],
+  });
 };
 
 const cellRow = (
@@ -213,7 +218,7 @@ const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
         ),
         rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp),
       ],
-      { gap: 8, align: "center", pad: [8, 0, 0, 0] },
+      { gap: 8, align: "center", pad: [8, WORDS_PAD, 0, WORDS_PAD] },
     ),
   ]);
 };

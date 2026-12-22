@@ -276,7 +276,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
     look,
     [
       kitOf(look).plate(
-        row([text(busy ? "…" : "+", type.title, tone.gold)], {
+        row([busy ? text("…", type.title, tone.gold) : art("plus", 22)], {
           width: TOKEN_PORTRAIT,
           height: TOKEN_PORTRAIT,
           align: "center",

@@ -120,7 +120,7 @@ const fragmentsChip = (
       art("fragment", sizes.icon),
       text(held === null ? sharedWords.unknown : formatShort(held), type.strong, tone.ink),
       kitOf(look).plate(
-        stack([text("+", type.title, tone.ink)], {
+        stack([art("plus", 16)], {
           width: sizes.plus,
           height: sizes.plus,
           align: "center",
