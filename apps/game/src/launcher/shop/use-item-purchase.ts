@@ -6,6 +6,7 @@ import { holdOnce, SHOP_ITEM_FLIGHT, useInFlight } from "@/hooks/store/use-actio
 import { sendGameOrder } from "@/shell/game-order";
 import { useAwaitDirectoryBlock, useDirectory } from "@/shell/herald";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
+import { actionFailure } from "@/ui/features/event-feed/notify";
 
 export const useItemPurchase = (kind: ShopItemKind, seller: { game: ShopGameRef; owner: string } | null) => {
   const [outcome, setOutcome] = useState<"bought" | "failed" | null>(null);
@@ -28,7 +29,7 @@ export const useItemPurchase = (kind: ShopItemKind, seller: { game: ShopGameRef;
       playSound("shop.buy");
       setOutcome("bought");
     } catch (error) {
-      console.error("shop_item_failed", { kind, error });
+      actionFailure(error, "shop_item_failed");
       setOutcome("failed");
     }
   };

@@ -43,7 +43,9 @@ afterEach(async () => {
 
 const Board = () => {
   const own = seasonRealm(useSeasonOne());
-  useEffect(() => void (board.opened += 1), []);
+  useEffect(() => {
+    board.opened += 1;
+  }, []);
   return <p>{own ? `realm ${own.entity_id}` : "board"}</p>;
 };
 
