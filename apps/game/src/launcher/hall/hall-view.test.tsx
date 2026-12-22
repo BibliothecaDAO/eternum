@@ -1,7 +1,8 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, FRIEND_GLORY } from "@bibliothecadao/types";
+import { formatDollars, formatOrdinal, FRIEND_GLORY } from "@bibliothecadao/types";
+import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -28,6 +29,9 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
+import { gameRefOf } from "@/shell/herald";
+import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
+import { resultsHref } from "@/shell/season-tab/results-link";
 import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
@@ -235,6 +239,21 @@ it("says a player has no finished game, and says it when the games cannot be rea
   expect(failed.textContent).not.toContain(words.profile.noGamesOwn);
   await press(failed, words.tryAgain);
   expect(reads.refetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a player's Season 1 among their wins, with the place its Results give", async () => {
+  vi.stubGlobal("fetch", async (input: string | URL | Request) =>
+    new URL(String(input instanceof Request ? input.url : input), "http://localhost").pathname ===
+    SEASON_ONE_PLAYERS_PATH
+      ? Response.json({ profiles: {}, own: 37 })
+      : new Promise<Response>(() => {}),
+  );
+  const { page } = await openHall(`${PROFILE_PATH}#wins`);
+  await settled(() => expect(page.textContent).toContain(formatOrdinal(18)));
+  const row = buttonSaying(page, words.seasonNamed(1))!;
+  expect(row.textContent).toContain("5,228");
+  await act(async () => row.click());
+  expect(whereIs(page)).toBe(resultsHref(gameRefOf(SEASON_ONE)));
 });
 
 const HISTORY: AccountHistory = {

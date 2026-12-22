@@ -2,7 +2,8 @@ import { formatAmount, formatOrdinal, sharedWords } from "@bibliothecadao/types"
 
 import { type DirectoryGame, gameRefOf, useLeaderboards, useRecentResults, useSeasonOne } from "@/shell/herald";
 import { ageOf } from "@/shell/play/ages";
-import { isSeasonOne, seasonOneLords } from "@/shell/season-tab/archive/season-one";
+import { isSeasonOne, seasonOneLords, seasonOneRoster } from "@/shell/season-tab/archive/season-one";
+import { seasonPlayerAspect } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
 import { ageOfGame, gameTitle } from "@/shell/season-tab/history-row";
 import { resultsHref } from "@/shell/season-tab/results-link";
@@ -40,8 +41,11 @@ const withSavedSeason = (games: readonly DirectoryGame[], saved: DirectoryGame):
       );
 
 const savedResultOf = (game: DirectoryGame) => {
-  const row = isSeasonOne(gameRefOf(game)) ? seasonRealm(game)?.entity_id : undefined;
-  return row === undefined ? undefined : { rank: row, lords: seasonOneLords(row) };
+  const home = isSeasonOne(gameRefOf(game)) ? seasonRealm(game) : null;
+  const aspect = home && seasonPlayerAspect(game);
+  if (!home || !aspect) return undefined;
+  const member = seasonOneRoster(aspect).find(({ entity_id }) => entity_id === String(home.entity_id));
+  return member && { rank: member.rank, lords: seasonOneLords(home.entity_id) };
 };
 
 export const useHallWins = (account: string, own: boolean): HallWinsView => {

@@ -17,7 +17,6 @@ import {
   name,
   outlined,
   panel,
-  plate,
   read,
   rule,
   tabs,
@@ -280,52 +279,50 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
 
 const aspectCard = (card: AspectCardData): UiBox => {
   const tone = aspectTone(card.aspectId);
-  return plate(
-    column(
-      [
-        row(
+  return {
+    ...panel({
+      label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
+      chosen: card.own,
+      attributes: {
+        "data-aspect-id": String(card.aspectId),
+        "data-height": String(card.height),
+        ...(card.own && { "data-own": "" }),
+      },
+      body: [
+        column(
           [
-            altarMark(card),
-            text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
-            card.own && badge({ word: words.app.you, tint: "good", size: "large" }),
-            column([], { grow: 1 }),
-            text(formatExact(card.height), TYPE.strong, TONE.ink),
+            row(
+              [
+                altarMark(card),
+                text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
+                card.own && badge({ word: words.app.you, tint: "good", size: "large" }),
+                column([], { grow: 1 }),
+                text(formatExact(card.height), TYPE.strong, TONE.ink),
+              ],
+              { gap: 8, align: "center" },
+            ),
+            bar({
+              label: words.aspectPage.height(card.height, card.finishHeight),
+              value: card.height,
+              max: card.finishHeight,
+              tint: tone,
+              height: RACE_BAR,
+            }),
+            row(
+              [
+                row(membersOf(card), { gap: 6, align: "center" }),
+                row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
+              ],
+              { justify: "between", align: "center", height: 32 },
+            ),
           ],
-          { gap: 8, align: "center" },
-        ),
-        bar({
-          label: words.aspectPage.height(card.height, card.finishHeight),
-          value: card.height,
-          max: card.finishHeight,
-          tint: tone,
-          height: RACE_BAR,
-        }),
-        row(
-          [
-            row(membersOf(card), { gap: 6, align: "center" }),
-            row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
-          ],
-          { justify: "between", align: "center", height: 32 },
+          { gap: 8 },
         ),
       ],
-      {
-        key: `aspect-${card.aspectId}`,
-        grow: 1,
-        gap: 8,
-        pad: [12, 16, 12, 16],
-        element: {
-          tag: "article",
-          label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
-          attributes: {
-            "data-aspect-id": String(card.aspectId),
-            "data-height": String(card.height),
-            ...(card.own && { "data-own": "" }),
-          },
-        },
-      },
-    ),
-    { chosen: card.own },
-  );
+    }),
+    key: `aspect-${card.aspectId}`,
+    grow: 1,
+  };
 };
 
 const membersOf = ({ members }: AspectCardData): UiNode[] =>
