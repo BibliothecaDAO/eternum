@@ -76,9 +76,7 @@ fn a_cleared_site_keeps_the_guard_it_was_found_with_and_the_pay_that_follows_fro
     crate::logic::expeditions::create_site(key, 1100 * RESOURCE_PRECISION);
     let site = crate::logic::expeditions::expedition_site(key).unwrap();
     assert_eq!(site.initial_guard_count, 1100 * RESOURCE_PRECISION);
-    assert_eq!(
-        site_reward(crate::taxonomy::CAMP_CATEGORY, site, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION,
-    );
+    assert_eq!(site_reward(crate::taxonomy::CAMP_CATEGORY, site, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
     let receipt = crate::expeditions::SiteClear { explorer_id: 7, home_id: 1, reward: None };
     crate::logic::expeditions::clear_site(key, receipt, 0);
     let cleared = crate::logic::expeditions::expedition_site(key).unwrap();

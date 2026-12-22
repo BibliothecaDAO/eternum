@@ -1,8 +1,9 @@
 import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { BoonKind, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 import type { AspectId } from "@bibliothecadao/types";
 
-import type { LabFact, LabScenario } from "@/testing/frontier/facts";
+import type { LabScenario } from "@/testing/frontier/facts";
 
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { questScenario } from "./quest-scenario";
@@ -23,7 +24,7 @@ export const boonDayFacts = (
   aspect: number,
   day: number,
   { boon, bane }: LabBoonDay,
-): LabFact[] => {
+): GameSyncFact[] => {
   const { boons } = frontierSeasonOnePreset;
   return [
     {

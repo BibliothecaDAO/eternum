@@ -4,8 +4,9 @@ import { aspects, ordersOfAspect, type AspectId, RESOURCE_PRECISION_BIGINT } fro
 import { deepScenario } from "./deep-scenario";
 import { boonDayFacts } from "./boon-scenario";
 import { spireScenario } from "./spire-scenario";
-import { LAB_LINKED_WALLET, wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
+import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 
 /** Confirmed race facts on the shared Deep; the production Season surface reads the same snapshot after reconnect. */
@@ -17,7 +18,7 @@ export function raceScenario(finished = false): LabScenario {
   const center = deepCenter(store.require("SettlementRules", { game_id: 1 }).spacing);
   const rules = raceGoal();
   const heights = [52_000, finished ? rules.height : 64_000, 28_000, 9_000];
-  const facts: LabFact[] = [
+  const facts: GameSyncFact[] = [
     { model: "RaceGoal", key: "0xa500", value: wire(rules) },
     {
       model: "AspectMembers",

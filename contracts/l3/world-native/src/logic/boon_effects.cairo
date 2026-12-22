@@ -105,9 +105,7 @@ fn realm_output_of(home: ResourceKey, resource_type: u8) -> RealmOutput {
     let running: u128 = (crate::logic::resources::production(home, resource_type).production_rate / clock_scale).into();
     let castle = core::cmp::min(running, castle_labor(home, resource_type).into());
     let whole = WHOLE_BPS + doctrine_bps;
-    RealmOutput {
-        castle, sum: ((running - castle) * WHOLE_BPS + whole - 1) / whole, doctrine_bps, clock_scale,
-    }
+    RealmOutput { castle, sum: ((running - castle) * WHOLE_BPS + whole - 1) / whole, doctrine_bps, clock_scale }
 }
 
 fn castle_labor(home: ResourceKey, resource_type: u8) -> u64 {
