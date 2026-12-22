@@ -64,6 +64,7 @@ const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
     offered,
     keptOrder,
     side: seasonSide(keptOrder, offered),
+    inviteRead: !choosesAspect || joined.status === "ready",
     known: !choosesAspect || (joined.status !== "loading" && intent.isSuccess),
     failure: choosesAspect ? (failures.find((failure) => failure !== null) ?? null) : null,
   };
@@ -86,7 +87,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   const isFrontier = entry.mode === "frontier";
   const choosesAspect = isFrontier && entry.aspect_members != null;
   const { homes, chosen, linked, ready, reread } = useHeldHomes(takenRealmIds, picked);
-  const { offered, keptOrder, side, known, failure } = useSeasonSide(game, choosesAspect);
+  const { offered, keptOrder, side, inviteRead, known, failure } = useSeasonSide(game, choosesAspect);
 
   if (!stands) return null;
 
@@ -131,7 +132,8 @@ export const RealmFounding = (props: RealmFoundingProps) => {
       devRealm: devNumber === null ? null : Number(devNumber),
     });
   };
-  const canCreate = !founding && homesKnown && known && (devNumber === null || isRealmNumber(devNumber));
+  const sideUnread = !inviteRead && registered === null && home !== null;
+  const canCreate = !founding && homesKnown && known && !sideUnread && (devNumber === null || isRealmNumber(devNumber));
 
   const noteOf = (): string => {
     if (founding) return words.homeStep.founding;
