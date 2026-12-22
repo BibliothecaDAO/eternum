@@ -37,7 +37,7 @@ export interface HomeFacts {
 }
 
 const DOOR_WIDTH = 116;
-const SETTINGS_WIDTH = 76;
+export const SETTINGS_WIDTH = 92;
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const INVITE_WIDTH = 380;
