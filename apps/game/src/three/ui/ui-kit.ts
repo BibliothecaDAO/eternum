@@ -20,6 +20,7 @@ import { menuOf } from "./parts/menu";
 import { bulletsOf } from "./parts/bullets";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf } from "./parts/plate";
+import { floatingOf } from "./parts/floating";
 import { risingOf } from "./parts/rising";
 import { cardsOf } from "./parts/card";
 import { pagesOf } from "./parts/page";
@@ -342,6 +343,7 @@ export const kitOf = (look: UiLook) => {
     ...cardsOf(look),
     plate: plateOf(look),
     rising: risingOf(look),
+    floating: floatingOf(look),
     paragraph: paragraphOf(look),
     bullets: bulletsOf(look),
     menu: menuOf(look),
