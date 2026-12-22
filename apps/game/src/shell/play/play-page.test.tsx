@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective, realmName } from "@bibliothecadao/types";
+import { aspectName, aspects, ordersOfAspect, dailyQuests, questObjective, realmName } from "@bibliothecadao/types";
 import { getRealmNameById } from "@bibliothecadao/eternum";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
@@ -104,7 +104,7 @@ import { PlayPage } from "./play-page";
 import { useConnectStore } from "../sign-in/connect";
 import { readsSettled, stateSettles } from "@/testing/settles";
 
-const HUNT = questCatalog.find((quest) => quest.id === nativeQuestConstants.HUNT)!;
+const HUNT = dailyQuests.find((quest) => quest.id === nativeQuestConstants.HUNT)!;
 
 const HOUR = 3_600;
 const DAY = 24 * HOUR;
@@ -263,7 +263,7 @@ it.each([
 });
 
 it.each([1440, 390])(
-  "renders one procedural 3D race stage with 4 Aspect stat cards at 0 height and rising stages on %ipx, today's quest, and never shows Blitz",
+  "renders one procedural 3D race stage with 4 Aspect stat cards at 0 height and lit to their height on %ipx, today's quest, and never shows Blitz",
   async (width) => {
     reads.directory = answered({ games: [ownSeason] });
     reads.history = answered({ games: [], next: null, failures: [] });
@@ -283,22 +283,19 @@ it.each([1440, 390])(
             finish_height: 10_000,
             season_days: 50,
             heights: { 1: 0, 2: 0, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
         }),
       ],
     });
     const zero = await mount(width);
     expect(zero.container.querySelectorAll("[data-race-stage]")).toHaveLength(1);
-    expect(zero.container.querySelector("[data-race-stage]")?.getAttribute("data-race-surface")).toBe("shell-compact");
     expect(zero.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     expect(zero.container.querySelectorAll(".hyper-tile")).toHaveLength(4);
-    expect([...zero.container.querySelectorAll(".hyper-tile")].map((node) => node.getAttribute("data-stage"))).toEqual([
-      "0",
-      "0",
-      "0",
-      "0",
-    ]);
+    const rises = (container: Element) =>
+      [...container.querySelectorAll<HTMLElement>("[data-aspect-rise]")].map((bar) =>
+        bar.style.getPropertyValue("--rise"),
+      );
+    expect(rises(zero.container)).toEqual(["0%", "0%", "0%", "0%"]);
     await cleanup?.();
 
     reads.directory = answered({
@@ -312,7 +309,6 @@ it.each([1440, 390])(
             finish_height: 10_000,
             season_days: 50,
             heights: { 1: 7_500, 2: 2_500, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
           player_state: {
             ...ownSeason.player_state!,
@@ -325,8 +321,7 @@ it.each([1440, 390])(
     expect(known.container.querySelectorAll("[data-race-stage]")).toHaveLength(1);
     expect(known.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     const tiles = [...known.container.querySelectorAll(".hyper-tile")];
-    expect(tiles.map((node) => node.getAttribute("data-stage"))).toEqual(["3", "1", "0", "0"]);
-    expect(tiles.map((node) => node.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([3, 1, 0, 0]);
+    expect(rises(known.container)).toEqual(["75%", "25%", "0%", "0%"]);
     expect(tiles.map((node) => node.querySelector(".aspect-card__count")?.textContent)).toEqual([
       "7,500",
       "2,500",
@@ -516,7 +511,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.textContent).toContain("Opens 2 December, 12:00 UTC");
     expect(countdown.querySelectorAll('[role="timer"]')).toHaveLength(1);
     expect(countdown.textContent).toContain(
-      `4 Aspects, ${Number(release.definition.economy.race.Some.season_days)} days, one hyperstructure to build.`,
+      `4 Aspects, ${Number(release.definition.economy.race_goal.season_days)} days, one hyperstructure to build.`,
     );
     expect([...countdown.querySelectorAll("[data-aspect]")].map((node) => node.getAttribute("data-aspect"))).toEqual(
       aspects.map(({ name }) => name),
@@ -839,7 +834,6 @@ describe("once the season is over", () => {
       finish_height: 10_000,
       season_days: 50,
       heights: { 1: 800, 2: 4_857, 3: 10_000, 4: 3_220 },
-      triumph_percents: { 1: 200, 2: 200, 3: 50, 4: 200 },
       winner: 3,
     },
     player_state: null,
@@ -882,7 +876,6 @@ it("omits a dash on an unnumbered season, hides static LORDS claims, and renders
       finish_height: 7_500,
       season_days: 30,
       heights: { 1: 1_200, 2: 800, 3: 0, 4: 0 },
-      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
     },
   });
   reads.directory = answered({ games: [activeSeason] });
@@ -940,7 +933,6 @@ it("draws the signed-out Play board immediately while identity is pending or fai
       finish_height: 10_000,
       season_days: 50,
       heights: { 1: 400, 2: 200, 3: 0, 4: 0 },
-      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
     },
     player_state: null,
   });

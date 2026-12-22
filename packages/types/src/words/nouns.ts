@@ -217,6 +217,12 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   ruin: { ...BEASTS.hydra, family: "ruin", layer: 3, scale: 1.2 },
 } as const satisfies Record<BeastFamily, BeastRow>;
 
+const SURFACE_DARK_BEASTS = {
+  herd: { ...BEASTS.tarrasque, layer: 0 },
+  camp: { ...BEASTS.ettin, layer: 0 },
+  rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
+} as const satisfies Partial<Record<BeastFamily, BeastRow>>;
+
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
 const NAMED_BEASTS: readonly DeepBeastRow[] = [
@@ -228,6 +234,7 @@ const NAMED_BEASTS: readonly DeepBeastRow[] = [
 export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
   ...NAMED_BEASTS,
   ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+  ...Object.values(SURFACE_DARK_BEASTS),
   DEEP_SHADOW,
 ];
 
@@ -239,8 +246,15 @@ export const beastOf = (family: BeastFamily, layer: number): BeastRow => {
   return beast;
 };
 
-export const siteBeastOf = (family: BeastFamily, depth: number, gameHasDeep: boolean): BeastRow =>
-  !gameHasDeep && depth === DEEPLESS_FOURTH_LAYER ? DEEPLESS_FOURTH_LAYER_BEASTS[family] : beastOf(family, depth);
+export const siteBeastOf = (
+  family: BeastFamily,
+  depth: number,
+  { gameHasDeep, inTheDark }: { gameHasDeep: boolean; inTheDark: boolean },
+): BeastRow => {
+  if (!gameHasDeep && depth === DEEPLESS_FOURTH_LAYER) return DEEPLESS_FOURTH_LAYER_BEASTS[family];
+  const darkBeasts: Partial<Record<BeastFamily, BeastRow>> = SURFACE_DARK_BEASTS;
+  return (inTheDark && depth === 0 && darkBeasts[family]) || beastOf(family, depth);
+};
 
 export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>
   Object.values<BeastRow>(BEASTS)

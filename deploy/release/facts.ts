@@ -11,6 +11,7 @@ import {
   VERIFIER_ARTIFACT,
   type ReleaseName,
 } from "./native-release";
+import { assertPinnedRelease, committedPin } from "./release-pins";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WORLD = resolve(ROOT, "contracts/l3/world-native");
@@ -28,7 +29,7 @@ function readSchema(): NativeSchema {
 function releaseFacts(name: ReleaseName, schema: NativeSchema): NativeReleaseFacts {
   const { family, release, artifacts } = NATIVE_RELEASES[name];
   const worldClass = (contract: string) => classHash(resolve(WORLD, artifacts, `world_native_${contract}`));
-  return {
+  const facts = {
     family,
     releaseId: release,
     migrationClassHash: "0x0",
@@ -40,6 +41,8 @@ function releaseFacts(name: ReleaseName, schema: NativeSchema): NativeReleaseFac
       verifier: classHash(resolve(ROOT, VERIFIER_ARTIFACT)),
     },
   };
+  assertPinnedRelease(name, facts, committedPin(name));
+  return facts;
 }
 
 function shippedReleases(): ShippedReleases {

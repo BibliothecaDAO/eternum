@@ -44,6 +44,10 @@ fn landed(scale: u8) -> Veil {
 }
 
 pub fn landed_before(scale: u8, kind: Option<VeilBossKind>) -> Veil {
+    landed_under(scale, kind, None)
+}
+
+fn landed_under(scale: u8, kind: Option<VeilBossKind>, boon: Option<crate::boons::BoonKind>) -> Veil {
     let (d, game_id) = super::aspects::setup_aspects_with(
         CreateGameParams {
             seed: 93,
@@ -57,6 +61,9 @@ pub fn landed_before(scale: u8, kind: Option<VeilBossKind>) -> Veil {
     let now = FIXTURE_START + 600;
     if let Some(kind) = kind {
         draw_kind(d, ResourceKey { game_id, entity_id: expedition.home }, expedition.day, kind);
+    }
+    if let Some(boon) = boon {
+        super::boons::give_boon(d, game_id, 1, expedition.day, boon);
     }
     find_spire(expedition, 1, now);
     applied(d, game_id, enter(expedition.key.explorer_id, 1), now);
@@ -261,6 +268,19 @@ fn whole_day_at(scale: u8) {
 #[test]
 fn a_boss_keeps_its_damage_grows_pays_its_points_and_leaves_an_outpost_until_nightfall() {
     whole_day_at(1);
+}
+
+#[test]
+fn the_warriors_boon_sends_the_boss_and_its_growth_with_fewer_troops_for_the_same_points() {
+    let veil = landed_under(1, None, Some(crate::boons::BoonKind::Warrior));
+    let point: u128 = VEIL_BOSS_TROOPS_PER_POINT.into();
+    let first: u128 = VEIL_BOSS_POINTS_BASE.into() * point;
+    let raised = boss(veil);
+    assert_eq!(raised.points, VEIL_BOSS_POINTS_BASE);
+    assert_eq!(guard_troops(veil, raised.site_id), first * 85 / 100 * RESOURCE_PRECISION);
+    beat_beast(veil, 0, RING_TWO, 3 * point);
+    assert_eq!(boss(veil), VeilBoss { points: VEIL_BOSS_POINTS_BASE + 3, ..raised });
+    assert_eq!(guard_troops(veil, raised.site_id), (first + 3 * point) * 85 / 100 * RESOURCE_PRECISION);
 }
 
 #[test]

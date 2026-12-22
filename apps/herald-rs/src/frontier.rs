@@ -10,6 +10,7 @@ use crate::rpc::Rpc;
 use crate::directory::is_check_game;
 use crate::felt::Felt;
 use crate::fold::Fold;
+use crate::race::RACE_MODELS;
 use crate::schema::Registry;
 use crate::scope::SCOPE;
 use crate::skins::account_skins;
@@ -47,8 +48,8 @@ impl Rows<'_> {
         self.game(model, game).into_iter().next().ok_or_else(|| format!("Missing native {model} for game {game}"))
     }
 
-    fn is_season_one(&self, game: u32) -> bool {
-        self.fold.game_row_count(self.of("RaceRules"), game) > 0
+    fn races_aspects(&self, game: u32) -> bool {
+        RACE_MODELS.iter().any(|model| self.fold.game_row_count(self.of(model), game) > 0)
     }
 }
 
@@ -94,7 +95,7 @@ pub fn closed_days(fold: &Fold, registry: &Registry, previous: i64, timestamp: i
             continue;
         }
         let unit = number(field(&rows.required("SliceRules", id)?, "day_unit_seconds"))?;
-        if unit == 0 || field(game, "settled") == &Value::Bool(true) || rows.is_season_one(id) {
+        if unit == 0 || field(game, "settled") == &Value::Bool(true) || rows.races_aspects(id) {
             continue;
         }
         let calendar = Calendar {
@@ -309,7 +310,7 @@ impl Board {
     pub fn prepare(fold: &Fold, registry: &Registry, game: u32) -> Result<Board, String> {
         let rows = Rows { fold, registry };
         rows.required("GameRegistry", game)?;
-        if rows.is_season_one(game) {
+        if rows.races_aspects(game) {
             return Err("Season 1 ranks Aspects by height, not players by sites".into());
         }
         let cosmetics = Cosmetics::read(&rows, game)?;

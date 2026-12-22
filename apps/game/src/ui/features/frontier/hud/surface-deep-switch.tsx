@@ -15,6 +15,7 @@ import {
   unlockedLayerForTier,
 } from "./map-layers";
 import { useHudLayout, useHudSideways } from "@/hooks/helpers/use-compact-hud";
+import { usePartShown } from "../opening/opening-context";
 import { useHudPopover } from "./hud-popover";
 import { type HudFrame, useHudFrame } from "@/ui/layouts/hud-for";
 
@@ -131,10 +132,10 @@ const usePlaceSwitchState = (
   props: PlaceSwitchProps & { lines?: Partial<Record<LayerKey, string>> },
   placement: "below" | "above" = "below",
 ) => {
-  const entries = layerEntries(props, useHudFrame()).map((entry) => ({
-    ...entry,
-    line: entry.locked ? entry.line : props.lines?.[entry.key],
-  }));
+  const depthsShown = usePartShown("depth-tabs");
+  const entries = layerEntries(props, useHudFrame())
+    .filter((entry) => entry.depth === undefined || depthsShown)
+    .map((entry) => ({ ...entry, line: entry.locked ? entry.line : props.lines?.[entry.key] }));
   const shownKey = shownLayerKey(props.layers);
   const shown = entries.find((entry) => entry.key === shownKey) ?? entries[0]!;
   const inRealm = !props.isMapView;

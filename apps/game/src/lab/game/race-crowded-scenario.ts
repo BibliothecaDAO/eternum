@@ -1,33 +1,30 @@
 import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
-import { nativeBaneConstants, nativeRaceConstants } from "@bibliothecadao/eternum/game-client";
 
 import { type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { withWorldBane } from "@/lab/game/bane-scenario";
+import { boonDayFacts, withBoonToday } from "@/lab/game/boon-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 
-const ALTAR_CHARGES = [
-  [2, 940],
-  [3, 610],
-  [4, 120],
+const ALTAR_MINUTES = [
+  { aspect: 2, minutes: [1200, 940, 380, 300] },
+  { aspect: 3, minutes: [0, 610, 1220, 0] },
+  { aspect: 4, minutes: [120, 0, 0, 240] },
 ] as const;
-const RIVAL_ASPECTS = [2, 3, 4] as const;
-const YESTERDAY_ACTIVE = 5;
 
 export const raceCrowdedScenario = (): LabScenario => {
   const race = raceScenario();
   const secondDay = { ...race, startsAt: dayOf(readExpeditionRules(race.store, 1)!, race.startsAt)!.end + 60 };
-  const scenario = withWorldBane(secondDay, nativeBaneConstants.ASH_FALL);
+  const scenario = withBoonToday(secondDay, { boon: "Worker", bane: { kind: "Warrior", sender: 2 } });
   const { store, startsAt } = scenario;
   const { index: day } = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
   store.applyFacts([
-    ...ALTAR_CHARGES.map(([aspect, charge], index) => fact("AltarBar", `0xa5c${index}`, { aspect, charge })),
-    ...RIVAL_ASPECTS.map((aspect, index) =>
-      fact("AspectActivity", `0xa5d${index}`, { aspect, day: day - 1, active: YESTERDAY_ACTIVE }),
-    ),
-    fact("TriumphDay", "0xa5c4", { aspect: 2, stage: nativeRaceConstants.PALE_MOON_STAGE, day }),
-    fact("BaneProgress", "0xa5c5", { aspect: 3, day, completed: YESTERDAY_ACTIVE, ended_at: startsAt - 60 }),
+    ...ALTAR_MINUTES.map(({ aspect, minutes }) => altarMinutes(aspect, minutes)),
+    ...boonDayFacts(store, 2, day, { boon: "Warrior" }),
   ] as never);
   return scenario;
 };
 
-const fact = (model: string, key: string, value: object): LabFact => ({ model, key, value: { game_id: 1, ...value } });
+const altarMinutes = (aspect: number, [traveller, hunter, worker, warrior]: readonly number[]): LabFact => ({
+  model: "AltarMinutes",
+  key: `0xa5c${aspect}`,
+  value: { game_id: 1, aspect, traveller, hunter, worker, warrior },
+});

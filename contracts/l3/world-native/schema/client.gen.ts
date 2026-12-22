@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "d2f72add9c78f60ce6bf1ada4edf0c86bf2a480de692484f7a5819368fdddaa6";
+export const nativeFactSchemaIdentity = "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -46,25 +46,7 @@ export const nativeIdentifiers = {
     "HUNT": 2,
     "UPGRADE": 3,
     "QUEST_COUNT": 4,
-    "UPGRADE_DAYS_BEFORE": 3,
-    "STAND": 7,
-    "LIGHTS": 8,
-    "CULL": 9
-  },
-  "bane": {
-    "BLOOD_MOON": 1,
-    "MIST_TIDE": 2,
-    "ASH_FALL": 3,
-    "BLOOD_MOON_QUEST": 7,
-    "MIST_TIDE_QUEST": 8,
-    "ASH_FALL_QUEST": 9
-  },
-  "race": {
-    "STAGE_COUNT": 5,
-    "CLEAR_MIST_STAGE": 1,
-    "SECOND_WIND_STAGE": 2,
-    "PALE_MOON_STAGE": 3,
-    "SPOILS_STAGE": 4
+    "UPGRADE_DAYS_BEFORE": 3
   },
   "achievement": {
     "CROWN": 1,
@@ -290,6 +272,7 @@ export interface NativeRows {
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint; readonly amount: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint; readonly commitment: bigint; readonly account: bigint; readonly amount: bigint; readonly cancelled: boolean };
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
+  RaceGoal: { readonly game_id: number; readonly season_days: bigint; readonly height: number };
   BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
   Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number; readonly count: bigint };
@@ -303,6 +286,9 @@ export interface NativeRows {
   PlayerStock: { readonly game_id: number; readonly player: bigint; readonly entity_id: bigint };
   RaceResult: { readonly game_id: number; readonly winner: (number) | null; readonly ended_at: bigint; readonly scheduled_end_at: bigint };
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
+  BoonRules: { readonly game_id: number; readonly traveller_percent: number; readonly hunter_percent: number; readonly worker_percent: number; readonly warrior_percent: number };
+  AltarMinutes: { readonly game_id: number; readonly aspect: number; readonly traveller: number; readonly hunter: number; readonly worker: number; readonly warrior: number };
+  BoonDay: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly boon: ("Traveller" | "Hunter" | "Worker" | "Warrior") | null; readonly banes: readonly ({ readonly kind: "Traveller" | "Hunter" | "Worker" | "Warrior"; readonly sender: number })[] };
   QuestRules: { readonly game_id: number; readonly base_counts: readonly (number)[]; readonly labor: bigint; readonly essence: bigint; readonly bonus_percent: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly progress: bigint; readonly completed_level: number };
   QuestUpgrade: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
@@ -419,6 +405,7 @@ export interface NativeKeys {
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint };
   DepositReceipt: { readonly game_id: number; readonly id: bigint };
   RaceRules: { readonly game_id: number };
+  RaceGoal: { readonly game_id: number };
   BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
   Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number };
@@ -432,6 +419,9 @@ export interface NativeKeys {
   PlayerStock: { readonly game_id: number; readonly player: bigint };
   RaceResult: { readonly game_id: number };
   BaneRules: { readonly game_id: number };
+  BoonRules: { readonly game_id: number };
+  AltarMinutes: { readonly game_id: number; readonly aspect: number };
+  BoonDay: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   QuestRules: { readonly game_id: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   QuestUpgrade: { readonly game_id: number; readonly home: bigint };
@@ -1020,6 +1010,17 @@ export const nativeFactModels = {
       "spoils_percent": "u16"
     }
   },
+  "RaceGoal": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "season_days": "u64",
+      "height": "u32"
+    }
+  },
   "BlitzRules": {
     "keys": [
       "game_id"
@@ -1247,6 +1248,78 @@ export const nativeFactModels = {
       "production_percent": "u16",
       "quest_counts": [
         "u128"
+      ]
+    }
+  },
+  "BoonRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "traveller_percent": "u8",
+      "hunter_percent": "u8",
+      "worker_percent": "u8",
+      "warrior_percent": "u8"
+    }
+  },
+  "AltarMinutes": {
+    "keys": [
+      "game_id",
+      "aspect"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "traveller": "u32",
+      "hunter": "u32",
+      "worker": "u32",
+      "warrior": "u32"
+    },
+    "absence": {
+      "parent": "DeepRules",
+      "value": "zero",
+      "meaning": "This Aspect has held no Altar in this game.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
+    }
+  },
+  "BoonDay": {
+    "keys": [
+      "game_id",
+      "aspect",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "day": "u64",
+      "boon": {
+        "option": {
+          "enum": [
+            "Traveller",
+            "Hunter",
+            "Worker",
+            "Warrior"
+          ]
+        }
+      },
+      "banes": [
+        {
+          "kind": {
+            "enum": [
+              "Traveller",
+              "Hunter",
+              "Worker",
+              "Warrior"
+            ]
+          },
+          "sender": "u8"
+        }
       ]
     }
   },
@@ -3095,7 +3168,9 @@ export const nativeSyncScopes = {
   "AspectRules": "shared",
   "QuestRules": "shared",
   "BaneRules": "shared",
+  "BoonRules": "shared",
   "RaceRules": "shared",
+  "RaceGoal": "shared",
   "BlitzRules": "shared",
   "RaceMember": "shared",
   "Achievement": {
@@ -3125,6 +3200,8 @@ export const nativeSyncScopes = {
   "BaneProgress": "shared",
   "TeamBane": "shared",
   "AltarBar": "shared",
+  "AltarMinutes": "shared",
+  "BoonDay": "shared",
   "BaneGrant": {
     "owners": [
       "account"

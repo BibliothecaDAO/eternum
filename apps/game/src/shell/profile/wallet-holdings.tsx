@@ -47,7 +47,7 @@ export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
       <span className="text-app-label text-app-muted">{words.wallet.holdings}</span>
       {WALLET_TOKENS.map(({ key }) => {
         const holding = reading.holdings.find((held) => held.key === key);
-        if (holding) return <TokenRow key={key} token={holding} held={heldText(holding)} data-wallet-holding={key} />;
+        if (holding) return <HoldingRow key={key} holding={holding} />;
         return (
           reading.pending.includes(key) && <TokenRow key={key} token={{ key }} held="…" data-wallet-reading={key} />
         );
@@ -55,6 +55,10 @@ export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
     </section>
     {reading.unread && <WalletUnread onRetry={reading.retry} />}
   </>
+);
+
+export const HoldingRow = ({ holding }: { holding: Holding }) => (
+  <TokenRow token={holding} held={heldText(holding)} data-wallet-holding={holding.key} />
 );
 
 const TokenRow = ({ token, held, ...marks }: TokenRowProps) => (

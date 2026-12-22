@@ -10,7 +10,7 @@ export const blitzPreset: NativePreset = {
   race: null,
   glory: null,
   dailyQuest: null,
-  banes: null,
+  boons: null,
   startingTroops: ["Paladin"],
   realmResources: realmResourcePool,
   bridgeResources: [],

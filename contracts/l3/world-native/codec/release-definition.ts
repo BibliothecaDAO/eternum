@@ -130,7 +130,11 @@ export function liveGameCanFollow(from: number, to: number): boolean {
 
 interface LiveGameTerms {
   rules: { tick_config: unknown; day_unit_seconds: unknown; mode_rules: unknown };
-  economy?: { race?: { Some?: { stage_height?: number } }; deep?: { Some?: { altar_threshold?: number } } };
+  economy?: {
+    race?: { Some?: { stage_height?: number } };
+    race_goal?: { height?: number };
+    deep?: { Some?: { altar_threshold?: number } };
+  };
 }
 
 function termsLiveGamesKeep(release: number): string {
@@ -142,6 +146,7 @@ function termsLiveGamesKeep(release: number): string {
     day_unit_seconds: rules.day_unit_seconds,
     mode_rules: rules.mode_rules,
     stage_height: economy?.race?.Some?.stage_height,
+    goal_height: economy?.race_goal?.height,
     altar_threshold: economy?.deep?.Some?.altar_threshold,
   });
 }

@@ -69,25 +69,7 @@ export const nativeQuestConstants = {
   "UPGRADE": 3,
   "QUEST_COUNT": 4,
   "UPGRADE_DAYS_BEFORE": 3,
-  "STAND": 7,
-  "LIGHTS": 8,
-  "CULL": 9,
   "REALM_BONUS_PERCENT": 125
-} as const;
-export const nativeBaneConstants = {
-  "BLOOD_MOON": 1,
-  "MIST_TIDE": 2,
-  "ASH_FALL": 3,
-  "BLOOD_MOON_QUEST": 7,
-  "MIST_TIDE_QUEST": 8,
-  "ASH_FALL_QUEST": 9
-} as const;
-export const nativeRaceConstants = {
-  "STAGE_COUNT": 5,
-  "CLEAR_MIST_STAGE": 1,
-  "SECOND_WIND_STAGE": 2,
-  "PALE_MOON_STAGE": 3,
-  "SPOILS_STAGE": 4
 } as const;
 export const nativeAchievementConstants = {
   "CROWN": 1,
@@ -115,6 +97,8 @@ export const nativeAchievementConstants = {
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 3,
+  "TACTICIAN_FOE_PERCENT": 50,
+  "TACTICIAN_LOSS_PERCENT": 15,
   "GLORY_BY_STEPS": [
     100,
     200,
@@ -808,4 +792,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "ca5b557b8a4ffd1f924e091954c6df30a3c195627527fed8b061ef912c2355f7";
+export const nativeBalanceIdentity = "88f81fe4bdd2bbb5ec756ba46e7f389b6844debbeadb57a8126b5e058f55d500";

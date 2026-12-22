@@ -8,13 +8,6 @@ import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 
 import { canShowRaceScene, type ShownRaceScene, showRaceScene } from "./race-scene";
 
-type AspectRaceCanvasSurface = "shell" | "shell-compact";
-
-const SURFACE_CLASS: Record<AspectRaceCanvasSurface, string> = {
-  shell: "race-stage race-stage--shell",
-  "shell-compact": "race-stage race-stage--shell-compact",
-};
-
 const defaultAnchors = (standings: readonly RaceTowerEntry[]): TowerPlateAnchor[] =>
   standings.map((standing, index) => ({
     aspectId: standing.aspectId,
@@ -29,12 +22,10 @@ export function AspectRaceCanvas({
   standings,
   finishHeight,
   deep,
-  surface,
 }: {
   standings: readonly RaceTowerEntry[];
   finishHeight: number;
   deep: RaceDeep;
-  surface: AspectRaceCanvasSurface;
 }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const shownRef = useRef<ShownRaceScene | null>(null);
@@ -90,16 +81,13 @@ export function AspectRaceCanvas({
     };
   }, []);
 
-  const markSize = surface === "shell-compact" ? 18 : 22;
-
   return (
     <div
       ref={hostRef}
       data-race-stage
-      data-race-surface={surface}
       data-ready={ready || undefined}
       data-error={error ? "true" : undefined}
-      className={SURFACE_CLASS[surface]}
+      className="race-stage"
     >
       {error && (
         <div className="absolute inset-x-3 top-3 z-10">
@@ -113,7 +101,7 @@ export function AspectRaceCanvas({
             className="race-stage__plate"
             style={{ left: `${anchor.leftPercent}%`, top: `${anchor.topPercent}%` }}
           >
-            <AspectMark aspect={anchor.aspectId} size={markSize} decorative />
+            <AspectMark aspect={anchor.aspectId} size={18} decorative />
           </span>
         ))}
       </div>

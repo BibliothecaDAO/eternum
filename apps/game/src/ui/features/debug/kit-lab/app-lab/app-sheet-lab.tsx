@@ -181,7 +181,7 @@ const TypeSection = () => (
   <Element
     name="Type scale"
     todayLabel={TODAY}
-    rule="Nine roles, each a face, a size and a weight: a game's title in Realms Titling, headings in IM Fell English SC, controls in Cinzel, everything read in Exo 2, nothing under 14px. An app text takes a role, never a size."
+    rule="Nine roles, each a face, a size and a weight: a game's title in Realms Titling, headings in Realms Letterpress SC, controls in Cinzel, everything read in Exo 2, nothing under 14px. An app text takes a role, never a size."
     sheet={
       <div className="flex flex-col gap-3">
         {(Object.keys(APP_TYPE) as (keyof typeof APP_TYPE)[]).map((role) => (

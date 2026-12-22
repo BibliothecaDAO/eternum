@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { usePwaUpdate } from "@/pwa/pwa-update-prompt";
 import { appQueryClient } from "@/runtime/query-client";
@@ -21,7 +21,7 @@ const useOnline = () =>
     () => true,
   );
 
-export const useAppNotice = () => {
+export const useAppNotice = (own?: ReactNode): ReactNode => {
   const online = useOnline();
   const update = usePwaUpdate();
   const [updating, setUpdating] = useState(false);
@@ -39,6 +39,7 @@ export const useAppNotice = () => {
         }
       />
     );
+  if (own) return own;
   if (update.ready)
     return (
       <AppNotice

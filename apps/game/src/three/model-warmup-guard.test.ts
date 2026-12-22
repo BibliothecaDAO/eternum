@@ -30,7 +30,7 @@ const REQUIRED_WARMUP_OWNERS = [
   "terrain/terrain-wildlife.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
-  "race/aspect-race-renderer.ts",
+  "race/aspect-race-scene.ts",
 ];
 
 const MODEL_LOADER_SYMBOL =

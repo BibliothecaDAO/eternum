@@ -1,6 +1,6 @@
 #[starknet::contract]
 pub mod BridgeLogic {
-    use crate::logic::banes::BaneState;
+    use crate::logic::boons::BoonState;
     use crate::logic::entry::EntryAdministration;
     use crate::logic::guilds::GuildState;
     use crate::logic::quests::QuestState;
@@ -15,13 +15,9 @@ pub mod BridgeLogic {
     impl HomeGrants = EntryAdministration::HomeGrantsImpl<ContractState>;
     #[abi(embed_v0)]
     impl ResourceContext = EntryAdministration::ResourceContextImpl<ContractState>;
-    component!(path: BaneState, storage: banes, event: BaneEvent);
+    component!(path: BoonState, storage: boons, event: BaneEvent);
     #[abi(embed_v0)]
-    impl BaneEffects = BaneState::EffectsImpl<ContractState>;
-    #[abi(embed_v0)]
-    impl BaneCalendar = BaneState::CalendarImpl<ContractState>;
-    #[abi(embed_v0)]
-    impl TeamBanes = BaneState::TeamImpl<ContractState>;
+    impl BoonEffects = BoonState::EffectsImpl<ContractState>;
     component!(path: QuestState, storage: quests, event: QuestEvent);
     #[abi(embed_v0)]
     impl QuestProgress = QuestState::ProgressImpl<ContractState>;
@@ -68,7 +64,7 @@ pub mod BridgeLogic {
         #[substorage(v0)]
         quests: QuestState::Storage,
         #[substorage(v0)]
-        banes: BaneState::Storage,
+        boons: BoonState::Storage,
         #[substorage(v0)]
         release: ReleaseState::Storage,
     }
@@ -78,7 +74,7 @@ pub mod BridgeLogic {
         GuildEvent: GuildState::Event,
         AdministrationEvent: EntryAdministration::Event,
         QuestEvent: QuestState::Event,
-        BaneEvent: BaneState::Event,
+        BaneEvent: BoonState::Event,
         ReleaseEvent: ReleaseState::Event,
     }
 }

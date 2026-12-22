@@ -185,6 +185,19 @@ fn a_shadow_lives_the_same_day_in_a_game_twelve_times_as_fast() {
 }
 
 #[test]
+fn the_warriors_boon_sends_the_shadow_with_fewer_troops_and_its_bane_with_more() {
+    let (d, game_id) = game(1);
+    let warrior = crate::boons::BoonKind::Warrior;
+    super::boons::give_boon(d, game_id, 1, 0, warrior);
+    super::boons::send_bane(d, game_id, 2, 0, warrior, 1);
+    for (salt, aspect, troops) in array![(9411, 1_u8, 144_500_u128), (9412, 2, 195_500), (9413, 3, FIRST_SHADOW)] {
+        let member = realm(player(d, salt), game_id, aspect);
+        land_in_hollow(member.d, army_in(member, 0), NOW);
+        assert_eq!((standing(member, 0), at_dawn(member, 0)), (whole(troops), whole(FIRST_SHADOW)));
+    }
+}
+
+#[test]
 fn the_dawn_troops_are_the_guards_of_the_days_deep() {
     for (size, troops) in array![(1_u8, FIRST_SHADOW), (2, 385_000)] {
         assert_eq!(crate::logic::deep_shadow::site_guards(size), whole(troops));

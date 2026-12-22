@@ -231,16 +231,11 @@ export const surfaceVariables = (colors: Palette, finish: Finish): Record<string
 
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
-/**
- * The brand's faces, one role each (Realms Brand Deck v3, page 6): Realms Titling for a game's title, IM Fell English SC
- * for headings, Exo 2 for everything read, Cinzel for short labels and controls. Each comes from the brand kit
- * (`02-Fonts`) and is served from the app (public/fonts/SOURCE.md); the HUD reads in the reading face.
- */
 export const FONTS = {
   /** A game's own title, at 32px and above: Frontier, Blitz 16:00. Its capitals only; others fall back to headings. */
-  game: '"Realms Titling", "IM Fell English SC", serif',
+  game: '"Realms Titling", "Realms Letterpress SC", serif',
   /** Headings: a page's or a panel's title, the one display line of a page. */
-  display: '"IM Fell English SC", serif',
+  display: '"Realms Letterpress SC", serif',
   /** Controls and short labels: buttons, tabs, the bar's places, the footer's links. */
   ui: '"Cinzel", serif',
   /** Everything read: text, rows, chips, figures. */
@@ -259,8 +254,8 @@ export const FONT_FACES = [
     fontDisplay: "swap",
   },
   {
-    fontFamily: '"IM Fell English SC"',
-    src: 'url("/fonts/im-fell-english-sc-regular.ttf") format("truetype")',
+    fontFamily: '"Realms Letterpress SC"',
+    src: 'url("/fonts/realms-letterpress-sc-regular.woff2") format("woff2")',
     fontWeight: "100 900",
     fontDisplay: "swap",
   },
@@ -478,7 +473,6 @@ export const HUD_SHEET = {
   bad: "#ff7b6b",
   bane: "#ff7b6b",
   "standing-claimed": HUD_COLORS.gold,
-  "standing-bane-held": "#ff9a3c",
   poison: "#9be64c",
   warn: "#f0b35a",
   /** Troop tiers, as channels: T1 blue, T2 green, T3 purple. */

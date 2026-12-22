@@ -38,7 +38,6 @@
   "apps/game/src/three/constants/army-constants.ts": 2,
   "apps/game/src/three/constants/scene-constants.ts": 3,
   "apps/game/src/three/cosmetics/registry.ts": 2,
-  "apps/game/src/three/effects/triumph-troop-vfx.ts": 1,
   "apps/game/src/three/managers/army-model-behavior-policy.ts": 1,
   "apps/game/src/three/managers/strategic-marker-layer.ts": 1,
   "apps/game/src/three/managers/structure-label-state.ts": 1,

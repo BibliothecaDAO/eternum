@@ -114,18 +114,21 @@ fn relic_balances_keep_precision_without_production_rows() {
 fn elapsed_seconds_pay_exactly_however_often_production_settles() {
     // The exact Frontier farm rate pays for every second, including between armies ticks.
     let rate = 84000000_u64;
-    let mut production = Production {
-        remainder: 0, building_count: 1, production_rate: rate, output_amount_left: 0, last_settled_at: 0,
+    let mut resource = crate::resources::SettledResource {
+        balance: 0,
+        production: Production {
+            remainder: 0, building_count: 1, production_rate: rate, output_amount_left: 0, last_settled_at: 0,
+        },
+        weight: Weight { capacity: core::num::traits::Bounded::MAX, weight: 0 },
+        limit: None,
     };
-    let mut balance = 0_u128;
-    let mut weight = Weight { capacity: core::num::traits::Bounded::MAX, weight: 0 };
     let mut now = 0_u32;
     let mut seed = 7_u128;
     for _ in 0..10000_u32 {
         seed = (seed * 6364136223846793005 + 1442695040888963407) % 0x10000000000000000;
         now += (seed % 300).try_into().unwrap();
-        crate::resources::settle(crate::resources::WHEAT, ref balance, ref production, ref weight, 1, None, now);
-        assert_eq!(balance, Into::<u32, u128>::into(now) * Into::<u64, u128>::into(rate));
+        crate::resources::settle_windows(crate::resources::WHEAT, ref resource, 1, now, array![].span());
+        assert_eq!(resource.balance, Into::<u32, u128>::into(now) * Into::<u64, u128>::into(rate));
     }
 }
 
@@ -137,18 +140,21 @@ fn frontier_rates_keep_the_same_total_at_every_output_tier() {
     ] {
         for picks in 0_u128..5 {
             let tier_rate = Into::<u64, u128>::into(rate) * (10000 + picks * 2500) / 10000;
-            let mut production = Production {
-                remainder: 0,
-                building_count: 1,
-                production_rate: tier_rate.try_into().unwrap(),
-                output_amount_left: crate::resources::UNLIMITED_OUTPUT,
-                last_settled_at: 0,
+            let mut made = crate::resources::SettledResource {
+                balance: 0,
+                production: Production {
+                    remainder: 0,
+                    building_count: 1,
+                    production_rate: tier_rate.try_into().unwrap(),
+                    output_amount_left: crate::resources::UNLIMITED_OUTPUT,
+                    last_settled_at: 0,
+                },
+                weight: Weight { capacity: core::num::traits::Bounded::MAX, weight: 0 },
+                limit: None,
             };
-            let mut balance = 0;
-            let mut weight = Weight { capacity: core::num::traits::Bounded::MAX, weight: 0 };
-            crate::resources::settle(resource, ref balance, ref production, ref weight, 0, None, 10000 * 120);
+            crate::resources::settle_windows(resource, ref made, 0, 10000 * 120, array![].span());
             let cents = base_cents * (4 + picks) / 4;
-            assert_eq!(balance, cents * crate::rules::RESOURCE_PRECISION / 100 * 10000);
+            assert_eq!(made.balance, cents * crate::rules::RESOURCE_PRECISION / 100 * 10000);
         }
     }
 }

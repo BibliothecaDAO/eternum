@@ -15,7 +15,7 @@ use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLi
 const QUEST_SEED: felt252 = 1;
 
 fn map_target(castle: u8) -> u128 {
-    crate::logic::banes::target(crate::quests::MAP, castle)
+    crate::logic::quests::target(crate::quests::MAP, castle)
 }
 
 fn quest_game() -> (Deployment, u32) {

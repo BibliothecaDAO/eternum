@@ -30,7 +30,7 @@ test("the schema identity hashes every identifier and no tunable number", async 
   const identifiers = identifierConstants(balance);
   assert.deepEqual(wire.identifierConstants, identifiers);
   const identifierNames = new Set(Object.values(identifiers).flatMap(Object.keys));
-  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "ASH_FALL", "POWER"].every((name) => identifierNames.has(name)));
+  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "POWER"].every((name) => identifierNames.has(name)));
   const hashed = JSON.stringify(wire);
   const tunables = Object.values(balance)
     .flatMap(Object.keys)
@@ -69,7 +69,6 @@ const HASHED_QUANTITIES = [
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
   "ring.RING_COUNT",
-  "race.STAGE_COUNT",
   "arrival.SLOTS_PER_DAY",
 ];
 

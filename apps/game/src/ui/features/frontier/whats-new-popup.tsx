@@ -35,19 +35,28 @@ export const WhatsNewPopupCard = ({ close }: { close: () => void }) => (
   />
 );
 
-export const WhatsNewButton = () => {
+export const useWhatsNewDialog = () => {
   const [open, setOpen] = useState(false);
   const read = useNewestNoteRead();
   const close = () => {
     void markNewestNoteRead();
     setOpen(false);
   };
+  return {
+    unread: !read,
+    show: () => setOpen(true),
+    dialog: open ? createPortal(<WhatsNewPopupCard close={close} />, document.body) : null,
+  };
+};
+
+export const WhatsNewButton = () => {
+  const { unread, show, dialog } = useWhatsNewDialog();
   return (
     <>
-      <span className="whats-new-button" data-unread={read ? undefined : ""}>
-        <HudIconButton icon="book" label={words.app.whatsNew} onClick={() => setOpen(true)} />
+      <span className="whats-new-button" data-unread={unread ? "" : undefined}>
+        <HudIconButton icon="book" label={words.app.whatsNew} onClick={show} />
       </span>
-      {open && createPortal(<WhatsNewPopupCard close={close} />, document.body)}
+      {dialog}
     </>
   );
 };

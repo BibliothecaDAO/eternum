@@ -5,7 +5,7 @@ import type { Target } from "./settings";
 import type { PrivateStore } from "./private-store";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../release/native-release";
 import type { ShippedReleases } from "../../config/deployer/clean/world/native/types";
-import pinned from "../../contracts/l3/world-native/release-classes.json";
+import { committedPin, differingClasses } from "../release/release-pins";
 import schema from "../../contracts/l3/world-native/schema/schema.json";
 import type { ReleaseIdentity } from "../../apps/launch-service/src/operator-api";
 
@@ -51,12 +51,9 @@ function verifiedReleaseIdentity(build: BoxBuild, name: ReleaseName): ReleaseIde
     throw new PublicError(
       `The box half built ${built ? `${name} release ${built.releaseId}` : `no ${name} release`}; this commit ships release ${releaseId}. Run the box half at this commit first.`,
     );
-  const pins: Record<string, string> = pinned[name].logic;
   const differing = [
     ...(built.schema === schema.identity ? [] : ["schema"]),
-    ...Object.keys({ ...built.classes.logic, ...pins }).filter(
-      (logic) => !Bun.deepEquals(built.classes.logic[logic], pins[logic]),
-    ),
+    ...differingClasses(built.classes.logic, committedPin(name).logic),
   ];
   if (differing.length > 0)
     throw new PublicError(

@@ -93,13 +93,11 @@ pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::Frontie
     rules
 }
 
-pub fn frontier(
-    rules: crate::expeditions::FrontierDiscoveryRules, find_percent: u16, empty_reveals: u8, seed: u256,
-) -> Discovery {
+pub fn frontier(rules: crate::expeditions::FrontierDiscoveryRules, empty_reveals: u8, seed: u256) -> Discovery {
     let kinds = frontier_weights(rules);
     let mut total: u128 = 0;
     for (_, weight) in kinds.span() {
-        total += *weight * find_percent.into() / 100;
+        total += *weight;
     }
     let floor = empty_reveals >= rules.empty_reveal_limit;
     let draw = crate::random::range(seed, 29, if floor {
@@ -107,7 +105,7 @@ pub fn frontier(
     } else {
         10000
     });
-    frontier_at_roll(kinds.span(), find_percent, draw)
+    frontier_at_roll(kinds.span(), draw)
 }
 
 pub fn frontier_weights(rules: crate::expeditions::FrontierDiscoveryRules) -> Array<(Discovery, u128)> {
@@ -121,13 +119,12 @@ pub fn frontier_weights(rules: crate::expeditions::FrontierDiscoveryRules) -> Ar
     ]
 }
 
-pub fn frontier_at_roll(kinds: Span<(Discovery, u128)>, find_percent: u16, mut draw: u128) -> Discovery {
-    for (kind, base) in kinds {
-        let weight = *base * find_percent.into() / 100;
-        if draw < weight {
+pub fn frontier_at_roll(kinds: Span<(Discovery, u128)>, mut draw: u128) -> Discovery {
+    for (kind, weight) in kinds {
+        if draw < *weight {
             return *kind;
         }
-        draw -= weight;
+        draw -= *weight;
     }
     Discovery::None
 }
@@ -151,7 +148,6 @@ fn roll(
     rules
         .empty_reveal_limit =
             crate::oaths::empty_reveal_limit(crate::logic::progression::require(army).oaths, rules.empty_reveal_limit);
-    let find_percent = crate::logic::triumphs::effects(home_key, context.timestamp).find_percent;
     let empty_reveals = crate::logic::army_discovery::read(army).expect('missing army discovery');
     let result = if crate::logic::expeditions::holds_spire(coord)
         && crate::logic::spires::discover_on_reveal(
@@ -164,7 +160,7 @@ fn roll(
         ) {
         crate::discovery::Discovery::Spire
     } else {
-        frontier(rules, find_percent, empty_reveals, seed)
+        frontier(rules, empty_reveals, seed)
     };
     let next_count = if result == crate::discovery::Discovery::None {
         empty_reveals + 1

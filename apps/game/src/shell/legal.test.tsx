@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 
 import { installSelectionRules, isSelectable, oneOfEachKind } from "./frame/test-selection";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "./legal";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The document's own text, without the frame around it (the footer links realms.world, the DAO's site). */
@@ -73,8 +74,7 @@ it("explains account deletion in public, links to Settings' row, and says what s
   const text = page.textContent!.replace(/\s+/g, " ");
   expect(text).toContain("Enter the code we email you.");
   expect(text).toContain(words.accountDeletion.goes[2]);
-  expect(text).toContain("email recovery ends");
-  expect(text).toContain(words.accountDeletion.stays[2]);
+  for (const line of nonEmpty(words.accountDeletion.stays)) expect(text).toContain(line);
   expect(textOf(<PrivacyPage />)).toContain("You can delete your Realms account yourself, in Settings.");
 });
 

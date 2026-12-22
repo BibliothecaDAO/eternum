@@ -26,12 +26,12 @@
   --ink: #1b1207;
   --veil: #0a0806;
   --shade: #000000;
-  --face-display: "IM Fell English SC", serif;
+  --face-display: "Realms Letterpress SC", serif;
   --face-body: "Exo 2", system-ui, sans-serif;
 }
 @font-face {
-  font-family: "IM Fell English SC";
-  src: url("../../game/public/fonts/im-fell-english-sc-regular.ttf") format("truetype");
+  font-family: "Realms Letterpress SC";
+  src: url("../../game/public/fonts/realms-letterpress-sc-regular.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }

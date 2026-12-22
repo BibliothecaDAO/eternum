@@ -1,5 +1,5 @@
 use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_events};
-use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
+use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{create_game, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, IRegistrarSafeDispatcherTrait, safe};
 use world_test_support::tests::resource_commands::execute_in_game;
@@ -13,7 +13,7 @@ fn season_seconds(days: u64) -> u64 {
 #[test]
 #[feature("safe_dispatcher")]
 fn fifty_day_limit_finishes_once_before_a_rejected_order_and_keeps_settlement_independent() {
-    let rules = crate::balance::race::RACE_RULES;
+    let rules = crate::balance::race::RACE_GOAL;
     let (d, _) = super::aspects::setup_aspects(5);
     let duration = season_seconds(rules.season_days);
     let launch = CreateGameParams { duration_seconds: duration, seed: 5, ..fixture_params('full season') };
@@ -77,7 +77,7 @@ fn fifty_day_limit_finishes_once_before_a_rejected_order_and_keeps_settlement_in
 
 #[test]
 fn published_season_one_starts_all_systems_and_settles_its_fiftieth_day() {
-    let rules = crate::balance::race::RACE_RULES;
+    let rules = crate::balance::race::RACE_GOAL;
     assert_eq!(rules.season_days, 50);
     let (d, game_id) = world_test_support::tests::registrar::setup_open_frontier_for(season_seconds(rules.season_days));
     let home = super::army_activity::found(d, game_id, 1);
@@ -85,8 +85,6 @@ fn published_season_one_starts_all_systems_and_settles_its_fiftieth_day() {
         d.games,
         || {
             let game = crate::logic::game::game(game_id);
-            assert_eq!(crate::state::read().banes.world_days.read((game_id, 0)), Some(0));
-            assert_eq!(crate::logic::banes::kind(game_id, 0), None);
             assert_eq!(
                 crate::logic::aspects::home_aspect(crate::resources::ResourceKey { game_id, entity_id: home }), 1,
             );

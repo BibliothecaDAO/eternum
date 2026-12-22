@@ -40,7 +40,6 @@
   "src/ui/features/debug/kit-lab/style-sheet-lab.test.tsx",
   "src/ui/features/debug/kit-lab/unified-hud-lab.test.tsx",
   "src/ui/features/frontier/army/army-opens.test.tsx",
-  "src/ui/features/frontier/aspect/triumph-announcements.test.tsx",
   "src/ui/features/frontier/chat-place-handoff.test.tsx",
   "src/ui/features/frontier/frontier-hud-season.test.tsx",
   "src/ui/features/frontier/frontier-hud.test.tsx",

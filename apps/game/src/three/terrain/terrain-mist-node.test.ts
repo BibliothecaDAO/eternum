@@ -10,6 +10,7 @@ import {
   MIST_LOOKS,
   mistColour,
   mistColourOf,
+  mistTileLine,
   showMistOf,
   type MistPlace,
 } from "./terrain-mist-node";
@@ -58,7 +59,7 @@ describe("terrain mist node", () => {
 
   it("compiles mistColour without per-cell mote hashes or dot grids while keeping mist body, veins, rim, and floor air", () => {
     const mistMaterial = new MeshBasicNodeMaterial();
-    mistMaterial.colorNode = mistColour(float(0.5), DEEP_MIST);
+    mistMaterial.colorNode = mistColour(float(0.5), mistTileLine(), DEEP_MIST);
     const airMaterial = new MeshBasicNodeMaterial();
     const floorAir = layerFloorAir(positionWorld.xz, DEEP_MIST);
     airMaterial.colorNode = mix(vec3(0), floorAir.colour, floorAir.sheets.add(floorAir.haze).min(1)).add(

@@ -55,7 +55,7 @@ export const StoreCard = ({
             {full ? (
               formatRate(0)
             ) : (
-              <BaneFigure figure="production">
+              <BaneFigure figure="Worker">
                 {formatRate(line.perHour === undefined ? undefined : line.perHour / 3600)}
               </BaneFigure>
             )}
@@ -69,12 +69,12 @@ export const StoreCard = ({
         <ul aria-label={words.madeBy} className="flex flex-col text-hud-label tabular-nums text-hud-muted">
           {line.makers.map((maker) => (
             <li key={maker}>
-              <BaneFigure figure="production">{maker}</BaneFigure>
+              <BaneFigure figure="Worker">{maker}</BaneFigure>
             </li>
           ))}
         </ul>
       )}
-      {!full && <BaneLine figure="production" />}
+      {!full && <BaneLine figure="Worker" />}
       {line.limit !== undefined && (
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1">

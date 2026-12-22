@@ -4,6 +4,8 @@ import {
   aspects,
   BEASTS,
   dailyQuests,
+  formatExact,
+  formatShort,
   layerName,
   TroopType,
   ResourcesIds,
@@ -13,10 +15,9 @@ import {
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { blocked, completed, failed } from "../evidence.mjs";
+import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
@@ -57,7 +58,6 @@ import {
   ZOOM_WAIT_MS,
   armyDeployed,
   armyOnScreen,
-  armySelected,
   armyEntered,
   arrives,
   attackFromTheSiteCard,
@@ -100,7 +100,6 @@ import {
   regionOf,
   reloadOn,
   sameHex,
-  selectTheReadiestArmy,
   spireArmyPicked,
   spireCardOffers,
   visitFromTheBoard,
@@ -108,6 +107,10 @@ import {
   zoomCloser,
   zoomTheMap,
   readArmyStep,
+  explored,
+  exploreBesideArmy,
+  meanViewChange,
+  tileRegion,
 } from "./shared.mjs";
 
 const HOLLOW = layerName(2);
@@ -446,98 +449,6 @@ export const DAILY_QUEST_SETS = Object.fromEntries(
   }),
 );
 
-const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
-
-export const BANE_COLLECTIONS = {
-  world: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  again: {
-    button: wordAt("dayBanner.claimTwice"),
-    receipts: ["BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  late: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant", "BaneGrant"],
-    count: "2,500 of 2,500",
-    head: ASH_FALL,
-  },
-  team: {
-    button: wordAt("dayBanner.claim"),
-    receipts: ["LaborGrant"],
-    count: "3 of 3",
-    head: "Prowess",
-  },
-};
-
-export const baneCollectionSteps = (expected) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  {
-    name: "collect-bane-quest",
-    play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-          const panel = document.querySelector('[data-daily-quest]');
-          const button = [...(panel?.querySelectorAll('button') ?? [])].find(b => b.textContent === ${JSON.stringify(expected.button)});
-          const meter = panel?.querySelector('[role="meter"]')?.getAttribute("aria-label");
-          return { text: [panel?.textContent, meter].join(" · "), collect: Boolean(button && !button.disabled) };
-        })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("bane-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(expected.button);
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
-      const grants = browser.read(
-        `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
-      );
-      return { ready, before, collected, grants };
-    },
-    watchMs: 0,
-    verify: ({ played }) => {
-      const [sent] = played.grants ?? [];
-      const receipts = sent?.answered.filter(({ model }) => model === "LaborGrant" || model === "BaneGrant") ?? [];
-      const balances = sent?.answered.filter(({ model }) => model === "ResourceBalance") ?? [];
-      const exact =
-        played.ready?.collect &&
-        played.collected &&
-        played.grants?.length === 1 &&
-        [expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
-        Number(sent.command.fields.home) === 7 &&
-        Number(sent.command.fields.day) === 1 &&
-        receipts.length === expected.receipts.length &&
-        expected.receipts.every((model) => receipts.filter((receipt) => receipt.model === model).length === 1) &&
-        receipts.every(
-          ({ value }) =>
-            Number(value.home) === 7 &&
-            Number(value.day) === 1 &&
-            value.amount === QUEST_LABOR_GRANT &&
-            value.essence === QUEST_ESSENCE_GRANT,
-        ) &&
-        balances.length === 2 &&
-        balanceChange(sent, ResourcesIds.Labor) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.amount), 0n) &&
-        balanceChange(sent, ResourcesIds.Essence) ===
-          receipts.reduce((sum, { value }) => sum + BigInt(value.essence), 0n);
-      return exact
-        ? completed(played)
-        : failed("Bane collection must name the bane and its count and credit each exact receipt once", played);
-    },
-  },
-];
-
 export function staminaEffectSteps(wind) {
   return [
     { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -555,7 +466,7 @@ export function staminaEffectSteps(wind) {
       watchMs: 0,
       verify: ({ played }) => {
         const { reading } = played;
-        const minimum = wind ? 60 : 50;
+        const minimum = wind ? 65 : 55;
         return reading.visible &&
           reading.current >= minimum &&
           reading.current < minimum + 10 &&
@@ -649,15 +560,18 @@ export const SHARE_CARD_STEPS = [
 
 const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
 
-const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const RIVAL_ROW = "[data-roster] li:not([data-own]) button";
 
 const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
 
 const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
   const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
   if (!row || row.querySelector("[aria-busy]")) return null;
-  row.scrollIntoView({ block: "center" });
+  row.focus();
   const box = row.getBoundingClientRect();
+  const settled = Math.abs(box.y - (window.__rivalRowAt ?? Infinity)) < 1;
+  window.__rivalRowAt = box.y;
+  if (!settled) return null;
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
 })())`;
 
@@ -924,11 +838,39 @@ export const LAYER_LOOK_STEPS = [
   ]),
 ];
 
-export const REGION_EDGE_STEPS = [
+export const ringsSteps = (depth) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "edge-wide", play: zoomCloser(-1), watchMs: 2_000, verify: inScene("map") },
+  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theTileLeftBehindClosed },
+  { name: "explore-dark-again", play: exploreBesideArmy, watchMs: 2_500, verify: theGuardsGrewAsTheTileClosed(depth) },
+  { name: "rings-wide", play: zoomCloser(-3), watchMs: 2_000, verify: inScene("map") },
 ];
+
+const DARK_RING = 3;
+const { rules: RING_RULES } = release.definition.settlement.rings;
+
+async function theTileLeftBehindClosed(context) {
+  const revealed = await explored(context);
+  if (revealed.status !== "completed") return revealed;
+  const { played, actionLatency, screenshot } = context;
+  const tiles = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "Explore")
+    .at(-1)
+    .answered.filter(({ model }) => model === "TileOpt")
+    .map(({ value }) => BigInt(value.data) > 0n);
+  if (tiles.length !== 2 || tiles[0] === tiles[1]) return failed("the chain closed no tile", { tiles });
+  const change = await meanViewChange(played.before, screenshot, tileRegion(played.armyAt));
+  return change >= REVEALED_TILE_CHANGE_MIN
+    ? completed({ change })
+    : failed(`the tile the army left did not visibly close (${change})`, { change });
+}
+
+function theGuardsGrewAsTheTileClosed(depth) {
+  const words = wordTemplateAt("guardsLarger", [`+${RING_RULES[depth][DARK_RING].growth_percent}%`]);
+  return (context) =>
+    context.played.order?.includes(words)
+      ? theTileLeftBehindClosed(context)
+      : failed(`the order after one tile opened does not say "${words}"`, context.played);
+}
 
 function backOutThen(play) {
   return async (context) => {
@@ -2011,9 +1953,10 @@ export const SITE_EFFECT_STEPS = [
     },
     watchMs: 0,
     verify: ({ played }) =>
-      played.opened.after.sides.some((side) => side.includes("500")) && /3k|3,000/.test(played.text)
+      played.opened.after.sides.some((side) => side.includes(formatExact(1_150))) &&
+      [formatExact(1_875), formatShort(1_875)].some((pay) => played.text.includes(pay))
         ? completed(played)
-        : failed("The camp must show 500 guards and the doubled resource payout", played),
+        : failed("The camp must show 1,150 guards and the payout raised by a quarter", played),
   },
 ];
 

@@ -23,7 +23,7 @@ type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
 
 const todayStanding = (store: NativeFactStore, realm: NativeRows["Structure"], now: number): QuestStanding => {
   const reading = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known;
-  return reading ? questStanding(reading, now) : "running";
+  return reading ? questStanding(reading) : "running";
 };
 
 export const FrontierToday = ({

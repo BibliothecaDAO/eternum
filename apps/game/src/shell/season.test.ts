@@ -229,7 +229,6 @@ describe("the season's number", () => {
         finish_height: 10_000,
         season_days: inGame!.lastDay,
         heights: { 1: 0, 2: 0, 3: 0, 4: 0 },
-        triumph_percents: { 1: 120, 2: 120, 3: 80, 4: 120 },
       },
     };
     expect(seasonDaysOf(rehearsal)).toBe(14);

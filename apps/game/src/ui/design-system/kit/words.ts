@@ -21,6 +21,7 @@ import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNe
 import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
+  type BoonKind,
   type QuestBonusSource,
   type ShopItemKind,
   type PackForSale,
@@ -84,7 +85,6 @@ export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
 const LEFT = "left";
 const DAY = "Day";
-const BANE_BROKEN = "Broken";
 /** A day of the season against its last: "Day 10 of 14". */
 const dayOfSeason = (day: string, lastDay: string) => `${DAY} ${day} of ${lastDay}`;
 /** When the season ends, as a local day and clock time: "Season ends 31 Oct 21:40". */
@@ -704,6 +704,7 @@ const ATTACK_REFUSAL_WORDS = {
   "insufficient-stamina": "Not enough stamina",
 } as const satisfies Record<AttackRefusal, string>;
 
+const BOON_BAR = "Boon bar";
 const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
@@ -719,7 +720,7 @@ const DEEP_WORDS = {
     foundation: "Raises Aspect height while guarded.",
     core: "Pays Essence by guards.",
     mine: "Pays Labor by guards.",
-    altar: "Fills Aspect Bane bar while guarded.",
+    altar: "Fills Aspect Boon bar while guarded.",
   },
   tag: {
     heart: "Heart",
@@ -745,11 +746,11 @@ const DEEP_WORDS = {
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
-  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: "Bane bar" },
+  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: BOON_BAR },
   /** A Deep site's plate on the map: nobody holds it, and what a tick held pays. */
   shared: "Every Aspect fights for it",
   foundationPlate: (height: number) => `+${formatExact(height)} height a tick when guarded`,
-  altarPlate: "Charges Aspect Bane bar when guarded",
+  altarPlate: "Fills Aspect Boon bar when guarded",
   glory: (amount: number) => `${formatExact(amount)} Glory`,
   bar: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
   guardCount: (filled: number, total: number) => `Guards · ${formatExact(filled)} / ${formatExact(total)}`,
@@ -806,7 +807,6 @@ const DEEP_WORDS = {
   /** The map's order on a Deep site beside the army: its card then offers the site's own verb. */
   order: "Open site",
 } as const;
-/** The day's banner: today's quest, its count and reward, the bane or Triumph heading it, the Aspect's members. */
 const QUEST_BONUS_HOLDERS = {
   seal: sharedWords.ancientSeal,
   wonder: `Wonder ${REALM}`,
@@ -821,45 +821,19 @@ const DAY_BANNER_WORDS = {
   claim: "Claim",
   claiming: "Claiming…",
   claimed: "Claimed",
-  claimTwice: "Claim 2×",
   count: (progress: number, target: number, unit: QuestUnit) =>
     `${formatExact(progress)} of ${formatCount(target, unit)}`,
-  beastBane: (percent: number) => `Site guards have ${formatExact(percent)}% strength during the bane`,
-  staminaBane: (percent: number) => `Stamina regen is ${formatExact(percent)}% during the bane`,
-  productionBane: (percent: number) => `Realm production is ${formatExact(percent)}% during the bane`,
   upgradeDetail: (days: number) => `Anything you built or researched in the last ${formatExact(days)} days counts too.`,
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
   fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
-  undrawnTitle: "Today's quest",
-  undrawnPill: "On 1st transaction",
-  undrawnTag: "1st tx",
-  undrawnLine: "Today's quest and bane are drawn on the first transaction anyone sends today.",
-  bane: "Bane",
-  worldBaneKicker: "World Bane",
-  teamBaneKicker: "Team Bane",
-  worldBaneTitle: (name: string) => `Bane: ${name}`,
-  teamBaneTitle: (caster: string) => `${caster} Bane`,
-  beastChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Guard power`,
-  staminaChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Stamina`,
-  productionChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Production`,
-  heightChip: `No ${DEEP} height`,
-  heightBane: `Your Aspect's hyperstructure gains no height in the ${DEEP} while the bane lasts`,
-  baneFigures: {
-    production: "production",
-    stamina: "stamina regen",
-    guards: "guard strength",
-    height: `${DEEP} height`,
-  },
-  baneFigureLine: (name: string, figure: string, percent: number | undefined, end: string) =>
-    percent === undefined
-      ? `${name} bane: ${figure} paused until broken or ${end}`
-      : `${name}: ${figure} ${formatExact(percent)}% until broken or ${end}`,
-  baneProgress: (completed: number, required: number) => `${formatExact(completed)}/${formatExact(required)}`,
-  baneProgressSpoken: (completed: number, required: number) => `${formatExact(completed)} of ${formatExact(required)}`,
-  baneLifted: BANE_BROKEN,
-  brokenTwice: `${BANE_BROKEN} · 2× reward`,
-  twiceIfBroken: "2× reward if broken",
-  twiceTag: "2×",
+  boonFigures: {
+    Traveller: "stamina recovery",
+    Hunter: `${layerName(0)} pay`,
+    Worker: "production",
+    Warrior: "foe troops",
+  } satisfies Record<BoonKind, string>,
+  boonLine: (name: string, figure: string, percent: number, end: string) =>
+    `${name}: ${figure} ${formatExact(percent)}% until ${end}`,
   rewardAmount: (amount: number, resource: ResourcesIds) =>
     `${formatAmount(amount)} ${resourceName(resource, false, amount)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
@@ -887,12 +861,6 @@ const DAY_BANNER_WORDS = {
   },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
-  triumphRule: {
-    1: (percent: number) => `Site discovery odds are ${formatExact(percent)}% of normal`,
-    2: (percent: number) => `Stamina regen is ${formatExact(percent)}%`,
-    3: (percent: number) => `Site guards have ${formatExact(percent)}% strength`,
-    4: (percent: number) => `Site rewards are ${formatExact(percent)}%`,
-  },
 } as const;
 /** What a moment's one line needs from the game's rules; the caller reads them, the line only names them. */
 export interface OpeningRules {
@@ -908,7 +876,6 @@ export interface OpeningRules {
   scoutExploreStamina: number;
   exploreStamina: number;
   dayLeftSeconds?: number;
-  bane?: { name: string };
 }
 
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
@@ -917,7 +884,6 @@ const OPENING_WORDS = {
   titles: {
     "season0-welcome": () => "Welcome Back",
     oath: () => "Swear an Oath",
-    bane: () => "Break the Bane",
     "day-end": (rules: OpeningRules) =>
       rules.dayLeftSeconds !== undefined ? `Day ends in ${dayLength(rules.dayLeftSeconds)}` : "Day Ending",
     deep: () => `The ${DEEP}`,
@@ -939,8 +905,6 @@ const OPENING_WORDS = {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
     oath: () => `Your Orders grant power today. Swear one Oath, or ${OATH_PICK.discard.toLowerCase()} the pick.`,
-    bane: (rules: OpeningRules) =>
-      `${rules.bane ? rules.bane.name : "A bane"} is active. Finish today's quest with your Aspect to break it.`,
     "day-end": () => "Today's map and armies go at day end.",
     deep: (rules: OpeningRules) =>
       `Every ${formatDuration(rules.deepTickSeconds)} here, armies lose ${formatAmount(rules.deepLossPerTick)} troops. Hold sites to earn.`,
@@ -967,7 +931,6 @@ const OPENING_WORDS = {
   actions: {
     "season0-welcome": "Open Season to check the race.",
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
-    bane: `Open the red ${DAY_BANNER_WORDS.bane} icon at the top.`,
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
@@ -994,7 +957,6 @@ const OPENING_WORDS = {
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
     essence: { title: "Research opened", line: "Learn any node marked ready." },
     "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
-    bane: { title: "Bane checked", line: "Help your Aspect break it today." },
     aspects: { title: "Standings opened", line: "Track your Aspect's race here." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
@@ -1031,38 +993,20 @@ const ASPECT_PAGE_WORDS = {
   goToDeep: `Go to ${DEEP}`,
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
-  stage: (stage: number, stages: number) => `Stage ${stage} of ${stages}`,
   won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
   noFinisher: "The season ended. No Aspect finished its hyperstructure.",
-  triumph: { 1: "Clear Mist", 2: "Second Wind", 3: "Pale Moon", 4: "Spoils" },
   glory: "Glory",
 } as const;
-const TRIUMPH_WORDS = {
-  activeToday: "Active today",
-  activeChip: (name: string, left?: string) => (left ? `${name} · ${left}` : `${name} · Active today`),
-  scheduledChip: (name: string) => `${name} · Tomorrow`,
-  ranDay: (day: number) => `Ran Day ${formatExact(day)}`,
-  activeLeft: (left: string) => `Active today · ${left} left`,
-  startsTomorrow: "Starts tomorrow · lasts all day",
-  stageReachedKicker: (stage: number) => `Stage ${formatExact(stage)} Reached`,
-  activeBannerKicker: "Triumph Active Today",
-  stageFeedTitle: (aspect: string, stage: number, name: string) =>
-    `${aspect} reached Stage ${formatExact(stage)}: ${name}`,
-  stageFeedDetail: (rule: string) => `Starts tomorrow · ${rule} all day`,
-  hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
-  baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
-  statusLoading: "Loading status…",
-} as const;
-const ALTAR_CHARGE = `${DEEP} Altar charge`;
-const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
+const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)} min`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
   place: (rank: number) => formatOrdinal(rank),
-  altar: ALTAR_CHARGE,
+  altar: BOON_BAR,
   altarCharge,
-  altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
+  altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
+  effectsLoading: "Loading status…",
   goal: (height: number) => `Goal: ${formatExact(height)}`,
   player: PLAYER,
 } as const;
@@ -1988,10 +1932,8 @@ const SEASON_WORDS = {
   aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
-  sitesCleared: "sites cleared",
   share: "Share",
   of: "of",
-  lordsEarned: "LORDS earned",
   boardEmpty: "No Realm yet. Create one on Play.",
   notOnBoard: "Not on the board yet",
   pastSeasons: "Past seasons",
@@ -2001,7 +1943,6 @@ const SEASON_WORDS = {
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
-  stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
 const PURCHASES_WORDS = {
@@ -2067,6 +2008,11 @@ const PROFILE_WORDS = {
   install: "Install",
 } as const;
 
+const WALLET_SEND_NEEDS = "Every send needs your passkey and Realms";
+const WALLET_AFTER_DELETION = `Your Realms wallet stays on Starknet, but you can no longer send from it. ${WALLET_SEND_NEEDS}. Email recovery ends too. Send everything out before you delete.`;
+const WALLET_RECORD_KEPT =
+  "We keep the wallet's address and public passkey data under an anonymous id, without your name or email.";
+
 /**
  * Deleting a Realms account (apps/realms/server/account-deletion.ts): what goes and what stays, read by Settings'
  * Delete account and by the public page that explains it, so both say the same.
@@ -2085,12 +2031,15 @@ const ACCOUNT_DELETION_WORDS = {
   ],
   staysTitle: "What stays",
   stays: [
-    "Your Realms wallet stays on Starknet with everything in it: Realms cannot take or move it. Only your passkey controls it now. This app can no longer send from it, and email recovery ends, including any in progress. Move what you want to keep first.",
+    WALLET_AFTER_DELETION,
+    WALLET_RECORD_KEPT,
     "Your game accounts stay on chain with their progress. No one can sign in to them or add a device to them again; a device already added keeps its key on chain.",
     "Ratings stay on chain under the wallets that played.",
     "Messages you sent stay with the players who got them and in chat rooms until they are 30 days old, then they are deleted.",
     "Past wallet links and payout records stay under an anonymous id, so past games and payouts still add up.",
   ],
+  walletStays: [WALLET_AFTER_DELETION, WALLET_RECORD_KEPT],
+  walletHolds: "Your Realms wallet still holds",
   confirm: "We email you a code. Enter it to delete your account.",
   sendCode: "Email me a code",
   stepsTitle: "How to delete it",
@@ -2131,6 +2080,7 @@ const WALLET_WORDS = {
   createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
+  sendNeeds: WALLET_SEND_NEEDS,
   sendTo: "To",
   sendToHint: "An exchange deposit address, or another wallet of yours",
   sendAmount: "Amount",
@@ -3190,6 +3140,7 @@ const en = {
   exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,
+  guardsLarger: (percent: number) => `guards ${formatPercent(percent / 100, { signed: true })}`,
   move: MOVE,
   cancel: CANCEL,
   unexplored: UNEXPLORED,
@@ -3247,7 +3198,6 @@ const en = {
   dayBanner: DAY_BANNER_WORDS,
   opening: OPENING_WORDS,
   aspectPage: ASPECT_PAGE_WORDS,
-  triumph: TRIUMPH_WORDS,
   seasonBoard: SEASON_BOARD_WORDS,
   researching: RESEARCHING,
   building: BUILDING,

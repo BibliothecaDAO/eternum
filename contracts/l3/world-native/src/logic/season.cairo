@@ -122,13 +122,6 @@ pub mod SeasonLogic {
             if !crate::rules::command_enabled(crate::balance::rules::SWITCHES.command_mask, index.into()) {
                 return Err(rejection('COMMAND_DISABLED'));
             }
-            crate::banes::IWorldBanesDispatcherTrait::prepare_bane_day(
-                crate::banes::IWorldBanesLibraryDispatcher {
-                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
-                },
-                game_id,
-                crate::commands::action_context(context),
-            );
             crate::deep::IDeepTicksDispatcherTrait::settle_deep(
                 crate::deep::IDeepTicksLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::PRIZES),

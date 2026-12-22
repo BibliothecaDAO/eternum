@@ -71,7 +71,9 @@ pub fn came_home(home: ResourceKey, day: u64, troops: u128) {
     if next.site_id == 0 {
         leave(key, troops);
     } else if !next.beaten {
-        leave_standing(ResourceKey { game_id: home.game_id, entity_id: next.site_id }, dead_share(troops));
+        let site = ResourceKey { game_id: home.game_id, entity_id: next.site_id };
+        let troops = dead_share(troops);
+        leave_standing(site, troops, crate::logic::boon_effects::foes_sent(home, day + 1, troops));
     }
 }
 
@@ -80,13 +82,17 @@ fn leave(key: DeepShadowKey, troops: u128) {
     write(key, DeepShadow { joining: shadow.joining - troops, ..shadow });
 }
 
-fn leave_standing(site: ResourceKey, troops: u128) {
+fn leave_standing(site: ResourceKey, troops: u128, sent: u128) {
     let standing = expeditions::site_troops(site);
-    let left = core::cmp::max(
-        standing - core::cmp::min(standing, troops), core::cmp::min(standing, RESOURCE_PRECISION),
-    );
+    let left = core::cmp::max(standing - core::cmp::min(standing, sent), core::cmp::min(standing, RESOURCE_PRECISION));
     let row = expeditions::expedition_site(site).expect('missing Deep Shadow site');
-    expeditions::recount_site(site, row, left);
+    let taken = standing - left;
+    let counted = if taken == sent {
+        troops
+    } else {
+        taken
+    };
+    expeditions::recount_site(site, row.initial_guard_count - counted, left);
 }
 
 pub fn site_fell(key: ResourceKey, site: ExpeditionSite, by: SiteClear, tick: u64) {

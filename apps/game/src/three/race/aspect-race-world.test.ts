@@ -10,6 +10,7 @@ import {
   ASPECT_HYPERSTRUCTURE_SEEDS,
   createAspectRaceTerrainRequests,
   frameAspectRaceCamera,
+  HOME_RACE_LOOK,
   projectRacePlateAnchors,
   RACE_TOWER_HEXES,
 } from "./aspect-race-world";
@@ -27,7 +28,7 @@ describe("the Aspect race 3D world layout", () => {
   });
 
   it("places the four towers on hexes one apart on the Deep's field, every cell the Deep's own floor", () => {
-    const pages = createAspectRaceTerrainRequests(DEEP);
+    const pages = createAspectRaceTerrainRequests(DEEP, HOME_RACE_LOOK);
     const cells = pages.flatMap((page) => page.cells);
     expect(RACE_TOWER_HEXES).toHaveLength(aspects.length);
     for (let index = 1; index < RACE_TOWER_HEXES.length; index += 1) {
@@ -52,7 +53,7 @@ describe("the Aspect race 3D world layout", () => {
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
     for (const aspect of [4.2, 1.8]) {
       const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
-      frameAspectRaceCamera(camera);
+      frameAspectRaceCamera(camera, HOME_RACE_LOOK);
       const anchors = projectRacePlateAnchors(camera, entries, [0.4, 0.4, 0.4, 0.4]);
       expect(anchors).toHaveLength(aspects.length);
       for (let index = 1; index < anchors.length; index += 1) {
@@ -68,7 +69,7 @@ describe("the Aspect race 3D world layout", () => {
   });
 
   it("fills every frustum corner with hex terrain across desktop, compact, and phone aspect ratios", () => {
-    const cells = createAspectRaceTerrainRequests(DEEP).flatMap((page) => page.cells);
+    const cells = createAspectRaceTerrainRequests(DEEP, HOME_RACE_LOOK).flatMap((page) => page.cells);
     const xs = cells.map(({ col, row }) => terrainHexToWorld(col, row).x);
     const zs = cells.map(({ col, row }) => terrainHexToWorld(col, row).z);
     const minX = Math.min(...xs);
@@ -78,7 +79,7 @@ describe("the Aspect race 3D world layout", () => {
 
     for (const aspect of [6.0, 4.2, 3.2, 2.1, 1.6]) {
       const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
-      frameAspectRaceCamera(camera);
+      frameAspectRaceCamera(camera, HOME_RACE_LOOK);
       camera.updateProjectionMatrix();
       for (const [ndcX, ndcY] of [
         [-1, 1],
@@ -100,12 +101,12 @@ describe("the Aspect race 3D world layout", () => {
   it("anchors terrain geometry, camera, and plate projections near the floating world origin when playing deep in Frontier", () => {
     const previous = worldOrigin();
     const originCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
-    frameAspectRaceCamera(originCamera);
+    frameAspectRaceCamera(originCamera, HOME_RACE_LOOK);
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
     const originAnchors = projectRacePlateAnchors(originCamera, entries, [0.4, 0.4, 0.4, 0.4]);
     try {
       setWorldOrigin({ col: -1_236_511_808, row: -1_269_605_120 });
-      const pages = createAspectRaceTerrainRequests(DEEP);
+      const pages = createAspectRaceTerrainRequests(DEEP, HOME_RACE_LOOK);
       expect(pages.length).toBeGreaterThan(0);
       for (const page of pages) {
         const floor = prepareTerrainPage(page).basaltInstances ?? new Float32Array();
@@ -116,7 +117,7 @@ describe("the Aspect race 3D world layout", () => {
         }
       }
       const shiftedCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
-      frameAspectRaceCamera(shiftedCamera);
+      frameAspectRaceCamera(shiftedCamera, HOME_RACE_LOOK);
       expect(shiftedCamera.position.distanceTo(originCamera.position)).toBeLessThan(1e-6);
       expect(projectRacePlateAnchors(shiftedCamera, entries, [0.4, 0.4, 0.4, 0.4])).toEqual(originAnchors);
     } finally {

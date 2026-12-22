@@ -46,6 +46,7 @@ import { readDefaultWallet } from "../server/default-wallets";
 import type { BuiltExecution, GasPayer, Paymaster } from "../server/paymaster";
 import { walletExecutionOf } from "../server/paymaster";
 import { isSignedByOwner } from "../server/wallet-cancel";
+import { readIsCoSigner } from "../server/wallet-co-signer";
 import { isUndeployedWallet } from "../server/wallet-signature";
 import { finishRecoveries, readAttemptState, readWalletEscape, startRecovery } from "../server/wallet-recovery";
 
@@ -74,6 +75,7 @@ const main = async () => {
     chainId,
     isDeployed: async (address: string) => !(await isUndeployedWallet(provider, address)),
     readEscape: (address: string) => readWalletEscape(provider, address),
+    isCoSigner: (address: string, publicKey: string) => readIsCoSigner(provider, address, publicKey),
     readAttemptState: (address: string, newOwner: PasskeyOwner, nonce: string) =>
       readAttemptState(provider, address, newOwner, nonce),
     succeeded: async (hash: string) => {

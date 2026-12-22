@@ -6,9 +6,6 @@ pub const HUNT: u8 = 2;
 pub const UPGRADE: u8 = 3;
 pub const QUEST_COUNT: u8 = 4;
 pub const UPGRADE_DAYS_BEFORE: u8 = 3;
-pub const STAND: u8 = 7;
-pub const LIGHTS: u8 = 8;
-pub const CULL: u8 = 9;
 pub const REALM_BONUS_PERCENT: u8 = 125;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

@@ -29,6 +29,7 @@ mod port;
 mod preconfirmed;
 mod query;
 mod quests;
+mod race;
 mod review_freeze;
 mod roster;
 mod rpc;

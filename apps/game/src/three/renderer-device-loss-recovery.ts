@@ -17,7 +17,7 @@ export function rebootAfterDeviceLoss(lostMode: RendererActiveMode, page: Pick<W
 export const hrefAfterDeviceLoss = (lostMode: RendererActiveMode, href: string): string =>
   lostMode === "webgpu" ? buildRendererRecoveryUrl(href) : href;
 
-const whenSeen = (document: Document, run: () => void): void => {
+export const whenSeen = (document: Document, run: () => void): void => {
   if (document.visibilityState === "visible") return run();
   const onShown = () => {
     if (document.visibilityState !== "visible") return;
