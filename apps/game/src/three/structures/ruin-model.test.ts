@@ -14,7 +14,7 @@ function source() {
 
 describe("Fallen Realm ruin on real instance placements", () => {
   it("shares a hundred ruin transforms with one layered volumetric mist batch and hides it when cleared", () => {
-    const { gltf } = source();
+    const { gltf, geometry } = source();
     const model = new RuinModel(gltf, 100);
     const mist = model.group.getObjectByName("Ruin ground mist") as InstancedMesh;
     const placement = new Matrix4().makeTranslation(7, 2, 4);
@@ -30,8 +30,11 @@ describe("Fallen Realm ruin on real instance placements", () => {
     expect(mist.count).toBe(0);
     const dispose = vi.fn();
     mist.geometry.addEventListener("dispose", dispose);
+    const disposeMasonry = vi.fn();
+    geometry.addEventListener("dispose", disposeMasonry);
     model.dispose();
     model.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
+    expect(disposeMasonry).toHaveBeenCalledTimes(1);
   });
 });
