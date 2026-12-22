@@ -35,6 +35,7 @@ export interface RelayHealth {
 export interface ChangeFacts {
   box: BoxFacts;
   boardSaved: boolean;
+  boardShown: () => Promise<boolean>;
   relay: () => Promise<RelayHealth>;
   listed: { chainId: string; games: string[] } | null;
   guardianKey: string | null;
@@ -78,7 +79,7 @@ export interface Change {
 
 export const NEXT_SEASON = 2;
 const NO_WAY_BACK = "none";
-const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
+export const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
 
 export const boardIsSaved = () => existsSync(BOARD_FILE);
 export const chainIdOf = (name: string) => `0x${Buffer.from(name, "ascii").toString("hex")}`;
@@ -198,6 +199,16 @@ export function changeSteps(change: Change): ChangeStep[] {
       wayBack: `pnpm run final-copy remove ${environment}`,
       look: beforeRemoval(({ box }) => look(box.copyEquals, "no row differs", "not compared")),
       commands: [pnpm("final-copy", "compare", environment, backup)],
+    },
+    {
+      id: "results",
+      does: "The live site shows Season 1's results from the saved board, so they outlive its chain",
+      wayBack: "not needed: nothing changes",
+      look: async ({ boardShown }) =>
+        (await boardShown())
+          ? done("the live client carries the saved board")
+          : waiting("the live client does not carry the saved board: publish the launcher's place for it first"),
+      commands: [],
     },
     {
       id: "remove",
