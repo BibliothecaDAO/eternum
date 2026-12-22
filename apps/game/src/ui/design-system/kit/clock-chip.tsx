@@ -1,5 +1,4 @@
 import { sharedWords, formatClockTime, formatDate, formatDuration, validUnixSeconds } from "@bibliothecadao/types";
-import { AppChip } from "./app-elements";
 import { Pill } from "./pill";
 import { words } from "./words";
 
@@ -51,12 +50,3 @@ export const countdownLine = (prefix: ClockPrefix, at: number, now: number): str
     ? `${words.clock[prefix]} ${sharedWords.unknown}`
     : `${words.clock[prefix]} ${countdown(prefix, valid - now)}`;
 };
-
-export const AppCountdownChip = ({ prefix, at, now }: { prefix: ClockPrefix; at: number; now: number }) => (
-  <AppChip icon="hourglass">{countdownLine(prefix, at, now)}</AppChip>
-);
-
-/** A moment as the app sheet's chip. */
-export const AppClockChip = (moment: ClockMoment) => (
-  <AppChip icon={clockIcon(moment)}>{clockLine(moment.prefix, moment.at, moment.now)}</AppChip>
-);

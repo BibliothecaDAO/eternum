@@ -11,7 +11,7 @@ import {
 
 import { type AspectRaceStanding, RACE_STAGE_COUNT, type stageTriumphsOf } from "./season";
 
-export interface AspectCardsInput {
+interface AspectCardsInput {
   byAspect: Readonly<Record<AspectId, AspectRaceStanding>>;
   finishHeight: number;
   ownAspect: AspectId | null;
