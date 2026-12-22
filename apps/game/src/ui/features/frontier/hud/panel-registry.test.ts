@@ -233,7 +233,7 @@ const LAB_PAGE_SWEEP: Record<string, Record<string, PanelSweepId>> = {
   "partner/:state": LAB_PARTNER_SWEEP,
 };
 
-const UNSWEPT_LAB_PAGES = ["share/day", "share/cards"];
+const UNSWEPT_LAB_PAGES = ["share/cards"];
 
 const STATIC_ROUTE_PATTERN = /^\/[^:]*$/;
 
