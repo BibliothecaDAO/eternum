@@ -1,7 +1,7 @@
 import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nextResearchLevel, readResearchRow, researchLevel } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
+import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 
 const HOME = 7;
 
