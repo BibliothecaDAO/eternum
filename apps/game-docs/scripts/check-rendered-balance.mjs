@@ -67,26 +67,12 @@ const buildingPrice = (config, id) =>
  * guards, chests), as its four rules pages state them.
  */
 
-export const frontierGuardPhrases = (preset) => {
-  const range = (lower, upper) => `${n(lower)}–${n(upper)}`;
-  return [
-    "Layer Camps Rifts Herds Bands Ruins",
-    ...preset.depths.map((depth, index) =>
-      [
-        sharedWords.layerNames[index],
-        beastOf("camp", index).name,
-        range(depth.siteGuardLower, depth.siteGuardUpper),
-        beastOf("rift", index).name,
-        range(depth.riftGuardLower, depth.riftGuardUpper),
-        beastOf("herd", index).name,
-        range(depth.beastWeakLower, depth.beastWeakUpper),
-        beastOf("band", index).name,
-        range(depth.beastStrongLower, depth.beastStrongUpper),
-        beastOf("ruin", index).name,
-      ].join(" "),
-    ),
-  ];
-};
+export const frontierGuardPhrases = (preset) => [
+  "Layer Ring 1 Ring 2 Ring 3 The Dark Dark growth per tile",
+  ...preset.rings.layers.map(({ guards, darkGrowthPercent }, layer) =>
+    [sharedWords.layerNames[layer], ...guards.map(n), `+${darkGrowthPercent}%`].join(" "),
+  ),
+];
 
 export const frontierPhrases = (
   config,
@@ -335,6 +321,7 @@ export const frontierPhrases = (
       page: "frontier/beasts",
       phrases: [
         `Labor (${n(preset.depths[0].campLaborBps / 100)}% starting guard) + supply post`,
+        `rings are ${preset.rings.width} tiles wide, with the Dark outside them), ${preset.rings.layers[0].spreadPercent}% more or less`,
         ...frontierGuardPhrases(preset),
         ...[0, 1, 2].map((depth) => {
           const low = previewRuinGuardBounds(depth + 1, depth);

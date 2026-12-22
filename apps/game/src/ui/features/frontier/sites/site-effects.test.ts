@@ -105,7 +105,7 @@ it("resolves effects through the actual realm ID inside a home namespace", () =>
   ]);
   expect(readSiteEffects(store, site)).toEqual({ known: { beastBps: 7500, spoilsPercent: 200 } });
   expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(825_000_000_000n);
-  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 2_062_500_000_000n } });
+  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 2_310_000_000_000n } });
 });
 
 it("stops Blood Moon at the recorded quorum while preserving Pale Moon and base losses", () => {
@@ -127,9 +127,9 @@ it("stops Blood Moon at the recorded quorum while preserving Pale Moon and base 
 it("uses Spoils for the preview while receipts retain the exact credited reward", () => {
   const { store, site, structure } = effectSite(false, false, true);
   expect(readSiteCard(store, site, structure, null)).toMatchObject({
-    payout: { resourceId: ResourcesIds.Labor, amount: 2062.5, fits: 2062.5 },
+    payout: { resourceId: ResourcesIds.Labor, amount: 2310, fits: 2310 },
   });
-  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 2062, unit: "Labor" });
+  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 2310, unit: "Labor" });
   store.applyFacts([
     {
       model: "ExpeditionSite",
@@ -162,7 +162,7 @@ it("leaves the Deep unchanged and refuses unknown effect facts", () => {
   expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_100_000_000_000n);
   expect(readSiteReward(store, deep).known?.reward).toEqual({
     resourceType: ResourcesIds.Labor,
-    amount: 1_718_750_000_000n,
+    amount: 1_925_000_000_000n,
   });
   store.applyFacts([
     { model: "ExpeditionSite", key: "0x72", value: site },
@@ -177,9 +177,9 @@ it("composes Spoils with Plunder at the selected attack second", () => {
   const action = { ...attack({ col: 41, row: 12, alt: false }), timestamp: at };
   store.applyFacts([relicEffectFact("Plunder", 1, at + 50)]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
-    payout: { amount: 2475, fits: 2475 },
+    payout: { amount: 2772, fits: 2772 },
   });
   expect(readSiteCard(store, site, structure, { ...action, timestamp: at + 50 })).toMatchObject({
-    payout: { amount: 2062.5, fits: 2062.5 },
+    payout: { amount: 2310, fits: 2310 },
   });
 });

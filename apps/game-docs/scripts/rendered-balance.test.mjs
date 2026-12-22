@@ -32,7 +32,6 @@ const {
 } = sources;
 const pages = frontierPhrases(frontierConfig, current, nativeRules, nativeFragments, nativeOaths, nativeRace, sources);
 const n = (value) => value.toLocaleString("en-US");
-const range = (lower, upper) => `${n(lower)}–${n(upper)}`;
 
 test("built current guides match the active preset, including its balance overrides", () => {
   assert.notEqual(current.id, historical.id, "current guides must not select the historical preset");
@@ -46,7 +45,7 @@ test("the expedition and beasts guides give reveal pay and guards for the person
   const expedition = pageLine(readFileSync(join(dist, "frontier/expedition", "index.html"), "utf8"));
   const beasts = pageLine(readFileSync(join(dist, "frontier/beasts", "index.html"), "utf8"));
   assert.ok(!new RegExp(`\\b${deepName} \\d+%`).test(expedition), "the Deep pays no reveal reward");
-  assert.ok(!new RegExp(`\\b${deepName} (?:\\S+ )?[\\d,]+–`).test(beasts), "the Deep has no camp or rift guard row");
+  assert.ok(!new RegExp(`\\b${deepName} [\\d,]+ [\\d,]+`).test(beasts), "the Deep has no guard row");
 });
 
 function rejectsStaleValue(page, currentText, historicalText) {
@@ -62,17 +61,13 @@ function rejectsStaleValue(page, currentText, historicalText) {
   assert.ok(missing[0].run[0].includes(currentText));
 }
 
-for (const [index, depth] of current.depths.entries()) {
-  test(`the rendered beasts check rejects the second ring's guard at depth ${index}`, () => {
-    const row = frontierGuardPhrases(current)[index + 1];
-    const { guards, spreadPercent } = current.rings.layers[index];
-    const secondRing = range((guards[1] * (100 - spreadPercent)) / 100, (guards[1] * (100 + spreadPercent)) / 100);
-    rejectsStaleValue(
-      "frontier/beasts",
-      row,
-      row.replace(range(depth.siteGuardLower, depth.siteGuardUpper), secondRing),
-    );
-  });
+for (const [layer, { guards }] of current.rings.layers.entries()) {
+  for (const [ring, troops] of guards.entries()) {
+    test(`the rendered beasts check rejects a wrong guard at layer ${layer}, ring ${ring + 1}`, () => {
+      const row = frontierGuardPhrases(current)[layer + 1];
+      rejectsStaleValue("frontier/beasts", row, row.replace(` ${n(troops)} `, ` ${n(troops + 1)} `));
+    });
+  }
 }
 
 test("the rendered armies check rejects the Knight reveal cost for Scouts", () => {

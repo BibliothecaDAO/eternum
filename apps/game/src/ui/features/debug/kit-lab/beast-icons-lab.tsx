@@ -8,9 +8,9 @@ import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import "./beast-icons-lab.css";
 
 const encounters = [
-  { label: "Smaller beasts", category: StructureType.Beasts, band: "lowly", guard: 300 },
-  { label: "Stronger beasts", category: StructureType.Beasts, band: "stronger", guard: 450 },
-  { label: "Camps", category: StructureType.Camp, band: "lowly", guard: 1100 },
+  { label: "Smaller beasts", category: StructureType.Beasts, family: "herd", guard: 300 },
+  { label: "Stronger beasts", category: StructureType.Beasts, family: "band", guard: 450 },
+  { label: "Camps", category: StructureType.Camp, family: "camp", guard: 1100 },
 ] as const;
 
 /** Selected production paintings, in the guard card and the balance row; Blitz retains its site artwork. */
@@ -23,8 +23,8 @@ export function BeastIconsLab() {
         <p>The selected paintings, delivered through the game's icon catalogue.</p>
       </header>
       <div className="beast-icons-columns">
-        {encounters.map(({ label, category, band, guard }) => {
-          const beast = frontierBeast(0, category, band);
+        {encounters.map(({ label, category, family, guard }) => {
+          const beast = frontierBeast(0, family);
           const meaning = structureMeaning(category, "frontier", beast.beast);
           return (
             <article key={beast.beast} data-beast-option={beast.beast}>

@@ -1,13 +1,15 @@
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { depthRulesFact } from "@/testing/frontier/depth-rules";
 import { words } from "@/ui/design-system/kit/words";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { ruinRelicState } from "@/ui/features/frontier/relics/ruin-relic-choice";
 
+import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { buildStructurePlate } from "./map-plate-model";
 import { readPlateReward } from "./plate-reward";
 
@@ -27,32 +29,15 @@ const structureOf = (structureType: StructureType, owner = 0n) => ({
   incomingTroopArrivals: [],
 });
 
-/** A Frontier site's fact, as the game sends it: a guard of 100 troops to start with, cleared or not. */
-const site = (store: NativeFactStore, cleared: boolean, category: StructureType, troops: number, row = 1) =>
+const site = (
+  store: NativeFactStore,
+  cleared: boolean,
+  category: StructureType,
+  guard: TroopType = TroopType.Knight,
+  row = 1,
+) =>
   store.applyFacts([
-    {
-      model: "DepthRules",
-      key: "0x901",
-      value: {
-        game_id: GAME,
-        depth: 0,
-        reveal_percent: 5,
-        reveal_cap: 500,
-        camp_labor_bps: 6250,
-        rift_essence_bps: 15000,
-        site_guard_lower: 100,
-        site_guard_upper: 100,
-        rift_guard_lower: 100,
-        rift_guard_upper: 100,
-        reveal_site_neighbors: false,
-        guard_step: 1,
-        chest: { common: 10000, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
-        beast_weak_lower: 100,
-        beast_weak_upper: 100,
-        beast_strong_lower: 200,
-        beast_strong_upper: 200,
-      },
-    },
+    depthRulesFact(0),
     {
       model: "ExpeditionSite",
       key: "0x1",
@@ -60,11 +45,23 @@ const site = (store: NativeFactStore, cleared: boolean, category: StructureType,
         game_id: GAME,
         entity_id: 42,
         category,
-        initial_guard_count: String(BigInt(troops) * RESOURCE_PRECISION_BIGINT),
+        initial_guard_count: String(1_000n * RESOURCE_PRECISION_BIGINT),
         alt: false,
         col: 1,
         row,
         clear: cleared ? { explorer_id: "1", home_id: "7", reward: null } : null,
+      },
+    },
+    {
+      model: "Guard",
+      key: "0x2",
+      value: {
+        game_id: GAME,
+        structure_id: 42,
+        slot: 0,
+        troops: { ...rowFixture.expected.value.troops, category: guard },
+        destroyed_tick: 0,
+        oaths: 0,
       },
     },
   ] as never);
@@ -79,61 +76,45 @@ describe("what a plate says taking a camp or a rift gives", () => {
   });
 
   it.each([
-    [StructureType.Camp, "62 Labor", 100],
-    [StructureType.Rift, "150 Essence", 100],
-    [StructureType.Beasts, "400 Wheat", 100],
-    [StructureType.Beasts, words.siteOath.label, 200],
+    [StructureType.Camp, "700 Labor", TroopType.Knight],
+    [StructureType.Rift, "1,500 Essence", TroopType.Archer],
+    [StructureType.Beasts, "4,000 Wheat", TroopType.Knight],
+    [StructureType.Beasts, words.siteOath.label, TroopType.Archer],
   ])(
     "says a Frontier site's payout until its cleared fact arrives, then nothing (category %s)",
-    (category, payout, troops) => {
+    (category, payout, guard) => {
       vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
       const { store } = frontierDay();
-      site(store, false, category, troops);
+      site(store, false, category, guard);
       expect(said(store, structureOf(category))).toBe(payout);
 
-      // Cleared and taken: the site stays on the map, but its payout went home once and is not offered again.
-      site(store, true, category, troops);
+      site(store, true, category, guard);
       expect(said(store, structureOf(category, 7n))).toBeUndefined();
     },
   );
 
-  it("omits Oath on depth 3+ Wraiths where clearing does not offer an Oath", () => {
+  it("says nothing of a roaming beast until its guard arrives, then the beast's own reward", () => {
+    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
+    const { store } = frontierDay();
+    site(store, false, StructureType.Beasts, TroopType.Archer);
+    store.applyFacts([{ model: "Guard", key: "0x2", value: null }]);
+    expect(said(store, structureOf(StructureType.Beasts))).toBeUndefined();
+    site(store, false, StructureType.Beasts, TroopType.Archer);
+    expect(said(store, structureOf(StructureType.Beasts))).toBe(words.siteOath.label);
+  });
+
+  it("offers no Oath from a band on the fourth layer", () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
     const { store } = frontierDay();
     const spacing = store.require("SettlementRules", { game_id: GAME }).spacing;
-    store.applyFacts([
-      {
-        model: "DepthRules",
-        key: "0x904",
-        value: {
-          game_id: GAME,
-          depth: 3,
-          reveal_percent: 5,
-          reveal_cap: 500,
-          camp_labor_bps: 6250,
-          rift_essence_bps: 15000,
-          site_guard_lower: 100,
-          site_guard_upper: 100,
-          rift_guard_lower: 100,
-          rift_guard_upper: 100,
-          reveal_site_neighbors: false,
-          guard_step: 1,
-          chest: { common: 10000, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
-          beast_weak_lower: 100,
-          beast_weak_upper: 100,
-          beast_strong_lower: 200,
-          beast_strong_upper: 200,
-        },
-      },
-    ] as never);
-    site(store, false, StructureType.Beasts, 200, spacing * 3);
+    site(store, false, StructureType.Beasts, TroopType.Archer, spacing * 3);
     expect(said(store, structureOf(StructureType.Beasts))).toBeUndefined();
   });
 
   it("says a Ruin's ranked relic or Glory cache from ruinRelicState until cleared", () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
     const { store } = frontierDay();
-    site(store, false, StructureType.Ruin, 100);
+    site(store, false, StructureType.Ruin);
     const ruinRow = () => store.require("ExpeditionSite", { game_id: GAME, entity_id: 42 });
     expect(said(store, structureOf(StructureType.Ruin))).toBeUndefined();
 
@@ -155,10 +136,10 @@ describe("what a plate says taking a camp or a rift gives", () => {
     store.applyFacts([
       { model: "RuinRelic", key: "0x910", value: { game_id: GAME, entity_id: 42, kind: "Blade", rank: 4 } },
     ] as never);
-    site(store, true, StructureType.Ruin, 100);
+    site(store, true, StructureType.Ruin);
     expect(said(store, structureOf(StructureType.Ruin, 7n))).toBeUndefined();
 
-    site(store, false, StructureType.Ruin, 100);
+    site(store, false, StructureType.Ruin);
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
     ] as never);
@@ -180,7 +161,7 @@ describe("what a plate says taking a camp or a rift gives", () => {
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
     ] as never);
-    site(store, true, StructureType.Ruin, 100);
+    site(store, true, StructureType.Ruin);
     expect(said(store, structureOf(StructureType.Ruin, 7n))).toBeUndefined();
   });
 });

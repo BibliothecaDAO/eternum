@@ -19,9 +19,11 @@ import {
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { readDeepSiteFight, readArmyCard, readSiteCard } from "./site-card-plan";
+import { attackTargetName } from "./site-marks";
 import {
   blightglowRift,
   campBeside as campOffMap,
+  guardSiteWith,
   otherArmyAt,
   placeSite,
   relicEffectFact,
@@ -43,7 +45,7 @@ describe("Frontier's tile card", () => {
     expect(plan.name).toBe("Golem");
     expect(plan.beast?.beast).toBe("golem");
     expect(plan.guard).toEqual({ type: TroopType.Knight, tier: TroopTier.T1, count: 1_100 });
-    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_031.25, fits: 1_031.25 });
+    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_155, fits: 1_155 });
     expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
     // The one attack Attack sends now, as the contract resolves it and its result will show it: this attack's losses
     // and the guard it leaves standing (a second attack would clear the camp; the card speaks of none but this one).
@@ -134,7 +136,7 @@ it("shows only the camp reward that fits in the home labor store", () => {
     },
   ] as never);
   const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-  expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_031.25, fits: 10 });
+  expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 1_155, fits: 10 });
 });
 
 it("forecasts an attack on a rival army in the open and refuses a same-Aspect ally, near or far", () => {
@@ -200,14 +202,23 @@ it("forecasts the deep-army-battle lab scenario through both Battle exchanges wi
   expect(second).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 177, guardLeft: 531 } });
 });
 
-it("says a stronger band holds an Oath, as the contract offers a pick on its clear, and a lowly herd none", () => {
+it("says a band holds an Oath, as the contract offers a pick on its clear, and a herd of the same size none", () => {
   const { store, site, structure, attack } = campBeside("Beasts");
   const own = attack({ col: 41, row: 12, alt: false });
-  const { spacing } = store.require("SettlementRules", { game_id: 1 });
-  const bounds = store.require("DepthRules", { game_id: 1, depth: Math.floor(site.row / spacing) % 4 });
-  const withGuards = (count: number) => ({ ...site, initial_guard_count: BigInt(count) * RESOURCE_PRECISION_BIGINT });
-  expect(readSiteCard(store, withGuards(bounds.beast_strong_lower), structure, own).holdsOath).toBe(true);
-  expect(readSiteCard(store, withGuards(bounds.beast_weak_upper), structure, own).holdsOath).toBe(false);
+  expect(readSiteCard(store, site, structure, own)).toMatchObject({ holdsOath: false, name: "Hydra" });
+  guardSiteWith(store, { category: "Archer" });
+  expect(readSiteCard(store, site, structure, own)).toMatchObject({ holdsOath: true, payout: null, name: "Banshee" });
+});
+
+it("names a beasts site by its kind alone, with no pay and no Oath, until its guard arrives", () => {
+  const { store, site, structure, attack } = campBeside("Beasts", false);
+  const own = attack({ col: 41, row: 12, alt: false });
+  expect(readSiteCard(store, site, structure, own)).toMatchObject({
+    name: attackTargetName("Beasts"),
+    beast: undefined,
+    payout: undefined,
+    holdsOath: false,
+  });
 });
 
 it("shows a herd's wheat from initial guards as its resource payout", () => {
@@ -262,13 +273,13 @@ it("forecasts Blade, Ward and Plunder at the attack second and drops them exactl
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 12, alt: false });
   const read = (timestamp: number) => readSiteCard(store, site, structure, { ...action, timestamp });
-  expect(read(350)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 1_031.25 } });
+  expect(read(350)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 1_155 } });
   store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward"), relicEffectFact("Plunder")]);
   expect(read(379)).toMatchObject({
     fight: { troopsLost: 348, guardLeft: 551 },
-    payout: { amount: 1_237.5, fits: 1_237.5 },
+    payout: { amount: 1_386, fits: 1_386 },
   });
-  expect(read(380)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 1_031.25 } });
+  expect(read(380)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 1_155 } });
   expect(action.army.troops.boosts.incr_damage_dealt_percent_num).toBe(0);
   expect(action.army.troops.boosts.decr_damage_gotten_percent_num).toBe(0);
 });
@@ -285,7 +296,7 @@ it("clips the Plunder reward after applying its bonus and leaves wheat unchanged
   ]);
   expect(readSiteCard(store, site, structure, action).payout).toEqual({
     resourceId: ResourcesIds.Labor,
-    amount: 1_237.5,
+    amount: 1_386,
     fits: 900,
   });
   expect(armyRelicReward(store, action.army, { resourceType: ResourcesIds.Wheat, amount: 100n }, 350)).toEqual({
@@ -323,7 +334,7 @@ it("pays Rage's share more on a camp the attacker clears, before Plunder, and no
     amount: 1_289.0625,
   });
   store.applyFacts([relicEffectFact("Plunder")]);
-  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_546.875 });
+  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_732.5 });
   const ruin = campBeside("Ruin");
   holdRage(ruin.store);
   expect(
@@ -344,7 +355,7 @@ it("pays Perfection's share more only when the attack clears the camp with under
   ]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { troopsLost: 367, guardLeft: 601 },
-    payout: { amount: 1_031.25 },
+    payout: { amount: 1_155 },
   });
   const guardKey = { game_id: 1, structure_id: structure.entity_id, slot: 0 };
   const guard = store.require("Guard", guardKey);
@@ -357,7 +368,7 @@ it("pays Perfection's share more only when the attack clears the camp with under
   ]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { guardLeft: 0 },
-    payout: { amount: 1_546.875 },
+    payout: { amount: 1_732.5 },
   });
 });
 
@@ -372,7 +383,7 @@ it("keeps the forecast and eligible rewards unknown until missing effects are kn
   store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
   expect(readSiteCard(store, site, structure, action)).toMatchObject({
     fight: { troopsLost: 367, guardLeft: 601 },
-    payout: { amount: 1_031.25 },
+    payout: { amount: 1_155 },
   });
 });
 

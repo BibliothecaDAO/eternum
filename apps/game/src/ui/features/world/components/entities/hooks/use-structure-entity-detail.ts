@@ -45,10 +45,6 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     "Structure",
     ...REALM_SKIN_MODELS,
     "GameRegistry",
-    "ExpeditionSite",
-    "SliceRules",
-    "SettlementRules",
-    "DepthRules",
   ]);
   const playerGuild = structure ? getGuildFromPlayerAddress(ContractAddress(structure.owner), store) : undefined;
   const guards = structure ? getGuardsByStructure(structure, store) : [];

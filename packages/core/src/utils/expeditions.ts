@@ -1,5 +1,5 @@
 import { Biome, type BiomeClimateConfig } from "./biome/biome";
-import { beastBand } from "./frontier-beast-band";
+import { siteBeastFamily } from "./frontier-beast";
 import { currentArmy } from "./deep";
 import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
@@ -70,39 +70,27 @@ export const siteKindOf = (category: number): SiteKind => {
 
 /** A standing site's reward from the generated Cairo formula; a clear's actual credit lives in its receipt. */
 export const siteReward = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "clear" | "game_id" | "row">,
-): { resourceType: ResourcesIds; amount: bigint } | null => {
+  store: Pick<NativeFactStore, "get" | "require">,
+  site: Pick<
+    NativeRows["ExpeditionSite"],
+    "category" | "initial_guard_count" | "clear" | "game_id" | "entity_id" | "row"
+  >,
+): { resourceType: ResourcesIds; amount: bigint } | null | undefined => {
   if (site.clear) return null;
+  const family = siteBeastFamily(store, site);
+  if (!family) return undefined;
   const depth = siteDepth(store, site);
   const rules =
-    site.category === StructureType.Beasts ||
-    site.category === StructureType.Camp ||
-    site.category === StructureType.Rift
+    site.category === StructureType.Camp || site.category === StructureType.Rift
       ? store.require("DepthRules", { game_id: site.game_id, depth })
       : undefined;
-  return previewSiteReward(
-    site.category,
-    site.initial_guard_count,
-    depth,
-    site.category === StructureType.Beasts && beastBand(site.initial_guard_count, rules!) === "stronger",
-    rules,
-  );
-};
-
-const siteIsWraith = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "game_id" | "row">,
-): boolean => {
-  if (site.category !== StructureType.Beasts) return false;
-  const bounds = store.require("DepthRules", { game_id: site.game_id, depth: siteDepth(store, site) });
-  return beastBand(site.initial_guard_count, bounds) === "stronger";
+  return previewSiteReward(site.category, site.initial_guard_count, depth, family === "band", rules);
 };
 
 export const siteHoldsOath = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "clear" | "game_id" | "row">,
-): boolean => site.clear === null && siteIsWraith(store, site) && siteDepth(store, site) < 3;
+  store: Pick<NativeFactStore, "get" | "require">,
+  site: Pick<NativeRows["ExpeditionSite"], "category" | "clear" | "game_id" | "entity_id" | "row">,
+): boolean => site.clear === null && siteBeastFamily(store, site) === "band" && siteDepth(store, site) < 3;
 
 const siteDepth = (
   store: Pick<NativeFactStore, "require">,
