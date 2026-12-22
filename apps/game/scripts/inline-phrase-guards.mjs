@@ -3,7 +3,7 @@ import { findShownText, NOT_PLAYER_FILES } from "../../../scripts/words/player-t
 export const INLINE_PHRASE_RULE = "phrases/no-inline";
 
 const WORDS_TABLE = "apps/game/src/ui/design-system/kit/words.ts";
-export const DOCUMENTS = ["apps/game/src/shell/legal.tsx"];
+export const DOCUMENTS = ["apps/game/src/shell/legal.tsx", "apps/game/src/shell/play/preregistration-rules.ts"];
 const GENERATED = /\/generated\/|\.gen\.tsx?$/;
 const WORD = /\p{L}{2,}/u;
 

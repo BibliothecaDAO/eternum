@@ -2,10 +2,10 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { type Island, islandSignAt } from "@/three/launcher/island-ports";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
-import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
+import { AGE_LOCKUP, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { goldPlate } from "../gold-plate";
@@ -18,12 +18,19 @@ export interface IslandSign {
   open: boolean;
 }
 
+interface IslandEntry {
+  word: string;
+  note: string;
+  press: () => void;
+}
+
 export interface IslandsFacts {
   signs: Readonly<Record<Island, IslandSign>>;
   chosen: Island;
   choose: (island: Island) => void;
   games: { choices: readonly { key: string; label: string }[]; chosen: string; choose: (key: string) => void } | null;
-  enter: { word: string; note: string; press: () => void } | null;
+  enter: IslandEntry | null;
+  results: IslandEntry | null;
   failure: PlaceFailure | null;
   purse: Purse | null;
   open: (path: string) => void;
@@ -70,12 +77,13 @@ const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, scr
 
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const { games, enter, failure } = facts;
+  const { games, enter, results, failure } = facts;
   const foot = column(
     [
       failure && failurePlate(failure),
       games && plate(tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" })),
       enter && goldPlate(enter, screen),
+      results && button(`${results.note} · ${results.word}`, results.press, { iconUrl: iconUrl("victory") }),
     ],
     { gap: 12, align: "center" },
   );

@@ -1,3 +1,4 @@
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { BiomeType } from "@bibliothecadao/types";
 import {
   AnimationMixer,
@@ -281,7 +282,7 @@ const castStatue = async (species: FrontierSpecies, tall: number) => {
   return figure;
 };
 
-async function raiseHall(order: string) {
+async function raiseHall(order: IconMeaning) {
   const hall = new Group();
   const stone = finishedMesh(combineParts(stonework()), createProcgenMasonryMaterial(), "Hall stone");
   hall.add(stone, layCarpet());

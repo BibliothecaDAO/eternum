@@ -14,7 +14,7 @@ import { useSmallWindow } from "../windows/window-slot";
 type PrizeLevel = (typeof PREREGISTRATION.levels)[number];
 
 const PRIZE = 48;
-const PLAYERS = 100;
+const PLAYERS = 116;
 
 const prizeRow =
   (players: number) =>
@@ -61,7 +61,7 @@ const linked = (parts: RuleParts) => paragraph({ parts });
 
 const rulesWindow = (close: () => void): SmallWindow =>
   smallWindow({
-    title: words.preseason.rulesTitle(PREREGISTRATION.season),
+    title: words.preseason.rules,
     close,
     gap: 16,
     body: () =>

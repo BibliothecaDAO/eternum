@@ -1,10 +1,13 @@
-import { aspectName, catalogOrder, ordersOfAspect, sharedWords } from "@bibliothecadao/types";
+import { aspectName, catalogOrder, orders, ordersOfAspect, sharedWords } from "@bibliothecadao/types";
 import { IdentityRequestError } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { PREREGISTRATION, prizeText } from "@/shell/play/preregistration-prizes";
+import { PREREGISTRATION_RULES } from "@/shell/play/preregistration-rules";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { nonEmpty } from "@/testing/non-empty";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -16,7 +19,7 @@ const served = { phases: [] as object[] };
 const [first, second] = ordersOfAspect(2);
 
 beforeEach(() => {
-  served.phases = [{ phase: "frontier", startsAt: inDays(3), endsAt: inDays(53) }];
+  served.phases = [{ phase: "frontier", season: PREREGISTRATION.season, startsAt: inDays(3), endsAt: inDays(53) }];
   useIdentitySessionStore.setState({
     status: "signed-in",
     session: {
@@ -43,7 +46,10 @@ afterEach(async () => {
 });
 
 const stand = async (width?: number) => {
-  const { page } = await openLauncherPage({ [NEXT_SEASON_PATH]: <BeforeView /> }, { at: NEXT_SEASON_PATH, width });
+  const { page } = await openLauncherPage(
+    { [NEXT_SEASON_PATH]: <BeforeView /> },
+    { at: NEXT_SEASON_PATH, width, land: false },
+  );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   const openAspect = async (aspect: string) => {
     await settled(() => expect(buttonSaying(page, aspect)?.disabled).toBe(false));
@@ -52,23 +58,76 @@ const stand = async (width?: number) => {
   return { page, says, openAspect, address: () => page.querySelector("[data-where]")?.textContent };
 };
 
-it.each([1440, 390, 360])("counts down to the season and leads to Invite friends, whole at %s wide", async (width) => {
-  const { page, says, address } = await stand(width);
-  await says(words.countdown.units.days);
-  expect(page.querySelector('[role="timer"]')?.getAttribute("aria-label")).toMatch(/^Starts/);
+it.each([1440, 390, 360])(
+  "counts down, and leads who pre-registered to Invite friends, whole at %s wide",
+  async (width) => {
+    vi.mocked(identityClient.getOrderIntent).mockResolvedValue({
+      order: second!.orderId,
+      members: { [first!.orderId]: 40, [second!.orderId]: 69 },
+    });
+    const { page, says, address } = await stand(width);
+    await says(words.countdown.units.days);
+    await says(words.preseason.count(109));
+    await says(words.preseason.registered);
+    await says(words.preseason.friendTicket);
+    expect(page.querySelector('[role="timer"]')?.getAttribute("aria-label")).toMatch(/^Starts/);
+    expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+    await press(page, words.referrals.invite);
+    expect(address()).toBe(REFERRALS_PATH);
+  },
+);
+
+it("opens the Orders on Pre-register, and offers Invite friends only once registered", async () => {
+  vi.spyOn(identityClient, "chooseOrder").mockImplementation(async (order) => ({ order, members: { [order]: 1 } }));
+  const { page, says } = await stand(390);
+  await says(words.preseason.line);
+  await says(words.preseason.count(0));
+  expect(buttonSaying(page, words.referrals.invite)).toBeUndefined();
+  await press(page, words.preseason.register);
+  const picked = [...dialogIn(page)!.querySelectorAll("button")]
+    .map((button) => orders.find(({ fullOrderName }) => button.textContent?.includes(fullOrderName)))
+    .find((order) => order !== undefined)!;
+  await press(dialogIn(page)!, picked.fullOrderName);
+  await press(dialogIn(page)!, words.preseason.playAs(picked.orderName));
+  await says(words.preseason.registered);
+  await says(words.preseason.count(1));
+  expect(buttonSaying(page, words.preseason.register)).toBeUndefined();
+});
+
+it("opens every prize level from the Realms NFT, then the rules, which close back on the prizes", async () => {
+  const { page, says } = await stand(360);
+  await says(words.preseason.winRealmsNft);
+  await press(page, words.preseason.winRealmsNft);
+  const listed = dialogIn(page)!.textContent;
+  for (const { players, prizes } of nonEmpty(PREREGISTRATION.levels)) {
+    expect(listed).toContain(words.preseason.level(players));
+    for (const prize of nonEmpty(prizes)) expect(listed).toContain(prizeText(prize));
+  }
+  expect(listed).toContain(words.preseason.opensAt(1_000));
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  await press(page, words.referrals.invite);
-  expect(address()).toBe(REFERRALS_PATH);
+  await press(dialogIn(page)!, words.preseason.rules);
+  for (const { title } of nonEmpty(PREREGISTRATION_RULES)) expect(dialogIn(page)!.textContent).toContain(title);
+  await press(dialogIn(page)!, words.close);
+  expect(dialogIn(page)!.textContent).toContain(words.preseason.ticket);
+  await press(dialogIn(page)!, words.close);
+  expect(dialogIn(page)).toBeNull();
+});
+
+it("shows no prizes before another season", async () => {
+  served.phases = [{ phase: "frontier", season: PREREGISTRATION.season + 1, startsAt: inDays(3), endsAt: inDays(53) }];
+  const { page, says } = await stand();
+  await says(words.seasonNamed(PREREGISTRATION.season + 1).toUpperCase());
+  expect(buttonSaying(page, words.preseason.winRealmsNft)).toBeUndefined();
 });
 
 it("keeps the Order chosen, and names it", async () => {
   const choose = vi.spyOn(identityClient, "chooseOrder").mockResolvedValue({ order: second!.orderId, members: {} });
-  const { page, says, openAspect } = await stand();
+  const { page, openAspect } = await stand();
   await openAspect(aspectName(2));
   expect(dialogIn(page)!.textContent).toContain(first!.fullOrderName);
   await press(dialogIn(page)!, second!.fullOrderName);
   await press(dialogIn(page)!, words.preseason.playAs(second!.orderName));
-  await says(second!.fullOrderName);
+  await settled(() => expect(buttonSaying(page, second!.fullOrderName)).toBeDefined());
   expect(choose.mock.calls).toEqual([[second!.orderId]]);
   expect(dialogIn(page)).toBeNull();
 });
@@ -83,18 +142,18 @@ it("says a choice that was not kept did not go through, and keeps it on Try agai
   await says(failureLine("season"));
   await press(dialogIn(page)!, words.tryAgain);
   await settled(() => expect(dialogIn(page)).toBeNull());
-  await says(first!.fullOrderName);
+  await settled(() => expect(buttonSaying(page, first!.fullOrderName)).toBeDefined());
 });
 
 it("reads the kept Order again when the account had already chosen one", async () => {
   const kept = ordersOfAspect(3)[0]!.orderId;
   vi.spyOn(identityClient, "chooseOrder").mockRejectedValue(new IdentityRequestError(409, "aspect_chosen"));
-  const { page, says, openAspect } = await stand();
+  const { page, openAspect } = await stand();
   await openAspect(aspectName(2));
   await press(dialogIn(page)!, first!.fullOrderName);
   vi.mocked(identityClient.getOrderIntent).mockResolvedValue({ order: kept, members: {} });
   await press(dialogIn(page)!, words.preseason.playAs(first!.orderName));
-  await says(catalogOrder(kept).fullOrderName);
+  await settled(() => expect(buttonSaying(page, catalogOrder(kept).fullOrderName)).toBeDefined());
   expect(dialogIn(page)).toBeNull();
 });
 
