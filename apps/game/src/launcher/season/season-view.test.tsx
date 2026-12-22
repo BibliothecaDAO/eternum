@@ -130,6 +130,7 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { buttonSaying, press } from "@/testing/launcher-page";
 
 import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
 import { LEGAL_PAGES } from "@/shell/frame/legal-pages";
@@ -368,6 +369,45 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
     expect(container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-2");
   } finally {
     await unmount();
+  }
+});
+
+const OWN_STATE = {
+  structures: [
+    {
+      entity_id: 1001,
+      category: 1,
+      level: 1,
+      realm_id: 1,
+      coord_x: 0,
+      coord_y: 0,
+      resources_packed: "0",
+      aspect: null,
+      has_wonder: false,
+      realm_skin: 0,
+      name: "Tulleli",
+    },
+  ],
+};
+
+it("leads a player who took part in an ended season to its Results, and offers a watcher none", async () => {
+  openShard();
+  const ended = endedRace();
+  reads.directory = answered({ games: [] });
+  reads.settled = answered([{ ...ended, player_state: OWN_STATE }]);
+  const played = await mount(390);
+  try {
+    await press(played.container, words.seasonReward.seeSeason);
+    expect(played.container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-1");
+  } finally {
+    await played.unmount();
+  }
+  reads.settled = answered([ended]);
+  const watched = await mount(390);
+  try {
+    expect(buttonSaying(watched.container, words.seasonReward.seeSeason)).toBeUndefined();
+  } finally {
+    await watched.unmount();
   }
 });
 

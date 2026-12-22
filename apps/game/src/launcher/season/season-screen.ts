@@ -83,6 +83,7 @@ export interface SeasonRace {
   gameName: string;
   status: string;
   over: boolean;
+  seeSeason: (() => void) | null;
   players: number;
   newsUnread: boolean;
   goal: number;
@@ -214,6 +215,7 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
         { gap: 8, wrap: true, align: "center" },
       ),
       chip(words.seasonBoard.goal(race.goal), { iconUrl: art("crown") }),
+      race.seeSeason && button(words.seasonReward.seeSeason, race.seeSeason, { kind: "primary" }),
       !race.over &&
         button(words.app.whatsNew, actions.readNews, {
           iconUrl: art("book"),

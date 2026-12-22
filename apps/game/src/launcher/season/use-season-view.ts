@@ -51,6 +51,8 @@ export const useSeasonView = (newsUnread: boolean) => {
   const pastRows = usePastSeasons(past);
   const standing = useStanding(season);
   const now = useWallClockMinutes();
+  const navigate = useNavigate();
+  const here = useLocation();
   useReportedFailure(failure?.error);
   const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
 
@@ -60,6 +62,7 @@ export const useSeasonView = (newsUnread: boolean) => {
     if (!season || !race) return { state: "none", past: pastRows };
     const over = isGameOver(season);
     const day = directoryDay(season, now);
+    const ownAspect = seasonPlayerAspect(season);
     return {
       state: "race",
       past: pastRows,
@@ -69,13 +72,17 @@ export const useSeasonView = (newsUnread: boolean) => {
           ? seasonEnded(season)
           : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
         over,
+        seeSeason:
+          over && ownAspect !== null
+            ? () => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })
+            : null,
         players: season.player_count,
         newsUnread,
         goal: race.finishHeight,
         cards: aspectCardsOf({
           byAspect: race.byAspect,
           finishHeight: race.finishHeight,
-          ownAspect: seasonPlayerAspect(season),
+          ownAspect,
           triumphs: stageTriumphsOf(season.aspect_race),
           race: season.aspect_race,
           dayIndex: day.day !== undefined ? day.day - 1 : null,

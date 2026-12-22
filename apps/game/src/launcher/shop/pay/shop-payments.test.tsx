@@ -514,8 +514,8 @@ describe("Pay from your wallet", () => {
     });
     const rows = [...host.querySelectorAll("[data-pay-token]")].map((row) => row.textContent);
     expect(rows).toEqual([
-      `${said.token("USDC", said.chains.BASE_MAINNET)}${said.balance("12.4", "USDC")} · ${said.noFee}`,
-      `${said.token("LORDS", said.chains.ETHEREUM_MAINNET)}${said.balance("40", "LORDS")}`,
+      `${said.token("USDC", said.chains.BASE_MAINNET)}${said.balance("12.4")} · ${said.noFee}`,
+      `${said.token("LORDS", said.chains.ETHEREUM_MAINNET)}${said.balance("40")}`,
     ]);
     expect(walletPay(host)!.textContent).toBe(said.pay(1_000, "USDC", said.chains.BASE_MAINNET));
 

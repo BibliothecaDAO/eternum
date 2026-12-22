@@ -1587,7 +1587,7 @@ const WALLET_PAY_WORDS = {
   pick: "Choose a token",
   chains: WALLET_PAY_CHAIN_NAMES,
   token: (token: string, chain: string) => `${token} on ${chain}`,
-  balance: (held: string, token: string) => `Balance: ${held} ${token}`,
+  balance: (held: string) => `Holds ${held}`,
   noFee: "No network fee",
   pay: (cents: number, token: string, chain: string) => `Pay ${formatDollars(cents)} with ${token} on ${chain}`,
   back: "Back to Shop",

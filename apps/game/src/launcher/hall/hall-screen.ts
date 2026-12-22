@@ -222,6 +222,15 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
     : text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" }),
   player.own && !player.realm && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
+  player.own &&
+    !player.realm &&
+    listRow({
+      key: "code",
+      lead: [icon(iconUrl("final-seal"), ROW_ICON)],
+      title: words.sealCode.haveCode,
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: links.askCode,
+    }),
   ...player.partners.map(({ partner, tag }) =>
     listRow({
       key: partner,
