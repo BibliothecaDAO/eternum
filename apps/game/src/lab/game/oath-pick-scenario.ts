@@ -6,7 +6,7 @@ import {
   nativeResearchConstants as research,
 } from "@bibliothecadao/eternum/game-client";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
-import type { TroopType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
@@ -16,6 +16,7 @@ import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario"
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
+const ARCHERS_AT_HOME = 300n;
 
 export function oathPickScenario(
   full = false,
@@ -43,7 +44,15 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
   const army = store.require("ExplorerTroops", key);
   const rules = store.require("SliceRules", { game_id: key.game_id });
   const slot = realmSlotKey(army, 0);
+  const archers = { game_id: key.game_id, entity_id: army.owner, resource_type: ResourcesIds.Archer };
   store.applyFacts([
+    {
+      model: "ResourceBalance",
+      key:
+        store.wireKeyOf("ResourceBalance", archers) ??
+        `${archers.game_id}:${archers.entity_id}:${archers.resource_type}`,
+      value: wire({ ...archers, balance: ARCHERS_AT_HOME * RESOURCE_PRECISION_BIGINT }),
+    },
     ...seasonOneResearchPrices(store),
     {
       model: "ExplorerTroops",
