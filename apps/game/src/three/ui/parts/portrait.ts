@@ -4,7 +4,7 @@ import { markOf, type MarkOptions } from "./mark";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
-export interface PortraitOptions {
+interface PortraitOptions {
   border?: UiTint;
   initial?: string;
   marks?: Partial<Record<Corner, MarkOptions>>;

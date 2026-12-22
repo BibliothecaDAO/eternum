@@ -3,21 +3,12 @@ import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { badge, button, plate, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import {
-  colorOf,
-  column,
-  image,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiElement,
-  type UiNode,
-  withAlpha,
-} from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { goldPlate } from "../gold-plate";
+import { shade } from "../place-dressing";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { pursePlate } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -43,12 +34,11 @@ export interface HomeFacts {
   follow: (href: string) => void;
 }
 
-const SHADE = { top: colorOf("#1b1420"), foot: colorOf("#120a06") };
 const PLATE_HEIGHT = 44;
 const DOOR = { width: 116, height: 66 };
-const PLAY = { phone: 262, desktop: 320, height: 72 };
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
+const NEWS_LINES = 3;
 
 const linkTo = (href: string, follow: HomeFacts["follow"], label?: string): UiElement => ({
   tag: "a",
@@ -57,17 +47,6 @@ const linkTo = (href: string, follow: HomeFacts["follow"], label?: string): UiEl
   voice: "click",
   press: () => follow(href),
 });
-
-const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
-  const dark = withAlpha(SHADE[from], power);
-  const clear = withAlpha(SHADE[from], 0);
-  return column([], {
-    width,
-    height,
-    silent: true,
-    paint: from === "top" ? { fill: dark, fillTo: clear } : { fill: clear, fillTo: dark },
-  });
-};
 
 const nameplate = (
   { name, portraitUrl, rank }: NonNullable<HomeFacts["player"]>,
@@ -101,8 +80,8 @@ const nameplate = (
 const newsPlate = ({ icon, title, line, danger, action }: HomeNews): UiBox => {
   const words = column(
     [
-      text(title, TYPE.strong, TONE.ink, { lines: line === null ? 2 : 1 }),
-      line !== null && text(line, TYPE.label, TONE.muted, { lines: 1 }),
+      text(title, TYPE.strong, TONE.ink, { lines: NEWS_LINES }),
+      line !== null && text(line, TYPE.label, TONE.muted, { lines: NEWS_LINES }),
     ],
     { grow: 1, shrink: true },
   );
@@ -115,9 +94,8 @@ const newsPlate = ({ icon, title, line, danger, action }: HomeNews): UiBox => {
       ],
       {
         grow: 1,
-        height: 56,
         gap: 8,
-        pad: [0, 10, 0, 12],
+        pad: [8, 10, 8, 12],
         align: "center",
         element: { tag: "section", label: title, attributes: { role: danger ? "alert" : "status" } },
       },
@@ -161,29 +139,6 @@ const doorBar = ({ doors, settings, follow }: HomeFacts, { width, phone }: Place
   );
 };
 
-const playPlate = ({ play: { note, href }, follow }: HomeFacts, phone: boolean): UiBox =>
-  plate(
-    stack(
-      [
-        column(
-          [
-            text(words.app.play.toUpperCase(), TYPE.title, TONE.ink, { lines: 1 }),
-            note !== null && text(note, TYPE.label, TONE.ink, { lines: 1 }),
-          ],
-          { align: "center" },
-        ),
-      ],
-      {
-        width: phone ? PLAY.phone : PLAY.desktop,
-        height: PLAY.height,
-        align: "center",
-        justify: "center",
-        element: linkTo(href, follow, [words.app.play, note].filter(Boolean).join(", ")),
-      },
-    ),
-    { face: "gold" },
-  );
-
 const PLACE_LINES: readonly (((rank: number) => string) | null)[] = [words.launcherHome.place, formatOrdinal, null];
 
 const nameplateWithin = (player: NonNullable<HomeFacts["player"]>, facts: HomeFacts, room: number): UiBox => {
@@ -208,6 +163,7 @@ const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number): Ui
 
 export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
+  const { play } = facts;
   const edge = phone ? 12 : 20;
   const inside = width - edge * 2;
   const settings =
@@ -225,13 +181,27 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
         gap: 14,
         pad: [edge, edge, 0, edge],
       }),
-      stack([column([playPlate(facts, phone), doorBar(facts, screen)], { gap: 18, align: "center" })], {
-        width,
-        height,
-        pad: [0, 0, BAR_MARGIN, 0],
-        align: "end",
-        justify: "center",
-      }),
+      stack(
+        [
+          column(
+            [
+              goldPlate(
+                { word: words.app.play, note: play.note, href: play.href, press: () => facts.follow(play.href) },
+                screen,
+              ),
+              doorBar(facts, screen),
+            ],
+            { gap: 18, align: "center" },
+          ),
+        ],
+        {
+          width,
+          height,
+          pad: [0, 0, BAR_MARGIN, 0],
+          align: "end",
+          justify: "center",
+        },
+      ),
     ],
     { width, height },
   );

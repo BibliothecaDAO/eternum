@@ -7,7 +7,7 @@ import { isGameLive } from "@/runtime/world/directory";
 import { entryHref } from "@/shell/game-links";
 import { gameRefOf } from "@/shell/herald";
 import type { PlayItem } from "@/shell/play/play-board";
-import { usePlayFacts } from "@/shell/play/play-facts";
+import { type PlayFacts, usePlayFacts } from "@/shell/play/play-facts";
 import { directoryDay, seasonDayLabel, seasonDaysOf, seasonEnded, seasonTitle } from "@/shell/season";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
@@ -16,6 +16,7 @@ import { countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
+import { NEXT_SEASON_PATH } from "../places-route";
 import { useRaceRank } from "../race-rank";
 import { usePurse } from "../use-purse";
 import type { IslandSign, IslandsFacts } from "./islands-screen";
@@ -54,6 +55,16 @@ const useFrontierEntry = (item: PlayItem | null, signedIn: boolean): IslandsFact
   };
 };
 
+const usePreseason = ({ opening, board, now }: PlayFacts) => {
+  const navigate = useNavigate();
+  if (!opening || !board || board.lead) return null;
+  const line = countdownLine("starts", opening.startsAt, now);
+  return {
+    sign: { line, open: true },
+    enter: { word: words.app.enter, note: `${FRONTIER} · ${line}`, press: () => navigate(NEXT_SEASON_PATH) },
+  };
+};
+
 const useFrontierGames = (items: readonly PlayItem[]) => {
   const [picked, pick] = useState<string | null>(null);
   const item = items.find(({ key }) => key === picked) ?? items[0] ?? null;
@@ -71,6 +82,7 @@ export const useIslandsFacts = () => {
   const requestSignIn = useRequestSignIn();
   const facts = usePlayFacts();
   const { board, signedIn, now } = facts;
+  const preseason = usePreseason(facts);
   const { item, games } = useFrontierGames(
     board ? [board.lead, ...board.rehearsals].filter((each) => each !== null) : [],
   );

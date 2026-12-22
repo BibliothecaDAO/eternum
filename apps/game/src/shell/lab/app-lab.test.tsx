@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
@@ -39,17 +40,10 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityUsername: (session: { user: { id: string; name: string } }) =>
     session.user.name === session.user.id ? null : session.user.name,
 }));
-vi.mock("@/launcher/place-page", () => ({ PlacePage: () => <p>Fixture home</p> }));
-vi.mock("../play/play-page", () => ({ PlayPage: () => null }));
-vi.mock("../play/age-pages", () => ({ DominionPage: () => null, EternumPage: () => null, FrontierPage: () => null }));
-vi.mock("../profile/profile-pages", () => ({
-  PlayerPage: () => null,
-  ProfilePage: () => null,
-  SettingsRedirect: () => null,
+vi.mock("@/launcher/place-page", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/launcher/place-page")>()),
+  PlacePage: () => <p>Fixture home</p>,
 }));
-vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
-vi.mock("@/launcher/place-page", () => ({ PlacePage: () => null }));
-vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => {
@@ -96,6 +90,7 @@ it("answers fixture reads while mounted and restores the real runtime when leavi
 });
 
 const renderLab = async (path: string) => {
+  standGameInterfaceInTestPage();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -114,13 +109,13 @@ const renderLab = async (path: string) => {
 };
 
 it.each([
-  ["connect/start", "Send code"],
+  ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", "maelis@realms.test"],
   ["connect/code-refused", "Too many tries. Request a new code."],
   ["connect/handoff", wordTable.signIn.handoff("google")],
-  ["connect/name", "Save name"],
+  ["connect/name", wordTable.profile.save],
   ["connect/name-email", wordTable.signIn.pickName],
   ["doorway/sign-in", wordTable.doorway.signInToPlay],
   ["doorway/map", "Stolsli"],

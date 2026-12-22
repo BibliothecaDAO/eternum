@@ -25,13 +25,13 @@ export const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
+  before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
+  founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
+  victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
   shop: () => lateLoads.load(() => import("@/three/launcher/shop")).then(({ shopPlace }) => shopPlace),
   skins: () => lateLoads.load(() => import("@/three/launcher/skins")).then(({ skinsPlace }) => skinsPlace),
   hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
-  before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
-  founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
-  victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 export type PlaceTrouble = "blocked" | "failed";

@@ -15,9 +15,9 @@ import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
 import { useWallClockSeconds } from "@/shell/use-now";
-import { entryTime } from "../game-entry-phase";
+import { GateHold } from "@/launcher/gate/gate-hold";
+import { entryOpensAt, entryTime } from "../game-entry-phase";
 import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
-import { DoorwayScreen } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
 
@@ -69,17 +69,17 @@ export const PlayRouteDoorway = ({
     stalled,
   });
   return (
-    <DoorwayScreen
-      view={view}
-      realm={realm}
-      game={entry ?? undefined}
-      onRetry={phase === "error" ? retry : () => pageNavigation.reload()}
-      onOpenRealm={openRealmWithoutMap}
-      onSignIn={() => requestSignIn()}
-      results={route ? resultsHref(route) : undefined}
-    >
+    <>
+      <GateHold
+        view={view}
+        opensAt={entry && entryOpensAt(entry.mode, entry.clock)}
+        retry={phase === "error" ? retry : () => pageNavigation.reload()}
+        openRealm={openRealmWithoutMap}
+        signIn={() => requestSignIn()}
+        results={route ? resultsHref(route) : null}
+      />
       <BootDebugPanel currentTaskLabel={currentTaskLabel} />
-    </DoorwayScreen>
+    </>
   );
 };
 

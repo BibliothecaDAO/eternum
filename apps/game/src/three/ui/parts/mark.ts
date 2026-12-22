@@ -75,8 +75,6 @@ const shieldUrl = (color: UiColor, well: UiColor): string =>
     `<defs><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='20' cy='19.3' r='33'><stop offset='0' stop-color='${cssOf(blend(well, color, 0.36))}'/><stop offset='.76' stop-color='${cssOf(well)}'/></radialGradient></defs><path d='${SHIELD}' fill='url(#g)' stroke='${cssOf(color)}' stroke-width='1.5'/>`,
   );
 
-export const isMedalPlace = (rank: number): rank is MedalPlace => rank === 1 || rank === 2 || rank === 3;
-
 const medalTint = (colors: readonly string[], medal: MedalPlace): UiColor => colorOf(colors[medal - 1]!);
 
 const isDimmed = (state: MarkState): boolean => state === "faint" || state === "locked";

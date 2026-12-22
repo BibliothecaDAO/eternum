@@ -4,10 +4,12 @@ import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { matchPath } from "react-router-dom";
 
 export const ISLANDS_PATH = "/islands";
+export const NEXT_SEASON_PATH = "/next-season";
 
 const PLACE_ADDRESSES: readonly string[] = [
   "/",
   ISLANDS_PATH,
+  NEXT_SEASON_PATH,
   SHELL_ROUTE_PATHS.season,
   SHELL_ROUTE_PATHS.shop,
   SHELL_ROUTE_PATHS.profile,

@@ -102,8 +102,8 @@ async function buildLand(
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
   const dispose = () => {
-    for (const giveBack of releases) giveBack();
     releaseMeshes(scene);
+    for (const giveBack of releases) giveBack();
     terrain.dispose();
     lights.sun.shadow.dispose();
     sky.dispose();

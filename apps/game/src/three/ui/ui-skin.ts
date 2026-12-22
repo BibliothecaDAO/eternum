@@ -83,7 +83,7 @@ const notched = (pen: Pen, x: number, y: number, w: number, h: number, bite: num
   pen.arc(x, y + h, bite, 0, -Math.PI / 2, true);
   pen.closePath();
 };
-export const circle = (pen: Pen, size: number) => {
+const circle = (pen: Pen, size: number) => {
   pen.beginPath();
   pen.arc(0, 0, size / 2, 0, Math.PI * 2);
 };

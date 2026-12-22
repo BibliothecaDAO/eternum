@@ -16,7 +16,7 @@ import { AppClockChip, countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words, countdownParts, type CountdownParts } from "@/ui/design-system/kit/words";
-import { aspectOffer, invitedFirst, preselectedAspect, type AspectOffer } from "@/ui/features/game-entry/aspect-picker";
+import { aspectOffer, invitedFirst, preselectedAspect, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
 import { ShellWindow } from "../frame/shell-window";
 import { StageFrame } from "../frame/stage-frame";
