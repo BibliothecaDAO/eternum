@@ -353,8 +353,9 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
 });
 
 it("tells a referral leader their rate and gives them their Seal codes to share, and any other player neither", async () => {
-  const given = { eventId: "award:0x1ab9:1:1", gameId: 1, code: "K7QM4RXT", redeemed: false };
-  const bought = { eventId: "gift:0x1ab9:1:9", gameId: 1, code: "P2WD8HLN", redeemed: false };
+  const unused = { chainId: "0x1ab9", gameId: 1, redeemed: false, redeemedAt: null };
+  const given = { ...unused, eventId: "award:0x1ab9:1:1", purchaseId: "1", code: "K7QM4RXT" };
+  const bought = { ...unused, eventId: "gift:0x1ab9:1:9", purchaseId: "9", code: "P2WD8HLN" };
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [given, bought] });
   const invited = vi
     .spyOn(identityClient, "invitedFriends")

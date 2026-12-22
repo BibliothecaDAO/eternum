@@ -126,7 +126,7 @@ it("leaves its carved frame to the panel it stands in", () => {
   expect(paints).toEqual([APP_LOOK.surface.card.rest, APP_LOOK.surface.quiet.rest]);
 });
 
-it("hangs its corner over the picture, at the card's right edge, and takes no height for it", () => {
+it("hangs its corner over the picture, clear of the card's carved edge, and takes no height for it", () => {
   const cardOf = (corner?: UiNode) => card({ title: "Base", pictureUrl: "/castle.webp", width: 120, corner });
   const lock = column([], { width: 20, height: 20, element: { tag: "div", label: "Lock" } });
   const heightOf = (corner?: UiNode) => {
@@ -136,7 +136,7 @@ it("hangs its corner over the picture, at the card's right edge, and takes no he
   const plain = heightOf();
   expect(heightOf(lock)).toBe(plain);
   const { left, width } = surface.querySelector<HTMLElement>('[aria-label="Lock"]')!.style;
-  expect(parseFloat(left) + parseFloat(width)).toBeGreaterThan(100);
+  expect(parseFloat(left) + parseFloat(width)).toBe(100);
 });
 
 it("shows a locked picture in full colour only when asked", () => {

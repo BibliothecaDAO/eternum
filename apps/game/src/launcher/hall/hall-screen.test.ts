@@ -37,7 +37,7 @@ const winsOf = (count: number): HallPage => ({
 const PAGES: HallPage[] = [
   winsOf(1),
   winsOf(20),
-  { tab: "friends", friends: { friends: null, online: 0, earned: null, retry: null } },
+  { tab: "friends", friends: { friends: null, online: 0, earned: null, leader: null, retry: null } },
 ];
 
 const panelHeights = (size: { width: number; height: number; phone: boolean }) =>
