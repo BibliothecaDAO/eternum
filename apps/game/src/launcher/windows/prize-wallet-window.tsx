@@ -10,7 +10,7 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
-import { button, icon, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, icon, loadingRows, notice, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -24,7 +24,6 @@ import { type SignedInPlayer, useWalletCreation, type WalletChange } from "./use
 import { WalletCodeWindow } from "./wallet-code-window";
 import { WalletRecoveryWindow } from "./wallet-recovery-window";
 import { useWalletRow } from "./wallet-tokens-window";
-import { notice } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 const StarknetWalletWindow = lazyComponent(() => import("./starknet-wallet-window"), "StarknetWalletWindow");

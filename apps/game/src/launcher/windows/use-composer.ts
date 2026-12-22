@@ -1,12 +1,10 @@
 import { useState } from "react";
 
-import { button, iconButton, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, iconButton, menu, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { insertMention, mentionChoices, typedMention } from "@/ui/features/social/realtime-chat/model/mentions";
-
-import { menu, typingField } from "./window-kit";
 
 const MOST_LETTERS = 2000;
 const MENTIONS = "chat-mentions";

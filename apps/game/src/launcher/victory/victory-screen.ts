@@ -1,10 +1,9 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigTitle, button, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
 export interface VictoryFacts {
@@ -45,7 +44,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
   );
   const foot = column(
     [
-      goldPlate({ word: words.launcherVictory.playAgain, press: playAgain }, screen),
+      bigButton({ word: words.launcherVictory.playAgain, press: playAgain }, screen),
       row(
         [
           button(words.launcherVictory.home, home, { iconUrl: iconUrl("realm") }),

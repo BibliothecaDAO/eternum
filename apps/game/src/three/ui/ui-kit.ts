@@ -405,6 +405,7 @@ export const {
   paragraph,
   storyTicks,
   bullets,
+  bigButton,
   shade,
   outlined,
   placeTitle,

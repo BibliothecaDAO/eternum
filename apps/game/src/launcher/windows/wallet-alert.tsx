@@ -1,3 +1,4 @@
+import { notice } from "@/three/ui/ui-kit";
 import { formatDate } from "@bibliothecadao/types";
 import { isRecoveryStanding, WALLET_RECOVERY } from "@realms-world/identity/wallet";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PasskeyWindow } from "./passkey-window";
-import { notice } from "./window-kit";
 
 export const WalletAlert = () => {
   const address = useOwnWallet().wallet?.address ?? null;

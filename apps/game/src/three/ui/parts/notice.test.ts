@@ -26,6 +26,13 @@ afterEach(() => {
   surface.remove();
 });
 
+it("says its title, then its line", () => {
+  show(notice({ tint: "muted", title: "Under attack", line: "Altar of the Traveller" }));
+  expect([...surface.querySelectorAll("[role=status] *")].map((each) => each.textContent).filter(Boolean)).toEqual(
+    expect.arrayContaining(["Under attack", "Altar of the Traveller"]),
+  );
+});
+
 it("is read out at once when it is urgent, and politely otherwise", () => {
   show(notice({ tint: "bad", line: "The order was refused", urgent: true }));
   expect(surface.querySelector(`[role="alert"]`)!.textContent).toBe("The order was refused");

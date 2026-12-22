@@ -1,4 +1,4 @@
-import { button, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, notice, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -10,7 +10,6 @@ import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-roo
 import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { smallWindow, type SmallWindow } from "./small-window";
-import { notice } from "./window-kit";
 
 const MOST_HEIGHT = 580;
 

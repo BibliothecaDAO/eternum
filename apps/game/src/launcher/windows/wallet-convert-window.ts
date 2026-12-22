@@ -2,14 +2,13 @@ import { CONVERT_TARGETS, MAINNET_TOKENS } from "@realms-world/chain";
 
 import type { Holding } from "@/shell/profile/wallet-holdings";
 import { PAY_TOKEN_ICONS } from "@/shell/shop/pay-tokens";
-import { button, tabs } from "@/three/ui/ui-kit";
+import { button, notice, tabs } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { holdingRow } from "./holding-row";
 import { smallWindow } from "./small-window";
 import { type ConvertReview, useWalletConvert } from "./use-wallet-convert";
-import { notice } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 export const ConvertWindow = ({

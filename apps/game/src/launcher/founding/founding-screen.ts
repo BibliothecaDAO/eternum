@@ -1,14 +1,24 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, listRow, notice, outlined, plate, shade, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import {
+  bigButton,
+  button,
+  listRow,
+  notice,
+  outlined,
+  plate,
+  shade,
+  tabs,
+  TONE,
+  TYPE,
+  typingField,
+} from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
-import { typingField } from "../windows/window-kit";
 
 export type FoundingMode = "realm" | "free";
 
@@ -90,7 +100,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           element: { tag: "p", attributes: { role: "status" } },
         }),
       linkWallet && button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
-      goldPlate(
+      bigButton(
         {
           word: words.launcherFounding.create,
           note: create.note,

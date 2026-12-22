@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
@@ -381,6 +381,68 @@ it("brings the part an address names to the top of what scrolls, and stays put f
   view.bring("last");
   view.advance(10);
   expect(scrolledBy()).toBe("translateY(-800px)");
+});
+
+describe("a list read from its end", () => {
+  const LINE = 100;
+  const VIEW = 400;
+  const showLines = (
+    from: number,
+    to: number,
+    { height = VIEW, nearOldest }: { height?: number; nearOldest?: () => void } = {},
+  ) =>
+    view.show(() =>
+      column([
+        column(
+          Array.from({ length: to - from }, (_, index) => column([], { key: `line-${from + index}`, height: LINE })),
+          { key: "lines", scroll: { maxHeight: height, latest: { nearOldest } }, element: { tag: "ul" } },
+        ),
+      ]),
+    );
+  const above = () =>
+    parseFloat(surface.querySelector<HTMLElement>("[style*='translateY']")!.style.transform.slice(11)) * -1;
+
+  it("opens on its last line, and stays there as lines arrive and as its box shrinks", () => {
+    showLines(0, 10);
+    expect(above()).toBe(600);
+    showLines(0, 12);
+    expect(above()).toBe(800);
+    showLines(0, 12, { height: 200 });
+    expect(above()).toBe(1_000);
+  });
+
+  it("leaves a reader who scrolled up on the line they read, whether lines come below or above", () => {
+    showLines(10, 30);
+    wheel(-800);
+    expect(above()).toBe(800);
+    showLines(10, 31);
+    expect(above()).toBe(800);
+    showLines(5, 31);
+    expect(above()).toBe(1_300);
+  });
+
+  it("asks for older lines near its start, and when its lines do not fill it", () => {
+    const nearOldest = vi.fn();
+    showLines(0, 20, { nearOldest });
+    expect(nearOldest).not.toHaveBeenCalled();
+    wheel(-1_000_000);
+    expect(nearOldest).toHaveBeenCalled();
+    nearOldest.mockClear();
+    showLines(0, 2, { nearOldest });
+    expect(nearOldest).toHaveBeenCalled();
+  });
+});
+
+it("lets a press on a link off the site say what happens, and the browser follow one with no press", () => {
+  const press = vi.fn();
+  const link = (key: string, given?: () => void) =>
+    row([text(key, TYPE.label, INK)], { key, element: { tag: "a", href: "https://discord.gg/realms", press: given } });
+  view.show(() => column([link("asked", press), link("plain")]));
+  const followed = [...surface.querySelectorAll("a")].map((each) =>
+    each.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })),
+  );
+  expect(press).toHaveBeenCalledOnce();
+  expect(followed).toEqual([false, true]);
 });
 
 it("hears a swipe across, by finger or mouse, and neither a short one nor a scroll down the page", () => {

@@ -1,6 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { badge, portrait } from "@/three/ui/ui-kit";
+import { badge, portrait, switchNode } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -9,7 +9,6 @@ import { deviceSwitch } from "./alerts-window";
 import { settingRow } from "./setting-row";
 import { smallWindow, type SmallWindow } from "./small-window";
 import type { SignInMethod } from "./use-sign-in-methods";
-import { switchNode } from "./window-kit";
 
 const FACE = 38;
 

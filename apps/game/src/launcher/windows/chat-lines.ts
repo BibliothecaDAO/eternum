@@ -1,12 +1,11 @@
 import { formatClockTime } from "@bibliothecadao/types";
 import type { SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import { button, chip, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, chip, paragraph, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { paragraph } from "./window-kit";
 import { wordRule } from "./word-rule";
 
 const FACE = 40;

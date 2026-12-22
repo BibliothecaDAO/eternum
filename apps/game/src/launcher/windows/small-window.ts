@@ -1,10 +1,8 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { button, read } from "@/three/ui/ui-kit";
+import { button, frame, read } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-
-import { frame } from "./window-kit";
 
 const WINDOW_WIDTH = 460;
 const PAGE_MARGIN = 20;

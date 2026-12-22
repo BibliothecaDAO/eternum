@@ -2,14 +2,13 @@ import type { SocialProvider } from "@realms-world/identity";
 import { useState } from "react";
 
 import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
-import { button, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failureText } from "./failure-text";
 import { smallWindow } from "./small-window";
-import { typingField } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 import { wordRule } from "./word-rule";
 

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { UiLayout } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
+import { column, row } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { TabsOptions } from "./tabs";
 
@@ -81,6 +83,27 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
   show({ chosen: null });
   expect(tabOf("Surface").tabIndex).toBe(0);
   expect(tabOf("Deep").tabIndex).toBe(-1);
+});
+
+it("gives boxed tabs equal widths across the width they are given", () => {
+  const line = tabs({
+    label: "Places",
+    face: "boxed",
+    chosen: "a",
+    choose: () => {},
+    choices: [
+      { key: "a", label: "A" },
+      { key: "b", label: "A much longer word", badge: { word: "3" } },
+      { key: "c", label: "C" },
+    ],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 340 }), 0, 0, 340, 60);
+  const [strip] = placed.children;
+  expect(strip!.width).toBe(340);
+  expect(strip!.children.map(({ width }) => Math.round(width))).toEqual([108, 108, 108]);
 });
 
 it("names a tab drawn as its icon alone", () => {
