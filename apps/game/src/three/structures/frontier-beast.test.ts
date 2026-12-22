@@ -83,7 +83,7 @@ describe("Frontier guard identity", () => {
     const species = [
       ...new Set([
         ...[...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), DEEP_SHADOW].map(beastModel),
-        "basilisk",
+        "basilisk" as const,
       ]),
     ].sort();
     expect(Object.keys(FRONTIER_BEASTS).sort()).toEqual(species);

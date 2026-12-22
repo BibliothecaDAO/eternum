@@ -21,7 +21,7 @@ import {
   nativeRuleConstants,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BiomeTypeToId, BiomeType, deepSites, type DeepSiteFamily, ResourcesIds } from "@bibliothecadao/types";
-import type { NativeFactStore } from "../client/native-fact-store";
+import type { NativeFactStore, ReadKeys } from "../client/native-fact-store";
 
 export const DEEP_PAYOUT_MODELS = [
   "DeepRules",
@@ -98,11 +98,7 @@ export function deepOuterPoison(store: Pick<NativeFactStore, "get">, game_id: nu
   return outer.poison;
 }
 
-export function deepArmyPoison(
-  store: ArmyFacts,
-  key: Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">,
-): bigint {
-  const { game_id, explorer_id } = key;
+export function deepArmyPoison(store: ArmyFacts, { game_id, explorer_id }: ReadKeys<"ExplorerTroops">): bigint {
   const rules = requireDeepRules(store, game_id);
   if (rules.loss_per_tick > 0n) return rules.loss_per_tick;
   const tile = store.entityOccupancy(game_id, explorer_id);
