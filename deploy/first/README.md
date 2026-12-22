@@ -365,8 +365,9 @@ the site, the calendar and the carry, and lists every step in order with its sta
 next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
 is refused, and a step stopped halfway is asked again.
 
-Step `results` holds back the removal and the unlisting of the season's shard until the site players open carries the
-season's saved board. It reads the live client's own files; nobody sets it.
+The new client and the next season's dates go out while the finished season's chain still runs, so no result is lost.
+Step `results` holds back everything after it until the site players open carries the season's saved board. It reads the
+live client's own files; nobody sets it.
 
 Four steps need the owner's go: the removal of the season's own shard, Glory and skins, Fragments, and the removal of
 the running copy. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval names
