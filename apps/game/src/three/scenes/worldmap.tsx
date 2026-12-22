@@ -59,7 +59,7 @@ import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
 import { groundLightStrength } from "@/utils/cycle-progress";
 import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
-import { bindMapSelection } from "./worldmap-map-selection";
+import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
 import { ORDER_PREVIEW_SURFACE, OrderPreview, type RefusedOrder } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
@@ -1463,6 +1463,7 @@ export default class WorldmapScene extends WarpTravel {
     void followArmyCrossing({
       changes,
       getSelectedId: () => getLiveWorldmapEntityActions().selectedEntityId,
+      getTargetTile: selectedArmyTarget,
       getLayer: activeMapLayer,
       isSceneActive: () => !this.isSwitchedOff,
       isCrossing: (from, to) => isArmyCrossing(this.game.store, configManager.getActiveGameId(), from, to),
@@ -3199,9 +3200,7 @@ export default class WorldmapScene extends WarpTravel {
    * so a new order pinned elsewhere is the one answer on screen (audit 10-27, phone: "shows two answers at once").
    */
   private putAwayTheActedOnTile(armyId: ID): void {
-    const tile = useUIStore.getState().mapSelection;
-    if (tile?.kind === "army" && tile.tile !== "own" && tile.tile !== null)
-      this.state.selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
+    if (selectedArmyTarget()) this.state.selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
   }
 
   /** The target's tile card with the selected army kept as its actor: the forecast and Attack, or what the army lacks. */
