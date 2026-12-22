@@ -357,7 +357,7 @@ def compare_stored_rows(project, copy):
 
 
 def write_row_digests(container, table, path):
-    query = f'SELECT md5(held::text) FROM {table} AS held ORDER BY 1 COLLATE "C"'
+    query = f'SELECT md5(held::text) COLLATE "C" FROM {table} AS held ORDER BY 1'
     docker_to_file(["exec", container, "psql", "-U", POSTGRES_USER, "-d", DATABASE, "-At", "-c", query], path)
 
 
