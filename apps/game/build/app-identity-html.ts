@@ -7,6 +7,7 @@ export const appIdentity = (devEnvironment: boolean) => {
   const icons = devEnvironment ? "game-dev-" : "game-";
   return {
     name: devEnvironment ? "Realms dev" : "Realms",
+    description: "Build your Realm, explore a new map each day, and fight for the Deep.",
     icon: (file: string) => `/images/${icons}${file}`,
     linkPreview: linkPreviewUrl(devEnvironment),
   };
@@ -20,6 +21,7 @@ export const appIdentityHtml = (identity: ReturnType<typeof appIdentity>) =>
       handler: (html: string) =>
         html
           .replace("<title>Realms</title>", `<title>${identity.name}</title>`)
+          .replaceAll("%APP_DESCRIPTION%", identity.description)
           .replaceAll("/images/game-", identity.icon(""))
           .replaceAll("%LINK_PREVIEW%", identity.linkPreview)
           .replaceAll("%APP_ADDRESS%", APP_ADDRESS)
