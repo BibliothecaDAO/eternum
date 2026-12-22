@@ -26,6 +26,7 @@ import {
   type DayOpenPush,
   gamePath,
   includesStoryNotification,
+  isPlayersChoice,
   pushesKind,
   kindTag,
   readHistoryStory,
@@ -518,7 +519,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
 
   private async claimDailySlot(entry: OutboxEntry): Promise<boolean> {
     const notification = entry.envelope.notification;
-    if (!notification.kind) return true;
+    if (!isPlayersChoice(notification.kind)) return true;
     const key = dailyAlertsKey(entry.owner);
     const day = (await this.ctx.storage.get<DailyAlerts>(key)) ?? NO_DAILY_ALERTS;
     const claimed = claimDailyAlert(day, notification.kind, entry.capKey ?? notification.id);
@@ -704,7 +705,10 @@ const deliver = (env: IdentityEnv, entry: OutboxEntry, now: number): Promise<Del
       const choices = (yield* (yield* NotificationPreferenceStore).choices([entry.owner])).get(entry.owner) ?? {};
       if (!device || device.gameAlertsEnabledAt === null || device.gameAlertsEnabledAt > notification.createdAt)
         return { ended: "unwanted" } as const;
-      if (!wantsGameAlerts(device, now) || (notification.kind && !pushesKind(choices, notification.kind)))
+      if (
+        !wantsGameAlerts(device, now) ||
+        (isPlayersChoice(notification.kind) && !pushesKind(choices, notification.kind))
+      )
         return { ended: "unwanted" } as const;
       const outcome = yield* Effect.promise(() => sendToDevice(env, device, envelopeAt(entry, now, device)));
       if (outcome === "expired") yield* store.expire(entry.owner, entry.subscriptionId);
