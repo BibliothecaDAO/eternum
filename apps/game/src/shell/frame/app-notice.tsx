@@ -1,6 +1,5 @@
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 
-import { usePwaUpdate } from "@/pwa/pwa-update-prompt";
 import { appQueryClient } from "@/runtime/query-client";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,8 +22,6 @@ const useOnline = () =>
 
 export const useAppNotice = (own?: ReactNode): ReactNode => {
   const online = useOnline();
-  const update = usePwaUpdate();
-  const [updating, setUpdating] = useState(false);
 
   if (!online)
     return (
@@ -39,30 +36,5 @@ export const useAppNotice = (own?: ReactNode): ReactNode => {
         }
       />
     );
-  if (own) return own;
-  if (update.ready)
-    return (
-      <AppNotice
-        icon="refresh"
-        line={words.appState.updateReady}
-        actions={
-          <>
-            <AppButton kind="quiet" onClick={update.later}>
-              {words.later}
-            </AppButton>
-            <AppButton
-              kind="secondary"
-              busy={updating ? words.appState.updating : undefined}
-              onClick={() => {
-                setUpdating(true);
-                update.update();
-              }}
-            >
-              {words.appState.update}
-            </AppButton>
-          </>
-        }
-      />
-    );
-  return null;
+  return own;
 };

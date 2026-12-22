@@ -10,7 +10,6 @@ import { nonEmpty } from "@/testing/non-empty";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
 import { words } from "@/ui/design-system/kit/words";
-import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
 
 import { PartnerCheckCard, PartnerCheckFlow, PartnerCheckPopup, type PartnerCheckStep } from "./partner-check";
 
@@ -142,7 +141,6 @@ it("says on the card what each step of the check means and offers the one thing 
     const pressed: string[] = [];
     const card = await render(
       <PartnerCheckCard
-        Card={StandingPopup}
         partner="clash-of-coins"
         step={step}
         onCheck={() => pressed.push("check")}
@@ -159,13 +157,7 @@ it("says on the card what each step of the check means and offers the one thing 
 
 it("says the check could not run when no wallet chooser is configured, instead of waiting for a wallet", async () => {
   const card = await render(
-    <PartnerCheckFlow
-      Card={StandingPopup}
-      partner="clash-of-coins"
-      privyAppId={null}
-      opening="ask"
-      onClose={() => undefined}
-    />,
+    <PartnerCheckFlow partner="clash-of-coins" privyAppId={null} opening="ask" onClose={() => undefined} />,
   );
 
   await card.press(words.partnerCheck.check);

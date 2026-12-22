@@ -1,64 +1,23 @@
+import "./whats-new-popup.css";
+
 import { formatContentDay } from "@bibliothecadao/types";
-import { createPortal } from "react-dom";
 import { useState } from "react";
 
-import {
-  frontierChanges,
-  frontierNotes,
-  markNewestNoteRead,
-  NEWEST_NOTE_LINE,
-  useNewestNoteRead,
-} from "@/shell/news/newest-note";
-import { useStandingPrompt } from "@/shell/standing-prompts";
+import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
+import { useNewsWindow } from "@/launcher/windows/news-card";
 import type { PatchChange } from "@/shell/news/patch-note";
 import { Icon } from "@/ui/design-system/icon";
 import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { StandingPopupCard } from "./standing-popup-card";
-
-export const WhatsNewPopup = ({ player, clear }: { player: string | null; clear: boolean }) => {
-  const prompt = useStandingPrompt("whats-new", clear && player !== null, [NEWEST_NOTE_LINE]);
-  if (!prompt.open) return null;
-  return <WhatsNewPopupCard close={prompt.close} />;
-};
-
-export const WhatsNewPopupCard = ({ close }: { close: () => void }) => (
-  <StandingPopupCard
-    prompt="whats-new"
-    title={words.app.whatsNew}
-    painting="brooding-plains"
-    focus={[0.5, 0.4]}
-    medal="book"
-    close={close}
-    lines={[]}
-  >
-    <WhatsNewNote />
-  </StandingPopupCard>
-);
-
-export const useWhatsNewDialog = () => {
-  const [open, setOpen] = useState(false);
-  const read = useNewestNoteRead();
-  const close = () => {
-    void markNewestNoteRead();
-    setOpen(false);
-  };
-  return {
-    unread: !read,
-    show: () => setOpen(true),
-    dialog: open ? createPortal(<WhatsNewPopupCard close={close} />, document.body) : null,
-  };
-};
-
 export const WhatsNewButton = () => {
-  const { unread, show, dialog } = useWhatsNewDialog();
+  const { unread, show, window } = useNewsWindow();
   return (
     <>
       <span className="whats-new-button" data-unread={unread ? "" : undefined}>
         <HudIconButton icon="book" label={words.app.whatsNew} onClick={show} />
       </span>
-      {dialog}
+      {window}
     </>
   );
 };

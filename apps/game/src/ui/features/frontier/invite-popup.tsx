@@ -4,7 +4,7 @@ import { type InvitePopupAsk, useInvitePopup } from "@/shell/referrals/invite-as
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { words } from "@/ui/design-system/kit/words";
 
-import { StandingPopup } from "./popups/standing-popup";
+import { MessageCard } from "@/launcher/windows/message-card";
 
 export const InvitePopup = ({ clear }: { clear: boolean }) => {
   const ask = useInvitePopup(clear);
@@ -14,8 +14,8 @@ export const InvitePopup = ({ clear }: { clear: boolean }) => {
 export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
   const navigate = useNavigate();
   return (
-    <StandingPopup
-      prompt="invite-popup"
+    <MessageCard
+      name="invite-popup"
       title={words.invitePopupTitle}
       painting="season-citadel"
       focus={[0.5, 0.3]}
