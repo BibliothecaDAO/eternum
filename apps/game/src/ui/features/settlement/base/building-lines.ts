@@ -2,7 +2,7 @@ import type { Reason } from "@/ui/design-system/kit/reasons";
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
+import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { knownAmount } from "@/ui/utils/utils";
@@ -113,13 +113,6 @@ export const readRaise = (
   return {
     to,
     prices: prices.map(({ of, amount, short }) => ({ of, amount, short })),
-    short:
-      missing &&
-      realmShortfall(
-        missing.of,
-        held(missing.resource),
-        missing.amount,
-        realmPerHour(store, realmId, missing.resource, tick),
-      ),
+    short: missing && realmShortfall(missing.of, realmStock(store, realmId, missing.resource, tick), missing.amount),
   };
 };

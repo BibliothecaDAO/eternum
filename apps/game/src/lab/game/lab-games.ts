@@ -47,6 +47,7 @@ import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./rui
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
+import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
@@ -182,6 +183,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "bane-blood-moon": bloodMoonScenario,
   "bane-mist-tide": () => withWorldBane(staminaScenario(false), nativeBaneConstants.MIST_TIDE),
   upkeep: upkeepScenario,
+  stores: storesScenario,
   "stamina-mist": () => staminaScenario(false),
   "stamina-wind": () => staminaScenario(true),
   settle: settleScenario,

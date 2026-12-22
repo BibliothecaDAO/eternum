@@ -15,7 +15,7 @@ import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { ChosenFoot, Gives, RaisedPrice } from "@/ui/features/frontier/build/build-view";
-import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
+import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { useTappedBuilding } from "@/ui/features/frontier/research/selected-building";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
@@ -123,10 +123,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           targetSpot: chosenPlots[0],
           hasAvailableBuildingTile: chosenPlots.length > 0,
           cost,
-          holdings: {
-            held,
-            perHour: (resource) => realmPerHour(store, realmId, resource, tick),
-          },
+          stockOf: (resource) => realmStock(store, realmId, resource, tick),
         }));
   useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), chosenPlots);
 

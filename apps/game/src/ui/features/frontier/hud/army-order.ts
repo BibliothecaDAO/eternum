@@ -5,14 +5,14 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
-import { realmWait, staminaWaitSeconds, type Wait } from "@/ui/design-system/kit/reasons";
+import { realmWait, staminaWaitSeconds, type Stock, type Wait } from "@/ui/design-system/kit/reasons";
+import { knownAmount } from "@/ui/utils/utils";
 import { orderFood } from "./order-tip";
 import {
   type ActionPath,
   ActionPaths,
   ActionType,
   configManager,
-  divideByPrecision,
   getBalance,
   ResourceManager,
   StaminaManager,
@@ -80,7 +80,7 @@ const readOrderAt = (
   const staminaHeld = Number(StaminaManager.getStamina(troops, tick).amount);
   // Frontier's preset charges no fish; the wheat is the order's whole food.
   const wheatCost = orderFood(path, troops).wheat;
-  const wheat = realmFood(store, safeInteger(army.owner), ResourcesIds.Wheat, tick);
+  const wheat = realmStock(store, safeInteger(army.owner), ResourcesIds.Wheat, tick);
 
   return {
     kind: explore ? "explore" : "move",
@@ -90,7 +90,7 @@ const readOrderAt = (
       held: staminaHeld,
       wait: staminaHeld < staminaCost ? staminaWaitFor(troops, staminaCost, tick) : undefined,
     },
-    wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat.held, wheatCost, wheat.perHour) },
+    wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat, wheatCost) },
   };
 };
 
@@ -121,18 +121,16 @@ const readArmyStamina = (store: NativeFactStore, explorerId: number, need: numbe
 const staminaWaitFor = (troops: Troops, need: number, timestamp: number): number | undefined =>
   staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, timestamp));
 
-export const realmFood = (
+export const realmStock = (
   store: Parameters<typeof getBalance>[3],
   realmId: number,
-  food: ResourcesIds.Wheat | ResourcesIds.Fish,
+  resource: ResourcesIds,
   tick: number,
-): { held: number | undefined; perHour: number | undefined } => {
-  const balance = getBalance(realmId, food, tick, store).balance;
-  return {
-    held: balance === undefined ? undefined : divideByPrecision(balance, false),
-    perHour: realmPerHour(store, realmId, food, tick),
-  };
-};
+): Stock => ({
+  held: knownAmount(getBalance(realmId, resource, tick, store).balance),
+  perHour: realmPerHour(store, realmId, resource, tick),
+  limit: knownAmount(new ResourceManager(store, realmId).storeLimit(resource)),
+});
 
 /** What the realm makes of a resource an hour at the rates running now; undefined where it holds none of it. */
 export const realmPerHour = (

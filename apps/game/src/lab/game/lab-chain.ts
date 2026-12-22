@@ -98,6 +98,7 @@ interface LabChainRecord {
   silence: () => void;
   /** The chain writes these rows in its next block, as its own tick would (the lab's stand-in for time passing in the game). */
   writeBlock: (facts: LabFact[]) => void;
+  passHours: (hours: number) => void;
   /** Each scope the lab's Herald served, in order: its selection and the structures and armies it carried. */
   scopes: { actor: string | null; visit: string | null; structures: number[]; armies: number[] }[];
 }
@@ -162,6 +163,10 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     streams: 0,
     silence: () => herald.silence(),
     writeBlock: (facts) => herald.apply(`0xlab${(blocksWritten += 1)}`, facts.map(keyedAsHeldOnChain)),
+    passHours: (hours) => {
+      if (!scenario.later) throw new Error("This lab game settles no hours ahead");
+      record.writeBlock(scenario.later(chain, now(), hours));
+    },
     scopes: [],
   };
   window.__labChain = record;

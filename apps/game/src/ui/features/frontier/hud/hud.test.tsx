@@ -763,11 +763,12 @@ describe("the order bar", () => {
   });
 
   it("waits for wheat at the farms' rate, none for wheat already held or unknown, and says when none is coming", () => {
-    expect(realmWait(40, 100, 900)).toBe(240);
-    expect(realmWait(100, 100, 900)).toBeUndefined();
-    expect(realmWait(undefined, 100, 900)).toBeUndefined();
-    expect(realmWait(40, 100, 0)).toBe("never");
-    expect(realmWait(40, 100, undefined)).toBe("never");
+    const stock = (held: number | undefined, perHour: number | undefined) => ({ held, perHour, limit: undefined });
+    expect(realmWait(stock(40, 900), 100)).toBe(240);
+    expect(realmWait(stock(100, 900), 100)).toBeUndefined();
+    expect(realmWait(stock(undefined, 900), 100)).toBeUndefined();
+    expect(realmWait(stock(40, 0), 100)).toBe("never");
+    expect(realmWait(stock(40, undefined), 100)).toBe("never");
   });
 });
 

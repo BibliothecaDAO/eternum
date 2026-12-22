@@ -12,17 +12,16 @@ import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words, type RankedWords } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { knownAmount } from "@/ui/utils/utils";
-import { buildRefusal, type Holdings } from "@/ui/features/settlement/construction/build-refusal";
+import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
-import { DEEP_PAYOUT_MODELS, getBalance, getRealmInfo } from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getRealmInfo } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
-import { realmPerHour } from "../hud/army-order";
+import { realmStock } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
@@ -104,12 +103,7 @@ export const BuildSheet = ({
     }
   };
 
-  const held = (resource: number) =>
-    knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
-  const holdings: Holdings = {
-    held,
-    perHour: (resource) => realmPerHour(setup.store, realmId, resource, tick),
-  };
+  const stockOf: StockOf = (resource) => realmStock(setup.store, realmId, resource, tick);
   const standing = (option: BuildOption): Refusal | undefined => {
     if (option.standing !== "open")
       return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
@@ -121,12 +115,12 @@ export const BuildSheet = ({
       mode,
       targetSpot: plot,
       cost: option.cost,
-      holdings,
+      stockOf,
     });
   };
   return (
     <BuildView
-      tiles={options.map((candidate) => buildTile(candidate, holdings))}
+      tiles={options.map((candidate) => buildTile(candidate, stockOf))}
       chosen={chosen}
       plots={plotsHeld(facts.store, realm)}
       onChoose={(index) => setPicked(options[index]!.category)}
@@ -142,7 +136,7 @@ export const BuildSheet = ({
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));
 
-const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
+const buildTile = (option: BuildOption, stockOf: StockOf): BuildTile => ({
   key: String(option.category),
   group: option.group,
   opensAt: option.opensAt,
@@ -150,16 +144,16 @@ const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
   name: buildingName(option.category),
   does: buildingDoes(option),
   gives: givesOf(option),
-  standing: standingOf(option, holdings),
+  standing: standingOf(option, stockOf),
 });
 
-const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile["standing"] => {
+const standingOf = (option: BuildOption, stockOf: StockOf): BuildTile["standing"] => {
   if (option.standing !== "open") return { kind: "level", level: option.standing.level, prices: optionPrices(option) };
-  const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
+  const missing = option.cost.find(({ resource, amount }) => (stockOf(resource).held ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
     ? {
         of: resourcePriceKind(missing.resource),
-        wait: realmWait(held(missing.resource), missing.amount, perHour(missing.resource)),
+        wait: realmWait(stockOf(missing.resource), missing.amount),
       }
     : undefined;
   return {
@@ -167,7 +161,7 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
     prices: option.cost.map(({ resource, amount }) => ({
       of: resourcePriceKind(resource),
       amount,
-      short: (held(resource) ?? 0) < amount,
+      short: (stockOf(resource).held ?? 0) < amount,
     })),
     raised: riseLine(option),
     short,
