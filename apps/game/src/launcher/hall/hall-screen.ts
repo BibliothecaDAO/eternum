@@ -2,6 +2,7 @@ import { type InvitedFriendState, type Partner } from "@realms-world/identity";
 import { aspectName, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 
 import { PARTNER_MARKS } from "@/shell/partners/partner-check";
+import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import type { UiPageSize } from "@/three/ui/parts/page";
@@ -33,7 +34,7 @@ import { serviceFailure } from "../windows/service-failure";
 import type { HallTab } from "./hall-tabs";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
 import type { HallVisitor } from "./use-hall-visitor";
-import type { HallWalletView, WalletLine } from "./use-hall-wallet";
+import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
@@ -51,6 +52,7 @@ export interface HallLinks {
   showRealms: () => void;
   linkWallet: (() => void) | null;
   sendLords: (() => void) | null;
+  changeBackup: () => void;
   invite: () => void;
   askCode: () => void;
   createRealm: () => void;
@@ -178,7 +180,7 @@ function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): 
       ],
       { gap: GAP },
     );
-  if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
+  if (page.tab === "wallet" && page.wallet.wallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
 }
@@ -323,7 +325,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   );
 };
 
-const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren => [
+const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: HallLinks): UiChildren => [
   row(
     [
       figure({
@@ -344,11 +346,32 @@ const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren
     { gap: GAP, align: "stretch" },
   ),
   view.unread && serviceFailure("ledger", view.unread),
-  !view.hasWallet &&
+  !view.wallet &&
     !view.unread &&
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
+  view.wallet &&
+    listRow({
+      key: "spend-lords",
+      lead: [icon(iconUrl("shop"), ROW_ICON)],
+      title: words.wallet.spendLords,
+      detail: words.wallet.spendLordsLine,
+      wraps: true,
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: () => open(FRAGMENTS_PATH),
+    }),
+  view.wallet &&
+    linkWallet &&
+    listRow({
+      key: "linked-wallet",
+      lead: [icon(iconUrl("lock"), ROW_ICON)],
+      title: view.wallet.name,
+      detail: shortAddress(view.wallet.address),
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: linkWallet,
+    }),
+  view.backup && backupRow(view.backup, changeBackup),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
   view.linesUnread && serviceFailure("purchases", view.linesUnread),
@@ -384,6 +407,15 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
         : button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
   });
 };
+
+const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
+  listRow({
+    key: "backup-wallet",
+    lead: [icon(iconUrl("lock"), ROW_ICON)],
+    title: words.wallet.backup.title,
+    detail: wallet === null ? undefined : shortAddress(wallet),
+    controls: [button(wallet === null ? words.wallet.backup.add : words.wallet.backup.remove, change)],
+  });
 
 const walletLine = (line: WalletLine): UiBox =>
   listRow({

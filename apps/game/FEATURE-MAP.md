@@ -51,25 +51,21 @@ counts the client's distinct button, input, tab, panel and chip looks. `/lab/kit
 (`/lab/kit/tokens` the token file). `/lab/kit/app` the app's style sheet (the pages outside a game): the research behind
 it (shipped game launchers and menus, desktop then mobile), its spec, the app scope of `src/tokens.ts` (APP_TYPE,
 APP_SHEET), every element in every state beside today's (the reward chest at each tier, sealed and opened, among them),
-and links to the real pages on the sheet over the app lab's fixtures;
-`pnpm --dir apps/game prove:app <base-url> <out-dir>` (`build` as the base URL builds the checkout and serves it)
-captures those pages on a desktop and a phone and checks them (nothing spills out of its block, every picture loads, one
-gold verb at most, the page's place the one lit, the painting and the bar on a desktop, each place's word whole on a
-phone), the bar with the longest name beside the install notice at 1024 and 1440 px (`/lab/app/long-name`), the phone's
-four places at 360 px, the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map
-booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz
-to watch, one ended), and every element of the sheet.
+and links to the real pages on the sheet over the app lab's fixtures.
 
-`prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
-Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
-(`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), and the phone's own card. The pages: Play (`/`)
-leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season Race) beside the 4-Aspect
-Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season results (Blitz and retired
-Eternum games are not offered on Play); Season (`/season`) shows the Season 1 4-Hyperstructure Aspect race stage, Aspect
-standings, Triumph milestones, Your Standing (every member of the player's Aspect by Glory, paged from Herald's
-`/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that season's Results), drawn whole by
-three.js with the shared interface kit (`src/three/ui/`); while no Aspect season is live or ended it shows an empty
-line, Play and the past seasons (`/lab/app/no-season/season`); Shop (`/shop`, the merchant's ship) is one shelf of
+`pnpm --dir apps/game playtest:panels [--only <id,…>] [--viewports desktop,phone] [--url <base-url>]` opens every place,
+every small window (Settings, Chat, What's new, Send, the prize wallet, recovery, a code, an invite, each sign-in step,
+paying, the message cards, the doorway) and every HUD panel of `src/ui/features/frontier/hud/panel-registry.json` at
+1440×900 and 390×844, shoots each into a gallery, and fails on an error the page throws, words cut short, a control out
+of reach or a part past its frame. Every landing plays it (`playtest:landing`).
+
+The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season Race) beside
+the 4-Aspect Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season results (Blitz
+and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1 4-Hyperstructure Aspect race
+stage, Aspect standings, Triumph milestones, Your Standing (every member of the player's Aspect by Glory, paged from
+Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that season's Results), drawn
+whole by three.js with the shared interface kit (`src/three/ui/`); while no Aspect season is live or ended it shows an
+empty line, Play and the past seasons (`/lab/app/no-season/season`); Shop (`/shop`, the merchant's ship) is one shelf of
 packs, Fragments and game supplies with the Ancient Seal, a press on a card opening its window over the ship; Skins
 (`/cosmetics`, the castle) shows the picked skin on the castle itself; the Great Hall (`/profile`, `/referrals` for
 Friends, `/p/<key>` for another player) has four parts, **You** (card, race place, Glory, Realms), **Wins** (finished
@@ -106,65 +102,17 @@ text; the client's phrases in `src/ui/design-system/kit/words.ts`) on sample inp
 number, time or name written outside it where a player reads it, and on any string that breaks a voice rule;
 `node scripts/words/check.mjs` counts them by kind.
 
-`prove:app <base-url> <out-dir> own-row` presses the own row of the game's Season sheet as a player does, at 1920 and
-390 px: at rest it waits at the foot while your place is below; scrolled to the board's end, past your place, it waits
-at the top (under the sheet's column names); pressed there, your place comes to the middle of the scroll; pressed again
-in its place, it does what its row does (opens your realm's detail).
-
-`prove:app <base-url> <out-dir> board-load` measures a board of many players through its real path, the app lab's
-`?field=<players>` (Frontier's board read at Herald's route on its 30 s refresh): for 87, 1,000 and 3,000 players, on
-the desktop and a phone's viewport, both as this machine runs them (a phone's own figures come from the A20e), three
-runs each, the time from a click on Season to its whole list standing (only the rows near the view are drawn), the frame
-Herald's refresh lands in, and a scroll's frames, with the machine's load beside each and a summary of each field and
-device (median and range).
-
-`prove:app <base-url> <out-dir> landing` shoots Play and the Season tab on a Galaxy S22+ (384×832) and a 1440×900
-desktop, best (`season-running`) and worst (`season-crowded` with 1,000 players: a Bane on every Aspect), each once the
-race has drawn, with the page's word count; then presses the What's new book beside the Season tab's season day and
-shoots the card it opens. Each Aspect card's Triumph and Bane chips and the altar ring round its mark open their line on
-a tap; the race's goal stands once on the race.
-
-`prove:app <base-url> <out-dir> quest` shoots every state of the kit's quest panel (`/lab/kit`: the day's quest, a bane,
-a lesson and a Triumph) cropped to its card on a Galaxy S22+ and a 1440×900 desktop, records each card's height, and
-fails a card with a part outside it or over another.
-
-`prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
-touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
-nothing a finger aims at in the notch or over the home indicator; a page left by the system back; a sheet closed by a
-finger's drag down its head, then by the system back once with the page staying; and the inline Name tapped open with
-its focus, typed above the on-screen keyboard (played through the visual viewport) and put back by a tap beside it.
-
 A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, shown all the same: a player opens their
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
-`prove:app … phone` plays it too.
 
-The app's places have a command:
-`pnpm --dir apps/game prove:shell --base-url https://127.0.0.1:<port> --out <dir> [--state <file>]` presses each flow of
-Season, What's new (from You's Settings), the terms from the footer, You and Settings from a fresh Play at both sizes,
-as a new visitor or, given a saved signed-in browser state, as a returning player, scrolling to and clicking each
-control through the browser. You is the bar's place named You: on a desktop the player's name and portrait at the bar's
-end (named "You: <name>" for assistive technology), through which a returning player reaches Settings and Sign out; a
-Season board counts as shown with its first place or its line saying no one is on it yet. Signed out it also measures
-the lab's fixture pages (Play, You, Settings, What's new the legal pages, each sign-in step, the doorway's holds and an
-unknown path) and holds every page it passes, lab or live, to its content (words, controls, fields or a card's picture)
-starting within 64 px under the bar (or a phone's top row), every word displaying at 14 px or more as drawn (an SVG's
-scale counted), and on desktop the body starting at the window's left edge. It sets back what it changes (the alert
-level, music) to the value it read, however the flow ends, and stops before anything outward (paying, leaving for the
-docs, signing out). It writes `shell-proof-<persona>.json` and screenshots into a new directory per run, marks a flow
-stopped by a service that did not answer as unavailable and any other stop as failed, and exits 1 unless every flow
-arrived (`scripts/prove-shell.mjs`; the proofs share `scripts/prove-run.mjs`). Given `--watch /g/<chain>/<game>` and the
-saved state of a player who holds realms in that live game, it drives the one path inside a match it covers instead: it
-watches the game, opens the identity chip, presses its Play, and checks at both sizes that the doorway shows and goes,
-the game is played rather than watched, the chip names the player, and the page never reloads
-(`shell-proof-watch-to-play.json`). `apps/game/AGENTS.md` documents a spectator smoke test (agent-browser steps that
-open the client, watch a running game and check the canvas). Inside a match,
-`prove:play --game <chain>:<game> --profile <dir>` drives one game signed in (a browser profile signed in once through
-the game's own sign-in, kept outside the repo): `--until-end <minutes>` stays on the map until the game ends and leaves
-through **Game finished** → **See the results**, checking the page logged no "No game client is active"; `--ended`
-presses **Results** on the ended game's doorway and on its map address, at desktop and phone; `--at-rest --watch` opens
-the map and realm as a spectator, so a live game the profile holds no seat in shows its HUD at both sizes
-(`scripts/prove-play-game.mjs`, writing `game-proof.json` and screenshots into a new directory per run). The outpost
-proof below drives the runtime lab; live actions still need an eligible player.
+`apps/game/AGENTS.md` documents a spectator smoke test (agent-browser steps that open the client, watch a running game
+and check the canvas). Inside a match, `prove:play --game <chain>:<game> --profile <dir>` drives one game signed in (a
+browser profile signed in once through the game's own sign-in, kept outside the repo): `--until-end <minutes>` stays on
+the map until the game ends and leaves through **Game finished** → **See the results**, checking the page logged no "No
+game client is active"; `--ended` presses **Results** on the ended game's doorway and on its map address, at desktop and
+phone; `--at-rest --watch` opens the map and realm as a spectator, so a live game the profile holds no seat in shows its
+HUD at both sizes (`scripts/prove-play-game.mjs`, writing `game-proof.json` and screenshots into a new directory per
+run). The outpost proof below drives the runtime lab; live actions still need an eligible player.
 
 Inside a Frontier match, `pnpm --dir apps/game playtest [--player <email>]` plays it as a spectator or a signed-in
 player and judges each step by what the page shows (`apps/game/AGENTS.md`); a player signs in through the bar's Connect
@@ -312,10 +260,6 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
       of one place (the player alone, paid) and of two.
     - `/lab/app/home/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1`: the Playtest from its archive,
       for a reader with no realm in it.
-    - `pnpm --dir apps/game prove:app <base-url> <new-dir> recap` shoots the cover at 1440 × 900, 1366 × 768, 1280 × 720
-      and on a phone (each card of its story), presses 1 Copy image and 2 Post on X, and checks the one-screen fit, the
-      deck's smallest words, nothing cut by a card, the podium's lines and columns, the copied image's size and the
-      post's address.
 
 - **Realms** (the Great Hall's **You**): how many your linked wallet holds, opening their list (each by number and name,
   **Market**; the failed read says so with **Try again**). With no linked wallet the row offers **Link wallet**.
@@ -424,8 +368,7 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,
   no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code
   held), `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live
-  Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
-  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
+  Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
   Realm holder gets **Choose your home**, **You play as <name>** (changed on You), then **Create your realm**, pinned in
@@ -486,10 +429,10 @@ the online count. On the app lab it opens the app's chat: the desktop bar's **Ch
 Global's history and field, `Escape`), the phone's page filling `/lab/app/home/chat` between the top band and the tabs;
 and Frontier's phone Chat sheet (`/lab/kit/hud/chat`) on the place bar with the map in view above it, its rooms' tabs in
 its head row beside its name and its cross, one line per message (name, words, time); while the keyboard is up the strip
-and Next up step aside with the place bar, leaving the tabs, the history and the field (`prove:app <base> <out> phone`,
-`chat-typing`, under a 533 px keyboard). There too it reads the room's place chips (the lab realm's opens, a gone army's
-is inert and says gone), shares the realm selected on the map with the place button, and sends it. Messages' unread
-counts are the server's: read on one of a player's devices, a conversation clears on the others too.
+and Next up step aside with the place bar, leaving the tabs, the history and the field (under a 533 px keyboard). There
+too it reads the room's place chips (the lab realm's opens, a gone army's is inert and says gone), shares the realm
+selected on the map with the place button, and sends it. Messages' unread counts are the server's: read on one of a
+player's devices, a conversation clears on the others too.
 
 Before play opens, every action is shown but shut, with **Starts in …** under the actions; a map order or a way into a
 workspace says the same instead of sending (`src/utils/can-issue-orders.ts`).
@@ -1180,8 +1123,7 @@ the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the
 free** (a free home in that Aspect, no Realm sent).
 
 Presentation: `/lab/app/wallet-ready/doorway/aspect`, `aspect-realm`, `aspect-kept` and `realm-side` (the warning) under
-`/lab/app/wallet-ready/doorway/` mount the production picker;
-`pnpm --dir apps/game prove:app <base-url> <out-dir> opening` stills the last two. The full founding flow is
+`/lab/app/wallet-ready/doorway/` mount the production picker. The full founding flow is
 `/lab/game?scenario=aspect-settle`; the canonical playtest's `--steps lab-aspect-settle` opens Play, verifies no
 automatic founding, taps an Aspect and checks the command plus resulting membership facts, no army, and the starting
 stores from `contracts/l3/world-native/schema/release-definition.json` (Knights at home, wheat, labor, and no Essence).

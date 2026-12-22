@@ -13,6 +13,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => chain,
 }));
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
 import { patchNotes } from "@/shell/generated/patch-notes";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";
@@ -95,6 +96,17 @@ it("shows what the wallet still holds before an account goes, and deletes it wit
   await page.type(words.wallet.stepCode, "482913");
   expect(remove).toHaveBeenCalledWith("482913");
   expect(useIdentitySessionStore.getState().status).toBe("anonymous");
+});
+
+it("tells a player with a backup wallet that it can still open the wallet after the account goes", async () => {
+  player = signInTestPlayer();
+  const readStanding = vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.held);
+  await openSettings("deletion");
+  const [withBackup] = words.accountDeletion.staysWithBackup;
+  const [without] = words.accountDeletion.stays;
+  await settled(() => expect(page.text()).toContain(withBackup));
+  expect(page.text()).not.toContain(without);
+  expect(readStanding).toHaveBeenCalledOnce();
 });
 
 it("says the wallet could not be read before an account goes, never that it is empty", async () => {

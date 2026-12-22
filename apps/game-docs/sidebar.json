@@ -4,7 +4,7 @@
     "kind": "global",
     "items": [
       { "text": "Sign in", "link": "/account/sign-in" },
-      { "text": "Payout wallet", "link": "/account/payout-wallet" },
+      { "text": "Realms wallet", "link": "/account/payout-wallet" },
       { "text": "LORDS", "link": "/account/lords" }
     ]
   },

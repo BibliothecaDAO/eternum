@@ -57,7 +57,7 @@ describe("the patch notes' checklist", () => {
     expect(areaOf(["apps/game/src/shell/news/news.tsx", "contracts/l3/world-native/src/rules.cairo"])).toBe(
       "Contracts",
     );
-    expect(areaOf(["apps/game/scripts/prove-shell.mjs"])).toBe("Client tooling, labs and tests");
+    expect(areaOf(["apps/game/scripts/prove-run.mjs"])).toBe("Client tooling, labs and tests");
     expect(areaOf(["README.md"])).toBe("Repository");
   });
   it("reads the retired change list's entries, joining a title or description split across strings", () => {

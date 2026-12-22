@@ -1,5 +1,6 @@
 import { IdentityRequestError } from "@realms-world/identity";
 import { L2_CHAIN } from "@/runtime/l2-rpc";
+import { words } from "@/ui/design-system/kit/words";
 import { PasskeyUnavailableError } from "./passkey";
 import { UncertainSendNotKeptError } from "./uncertain-sends";
 
@@ -14,6 +15,7 @@ export type IdentityAction =
   | "portrait"
   | "wallet"
   | "send"
+  | "wallet-change"
   | "recover"
   | "delete";
 
@@ -36,7 +38,7 @@ const NAMED_REFUSALS: Record<string, string> = {
   access_denied: "Sign-in cancelled. Try again.",
   please_restart_the_process: "Sign-in timed out. Try again.",
   HANDOFF_NOT_STARTED: "Start signing in here first, then enter the code it shows.",
-  WALLET_ALREADY_LINKED: "This account already has a payout wallet. Reload to see it.",
+  WALLET_ALREADY_LINKED: "This account already has a wallet. Reload to see it.",
   PASSKEY_INVALID: "This passkey cannot create a wallet. Try again.",
   SPONSOR_UNAVAILABLE: "Recovery opens soon. Your LORDS stay safe in your wallet.",
   SPONSOR_CAP_REACHED: "Daily recovery limit reached. Try again tomorrow.",
@@ -52,6 +54,17 @@ const NAMED_REFUSALS: Record<string, string> = {
   SEND_UNCERTAIN: "No network reply. Your transfer may still succeed. Check back in a minute.",
 };
 
+const WALLET_CHANGE_REFUSALS: Record<string, string> = {
+  BACKUP_UNAVAILABLE: words.wallet.backup.closed,
+  BACKUP_ALREADY_SET: "Your Realms wallet already has a backup. Remove it first.",
+  BACKUP_NOT_PROVEN: "This wallet cannot be a backup. Choose another Ethereum wallet.",
+  RECOVERY_UNDER_WAY: "Wallet recovery is in progress. Cancel it or wait for it to finish, then add a backup.",
+  SPONSOR_UNAVAILABLE: "Your wallet cannot be changed right now. Try again later.",
+  SPONSOR_CAP_REACHED: "You have used all wallet changes for today. Try again tomorrow.",
+  PAYMASTER_REFUSED: "The change was refused. Nothing changed. Try again.",
+  SEND_UNCERTAIN: "No network reply. The change may still finish. Check again in a minute.",
+};
+
 const FALLBACK: Record<IdentityAction, string> = {
   social: "Sign-in failed. Try again.",
   handoff: "Code failed. Try again.",
@@ -62,6 +75,7 @@ const FALLBACK: Record<IdentityAction, string> = {
   portrait: "Could not save portrait. Try again.",
   wallet: "Could not create wallet. Try again.",
   send: "Transfer failed. Try again.",
+  "wallet-change": "Could not change your wallet. Try again.",
   recover: "Could not start recovery. Try again.",
   delete: "Could not delete account. Try again.",
 };
@@ -70,6 +84,7 @@ const FALLBACK: Record<IdentityAction, string> = {
 export const failureSentence = (action: IdentityAction, cause: unknown): string => {
   console.error("identity_action_failed", { action, error: cause instanceof Error ? cause.message : cause });
   const code = cause instanceof IdentityRequestError ? cause.code : undefined;
+  if (action === "wallet-change" && code && WALLET_CHANGE_REFUSALS[code]) return WALLET_CHANGE_REFUSALS[code];
   if (code && NAMED_REFUSALS[code]) return NAMED_REFUSALS[code];
   if (cause instanceof WrongNetworkError) return `Switch this wallet to ${L2_CHAIN.label}.`;
   if (cause instanceof UncertainSendNotKeptError)

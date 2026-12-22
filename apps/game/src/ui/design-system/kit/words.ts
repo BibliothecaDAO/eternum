@@ -2116,6 +2116,16 @@ const WALLET_AFTER_DELETION = `Your Realms wallet stays on Starknet, but you can
 const WALLET_RECORD_KEPT =
   "We keep the wallet's address and public passkey data under an anonymous id, without your name or email.";
 
+const WALLET_WITH_BACKUP_AFTER_DELETION =
+  "Your Realms wallet stays on Starknet, and this app can no longer send from it. Email recovery and alerts from Realms end too. Your backup wallet can still take control in 7 days on the backup page, so keep that link or send everything out before you delete.";
+const STAYS_AFTER_DELETION = [
+  WALLET_RECORD_KEPT,
+  "Your game accounts stay on chain with their progress. No one can sign in to them or add a device to them again; a device already added keeps its key on chain.",
+  "Ratings stay on chain under the wallets that played.",
+  "Messages you sent stay with the players who got them and in chat rooms until they are 30 days old, then they are deleted.",
+  "Past wallet links and payout records stay under an anonymous id, so past games and payouts still add up.",
+] as const;
+
 /**
  * Deleting a Realms account (apps/realms/server/account-deletion.ts): what goes and what stays, read by Settings'
  * Delete account and by the public page that explains it, so both say the same.
@@ -2127,21 +2137,14 @@ const ACCOUNT_DELETION_WORDS = {
   goesTitle: "What is deleted",
   goes: [
     "Your sign-in: your email, every linked login and every signed-in device",
-    "Your name, portrait and payout wallet link",
+    "Your name, portrait and wallet link",
     "Your notification settings and push alerts on every device",
     "Your direct messages and block list",
     "Your build plans, referral link and news emails",
   ],
   staysTitle: "What stays",
-  stays: [
-    WALLET_AFTER_DELETION,
-    WALLET_RECORD_KEPT,
-    "Your game accounts stay on chain with their progress. No one can sign in to them or add a device to them again; a device already added keeps its key on chain.",
-    "Ratings stay on chain under the wallets that played.",
-    "Messages you sent stay with the players who got them and in chat rooms until they are 30 days old, then they are deleted.",
-    "Past wallet links and payout records stay under an anonymous id, so past games and payouts still add up.",
-  ],
-  walletStays: [WALLET_AFTER_DELETION, WALLET_RECORD_KEPT],
+  stays: [WALLET_AFTER_DELETION, ...STAYS_AFTER_DELETION],
+  staysWithBackup: [WALLET_WITH_BACKUP_AFTER_DELETION, ...STAYS_AFTER_DELETION],
   walletHolds: "Your Realms wallet still holds",
   confirm: "We email you a code. Enter it to delete your account.",
   sendCode: "Email me a code",
@@ -2175,6 +2178,8 @@ const WALLET_WORDS = {
   brambleLine: "A Starknet wallet for Chrome on a computer.",
   realmsWallet: "Realms wallet",
   starknetWallet: "Starknet wallet",
+  spendLords: "Spend LORDS in the Shop",
+  spendLordsLine: "Use your LORDS on Fragments, the Ancient Seal, or packs before sending them out.",
   prizesQuestion: "Where should your prizes go?",
   realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
   createWallet: "Create Realms wallet",
@@ -2212,6 +2217,34 @@ const WALLET_WORDS = {
   makeNewPasskey: "Make a new passkey",
   recoveryUnderWay: (date: string) => `Wallet recovery in progress: a new passkey takes over on ${date}.`,
   cancelRecovery: "Not you? Cancel it",
+  backup: {
+    title: "Backup wallet",
+    add: "Add",
+    remove: "Remove",
+    addTitle: "Add a backup wallet",
+    why: "If Realms closes, or you lose your phone and email, this Ethereum wallet can still move your money out.",
+    care: "Choose a wallet that only you use. Anyone who holds it can take control of your Realms wallet in 7 days unless you remove it.",
+    choose: "Choose an Ethereum wallet",
+    chooseAnother: "Choose another Ethereum wallet",
+    connected: (wallet: string) => `Connected: ${wallet}`,
+    use: "Use as backup wallet",
+    confirmTitle: (wallet: string) => `Add ${wallet} as your backup wallet`,
+    added: "Backup wallet added. We emailed you the link to the backup page. Keep that email.",
+    removeTitle: (wallet: string) => `Remove ${wallet}?`,
+    removeLine: "After this, it cannot open your Realms wallet.",
+    removed: (wallet: string) => `${wallet} is no longer your backup wallet.`,
+    takingOver: (date: string) =>
+      `Your backup wallet takes control of your Realms wallet on ${date}. Not you? Remove it.`,
+    removeNow: "Remove backup wallet",
+    takenOver: "Your backup wallet can now send from your Realms wallet on its own, without Realms.",
+    closed: "Backup wallets open soon.",
+    declined: "Not signed. Try again.",
+    offer: (wallet: string) =>
+      `Use ${wallet} as your backup wallet too? If you lose your passkey or Realms closes, it can open your Realms wallet after 7 days.`,
+    offerYes: "Add as backup",
+    offerNo: "No thanks",
+  },
+  update: { title: "Update your wallet", line: "Confirm once with your passkey. This moves no money." },
   codeSentTo: "Code sent to",
   sending: "Sending…",
   newCode: "New code",

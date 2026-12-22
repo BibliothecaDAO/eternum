@@ -8,6 +8,7 @@ import { UiView } from "@/three/ui/ui-view";
 import {
   buildPanelAuditExpression,
   judgePanelGeometry,
+  KEEP_PAGE_ERRORS,
 } from "../../../../../scripts/client-playtest/panel-sweep-audit.mjs";
 
 const setRect = (element: Element, left: number, top: number, width: number, height: number) => {
@@ -52,6 +53,19 @@ afterEach(() => {
 });
 
 describe("panel sweep in-browser collector", () => {
+  it("fails the panel shown when the page threw or left a promise refused, and not the next one", () => {
+    document.body.innerHTML = `<section aria-label="Settings"></section>`;
+    setRect(document.querySelector("section")!, 0, 0, 340, 260);
+    new Function(KEEP_PAGE_ERRORS)();
+    window.dispatchEvent(new ErrorEvent("error", { message: "the window broke" }));
+    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: "the read was refused" }));
+    expect(judgePanelGeometry(collect("section")).failures).toEqual([
+      { kind: "page-error", message: "the window broke" },
+      { kind: "page-error", message: "the read was refused" },
+    ]);
+    expect(judgePanelGeometry(collect("section"))).toEqual({ ok: true, failures: [] });
+  });
+
   it("collects overlapping Oath sockets and Use Refill in the Army footer and fails", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });

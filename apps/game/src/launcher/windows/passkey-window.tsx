@@ -9,7 +9,7 @@ import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { WalletFee } from "@/ui/modules/identity/wallet-send";
+import type { WalletChangeProof, WalletFee } from "@/ui/modules/identity/wallet-send";
 
 import { failureText } from "./failure-text";
 import { smallWindow } from "./small-window";
@@ -24,6 +24,7 @@ interface PasskeyQuestion {
   onLanded: () => void;
   onSent?: (hash: string) => void;
   lordsBought?: bigint;
+  change?: WalletChangeProof;
   onCancel?: () => void;
   onClose: () => void;
 }
