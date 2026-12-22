@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
-import { changeArguments, refuseBackupHours } from "./season-change/main";
+import { changeArguments } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";
 import {
   missing,
@@ -606,12 +606,6 @@ test("the list names the next step, every way back, and runs nothing", async () 
   expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
   expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 4);
   expect(season.ran).toEqual([]);
-});
-
-test("the nightly backup's hours are refused", () => {
-  expect(() => refuseBackupHours(new Date("2026-12-31T08:00:00Z"))).toThrow("nightly backup");
-  expect(() => refuseBackupHours(new Date("2026-12-31T09:59:00Z"))).toThrow("nightly backup");
-  expect(() => refuseBackupHours(new Date("2026-12-31T10:00:00Z"))).not.toThrow();
 });
 
 test("the arguments are one step and its approval, or none", () => {

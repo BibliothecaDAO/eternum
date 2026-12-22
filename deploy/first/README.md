@@ -447,7 +447,7 @@ names the exact plan that was checked, so a plan made again after the owner read
 ```
 
 `pnpm run device-guardian production PRIVATE_DIRECTORY` prints the public key in use. The new season's dates come from
-`inputs.json`. On production no step runs between 08:00 and 10:00 UTC, when the nightly backup holds the box.
+`inputs.json`. A step that needs the box while a backup holds its lock is refused: ask it again.
 
 ## A final copy
 

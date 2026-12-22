@@ -39,7 +39,6 @@ const USAGE = "Usage: pnpm run season-change dev|production /absolute/private-di
 const SETTINGS_FILE = "season-change.json";
 const PROGRESS_FILE = "season-change-progress.json";
 const READ_ONLY = "not read";
-const NIGHTLY_BACKUP_HOURS_UTC = [8, 9];
 
 type ListedShard = NonNullable<ChangeFacts["listed"]> & { url: string };
 type Progress = Partial<Record<NonNullable<ChangeStep["record"]> | "started", string>>;
@@ -55,11 +54,6 @@ export function changeArguments(args: string[]) {
   if (!wellFormed) throw new PublicError(USAGE);
   const chosen: Chosen | null = step ? { step, ...(go === undefined ? {} : { go }) } : null;
   return { environment: deploymentEnvironment(environment), directory, chosen };
-}
-
-export function refuseBackupHours(now: Date) {
-  if (NIGHTLY_BACKUP_HOURS_UTC.includes(now.getUTCHours()))
-    throw new PublicError("No step runs between 08:00 and 10:00 UTC: the nightly backup holds the box");
 }
 
 function readSettings(store: PrivateStore): ChangeSettings {
@@ -200,7 +194,6 @@ async function main() {
   };
   if (!chosen) return showSteps(steps, runner);
   deploymentStage(chosen.step);
-  if (environment === "production") refuseBackupHours(new Date());
   await runStep(steps, chosen, runner);
 }
 
