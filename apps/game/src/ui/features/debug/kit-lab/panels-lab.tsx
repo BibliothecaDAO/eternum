@@ -239,7 +239,7 @@ const LabHoldings = () => {
 const LAB_TILES = {
   army: { col: 41, row: 2, biome: BiomeType.Grassland },
   realm: { col: 44, row: 2, biome: BiomeType.Grassland },
-  empty: { col: 42, row: 14, biome: BiomeType.TemperateDeciduousForest },
+  empty: { col: 42, row: 4, biome: BiomeType.TemperateDeciduousForest },
 } as const;
 
 /**
