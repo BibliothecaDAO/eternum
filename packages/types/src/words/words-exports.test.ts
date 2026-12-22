@@ -8,6 +8,7 @@ it("offers every phrase through sharedWords alone, the one table a language tran
     .sort();
   expect(values).toEqual([
     "BANNED_WORDS",
+    "BASILISK",
     "BEASTS",
     "CONTRACT_REASON_WORDS",
     "DATE_LOCALE",
