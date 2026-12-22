@@ -27,8 +27,7 @@ function extractContracts(): void {
 
 function builtGames(): Record<string, unknown> {
   const games = readJson(join(checkout, WORLD, "target/dev/world_native_Games.contract_class.json"));
-  delete games.sierra_program_debug_info;
-  return games;
+  return { ...games, sierra_program_debug_info: { type_names: [], libfunc_names: [], user_func_names: [] } };
 }
 
 function writeFixture(games: Record<string, unknown>): void {

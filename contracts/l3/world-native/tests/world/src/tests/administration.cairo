@@ -10,8 +10,8 @@ use crate::games::{
     IGamesPlaySafeDispatcher, IGamesRandomnessDispatcher, IGamesRandomnessSafeDispatcher,
     IGamesRandomnessSafeDispatcherTrait, IGamesRolesSafeDispatcher,
 };
-use super::entry::{IHomeGrantsSafeDispatcher, IHomeGrantsSafeDispatcherTrait, set_operator};
 use super::*;
+use super::entry::{IHomeGrantsSafeDispatcher, IHomeGrantsSafeDispatcherTrait, set_operator};
 
 const VECTOR_WIDTH: usize = 9;
 
@@ -151,8 +151,9 @@ fn pay_every_credit(d: Deployment, game_id: u32) -> Array<felt252> {
     let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
     start_cheat_caller_address(d.games, authority());
     for (id, sold) in array![
-        ('welcome', ShopPackId::Welcome), ('expedition', ShopPackId::Expedition), ('ten refills', ShopPackId::Refills10),
-        ('ten rerolls', ShopPackId::Rerolls10), ('ten fills', ShopPackId::FillRelics10),
+        ('welcome', ShopPackId::Welcome), ('expedition', ShopPackId::Expedition),
+        ('ten refills', ShopPackId::Refills10), ('ten rerolls', ShopPackId::Rerolls10),
+        ('ten fills', ShopPackId::FillRelics10),
     ] {
         grants.credit_pack(game_id, pack(d, id, sold)).unwrap();
     }
