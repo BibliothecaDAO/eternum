@@ -11,7 +11,7 @@ type Face = keyof typeof FONTS;
 
 type Surface =
   /** A page or stylesheet: its block between the brand markers, and its theme-color meta where it has one. */
-  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string }
+  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string; colors?: "own" }
   /** A data file a surface imports: the colours, faces and marks. */
   | { kind: "json"; path: string };
 
@@ -28,6 +28,8 @@ export const BRAND_SURFACES: readonly Surface[] = [
     faces: ["display", "body"],
     fonts: "../../game/public/fonts/",
   },
+  { kind: "css", path: "apps/web/src/site/styles.css", faces: ["display"], colors: "own" },
+  { kind: "css", path: "apps/admin/public/admin.css", faces: ["display"], fonts: "fonts/", colors: "own" },
   { kind: "json", path: "apps/game-docs/docs/brand.gen.json" },
   { kind: "json", path: "packages/notifications/src/brand.gen.json" },
 ];
@@ -73,7 +75,7 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
   const lines = [
     START,
     ":root {",
-    ...Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`),
+    ...(surface.colors === "own" ? [] : Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`)),
     ...surface.faces.map((face) => `  --face-${face}: ${FONTS[face]};`),
     "}",
     ...surface.faces.flatMap((face) => fontFaceRules(face, surface.fonts ?? "/fonts/")),

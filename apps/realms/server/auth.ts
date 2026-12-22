@@ -22,6 +22,7 @@ import { siws } from "./siws-plugin";
 import { defaultWallet } from "./default-wallet-plugin";
 import { identityL2Configuration, identityProvider, latestL2GasPrice } from "./l2";
 import { avnuPaymaster } from "./paymaster";
+import { readIsCoSigner } from "./wallet-co-signer";
 import { readAttemptState, readWalletEscape, type RecoveryServices } from "./wallet-recovery";
 import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from "./wallet-signature";
 
@@ -29,7 +30,7 @@ import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from
  * What the identity service reaches outside its database: the environment L2 for wallet signatures and deployments,
  * the email provider, and the paymaster of default wallets.
  */
-interface IdentityServices extends Pick<WalletChainServices, "paymaster" | "isDeployed" | "readEscape"> {
+interface IdentityServices extends Pick<WalletChainServices, "paymaster" | "isDeployed" | "readEscape" | "isCoSigner"> {
   verifyWalletSignature: VerifyWalletSignature;
   sendSignInCode: SendSignInCode;
   sendWalletNotice?: SendWalletNotice;
@@ -44,7 +45,7 @@ type IdentityServiceEnv = WalletChainEnv & Pick<IdentityEnv, "RESEND_API_KEY" | 
 /** What default wallets need of the chain: its paymaster (sponsoring only with our key), and reads of a wallet. */
 type WalletChainServices = Pick<
   RecoveryServices,
-  "paymaster" | "isDeployed" | "readEscape" | "readAttemptState" | "succeeded"
+  "paymaster" | "isDeployed" | "readEscape" | "isCoSigner" | "readAttemptState" | "succeeded"
 >;
 
 export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices => {
@@ -53,6 +54,7 @@ export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices 
     paymaster: avnuPaymaster(env.AVNU_PAYMASTER_API_KEY, () => latestL2GasPrice(provider())),
     isDeployed: async (address) => !(await isUndeployedWallet(provider(), address)),
     readEscape: (address) => readWalletEscape(provider(), address),
+    isCoSigner: (address, publicKey) => readIsCoSigner(provider(), address, publicKey),
     readAttemptState: (address, newOwner, nonce) => readAttemptState(provider(), address, newOwner, nonce),
     succeeded: async (transactionHash) =>
       (await provider().waitForTransaction(transactionHash, { retryInterval: 2_000 })).isSuccess(),
@@ -201,6 +203,7 @@ export const createIdentityAuth = (
         ],
         isDeployed: services.isDeployed,
         readEscape: services.readEscape,
+        isCoSigner: services.isCoSigner,
         checkCode,
         sendNotice: sendWalletNotice,
       }),

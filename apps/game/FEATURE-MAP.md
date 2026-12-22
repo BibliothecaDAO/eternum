@@ -187,16 +187,16 @@ page's notice, and the player (name and portrait, or You) at its right end. `Esc
 step, neither key printed on its button (`shell/frame/page-frame.tsx`, `shell/frame/tabs.tsx`,
 `shell/frame/desktop-keys.ts`, the sheet's `AppTopBar` and `AppPageHead` in `ui/design-system/kit/app-elements.tsx`). A
 full-screen step (sign-in) keeps the bar with the mark alone. The brand is the Realms Brand Kit v3: its palette
-(`src/brand/palette.json`, read by `src/tokens.ts`), its faces (Realms Titling for one game's start on its card, IM Fell
-English SC for headings, Cinzel for buttons, tabs and the bar's places, Exo 2 for everything read, the HUD included) and
-its marks by displayed size (`REALMS_MARK` in `ui/design-system/icon-meaning.ts`: the lettered mark on the first frame,
-the bar, the share card and the 512 px install icon, the small globe on the favicon (its master resampled, its ground
-clear), a phone's home-screen and launcher icons and the status page, the contour globe on a loader and an iPad's
-home-screen icons; `AGE_LOCKUP`, each age's complete lockup naming it on Play's cards and columns, Eternum's on the
-kit's parchment grade), exported from the kit by `scripts/build-brand.sh <kit folder>`; the surfaces that cannot import
-the token file (the boot, 404 and offline pages, the status page, the docs site's styles and config, the player emails)
-hold a copy written by `pnpm --dir apps/game brand:surfaces` (`src/brand/surfaces.ts`). A link to the game or the docs
-unfurls with one image, the lettered mark on the first visit's painting (`LINK_PREVIEW` in
+(`src/brand/palette.json`, read by `src/tokens.ts`), its faces (`FONTS` in `src/tokens.ts`, one role each) and its marks
+by displayed size (`REALMS_MARK` in `ui/design-system/icon-meaning.ts`: the lettered mark on the first frame, the bar,
+the share card and the 512 px install icon, the small globe on the favicon (its master resampled, its ground clear), a
+phone's home-screen and launcher icons and the status page, the contour globe on a loader and an iPad's home-screen
+icons; `AGE_LOCKUP`, each age's complete lockup naming it on Play's cards and columns, Eternum's on the kit's parchment
+grade), exported from the kit by `scripts/build-brand.sh <kit folder>`; the surfaces that cannot import the token file
+(the boot, 404 and offline pages, the status page, the docs site's styles and config, the player emails, the site's and
+the admin page's heading face) hold a copy written by `pnpm --dir apps/game brand:surfaces` (`src/brand/surfaces.ts`);
+the heading face's served files come from its one source by `pnpm --dir apps/game brand:display-font`. A link to the
+game or the docs unfurls with one image, the lettered mark on the first visit's painting (`LINK_PREVIEW` in
 `ui/design-system/icon-meaning.ts`, named by its content's hash), each environment's pages naming their own app's copy
 (`play.dev-realms.party` on dev, `play.realms.party` on production; the docs' build reads the client's
 `VITE_PUBLIC_ENVIRONMENT`). `src/brand/brand.test.ts` fails on a surface left on a v2 face, mark or colour, on a copy
