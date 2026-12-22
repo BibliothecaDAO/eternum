@@ -16,7 +16,7 @@ describe("the relic catalog", () => {
 
   it("contextualizes each relic kind from the live game base rule to its boosted value", () => {
     expect(rule.RELIC_BLADE_BPS).toBe(1000);
-    expect(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK).toBe(10);
+    const antidote = (rank: number) => rank * rule.RELIC_ANTIDOTE_TROOPS_PER_RANK;
     expect(relicEffect({ kind: "Blade", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe("Damage dealt: 100% → 130%");
     expect(relicEffect({ kind: "Ward", rank: 5 }, { staminaPerSecond: 1 / 120 })).toBe(
       "Damage taken: 100% → 75% (less)",
@@ -29,15 +29,17 @@ describe("the relic catalog", () => {
       `${words.pickEffect.staminaRegen}: +3/min → +4.8/min`,
     );
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, {})).toBe(`${words.pickEffect.staminaRegen}: 100% → 160%`);
-    expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe("Deep poison: 100 → 70 (less)");
+    expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe(
+      `Deep poison: 100 → ${Math.max(0, 100 - antidote(3))} (less)`,
+    );
     expect(
       relicEffect(
         { kind: "Antidote", rank: 5 },
         { deepLossPerTick: 50, deepBaseLossPerTick: 100, oaths: oathBit(nativeOathConstants.VITRIOL) },
       ),
     ).toBe("Deep poison: 50 → 0 (less)");
-    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(words.pickEffect.deepPoisonTroops(50));
-    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(words.pickEffect.deepPoisonTroops(30));
+    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(words.pickEffect.deepPoisonTroops(antidote(5)));
+    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(words.pickEffect.deepPoisonTroops(antidote(3)));
   });
 
   it("works the game's relic seconds a tier: 30 minutes in Season 1, 7.5 at four times the speed", () => {

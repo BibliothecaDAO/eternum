@@ -263,9 +263,8 @@ const castleLevelInline = (level: number) => `castle level ${level + 1} (${rankN
 const copySurchargeBps = config.buildings.buildingFixedCostScalePercent;
 const copyMultiplierLabel = (copyNumber: number) =>
   `${Number(buildingCopyMultiplier(copyNumber - 1, copySurchargeBps).toFixed(2))}x`;
-const damageFactorValue = Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n);
-const combatBetaValue = (CONTRACT.combatBetaTenths / 10).toFixed(1);
-const combatFormula = `round(${n(damageFactorValue)} × troops ÷ (both sides' troops)^${combatBetaValue})`;
+const strengthDivisor = Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor));
+const combatFormula = `round(strength ÷ ${n(strengthDivisor)})`;
 const farmBaseLabor = config.buildings.simpleBuildingCost[research.FARM][0].amount;
 const workshopBaseLabor = config.buildings.simpleBuildingCost[research.WORKSHOP][0].amount;
 const barracksBaseLabor = config.buildings.simpleBuildingCost[research.BARRACKS][0].amount;
@@ -468,25 +467,16 @@ const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const knights = runFight("Knight", send, "Knight", guardCount);
   return archers.wins && archers.kept > knights.kept;
 });
-const archersEdgeSmallBowAtExample = (() => {
-  const send = Math.round(campMid * exampleMultiplier);
-  const knights = runFight("Knight", send, "Archer", campMid);
-  const archers = runFight("Archer", send, "Archer", campMid);
-  return archers.wins && archers.kept > knights.kept;
-})();
-const knightsBeatLargeBowAtAdvantage = advantageMultipliers.every((multiplier) => {
-  const send = Math.round(10_000 * multiplier);
-  const knights = runFight("Knight", send, "Archer", 10_000);
-  const archers = runFight("Archer", send, "Archer", 10_000);
-  return knights.wins && knights.kept > archers.kept;
-});
+const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
+  advantageMultipliers.every((multiplier) => {
+    const send = Math.round(guardCount * multiplier);
+    const knights = runFight("Knight", send, "Archer", guardCount);
+    const archers = runFight("Archer", send, "Archer", guardCount);
+    return knights.wins && knights.kept > archers.kept;
+  }),
+);
 const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
-if (
-  !archersBeatBladeAtExample ||
-  !archersEdgeSmallBowAtExample ||
-  !knightsBeatLargeBowAtAdvantage ||
-  !knightsLoseEvenSmallBow
-) {
+if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -710,8 +700,6 @@ export const FRONTIER = {
   },
   combat: {
     formula: combatFormula,
-    damageFactor: n(damageFactorValue),
-    beta: combatBetaValue,
     bladeDeepBeasts,
     bowDeepBeasts,
     exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
@@ -829,7 +817,6 @@ export const FRONTIER = {
   attributes: {
     archerDamageReduction: `${100 - rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
     scoutDamageReduction: `${100 - rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
-    knightGuardReduction: `${100 - rule.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}%`,
   },
   quest: {
     count: n(dailyQuests.length),

@@ -432,13 +432,6 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
         tone: "warn",
       });
     }
-    if (traits.guard) {
-      rows.push({
-        label: words.unitDetails.rows.guardDeep,
-        value: words.troopTrait.guardValue(subject.figures),
-        tone: "good",
-      });
-    }
     const revealStamina =
       subject.staminaCosts?.reveal ?? (traits.scout ? subject.figures.scoutReveal : subject.figures.baseReveal);
     const attackStamina = subject.staminaCosts?.attack ?? subject.figures.attackStamina;
@@ -457,14 +450,6 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
       value: buildingName(buildingForTroop(subject.category), true),
     });
   } else {
-    const { guard: isGuard, enemy: isEnemy } = ROLE_META[subject.role];
-    if (isGuard && traits.guard && subject.figures) {
-      rows.push({
-        label: words.unitDetails.rows.guardDeep,
-        value: words.troopTrait.guardValue(subject.figures),
-        tone: isEnemy ? "warn" : "good",
-      });
-    }
     if (subject.share) {
       rows.push({ label: words.unitDetails.rows.share, value: subject.share });
     }

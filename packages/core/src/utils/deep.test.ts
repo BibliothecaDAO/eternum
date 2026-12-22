@@ -660,12 +660,12 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     const garrisons = [
-      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 450n * RESOURCE_PRECISION_BIGINT } },
-      { slot: 1, home: 2n, oaths: 0, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 1, home: 2n, oaths: 0, troops: { count: 600n * RESOURCE_PRECISION_BIGINT } },
     ];
     rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
     expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(330n * RESOURCE_PRECISION_BIGINT);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(630n * RESOURCE_PRECISION_BIGINT);
     expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * RESOURCE_PRECISION_BIGINT);
 
     rows.DeepRules[0]!.loss_per_tick = 40n * RESOURCE_PRECISION_BIGINT;

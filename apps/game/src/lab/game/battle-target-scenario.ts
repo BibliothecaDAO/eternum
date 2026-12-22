@@ -6,6 +6,7 @@ import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
 import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import marks from "../../../../../contracts/l3/world-native/tests/fixtures/frontier-marks.txt?raw";
 const EXCHANGES = marks.trim().split(/\s+/).map(BigInt);
@@ -207,7 +208,7 @@ function prepareBattleArmy(game: LabScenario) {
         troop_damage_config: {
           ...rules.troop_damage_config,
           damage_biome_bonus_num: 0,
-          damage_scaling_factor: 36893488147419103232n,
+          damage_scaling_factor: BigInt(release.definition.rules.troop_damage_config.damage_scaling_factor),
         },
         troop_stamina_config: {
           ...rules.troop_stamina_config,

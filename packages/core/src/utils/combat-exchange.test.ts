@@ -208,38 +208,96 @@ describe("an exchange resolves as the contract resolves it", () => {
   });
 });
 
-it("protects Frontier Knights only when they hold a guard slot", () => {
+const frontierArmy = (
+  base: ExchangeTroops,
+  timestamp: number,
+  category: ExchangeTroops["category"],
+  count: bigint,
+): ExchangeTroops => ({
+  ...base,
+  category,
+  tier: "T1",
+  count: count * RESOURCE_PRECISION_BIGINT,
+  battle_cooldown_end: 0,
+  stamina: { amount: 180n, settled_at: timestamp, remainder: 0 },
+  boosts: { ...base.boosts, incr_damage_dealt_percent_num: 0, decr_damage_gotten_percent_num: 0 },
+});
+
+const losses = (result: ReturnType<typeof resolveExchange>) => {
+  if (!result.ok) throw new Error(result.refusal);
+  return [result.attackerLoss, result.defenderLoss].map((loss) => Number(loss / RESOURCE_PRECISION_BIGINT));
+};
+
+it("costs each of two equal armies a third, a Knight on guard as much as one in the field", () => {
   const { rules, cases } = readFixture();
   const recorded = cases[0]!;
-  const army: ExchangeTroops = {
-    ...recorded.attacker,
-    category: "Knight",
-    tier: "T1",
-    count: 1_500n * RESOURCE_PRECISION_BIGINT,
-    stamina: { amount: 180n, settled_at: recorded.context.timestamp, remainder: 0 },
-  };
-  const defender: ExchangeTroops = { ...army, count: 1_000n * RESOURCE_PRECISION_BIGINT };
+  const army = frontierArmy(recorded.attacker, recorded.context.timestamp, "Knight", 25_000n);
   const context = { ...recorded.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
-  const field = resolveExchange(army, defender, context, rules);
-  if (!field.ok) throw new Error(field.refusal);
-  expect(field.attackerLoss).toBe(418n * RESOURCE_PRECISION_BIGINT);
-  expect(field.defenderLoss).toBe(627n * RESOURCE_PRECISION_BIGINT);
   for (const attackerIsStructureGuard of [false, true]) {
     for (const defenderIsStructureGuard of [false, true]) {
       expect(
-        resolveExchange(army, defender, { ...context, attackerIsStructureGuard, defenderIsStructureGuard }, rules),
-      ).toMatchObject({
-        ok: true,
-        attackerLoss: (attackerIsStructureGuard ? 376n : 418n) * RESOURCE_PRECISION_BIGINT,
-        defenderLoss: (defenderIsStructureGuard ? 565n : 627n) * RESOURCE_PRECISION_BIGINT,
-      });
+        losses(resolveExchange(army, army, { ...context, attackerIsStructureGuard, defenderIsStructureGuard }, rules)),
+      ).toEqual([8_333, 8_333]);
     }
   }
-  const exhausted = { ...defender, stamina: { ...defender.stamina, amount: 0n } };
-  const result = resolveExchange(army, exhausted, context, rules);
-  if (!result.ok) throw new Error(result.refusal);
-  expect(result.attackerLoss).toBe(field.attackerLoss);
-  expect(result.defenderLoss).toBe(field.defenderLoss);
+  const exhausted = { ...army, stamina: { ...army.stamina, amount: 0n } };
+  expect(losses(resolveExchange(army, exhausted, context, rules))).toEqual([8_333, 8_333]);
+});
+
+it("forecasts Knights with Giants beating Archers who strike first in three attacks", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const at = recorded.context.timestamp;
+  const context = {
+    ...recorded.context,
+    attackerIsStructureGuard: false,
+    defenderIsStructureGuard: false,
+    attackerOaths: 1 << (oathConstants.GIANTS - 1),
+  };
+  const knights = frontierArmy(recorded.attacker, at, "Knight", 30_000n);
+  const archers = frontierArmy(recorded.attacker, at, "Archer", 20_000n);
+  expect(losses(resolveExchange(knights, archers, context, rules))).toEqual([4_800, 8_400]);
+  expect(forecastFight(knights, archers, context, rules)).toMatchObject({
+    outcome: "wins",
+    exchanges: 3,
+    attacker: { count: 21_425n * RESOURCE_PRECISION_BIGINT },
+  });
+});
+
+it("ends a forecast as a stall once two last troops, whose bars never run down, can no longer hurt each other", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const context = {
+    ...recorded.context,
+    timestamp: 0,
+    attackerIsStructureGuard: false,
+    defenderIsStructureGuard: false,
+  };
+  const army = frontierArmy(recorded.attacker, 0, "Knight", 10_000n);
+  expect(forecastFight(army, army, context, rules)).toMatchObject({
+    outcome: "stalls",
+    exchanges: 22,
+    attackerLoss: 9_999n * RESOURCE_PRECISION_BIGINT,
+    defenderLoss: 9_999n * RESOURCE_PRECISION_BIGINT,
+  });
+});
+
+it("costs Knights a third of a guard they kill in one attack, and Archers nothing", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const at = recorded.context.timestamp;
+  const context = { ...recorded.context, attackerIsStructureGuard: false, defenderIsStructureGuard: true };
+  const guard = frontierArmy(recorded.attacker, at, "Knight", 4_000n);
+  const ranged = frontierArmy(recorded.attacker, at, "Archer", 4_000n);
+  expect(losses(resolveExchange(frontierArmy(guard, at, "Knight", 25_000n), guard, context, rules))).toEqual([
+    1_333, 4_000,
+  ]);
+  expect(losses(resolveExchange(frontierArmy(guard, at, "Archer", 25_000n), guard, context, rules))).toEqual([
+    0, 4_000,
+  ]);
+  expect(losses(resolveExchange(frontierArmy(guard, at, "Knight", 25_000n), ranged, context, rules))).toEqual([
+    1_067, 4_000,
+  ]);
 });
 
 it("stops a forecast at the cooldown after this attack", () => {
@@ -278,50 +336,24 @@ it("lets an army without a cooldown strike again in the second its last attack r
   expect(resolveExchange(rested, first.defender, lagging, instant)).toEqual({ ok: false, refusal: "cooldown" });
 });
 
-it("applies the 85% Archer and 70% Scout damage multipliers while Knights deal full damage", () => {
+it("applies the 80% Archer and Scout damage while Knights deal full damage", () => {
   const { rules, cases } = readFixture();
   const base = cases[0]!;
-  const troops = (category: ExchangeTroops["category"]): ExchangeTroops => ({
-    ...base.attacker,
-    category,
-    tier: "T1",
-    count: 1000_000_000_000n,
-    stamina: { amount: 100n, settled_at: base.context.timestamp, remainder: 0 },
-    battle_cooldown_end: 0,
-    boosts: { ...base.attacker.boosts, incr_damage_dealt_percent_num: 0 },
-  });
-  const context = {
-    ...base.context,
-    attackerBiome: BiomeType.Grassland,
-    defenderBiome: BiomeType.Grassland,
-    attackerIsStructureGuard: false,
-    defenderIsStructureGuard: false,
-  };
-  const flatRules = {
-    ...rules,
-    damage: { ...rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
-  };
+  const troops = (category: ExchangeTroops["category"]) =>
+    frontierArmy(base.attacker, base.context.timestamp, category, 1_000n);
+  const context = { ...base.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   for (const [attacker, outgoing] of [
-    ["Knight", 437n],
-    ["Paladin", 306n],
+    ["Knight", 333],
+    ["Paladin", 267],
   ] as const) {
     for (const [defender, incoming] of [
-      ["Knight", 437n],
-      ["Paladin", 306n],
+      ["Knight", 333],
+      ["Paladin", 267],
     ] as const) {
-      const result = resolveExchange(troops(attacker), troops(defender), context, flatRules);
-      expect(result).toMatchObject({
-        ok: true,
-        defenderLoss: outgoing * RESOURCE_PRECISION_BIGINT,
-        attackerLoss: incoming * RESOURCE_PRECISION_BIGINT,
-      });
+      expect(losses(resolveExchange(troops(attacker), troops(defender), context, rules))).toEqual([incoming, outgoing]);
     }
   }
-  expect(resolveExchange(troops("Archer"), troops("Archer"), context, flatRules)).toMatchObject({
-    ok: true,
-    defenderLoss: 372n * RESOURCE_PRECISION_BIGINT,
-    attackerLoss: 372n * RESOURCE_PRECISION_BIGINT,
-  });
+  expect(losses(resolveExchange(troops("Archer"), troops("Archer"), context, rules))).toEqual([267, 267]);
 });
 
 it("matches native refunds and cooldowns when an attack wipes the defender or neither side deals damage", () => {
@@ -330,7 +362,6 @@ it("matches native refunds and cooldowns when an attack wipes the defender or ne
   const rules: CombatRules = {
     ...fixture.rules,
     cooldownSeconds: 100,
-    damage: { ...fixture.rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
     stamina: {
       ...fixture.rules.stamina,
       stamina_gain_per_tick: 0,
@@ -361,17 +392,18 @@ it("matches native refunds and cooldowns when an attack wipes the defender or ne
         decr_damage_gotten_end_at: 0,
       },
     };
-    expect(resolveExchange(attacker, { ...attacker, count: RESOURCE_PRECISION_BIGINT }, context, rules)).toMatchObject({
+    const defender = { ...attacker, count: 3n * RESOURCE_PRECISION_BIGINT };
+    expect(resolveExchange(attacker, defender, context, rules)).toMatchObject({
       ok: true,
       attackerLoss: shielded ? 0n : RESOURCE_PRECISION_BIGINT,
-      defenderLoss: shielded ? 0n : RESOURCE_PRECISION_BIGINT,
+      defenderLoss: shielded ? 0n : 3n * RESOURCE_PRECISION_BIGINT,
       attacker: {
         count: (shielded ? 1000n : 999n) * RESOURCE_PRECISION_BIGINT,
         stamina: { amount: shielded ? 90n : 100n },
         battle_cooldown_end: context.timestamp + (shielded ? 100 : 0),
       },
       defender: {
-        count: shielded ? RESOURCE_PRECISION_BIGINT : 0n,
+        count: shielded ? 3n * RESOURCE_PRECISION_BIGINT : 0n,
         stamina: { amount: 80n },
         battle_cooldown_end: context.timestamp + 100,
       },
@@ -385,7 +417,6 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
   const rules: CombatRules = {
     ...fixture.rules,
     cooldownSeconds: 0,
-    damage: { ...fixture.rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
     stamina: { ...fixture.rules.stamina, stamina_attack_req: 30, damage_stamina_refund: false },
   };
   const army = (category: ExchangeTroops["category"], count = 1000n): ExchangeTroops => ({
@@ -398,11 +429,11 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
   });
   const context = { ...base.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   const cases: [ExchangeTroops["category"], ExchangeTroops["category"], bigint, bigint][] = [
-    ["Archer", "Knight", 372n, 275n],
-    ["Knight", "Archer", 275n, 372n],
-    ["Archer", "Paladin", 372n, 192n],
-    ["Paladin", "Archer", 192n, 372n],
-    ["Archer", "Archer", 372n, 372n],
+    ["Archer", "Knight", 267n, 244n],
+    ["Knight", "Archer", 244n, 267n],
+    ["Archer", "Paladin", 267n, 196n],
+    ["Paladin", "Archer", 196n, 267n],
+    ["Archer", "Archer", 267n, 267n],
   ];
   for (const [a, b, dealt, taken] of cases) {
     const result = resolveExchange(army(a), army(b), context, rules);
@@ -449,7 +480,6 @@ it("matches all Oath damage vectors on both sides, including bows and stacked sl
   expect(fields).toHaveLength(280);
   const oathRules: CombatRules = {
     ...rules,
-    damage: { ...rules.damage, damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232n },
     stamina: {
       ...rules.stamina,
       damage_stamina_refund: false,
@@ -528,7 +558,6 @@ describe("the fight Oaths", () => {
   const base = cases[0]!;
   const oathRules: CombatRules = {
     ...rules,
-    damage: { ...rules.damage, damage_biome_bonus_num: 0, damage_scaling_factor: 36893488147419103232n },
     stamina: {
       ...rules.stamina,
       damage_stamina_refund: false,

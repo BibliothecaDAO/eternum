@@ -21,30 +21,8 @@ is 20260925. Attacker damage bonuses cover 0/10/20/30/40 percent; defender guard
 whole percent to the existing boost numerator by multiplying by 100, with expiry after this exchange. Other boosts,
 initial cooldown and both die rolls are zero. Losses are clamped to starting troops.
 
-Regenerate inputs from the repository root:
-
-```sh
-bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts inputs
-```
-
-This writes placeholder results. On the coordinated build box, from `contracts/l3/world-native`, record the contract
-outcomes:
-
-```sh
-/home/djizus/projects/eternum-lanes/cairo-run.sh scarb test record_frontier_combat_exchanges --ignored > frontier-combat-recording.log
-```
-
-Back at the repository root, merge the recording and run the Cairo replay on the box:
-
-```sh
-bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record /path/to/frontier-combat-recording.log
-```
-
-From `contracts/l3/world-native`:
-
-```sh
-/home/djizus/projects/eternum-lanes/cairo-run.sh scarb test frontier_combat_matches_two_hundred_shared_exchanges
-```
+Regenerate the inputs and record the contract outcomes with `build.sh combat-vectors-write <rev>`, then apply the
+`combat-vectors.patch` it leaves. `test-combat` replays them.
 
 The frontend reads the same file and compares exact scaled losses using its fixed-point implementation. A separate Cairo
 context regression checks that disabled dice stay zero for distinct random roots on both layers. The fixture's zero-roll

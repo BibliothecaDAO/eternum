@@ -37,6 +37,7 @@ interface FamilyCombat {
   guardingKnightPercent: number;
   tiredDefenderPercent: number;
   bowsStrikeFirst: boolean;
+  dividesBySize: boolean;
 }
 
 const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
@@ -47,16 +48,18 @@ const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
       Paladin: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
     },
     knightOnGuardPercent: 100,
-    guardingKnightPercent: nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
+    guardingKnightPercent: 100,
     tiredDefenderPercent: 100,
     bowsStrikeFirst: true,
+    dividesBySize: false,
   },
   [nativeFamilyConstants.BLITZ]: {
-    outgoingPercent: { Knight: 100, Archer: 100, Paladin: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT },
+    outgoingPercent: { Knight: 100, Archer: 100, Paladin: nativeRuleConstants.BLITZ_SCOUT_DAMAGE_PERCENT },
     knightOnGuardPercent: CONTRACT.blitzKnightOnGuardPercent,
     guardingKnightPercent: CONTRACT.blitzGuardingKnightPercent,
     tiredDefenderPercent: CONTRACT.blitzTiredDefenderPercent,
     bowsStrikeFirst: false,
+    dividesBySize: true,
   },
 };
 
@@ -114,8 +117,6 @@ export const dealsArcherDamage = (category: ExchangeTroops["category"]): boolean
 
 export const dealsScoutDamage = (category: ExchangeTroops["category"]): boolean => category === "Paladin";
 
-export const takesDeepGuardCut = (category: ExchangeTroops["category"]): boolean => category === "Knight";
-
 export const resolveFirstStrike = (
   attacker: ExchangeTroops["category"],
   defender: ExchangeTroops["category"],
@@ -139,7 +140,7 @@ type ExchangeResult =
     };
 
 const BPS_100 = unscaled(10_000);
-const EFFECTIVE_BETA = div(unscaled(2), unscaled(10));
+const EFFECTIVE_BETA = div(unscaled(CONTRACT.combatBetaTenths), unscaled(10));
 const REFUND_FLOOR = fixed(46116860184273879040n);
 const REFUND_CEILING = fixed(184467440737095516160n);
 
@@ -261,7 +262,7 @@ const exchangeDamage = (
   const defenderTier = tierBonus(defender.tier, rules.damage);
   const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules);
   const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules);
-  const scale = pow(add(attackerTroops, defenderTroops), EFFECTIVE_BETA);
+  const scale = family.dividesBySize ? pow(add(attackerTroops, defenderTroops), EFFECTIVE_BETA) : ONE;
 
   let defenderDamage = [
     defenderTroops,
@@ -276,9 +277,9 @@ const exchangeDamage = (
 
   if (attacker.category === "Knight" && !context.attackerIsStructureGuard && context.defenderIsStructureGuard)
     attackerDamage = mul(attackerDamage, percent(family.knightOnGuardPercent));
-  if (takesDeepGuardCut(defender.category) && context.defenderIsStructureGuard)
+  if (defender.category === "Knight" && context.defenderIsStructureGuard)
     attackerDamage = mul(attackerDamage, percent(family.guardingKnightPercent));
-  if (takesDeepGuardCut(attacker.category) && context.attackerIsStructureGuard)
+  if (attacker.category === "Knight" && context.attackerIsStructureGuard)
     defenderDamage = mul(defenderDamage, percent(family.guardingKnightPercent));
   attackerDamage = mul(attackerDamage, percent(family.outgoingPercent[attacker.category]));
   defenderDamage = mul(defenderDamage, percent(family.outgoingPercent[defender.category]));
@@ -344,6 +345,14 @@ const refundMultiplier = (dealt: Fixed, taken: Fixed): Fixed => {
   return div(sub(ratio, REFUND_FLOOR), sub(REFUND_CEILING, REFUND_FLOOR));
 };
 
+const exchangeChangesNothing = (
+  before: { attacker: ExchangeTroops; defender: ExchangeTroops },
+  after: { attacker: ExchangeTroops; defender: ExchangeTroops },
+): boolean =>
+  (["attacker", "defender"] as const).every(
+    (side) => after[side].count === before[side].count && after[side].stamina.amount === before[side].stamina.amount,
+  );
+
 export type FightForecast =
   | { outcome: "refused"; refusal: ExchangeRefusal }
   | {
@@ -384,6 +393,7 @@ export const forecastFight = (
       stoppedBy = next.refusal;
       break;
     }
+    if (exchangeChangesNothing(state, next)) break;
     state = next;
     exchanges += 1;
     attackerLoss += next.attackerLoss;

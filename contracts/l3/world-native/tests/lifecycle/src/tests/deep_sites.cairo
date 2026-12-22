@@ -771,7 +771,7 @@ fn the_day_turn_ends_every_hold_loses_the_garrisons_and_restores_every_beast() {
 }
 
 #[test]
-fn deep_beast_marks_control_public_attacks_without_knight_slot_protection() {
+fn deep_beast_marks_control_public_attacks() {
     for kind in 0..crate::rules::DEEP_KIND_COUNT {
         let (d, game_id) = setup(860 + kind.into());
         let attacker = deployed(d, game_id, 1, 1500);
@@ -786,9 +786,9 @@ fn deep_beast_marks_control_public_attacks_without_knight_slot_protection() {
             ),
         );
         let (left, enemy) = if kind == crate::rules::DEEP_ALTAR || kind == crate::rules::DEEP_CORE {
-            (1144_u128, 521_u128)
+            (1233_u128, 589_u128)
         } else {
-            (1082, 373)
+            (1167, 500)
         };
         assert_eq!(army(d, attacker).troops.count, left * crate::rules::RESOURCE_PRECISION);
         assert_eq!(guard.troops.count, enemy * crate::rules::RESOURCE_PRECISION);
