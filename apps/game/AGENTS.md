@@ -696,11 +696,6 @@ Lodge opens at City and produces the separate Scout stock; it has no Scouting re
 `/lab/game?scenario=scouts` to choose and deploy 400 Scouts, retaining the submitted command, army and balance changes
 on desktop and phone. Native tests prove the ten-stamina reveal and combat damage.
 
-Nature places raise the buildings they touch: in the realm, tap an open plot, read a place's tip in Build, then build
-it. `lab-nature` uses `/lab/game?scenario=nature`: it reads a Farm's card among six Farms, builds an Orchard on the open
-plot above the castle and reads the card again, on desktop and phone, against the release's own rates. The contract's
-outputs are proven by `tests/resources/src/tests/nature_places.cairo`, which reads the vectors the client's test reads.
-
 Exact combat: `/lab/game?scenario=battle-target` puts Knights beside a camp. `lab-battle-target` selects and attacks
 twice through the card, recording each command, army, guard and last-target fact on desktop and phone.
 `lab-deep-battle-target` checks the same path against a rival Deep guard. Native tests check both exchanges, rejection

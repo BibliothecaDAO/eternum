@@ -278,6 +278,17 @@ export const ROOMS: LabRoom[] = [
         ],
       },
       {
+        title: "Nature places",
+        views: [
+          view(
+            "Nature places",
+            "/lab/game?scenario=nature-places",
+            "game",
+            lazyComponent(() => import("./game/game-lab-view"), "GameLabView"),
+          ),
+        ],
+      },
+      {
         title: "Visiting a realm",
         views: [
           view(

@@ -17,6 +17,7 @@ import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   ACTION_STEPS,
   DEMOLISH_ACTION_STEPS,
+  NATURE_PLACES_STEPS,
   DEPLOY_ACTION_STEPS,
   FIGHT_ACTION_STEPS,
   FIGHT_LOST_STEPS,
@@ -69,7 +70,6 @@ import {
   PLAYER_PAGE_STEPS,
   REGION_EDGE_STEPS,
   RELIC_FORECAST_STEPS,
-  NATURE_STEPS,
   SCOUT_DEPLOY_STEPS,
   SHARE_CARD_STEPS,
   SITE_EFFECT_STEPS,
@@ -302,7 +302,6 @@ export const STEP_SETS = {
   "lab-actions-oath-replace": { game: labSpireGame("oath-replace"), steps: oathPickSteps(true) },
   "lab-oath-slots": { game: labSpireGame("oath-slots"), steps: OATH_SLOTS_STEPS },
   "lab-town": { game: labSpireGame("town"), steps: TOWN_DEPLOY_STEPS },
-  "lab-nature": { game: labSpireGame("nature"), steps: NATURE_STEPS },
   "lab-scouts": { game: labSpireGame("scouts"), steps: SCOUT_DEPLOY_STEPS },
   "lab-actions-deploy": { game: labSpireGame("actions"), steps: DEPLOY_ACTION_STEPS },
   "lab-actions-research": { game: labSpireGame("research"), steps: RESEARCH_ACTION_STEPS },
@@ -788,6 +787,7 @@ export const STEP_SETS = {
   },
   "lab-stores": STORES_GAME,
   "lab-actions-demolish": { game: labSpireGame("upkeep"), steps: DEMOLISH_ACTION_STEPS },
+  "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
   "lab-actions-settle": { game: LAB_SETTLE, steps: SETTLE_ACTION_STEPS },
   "lab-aspect-settle": { game: { ...labSpireGame("aspect-settle"), entersFromHome: true }, steps: ASPECT_SETTLE_STEPS },
   "lab-aspect-settle-invited": {

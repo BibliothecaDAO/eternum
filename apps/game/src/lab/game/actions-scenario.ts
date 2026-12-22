@@ -39,7 +39,7 @@ import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixtur
 type Hex = { col: number; row: number };
 
 const REVEAL_PAY = 91n * RESOURCE_PRECISION_BIGINT;
-type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+export type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
 
 /**
  * The game the click-latency steps play (/lab/game?scenario=actions): realm 7 a full Settlement with the labor to be

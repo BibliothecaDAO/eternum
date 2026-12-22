@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildingEntrance,
   buildingKey,
+  isJoinChange,
   isTierChange,
   reconcileBuildingUpdate,
   resolveBuildingInstanceAction,
@@ -153,6 +154,17 @@ describe("a building's tier change", () => {
     expect(isTierChange(farm(1, "pending"), farm(2))).toBe(false);
     expect(isTierChange("buildings:28:26:ready:tier1", farm(2))).toBe(false);
     expect(isTierChange(undefined, farm(1))).toBe(false);
+  });
+});
+
+describe("a nature place's join change", () => {
+  it("is a redraw when only the neighbours it joins differ, and a new building otherwise", () => {
+    const pond = (joins: number, pending = "ready") => `buildings:48:base:none:${pending}:joins${joins}:tier1`;
+    expect(isJoinChange(pond(0), pond(8))).toBe(true);
+    expect(isJoinChange(pond(8), pond(8))).toBe(false);
+    expect(isJoinChange(pond(0, "pending"), pond(8))).toBe(false);
+    expect(isJoinChange(undefined, pond(8))).toBe(false);
+    expect(isTierChange(pond(0), pond(8))).toBe(false);
   });
 });
 

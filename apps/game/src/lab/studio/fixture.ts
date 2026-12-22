@@ -18,7 +18,7 @@ const FACE_OFF_REACH = 2;
 const FACE_OFF_HEXES = 2;
 
 const BUILDING_ROW = 8;
-const FIRST_BUILDING_COL = -2;
+const BUILDING_SPACING = 2;
 
 const topTierOf = (type: BuildingType): number =>
   tieredBuildingFamily(type) ? REALM_BUILDING_TIERS.at(-1)! : REALM_BUILDING_TIERS[0];
@@ -123,8 +123,10 @@ export const STUDIO_PLACES = (() => {
     { col: 13, row: 7 },
   ];
   const exploration = walkToward({ col: 4, row: 2 }, { col: 12, row: 2 });
+  const landMiddle = LAND.colFrom + (LAND.columns - 1) / 2;
+  const firstBuildingCol = Math.round(landMiddle - ((STUDIO_BUILDING_PATHS.length - 1) * BUILDING_SPACING) / 2);
   const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
-    col: FIRST_BUILDING_COL + index * 2,
+    col: firstBuildingCol + index * BUILDING_SPACING,
     row: BUILDING_ROW,
   }));
   return {

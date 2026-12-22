@@ -7,7 +7,6 @@ import { oathSlotsScenario } from "./oath-slots-scenario";
 import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "./battle-target-scenario";
 import { deepTakeScenario } from "./deep-take-scenario";
 import { townScenario } from "./town-scenario";
-import { natureScenario } from "./nature-scenario";
 import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
 import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
@@ -38,6 +37,7 @@ import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
+import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
@@ -137,7 +137,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   actions: actionsScenario,
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,
-  nature: natureScenario,
   town: townScenario,
   "oath-slots": oathSlotsScenario,
   "oath-vitriol": () => oathPickScenario(false, deepScenario(), oaths.VITRIOL),
@@ -201,6 +200,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   explore: () => exploreScenario(),
   discovery: discoveryScenario,
   "painted-buildings": () => paintedBuildingsScenario(),
+  "nature-places": naturePlacesScenario,
   visit: visitScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,
