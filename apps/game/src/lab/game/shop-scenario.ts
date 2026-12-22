@@ -5,7 +5,7 @@ import {
   type NativeRows,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { nativeBindings } from "@/runtime/world/native-bindings";
@@ -18,7 +18,6 @@ import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi
 import { seedArmyRelics } from "./relics-scenario";
 import { spireScenario } from "./spire-scenario";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
-import { raceScenario } from "./race-scenario";
 
 const FRAGMENTS_HELD = 1_500n;
 const STAMINA_LEFT = 20n;
