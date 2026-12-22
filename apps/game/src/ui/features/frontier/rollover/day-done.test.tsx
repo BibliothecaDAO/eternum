@@ -17,9 +17,9 @@ import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
 import {
-  seasonOneCarries,
+  fragmentsCarries,
   seasonThanksCredits,
-  type SeasonOneCarry,
+  type FragmentsCarry,
   type SeasonThanksCreditOf,
 } from "@realms-world/identity";
 import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
@@ -47,8 +47,7 @@ const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabF
   return { model, key: wireKey(model, `${body.gameId}:${id}`), value: wire(row) };
 };
 
-const keptRows = ({ kind, body }: SeasonOneCarry, account: bigint): LabFact[] => {
-  if (kind !== "fragments") return [];
+const keptRows = ({ body }: FragmentsCarry, account: bigint): LabFact[] => {
   const id = creditIdOf(body.id);
   const row = { game_id: body.gameId, id, account, amount: BigInt(body.amount) };
   return [{ model: "FragmentCredit", key: wireKey("FragmentCredit", `${body.gameId}:${id}`), value: wire(row) }];
@@ -659,26 +658,20 @@ describe("the gift reveal, once for each credit into the account", () => {
 
   it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
     const realmsId = SIGNED_IN.session.user.realmsId;
-    const carries = seasonOneCarries({
+    const carries = fragmentsCarries({
       chainId: LAB_GAME.chainId,
       gameId: LAB_GAME.gameId,
       realmsId,
-      glory: "629250000000",
       fragments: 150,
-      skins: [],
     });
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts(carries.flatMap((carry) => keptRows(carry, BigInt(RECORDED_DAY.player))) as never);
     listGifts(
-      ...carries.flatMap(({ kind, body }) =>
-        kind !== "fragments"
-          ? []
-          : [
-              sent(body.id, {
-                credit: creditKeyOf(creditIdOf(body.id)),
-                reason: { kind: "label", label: body.label },
-              }),
-            ],
+      ...carries.map(({ body }) =>
+        sent(body.id, {
+          credit: creditKeyOf(creditIdOf(body.id)),
+          reason: { kind: "label", label: body.label },
+        }),
       ),
     );
     await enter();

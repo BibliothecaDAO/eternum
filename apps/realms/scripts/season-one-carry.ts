@@ -4,15 +4,22 @@ import { join } from "node:path";
 
 import { shortString } from "starknet";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import { isSeasonGame } from "@bibliothecadao/types";
-import { seasonOneCarries } from "@realms-world/identity";
+import { eternalCarries, fragmentsCarries } from "@realms-world/identity";
 import { isPermanentChain } from "@realms-world/identity/account";
+
+import { rowsOnChain, type CarriedRows } from "./season-one-carry-rows";
 
 const CARRY_PATHS = {
   glory: "/api/operator/glory-carry",
   fragments: "/api/operator/credits/fragments",
   skin: "/api/operator/skin-grant",
 } as const;
+const PARTS = { eternal: ["glory", "skin"], fragments: ["fragments"] } as const satisfies Record<
+  string,
+  readonly (keyof typeof CARRY_PATHS)[]
+>;
 const GLORY_SCALE = 10n;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
@@ -34,9 +41,10 @@ const {
 const CARRIED_SKINS = [SEASON_ONE, DEVCON, GOLDEN_DEVCON, BUNKER] as const;
 const KEPT = "<Season 1 archive> <Season 0 archive> <Devcon list>";
 const USAGE = [
-  `bun scripts/season-one-carry.ts plan ${KEPT} <origin> <plan.json>`,
+  `bun scripts/season-one-carry.ts plan ${KEPT} <eternal|fragments> <origin> <plan.json>`,
   `bun scripts/season-one-carry.ts check ${KEPT} <plan.json>`,
   `OPERATOR_TOKEN=<token> bun scripts/season-one-carry.ts send ${KEPT} <plan.json>`,
+  `bun scripts/season-one-carry.ts read-back ${KEPT} <plan.json>`,
 ].join("\n");
 
 export interface KeptAccount {
@@ -75,12 +83,15 @@ interface DirectoryShard {
   games: readonly { game_id: number; name: string }[];
 }
 
+type CarryPart = keyof typeof PARTS;
+
 interface CarryRequest {
   path: (typeof CARRY_PATHS)[keyof typeof CARRY_PATHS];
   body: Record<string, string | number>;
 }
 
 interface CarryPlan {
+  part: CarryPart;
   origin: string;
   requests: readonly CarryRequest[];
 }
@@ -129,15 +140,17 @@ interface SkinHolder {
 
 type AmountKind = Exclude<keyof typeof CARRY_PATHS, "skin">;
 
-export const seasonOneCarryPlan = (kept: KeptSeasons, shard: DirectoryShard): CarryRequest[] => {
+export const seasonOneCarryPlan = (part: CarryPart, kept: KeptSeasons, shard: DirectoryShard): CarryRequest[] => {
   if (!isPermanentChain(shard.chainId)) throw new Error(`${shard.chainId} is not a permanent chain`);
-  const gameId = seasonGameOf(shard.games);
-  return holdingsOf(kept).flatMap((holding) =>
-    seasonOneCarries({ chainId: shard.chainId, gameId, ...holding }).map(({ kind, body }) => ({
-      path: CARRY_PATHS[kind],
-      body,
-    })),
-  );
+  return carriesOf(part, kept, shard).map(({ kind, body }) => ({ path: CARRY_PATHS[kind], body }));
+};
+
+const carriesOf = (part: CarryPart, kept: KeptSeasons, { chainId, games }: DirectoryShard) => {
+  const holdings = holdingsOf(kept);
+  if (part === "eternal")
+    return holdings.flatMap(({ realmsId, glory, skins }) => eternalCarries({ chainId, realmsId, glory, skins }));
+  const gameId = seasonGameOf(games);
+  return holdings.flatMap(({ realmsId, fragments }) => fragmentsCarries({ chainId, gameId, realmsId, fragments }));
 };
 
 const holdingsOf = (kept: KeptSeasons) => {
@@ -207,10 +220,10 @@ const totalsOf = (requests: readonly CarryRequest[]) => {
   };
 };
 
-const readDirectoryShard = async (origin: string): Promise<DirectoryShard> => {
+const readDirectoryShard = async (origin: string): Promise<DirectoryShard & { manifest: ShardManifest | null }> => {
   const response = await fetch(`${origin}/api/directory`);
   if (!response.ok) throw new Error(`${origin}/api/directory answered ${response.status}`);
-  return ((await response.json()) as { shard: DirectoryShard }).shard;
+  return ((await response.json()) as { shard: DirectoryShard & { manifest: ShardManifest | null } }).shard;
 };
 
 const readKeptAccounts = <T>(directory: string): T[] =>
@@ -219,15 +232,15 @@ const readKeptAccounts = <T>(directory: string): T[] =>
     .split("\n")
     .map((line) => JSON.parse(line) as T);
 
-const writePlan = async (files: KeptFiles, origin: string, planFile: string) => {
+const writePlan = async (files: KeptFiles, part: CarryPart, origin: string, planFile: string) => {
   const kept: KeptSeasons = {
     seasonOne: readKeptAccounts<KeptAccount>(files.seasonOne),
     seasonZero: readKeptAccounts<SeasonZeroAccount>(files.seasonZero),
     devcon: JSON.parse(readFileSync(files.devcon, "utf8")) as DevconList,
   };
-  const requests = seasonOneCarryPlan(kept, await readDirectoryShard(origin));
-  writeFileSync(planFile, `${JSON.stringify({ origin, requests } satisfies CarryPlan)}\n`, { mode: 0o600 });
-  console.log(JSON.stringify({ origin, accounts: kept.seasonOne.length, ...totalsOf(requests) }));
+  const requests = seasonOneCarryPlan(part, kept, await readDirectoryShard(origin));
+  writeFileSync(planFile, `${JSON.stringify({ part, origin, requests } satisfies CarryPlan)}\n`, { mode: 0o600 });
+  console.log(JSON.stringify({ part, origin, accounts: kept.seasonOne.length, ...totalsOf(requests) }));
 };
 
 const sendOne = async (origin: string, token: string, request: CarryRequest) => {
@@ -345,10 +358,13 @@ const readDevconList = (file: string) =>
     return { golden: addressesOf("golden"), regular: addressesOf("regular") };
   });
 
+const isPart = (part: unknown): part is CarryPart => typeof part === "string" && Object.hasOwn(PARTS, part);
+
 const readPlan = (planFile: string): CarryPlan =>
   readWithoutQuoting("the plan", () => {
     const plan = JSON.parse(readFileSync(planFile, "utf8")) as CarryPlan;
     if (!Array.isArray(plan.requests)) throw new Error("no requests");
+    if (!isPart(plan.part)) throw new Error("no part");
     return plan;
   });
 
@@ -403,8 +419,8 @@ const archiveDifferences = ({ changedFiles, accounts, realms }: SeasonArchive): 
   ];
 };
 
-const targetDifferences = ({ origin, requests }: CarryPlan): Difference[] => {
-  const paths: readonly string[] = Object.values(CARRY_PATHS);
+const targetDifferences = ({ part, origin, requests }: CarryPlan): Difference[] => {
+  const paths: readonly string[] = PARTS[part].map((kind) => CARRY_PATHS[kind]);
   return [
     ...(origin === CARRY_ORIGIN ? [] : [{ kind: "another origin", at: "plan" }]),
     ...requests.flatMap(({ path, body }, index) => {
@@ -528,39 +544,50 @@ const gamesNamedBy = (requests: readonly CarryRequest[]) => [
   ...new Set(requests.filter(({ path }) => path === CARRY_PATHS.fragments).map(({ body }) => Number(body.gameId))),
 ];
 
-export const checkPlan = (files: KeptFiles, plan: CarryPlan) => {
-  const archive = readArchive(files.seasonOne);
+const checkEternal = (files: KeptFiles, archive: SeasonArchive, requests: readonly CarryRequest[]) => {
   const seasonZero = readSeasonZero(files.seasonZero);
   const devcon = readDevconList(files.devcon);
-  const { differences: skinDifferences, ...skins } = checkSkins(
-    skinHoldersIn(archive.accounts, seasonZero.accounts, devcon),
-    readSkinRequests(plan.requests),
-  );
   const { differences: gloryDifferences, ...glory } = checkKind(
     "glory",
     archive.accounts,
-    readRequests("glory", plan.requests),
+    readRequests("glory", requests),
   );
-  const { differences: fragmentDifferences, ...fragments } = checkKind(
-    "fragments",
-    archive.accounts,
-    readRequests("fragments", plan.requests),
+  const { differences: skinDifferences, ...skins } = checkSkins(
+    skinHoldersIn(archive.accounts, seasonZero.accounts, devcon),
+    readSkinRequests(requests),
   );
-  const games = gamesNamedBy(plan.requests);
-  const differences = [
-    ...archiveDifferences(archive),
-    ...seasonZero.changedFiles.map((at) => ({ kind: "archive file changed", at })),
-    ...devconDifferences(devcon),
-    ...targetDifferences(plan),
-    ...gloryDifferences,
-    ...fragmentDifferences,
-    ...skinDifferences,
-    ...(games.length === 1 ? [] : [{ kind: `${games.length} games named, not one`, at: "plan" }]),
-    ...(glory.total + glory.skippedTotal * CHECKED_FACTOR.glory === archive.boardGlory * CHECKED_FACTOR.glory
-      ? []
-      : [{ kind: "glory total differs from the board", at: "board.json" }]),
-  ];
-  return { summary: { glory, fragments, skins, games, differences: differences.length }, differences };
+  const isWholeBoard =
+    glory.total + glory.skippedTotal * CHECKED_FACTOR.glory === archive.boardGlory * CHECKED_FACTOR.glory;
+  return {
+    summary: { glory, skins },
+    differences: [
+      ...seasonZero.changedFiles.map((at) => ({ kind: "archive file changed", at })),
+      ...devconDifferences(devcon),
+      ...gloryDifferences,
+      ...skinDifferences,
+      ...(isWholeBoard ? [] : [{ kind: "glory total differs from the board", at: "board.json" }]),
+    ],
+  };
+};
+
+const checkFragments = (archive: SeasonArchive, requests: readonly CarryRequest[]) => {
+  const { differences, ...fragments } = checkKind("fragments", archive.accounts, readRequests("fragments", requests));
+  const games = gamesNamedBy(requests);
+  return {
+    summary: { fragments, games },
+    differences: [
+      ...differences,
+      ...(games.length === 1 ? [] : [{ kind: `${games.length} games named, not one`, at: "plan" }]),
+    ],
+  };
+};
+
+export const checkPlan = (files: KeptFiles, plan: CarryPlan) => {
+  const archive = readArchive(files.seasonOne);
+  const { summary, differences: own } =
+    plan.part === "eternal" ? checkEternal(files, archive, plan.requests) : checkFragments(archive, plan.requests);
+  const differences = [...archiveDifferences(archive), ...targetDifferences(plan), ...own];
+  return { summary: { part: plan.part, ...summary, differences: differences.length }, differences };
 };
 
 const reportCheck = (files: KeptFiles, plan: CarryPlan): boolean => {
@@ -581,17 +608,43 @@ export const sendPlan = async (files: KeptFiles, planFile: string, token: string
   return left.length === 0;
 };
 
+export const readBack = async (files: KeptFiles, planFile: string): Promise<boolean> => {
+  const plan = readPlan(planFile);
+  if (!reportCheck(files, plan)) return false;
+  const { chainId, manifest } = await readDirectoryShard(plan.origin);
+  if (!manifest) throw new Error("the directory does not reach the chain");
+  if (BigInt(chainId) !== CARRY_CHAIN) throw new Error(`the directory lists ${chainId}`);
+  const rows = await rowsOnChain(manifest);
+  const missing = plan.requests.flatMap(({ path, body }, index) =>
+    isOnChain(rows, path, body) ? [] : [{ kind: "not on the chain", at: requestAt(index) }],
+  );
+  for (const { kind, at } of missing) console.error(`${kind}: ${at}`);
+  console.log(JSON.stringify({ onChain: plan.requests.length - missing.length, missing: missing.length }));
+  return missing.length === 0;
+};
+
+const isOnChain = (rows: CarriedRows, path: CarryRequest["path"], body: CarryRequest["body"]): boolean => {
+  const realmsId = String(body.realmsId);
+  if (path === CARRY_PATHS.glory) return rows.wonGlory(realmsId, BigInt(body.glory!));
+  if (path === CARRY_PATHS.skin) return rows.holdsSkin(realmsId, Number(body.skin));
+  return rows.wasCredited(realmsId, Number(body.gameId), String(body.id), BigInt(body.amount!));
+};
+
 const main = async ([command, seasonOne, seasonZero, devcon, ...rest]: string[]): Promise<boolean> => {
   if (!seasonOne || !seasonZero || !devcon) throw new Error(USAGE);
   const files: KeptFiles = { seasonOne, seasonZero, devcon };
-  const [first, second, third] = rest;
-  if (command === "plan" && first && second && !third) {
-    await writePlan(files, first, second);
+  if (command === "plan") {
+    const [part, origin, planFile, ...extra] = rest;
+    if (!isPart(part) || !origin || !planFile || extra.length > 0) throw new Error(USAGE);
+    await writePlan(files, part, origin, planFile);
     return true;
   }
+  const [planFile, ...extra] = rest;
   const token = process.env.OPERATOR_TOKEN;
-  if (command === "check" && first && !second) return reportCheck(files, readPlan(first));
-  if (command === "send" && first && !second && token) return sendPlan(files, first, token);
+  if (!planFile || extra.length > 0) throw new Error(USAGE);
+  if (command === "check") return reportCheck(files, readPlan(planFile));
+  if (command === "send" && token) return sendPlan(files, planFile, token);
+  if (command === "read-back") return readBack(files, planFile);
   throw new Error(USAGE);
 };
 
