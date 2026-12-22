@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05",
+  "schemaIdentity": "325fed6e6c33ad235b3f759f32f25c2c3307f97758b598e88d847eba87d21e75",
   "commandAbi": [
     {
       "type": "interface",
@@ -1177,6 +1177,10 @@
     },
     {
       "name": "VeilBoss",
+      "scope": "game"
+    },
+    {
+      "name": "DeepShadow",
       "scope": "game"
     },
     {
