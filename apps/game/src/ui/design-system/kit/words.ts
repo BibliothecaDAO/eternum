@@ -706,10 +706,10 @@ const DEEP_WORDS = {
   syncing: `Loading the ${DEEP}…`,
   orderFailed: `Could not send ${DEEP} order.`,
   purpose: {
-    foundation: "Raises Aspect height & pays Glory by guards.",
+    foundation: "Raises Aspect height while guarded.",
     core: "Pays Essence by guards.",
     mine: "Pays Labor by guards.",
-    altar: "Charges Aspect Bane bar & pays Glory by guards.",
+    altar: "Fills Aspect Bane bar while guarded.",
   },
   tag: {
     heart: "Heart",
@@ -735,22 +735,16 @@ const DEEP_WORDS = {
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
-  kinds: { glory: "Glory", height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: "Bane bar" },
+  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: "Bane bar" },
   /** A Deep site's plate on the map: nobody holds it, and what a tick held pays. */
   shared: "Every Aspect fights for it",
   foundationPlate: (height: number) => `+${formatExact(height)} height a tick when guarded`,
   altarPlate: "Charges Aspect Bane bar when guarded",
   glory: (amount: number) => `${formatExact(amount)} Glory`,
   bar: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
-  gloryTip: (rate: number, cadence: string, share: number) =>
-    `Your Glory from every site · +${formatExact(rate)} / ${cadence} from your guards here, ${share}% of its pay`,
-  gloryIdleTip: "Your Glory from every site · place a guard here to earn",
   guardCount: (filled: number, total: number) => `Guards · ${formatExact(filled)} / ${formatExact(total)}`,
   slotOrder: { cue: "Leftmost fought first", first: "1st", seize: "Clear all to seize" },
-  slotShare: (share: number, gloryRate?: number, cadence?: string) =>
-    gloryRate && gloryRate > 0 && cadence
-      ? `${formatPercent(share / 100)} (+${formatExact(gloryRate)} Glory/${cadence})`
-      : formatPercent(share / 100),
+  slotShare: (share: number) => formatPercent(share / 100),
   beastTip: (beast: string, mark: string) => `${beast} · ${mark}`,
   slotDrain: (drain: number, cadence: string) => `${drain > 0 ? "−" : ""}${formatExact(drain)}/${cadence}`,
   openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player)`,
@@ -1048,11 +1042,6 @@ const TRIUMPH_WORDS = {
   hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
   baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
   statusLoading: "Loading status…",
-} as const;
-const HUD_GLORY_WORDS = {
-  tip: (glory: number) => DEEP_WORDS.glory(glory),
-  earningTip: (glory: number, perMin: number) =>
-    `${DEEP_WORDS.glory(glory)} · ${formatFigure(perMin, { signed: true })} ${ASPECT_PAGE_WORDS.glory}/m`,
 } as const;
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
@@ -1529,12 +1518,6 @@ const SHOP_WORDS = {
   forMe: "For me",
   asGift: "As a gift",
   payFragments: (fragments: number) => `Pay ${formatCount(fragments, sharedWords.fragments)}`,
-  payWithGlory: (fragments: number, glory: number) =>
-    fragments > 0
-      ? `Pay ${formatCount(fragments, sharedWords.fragments)} and ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`
-      : `Pay ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
-  gloryTurned: `${ASPECT_PAGE_WORDS.glory} turned into ${sharedWords.fragments.other}`,
-  gloryFailed: `Could not turn ${ASPECT_PAGE_WORDS.glory} into ${sharedWords.fragments.other}.`,
   gifting: "Creating…",
   giftFailed: `Could not buy gift ${sharedWords.ancientSeal}.`,
   giftedCodesTitle: `Your ${sharedWords.ancientSeal} gifts`,
@@ -2575,7 +2558,7 @@ const RESEARCH_TREE = {
   loreDescriptions: {
     well: (percent: string) => `Reveals ${WELL}s on the map. Visit a ${WELL} to refill ${percent}% max ${STAMINA}.`,
     shrine: `Reveals ${SHRINE}s on the map. Clear a ${SHRINE} to pick a permanent Oath for that army.`,
-    spire: `Reveals ${SPIRE}s on the map. Descend through a ${SPIRE} to enter the ${DEEP} and earn ${ASPECT_PAGE_WORDS.glory}.`,
+    spire: `Reveals ${SPIRE}s on the map. Descend through a ${SPIRE} to enter the ${DEEP}.`,
   },
   lore: loreOf,
   needsLevel: (level: string) => `Needs ${level} rank`,
@@ -3266,7 +3249,6 @@ const en = {
   opening: OPENING_WORDS,
   aspectPage: ASPECT_PAGE_WORDS,
   triumph: TRIUMPH_WORDS,
-  hudGlory: HUD_GLORY_WORDS,
   seasonBoard: SEASON_BOARD_WORDS,
   researching: RESEARCHING,
   building: BUILDING,

@@ -110,7 +110,7 @@ describe("the race board from native facts", () => {
     expect(seasonBoard(board, () => null, new Map()).result?.winner).toBe(aspectName(2));
   });
 
-  it("accepts a known zero receipt, keeps incomplete snapshots unknown, and needs no member realm whose Glory rows it holds", () => {
+  it("accepts a known zero receipt, keeps incomplete snapshots unknown, and needs no member realm whose Glory it holds", () => {
     const { store, read, player, startsAt } = fixture();
     store.applyFacts([
       { model: "RaceMember", key: store.wireKeyOf("RaceMember", { game_id: 1, entity_id: 7 })!, value: null },
@@ -121,10 +121,6 @@ describe("the race board from native facts", () => {
     store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
     store.applyFacts([
       { model: "Structure", key: store.wireKeyOf("Structure", { game_id: 1, entity_id: 9 })!, value: null },
-    ]);
-    expect(read().unknown).toBe("UNKNOWN_PARENT: GlorySpent requires Structure");
-    store.applyFacts([
-      { model: "GlorySpent", key: "1:9", value: wire({ game_id: 1, entity_id: 9n, spent: RESOURCE_PRECISION_BIGINT }) },
     ]);
     expect(read().known!.race!.own!.members.map(({ home }) => home)).toEqual([9n, 7n]);
   });

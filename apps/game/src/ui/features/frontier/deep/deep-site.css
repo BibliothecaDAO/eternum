@@ -110,21 +110,6 @@
 .deep-rate i {
   font-style: normal;
 }
-.deep-glory-won {
-  display: inline-flex;
-  align-items: center;
-  gap: theme(spacing.1);
-  margin-left: auto;
-  border: 1px solid rgb(var(--hud-gold) / 0.5);
-  border-radius: var(--hud-radius-round);
-  background: rgb(var(--hud-gold) / 0.14);
-  padding: 2px theme(spacing.2);
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--hud-selected);
-}
 .deep-purpose {
   font-size: var(--hud-text-label);
   white-space: normal;

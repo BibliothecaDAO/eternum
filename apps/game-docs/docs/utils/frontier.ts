@@ -102,6 +102,7 @@ const limit = config.troop.limit;
 const deepPreset = frontierPreset.deep!;
 const racePreset = frontierPreset.race!;
 const gloryPreset = frontierPreset.glory!;
+const crownSteps = Object.values(gloryPreset.achievements.crown!).flat();
 const banesPreset = frontierPreset.banes!;
 const questPreset = frontierPreset.dailyQuest!;
 
@@ -575,10 +576,10 @@ const deepSizes = deepPreset.sizes.map((rings, index) => {
   };
 });
 const deepSitePays: Record<DeepSiteFamily, string> = {
-  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height and Glory per tick`,
+  foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height per tick`,
   core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
   mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-  altar: `${n(deepPreset.buildingPay.ring)} bane bar charge and Glory per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
+  altar: `${n(deepPreset.buildingPay.ring)} on the Bane bar per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
 };
 const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
   const members = deepSites.filter((site) => site.family === family && deepRingsHolding([site.key]).length > 0);
@@ -953,15 +954,11 @@ export const FRONTIER = {
     triumphTable,
   },
   glory: {
-    dailyLine: n(gloryPreset.dailyLine),
-    siteTake: n(gloryPreset.siteTake),
-    siteHeldHours: n(gloryPreset.siteHeldSeconds / 3600),
-    altarFire: n(gloryPreset.altarFire),
-    stage: n(gloryPreset.stage),
-    veilBand: n(gloryPreset.veilBand),
-    hollowBand: n(gloryPreset.hollowBand),
-    bandsADay: n(gloryPreset.bandsADay),
-    baneDay: n(gloryPreset.baneDay),
+    steps: listAnd(gloryPreset.byStep.map(n)),
+    stepCount: n(gloryPreset.byStep.length),
+    crownSteps: n(crownSteps.length),
+    renownPerQuest: `${n(gloryPreset.questRenownPercent)}%`,
+    renownMost: `${n(gloryPreset.questRenownPercent * gloryPreset.renownQuestLimit)}%`,
   },
   oaths: {
     count: n(oathRows.length),

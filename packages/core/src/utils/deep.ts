@@ -252,47 +252,6 @@ type DeepPayoutContext = {
   active: boolean;
 };
 
-type ActiveDeepSite = {
-  day: number;
-  rates: Pick<DeepRates, "poison">;
-  garrisons: readonly {
-    slot: number;
-    home: bigint;
-    oaths: number;
-    troops: { count: bigint };
-    antidote?: ArmyRelicEffect;
-  }[];
-};
-
-export function activeDeepSitePayPerMinute(
-  store: Pick<NativeFactStore, "get">,
-  gameId: number,
-  site: ActiveDeepSite,
-  home: bigint,
-  amountPerTick: bigint,
-  timestamp: number,
-): bigint {
-  if (amountPerTick <= 0n || site.garrisons.length === 0) return 0n;
-  if (!store.get("DeepRules", { game_id: gameId })) return 0n;
-  const context = readDeepPayoutContext(store, gameId, timestamp);
-  if (!context || !context.active) return 0n;
-  const nextTick = BigInt(Math.floor(timestamp)) / context.interval + 1n;
-  if (nextTick > context.endTick || nextTick > siteDayEndTick(context, BigInt(site.day))) return 0n;
-  const sorted = [...site.garrisons]
-    .sort((left, right) => left.slot - right.slot)
-    .map(({ home, troops, oaths, antidote }) => ({
-      home,
-      troops: troops.count,
-      oaths,
-      baseLoss: site.rates.poison,
-      antidote,
-    }));
-  const surviving = drainGarrisonStep(sorted, nextTick, context.interval);
-  if (!surviving.some((share) => share.home === home)) return 0n;
-  const perTick = homeShareOfTick(amountPerTick, surviving, home);
-  return (perTick * 60n) / context.interval;
-}
-
 export function projectedDeepResourcePayout(
   store: Pick<NativeFactStore, "get" | "inGame">,
   gameId: number,
