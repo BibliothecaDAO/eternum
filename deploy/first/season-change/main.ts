@@ -99,6 +99,7 @@ async function readFacts(
     guardianServes: async () => (await site(target, `/api/guardian/${chainIdOf(target.chainName)}`)).ok,
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
     proofPassed: progress.proof !== undefined,
+    osCopyRan: progress["os-copy"] !== undefined,
     copyRemoved: progress["copy-removed"] !== undefined,
     sitePublished: progress.site !== undefined,
     playersNamed: progress.players !== undefined,

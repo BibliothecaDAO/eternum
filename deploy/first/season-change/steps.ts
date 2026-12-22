@@ -20,6 +20,8 @@ export interface BoxFacts {
   chain: string | null;
   initialized: boolean;
   writesClosed: boolean;
+  head: number | null;
+  osCopyHead: number | null;
   copyPassed: boolean;
   copyChain: string | null;
   copyRuns: boolean;
@@ -57,6 +59,7 @@ export interface ChangeFacts {
   guardianServes: () => Promise<boolean>;
   calendarSeason: number | null;
   proofPassed: boolean;
+  osCopyRan: boolean;
   copyRemoved: boolean;
   sitePublished: boolean;
   playersNamed: boolean;
@@ -77,7 +80,7 @@ export interface ChangeStep {
   commands: Command[] | ((facts: ChangeFacts) => Command[]);
   dryRun?: Command[];
   approve?: () => Approval;
-  record?: "proof" | "copy-removed" | "players" | "site";
+  record?: "proof" | "os-copy" | "copy-removed" | "players" | "site";
 }
 
 export interface Approval {
@@ -402,7 +405,7 @@ export function changeSteps(change: Change): ChangeStep[] {
         ),
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
-    ...(environment === "production" ? hourlyBackups(target) : []),
+    ...(environment === "production" ? [osCopy(target), ...hourlyBackups(target)] : []),
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
     {
       id: "calendar",
@@ -426,6 +429,7 @@ export function changeSteps(change: Change): ChangeStep[] {
       },
       commands: [],
     },
+    ...(environment === "dev" ? [osCopy(target)] : []),
     {
       id: "blitz",
       does: "Blitz's season is the game just opened, or Blitz stays closed: its swords and shields are sold with it",
@@ -477,6 +481,36 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
   ];
 }
+
+const UNDO_BLOCKS = 9_000;
+const isTooLate = (head: number) => head - 1 >= UNDO_BLOCKS;
+const TOO_LATE = `TOO LATE for the first blocks: block 1 is more than ${UNDO_BLOCKS} blocks old, so they can never be proven`;
+
+const osCopy = (target: Target): ChangeStep => {
+  const folder = `/opt/athanor/backups/os-check-${target.chainName}`;
+  return {
+    id: "os-copy",
+    does: "A copy of the first blocks is kept for the Starknet OS check, while the node can still undo them",
+    wayBack: `delete ${folder} on the box: it holds the chain's VRF key`,
+    look: ({ box, osCopyRan }) => {
+      if (box.osCopyHead !== null && !isTooLate(box.osCopyHead)) return done(`blocks 0 to ${box.osCopyHead}`);
+      if (osCopyRan) return done("no copy of the first blocks on the box: deleted since, or it was too late");
+      if (box.head === null) return waiting("the node does not answer");
+      return needed(isTooLate(box.head) ? TOO_LATE : `block ${box.head}, at the latest ${UNDO_BLOCKS}`);
+    },
+    commands: ({ box }) => [
+      isTooLate(box.head!)
+        ? { argv: ["echo", `${TOO_LATE}. No copy is taken; the change goes on.`] }
+        : {
+            argv: boxSsh(
+              target,
+              `sudo -n python3 /opt/eternum/deploy/shard/backup.py capture ${target.box} ${target.runDirectory}/data ${folder}`,
+            ),
+          },
+    ],
+    record: "os-copy",
+  };
+};
 
 const hourlyBackups = (target: Target): ChangeStep[] => [
   {

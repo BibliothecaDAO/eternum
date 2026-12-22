@@ -406,6 +406,13 @@ again until the end: the chain has to be able to take proofs later, and the node
 reads the same values from the running node, then every block: protocol 0.14.2, an empty block 0, and no transaction
 that signs a gas price or a tip. One that does can never be proven, nor can any block after it.
 
+Step `os-copy` keeps a copy of the chain's first blocks for the check by the Starknet OS, which runs later and
+elsewhere. The node can undo about 10,000 blocks, so the copy has to be taken within 9,000 blocks of block 1, 2 h 30.
+After that the step says so, takes none and lets the change go on: later blocks can still be proven, the first ones
+never. On production it follows `co-signer`; on dev it follows `opening`, to be run once somebody has played. It holds
+the chain's VRF key: delete it after the check. A capture that stopped halfway leaves a folder without `capture.json`:
+delete it, run again.
+
 Step `blitz` names the game the calendar just opened as Blitz's season, or does nothing when `blitz` is `false`. Its
 game id comes from the directory. Swords and shields are sold only in that game, so `season-change.json` has to say
 which it is: without `blitz`, step `ready` refuses.

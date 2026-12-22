@@ -62,6 +62,8 @@ class Season {
       chain: "SEASON_1",
       initialized: true,
       writesClosed: false,
+      head: 1_700_000,
+      osCopyHead: null,
       copyPassed: false,
       copyChain: null,
       copyRuns: false,
@@ -84,6 +86,7 @@ class Season {
     guardianKey: OLD_KEY,
     calendarSeason: null,
     proofPassed: false,
+    osCopyRan: false,
     copyRemoved: false,
     sitePublished: false,
     playersNamed: false,
@@ -129,7 +132,8 @@ class Season {
     [/final-copy delete-kept/, () => (this.facts.box.originalKept = false)],
     [/device-guardian/, () => (this.facts.guardianKey = "0xdef")],
     [/deploy:cloudflare/, () => this.publish()],
-    [/run deploy production/, () => Object.assign(this.facts.box, { chain: "REALMS", initialized: true })],
+    [/run deploy production/, () => Object.assign(this.facts.box, { chain: "REALMS", initialized: true, head: 40 })],
+    [/backup\.py capture/, () => (this.facts.box.osCopyHead = this.facts.box.head)],
     [/-- chain REALMS/, () => (this.facts.box.cosignerChains = [chainIdOf("REALMS")])],
     [/carry\.ts plan .* eternal /, () => this.plan("eternal")],
     [/carry\.ts plan .* fragments /, () => this.plan("fragments")],
@@ -168,6 +172,7 @@ class Season {
     }),
     record: (what: NonNullable<ChangeStep["record"]>) => {
       if (what === "proof") this.facts.proofPassed = true;
+      else if (what === "os-copy") this.facts.osCopyRan = true;
       else if (what === "site") this.facts.sitePublished = true;
       else if (what === "players") this.facts.playersNamed = true;
       else this.facts.copyRemoved = true;
@@ -214,6 +219,7 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "genesis-proof.sh",
     "-- prepare",
     "-- chain REALMS",
+    "backup.py capture realms-production /opt/athanor/runs/production/data /opt/athanor/backups/os-check-REALMS",
     "lifecycle add eternum-backups",
     "bash -s",
     "eternal https",
@@ -243,6 +249,32 @@ test("whatever a later step needs is asked for at once, before anything is close
     "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
   );
   expect(season.ran).toEqual([]);
+});
+
+test("the first blocks are copied while the node can undo them, and a late copy is said aloud without stopping the change", async () => {
+  const early = new Season();
+  await early.runUntil("os-copy");
+  await expect(early.run("expiry")).rejects.toThrow("The next step is os-copy, not expiry");
+  early.facts.box.head = 9_000;
+  expect(await early.run("os-copy")).toBe(true);
+  expect(early.said.at(-1)).toBe("os-copy: done; blocks 0 to 9000");
+  early.facts.box.osCopyHead = null;
+  expect(await early.run("expiry")).toBe(true);
+
+  const late = new Season();
+  await late.runUntil("os-copy");
+  late.facts.box.head = 9_001;
+  await expect(late.run("expiry")).rejects.toThrow("The next step is os-copy, not expiry");
+  expect(await late.run("os-copy")).toBe(true);
+  expect(late.ran.at(-1)).toStartWith("echo TOO LATE for the first blocks");
+  expect(late.ran.some((line) => line.includes("backup.py capture"))).toBe(false);
+  expect(await late.run("expiry")).toBe(true);
+});
+
+test("on dev the first blocks are copied after the opening, with the first plays in them", () => {
+  const change: Change = { ...new Season().change, environment: "dev", target: environments.dev };
+  const ids = changeSteps(change).map(({ id }) => id);
+  expect(ids.slice(ids.indexOf("opening"), ids.indexOf("blitz"))).toEqual(["opening", "os-copy"]);
 });
 
 test("nothing starts until season-change.json says whether Blitz opens, for its swords and shields are sold with it", () => {

@@ -16,6 +16,7 @@ COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
 OPERATOR_TOKEN = "/opt/athanor/operator-token"
 BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
 BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded"
+BACKUPS = Path("/opt/athanor/backups")
 
 
 def facts(directory, backup):
@@ -25,6 +26,8 @@ def facts(directory, backup):
         "chain": settings.get("CHAIN_ID"),
         "initialized": (directory / "data/initialized.json").exists(),
         "writesClosed": bool(settings) and exists(volume_file(settings["SHARD_NAME"], "public-config", "writes-closed")),
+        "head": latest_block(settings),
+        "osCopyHead": captured_head(BACKUPS / f"os-check-{settings.get('CHAIN_ID')}"),
         "copyPassed": (as_root_json(backup / "restore-test/result.json") or {}).get("passed") is True,
         "copyChain": env(beside).get("CHAIN_ID"),
         "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]) and makes_blocks(env(beside)["RPC_PORT"]),
@@ -48,6 +51,20 @@ def env(directory):
     if not path.exists():
         return {}
     return dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
+
+
+def latest_block(settings):
+    if not settings:
+        return None
+    question = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
+    answer = as_root("docker", "exec", f"{settings['SHARD_NAME']}-madara-1", "curl", "-s", "-m", "10", "-H",
+                     "content-type: application/json", "-d", question, "http://127.0.0.1:9944/rpc/v0_10_2")
+    return json.loads(answer.stdout)["result"] if answer.returncode == 0 else None
+
+
+def captured_head(folder):
+    capture = as_root_json(folder / "capture.json")
+    return capture["chain"]["head"]["block_number"] if capture else None
 
 
 def read_json(path):

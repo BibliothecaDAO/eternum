@@ -29,6 +29,7 @@ class BoxFactsTest(unittest.TestCase):
         self.enterContext(patch.object(box_facts, "BACKUP_UNITS", [str(unit) for unit in self.units]))
         self.succeeded = self.root / "succeeded"
         self.enterContext(patch.object(box_facts, "BACKUP_SUCCEEDED", str(self.succeeded)))
+        self.enterContext(patch.object(box_facts, "BACKUPS", self.root))
         self.timer_active = False
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
@@ -37,6 +38,9 @@ class BoxFactsTest(unittest.TestCase):
         self.enterContext(patch.object(box_facts, "as_root", side_effect=self.as_root))
 
     def as_root(self, *command):
+        if command[:2] == ("docker", "exec"):
+            runs = command[2] in self.containers
+            return subprocess.CompletedProcess(command, 0 if runs else 1, '{"id": 1, "result": 41}' if runs else "", "")
         if command[0] == "docker":
             asked = command[-1].removeprefix("name=")
             return subprocess.CompletedProcess(command, 0, "id\n" if asked in self.containers else "", "")
@@ -71,7 +75,7 @@ class BoxFactsTest(unittest.TestCase):
         (self.run_directory / "data/initialized.json").write_text("{}")
         self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
         self.assertEqual(self.facts(), {
-            "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
+            "chain": "SEASON_1", "initialized": True, "writesClosed": False, "head": 41, "osCopyHead": None, "copyPassed": False, "copyChain": None,
             "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
             "missing": [], "backupUnits": None, "backupTimerActive": False, "backedUpSinceInstalled": False,
             "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
@@ -83,6 +87,19 @@ class BoxFactsTest(unittest.TestCase):
         self.timer_active = True
         found = self.facts()
         self.assertEqual((found["backupUnits"], found["backupTimerActive"]), (hashlib.sha256(b"service\ntimer\n").hexdigest(), True))
+
+    def test_the_copy_of_the_first_blocks_counts_for_the_running_chain_and_only_once_finished(self):
+        self.shard("production", "REALMS")
+        (self.root / "os-check-REALMS").mkdir()
+        self.write(self.root / "os-check-SEASON_1/capture.json", {"chain": {"head": {"block_number": 7}}})
+        self.assertIsNone(self.facts()["osCopyHead"])
+        self.write(self.root / "os-check-REALMS/capture.json", {"chain": {"head": {"block_number": 8000}}})
+        self.assertEqual(self.facts()["osCopyHead"], 8000)
+
+    def test_a_node_that_does_not_answer_has_no_latest_block(self):
+        self.shard("production", "REALMS")
+        self.containers.clear()
+        self.assertIsNone(self.facts()["head"])
 
     def test_only_a_backup_that_passed_after_the_files_were_installed_counts(self):
         self.units[0].touch()
