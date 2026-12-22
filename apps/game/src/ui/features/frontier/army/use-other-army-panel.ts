@@ -153,7 +153,7 @@ export const useOtherArmyPanel = (
     owner: useArmyOwner(inspected),
     unit: useOtherUnit(inspected),
     army: { ...army, category: army.troopsFact.category },
-    bane: useBaneCut("stamina") ?? undefined,
+    bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(army.explorerId),
     relics: useRelicDock(army.explorerId, true),
     receipt,

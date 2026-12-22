@@ -39,6 +39,7 @@ import {
 import { ASPECT_HEX, MEDAL_COLORS } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
 import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
@@ -437,14 +438,8 @@ const playerName = ({ face, own, aspect, sealed, order }: RosterRow, phone: bool
     crest: order
       ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: phone }
       : undefined,
-    ...writtenName(face, own),
+    ...(own ? { name: words.you } : writtenPlayerName({ state: face.state, text: face.name })),
   });
-
-const writtenName = ({ name: written, state }: PlayerFace, own: boolean) => {
-  if (own) return { name: words.you };
-  if (state === "named") return { name: written };
-  return { name: written, state, stateLabel: state === "waiting" ? words.nameWaiting : words.nameUnavailable };
-};
 
 const yourStanding = (standing: StandingState | null, actions: SeasonActions, { phone }: ScreenSize): UiBox => {
   const lineUp = phone ? column : row;

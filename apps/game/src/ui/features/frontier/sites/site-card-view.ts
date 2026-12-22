@@ -4,7 +4,7 @@ import { useFrameSheet } from "../use-frame-sheet";
 import { confirmedByEnter, facingOf, isArmyLost, type SiteCard, siteCard, siteTitle } from "./site-card-screen";
 
 export const SiteCardView = (card: SiteCard) => {
-  const bane = useBaneCut("guards");
+  const bane = useBaneCut("Warrior");
   useEnterConfirms(confirmedByEnter(card.verb, isArmyLost(facingOf(card.army, card.guard, card.fight))));
   useFrameSheet({
     label: siteTitle(card),

@@ -12,7 +12,7 @@ import { useIsWatching } from "@/utils/can-issue-orders";
 import { readSeatsRevision, setOpenGameSeats, subscribeSeats, watchedSide } from "@/utils/entity-ownership";
 
 /** `watchedSide` for a rendered surface: a player's seat while the viewer watches, null while they play. */
-const useWatchedSide = (owner: bigint | string | null | undefined): SeatSide | null => {
+export const useWatchedSide = (owner: bigint | string | null | undefined): SeatSide | null => {
   useSyncExternalStore(subscribeSeats, readSeatsRevision, readSeatsRevision);
   const watching = useIsWatching();
   return watching ? watchedSide(owner) : null;

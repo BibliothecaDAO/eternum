@@ -58,7 +58,6 @@ export const unitDetailsTrigger = (unit: UnitDetailsSubject, portrait: UiNode, l
       tag: "button",
       label: words.unitDetails.inspectLabel(unit.name),
       tip: unitDetailsCard(unit, look),
-      press: () => {},
       attributes: { "data-unit-details-trigger": unit.name },
     },
   });

@@ -20,7 +20,7 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import type { BaneCut } from "../day/bane-mark";
+import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 import type { Cost } from "../hud/army-order";
 import type { UnitDetailsSubject } from "../troops/unit-details";
@@ -123,7 +123,7 @@ export const siteCard = (card: SiteCard, bane: BaneCut | null, { look, width, he
       column(
         [
           card.army ? forecastOf(card, card.army, facing, guarded, look) : guardHead(card, guarded, look),
-          guarded && baneLine(guarded, look),
+          guarded && cutLine(look, guarded),
           card.receipt?.(look),
           foot.line,
         ],
@@ -315,7 +315,7 @@ const guardToken = (card: SiteCard, guard: number, bane: BaneCut | undefined, lo
           GUARD_PORTRAIT,
           look,
         ),
-        text(bane ? `${strength} ${bane.mark}` : strength, type.strong, bane ? tone.bane : tone.ink),
+        bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
       ],
       {
         gap: 4,
@@ -342,11 +342,6 @@ const siteMark = (card: SiteCard, look: HudLook): UiBox =>
     }),
     { face: "well" },
   );
-
-const baneLine = ({ line, icon, figure }: BaneCut, look: HudLook): UiBox =>
-  row([kitOf(look).chip(line, { iconUrl: iconUrl(icon), tint: look.tone.bane, tip: line })], {
-    element: { tag: "p", attributes: { "data-bane-line": figure } },
-  });
 
 interface VerbFoot {
   line?: UiNode;

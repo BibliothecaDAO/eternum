@@ -7,12 +7,12 @@ import { image, row, stack, text, type UiBox, type UiElement, type UiNode } from
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { STAMINA_SEGMENT } from "@/ui/design-system/kit/stamina-segment";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
 import { reachMark } from "../depth-art";
 import { combatMarkOf } from "../sites/combat-mark";
 
-const STAMINA_SEGMENT = 30;
 const BAR_HEIGHT = 4;
 const MARK_SIZE = 20;
 

@@ -1,13 +1,14 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { colorOf, column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
-import { colorOf } from "@/three/ui/ui-node";
 import type { SeatSide, Side } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { STAMINA_SEGMENT } from "@/ui/design-system/kit/stamina-segment";
 import { words } from "@/ui/design-system/kit/words";
+import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { aspectName, type AspectId, formatDuration, layerName } from "@bibliothecadao/types";
 
 import type { ArmyView } from "./army-detail";
@@ -54,7 +55,6 @@ export interface ArmyPanelView {
 
 const NARROW_PHONE = 400;
 const PORTRAIT = { wide: 52, narrow: 44 } as const;
-const STAMINA_SEGMENT = 30;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;

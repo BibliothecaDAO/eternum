@@ -5,7 +5,7 @@ import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
 
-import type { BaneCut } from "../day/bane-mark";
+import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { unitDetailsTrigger } from "../troops/unit-details-screen";
 import { beastMarkOf, combatMarkOf } from "./combat-mark";
@@ -61,7 +61,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
         fightPortrait(view, PORTRAIT, look, edge),
         row(
           [
-            text(bane ? `${figures.before} ${bane.mark}` : figures.before, type.title, bane ? tone.bane : tone.ink),
+            bane ? cutFigure(look, figures.before, type.title, bane) : text(figures.before, type.title, tone.ink),
             text("→", type.title, tone.muted),
             text(figures.kept, type.title, tone.ink),
           ],

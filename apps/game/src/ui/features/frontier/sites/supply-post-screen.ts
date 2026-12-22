@@ -7,6 +7,7 @@ import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
+import { receiptLines, type ReceiptView } from "./site-receipt-screen";
 import { TARGET_MARKS } from "./site-marks";
 
 interface StockView {
@@ -27,7 +28,7 @@ export interface SupplyPostView {
   site: string;
   stock: { endsIn: string; troops: readonly StockView[]; wheat: StockView } | null;
   inRange: readonly ArmyInRange[] | null;
-  receipt: (look: HudLook) => UiNode;
+  receipt: ReceiptView;
   close: () => void;
 }
 
@@ -44,7 +45,7 @@ export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: F
     body: [
       column(
         [
-          view.stock ? realmStock(view.stock, look) : view.receipt(look),
+          view.stock ? realmStock(view.stock, look) : receiptLines(view.receipt, look),
           view.inRange &&
             band(
               words.supplyPost.inRange,

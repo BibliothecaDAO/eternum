@@ -5,9 +5,6 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { Icon } from "@/ui/design-system/icon";
-import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { HudPanel, HudSheet } from "@/ui/design-system/kit/hud-elements";
 
 import {
   configManager,
@@ -17,8 +14,10 @@ import {
   type FrontierBeast,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatCharge, resourceName, guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
-import { words } from "@/ui/design-system/kit/words";
+import { guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
+
+import { useFrameSheet } from "../use-frame-sheet";
+import { receiptSheet, type ReceiptView } from "./site-receipt-screen";
 
 const RECEIPT_MODELS = ["ExpeditionSite", "Guard"] as const;
 
@@ -47,59 +46,29 @@ export function useSelectedClearedSite(): ClearedSite | null {
   return useNativeSelection(RECEIPT_MODELS, select);
 }
 
-/** A cleared site's name, from its receipt's id alone: the rule every reader of a site shares, its rename included. */
-const clearedSiteName = (selected: ClearedSite): string => siteDisplayName(Number(selected.site.entity_id));
+export const receiptOf = ({ site, beast }: ClearedSite): ReceiptView => {
+  if (!site.clear) throw new Error("A site receipt requires a cleared site");
+  const { reward } = site.clear;
+  return {
+    name: siteDisplayName(Number(site.entity_id)),
+    cleared: guardedSiteKind(site.category, beast),
+    reward: reward ? { resourceId: reward.resource_type, amount: scaledToUnits(BigInt(reward.amount)) } : undefined,
+  };
+};
 
-/** A cleared site's receipt as its own sheet: titled by the site's name, what the clear credited beneath. */
 export const ClearedSiteSheet = ({ selected, onClose }: { selected: ClearedSite; onClose: () => void }) => {
   const { setup } = useGame();
   const now = useCurrentDefaultTick();
-  if (selected.site.clear && isSupplyPost(setup.store, selected.site, selected.site.clear.home_id, now))
-    return (
-      <SupplyPostSheet site={selected.site} onClose={onClose}>
-        <ReceiptLines selected={selected} />
-      </SupplyPostSheet>
-    );
-  return (
-    <HudSheet label={clearedSiteName(selected)} onClose={onClose}>
-      <ReceiptLines selected={selected} />
-    </HudSheet>
+  const receipt = receiptOf(selected);
+  const isOutpost = selected.site.clear && isSupplyPost(setup.store, selected.site, selected.site.clear.home_id, now);
+  return isOutpost ? (
+    <SupplyPostSheet site={selected.site} receipt={receipt} onClose={onClose} />
+  ) : (
+    <ReceiptSheet receipt={receipt} onClose={onClose} />
   );
 };
 
-/**
- * A cleared site's receipt inside another card (an army standing on the tile): a section titled by the site's name, so
- * the receipt names its place whatever card holds it.
- */
-export function SiteReceipt({ selected }: { selected: ClearedSite }) {
-  const name = clearedSiteName(selected);
-  return (
-    <HudPanel kind="section" title={name} label={name} collapsible={false}>
-      <ReceiptLines selected={selected} />
-    </HudPanel>
-  );
-}
-
-/** What this clear credited, including zero when a store was full; never today's balance or the preview. */
-function ReceiptLines({ selected }: { selected: ClearedSite }) {
-  const receipt = selected.site.clear;
-  if (!receipt) throw new Error("A site receipt requires a cleared site");
-  const reward = receipt.reward;
-  return (
-    <section aria-label={words.siteCleared.reward} className="flex flex-col gap-2 text-hud-body">
-      <div className="flex items-center gap-2">
-        <Icon name="flag" size={24} />
-        <strong>{words.siteCleared.cleared(guardedSiteKind(selected.site.category, selected.beast))}</strong>
-      </div>
-      <div className="flex items-center gap-3" data-site-rewards>
-        {reward && (
-          <span className="flex items-center gap-1">
-            <Icon name={resourceMeaning(reward.resource_type)} size={28} />
-            <strong>{formatCharge(scaledToUnits(BigInt(reward.amount)))}</strong>{" "}
-            {resourceName(reward.resource_type, true)}
-          </span>
-        )}
-      </div>
-    </section>
-  );
-}
+const ReceiptSheet = ({ receipt, onClose }: { receipt: ReceiptView; onClose: () => void }) => {
+  useFrameSheet({ label: receipt.name, close: onClose, build: (space) => receiptSheet(receipt, onClose, space) });
+  return null;
+};

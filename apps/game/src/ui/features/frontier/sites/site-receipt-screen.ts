@@ -1,6 +1,8 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { windowsOf } from "@/three/ui/ui-window";
 import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
@@ -10,6 +12,16 @@ export interface ReceiptView {
   cleared: string;
   reward?: { resourceId: number; amount: number };
 }
+
+export const receiptSheet = (receipt: ReceiptView, close: () => void, { look, width, height }: FrameSpace): UiBox =>
+  windowsOf(look).frame({
+    title: receipt.name,
+    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    width,
+    maxHeight: height,
+    attributes: { "data-kit-sheet": "" },
+    body: [receiptLines(receipt, look)],
+  });
 
 export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): UiBox => {
   const { type, tone } = look;

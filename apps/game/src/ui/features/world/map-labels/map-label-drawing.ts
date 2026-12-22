@@ -10,6 +10,7 @@ import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode 
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
+import { STAMINA_SEGMENT } from "@/ui/design-system/kit/stamina-segment";
 import type { Rank } from "@/ui/design-system/kit/words";
 import { words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
@@ -29,7 +30,6 @@ const STRIP_OVERLAP = 2;
 const STAMINA_HEIGHT = 6;
 const STAMINA_INSET = 4;
 const STAMINA_LEAST = 36;
-const STAMINA_SEGMENT = 30;
 const ROW_HEIGHT = 24;
 const ROW_GAP = 6;
 const PLATE_PAD = 8;

@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import { oathSocket } from "../army/army-parts";
 import { type ArmyRefillState, useArmyRefill } from "../army/army-refill";
-import { useHeldOaths } from "../army/oath-slots";
+import { useHeldOaths } from "../army/use-held-oaths";
 import { useArmyOrder } from "../hud/army-order";
 import type { DockArmy } from "../hud/dock-armies";
 import { useEnterConfirms } from "../hud/enter-confirms";

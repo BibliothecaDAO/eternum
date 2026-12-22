@@ -48,6 +48,7 @@ import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
 import { words as wordTable, type RankedWords, rankedText, type Rank, tierNumeral } from "./words";
 import type { SoundId } from "@/audio/config/registry";
+import { STAMINA_SEGMENT } from "@/ui/design-system/kit/stamina-segment";
 import { playSound } from "@/audio/sound-cues";
 
 /**
@@ -2362,8 +2363,6 @@ export const HudStamina = ({
     </span>
   );
 };
-
-const STAMINA_SEGMENT = 30;
 
 const staminaShare = (stamina: StaminaBar | undefined): number =>
   !stamina || stamina.max <= 0 ? 0 : Math.min(1, Math.max(0, stamina.current / stamina.max));

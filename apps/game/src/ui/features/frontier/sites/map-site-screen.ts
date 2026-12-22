@@ -12,6 +12,7 @@ import { formatGain, formatShort, formatShortChange } from "@bibliothecadao/type
 
 import type { DockArmy } from "../hud/dock-armies";
 import { type MapSiteKind, mapSite, wellRefillLands } from "./map-site-plan";
+import { STAMINA_SEGMENT } from "@/ui/design-system/kit/stamina-segment";
 import { pricesOf } from "./site-card-screen";
 
 export type SiteTaker = { art: IconMeaning; label: string; tiles: number; nearest: boolean };
@@ -21,7 +22,7 @@ export type SiteAction =
   | { kind: "use"; busy: string | undefined; onUse: () => void }
   | { kind: "move"; prices: readonly Price[]; onMove: () => void };
 
-export interface MapSiteCard {
+export interface MapSiteCardFacts {
   kind: MapSiteKind;
   gain: number | undefined;
   army: DockArmy | undefined;
@@ -30,7 +31,7 @@ export interface MapSiteCard {
   onClose: () => void;
 }
 
-export const mapSiteCard = (card: MapSiteCard, { look, width, height }: FrameSpace): UiBox => {
+export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: FrameSpace): UiBox => {
   const { kind, gain, army, taker, action } = card;
   const { type, tone } = look;
   const { name, icon } = mapSite(kind);
@@ -106,8 +107,6 @@ const wellRule = (stamina: StaminaBar | undefined, gain: number | undefined): st
   const lands = wellRefillLands(gain, stamina);
   return lands === 0 ? words.siteUse.wellFull : words.siteUse.wellRule(formatGain(lands));
 };
-
-const STAMINA_SEGMENT = 30;
 
 const wellUser = ({ art, label, stamina }: DockArmy, gain: number | undefined, look: HudLook): UiBox => {
   const { type, tone } = look;
