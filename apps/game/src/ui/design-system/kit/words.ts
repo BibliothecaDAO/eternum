@@ -3161,6 +3161,22 @@ const LAUNCHER_ISLANDS_WORDS = {
   youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
 } as const;
 
+const LAUNCHER_FOUNDING_WORDS = {
+  create: "Create",
+  myRealm: "My Realm",
+  freeRealm: "Free Realm",
+  change: "Change",
+  all: "All",
+} as const;
+const LAUNCHER_VICTORY_WORDS = {
+  playAgain: "Play again",
+  home: "Home",
+  place: "Place",
+} as const;
+const LAUNCHER_BEFORE_WORDS = {
+  sealCode: `${sharedWords.ancientSeal} code`,
+} as const;
+
 const en = {
   untrained: UNTRAINED,
   left: LEFT,
@@ -3400,6 +3416,9 @@ const en = {
   homeStep: HOME_STEP_WORDS,
   launcherHome: LAUNCHER_HOME_WORDS,
   launcherIslands: LAUNCHER_ISLANDS_WORDS,
+  launcherFounding: LAUNCHER_FOUNDING_WORDS,
+  launcherVictory: LAUNCHER_VICTORY_WORDS,
+  launcherBefore: LAUNCHER_BEFORE_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,
   seasonPrizes: SEASON_PRIZES,
   prizeUnheld: PRIZE_UNHELD,
