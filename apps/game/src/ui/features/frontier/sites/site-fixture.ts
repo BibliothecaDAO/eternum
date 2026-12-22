@@ -50,7 +50,7 @@ const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   VeilBoss: StructureType.VeilBoss,
 };
 
-const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
+export const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
   Camp: TileOccupier.Camp,
   Rift: TileOccupier.Rift,
   Ruin: TileOccupier.Ruin,

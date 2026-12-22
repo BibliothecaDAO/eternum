@@ -41,7 +41,7 @@ import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
-import { supplyPostScenario } from "./supply-post-scenario";
+import { supplyPostScenario, veilBossScenario } from "./supply-post-scenario";
 import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
 import { bagScenario, gloryShopScenario, refillsScenario, shopScenario } from "./shop-scenario";
@@ -164,6 +164,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "hud-crowded": hudCrowdedScenario,
   "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
+  "veil-boss": veilBossScenario,
   "map-sites": mapSitesScenario,
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,

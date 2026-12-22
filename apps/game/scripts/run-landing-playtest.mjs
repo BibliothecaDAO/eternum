@@ -15,6 +15,7 @@ import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
   "lab-supply-post",
+  "lab-veil-boss",
   "lab-scouts",
   "lab-town",
   "lab-oath-slots",
