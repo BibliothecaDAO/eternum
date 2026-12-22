@@ -42,8 +42,6 @@ import {
   formatShort,
   FRIEND_FRAGMENTS,
   LEADER_EXTRA_FRAGMENTS,
-  structureName,
-  StructureType,
   formatClockTime,
   formatDuration,
   ResourcesIds,
