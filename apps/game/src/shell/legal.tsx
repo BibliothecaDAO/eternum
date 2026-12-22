@@ -648,7 +648,7 @@ const PREREGISTRATION_RULES: LegalSection[] = [
         <Link to={SHELL_ROUTE_PATHS.terms} className="text-app-accent underline">
           {words.footer.terms}
         </Link>{" "}
-        apply: you must be at least 18.
+        apply: you must be at least 18. No country is excluded beyond what those terms say.
       </p>
     ),
   },
@@ -704,6 +704,16 @@ const PREREGISTRATION_RULES: LegalSection[] = [
       <p>
         We draw the winners by hand, 1 to 2 days after the first 72 hours of {PREREGISTERED_SEASON}. Each person can win
         one prize.
+      </p>
+    ),
+  },
+  {
+    title: "Winners",
+    body: (
+      <p>
+        We tell each winner with a message in the game, and we post the winners on Discord. In-game prizes are sent to
+        the winner's account. The winner of the Realms NFT has 14 days to answer. If they do not answer, a reserve is
+        drawn.
       </p>
     ),
   },

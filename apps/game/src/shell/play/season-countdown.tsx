@@ -11,7 +11,6 @@ import { useCopy } from "@/hooks/use-copy";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
-import { fragmentsArt, SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { AGE_LOCKUP, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
@@ -29,11 +28,11 @@ import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import { useJoinedShare, useOwnInvite } from "../share/own-shares";
 import { useRequestSignIn } from "../sign-in/connect";
 import { ageOf } from "./ages";
-import { orderIntentKey, useOrderIntent } from "./order-intent";
+import { orderIntentKey, registeredPlayers, useOrderIntent } from "./order-intent";
 import type { PlayItem } from "./play-board";
 import { ItemVerbButton, RehearsalCard } from "./play-item";
 import { PREREGISTRATION_RULES_PATH } from "./preregistration-route";
-import { PREREGISTRATION, prizeText, type PreregistrationPrize } from "./preregistration-prizes";
+import { PREREGISTRATION, prizeArt, prizeText } from "./preregistration-prizes";
 import { SealCodeCard } from "./seal-code-card";
 
 type ChosenOrder = { orderId: number; orderName: string; fullOrderName: string; aspect: AspectId };
@@ -373,7 +372,7 @@ const PrizesCard = () => (
             <dd>
               {prizes.map((prize) => (
                 <span key={prize.kind} className="preseason-prizes__prize" data-prize={prize.kind}>
-                  <PrizePicture prize={prize} />
+                  <img src={prizeArt(prize)} alt="" width={56} height={56} decoding="async" />
                   <span>{prizeText(prize)}</span>
                 </span>
               ))}
@@ -390,18 +389,6 @@ const PrizesCard = () => (
     </div>
   </AppPanel>
 );
-
-const PrizePicture = ({ prize }: { prize: PreregistrationPrize }) =>
-  prize.kind === "realms-nft" ? (
-    <Icon name="realm" size={56} />
-  ) : (
-    <img src={prizeArt(prize)} alt="" width={56} height={56} decoding="async" />
-  );
-
-const prizeArt = (prize: Exclude<PreregistrationPrize, { kind: "realms-nft" }>) => {
-  if (prize.kind === "fragments") return fragmentsArt(prize.amount);
-  return prize.kind === "seal" ? SEAL_ART_URL : shopPackArt("Welcome");
-};
 
 const OrderPickWindow = ({
   owner,
@@ -511,9 +498,6 @@ export const CreateAccount = ({ word = words.countdown.create }: { word?: string
 
 const isAspectAlreadyChosen = (error: unknown) =>
   error instanceof IdentityRequestError && error.status === 409 && error.code === "aspect_chosen";
-
-const registeredPlayers = (members: OrderIntent["members"]) =>
-  Object.values(members).reduce((sum, count) => sum + count, 0);
 
 const aspectMembers = (members: OrderIntent["members"], aspect: AspectId) =>
   ordersOfAspect(aspect).reduce((sum, { orderId }) => sum + (members[orderId] ?? 0), 0);
