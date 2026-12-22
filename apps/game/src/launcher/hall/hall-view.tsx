@@ -25,7 +25,7 @@ import { placeFrame } from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
-import { LostCard } from "../windows/lost-page";
+import { LostCard } from "../windows/lost-card";
 import { serviceFailure, useReportedFailure } from "../windows/service-failure";
 import {
   guestHall,
