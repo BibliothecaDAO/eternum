@@ -1,5 +1,5 @@
 use snforge_std::{interact_with_state, spy_events, start_cheat_caller_address, stop_cheat_caller_address};
-use starknet::storage::{StorageMapWriteAccess, StoragePathEntry, StoragePointerWriteAccess};
+use starknet::storage::{StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess, StoragePointerWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::{FIXTURE_SEASON_SECONDS, FIXTURE_START, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, day_start, place_camp};
@@ -70,13 +70,21 @@ pub fn landed_before(scale: u8, kind: Option<VeilBossKind>) -> Veil {
 }
 
 pub fn draw_kind(d: Deployment, home: ResourceKey, day: u64, kind: VeilBossKind) {
-    let seed = seed_that_draws(crate::entity_ids::namespace(home.entity_id), day, kind);
-    interact_with_state(d.games, || crate::state::write().games.games.entry(home.game_id).seed.write(seed));
+    interact_with_state(
+        d.games,
+        || {
+            let game = crate::state::write().games.games.entry(home.game_id);
+            let region = crate::entity_ids::namespace(home.entity_id);
+            game.seed.write(same_calendar_seed(game.seed.read(), region, day, kind));
+        },
+    );
 }
 
-fn seed_that_draws(region: u32, day: u64, kind: VeilBossKind) -> felt252 {
+fn same_calendar_seed(current: felt252, region: u32, day: u64, kind: VeilBossKind) -> felt252 {
+    let bag = day / crate::days::DAYS_PER_BAG;
+    let lengths = crate::days::bag_lengths(current, bag);
     let mut seed: felt252 = 1;
-    while crate::veil_boss::kind_of_day(seed, region, day) != kind {
+    while crate::veil_boss::kind_of_day(seed, region, day) != kind || crate::days::bag_lengths(seed, bag) != lengths {
         seed += 1;
     }
     seed

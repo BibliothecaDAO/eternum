@@ -20,7 +20,6 @@ const fight = (overrides: Partial<FoughtForecast>): FightForecast => ({
   attacker: troops(1_078),
   defender: troops(0),
   attackerStance: unpowered,
-  defenderStance: unpowered,
   ...overrides,
 });
 

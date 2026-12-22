@@ -339,35 +339,6 @@ pub fn ring_kinds(mut draw: u256, set: Span<u8>) -> Span<u8> {
     result.span()
 }
 
-#[cfg(not(feature: "blitz"))]
-pub fn assert_sizes_fit() {
-    let spacing = crate::logic::settlement::spacing();
-    let settings = crate::balance::deep::DEEP_SETTINGS;
-    for size in 1..largest_size(settings) + 1 {
-        let mut gates = array![];
-        for point in 0_u8..4 {
-            let entrance = gate(size, point, spacing, settings);
-            assert!(contains(entrance, spacing), "Deep gate outside its region");
-            assert!(from_heart(entrance, spacing) == gate_radius(settings, size).into(), "Deep gate off its distance");
-            gates.append(entrance);
-        }
-        let mut sites = array![];
-        for index in 0..site_count(size) {
-            let slot = site_slot(index);
-            let coord = site_place(slot, spacing, settings);
-            assert!(contains(coord, spacing), "Deep site outside its region");
-            assert!(ring_at(from_heart(coord, spacing), settings, size) == slot.ring, "Deep site outside its ring");
-            for entrance in gates.span() {
-                assert!(coord != *entrance, "Deep site blocks a gate");
-            }
-            for other in sites.span() {
-                assert!(distance(coord, *other) >= settings.ring_spacing.into(), "Deep sites too close");
-            }
-            sites.append(coord);
-        }
-    }
-}
-
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct GarrisonSlot {
     pub home: u64,

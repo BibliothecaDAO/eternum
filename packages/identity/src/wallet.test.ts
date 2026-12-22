@@ -14,6 +14,7 @@ import {
   defaultWalletSignature,
   passkeyChallenge,
   passkeyOwnerSignature,
+  isPasskeyOwnerSignature,
   passkeyPublicKeyX,
   PasskeyAssertionError,
   type PasskeyOwner,
@@ -193,6 +194,34 @@ describe("passkey owner signature", () => {
   it("refuses an assertion from another passkey", () => {
     const key = passkey();
     expect(() => passkeyOwnerSignature(passkey().owner, HASH, assert(key, HASH))).toThrow("passkey_wrong_key");
+  });
+});
+
+describe("passkey owner signature check", () => {
+  it.each([
+    ["as a browser sends it", {}],
+    ["with nothing after the origin", { outro: "}" }],
+    ["with a high s", { highS: true }],
+  ])("takes the owner's signature %s, for its own hash and owner alone", (_, options) => {
+    const key = passkey();
+    const felts = passkeyOwnerSignature(key.owner, HASH, assert(key, HASH, options));
+    expect(isPasskeyOwnerSignature(key.owner, HASH, felts)).toBe(true);
+    expect(isPasskeyOwnerSignature(key.owner, "0x1234", felts)).toBe(false);
+    expect(isPasskeyOwnerSignature(passkey().owner, HASH, felts)).toBe(false);
+    expect(isPasskeyOwnerSignature({ ...key.owner, origin: "https://other.example" }, HASH, felts)).toBe(false);
+  });
+
+  it("refuses a signature with any one felt changed, dropped or added", () => {
+    const key = passkey();
+    const felts = passkeyOwnerSignature(key.owner, HASH, assert(key, HASH));
+    felts.forEach((felt, index) => {
+      const changed = felts.with(index, `0x${(BigInt(felt) ^ 1n).toString(16)}`);
+      expect(isPasskeyOwnerSignature(key.owner, HASH, changed)).toBe(false);
+      expect(isPasskeyOwnerSignature(key.owner, HASH, felts.toSpliced(index, 1))).toBe(false);
+    });
+    expect(isPasskeyOwnerSignature(key.owner, HASH, [...felts, "0x0"])).toBe(false);
+    expect(isPasskeyOwnerSignature(key.owner, HASH, [])).toBe(false);
+    expect(isPasskeyOwnerSignature(key.owner, HASH, ["not a felt"])).toBe(false);
   });
 });
 

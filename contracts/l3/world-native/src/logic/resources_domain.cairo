@@ -102,8 +102,7 @@ pub mod ResourcesLogic {
                 crate::logic::veil_boss::guard_beaten(home, site, coord, context);
             }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
-            if category != crate::taxonomy::VEIL_BOSS_CATEGORY
-                && category != crate::taxonomy::DEEP_SHADOW_CATEGORY {
+            if category != crate::taxonomy::VEIL_BOSS_CATEGORY && category != crate::taxonomy::DEEP_SHADOW_CATEGORY {
                 crate::logic::achievements::guard_beaten(home, depth, site.initial_guard_count);
             }
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;

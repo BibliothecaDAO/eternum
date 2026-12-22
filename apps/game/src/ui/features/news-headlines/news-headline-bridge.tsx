@@ -11,7 +11,7 @@ import { createBuildingMilestones } from "./building-milestones";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useHeadlineFeedStore } from "./headline-feed-store";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 import { structureMapPosition } from "@bibliothecadao/eternum";
 import { getActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
@@ -29,7 +29,7 @@ import { createWorldEventEntityReader } from "../story-events/world-event-entity
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { words } from "@/ui/design-system/kit/words";
 
-export function NewsHeadlineBridge() {
+export function NewsHeadlineBridge({ children }: { children?: ReactNode }) {
   const { setup } = useGame();
   const names = usePlayerNames();
   const entityReader = useMemo(() => {
@@ -132,7 +132,7 @@ export function NewsHeadlineBridge() {
     });
   }, [setup.store, entityReader, enqueue]);
 
-  return <NewsHeadlineBanner headline={shown ? currentHeadline : null} />;
+  return <NewsHeadlineBanner headline={shown ? currentHeadline : null}>{children}</NewsHeadlineBanner>;
 }
 
 const deepCapture = (

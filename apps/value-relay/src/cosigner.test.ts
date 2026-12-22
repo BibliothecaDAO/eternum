@@ -117,7 +117,7 @@ beforeEach(() => {
   calls.race.mockResolvedValue({
     pools: [
       {
-        lords: "funded",
+        name: "funded",
         holdings: [
           { home: 5n, held: 10n * 10n ** 9n },
           { home: 9n, held: 20n * 10n ** 9n },
@@ -342,9 +342,9 @@ it("signs the exact sum of a home's three pools and refuses it changed by 1", as
   ];
   const holdings: RaceHoldings = {
     pools: [
-      { lords: 100_000n * LORDS, holdings: [{ home: 5n, held: 7n }] },
-      { lords: 100_000n * LORDS, holdings: byProgress },
-      { lords: 50_000n * LORDS, holdings: byProgress },
+      { name: "glory", holdings: [{ home: 5n, held: 7n }] },
+      { name: "progress", holdings: byProgress },
+      { name: "winnersBonus", holdings: byProgress },
     ],
     owners: new Map([
       [5n, 0x456n],

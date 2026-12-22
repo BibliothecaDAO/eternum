@@ -162,7 +162,6 @@ export interface DeepSiteProps {
   onClose: () => void;
 }
 
-type Taken = Extract<DeepGuard, { kind: "taken" }>;
 type Picking = {
   kind: "guard" | "withdraw";
   slot: number;
@@ -219,7 +218,7 @@ export const DeepSiteView = ({
         className="deep-site"
       >
         <div className="deep-yield">
-          {rates && <RateStrip rates={rates} guard={guard} />}
+          {rates && <RateStrip rates={rates} />}
           <p className="deep-purpose">{DEEP_SITE_FACES[siteFamily(site)].purpose}</p>
         </div>
         {fight && (
@@ -301,7 +300,7 @@ const RATE_ICONS = {
   bar: "flame",
 } as const satisfies Record<Rate["kind"], IconMeaning>;
 
-const RateStrip = ({ rates, guard }: { rates: DeepRates; guard: DeepGuard }) => {
+const RateStrip = ({ rates }: { rates: DeepRates }) => {
   const list = ratesOf(rates);
   return (
     <div data-deep-pay className="deep-rates">

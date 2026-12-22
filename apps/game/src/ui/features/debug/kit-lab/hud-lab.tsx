@@ -1123,7 +1123,6 @@ export const HudLab = () => {
           <ShopView
             place="page"
             fragments={lab.shop.fragments}
-            glory={null}
             pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}
             bonusNote={null}

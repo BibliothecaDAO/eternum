@@ -54,6 +54,10 @@ const ALERT_PUSHES = {
     title: `${player ?? ANOTHER_PLAYER} mentioned you`,
     line: "Open chat to reply.",
   }),
+  walletRecovery: {
+    title: "Realms wallet recovery started",
+    line: "A new passkey takes over in 7 days. Open Realms to cancel with your current passkey.",
+  },
 } as const;
 
 const ALERT_CARDS = {

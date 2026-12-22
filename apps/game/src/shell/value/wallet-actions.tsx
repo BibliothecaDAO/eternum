@@ -9,7 +9,7 @@ import { useConnect, useDisconnect, useProvider } from "@starknet-react/core";
 import type { Connector } from "@starknet-react/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLatest } from "@/hooks/use-latest";
-import { useDefaultWallet } from "@/hooks/context/default-wallet";
+import { useOwnWallet } from "@/hooks/context/default-wallet";
 import { l2Provider } from "@/runtime/l2-rpc";
 import type { AccountInterface, Call, ProviderInterface } from "starknet";
 
@@ -67,7 +67,7 @@ export const WalletSign = (props: {
   onAsking?: (nonce: string) => (() => void) | void;
   lordsBought?: bigint;
 }) => {
-  const { wallet: defaultWallet, failed, retry } = useDefaultWallet();
+  const { wallet: defaultWallet, failed, retry } = useOwnWallet();
   const uncertain = useUncertainSend(props.owner);
   if (defaultWallet === undefined) return failed ? <WalletUnread onRetry={retry} /> : <Loading />;
   if (uncertain.state.kind === "checking") return <Loading />;

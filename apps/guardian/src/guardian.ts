@@ -77,10 +77,13 @@ export const createGuardian = (keys: GuardianKeys): Guardian => {
     signDeviceChange: async (change) => sign(deviceChangeHash(change), keys.device),
     signWalletExecution: async (chainId, wallet, execution) => {
       if (isRefusedSelfCall(wallet, execution.calls)) throw new WalletSelfCallError();
-      return sign(typedData.getMessageHash(walletExecutionMessage(chainId, execution), wallet), keys.wallet);
+      return sign(walletExecutionHash(chainId, wallet, execution), keys.wallet);
     },
   };
 };
+
+export const walletExecutionHash = (chainId: string, wallet: string, execution: WalletExecution): string =>
+  typedData.getMessageHash(walletExecutionMessage(chainId, execution), wallet);
 
 /** The SNIP-12 message `execute_from_outside_v2` checks (argent-contracts-starknet `outside_execution_hash.cairo`). */
 export const walletExecutionMessage = (chainId: string, execution: WalletExecution) => ({

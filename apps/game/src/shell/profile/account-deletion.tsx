@@ -2,6 +2,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { forgetRememberedWallet } from "@/hooks/context/default-wallet";
 import { deleteIdentityAccount } from "@/hooks/context/identity-session";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
@@ -67,6 +68,7 @@ const DeletionCode = ({ email }: { email: string }) => {
     email,
     async (code) => {
       await deleteIdentityAccount(code);
+      forgetRememberedWallet();
       navigate("/", { replace: true });
     },
     (cause) => failureSentence("delete", cause),
