@@ -13,6 +13,17 @@ const Where = () => {
   return <output data-where>{`${pathname}${search}${hash}`}</output>;
 };
 
+export const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
+  giveTestPageAnInterfaceSurface();
+  const leave = launcherLayers.standIn(page);
+  launcherLayers.resize({ width, height: window.innerHeight });
+  forwardLayers.bring(launcherLayers);
+  return () => {
+    leave();
+    forwardLayers.bring(gameLayers);
+  };
+};
+
 const leavings: (() => Promise<void>)[] = [];
 
 export interface LauncherPage {
@@ -25,15 +36,12 @@ export const openLauncherPage = async (
   places: Readonly<Record<string, ReactElement>>,
   { at, width = 1440 }: { at: string; width?: number },
 ): Promise<LauncherPage> => {
-  giveTestPageAnInterfaceSurface();
   setViewportWidth(width);
   const page = document.createElement("div");
   const react = document.createElement("div");
   page.append(react);
   document.body.append(page);
-  const leaveLayers = launcherLayers.standIn(page);
-  launcherLayers.resize({ width, height: window.innerHeight });
-  forwardLayers.bring(launcherLayers);
+  const leaveLayers = standInLauncherLayers(page, width);
   const root = createRoot(react);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const draw = () =>
@@ -58,7 +66,6 @@ export const openLauncherPage = async (
     isLeft = true;
     await act(async () => root.unmount());
     leaveLayers();
-    forwardLayers.bring(gameLayers);
     page.remove();
   };
   leavings.push(leave);

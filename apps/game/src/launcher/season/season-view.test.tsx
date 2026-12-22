@@ -138,6 +138,7 @@ import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { SeasonView } from "./season-view";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 

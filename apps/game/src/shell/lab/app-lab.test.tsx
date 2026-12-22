@@ -2,8 +2,8 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { standInLauncherLayers } from "@/testing/launcher-page";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -45,12 +45,16 @@ vi.mock("../play/play-page", () => ({ PlayPage: () => null }));
 vi.mock("../play/age-pages", () => ({ DominionPage: () => null, EternumPage: () => null, FrontierPage: () => null }));
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
 vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
-beforeAll(giveTestPageAnInterfaceSurface);
+let leaveLayers = () => {};
+beforeEach(() => {
+  leaveLayers = standInLauncherLayers(document.body, window.innerWidth);
+});
 let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => {
   await act(async () => root?.unmount());
   container?.remove();
+  leaveLayers();
   vi.unstubAllGlobals();
 });
 

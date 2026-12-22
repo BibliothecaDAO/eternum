@@ -1062,7 +1062,7 @@ const REALM_APPEARANCE = `JSON.stringify({
 })`;
 
 const wornSkin = (cards) =>
-  `JSON.stringify(document.querySelector(${JSON.stringify(`${cards} [data-standing="equipped"]`)}) !== null)`;
+  `JSON.stringify(document.querySelector(${JSON.stringify(`${cards}[data-equipped]`)}) !== null)`;
 
 const resumeWithSkin = (family, icon) => {
   const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
@@ -1079,21 +1079,14 @@ const resumeWithSkin = (family, icon) => {
   };
 };
 
-const openTheCosmeticsPage = async (browser) => {
-  if (onADesktop()) {
-    browser.run(["find", "role", "link", "click", "--name", wordAt("cosmetics.title"), "--exact"]);
-    return;
-  }
-  browser.run(["find", "role", "link", "click", "--name", wordAt("app.you"), "--exact"]);
-  const open = await readUntil(() => browser.read(buttonNamed(wordAt("cosmetics.open"))), Boolean, SHEET_WAIT_MS);
-  if (open) browser.click(wordAt("cosmetics.open"));
-};
+const openTheCosmeticsPage = (browser) =>
+  browser.run(["find", "role", "link", "click", "--name", wordAt("launcherHome.skins"), "--exact"]);
 
 const equipOnTheCosmeticsPage =
   (skin, word, wornCards) =>
   async ({ browser, owner }) => {
     const left = await leaveByBack({ browser, owner });
-    await openTheCosmeticsPage(browser);
+    openTheCosmeticsPage(browser);
     const card = await readUntil(
       () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
       Boolean,
@@ -1105,7 +1098,7 @@ const equipOnTheCosmeticsPage =
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    browser.run(["find", "role", "link", "click", "--name", wordAt("app.play"), "--exact"]);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("back"), "--exact"]);
     return { left, pressed: word, wornCards, worn };
   };
 

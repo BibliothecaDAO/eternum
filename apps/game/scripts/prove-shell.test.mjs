@@ -167,13 +167,11 @@ describe("a press through the page", () => {
 
 describe("Season's end", () => {
   const ends = (inside) => pageSession(BODY(inside)).b.evaluate(END.season);
-  const season = (ready, cards) =>
-    `<div data-season-scene ${ready ? "data-ready" : ""}><div data-season-page="race">${"<article data-aspect-id></article>".repeat(cards)}</div></div>`;
+  const season = (cards) => `<div data-season-page="race">${"<article data-aspect-id></article>".repeat(cards)}</div>`;
 
-  it("is the race's scene ready, with the Aspects' cards on it", () => {
-    expect(ends(season(true, 4))).toBe(true);
-    expect(ends(season(false, 4))).toBe(false);
-    expect(ends(season(true, 0))).toBe(false);
+  it("is the race shown with the Aspects' cards on it", () => {
+    expect(ends(season(4))).toBe(true);
+    expect(ends(season(0))).toBe(false);
   });
 });
 

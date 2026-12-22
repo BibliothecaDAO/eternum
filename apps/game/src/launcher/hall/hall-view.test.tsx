@@ -324,7 +324,10 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
     expect.stringMatching(new RegExp(`Rowan.*${words.referrals.states.paid}`)),
     expect.stringMatching(new RegExp(`Aldric.*${words.referrals.states.joined}`)),
   ]);
-  await press(rows()[1]!, words.chat.chat);
+  const chats = [...page.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (button) => button.textContent === words.chat.chat,
+  );
+  await act(async () => chats[1]!.click());
   expect(whereIs(page)).toBe(CHAT_PATH);
 });
 

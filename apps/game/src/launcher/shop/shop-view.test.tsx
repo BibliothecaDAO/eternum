@@ -1,6 +1,6 @@
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const appChannel = vi.hoisted(() => ({ current: "web" as "web" | "play" | "app-store" }));
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
@@ -161,7 +161,6 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { useConnectStore } from "@/shell/sign-in/connect";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import {
   buttonSaying,
   dialogIn,
@@ -280,7 +279,6 @@ const delivers = (delivered: Awaited<ReturnType<typeof identityClient.payFragmen
 const pricesFragments = () =>
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
 
-beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   directoryGames.games = [LIVE_GAME];
   vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
@@ -598,7 +596,6 @@ it("marks what the player holds as owned, and buys the Seal they hold as a gift 
   await buy(page, words.shop.pass);
   expect(dialogIn(page)?.textContent).toContain(words.shop.giftNote);
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
-  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(page.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
   expect(price).toHaveBeenCalledWith(GAME, gift);
@@ -809,7 +806,7 @@ it("sells nothing where the season takes no Fragments, and still takes a code", 
   expect(page.textContent).toContain(words.fragmentsPage.closedTitle);
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
   await press(page, words.sealCode.haveCode);
-  expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull();
+  await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
 });
 
 it("asks a stranger to sign in", async () => {
@@ -870,7 +867,6 @@ it("reports and keeps a payment the wallet sends after the match's checkout clos
   const report = delivers({ state: "delivering" });
   const { page } = await openInGame();
   await askInGame(GAME, { kind: "seal" }, null);
-  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null }));
   await press(page, words.close);

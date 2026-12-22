@@ -1239,7 +1239,7 @@ const LANDING_PAGES = [
   {
     name: "season",
     path: "/season",
-    drawn: `document.querySelector("[data-roster] ol > li") !== null && document.querySelector("[data-season-scene][data-ready]") !== null`,
+    drawn: `document.querySelector("[data-roster] ol > li") !== null`,
   },
 ];
 const LANDING_FIELDS = [
