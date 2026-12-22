@@ -1,8 +1,8 @@
 [Unit]
-Description=Back up the production shard at its quietest hour
+Description=Back up the production shard every hour
 
 [Timer]
-OnCalendar=*-*-* 08:30:00 UTC
+OnCalendar=*-*-* *:30:00 UTC
 Persistent=true
 
 [Install]

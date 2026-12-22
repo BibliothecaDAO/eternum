@@ -7,7 +7,7 @@ import { COSIGNER_WALLETS, readWalletRecords, type WalletRecord } from "./wallet
 
 const ALERT_STATE = "/var/lib/payout-cosigner/alerts.json";
 export const BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded";
-const BACKUP_LATE_SECONDS = 26 * 3600;
+const TWO_BACKUPS_MISSED_SECONDS = 2.5 * 3600;
 /** Discord refuses a message over 2,000 characters. */
 const MESSAGE_LIMIT = 2_000;
 const HEADER = "Production payouts:";
@@ -58,11 +58,11 @@ const SOURCES = {
     back: (since) => `The wallet history reads again; it was unreadable from ${since}.`,
   },
   backup: {
-    heard: "when the nightly backup is late",
+    heard: "when two hourly backups in a row fail",
     silentSeconds: 0,
     silent: () =>
-      `The nightly backup has not succeeded for ${BACKUP_LATE_SECONDS / 3600} hours. The newest copy off the box is getting old.`,
-    back: (since) => `The nightly backup succeeded; it was late from ${since}.`,
+      `The last two hourly backups did not succeed. The newest copy off the box is more than ${TWO_BACKUPS_MISSED_SECONDS / 3600} hours old.`,
+    back: (since) => `The hourly backup succeeded; it was late from ${since}.`,
   },
 } satisfies Record<string, Source>;
 type SourceName = keyof typeof SOURCES;
@@ -180,7 +180,12 @@ function readBox(config: { port: number; l2RpcUrl: string; ledgerAddress: string
       readLedgerPaused(config.l2RpcUrl, config.ledgerAddress),
     ]);
     const wallets = readWalletsOrNull(walletsPath, watchedRealmsIds);
-    return { cosignerAnswers, ledgerPaused, wallets, backedUp: succeededWithin(BACKUP_SUCCEEDED, BACKUP_LATE_SECONDS) };
+    return {
+      cosignerAnswers,
+      ledgerPaused,
+      wallets,
+      backedUp: succeededWithin(BACKUP_SUCCEEDED, TWO_BACKUPS_MISSED_SECONDS),
+    };
   };
 }
 

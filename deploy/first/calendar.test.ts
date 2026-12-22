@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RpcProvider } from "starknet";
 import * as processTools from "./process";
-import { FRONTIER_SEASON } from "../../config/source/frontier/season";
+import { FRONTIER_SEASON, frontierSeasonAt } from "../../config/source/frontier/season";
 import { seasonSteps } from "./season-steps";
 import { PrivateStore } from "./private-store";
 import type { Deployment } from "./main";
@@ -45,7 +45,10 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
       const body = JSON.parse(String(init.body));
       const name = String(url).split("/").at(-1)!;
       writes.push({ url: String(url), body });
-      phases = [...phases.filter((phase) => phase.phase !== name), { phase: name, ...body }];
+      phases = [
+        ...phases.filter((phase) => phase.phase !== name),
+        { phase: name, season: frontierSeasonAt(Date.parse(body.startsAt)), ...body },
+      ];
     }
     return Response.json({ phases });
   }) as unknown as typeof fetch;
@@ -81,10 +84,7 @@ test.each(["dev", "production"] as const)(
     expect((await step.inspect()).done).toBe(false);
     await step.apply();
     expect(writes.map(({ url, body }) => [url.split("/").at(-1), body])).toEqual([
-      [
-        "frontier",
-        { season: FRONTIER_SEASON, startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
-      ],
+      ["frontier", { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" }],
     ]);
     expect(ledgerReads).toEqual([]);
     expect((await step.inspect()).done).toBe(true);
@@ -97,7 +97,7 @@ test("an ended Frontier phase, including the exact end boundary, is replaced wit
   expect((await step.inspect()).done).toBe(false);
   await step.apply();
   expect(writes.map(({ body }) => body)).toEqual([
-    { season: FRONTIER_SEASON, startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
@@ -124,22 +124,29 @@ test("another season's row, its planned end still ahead, does not stand for this
   expect((await step.inspect()).done).toBe(false);
   await step.apply();
   expect(writes.map(({ body }) => body)).toEqual([
-    { season: FRONTIER_SEASON, startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
 
+test("saved dates of the season before are refused before writing", async () => {
+  const { step, context, writes } = setup([]);
+  context.inputs = { ...input, frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
+  await expect(step.apply()).rejects.toThrow(`not season ${FRONTIER_SEASON}'s`);
+  expect(writes).toEqual([]);
+});
+
 test("an unset phase accepts the unchanged entered dates after its start", async () => {
-  const startsAt = "2026-10-12T07:00:00Z";
-  const endsAt = "2026-10-18T23:00:00Z";
+  const startsAt = "2027-01-12T07:00:00Z";
+  const endsAt = "2027-01-18T23:00:00Z";
   const { step, context, writes, output } = setup([]);
   context.inputs = { ...input, frontierStart: startsAt, frontierEnd: endsAt };
-  spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-12T18:00:00Z"));
+  spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-12T18:00:00Z"));
   expect((await step.inspect()).done).toBe(false);
   await step.apply();
-  expect(output).toEqual(["Setting frontier calendar: 2026-10-12T07:00:00.000Z to 2026-10-18T23:00:00.000Z."]);
+  expect(output).toEqual(["Setting frontier calendar: 2027-01-12T07:00:00.000Z to 2027-01-18T23:00:00.000Z."]);
   expect(writes.map(({ body }) => body)).toEqual([
-    { season: FRONTIER_SEASON, startsAt: "2026-10-12T07:00:00.000Z", endsAt: "2026-10-18T23:00:00.000Z" },
+    { startsAt: "2027-01-12T07:00:00.000Z", endsAt: "2027-01-18T23:00:00.000Z" },
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
@@ -160,6 +167,6 @@ test("publishes the explicit window and no preset", async () => {
   };
   await step.apply();
   expect(writes.map(({ body }) => body)).toEqual([
-    { season: FRONTIER_SEASON, startsAt: "2027-11-03T06:30:00.000Z", endsAt: "2027-11-06T14:30:00.000Z" },
+    { startsAt: "2027-11-03T06:30:00.000Z", endsAt: "2027-11-06T14:30:00.000Z" },
   ]);
 });

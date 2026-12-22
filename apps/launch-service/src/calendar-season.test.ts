@@ -83,12 +83,12 @@ test("a concurrent calendar edit and precreation agree on one season window", as
   expect(edit.status).toBe("fulfilled");
   if (launch.status === "fulfilled") {
     expect(edit.status === "fulfilled" && edit.value.status).toBe(409);
-    expect(phases).toEqual([oneBag]);
+    expect(phases).toMatchObject([oneBag]);
     expect(runs).toHaveLength(1);
     expect(runs[0]!.request).toMatchObject({ durationSeconds: bagSeconds });
   } else {
     expect(edit.status === "fulfilled" && edit.value.status).toBe(200);
-    expect(phases).toEqual([twoBags]);
+    expect(phases).toMatchObject([twoBags]);
     expect(runs).toEqual([]);
   }
 });
@@ -128,5 +128,5 @@ test("the published race calendar admits its full season and refuses a tick beyo
 
 test("the calendar keeps no preset: a body that names one is stored as dates alone", async () => {
   expect((await put({ ...oneBag, presetId: 7 })).status).toBe(200);
-  expect(await new D1CalendarStore(database, seasonStillRuns).list()).toEqual([oneBag]);
+  expect(await new D1CalendarStore(database, seasonStillRuns).list()).toMatchObject([oneBag]);
 });

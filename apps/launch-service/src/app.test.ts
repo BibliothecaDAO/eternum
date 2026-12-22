@@ -124,7 +124,6 @@ test("the operator sets calendar phases while reads stay public", async () => {
         method: "PUT",
         headers: token,
         body: JSON.stringify({
-          season: 1,
           startsAt: day(0).toISOString(),
           endsAt: frontierSeasonEnd(day(0)),
         }),
@@ -201,7 +200,7 @@ test("health is down and names the season whose start has come while its release
   const { app, calendar, seasonWait } = fixture();
   const start = day(0);
   await calendar.set(
-    { phase: "frontier", season: 2, startsAt: start.toISOString(), endsAt: frontierSeasonEnd(start) },
+    { phase: "frontier", startsAt: start.toISOString(), endsAt: frontierSeasonEnd(start) },
     Date.now(),
   );
   seasonWait.mockResolvedValue("season_rules_not_deployed");

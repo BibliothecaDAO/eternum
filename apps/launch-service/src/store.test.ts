@@ -63,9 +63,9 @@ test("a launch interrupted while running is resumed, not queued twice", async ()
   expect(await store.list("madara.blitz")).toHaveLength(1);
 });
 
-const season = (startsAt: string, number = 1) => ({
+const season = (startsAt: string) => ({
   phase: "frontier" as const,
-  season: number,
+  season: 2,
   startsAt,
   endsAt: frontierSeasonEnd(startsAt),
 });
@@ -110,7 +110,7 @@ test("one Frontier season is created once by every tick and continued like any f
   expect(await store.list("madara.frontier")).toHaveLength(1);
 
   await new D1CalendarStore(database, seasonStillRuns).set(
-    season("2027-04-30T00:00:00.000Z", 2),
+    season("2027-04-30T00:00:00.000Z"),
     Date.parse("2027-04-29T00:00:00Z"),
   );
   const next = await store.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
@@ -126,7 +126,7 @@ test("every game run's name is listed per chain, whatever its family or state", 
   const done = await chain.schedule(frontierSeasonRequest(season(seasonStart)));
   await completeFreeFixture(chain, (await chain.startNext(Date.now()))!.id, frontierSummary(done.name, seasonStart));
   await new D1CalendarStore(database, seasonStillRuns).set(
-    season("2027-04-30T00:00:00.000Z", 2),
+    season("2027-04-30T00:00:00.000Z"),
     Date.parse("2027-04-29T00:00:00Z"),
   );
   const next = await chain.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));

@@ -81,11 +81,15 @@ interface InviteSide {
 
 const sharerSide = async (world: ShareWorld, sharer: string): Promise<InviteSide> => {
   const [game] = await world.seasonGames();
+  if (!game) return { ...(await pledgedSide(world, sharer)), chainId: null, gameId: null };
+  const { chainId, gameId } = game;
+  const aspect = await world.aspectOf(game, await world.accountOf(sharer));
+  return { ...(aspect === null ? await pledgedSide(world, sharer) : { aspect, season: null }), chainId, gameId };
+};
+
+const pledgedSide = async (world: ShareWorld, sharer: string) => {
   const season = (await world.season())?.number ?? null;
-  const pledged = async () => (season === null ? null : intendedAspect(world.db, sharer, season));
-  if (!game) return { aspect: await pledged(), season, chainId: null, gameId: null };
-  const aspect = (await world.aspectOf(game, await world.accountOf(sharer))) ?? (await pledged());
-  return { aspect, season, chainId: game.chainId, gameId: game.gameId };
+  return { aspect: season === null ? null : await intendedAspect(world.db, sharer, season), season };
 };
 
 const sideOf = (world: ShareWorld, sharer: string) => sharerSide(world, sharer).catch(() => null);

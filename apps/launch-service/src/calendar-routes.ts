@@ -1,17 +1,13 @@
 import { Schema } from "effect";
 import { Hono } from "hono";
-import { CalendarConflict, type CalendarStore, type SeasonPhase } from "./calendar";
+import { CalendarConflict, type CalendarStore, type FrontierSeasonDates } from "./calendar";
 
 const Instant = Schema.String.pipe(
   Schema.check(
     Schema.makeFilter((value: string) => Number.isFinite(Date.parse(value)) && Date.parse(value) % 1_000 === 0),
   ),
 );
-const Dates = { startsAt: Instant, endsAt: Instant };
-const SeasonNumber = Schema.Number.pipe(
-  Schema.check(Schema.makeFilter((value: number) => Number.isSafeInteger(value) && value >= 1)),
-);
-const PhaseRequest = Schema.Struct({ season: SeasonNumber, ...Dates });
+const PhaseRequest = Schema.Struct({ startsAt: Instant, endsAt: Instant });
 const PHASES = new Set(["frontier"]);
 
 export function createCalendarRoutes(calendar: CalendarStore, now: () => number = Date.now) {
@@ -23,12 +19,12 @@ export function createCalendarRoutes(calendar: CalendarStore, now: () => number 
   app.put("/:phase", async (context) => {
     const phase = context.req.param("phase");
     if (!PHASES.has(phase)) return context.json({ error: "Unknown season phase" }, 404);
-    let requested: SeasonPhase;
+    let requested: FrontierSeasonDates;
     try {
       const body = await context.req.json();
-      requested = { phase: phase as SeasonPhase["phase"], ...Schema.decodeUnknownSync(PhaseRequest)(body) };
+      requested = { phase: phase as FrontierSeasonDates["phase"], ...Schema.decodeUnknownSync(PhaseRequest)(body) };
     } catch {
-      return context.json({ error: "A phase needs its season number and whole-second dates" }, 400);
+      return context.json({ error: "A phase needs whole-second dates" }, 400);
     }
     try {
       return context.json(await calendar.set(requested, now()));
