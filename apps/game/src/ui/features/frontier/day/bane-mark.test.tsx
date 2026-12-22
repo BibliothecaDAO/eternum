@@ -148,7 +148,7 @@ describe("a bane day on the figures it cuts", () => {
   it("says the bane's line alone on a cut figure that had no tooltip of its own", () => {
     onBaneDay(PRODUCTION);
     draw(everyFigure);
-    expect(hover(host.querySelector("[data-bane-figure={PRODUCTION}]")!)).toEqual([LINES.production.line]);
+    expect(hover(host.querySelector(`[data-bane-figure=${PRODUCTION}]`)!)).toEqual([LINES.production.line]);
   });
 
   it("marks a site's guards on Blood Moon and names the bane on the guard's own tooltip, never an enemy army's", () => {

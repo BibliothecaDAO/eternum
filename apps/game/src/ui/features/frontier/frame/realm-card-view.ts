@@ -6,7 +6,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { realmAllegiance } from "@/ui/design-system/kit/order-emblem";
-import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
+import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { type AspectId, aspectName, formatShort, rankName, sharedWords } from "@bibliothecadao/types";

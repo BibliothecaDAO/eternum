@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { PlateOptions } from "@/three/ui/parts/plate";
 import { kitOf } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -27,19 +28,23 @@ export const slotsCard = (
   room: number,
 ): UiBox => {
   const { type, tone } = look;
+  const head = column([
+    row([text(words.armies, type.caps, tone.ink), count !== undefined && text(count, type.labelStrong, tone.gold)], {
+      pad: [12, 14, 12, 14],
+      justify: "between",
+      align: "center",
+    }),
+    kitOf(look).rule(),
+  ]);
   return kitOf(look).plate(
     column(
       [
-        row(
-          [text(words.armies, type.caps, tone.ink), count !== undefined && text(count, type.labelStrong, tone.gold)],
-          { pad: [12, 14, 12, 14], justify: "between", align: "center" },
-        ),
-        kitOf(look).rule(),
+        head,
         column(
           slots.map((slot) => (slot.kind === "army" ? armySlot(look, slot, width - 3) : openSlot(look, slot))),
           {
             key: "army-slots",
-            scroll: { maxHeight: Math.max(0, room) },
+            scroll: { maxHeight: Math.max(0, room - heightWithin(head, width)) },
             element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
           },
         ),

@@ -1,5 +1,6 @@
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 import { words } from "@/ui/design-system/kit/words";
@@ -191,6 +192,21 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
   );
 };
 
+const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
+  const realm = view.realmCard?.(LEFT_COLUMN, height);
+  const minimap = drawn(look, view.partIn("minimap"), LEFT_COLUMN, height);
+  const taken = [realm, minimap].reduce(
+    (sum, node) => sum + (node ? heightWithin(node, LEFT_COLUMN) + COLUMN_GAP : 0),
+    0,
+  );
+  return atBothEnds(
+    column([realm, view.armies?.(LEFT_COLUMN, height - taken)], { gap: COLUMN_GAP }),
+    row([minimap]),
+    LEFT_COLUMN,
+    height,
+  );
+};
+
 const desktopFrame = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
   const crownLeft = LEFT_COLUMN + EDGE * 2;
   const placesWidth = RAIL;
@@ -219,12 +235,7 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
         { width: width - crownLeft - EDGE, height: BAR, gap: COLUMN_GAP, align: "center", offset: [crownLeft, EDGE] },
       ),
       {
-        ...atBothEnds(
-          column([view.realmCard?.(LEFT_COLUMN, height), view.armies?.(LEFT_COLUMN, height)], { gap: COLUMN_GAP }),
-          row([drawn(look, view.partIn("minimap"), LEFT_COLUMN, height)]),
-          LEFT_COLUMN,
-          height - EDGE * 2,
-        ),
+        ...holdings(look, view, height - EDGE * 2),
         offset: [EDGE, EDGE] as const,
         element: { tag: "div", label: words.realm, attributes: { ...HUD_COLUMN_MARK, role: "complementary" } },
       },

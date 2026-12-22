@@ -169,51 +169,43 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
   const { type, tone } = look;
   const { badge, plate } = kitOf(look);
   const { key, label, spoken, icon, count, dot, current, press } = place;
-  const inside: readonly (UiNode | false | null)[] = [
-    art(icon, 16),
-    text(label, type.caps, tone.ink),
-    glory && text("·", type.label, tone.muted),
-    glory &&
-      text(glory.value, type.strong, tone.gold, { element: { tag: "span", attributes: { "data-glory-value": "" } } }),
-  ];
-  return plate(
-    stack(
-      [
-        row(inside, {
-          gap: 4,
-          grow: 1,
-          height: PLACE_HEIGHT,
-          pad: [0, PLACE_SIDE, 0, PLACE_SIDE],
-          align: "center",
-          justify: "center",
-        }),
-        dot !== undefined && row([badge({ label: dot })], { grow: 1, justify: "end", offset: [3, -3] }),
-        count &&
-          row([badge({ word: count.value, label: count.label, tint: count.good ? "good" : "gold" })], {
-            grow: 1,
-            justify: "end",
-            offset: [7, -7],
-          }),
-      ],
-      {
-        key: `place-${key}`,
-        width: glory || count ? undefined : Math.ceil(textWidth(label, type.caps)) + 20 + PLACE_SIDE * 2,
-        height: PLACE_HEIGHT,
-        element: part({
-          tag: "button",
-          label: spoken,
-          press,
-          tip: glory?.tip,
-          attributes: {
-            role: "tab",
-            "aria-selected": String(current),
-            "data-place-key": key,
-            ...(glory && { "data-glory": "true" }),
-          },
-        }),
-      },
-    ),
-    { corner: "control", chosen: current, edge: current ? "accent" : glory ? "gold" : undefined },
+  const face = row(
+    [
+      art(icon, 16),
+      text(label, type.caps, tone.ink),
+      glory && text("·", type.label, tone.muted),
+      glory &&
+        text(glory.value, type.strong, tone.gold, { element: { tag: "span", attributes: { "data-glory-value": "" } } }),
+    ],
+    {
+      gap: 4,
+      height: PLACE_HEIGHT,
+      pad: [0, PLACE_SIDE, 0, PLACE_SIDE],
+      align: "center",
+      justify: "center",
+      element: part({
+        tag: "button",
+        label: spoken,
+        press,
+        tip: glory?.tip,
+        attributes: {
+          role: "tab",
+          "aria-selected": String(current),
+          "data-place-key": key,
+          ...(glory && { "data-glory": "true" }),
+        },
+      }),
+    },
+  );
+  const hung = (mark: UiBox, out: number) =>
+    row([mark], { grow: 1, justify: "end", offset: [out, -out], untouched: true });
+  return stack(
+    [
+      plate(face, { corner: "control", chosen: current, edge: current ? "accent" : glory ? "gold" : undefined }),
+      dot !== undefined && hung(badge({ label: dot }), 3),
+      count && hung(badge({ word: count.value, label: count.label, tint: count.good ? "good" : "gold" }), 7),
+    ],
+    { key: `place-${key}` },
   );
 };
 

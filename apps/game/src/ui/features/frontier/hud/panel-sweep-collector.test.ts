@@ -292,18 +292,18 @@ describe("panel sweep in-browser collector", () => {
       <div data-hud-form="tablet">
         <section class="ui-frame" aria-label="Menu">
           <div class="ui-frame__body">
-            <button type="button" class="menu-tile">1</button>
-            <button type="button" class="menu-tile">2</button>
-            <button type="button" class="menu-tile">3</button>
-            <button type="button" class="menu-tile">4</button>
-            <button type="button" class="menu-tile">5</button>
+            <button type="button" data-menu-tile>1</button>
+            <button type="button" data-menu-tile>2</button>
+            <button type="button" data-menu-tile>3</button>
+            <button type="button" data-menu-tile>4</button>
+            <button type="button" data-menu-tile>5</button>
           </div>
         </section>
       </div>
     `;
     const menu = document.querySelector("section[aria-label='Menu']")!;
     const menuBody = document.querySelector(".ui-frame__body")!;
-    const tiles = [...document.querySelectorAll(".menu-tile")];
+    const tiles = [...document.querySelectorAll("[data-menu-tile]")];
     setRect(menu, 8, 860, 804, 240);
     setRect(menuBody, 8, 910, 804, 180);
     setMetrics(menuBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 180, scrollHeight: 180 });

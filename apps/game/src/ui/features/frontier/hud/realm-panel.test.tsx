@@ -34,17 +34,16 @@ it("offers a desktop's places in order, each a panel its press opens and a secon
   expect(
     closed.map((button) => [button.textContent?.replace(/\d/g, ""), button.getAttribute("aria-selected")]),
   ).toEqual([
-    ["Research", "false"],
     ["Feed", "false"],
     ["Season", "false"],
     ["Settings", "false"],
   ]);
-  expect(closed[1].textContent).toContain("2");
-  act(() => closed[1].click());
+  expect(closed[0].textContent).toContain("2");
+  act(() => closed[0].click());
   expect(onSurface).toHaveBeenLastCalledWith("feed");
   const feed = places("feed");
-  expect(feed[1].getAttribute("aria-selected")).toBe("true");
-  expect(feed[1].textContent).not.toContain("2");
-  act(() => feed[1].click());
+  expect(feed[0].getAttribute("aria-selected")).toBe("true");
+  expect(feed[0].textContent).not.toContain("2");
+  act(() => feed[0].click());
   expect(onSurface).toHaveBeenLastCalledWith(null);
 });
