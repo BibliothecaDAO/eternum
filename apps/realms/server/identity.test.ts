@@ -2677,6 +2677,7 @@ describe("default wallet", () => {
       publicKeyX: passkey.x,
       origin: ORIGIN,
       rpId: new URL(ORIGIN).hostname,
+      coSignerReplacement: null,
     });
   });
 
