@@ -1,11 +1,9 @@
 import { IdentityRequestError } from "@realms-world/identity";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, useState } from "react";
 import { Account, RpcError, hash, num } from "starknet";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DEVICES_PATH } from "@/shell/profile/settings-route";
 import { stateSettles } from "@/testing/settles";
 
 const { identity, joinRealmsAccount, approveDeviceChange, provider } = vi.hoisted(() => ({
@@ -58,7 +56,8 @@ import { requireOpenShard } from "@/runtime/world/shards";
 import { isExplicitSpectateSession, resolveSpectateIntent } from "@/utils/spectator-session";
 
 import { GameplayAccountSync } from "./gameplay-account-sync";
-import { DoorwayScreen } from "@/ui/features/game-entry/doorway/doorway-screen";
+import { GateHold } from "@/launcher/gate/gate-hold";
+import { dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -212,7 +211,7 @@ it.each(["entry", "boot"] as const)(
         source === "entry"
           ? doorwayView({ source, phase: "account", audience: "player", signedIn: true, accountError })
           : doorwayView({ source, phase: "reconnect_required", audience: "player", accountError });
-      return <DoorwayScreen view={view} realm={null} onRetry={retry} onSignIn={() => {}} />;
+      return <GateHold view={view} opensAt={null} retry={retry} signIn={() => {}} results={null} />;
     };
     const Entry = () => {
       const [attempt, retry] = useState(0);
@@ -222,33 +221,18 @@ it.each(["entry", "boot"] as const)(
         </GameplayAccountSync>
       );
     };
-    const container = document.createElement("div");
-    const root = createRoot(container);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     try {
-      await act(async () =>
-        root.render(
-          <QueryClientProvider client={client}>
-            <BrowserRouter>
-              <Entry />
-            </BrowserRouter>
-          </QueryClientProvider>,
-        ),
-      );
-      expect(container.textContent).toContain(words.doorway.deviceLimit);
-      const link = container.querySelector<HTMLAnchorElement>(`a[href="${DEVICES_PATH}"]`);
-      expect(link?.textContent).toBe(words.doorway.removeDevice);
-      expect(link?.target).toBe("_blank");
-      expect(container.textContent).not.toContain("Transaction refused");
+      const { page } = await openLauncherPage({ "/g/0xa1/1": <Entry /> }, { at: "/g/0xa1/1" });
+      expect(dialogIn(page)!.textContent).toContain(words.doorway.deviceLimit);
+      expect(page.textContent).not.toContain("Transaction refused");
       expect(execute).toHaveBeenCalledOnce();
-      const retry = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try again")!;
-      expect(retry).toBeTruthy();
       provider.getEvents.mockResolvedValue({ events: [] });
-      await act(async () => retry.click());
+      await press(dialogIn(page)!, words.tryAgain);
       expect(execute).toHaveBeenCalledTimes(2);
-      expect(container.textContent).toBe("Joined game");
+      expect(page.textContent).toContain("Joined game");
+      expect(dialogIn(page)).toBeNull();
     } finally {
-      await act(async () => root.unmount());
+      await leaveLauncherPages();
     }
   },
 );

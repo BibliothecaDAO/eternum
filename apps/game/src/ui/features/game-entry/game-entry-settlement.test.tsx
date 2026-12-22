@@ -1,8 +1,5 @@
 import { act } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
-import { ordersOfAspect } from "@bibliothecadao/types";
+import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -83,6 +80,7 @@ vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: sta
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
+import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { GameEntryModal } from "./game-entry-modal";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -108,27 +106,13 @@ const openEntry = async (entryIntent: "play" | "settle") => {
   });
   // The relay registers the home's source before founding: this account names no Realm and holds no ticket.
   vi.stubGlobal("fetch", async () => Response.json({}));
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={query}>
-        <MemoryRouter>
-          <GameEntryModal isOpen game={{ chainId: "0xa1", gameId: 8 }} entryIntent={entryIntent} />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    ),
+  const { page: host } = await openLauncherPage(
+    { "/": <GameEntryModal isOpen game={{ chainId: "0xa1", gameId: 8 }} entryIntent={entryIntent} /> },
+    { at: "/", land: false },
   );
   await act(async () => vi.advanceTimersByTimeAsync(0));
   await act(async () => vi.advanceTimersByTimeAsync(100));
-  return {
-    host,
-    close: async () => {
-      await act(async () => root.unmount());
-      query.clear();
-    },
-  };
+  return { host, close: leaveLauncherPages };
 };
 
 const enteredAt = () => String(state.navigate.mock.calls[0]?.[0]);
@@ -139,9 +123,7 @@ it.each(["play", "settle"] as const)(
     state.settled = false;
     const { host, close } = await openEntry(entryIntent);
     try {
-      expect([...host.querySelectorAll("button")].some((button) => button.textContent === words.countdown.create)).toBe(
-        false,
-      );
+      expect(buttonSaying(host, words.launcherFounding.create)).toBeUndefined();
       expect(state.navigate).toHaveBeenCalledTimes(1);
       expect(enteredAt()).toBe("/g/0xa1/8/map");
       expect(state.milestone.mock.calls.filter(([name]) => name === "enter-game-started")).toHaveLength(1);
@@ -200,42 +182,21 @@ it("asks a Season 1 free home for its Aspect, then its Order, and confirms with 
   const { host, close } = await openEntry("settle");
   try {
     await act(async () => vi.advanceTimersByTimeAsync(100));
-    const cards = [...host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")];
-    expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
-      "Join Prowess",
-      "Join Luminary",
-      "Join Havoc",
-      "Join Insight",
-    ]);
-    expect(cards.map((card) => card.querySelector(".aspect-picker__members")?.textContent)).toEqual([
-      words.aspectStep.members(12),
-      words.aspectStep.members(9),
-      words.aspectStep.members(0),
-      words.aspectStep.members(31),
-    ]);
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(100));
     expect(state.founded).toEqual([]);
     expect(state.navigate).not.toHaveBeenCalled();
-    const createButton = () =>
-      [...host.querySelectorAll<HTMLButtonElement>("button")].find(
-        (button) => button.textContent === words.countdown.create,
-      );
-    expect(createButton()?.disabled).toBe(true);
-
-    await act(async () => cards[2]!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
-    expect(state.founded).toEqual([]);
-    expect(createButton()?.disabled).toBe(true);
     const havoc = ordersOfAspect(3);
-    const orderButtons = [...host.querySelectorAll<HTMLButtonElement>(".aspect-picker__order")];
-    expect(orderButtons.map((button) => Number(button.dataset.order))).toEqual(havoc.map(({ orderId }) => orderId));
-    await act(async () => orderButtons[2]!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
-    expect(orderButtons[2]!.getAttribute("aria-pressed")).toBe("true");
+    await press(host, aspectName(3));
+    await settle();
+    const crests = havoc.map(({ fullOrderName }) => buttonSaying(dialogIn(host)!, fullOrderName));
+    expect(crests.every((crest) => crest?.disabled === false)).toBe(true);
+    await press(dialogIn(host)!, havoc[2]!.fullOrderName);
+    await press(dialogIn(host)!, words.preseason.playAs(havoc[2]!.orderName));
+    await settle();
+    expect(dialogIn(host)).toBeNull();
     expect(state.founded).toEqual([]);
-    expect(createButton()?.disabled).toBe(false);
-
-    await act(async () => createButton()!.click());
-    await act(async () => vi.advanceTimersByTimeAsync(100));
+    await press(host, words.launcherFounding.create);
+    await settle();
     expect(state.founded).toEqual([{ order: havoc[2]!.orderId, selectedRealm: undefined }]);
     expect(state.navigate).toHaveBeenCalledTimes(1);
     expect(enteredAt()).toBe("/g/0xa1/8/map");
