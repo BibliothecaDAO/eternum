@@ -7,7 +7,7 @@ import {
   type RacePool,
   type RaceReward,
 } from "@bibliothecadao/types";
-import { nativeAchievementConstants } from "../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import type { ShardConnection } from "./shard-rpc";
 import { optionalRow, readConfirmedSnapshot, singleRow, snapshotUint, type ConfirmedSnapshot } from "./shard-snapshot";
 
@@ -92,7 +92,7 @@ const homeAspects = (members: ConfirmedSnapshot) =>
 const veilBossSlayers = (members: ConfirmedSnapshot) =>
   new Set(
     rowsOf(members, "Achievement")
-      .filter((row) => snapshotUint(row.achievement, 8) === BigInt(nativeAchievementConstants.SLAYER))
+      .filter((row) => snapshotUint(row.achievement, 8) === BigInt(nativeIdentifiers.achievement.SLAYER))
       .filter((row) => snapshotUint(row.count, 128) > 0n)
       .map((row) => snapshotUint(row.entity_id, 64)),
   );

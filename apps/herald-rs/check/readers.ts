@@ -12,7 +12,7 @@ import {
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import { RELEASE_DEFINITIONS } from "../../../contracts/l3/world-native/codec/release-definition";
 import { nativeRowKey } from "../../../contracts/l3/world-native/codec/row-key";
-import { nativeAchievementConstants } from "../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { NATIVE_RELEASES } from "../../../deploy/release/native-release";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { aspects } from "../../../packages/types/src/constants/aspects";
@@ -241,7 +241,7 @@ function assertPaidRacers({ chainId, gameId, holdings }: RaceSettlement) {
 }
 
 function threePoolRace(winner: CairoOption<number>) {
-  const { SLAYER, CHAMPION } = nativeAchievementConstants;
+  const { SLAYER, CHAMPION } = nativeIdentifiers.achievement;
   const home = (id: number, aspect: number, glory: bigint, progress: bigint, achievement: number) => [
     ...homeOf(id, BigInt(id), aspect),
     rowEvent("RaceMember", ["1", String(id)], { glory: glory * GLORY, contribution: progress * GLORY }),
