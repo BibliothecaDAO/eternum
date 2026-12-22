@@ -20,7 +20,7 @@ const realmBoard = () => {
     pendingBuildingKeys: new Set<string>(),
     wonderAuras: new Map(),
     buildingMixers: new Map(),
-    labels: [],
+    words: { drop: () => {} },
   }) as {
     scene: Scene;
     buildingInstances: Map<string, Group>;

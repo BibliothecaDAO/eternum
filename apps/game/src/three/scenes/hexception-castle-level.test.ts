@@ -42,7 +42,7 @@ const realmView = ({ store }: Fixture) => {
     lastRealmKey: `${REALM_TILE.col},${REALM_TILE.row}`,
     hexceptionRadius: 4,
     shownMapHexes: new Set(),
-    labels: [],
+    words: { drop: () => {} },
     buildingInstances: new Map(),
     wonderAuras: new Map(),
     buildingMixers: new Map(),

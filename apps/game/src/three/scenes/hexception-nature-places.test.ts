@@ -45,7 +45,7 @@ function realmBoard() {
     wonderAuras: new Map(),
     pendingBuildingKeys: new Set<string>(),
     pinnedPlots: [],
-    labels: [],
+    words: { drop: () => {} },
     models: {
       get: (path: string) => {
         if (!models.has(path)) {
