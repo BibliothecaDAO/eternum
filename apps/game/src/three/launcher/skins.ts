@@ -35,6 +35,7 @@ const SIDE_ROOM = 0.92;
 const NEAREST = 11;
 const FRONT_DROP = 0.24;
 const PERSPECTIVE_ROOM = 1.14;
+const LEAST_EYE_HEIGHT = 1.8;
 
 interface CastleSize {
   height: number;
@@ -54,7 +55,14 @@ export function poseAbovePanel(
   const forHeight = ((height + front) * PERSPECTIVE_ROOM) / ((foot - HEAD_ON_PHONE / screen.height) * seen);
   const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
   const distance = Math.max(NEAREST, forHeight, forWidth + width / 2);
-  return { ...pose, distance, target: [0, ground - front - (0.5 - foot) * seen * distance, 0] };
+  const below = front + (0.5 - foot) * seen * distance;
+  const rise = Math.max(Math.cos((pose.tilt * Math.PI) / 180) * distance, below + LEAST_EYE_HEIGHT);
+  return {
+    ...pose,
+    distance,
+    tilt: (Math.acos(rise / distance) * 180) / Math.PI,
+    target: [0, ground - below, 0],
+  };
 }
 
 const modelPathOf = ({ code, aspect, rank }: ShownCastle): string =>
