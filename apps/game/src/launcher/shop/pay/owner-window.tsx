@@ -1,0 +1,131 @@
+import { useConnect } from "@starknet-react/core";
+import { useState } from "react";
+
+import { useUncertainSend } from "@/shell/value/passkey-send";
+import { type OwnerSendAsk, useOwnerSend } from "@/shell/value/use-owner-send";
+import { button, icon, listRow, loadingRows, notice, TONE, TYPE } from "@/three/ui/ui-kit";
+import { text, type UiChildren } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
+
+import { failureText } from "../../windows/failure-text";
+import { PendingSend } from "../../windows/passkey-window";
+import { smallWindow } from "../../windows/small-window";
+import { useSmallWindow } from "../../windows/window-slot";
+import { RefusedWindow } from "./refused-window";
+import { WaitingWindow } from "./waiting-window";
+
+const WALLET_ICON = 34;
+const AVNU_SWAP = "https://app.avnu.fi/en";
+
+interface OwnerWindowProps extends Omit<OwnerSendAsk, "onUnconfirmed"> {
+  title: string;
+  product: string;
+  body: UiChildren;
+  verb: string;
+  onClose: () => void;
+}
+
+export const OwnerWindow = (props: OwnerWindowProps) => {
+  const { title, owner, onSent, onLanded, onClose } = props;
+  const uncertain = useUncertainSend(owner);
+  switch (uncertain.state.kind) {
+    case "checking":
+      return <WaitingWindow title={title} line={words.fragmentsPage.walletPending} onClose={onClose} />;
+    case "pending":
+      return <PendingSend title={title} uncertain={uncertain} onSent={onSent} onLanded={onLanded} onClose={onClose} />;
+    case "clear":
+      return (
+        <OwnerPays {...props} lastFailed={uncertain.state.lastFailed} onUnconfirmed={() => void uncertain.check()} />
+      );
+  }
+};
+
+const OwnerPays = ({
+  title,
+  product,
+  body,
+  verb,
+  lastFailed,
+  onClose,
+  ...asked
+}: OwnerWindowProps & OwnerSendAsk & { lastFailed: boolean }) => {
+  const { connectors } = useConnect();
+  const { holder, wallet, outcome } = useOwnerSend(asked);
+  const refusal = wallet.error ?? (outcome?.kind === "refused" ? outcome.reason : null);
+  const [setAside, putAside] = useState<string | null>(null);
+  if (refusal === null && setAside !== null) putAside(null);
+  if (holder && refusal !== null && refusal !== setAside)
+    return (
+      <RefusedWindow
+        title={product}
+        line={refusal}
+        again={() => void wallet.open(holder)}
+        other={{ word: words.fragmentsPage.walletPay.pick, press: () => putAside(refusal) }}
+        onClose={onClose}
+      />
+    );
+  return (
+    <OwnerQuestion
+      title={title}
+      onClose={onClose}
+      body={[
+        ...body,
+        failureText(lastFailed && refusal === null ? words.value.lastSendFailed : null),
+        outcome?.kind === "no-strk" &&
+          notice({
+            tint: "warn",
+            iconUrl: iconUrl("strk"),
+            line: words.value.noStrk,
+            action: button(words.value.swapOnAvnu, () => void window.open(AVNU_SWAP, "_blank", "noopener,noreferrer")),
+          }),
+        ...actionNodes(),
+      ]}
+    />
+  );
+
+  function actionNodes(): UiChildren {
+    if (holder === undefined) return [loadingRows(words.fragmentsPage.walletPending, 1)];
+    const isOpening = wallet.pending !== null && !wallet.signing;
+    if (holder === null)
+      return [
+        text(words.wallet.chooseWallet, TYPE.label, TONE.muted),
+        ...STARKNET_WALLETS.flatMap((choice) => {
+          const connector = connectors.find(({ id }) => id === choice.id);
+          return connector?.available()
+            ? [
+                listRow({
+                  key: choice.id,
+                  lead: [icon(iconUrl(choice.icon), WALLET_ICON)],
+                  title: choice.name,
+                  detail: wallet.pending === choice.id ? words.wallet.opening : undefined,
+                  press: () => void wallet.open(connector),
+                  disabled: wallet.signing,
+                }),
+              ]
+            : [];
+        }),
+        isOpening && text(words.wallet.nothingOpened, TYPE.label, TONE.muted, { align: "center" }),
+        failureText(refusal),
+      ];
+    return [
+      isOpening && text(words.wallet.checkWallet, TYPE.label, TONE.muted, { align: "center" }),
+      button(verb, () => void wallet.open(holder), {
+        kind: "primary",
+        size: "large",
+        busy:
+          outcome?.kind === "confirming"
+            ? words.value.confirming
+            : wallet.signing
+              ? words.wallet.checkWallet
+              : undefined,
+      }),
+    ];
+  }
+};
+
+const OwnerQuestion = ({ title, body, onClose }: { title: string; body: UiChildren; onClose: () => void }) => {
+  useSmallWindow(smallWindow({ title, close: onClose, body: () => body }));
+  return null;
+};

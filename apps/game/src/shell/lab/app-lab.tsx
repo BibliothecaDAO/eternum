@@ -37,7 +37,7 @@ import { PlacePage } from "@/launcher/place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
-import { SettingsRedirect } from "../profile/profile-pages";
+import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
@@ -88,8 +88,9 @@ import {
   LAB_SHARE_CODE,
   type LabScreen,
 } from "./app-lab-fixtures";
-import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, LabWalletPay } from "./app-lab-flows";
+import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
+import { LabPay } from "./lab-pay";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
@@ -161,7 +162,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
-          <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
+          <Route path="pay/:state" element={<LabPay />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />

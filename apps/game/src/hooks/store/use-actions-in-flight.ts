@@ -33,6 +33,7 @@ interface InFlight {
   shopItem: ShopItemKind;
 }
 export type SealCall = "buy_seal" | "buy_gift_seal";
+export const SHOP_ITEM_FLIGHT = "bag";
 type Subject = keyof InFlight;
 type Key = string | number;
 

@@ -1,0 +1,28 @@
+.shop-gift-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius-control);
+  padding: 0.5rem 0.65rem;
+}
+
+.shop-gift-row__code {
+  font-family: var(--app-face-mono);
+  font-size: var(--app-text-label);
+  color: var(--app-ink);
+}
+
+.shop-gift-row__code small {
+  display: block;
+  font-family: var(--app-face-body);
+  color: var(--app-muted);
+}
+
+.shop-gift-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}

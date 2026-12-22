@@ -9,6 +9,7 @@ import { mapCenter, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
   deepSites,
+  FRAGMENT_SPEND_COMMANDS,
   orderAspect,
   realmName,
   STORE_PRODUCTS,
@@ -117,6 +118,7 @@ const owned = {
   ancient_seal: false,
   structures: [REALM],
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
+  fragment_spends: [...FRAGMENT_SPEND_COMMANDS],
 };
 
 const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);

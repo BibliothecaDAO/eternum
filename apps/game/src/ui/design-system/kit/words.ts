@@ -1546,6 +1546,8 @@ const SHOP_WORDS = {
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
+  getFragments: (fragments: number, dollars: string) =>
+    `+${formatCount(fragments, sharedWords.fragments)} · ${dollars}`,
   gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
