@@ -23,7 +23,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
-import { realmSlotKey, staminaRefillGain } from "../managers/troop-stamina";
+import { nextStaminaRefill, realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
@@ -636,7 +636,10 @@ describe("one attack forecast for every combat surface", () => {
     const fifthRefill = campWorld();
     fifthRefill.army(10, 1, beside(site), { ...slotted, stamina: 2n, refills: 4 });
     const partlyFull = campWorld();
-    partlyFull.army(10, 1, beside(site), { ...slotted, stamina: BigInt(2 + staminaRefillGain(maxKnight, 4)) });
+    partlyFull.army(10, 1, beside(site), {
+      ...slotted,
+      stamina: BigInt(2 + nextStaminaRefill({ current: 0, max: maxKnight }, 4)),
+    });
     const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
     expect(fromPartBar?.outcome).toBe("fights");
     const afterFifth = projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd));

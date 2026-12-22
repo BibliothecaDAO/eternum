@@ -1055,7 +1055,7 @@ test("the bane codec preserves whole quest units and refuses invalid effects", (
 
 const raceFixture = (): NonNullable<(typeof nativePresets)[number]["race"]> => ({
   seasonDays: 50,
-  stageHeight: 2_000,
+  stageHeight: 20_000,
   clearMistPercent: 200,
   secondWindPercent: 200,
   paleMoonPercent: 50,
@@ -1071,7 +1071,7 @@ test("the race codec preserves its season length, stages and Triumph rates", () 
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
     expect(built.economy.race.unwrap()).toEqual({
       season_days: 50n,
-      stage_height: 2_000,
+      stage_height: 20_000,
       clear_mist_percent: 200,
       second_wind_percent: 200,
       pale_moon_percent: 50,
