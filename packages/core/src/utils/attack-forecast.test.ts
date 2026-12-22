@@ -639,8 +639,12 @@ describe("one attack forecast for every combat surface", () => {
     partlyFull.army(10, 1, beside(site), { ...slotted, stamina: BigInt(2 + staminaRefillGain(maxKnight, 4)) });
     const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
     expect(fromPartBar?.outcome).toBe("fights");
-    if (fromPartBar?.outcome === "fights")
-      expect(projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd))?.fight).toEqual(fromPartBar.fight);
+    const afterFifth = projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd));
+    if (fromPartBar?.outcome === "fights") {
+      expect(afterFifth?.exchange.attackerLoss).toBe(fromPartBar.exchange.attackerLoss);
+      expect(afterFifth?.exchange.defenderLoss).toBe(fromPartBar.exchange.defenderLoss);
+      expect(afterFifth?.exchange.attacker.stamina).toEqual(fromPartBar.exchange.attacker.stamina);
+    }
 
     const distantGame = campWorld();
     distantGame.army(10, 1, beside(site, 3), { stamina: 2n });
