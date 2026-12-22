@@ -11,6 +11,11 @@ pub const LORE_RESEARCH: u8 = 3;
 pub const OATH_SLOTS_RESEARCH: u8 = 4;
 pub const STAMINA_RESEARCH: u8 = 5;
 pub const RATIONS_RESEARCH: u8 = 6;
+pub const DOCTRINE_RESEARCH: u8 = 7;
+pub const DOCTRINE_KIND: u8 = 8;
+pub const DOCTRINE_KNIGHTS: u8 = 1;
+pub const DOCTRINE_ARCHERS: u8 = 2;
+pub const DOCTRINE_SCOUTS: u8 = 3;
 pub const OATH_SLOTS_FIRST: u8 = 1;
 
 // Building categories used by construction and research.
@@ -45,6 +50,7 @@ pub struct ResearchRow {
 pub struct Research {
     pub structure_id: u64,
     pub row: u8,
+    pub troop: u8,
 }
 
 pub fn output_research(category: u8) -> Option<u8> {
@@ -57,6 +63,25 @@ pub fn output_research(category: u8) -> Option<u8> {
     } else {
         None
     }
+}
+
+pub fn assert_troop_choice(row: u8, troop: u8) {
+    if row == DOCTRINE_RESEARCH {
+        assert!(troop >= DOCTRINE_KNIGHTS && troop <= DOCTRINE_SCOUTS, "doctrine needs a troop kind");
+    } else {
+        assert!(troop == 0, "only the doctrine takes a troop kind");
+    }
+}
+
+pub fn doctrine_resource(kind: u8) -> u8 {
+    let category = if kind == DOCTRINE_KNIGHTS {
+        BARRACKS
+    } else if kind == DOCTRINE_ARCHERS {
+        RANGE
+    } else {
+        SCOUTS_LODGE
+    };
+    crate::buildings::produced_resource(category)
 }
 
 pub fn assert_learnable(row: ResearchRow, level: u16, castle: u8) {

@@ -21,7 +21,7 @@ fn path(plot: u8) -> Span<u8> {
     }
 }
 
-fn coord_of(path: Span<u8>) -> Coord {
+pub fn coord_of(path: Span<u8>) -> Coord {
     let mut coord = CASTLE_PLOT;
     for direction in path {
         coord = crate::geometry::neighbor(coord, *direction);
@@ -29,7 +29,7 @@ fn coord_of(path: Span<u8>) -> Coord {
     coord
 }
 
-fn build(d: super::Deployment, home: ResourceKey, category: u8, directions: Span<u8>, at: u64) {
+pub fn build(d: super::Deployment, home: ResourceKey, category: u8, directions: Span<u8>, at: u64) {
     super::resource_commands::stock(d, home, LABOR, 100000000 * crate::rules::RESOURCE_PRECISION);
     super::resource_commands::assert_executes(
         d,
@@ -41,13 +41,13 @@ fn build(d: super::Deployment, home: ResourceKey, category: u8, directions: Span
     );
 }
 
-fn demolish(d: super::Deployment, home: ResourceKey, coord: Coord, at: u64) {
+pub fn demolish(d: super::Deployment, home: ResourceKey, coord: Coord, at: u64) {
     super::resource_commands::assert_executes(
         d, home.game_id, Command::DestroyBuilding(ChangeBuilding { structure_id: home.entity_id, coord }), at,
     );
 }
 
-fn base_of(category: u8) -> u64 {
+pub fn base_of(category: u8) -> u64 {
     if category == WORKSHOP {
         BOARD.workshop_rate
     } else {
@@ -64,7 +64,7 @@ fn gain(place: u8, category: u8) -> u64 {
     0
 }
 
-fn an_hour(rate: u64) -> u64 {
+pub fn an_hour(rate: u64) -> u64 {
     (rate * 3600 + crate::rules::RESOURCE_PRECISION.try_into().unwrap() / 2)
         / crate::rules::RESOURCE_PRECISION.try_into().unwrap()
 }
@@ -212,11 +212,14 @@ fn check_random_changes(seed: felt252) {
         let at = NOW + step.into() * 7;
         let pick = roll.low / 0x10000;
         if roll.low % 10 == 0 {
-            let row = *rows.at((pick % 3).try_into().unwrap());
+            let next = match rows.get((pick % 4).try_into().unwrap()) {
+                Some(row) => research(home, *row.unbox()),
+                None => doctrine(home, (roll.high % 3).try_into().unwrap() + 1),
+            };
             super::resource_commands::stock(
                 d, home, crate::resources::ESSENCE, 100000000 * crate::rules::RESOURCE_PRECISION,
             );
-            super::resource_commands::assert_executes(d, home.game_id, research(home, row), at);
+            super::resource_commands::assert_executes(d, home.game_id, next, at);
         } else {
             let plot: u8 = (pick % PLOTS.into()).try_into().unwrap();
             let slot = plot_key(coord_of(path(plot)));
@@ -268,8 +271,27 @@ fn assert_rates_are_the_sum(d: super::Deployment, home: ResourceKey, ref board: 
                 sum += gains_around(ref board, coord, category);
             }
         }
+        sum += sum * doctrine_bps(d, home, category) / 10000;
         assert_eq!(rate(d, home, crate::buildings::produced_resource(category)), sum);
     }
+}
+
+fn doctrine_bps(d: super::Deployment, home: ResourceKey, category: u8) -> u64 {
+    let kind = research_level(d, home, crate::research::DOCTRINE_KIND);
+    let raised = if category == BARRACKS {
+        crate::research::DOCTRINE_KNIGHTS
+    } else if category == RANGE {
+        crate::research::DOCTRINE_ARCHERS
+    } else if category == SCOUTS_LODGE {
+        crate::research::DOCTRINE_SCOUTS
+    } else {
+        return 0;
+    };
+    if kind != raised.into() {
+        return 0;
+    }
+    let level: u64 = research_level(d, home, crate::research::DOCTRINE_RESEARCH).into();
+    level * crate::balance::structures::DOCTRINE_STEP_BPS.into()
 }
 
 fn gains_around(ref board: Felt252Dict<u8>, coord: Coord, category: u8) -> u64 {

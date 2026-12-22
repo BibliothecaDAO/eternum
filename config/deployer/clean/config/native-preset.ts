@@ -177,6 +177,7 @@ function buildResearchRules(
 ) {
   return {
     first_essence: rules.firstEssence.map((essence) => scaled(essence, precision)),
+    doctrine_step_bps: rules.doctrineStepBps,
     rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
       row,
       opens_at: opensAt,

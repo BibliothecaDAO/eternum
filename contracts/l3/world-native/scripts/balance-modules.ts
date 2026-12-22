@@ -179,7 +179,7 @@ function resourcesModule(resources: PresetDefinition["resources"]): string {
   ].join("\n\n");
 }
 
-type ResearchRules = { first_essence: CairoScalar[]; rows: CairoRow[] };
+type ResearchRules = { first_essence: CairoScalar[]; doctrine_step_bps: CairoScalar; rows: CairoRow[] };
 
 function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
@@ -194,6 +194,7 @@ function structuresModule(structures: PresetDefinition["structures"]): string {
     ...buildingTables(structures),
     opensAtLevels(structures),
     numbers("RESEARCH_FIRST_ESSENCE", "u128", research.first_essence),
+    number("DOCTRINE_STEP_BPS", "u16", research.doctrine_step_bps),
     table("RESEARCH_ROWS", "ResearchRow", research.rows),
     table("NATURE_GAINS", "NatureGain", nature.gains),
     ...growthTables(structures),

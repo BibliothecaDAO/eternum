@@ -1054,6 +1054,7 @@
             "4000000000000",
             "8000000000000"
           ],
+          "doctrine_step_bps": 1000,
           "rows": [
             {
               "row": 0,
@@ -1095,6 +1096,12 @@
               "row": 6,
               "opens_at": 3,
               "last_level": 19,
+              "ladder": true
+            },
+            {
+              "row": 7,
+              "opens_at": 2,
+              "last_level": 0,
               "ladder": true
             }
           ]

@@ -5,7 +5,7 @@ import { frontierSeasonOnePreset } from "../../../../../../../config/source/fron
 const { dayAtIndex, dayOf, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
 const { nativeBaneConstants, nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
 const { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds } = await import("@bibliothecadao/types");
-const { researchedFact } = await import("@/ui/features/frontier/research/research-fixture");
+const { researchedFact, researchRulesFact } = await import("@/ui/features/frontier/research/research-fixture");
 const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
 const { buildingsMake, castleLabor, storeMakerLines } = await import("./store-makers");
 const { readBuildOptions } = await import("../build/build-options");
@@ -111,6 +111,22 @@ it("says what all of a type's buildings make together for its card, with the rea
   expect(buildingsMake(store, row, BuildingType.RationsDepot, now)).toBeUndefined();
   store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
   expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.5, 6);
+});
+
+it("raises only the kind the Doctrine picked, by its level", () => {
+  const { store, row, now } = realm();
+  const knights = buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond;
+  store.applyFacts([
+    researchRulesFact(),
+    researchedFact(research.DOCTRINE_RESEARCH, 5),
+    researchedFact(research.DOCTRINE_KIND, research.DOCTRINE_KNIGHTS),
+  ] as never);
+  expect(buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond).toBeCloseTo(knights * 1.5, 9);
+  store.applyFacts([
+    researchedFact(research.DOCTRINE_RESEARCH, 6),
+    researchedFact(research.DOCTRINE_KIND, research.DOCTRINE_ARCHERS),
+  ] as never);
+  expect(buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond).toBeCloseTo(knights, 9);
 });
 
 it("counts each kind of nature place beside a Farm once in what the Farms make", () => {
