@@ -20,11 +20,10 @@ pub fn write_stamina_level(d: super::Deployment, key: crate::troops::ExplorerKey
     );
 }
 
-pub fn bar(d: super::Deployment, key: crate::troops::ExplorerKey, game_id: u32) -> u64 {
+pub fn bar(d: super::Deployment, key: crate::troops::ExplorerKey, game_id: u32, now: u64) -> u64 {
     snforge_std::interact_with_state(
         d.games,
         || {
-            let now = super::play_fixture::FIXTURE_START;
             let context = crate::commands::load_context(game_id, 123, now);
             crate::logic::troops::active_explorer(key, now, context).troops.stamina.inline().amount
         },

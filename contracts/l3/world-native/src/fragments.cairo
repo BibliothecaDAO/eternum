@@ -10,25 +10,9 @@ pub const ITEM_PRICE_OATH_REROLL: u16 = 25;
 pub const ITEM_PRICE_FILL_RELICS: u16 = 75;
 pub const ITEM_PRICE_SWORD: u16 = 100;
 pub const ITEM_PRICE_SHIELD: u16 = 100;
-pub const PACK_PRICE_WELCOME: u16 = 499;
-pub const PACK_PRICE_EXPEDITION: u16 = 299;
-pub const PACK_PRICE_REFILLS_10: u16 = 799;
-pub const PACK_PRICE_REROLLS_10: u16 = 199;
-pub const PACK_PRICE_FILL_RELICS_10: u16 = 499;
-pub const PACK_PRICE_SWORDS_SHIELDS_5: u16 = 799;
-pub const WELCOME_PACK_FRAGMENTS: u16 = 500;
-pub const WELCOME_PACK_REFILLS: u8 = 1;
-pub const WELCOME_PACK_REROLLS: u8 = 1;
-pub const WELCOME_PACK_BOOST_SECONDS: u32 = 432000;
-pub const EXPEDITION_PACK_REFILLS: u8 = 3;
-pub const EXPEDITION_PACK_REROLLS: u8 = 3;
-pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
-pub const REFILL_PACK_QTY: u8 = 10;
-pub const REROLL_PACK_QTY: u8 = 10;
-pub const FILL_RELICS_PACK_QTY: u8 = 10;
-pub const SWORDS_SHIELDS_PACK_QTY: u8 = 5;
 pub const STAMINA_REFILL_DECAY_PERCENT: u8 = 20;
 pub const SEASON_ITEM_MASK: u16 = 24;
+const SECONDS_PER_DAY: u64 = 86400;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
@@ -47,6 +31,29 @@ pub enum ShopPackId {
     Rerolls10,
     FillRelics10,
     SwordsShields5,
+    FirstPurchaseGift,
+    City,
+    Kingdom,
+    Empire,
+    Boss,
+    Boon,
+}
+
+#[derive(Copy, Drop, Debug, PartialEq)]
+pub enum OfferRepeat {
+    Always,
+    Season,
+    Account,
+    Boon,
+}
+
+#[derive(Copy, Drop)]
+pub struct ShopOffer {
+    pub repeat: OfferRepeat,
+    pub fragments: u16,
+    pub item_counts: [u8; 5],
+    pub quest_boost_days: u8,
+    pub archer_skin: bool,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -120,12 +127,43 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
         ShopPackId::Rerolls10 => 3,
         ShopPackId::FillRelics10 => 4,
         ShopPackId::SwordsShields5 => 5,
+        ShopPackId::FirstPurchaseGift => 6,
+        ShopPackId::City => 7,
+        ShopPackId::Kingdom => 8,
+        ShopPackId::Empire => 9,
+        ShopPackId::Boss => 10,
+        ShopPackId::Boon => 11,
     }
 }
 
 pub fn pack_of(pack_id: u8) -> ShopPackId {
     let mut fields = array![pack_id.into()].span();
     Serde::deserialize(ref fields).expect('unknown pack')
+}
+
+pub fn offer(pack: ShopPackId) -> ShopOffer {
+    *crate::balance::offers::OFFERS.span().at(pack_id_index(pack).into())
+}
+
+pub fn quest_boost_seconds(pack: ShopPackId) -> u64 {
+    offer(pack).quest_boost_days.into() * SECONDS_PER_DAY
+}
+
+fn item_kind_of(kind_id: u8) -> ShopItemKind {
+    let mut fields = array![kind_id.into()].span();
+    Serde::deserialize(ref fields).expect('unknown item')
+}
+
+pub fn offered_items(offer: ShopOffer) -> Array<(ShopItemKind, u8)> {
+    let mut items = array![];
+    let mut kind_id: u8 = 0;
+    for count in offer.item_counts.span() {
+        if *count != 0 {
+            items.append((item_kind_of(kind_id), *count));
+        }
+        kind_id += 1;
+    }
+    items
 }
 
 pub fn stamina_refill_gain(maximum: u64, used_today: u8) -> u64 {

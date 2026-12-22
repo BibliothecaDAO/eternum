@@ -137,7 +137,7 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Use a relic", word: "Use" },
   { concept: "Reroll an Oath card", word: "Reroll" },
   { concept: "Skip an Oath pick", word: "Skip" },
-  { concept: "Claim a quest or bane reward", word: "Claim" },
+  { concept: "Claim a quest reward", word: "Claim" },
   { concept: "Collect arrivals and other rewards", word: "Collect" },
   { concept: "Take a site or structure", word: "Take" },
   { concept: "Save a player name", word: "Save" },

@@ -1,12 +1,6 @@
 use crate::registrar::*;
 
 fn initialize_gameplay(game_id: u32) {
-    crate::banes::IWorldBanesDispatcherTrait::initialize_bane_calendar(
-        crate::banes::IWorldBanesLibraryDispatcher {
-            class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
-        },
-        game_id,
-    );
     crate::deep::IDeepSitesDispatcherTrait::initialize_deep(
         crate::deep::IDeepSitesLibraryDispatcher {
             class_hash: crate::logic::release::class_of(game_id, crate::slots::MAP),

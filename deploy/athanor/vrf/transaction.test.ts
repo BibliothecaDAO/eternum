@@ -43,6 +43,7 @@ test("only the single data-listed Games entries admit administrative invokes", (
     "apply_release",
     "carry_glory",
     "create_game",
+    "credit_boon_pack",
     "credit_fragments",
     "credit_pack",
     "credit_seal",

@@ -65,7 +65,6 @@ const ENDED_SEASON: DirectoryGame = {
     finish_height: 10_000,
     season_days: 50,
     heights: { 1: 10_000, 2: 8_000, 3: 5_000, 4: 4_000 },
-    triumph_percents: { 1: 10, 2: 20, 3: 30, 4: 40 },
     winner: 1,
   },
   player_state: {

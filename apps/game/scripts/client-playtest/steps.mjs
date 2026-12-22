@@ -47,7 +47,6 @@ import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
   ASPECT_SETTLE_STEPS,
-  BANE_COLLECTIONS,
   BATTLE_TARGET_STEPS,
   DAILY_QUEST_SETS,
   DAILY_QUEST_STEPS,
@@ -81,7 +80,6 @@ import {
   TOWN_DEPLOY_STEPS,
   VEIL_WATER_STEPS,
   WHATS_NEW_STEPS,
-  baneCollectionSteps,
   everyStock,
   labCosmeticsSteps,
   labMergeSteps,
@@ -97,7 +95,6 @@ import {
   DEEP_TAKE_STEPS,
   EVERY_DEEP_SITE,
   OATH_SLOTS_STEPS,
-  baneLiftSteps,
   deepBoardSteps,
   HELD_SITE_POISON,
   deepSiteKindsVisible,
@@ -322,12 +319,6 @@ export const STEP_SETS = {
   "lab-actions-refills": { game: labSpireGame("refills"), steps: REPEATED_REFILL_STEPS },
   "lab-daily-quest": { game: labSpireGame("quest"), steps: DAILY_QUEST_STEPS },
   ...DAILY_QUEST_SETS,
-  ...Object.fromEntries(
-    Object.entries(BANE_COLLECTIONS).map(([stage, expected]) => [
-      `lab-bane-${stage}`,
-      { game: labSpireGame(`bane-${stage}`), steps: baneCollectionSteps(expected) },
-    ]),
-  ),
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
   "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
@@ -336,18 +327,8 @@ export const STEP_SETS = {
   "lab-map-signs-new": { game: LAB_SPIRE, steps: mapSignsSteps("Map") },
   "lab-map-signs-dawn": { game: labSpireGame("map-signs-dawn"), steps: mapSignsSteps("Map") },
   "lab-map-signs-dusk": { game: labSpireGame("map-signs-dusk"), steps: mapSignsSteps("Map") },
-  "lab-map-signs-lifting": {
-    game: labSpireGame("map-signs-lifting"),
-    steps: baneLiftSteps("Map"),
-    devOverlays: true,
-  },
   "lab-map-signs-deep-new": { game: labSpireGame("deep"), steps: mapSignsSteps("Deep") },
   "lab-map-signs-deep-baned": { game: labSpireGame("map-signs-deep-baned"), steps: mapSignsSteps("Deep") },
-  "lab-map-signs-deep-lifting": {
-    game: labSpireGame("map-signs-deep-lifting"),
-    steps: baneLiftSteps("Deep"),
-    devOverlays: true,
-  },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps() },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),

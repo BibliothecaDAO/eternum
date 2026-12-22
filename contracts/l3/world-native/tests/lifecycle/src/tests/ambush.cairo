@@ -2,11 +2,14 @@ use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_eve
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
+use crate::boss_powers::{PowerEffects, PowerEffectsKey};
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
 use crate::troops::{BattleEvent, Coord, ExplorerKey, RealmSlotKey, TroopType};
+use crate::veil_boss::VeilBossKind;
 use super::army_activity::{army, found, slot_army};
+use super::boss_powers::{carried, effects, give_power};
 use super::the_dark::{explore, found_guard, out, stand};
 
 const NOW: u64 = FIXTURE_START + 600;
@@ -278,4 +281,40 @@ fn a_spire_starts_no_fight() {
     assert_eq!(occupant.category, crate::taxonomy::SPIRE_OCCUPIER);
     assert_eq!(battles(ref events, scene.d).len(), 0);
     assert_eq!(army(scene.d, scene.key).troops.count, 25_000 * RESOURCE_PRECISION);
+}
+
+#[test]
+fn an_ambushed_army_that_lives_leaves_its_venom_on_the_foe() {
+    let scene = scene(TroopType::Knight, 20_000);
+    give_power(scene.d, scene.key, VeilBossKind::Hydra, 10, true);
+    let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
+    let foe = found_guard(scene.d, scene.key.game_id, tile);
+    let site = site_at(scene, tile).unwrap();
+    assert_eq!(army(scene.d, scene.key).troops.count, (20_000 - third(foe)) * RESOURCE_PRECISION);
+    assert_eq!(guard_left(scene, site), foe - (2 * (60_000 - foe) + 9) / 18);
+    let interval = crate::tests::context(scene.d.games, scene.key.game_id)
+        .rules
+        .unbox()
+        .tick_config
+        .armies_tick_in_seconds;
+    assert_eq!(
+        carried(scene.d, PowerEffectsKey { game_id: scene.key.game_id, entity_id: site, slot: 0 }),
+        PowerEffects { venom: 10, venom_tick: NOW / interval, ..Default::default() },
+    );
+    assert_eq!(effects(scene.d, scene.key), Default::default());
+}
+
+#[test]
+fn a_shield_takes_an_ambush_and_the_army_answers_with_all_its_troops() {
+    let scene = scene(TroopType::Knight, 20_000);
+    give_power(scene.d, scene.key, VeilBossKind::Ammit, 30, true);
+    interact_with_state(
+        scene.d.games,
+        || crate::logic::boss_powers::fill_army_shield(scene.key, scene.home.entity_id, 20_000 * RESOURCE_PRECISION),
+    );
+    let (_, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
+    let foe = found_guard(scene.d, scene.key.game_id, tile);
+    assert_eq!(army(scene.d, scene.key).troops.count, 20_000 * RESOURCE_PRECISION);
+    assert_eq!(effects(scene.d, scene.key).shield, (6_000 - third(foe)) * RESOURCE_PRECISION);
+    assert_eq!(guard_left(scene, site_at(scene, tile).unwrap()), foe - 6_667);
 }

@@ -6,7 +6,7 @@ import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
 import {
-  BANE_MODELS,
+  BOON_MODELS,
   configManager,
   expeditionDepth,
   readExpeditionRules,
@@ -15,7 +15,7 @@ import {
   realmWornSkinFamily,
   siteDisplayName,
   siteKindOf,
-  underTeamBane,
+  underBane,
   type SiteKind,
 } from "@bibliothecadao/eternum";
 import { BaneRing, REALM_BANE_DIAMETER } from "./bane-ring";
@@ -445,7 +445,7 @@ export class StructureManager {
             if (row?.game_id === configManager.getActiveGameId()) touched.add(safeInteger(row.home));
           }
         }
-        if (changes.some((change) => BANE_MODELS.some((model) => model === change.model))) this.refreshRealmBanes();
+        if (changes.some((change) => BOON_MODELS.some((model) => model === change.model))) this.refreshRealmBanes();
         if (refreshAll) {
           this.structureInfoCache.clear();
           this.requestVisibleStructuresRefresh({ refreshExisting: true });
@@ -1790,7 +1790,7 @@ export class StructureManager {
       return;
     }
 
-    this.placeRealmBane(structure, this.isUnderTeamBane(structure));
+    this.placeRealmBane(structure, this.isUnderBane(structure));
     this.plates.setLabel({
       entityId: structure.entityId,
       position,
@@ -1830,13 +1830,13 @@ export class StructureManager {
   private refreshRealmBanes(): void {
     for (const entityId of this.compactLabelIds) {
       const structure = this.resolveStructureInfoByEntityId(entityId);
-      if (structure) this.placeRealmBane(structure, this.isUnderTeamBane(structure));
+      if (structure) this.placeRealmBane(structure, this.isUnderBane(structure));
     }
   }
 
-  private isUnderTeamBane(structure: StructureInfo): boolean {
+  private isUnderBane(structure: StructureInfo): boolean {
     if (!this.store || structure.structureType !== StructureType.Realm) return false;
-    return underTeamBane(
+    return underBane(
       this.store,
       configManager.getActiveGameId(),
       safeInteger(structure.entityId),

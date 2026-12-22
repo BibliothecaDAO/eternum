@@ -10,10 +10,11 @@ import {
   sharingStore,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmWait, type Stock } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "./hud/army-order";
+import { standingBuildings } from "./production/store-makers";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
 
 const AMBER_FILL_SHARE = 0.8;
@@ -24,6 +25,7 @@ type RealmStore = {
   limit: number | undefined;
   filled: number | undefined;
   perHour: number | undefined;
+  castleOnly: boolean;
   /** Seconds until its next whole unit is in, counted from what has accrued since the last; none when it does not fill. */
   nextIn: number | undefined;
   /** Seconds until it is full at the current rate; 0 when full, none when it does not fill. */
@@ -53,7 +55,9 @@ export const readRealmStore = (
   const fillPerHour = sumKnown(sharing.map((resource) => realmPerHour(store, realmId, resource, clock.now)));
   const fullIn = secondsUntilFull(filled, limit, fillPerHour);
   const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, { perHour, limit }, realm.game_id);
-  return { amount, limit, filled, perHour, nextIn, fullIn, tone: storeTone(filled, limit, fullIn) };
+  const castleOnly =
+    stock === ResourcesIds.Labor && standingBuildings(store, realmId, BuildingType.ResourceLabor) === 0;
+  return { amount, limit, filled, perHour, castleOnly, nextIn, fullIn, tone: storeTone(filled, limit, fullIn) };
 };
 
 const sumKnown = (amounts: readonly (number | undefined)[]): number | undefined =>

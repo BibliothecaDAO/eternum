@@ -1,5 +1,5 @@
 import { ResourcesIds } from "../constants/resource-ids";
-import { questCatalog } from "../constants/quests";
+import { dailyQuests } from "../constants/quests";
 import { resources } from "../constants/resources";
 import { StructureType } from "../constants/structure-type";
 import { GuardSlot } from "../constants/troops";
@@ -358,7 +358,7 @@ describe("nouns", () => {
   });
 
   it("writes a quest's objective by its verb and many of its unit, and its line one or many by the target", () => {
-    for (const quest of questCatalog) {
+    for (const quest of dailyQuests) {
       expect(questObjective(quest)).toBe([quest.verb, quest.unit.other].join(" "));
       expect(questLine(quest, 1)).toBe([quest.verb, "1", quest.unit.one].join(" "));
       expect(questLine(quest, 2_500)).toBe([quest.verb, "2,500", quest.unit.other].join(" "));

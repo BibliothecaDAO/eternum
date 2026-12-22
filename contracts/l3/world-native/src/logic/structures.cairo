@@ -719,6 +719,7 @@ pub mod StructuresLogic {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::MAP),
                 },
                 key,
+                home_id,
                 seed,
                 timestamp,
                 game_context.rules.unbox(),

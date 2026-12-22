@@ -2,11 +2,11 @@
 // Production schema generation never loads this test class.
 #[derive(Drop, Serde)]
 pub struct FactWire {
-    pub first_team_bane: crate::banes::FirstTeamBane,
-    pub world_bane: crate::banes::WorldBane,
-    pub bane_progress: crate::banes::BaneProgress,
-    pub team_bane: crate::deep::TeamBane,
-    pub altar_bar: crate::deep::AltarBar,
+    pub race_goal: crate::race::RaceGoal,
+    pub altar_minutes: crate::boons::AltarMinutes,
+    pub boon_day_key: crate::boons::BoonDayKey,
+    pub boon_day: crate::boons::BoonDay,
+    pub boon_rules: crate::boons::BoonRules,
     pub quest_progress: crate::quests::QuestProgress,
     pub settlement_rules: crate::settlement::SettlementRules,
     pub arrival: crate::arrivals::Arrival,
@@ -56,7 +56,6 @@ pub struct FactWire {
     pub board_rules: crate::buildings::BoardRules,
     pub nature_gain: crate::buildings::NatureGain,
     pub frontier_discovery_rules: crate::expeditions::FrontierDiscoveryRules,
-    pub race_rules: crate::race::RaceRules,
     pub research_row: crate::research::ResearchRow,
     pub resource_rule: crate::resources::ResourceRule,
     pub resource_slot: crate::resources::ResourceSlot,

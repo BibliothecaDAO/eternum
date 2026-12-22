@@ -8,21 +8,18 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-import { type AspectCardData, type AspectStatusBadge, completedStagesOf, isStatusLoading } from "./aspect-status-model";
+import type { BoonFace } from "../day/boon-face";
+import { type AspectCardData, shareOf } from "./aspect-status-model";
 
 export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
-  const completed = completedStagesOf(card.height, card.finishHeight, card.stages);
   const name = aspectName(card.aspectId);
-  const unknownStatus = isStatusLoading(card);
 
   return (
     <article
       data-aspect-card="shell"
       data-aspect-id={card.aspectId}
-      data-stage={completed}
       data-own={card.own || undefined}
       data-height={card.height}
-      data-bane-state={card.baneState}
       style={aspectVariables(card.aspectId) as CSSProperties}
       className="hyper-tile aspect-card"
       aria-label={words.aspectPage.height(card.height, card.finishHeight)}
@@ -39,25 +36,12 @@ export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
         </span>
       </div>
 
-      <div className="aspect-card__bars">
-        <div className="aspect-card__race">
-          <div
-            className="season-aspect__stages aspect-card__pips"
-            data-stage-triumphs
-            aria-label={words.aspectPage.stage(card.stage, card.stages)}
-          >
-            {Array.from({ length: card.stages }, (_, index) => (
-              <i
-                key={index}
-                className="aspect-card__pip"
-                data-done={index < completed || undefined}
-                data-now={(index === completed && completed < card.stages) || undefined}
-                aria-hidden="true"
-              />
-            ))}
-          </div>
-        </div>
-      </div>
+      <i
+        className="aspect-card__rise"
+        data-aspect-rise=""
+        style={{ "--rise": percentOf(card.height, card.finishHeight) } as CSSProperties}
+        aria-hidden="true"
+      />
 
       <div className="season-aspect__foot aspect-card__foot">
         {card.members !== null && (
@@ -66,31 +50,20 @@ export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
             {formatExact(card.members)}
           </span>
         )}
-        {(card.badges.length > 0 || unknownStatus) && (
-          <AspectBadges badges={card.badges} unknownStatus={unknownStatus} />
-        )}
+        {card.effects === null ? <LoadingBadge /> : card.effects.length > 0 && <AspectBadges effects={card.effects} />}
       </div>
     </article>
   );
 };
 
-const CardTip = ({
-  title,
-  aside,
-  rule,
-  edge,
-}: {
-  title: string;
-  aside?: string;
-  rule?: string;
-  edge: "start" | "end";
-}) => (
+const percentOf = (value: number, whole: number): string => `${Math.round(shareOf(value, whole) * 100)}%`;
+
+const CardTip = ({ title, figure, edge }: { title: string; figure?: string; edge: "start" | "end" }) => (
   <span className="aspect-card__tip" role="tooltip" data-edge={edge}>
     <span className="aspect-card__tip-head">
       <span className="aspect-card__tip-name">{title}</span>
-      {aside && <span className="aspect-card__tip-height">{aside}</span>}
+      {figure && <span className="aspect-card__tip-figure">{figure}</span>}
     </span>
-    {rule && <span className="aspect-card__tip-rule">{rule}</span>}
   </span>
 );
 
@@ -123,19 +96,18 @@ const Tipped = ({
 
 const AltarRing = ({ altar, children }: { altar: AspectCardData["altar"]; children: ReactNode }) => {
   if (!altar) return children;
-  const share = altar.threshold > 0 ? Math.min(1, Math.max(0, altar.charge / altar.threshold)) : 0;
   return (
     <Tipped
       className="aspect-card__ring"
-      data-aspect-bane-bar
+      data-aspect-altar-bar
       data-charge={altar.charge}
       data-threshold={altar.threshold}
-      style={{ "--charge": `${Math.round(share * 100)}%` } as CSSProperties}
+      style={{ "--charge": percentOf(altar.charge, altar.threshold) } as CSSProperties}
       label={words.seasonBoard.altarLine(altar.charge, altar.threshold)}
       tip={
         <CardTip
           title={words.seasonBoard.altar}
-          aside={words.seasonBoard.altarCharge(altar.charge, altar.threshold)}
+          figure={words.seasonBoard.altarCharge(altar.charge, altar.threshold)}
           edge="start"
         />
       }
@@ -145,26 +117,29 @@ const AltarRing = ({ altar, children }: { altar: AspectCardData["altar"]; childr
   );
 };
 
-const AspectBadges = ({ badges, unknownStatus }: { badges: readonly AspectStatusBadge[]; unknownStatus: boolean }) => (
+const AspectBadges = ({ effects }: { effects: readonly BoonFace[] }) => (
   <span className="aspect-card__chips" data-aspect-badges>
-    {badges.map((badge, index) => (
+    {effects.map(({ effect, kind, icon, name }) => (
       <Tipped
-        key={`${badge.kind}-${index}`}
+        key={`${effect}-${kind}`}
         className="aspect-card__chip"
-        data-badge-kind={badge.kind}
-        label={badge.label}
-        tip={<CardTip title={badge.label} rule={badge.detail} edge="end" />}
+        data-badge-kind={effect}
+        label={name}
+        tip={<CardTip title={name} edge="end" />}
       >
-        <Icon name={badge.icon} size={16} />
+        <Icon name={icon} size={16} />
       </Tipped>
     ))}
-    {unknownStatus && (
-      <span
-        className="aspect-card__chip"
-        data-state="unknown"
-        aria-busy="true"
-        aria-label={words.triumph.statusLoading}
-      />
-    )}
+  </span>
+);
+
+const LoadingBadge = () => (
+  <span className="aspect-card__chips">
+    <span
+      className="aspect-card__chip"
+      data-state="unknown"
+      aria-busy="true"
+      aria-label={words.seasonBoard.effectsLoading}
+    />
   </span>
 );

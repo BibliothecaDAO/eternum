@@ -87,11 +87,7 @@ const facts = vi.hoisted(() => ({
   // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
   absenceKnown: () => ({ known: {} }),
   requireOrAbsent: (model: string) =>
-    model === "RaceMember"
-      ? { known: { glory: 0n, contribution: 0n } }
-      : model === "AltarBar"
-        ? { known: { charge: 0 } }
-        : { known: {} },
+    model === "RaceMember" ? { known: { glory: 0n, contribution: 0n } } : { known: {} },
   inGame: () => [],
   sitesAt: () => [],
   structuresOwnedBy: () => [{ entity_id: 7 }],

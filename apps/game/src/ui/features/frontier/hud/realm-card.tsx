@@ -192,7 +192,9 @@ const StoreCell = ({
         value={<StoreValue store={store} />}
         caption={
           rate ? (
-            <BaneFigure figure="production">{rate}</BaneFigure>
+            <BaneFigure figure="Worker" altered={!store.castleOnly}>
+              {rate}
+            </BaneFigure>
           ) : troop ? undefined : (
             FRONTIER_STORES[store.kind].word
           )

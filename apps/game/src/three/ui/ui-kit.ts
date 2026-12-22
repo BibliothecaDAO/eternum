@@ -434,27 +434,13 @@ export const loadingRows = (label: string, rows = 3): UiBox =>
     { gap: 12, pad: [16, 16, 16, 16], element: { tag: "div", label, attributes: { role: "status" } } },
   );
 
-export const tip = ({
-  title,
-  aside,
-  rule: line,
-  timing,
-  timingTone = TONE.gold,
-}: {
-  title: string;
-  aside?: string;
-  rule?: string | null;
-  timing?: string | null;
-  timingTone?: UiColor;
-}): UiBox =>
+export const tip = ({ title, aside }: { title: string; aside?: string }): UiBox =>
   column(
     [
       row([text(title, TYPE.labelStrong, TONE.ink), aside && text(aside, TYPE.label, TONE.gold)], {
         gap: 8,
         wrap: true,
       }),
-      line && text(line, TYPE.label, TONE.muted),
-      timing && text(timing, TYPE.labelStrong, timingTone),
     ],
     {
       gap: 2,

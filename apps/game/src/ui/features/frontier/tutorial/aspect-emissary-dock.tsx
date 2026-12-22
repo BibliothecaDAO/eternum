@@ -103,7 +103,7 @@ export function AspectEmissaryDock({
         tone={completed ? "done" : "aspect"}
         aspect={aspectId}
         picture={{ icon: emissary.portrait, alt: emissary.name }}
-        badge={{ aspect: aspectId }}
+        speaker={aspectId}
         kicker={emissary.name}
         title={shownTitle}
         label={title}

@@ -58,6 +58,7 @@ pub trait IFrontierGuardInitialization<T> {
     fn initialize_structure_guards(
         ref self: T,
         key: crate::resources::ResourceKey,
+        home: u64,
         seed: u256,
         timestamp: u64,
         rules: crate::rules::SliceRules,

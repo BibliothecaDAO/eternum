@@ -2994,20 +2994,6 @@ button.ui-card__choose:disabled {
   outline: none;
   box-shadow: var(--hud-focus);
 }
-.ui-quest__ribbon {
-  display: inline-flex;
-  align-self: flex-start;
-  height: 22px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 16px 0 8px;
-  background: color-mix(in srgb, var(--quest-tone) 34%, rgb(0 0 0 / 0.4));
-  border-left: 3px solid var(--quest-tone);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
-  font-size: var(--hud-text-label);
-  font-weight: var(--hud-weight-strong);
-  white-space: nowrap;
-}
 .ui-quest__line {
   display: flex;
   align-items: center;
@@ -3080,8 +3066,7 @@ button.ui-card__choose:disabled {
   justify-content: flex-end;
   gap: 6px;
 }
-.ui-quest__reward,
-.ui-quest__twice {
+.ui-quest__reward {
   display: inline-flex;
   height: 26px;
   align-items: center;
@@ -3094,13 +3079,6 @@ button.ui-card__choose:disabled {
 }
 .ui-quest__reward[data-gold] {
   color: rgb(var(--hud-gold));
-}
-.ui-quest__twice {
-  height: 22px;
-  padding: 0 6px;
-  border: 1px dashed rgb(var(--hud-gold) / 0.6);
-  border-radius: var(--hud-radius-control);
-  color: rgb(var(--hud-gold) / 0.8);
 }
 .ui-quest .ui-button[data-quest-claim] {
   min-height: 26px;

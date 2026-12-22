@@ -11,7 +11,6 @@ use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
 use crate::troops::{ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, kill, muster, slot_army};
-use super::banes::given_world_bane;
 use super::deep_sites::applied;
 
 fn setup(kind: u8) -> (Deployment, ExplorerKey) {
@@ -44,13 +43,6 @@ fn progress(d: Deployment, home: ResourceKey) -> u128 {
     interact_with_state(d.games, || crate::logic::quests::read(home, 0).progress)
 }
 
-fn calm_until(d: Deployment, game_id: u32, last: u64) -> u64 {
-    for day in 1..last + 1 {
-        given_world_bane(d, game_id, day, 0);
-    }
-    day_start(d, game_id, last)
-}
-
 fn raise_castle(d: Deployment, home: ResourceKey, castle: u8) {
     let armies = crate::troops::armies_at_level(crate::balance::rules::TROOP_LIMIT_CONFIG, castle - 1);
     world_test_support::tests::play_fixture::raise_army_cap(d, home, armies);
@@ -61,7 +53,7 @@ fn quest(d: Deployment, home: ResourceKey, day: u64) -> crate::quests::QuestProg
 }
 
 fn target(kind: u8, castle: u8) -> u128 {
-    crate::logic::banes::target(kind, castle)
+    crate::logic::quests::target(kind, castle)
 }
 
 fn claims(d: Deployment, home: ResourceKey, day: u64, at: u64) -> bool {
@@ -97,7 +89,7 @@ fn deploy(d: Deployment, home: ResourceKey, slot: u8, at: u64) -> ExplorerKey {
 }
 
 fn open_empty_tile(d: Deployment, key: ExplorerKey, at: u64) {
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Discovery::None);
+    let root = discovery_root(key.game_id, next_finds(d, key), 0, Discovery::None);
     let mut events = spy_events();
     if !explore_with_root(d, key.game_id, key.explorer_id, root, at) {
         panic!("{}", world_test_support::tests::play_fixture::rejection(ref events, d.games).reason);
@@ -110,7 +102,7 @@ fn home(d: Deployment, key: ExplorerKey) -> ResourceKey {
 
 fn discover(d: Deployment, key: ExplorerKey, expected: Discovery, at: u64) -> ResourceKey {
     let destination = crate::geometry::neighbor(army(d, key).coord, 0);
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, expected);
+    let root = discovery_root(key.game_id, next_finds(d, key), 0, expected);
     let mut events = spy_events();
     if !explore_with_root(d, key.game_id, key.explorer_id, root, at) {
         panic!("{}", world_test_support::tests::play_fixture::rejection(ref events, d.games).reason);
@@ -135,7 +127,7 @@ fn map_counts_new_tiles_and_neither_refused_nor_repeated_moves() {
         ),
     );
     assert_eq!(progress(d, home), 0);
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Discovery::None);
+    let root = discovery_root(key.game_id, next_finds(d, key), 0, Discovery::None);
     assert!(explore_with_root(d, key.game_id, key.explorer_id, root, FIXTURE_START));
     assert_eq!(progress(d, home), 1);
     apply(d, key.game_id, Command::Explore(crate::commands::Explore { explorer_id: key.explorer_id, direction: 3 }));
@@ -155,7 +147,7 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
         key.game_id,
         Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site.entity_id }),
     );
-    let hunts = interact_with_state(d.games, || crate::logic::banes::target(crate::quests::HUNT, 1));
+    let hunts = interact_with_state(d.games, || crate::logic::quests::target(crate::quests::HUNT, 1));
     let (labor, essence) = crate::quests::reward(
         crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, 100, 1,
     );
@@ -244,7 +236,7 @@ fn assert_only_its_own_action_fills(kind: u8) {
         let (d, yesterday) = setup_on(kind, 1);
         let home = home(d, yesterday);
         raise_castle(d, home, castle);
-        let today = calm_until(d, home.game_id, 1);
+        let today = day_start(d, home.game_id, 1);
         let key = deploy(d, home, 0, today);
         deploy(d, home, 1, today);
         strong_frontier_army(d, home.game_id, key);
@@ -300,7 +292,7 @@ fn a_realm_full_of_armies_yesterday_deploys_today_and_a_fallen_army_still_counts
     raise_castle(d, home, 2);
     deploy(d, home, 2, FIXTURE_START);
     assert!(!execute_in_game(d, home.game_id, muster(home.entity_id, 3, 3, 1), FIXTURE_START));
-    let today = calm_until(d, home.game_id, 1);
+    let today = day_start(d, home.game_id, 1);
     assert_eq!(quest(d, home, 1).progress, 0);
     let fresh = deploy(d, home, 0, today);
     assert_eq!(quest(d, home, 1).progress, 1);
@@ -319,7 +311,7 @@ fn a_purchase_of_today_or_the_three_days_before_is_paid_once() {
     for age in array![0_u64, 1, crate::quests::UPGRADE_DAYS_BEFORE.into()] {
         let (d, key) = setup_on(crate::quests::UPGRADE, 4);
         let home = home(d, key);
-        let today = calm_until(d, home.game_id, 4);
+        let today = day_start(d, home.game_id, 4);
         let bought = day_start(d, home.game_id, 4 - age);
         if age == 1 {
             grant(d, home, crate::resources::ESSENCE, 100000 * crate::rules::RESOURCE_PRECISION);
@@ -348,7 +340,7 @@ fn a_doctrine_level_fills_upgrade_as_any_research_does() {
     let (d, key) = setup_on(crate::quests::UPGRADE, 1);
     let home = home(d, key);
     raise_castle(d, home, 3);
-    let today = calm_until(d, home.game_id, 1);
+    let today = day_start(d, home.game_id, 1);
     grant(d, home, crate::resources::ESSENCE, 100000 * crate::rules::RESOURCE_PRECISION);
     assert_eq!(interact_with_state(d.games, || crate::logic::quests::upgrade_day(home)), None);
     assert!(!claims(d, home, 1, today));
@@ -371,7 +363,7 @@ fn labor_held(d: Deployment, home: ResourceKey) -> u128 {
 fn a_purchase_four_days_old_a_removal_and_a_castle_leave_upgrade_unfinished() {
     let (d, key) = setup_on(crate::quests::UPGRADE, 4);
     let home = home(d, key);
-    let today = calm_until(d, home.game_id, 4);
+    let today = day_start(d, home.game_id, 4);
     build(d, home, FIXTURE_START);
     world_test_support::tests::building_commands::build_labor_stores(d, home, FIXTURE_START);
     assert!(!claims(d, home, 4, today));
@@ -388,20 +380,6 @@ fn a_purchase_four_days_old_a_removal_and_a_castle_leave_upgrade_unfinished() {
     assert!(claims(d, home, 4, today));
     assert_eq!(quest(d, home, 4), crate::quests::QuestProgress { progress: 1, completed_level: 2 });
 }
-
-#[test]
-fn a_bane_day_keeps_its_own_quest_from_a_purchase_and_still_notes_the_purchase() {
-    let (d, key) = setup_on(crate::quests::UPGRADE, 1);
-    let home = home(d, key);
-    given_world_bane(d, home.game_id, 1, crate::banes::MIST_TIDE);
-    let today = day_start(d, home.game_id, 1);
-    build(d, home, today);
-    assert_eq!(interact_with_state(d.games, || crate::logic::banes::quest_kind(home, 1)), crate::quests::LIGHTS);
-    assert_eq!(quest(d, home, 1), crate::quests::QuestProgress { progress: 0, completed_level: 0 });
-    assert_eq!(interact_with_state(d.games, || crate::logic::quests::upgrade_day(home)), Some(1));
-    assert!(!claims(d, home, 1, today));
-}
-
 
 #[test]
 fn a_veil_boss_beaten_counts_one_for_the_hunt() {

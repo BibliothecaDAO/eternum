@@ -18,16 +18,16 @@ export function readDeepSitePays(
   game_id: number,
   kind: number,
 ): DeepPay[] | null {
-  const race = store.get("RaceRules", { game_id });
-  if (!race && !store.absenceKnown("RaceRules", { game_id }).known) return null;
-  const banes = store.get("BaneRules", { game_id });
-  if (!banes && !store.absenceKnown("BaneRules", { game_id }).known) return null;
+  const race = store.get("RaceGoal", { game_id });
+  if (!race && !store.absenceKnown("RaceGoal", { game_id }).known) return null;
+  const boons = store.get("BoonRules", { game_id });
+  if (!boons && !store.absenceKnown("BoonRules", { game_id }).known) return null;
   const family = deepSiteFamily(kind);
   const pays: (DeepPay | false)[] = [
     Boolean(race) && family === "foundation" && "height",
     family === "core" && "essence",
     family === "mine" && "labor",
-    Boolean(banes) && family === "altar" && "bar",
+    Boolean(boons) && family === "altar" && "bar",
   ];
   return pays.filter((pay): pay is DeepPay => pay !== false);
 }
