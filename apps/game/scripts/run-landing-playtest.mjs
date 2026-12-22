@@ -10,6 +10,7 @@ import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
 import { PANEL_SWEEP_VIEWPORTS, panelSweepParts } from "./run-panel-sweep.mjs";
+import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
@@ -165,6 +166,7 @@ async function main(argv) {
   try {
     const api = await startLabApi(owner);
     const client = await startClient({ owner, runDir, apiOrigin: api.origin });
+    await requireInstallableApp(client.distDir);
     const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run), proxy: api.origin });
     verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
     unansweredReads = [...api.unanswered];
@@ -175,6 +177,11 @@ async function main(argv) {
     await owner.releaseAll();
   }
   writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads });
+}
+
+async function requireInstallableApp(distDir) {
+  const { failures } = await verifyPwaBuild(distDir);
+  if (failures.length > 0) throw new Error(`the installed app's files: ${failures.join("; ")}`);
 }
 
 function playRun({ owner, run, args, proxy }) {
