@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
+import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
 import type { AppShellModalKind } from "@/app";
 import type { LabConnectStep, LabDoorwayState, LabPartnerState } from "@/shell/lab/app-lab-flows";
@@ -383,15 +384,14 @@ describe("panel sweep registry", () => {
   });
 
   it("opens every swept lab page on one of that page's own states", () => {
-    for (const [route, states] of Object.entries(LAB_PAGE_SWEEP)) {
+    for (const [route, states] of nonEmpty(Object.entries(LAB_PAGE_SWEEP))) {
       const page = route.split("/")[0];
       const opened = Object.entries(PANEL_SWEEP_REGISTRY).flatMap(([id, { local }]) => {
         const state =
           "path" in local ? local.path.match(new RegExp(`^/lab/app/[^/]+/${page}/([^/]+)$`))?.[1] : undefined;
         return state ? [{ id, state }] : [];
       });
-      expect(opened.length, route).toBeGreaterThan(0);
-      for (const { id, state } of opened) expect(states[state], `${route} ${state}`).toBe(id);
+      for (const { id, state } of nonEmpty(opened)) expect(states[state], `${route} ${state}`).toBe(id);
     }
   });
 

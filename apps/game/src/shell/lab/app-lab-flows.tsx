@@ -110,15 +110,12 @@ export const LabConnect = () => {
   return <WindowStage>{LAB_CONNECT_STEPS[step as LabConnectStep]()}</WindowStage>;
 };
 
-export type LabDoorwayState = keyof typeof LAB_DOORWAYS | typeof FOUNDING;
-
-const FOUNDING = "founding";
 const LAB_DOORWAY_RESULTS = "/lab/app/season-over/results/0x5245414c4d53-3";
 
 export const LabDoorway = () => {
   const { state } = useParams();
   const now = useWallClockSeconds();
-  if (state === FOUNDING) return <LabFounding />;
+  if (state && Object.hasOwn(LAB_FOUNDING, state)) return LAB_FOUNDING.founding;
   const view = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
   if (!view) return <LostPage />;
   return (
@@ -154,6 +151,10 @@ const LabFounding = () => {
     />
   );
 };
+
+const LAB_FOUNDING = { founding: <LabFounding /> };
+
+export type LabDoorwayState = keyof typeof LAB_DOORWAYS | keyof typeof LAB_FOUNDING;
 
 const LAB_SHARED_DAY: SharedDay = {
   player: LAB_PLAYER,
