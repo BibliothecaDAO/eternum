@@ -15,6 +15,17 @@ troops, cancels Delete once, confirms it and checks the army disappears. `--step
 reinforcement command and resulting balances. `--steps lab-actions-oath-pick` deletes an army that holds an Oath, then
 opens Deploy on its slot and picks another troop.
 
+Frontier's Veil boss: while the map shows the Veil, a bar under the top row says the boss's points of the day. Tap the
+boss with no army selected for what its points are worth now and at most; with an army selected its card shows the
+fight. The "?" on the card opens the rest of its rules. Once beaten, a badge above the armies (between the armies and
+the minimap on a computer) names the power won and the time it lasts. `--steps lab-veil-boss` plays all of it.
+
+Frontier's cart: when wheat or labor waits at the gate, a red chip with the time left stands under the phone's top row
+(in the computer's top row). Tap it for what waits and when it is lost. `--steps lab-cart`.
+
+Frontier's Achievements: **Menu**, then **Achievements** on a phone; **Achievements** in the top row on a computer.
+`--steps lab-achievements`.
+
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 

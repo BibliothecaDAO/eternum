@@ -1,4 +1,5 @@
 import { drawPart } from "@/testing/drawn-part";
+import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -54,7 +55,8 @@ const leftOf = (element: HTMLElement | null): number =>
 it("lists every achievement the game holds, with the Glory and Renown they give", () => {
   const surface = draw(standingWith({}));
   expect(surface.querySelectorAll("[data-achievement]")).toHaveLength(NAMES.length);
-  for (const name of NAMES) expect(rowOf(surface, name).textContent).toContain(words.achievements.names[name]);
+  for (const name of nonEmpty(NAMES))
+    expect(rowOf(surface, name).textContent).toContain(words.achievements.names[name]);
   expect(surface.textContent).toContain(words.deep.glory(1_250));
   expect(surface.textContent).toContain(words.achievements.renown(107));
 });
