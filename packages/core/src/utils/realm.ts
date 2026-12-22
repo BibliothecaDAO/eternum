@@ -9,7 +9,7 @@ import { canonicalRealm } from "./canonical-realm";
 import { unpackValue } from "./packed-data";
 
 /** A Realm's canonical name; none for a number that is no Realm's. */
-export const getRealmNameById = (realmId: ID): string => {
+const getRealmNameById = (realmId: ID): string => {
   try {
     return canonicalRealm(realmId).name;
   } catch {

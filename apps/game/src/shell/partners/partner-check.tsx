@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Partner } from "@realms-world/identity";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import { MessageCard } from "@/launcher/windows/message-card";
 
@@ -41,10 +41,6 @@ export const usePartners = (owner: string | null) => {
   });
   return read.data ?? { privyAppId: null, partners: [] };
 };
-
-export const PartnerMark = ({ partner, size }: { partner: Partner; size: number }) => (
-  <Icon name={PARTNER_MARKS[partner]} size={size} />
-);
 
 interface CardView {
   title: string;

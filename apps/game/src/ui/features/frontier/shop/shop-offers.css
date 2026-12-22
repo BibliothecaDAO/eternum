@@ -479,93 +479,9 @@
   color: var(--offer-gold);
 }
 
-.shop-offers__rewards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
-  gap: theme(spacing.2);
-}
-
-.shop-offers__reward {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: theme(spacing.2) theme(spacing.1);
-  border: 1px solid color-mix(in srgb, var(--offer-gold) 30%, transparent);
-  border-radius: 12px;
-  background: var(--offer-well);
-  text-align: center;
-  color: var(--offer-ink);
-}
-
-.shop-offers__reward b {
-  font-size: var(--offer-text-heading);
-  font-weight: 800;
-}
-
-.shop-offers__reward small {
-  color: var(--offer-muted);
-  font-size: var(--offer-text-label);
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.shop-offers__checkout {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: center;
-  gap: theme(spacing.3);
-}
-
-.shop-offers__checkout > :not(.shop-offers__checkout-art, .shop-offers__checkout-head) {
-  grid-column: 1 / -1;
-}
-
 .shop-offers__checkout-art {
   width: 88px;
   aspect-ratio: 1;
   object-fit: contain;
   mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
-}
-
-.shop-offers__checkout-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: theme(spacing.2);
-}
-
-.shop-offers__checkout .shop-offers__card-title {
-  font-size: var(--offer-text-heading);
-}
-
-.shop-offers__checkout .shop-offers__rewards {
-  grid-template-columns: minmax(0, 1fr);
-  gap: theme(spacing.1);
-}
-
-.shop-offers__checkout .shop-offers__reward {
-  flex-direction: row;
-  gap: theme(spacing.2);
-  padding: theme(spacing.1) theme(spacing.2);
-  text-align: start;
-}
-
-.shop-offers__checkout .shop-offers__reward b {
-  font-size: var(--offer-text-body);
-}
-
-.shop-offers__checkout .shop-offers__reward [data-icon] {
-  width: 28px;
-  height: 28px;
-}
-
-.shop-offers__gift-note {
-  padding: theme(spacing.2) theme(spacing.3);
-  border: 1px solid color-mix(in srgb, var(--offer-gold) 45%, transparent);
-  border-radius: 10px;
-  background: var(--offer-well);
-  font-weight: 700;
-  font-size: var(--offer-text-label);
-  color: var(--offer-ink);
 }

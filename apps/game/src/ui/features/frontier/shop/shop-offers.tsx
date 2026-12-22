@@ -79,7 +79,7 @@ export const offerTarget = {
   item: (kind: ShopItemKind) => `item:${kind}`,
 };
 
-export type OfferBuy = { readonly target: string; readonly onBuy: () => void; readonly disabled?: boolean };
+type OfferBuy = { readonly target: string; readonly onBuy: () => void; readonly disabled?: boolean };
 
 const BuyCard = ({
   className,
@@ -104,7 +104,7 @@ const BuyCard = ({
     </div>
   );
 
-export const PriceFigure = ({ price }: { price: OfferPrice }) =>
+const PriceFigure = ({ price }: { price: OfferPrice }) =>
   "dollars" in price ? (
     <span>{formatDollars(price.dollars)}</span>
   ) : (
@@ -274,40 +274,3 @@ export const FragmentTile = ({ product, buy }: { product: keyof typeof STORE_PRO
     />
   );
 };
-
-const RewardGrid = ({ rewards }: { rewards: readonly OfferItem[] }) => (
-  <ul className="shop-offers__rewards">
-    {rewards.map((reward) => (
-      <li key={reward.label} className="shop-offers__reward">
-        <Icon name={reward.icon} size={40} />
-        <b>{reward.figure}</b>
-        <small>{reward.label}</small>
-      </li>
-    ))}
-  </ul>
-);
-
-export const CheckoutProduct = ({
-  art,
-  title,
-  cents,
-  rewards,
-  note,
-}: {
-  art: string;
-  title: string;
-  cents: number;
-  rewards: readonly OfferItem[];
-  note?: string;
-}) => (
-  <div className="shop-offers shop-offers__checkout" data-offer-surface="app">
-    <img className="shop-offers__checkout-art" src={art} alt="" />
-    <div className="shop-offers__checkout-head">
-      <h3 className="shop-offers__card-title">{title}</h3>
-      <span className="shop-offers__price">{formatDollars(cents)}</span>
-    </div>
-    {note && <span className="shop-offers__gift-note">{note}</span>}
-    <span className="shop-offers__section-cue">{words.shop.youGet}</span>
-    <RewardGrid rewards={rewards} />
-  </div>
-);
