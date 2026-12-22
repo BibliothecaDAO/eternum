@@ -552,7 +552,7 @@ export const STEP_SETS = {
           const readDeployHud = () =>
             browser.read(`(() => ({
             troopCards: [...document.querySelectorAll('[data-kit-sheet] [aria-label="Troop type"] button')].map((b) => b.getAttribute("aria-label")),
-            hasSize: Boolean(document.querySelector('[data-kit-sheet] .size-row input[type="range"]')),
+            hasSize: Boolean(document.querySelector('[data-kit-sheet] [data-size-row] input[type="range"]')),
             deployEnabled: Boolean(document.querySelector('[data-kit-sheet] .ui-window__foot button[data-kind="primary"]:not([disabled])')),
             inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);

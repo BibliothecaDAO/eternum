@@ -33,7 +33,6 @@
   "apps/game/src/ui/features/frontier/aspect/aspect-status-card.tsx": 2,
   "apps/game/src/ui/features/frontier/board/season-list.tsx": 1,
   "apps/game/src/ui/features/frontier/deep/deep-site-view.tsx": 2,
-  "apps/game/src/ui/features/frontier/deploy/deploy-view.tsx": 2,
   "apps/game/src/ui/features/frontier/hud/army-row.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/army-token.tsx": 3,
   "apps/game/src/ui/features/frontier/hud/frontier-desktop.tsx": 1,

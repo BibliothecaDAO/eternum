@@ -21,7 +21,7 @@ const ENTRY_MS = 90_000;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
-const AMOUNT_FIELD = "[data-kit-sheet] .size-row input:not([type=range])";
+const AMOUNT_FIELD = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 const KEYBOARD_PX = 336;
 const KEYBOARD_MIN_MAP = Number(
   readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
@@ -354,7 +354,7 @@ const KEYBOARD_DOWN = `(() => {
 const DEPLOY_SHEET = `(() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
   const field = document.querySelector(${JSON.stringify(AMOUNT_FIELD)});
-  const row = field?.closest(".size-row");
+  const row = field?.closest("[data-size-row]");
   return {
     top: sheet ? Math.round(sheet.top) : null,
     bottom: sheet ? Math.round(sheet.bottom) : null,

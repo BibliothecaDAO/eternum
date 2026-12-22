@@ -26,7 +26,6 @@ const AREAS = {
     "ui/features/frontier/research",
     "ui/features/frontier/rollover",
     "ui/features/frontier/value",
-    "ui/features/frontier/deploy/deploy-view.tsx",
     "ui/features/frontier/deploy/deploy-sheet.tsx",
     "ui/features/frontier/amount-range.tsx",
     "ui/features/frontier/refused-verb.tsx",

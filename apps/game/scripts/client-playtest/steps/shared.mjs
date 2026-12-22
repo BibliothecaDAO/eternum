@@ -364,7 +364,7 @@ export const sheetButton = (pattern, within = "[data-kit-sheet]") => `JSON.strin
 
 export const MERGE_CONFIRM_BUTTON = sheetButton("merge into", '[data-kit-sheet] [role="alertdialog"]');
 
-const DEPLOY_COUNT = "[data-kit-sheet] .size-row .ui-field input";
+const DEPLOY_COUNT = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 
 const setDeployCount = (browser, count) =>
   browser.read(`(() => {

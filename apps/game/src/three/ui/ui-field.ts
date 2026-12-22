@@ -253,7 +253,13 @@ export const fieldsOf = (look: UiLook) => {
           chosen: value === max && max > 0,
         }),
       ],
-      { gap: 8, pad: [6, 6, 6, 6], align: "center", paint: look.surface.well.rest },
+      {
+        gap: 8,
+        pad: [6, 6, 6, 6],
+        align: "center",
+        paint: look.surface.well.rest,
+        element: { tag: "div", attributes: { "data-size-row": "" } },
+      },
     );
   };
 

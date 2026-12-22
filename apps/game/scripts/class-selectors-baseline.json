@@ -70,7 +70,6 @@
   "apps/game/src/ui/features/frontier/day/quest-dock.test.tsx": 22,
   "apps/game/src/ui/features/frontier/deep/deep-site-card.test.tsx": 10,
   "apps/game/src/ui/features/frontier/deep/deep-site-view.test.tsx": 22,
-  "apps/game/src/ui/features/frontier/deploy/deploy-sheet.test.tsx": 15,
   "apps/game/src/ui/features/frontier/frontier-hud-season.test.tsx": 4,
   "apps/game/src/ui/features/frontier/frontier-hud.test.tsx": 28,
   "apps/game/src/ui/features/frontier/frontier-selection-sheet.test.tsx": 3,
