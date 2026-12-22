@@ -5,7 +5,7 @@ import { textWidth } from "@/three/ui/ui-type";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, caps, part } from "./frame-marks";
+import { art, part } from "./frame-marks";
 
 const BAR_PAD = 4;
 const TAB_HEIGHT = 56;
@@ -169,10 +169,9 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
   const { type, tone } = look;
   const { badge, plate } = kitOf(look);
   const { key, label, spoken, icon, count, dot, current, press } = place;
-  const name = caps(label);
   const inside: readonly (UiNode | false | null)[] = [
     art(icon, 16),
-    text(name, type.caps, tone.ink),
+    text(label, type.caps, tone.ink),
     glory && text("·", type.label, tone.muted),
     glory &&
       text(glory.value, type.strong, tone.gold, { element: { tag: "span", attributes: { "data-glory-value": "" } } }),
@@ -198,7 +197,7 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
       ],
       {
         key: `place-${key}`,
-        width: glory || count ? undefined : Math.ceil(textWidth(name, type.caps)) + 20 + PLACE_SIDE * 2,
+        width: glory || count ? undefined : Math.ceil(textWidth(label, type.caps)) + 20 + PLACE_SIDE * 2,
         height: PLACE_HEIGHT,
         element: part({
           tag: "button",
@@ -225,7 +224,7 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
   const realmHalf = row(
     [
       art(realm.icon, 22, realm.open ? 1 : FAINT),
-      named && text(caps(words.realm), type.caps, realm.current ? tone.ink : tone.muted),
+      named && text(words.realm, type.caps, realm.current ? tone.ink : tone.muted),
     ],
     {
       height: SWITCH_HEIGHT,
@@ -244,15 +243,14 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
       },
     },
   );
-  const layerName = caps(layer.label);
   const layerHalf = row(
     [
       art(layer.icon, 22),
-      named && row([text(layerName, type.caps, tone.ink)], { grow: 1 }),
+      named && row([text(layer.label, type.caps, tone.ink)], { grow: 1 }),
       !layer.single && art(layer.open ? "chevron-up" : "chevron-down", 14),
     ],
     {
-      width: named ? Math.max(LAYER_PILL, Math.ceil(textWidth(layerName, type.caps)) + 80) : undefined,
+      width: named ? Math.max(LAYER_PILL, Math.ceil(textWidth(layer.label, type.caps)) + 80) : undefined,
       height: SWITCH_HEIGHT,
       gap: 8,
       pad: [0, 12, 0, 12],
@@ -313,7 +311,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
         art(locked ? "lock" : icon, phone ? 26 : 18, locked ? 0.6 : 1),
         column(
           [
-            text(phone ? label : caps(label), phone ? type.heading : type.caps, locked ? tone.muted : tone.ink),
+            text(label, phone ? type.heading : type.caps, locked ? tone.muted : tone.ink),
             line !== undefined && text(line, type.label, tone.muted),
           ],
           { gap: 2, grow: 1 },

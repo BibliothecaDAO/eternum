@@ -5,8 +5,6 @@ import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { caps } from "./frame-marks";
-
 export interface MenuTile {
   icon: IconMeaning;
   label: string;
@@ -57,7 +55,7 @@ const tileSize = (width: number, tablet: boolean) => {
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
   const { badge, plate } = kitOf(look);
-  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(caps(tile.label), look.type.caps, look.tone.ink)], {
+  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)], {
     gap: 8,
     align: "center",
   });

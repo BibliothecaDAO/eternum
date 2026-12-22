@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatShort, sharedWords } from "@bibliothecadao/types";
 
 import type { DayClock } from "../hud/day-clock";
-import { art, caps, part, shownMark, storeColor, toneColor } from "./frame-marks";
+import { art, part, shownMark, storeColor, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
@@ -207,7 +207,7 @@ export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayVi
           label: words.todayWord,
           ring: { share: share ?? 0, tint: toneColor(look, clock.tone) },
         }),
-      row([text(caps(words.day), type.caps, tone.ink), text(String(day), type.strong, tone.ink)], {
+      row([text(words.day, type.caps, tone.ink), text(String(day), type.strong, tone.ink)], {
         gap: 4,
         align: "center",
       }),
@@ -315,15 +315,12 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
   const ink = running ? tone.ink : color;
   const wordsOf = undrawn
     ? column(
-        [
-          text(caps(words.dayBanner.quest), type.tab, tone.muted),
-          text(words.dayBanner.undrawnPill, type.strong, tone.ink),
-        ],
+        [text(words.dayBanner.quest, type.tab, tone.muted), text(words.dayBanner.undrawnPill, type.strong, tone.ink)],
         { align: "start" },
       )
     : row(
         [
-          name && (view.standing.startsWith("bane") ? text(caps(name), type.caps, ink) : text(name, type.strong, ink)),
+          name && text(name, view.standing.startsWith("bane") ? type.caps : type.strong, ink),
           detail === "all" && objective && text(objective, type.label, tone.muted),
         ],
         { gap: 8, align: "center" },

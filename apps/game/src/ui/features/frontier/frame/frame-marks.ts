@@ -9,8 +9,6 @@ type DialTone = Tone | "good";
 
 export const art = (name: IconMeaning, size: number, opacity = 1): UiNode => image(iconUrl(name), size, { opacity });
 
-export const caps = (value: string): string => value.toLocaleUpperCase();
-
 export const part = (element: UiElement): UiElement => ({
   ...element,
   attributes: { "data-hud-part": "", ...element.attributes },

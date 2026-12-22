@@ -8,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { armyPortrait, rankGem, staminaBar } from "../army/army-parts";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, PickedArmyView, SlotView } from "./army-view";
 import { cutFigure } from "./bane-cut";
-import { art, caps, closeButton, part, shownMark } from "./frame-marks";
+import { art, closeButton, part, shownMark } from "./frame-marks";
 
 const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 56;
@@ -31,10 +31,7 @@ export const slotsCard = (
     column(
       [
         row(
-          [
-            text(caps(words.armies), type.caps, tone.ink),
-            count !== undefined && text(count, type.labelStrong, tone.gold),
-          ],
+          [text(words.armies, type.caps, tone.ink), count !== undefined && text(count, type.labelStrong, tone.gold)],
           { pad: [12, 14, 12, 14], justify: "between", align: "center" },
         ),
         kitOf(look).rule(),
