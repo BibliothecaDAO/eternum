@@ -16,7 +16,7 @@ import { useGraphicsDevice } from "./use-graphics-device";
 
 type Build = (feet: readonly TowerFoot[], width: number, height: number) => UiNode;
 
-export interface SeasonSceneInput {
+interface SeasonSceneInput {
   build: Build;
   layout: ReturnType<typeof useLayout>;
   towers: readonly RaceTowerEntry[];

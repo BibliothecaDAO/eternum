@@ -59,7 +59,6 @@ export interface RaceLook {
   rows: number;
   columns: readonly [from: number, to: number];
   fog: { color: ColorRepresentation; near: number; far: number; measuredAtAspect?: number };
-  stillShadows: boolean;
 }
 
 const DEEP_FOG = { color: TERRAIN_DEEP_FOG_COLOR, near: 36, far: 90 };
@@ -73,7 +72,6 @@ export const HOME_RACE_LOOK: RaceLook = {
   rows: 20,
   columns: [0, COLUMNS],
   fog: DEEP_FOG,
-  stillShadows: false,
 };
 
 export const SEASON_RACE_LOOKS = {
@@ -84,7 +82,6 @@ export const SEASON_RACE_LOOKS = {
     leastSpan: 0,
     leastAspect: 0,
     liftShare: 0.13,
-    stillShadows: true,
   },
   phone: {
     ...HOME_RACE_LOOK,
@@ -96,7 +93,6 @@ export const SEASON_RACE_LOOKS = {
     rows: 30,
     columns: [PAGE_COLUMNS, PAGE_COLUMNS * 2],
     fog: { color: 0x1b1430, near: 54, far: 66, measuredAtAspect: 390 / 844 },
-    stillShadows: true,
   },
 } as const satisfies Record<string, RaceLook>;
 

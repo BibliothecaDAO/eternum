@@ -10,7 +10,9 @@ let lose: ReturnType<typeof useGraphicsDevice>["replace"];
 const Page = () => {
   const { device, replace } = useGraphicsDevice();
   lose = replace;
-  useEffect(() => void started.push(new URL(device.href).search), [device]);
+  useEffect(() => {
+    started.push(new URL(device.href).search);
+  }, [device]);
   return null;
 };
 

@@ -14,7 +14,7 @@ import { isSameStarknetAddress } from "@realms-world/identity";
 export type PodiumHolder = { address: string } | "open" | "awarding";
 
 /** A prize place on the season's podium: its place, its LORDS, and who holds it. */
-export type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };
+type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };
 
 /**
  * The season's podium from Herald's board: null while no prize pool is published. Until the winners are posted, the

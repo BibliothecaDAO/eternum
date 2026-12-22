@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { list, panel, ROW_HEIGHT, TYPE, VIEW_STYLE } from "./ui-kit";
+import { list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { column, text } from "./ui-node";
 import { UiView } from "./ui-view";
 
@@ -18,6 +18,7 @@ const wheel = (deltaY: number) => {
   surface.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: 20, clientY: 20, cancelable: true }));
   view.advance(10);
 };
+const rowHeight = () => parseFloat(twins()[0]!.style.height);
 const pinnedBy = () => surface.querySelector<HTMLElement>("[data-own]")!.style.transform;
 const showPlayers = (count: number, own: number | null) =>
   view.show(() =>
@@ -52,10 +53,11 @@ afterEach(() => {
   surface.remove();
 });
 
-it("stands a part for each panel, named by its title, where the camera and the playtests look", () => {
+it("stands a part for each panel, named by its title, where presses, the camera and the playtests find it", () => {
   view.show(() => column([panel({ title: "Stores", body: [text("Wheat", TYPE.label, INK)] })]));
   const part = surface.querySelector<HTMLElement>("[data-hud-part]")!;
   expect(part.getAttribute("aria-label")).toBe("Stores");
+  expect(part.style.pointerEvents).toBe("auto");
 });
 
 it("builds only the rows of a long list near the view, and says how many there are", () => {
@@ -76,11 +78,13 @@ it("brings the last row into place when the list is scrolled to its end, and the
 
 it("holds the player's own row at the list's edge until its place is in view", () => {
   showPlayers(100, 50);
-  expect(pinnedBy()).toBe(`translateY(${-(51 - VISIBLE_ROWS) * ROW_HEIGHT}px)`);
-  wheel(46 * ROW_HEIGHT);
+  expect(pinnedBy()).toBe(`translateY(${-(51 - VISIBLE_ROWS) * rowHeight()}px)`);
+  wheel(46 * rowHeight());
   expect(pinnedBy()).toBe("translateY(0px)");
   wheel(1_000_000);
-  expect(pinnedBy()).toBe(`translateY(${(100 - VISIBLE_ROWS - 50) * ROW_HEIGHT}px)`);
+  expect(pinnedBy()).toBe(`translateY(${(100 - VISIBLE_ROWS - 50) * rowHeight()}px)`);
+  const onTop = twins().filter((twin) => twin.style.zIndex !== "");
+  expect(onTop.map((twin) => twin.textContent)).toEqual([expect.stringContaining("Player 50")]);
 });
 
 it("keeps the player's own row and the focused row wherever the list stands", () => {

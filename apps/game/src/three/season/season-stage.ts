@@ -142,7 +142,6 @@ export async function mountSeasonStage(input: SeasonStageInput): Promise<SeasonS
     fit();
     await drawFirstTimeInSteps(built.scene, async () => {
       if (disposed) return false;
-      built.sun.shadow.needsUpdate = true;
       stage.renderScene(built.scene, built.camera);
       await nextFrame();
       return !disposed;

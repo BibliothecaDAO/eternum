@@ -42,7 +42,6 @@ const SETTLED_AFTER_SECONDS = 60;
 export interface RaceWorld {
   scene: Scene;
   camera: PerspectiveCamera;
-  sun: DirectionalLight;
   terrain: ProceduralTerrain;
   atmosphere: WorldAtmosphereController;
   hyperstructures: HyperstructureModel;
@@ -74,11 +73,10 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
     const built = await createWorldTerrain(input.deep, look);
     terrain = built.terrain;
     scene.add(terrain.object3d);
-    const lighting = createWorldLighting(scene, target, display, look);
-    atmosphere = lighting.atmosphere;
+    atmosphere = createWorldLighting(scene, target, display, look);
     sky.set(look.fog.color);
     hyperstructures = createHyperstructures(scene);
-    const world = { ...built, ...lighting, scene, camera, hyperstructures, entries: input.standings };
+    const world = { ...built, atmosphere, scene, camera, hyperstructures, entries: input.standings };
     standTowers(world, input.standings, input.finishHeight);
     await createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera })(scene, scene);
     return world;
@@ -93,7 +91,6 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
 export function standTowers(world: RaceWorld, entries: readonly RaceTowerEntry[], finishHeight: number): void {
   world.entries = entries;
   applyTowers(world.hyperstructures, world.towerHeights, entries, finishHeight);
-  world.sun.shadow.needsUpdate = true;
 }
 
 export function fitRaceWorld({ scene, camera }: RaceWorld, look: RaceLook, aspect: number): void {
@@ -105,7 +102,7 @@ export function fitRaceWorld({ scene, camera }: RaceWorld, look: RaceLook, aspec
 
 export function advanceRaceWorld(world: RaceWorld, seconds: number): void {
   world.terrain.update(seconds);
-  if (world.hyperstructures.updateAnimations(seconds)) world.sun.shadow.needsUpdate = true;
+  world.hyperstructures.updateAnimations(seconds);
 }
 
 export function settleRaceWorld(world: RaceWorld): void {
@@ -155,20 +152,18 @@ function createWorldLighting(
   target: Vector3,
   display: RaceDisplay,
   look: RaceLook,
-): { atmosphere: WorldAtmosphereController; sun: DirectionalLight } {
+): WorldAtmosphereController {
   const ambient = new AmbientLight();
   const hemisphere = new HemisphereLight();
   const sun = new DirectionalLight();
   configureWorldSunShadows(sun, display.shadows, display.shadowMapSize);
   scene.add(ambient, hemisphere, sun, sun.target);
-  sun.shadow.autoUpdate = !look.stillShadows;
-  sun.shadow.needsUpdate = true;
   const fog = new Fog(look.fog.color, look.fog.near, look.fog.far);
   scene.fog = fog;
   const atmosphere = new WorldAtmosphereController(scene, sun, hemisphere, ambient, fog);
   atmosphere.update(RACE_DAYLIGHT_PROGRESS, target, { snap: true, environment: "world" });
   fog.color.set(look.fog.color);
-  return { atmosphere, sun };
+  return atmosphere;
 }
 
 function createHyperstructures(scene: Scene): HyperstructureModel {

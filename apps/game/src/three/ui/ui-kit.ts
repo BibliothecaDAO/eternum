@@ -67,7 +67,7 @@ export const VIEW_STYLE: UiViewStyle = { focus: withAlpha(TONE.accent, 0.8), scr
 
 const WHITE: UiColor = [1, 1, 1, 1];
 const CONTROL_HEIGHT = pixels(APP_SHEET.control);
-export const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 56;
 const HOVER = withAlpha(TONE.accent, 0.08);
 const CHOSEN = withAlpha(TONE.accent, 0.14);
 
@@ -192,7 +192,7 @@ export const iconButton = (label: string, iconUrl: string, press: () => void, li
     element: { tag: "button", label, press },
   });
 
-export interface UiTab<Key> {
+interface UiTab<Key> {
   key: Key;
   label: string;
   iconUrl?: string;
@@ -240,7 +240,7 @@ export const tabs = <Key extends string | number>(
     { gap: 4, wrap: true, element: { tag: "div", label, attributes: { role: "tablist" } } },
   );
 
-export interface UiListRow {
+interface UiListRow {
   key: string;
   own?: boolean;
   lead: UiChildren;

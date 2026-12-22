@@ -6,7 +6,7 @@ const PLACED_STYLE = {
   margin: "0",
   padding: "0",
   border: "0",
-  background: "none",
+  "background-color": "transparent",
   "list-style": "none",
   outline: "none",
   "pointer-events": "auto",
@@ -20,6 +20,7 @@ const PLACED_CSS = cssOf(PLACED_STYLE);
 const TEXT_CSS = cssOf(TEXT_STYLE);
 const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
+const PINNED_CSS = cssOf({ ...PLACED_STYLE, "z-index": "1" });
 const CONTENT_CSS = "position:absolute";
 const NO_ATTRIBUTES: Readonly<Record<string, string>> = {};
 
@@ -196,6 +197,7 @@ const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? (node.kind ==
 
 const styleOf = ({ node }: UiPlaced): string => {
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
+  if (node.kind === "box" && node.pinned) return PINNED_CSS;
   return node.kind === "box" && node.scroll ? SCROLLER_CSS : PLACED_CSS;
 };
 
