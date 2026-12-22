@@ -80,7 +80,7 @@ afterEach(() => {
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!.id;
 
-const draw = (now?: number, scenario = deepScenario()) => {
+const draw = (now?: number, scenario = deepScenario(), shownId = siteId(HELD_SITE)) => {
   const { store } = scenario;
   const startsAt = now ?? scenario.startsAt;
   setBlockTimestampSource(() => startsAt);
@@ -110,7 +110,7 @@ const draw = (now?: number, scenario = deepScenario()) => {
         >
           {content ?? (
             <DeepSiteCard
-              site={deepSitesInLab(store, startsAt, 1).find((site) => site.kind === HELD)!}
+              site={deepSitesInLab(store, startsAt, 1).find((site) => site.id === shownId)!}
               onClose={() => {}}
             />
           )}
@@ -310,11 +310,10 @@ describe("the Deep site's live native binding", () => {
 
   it("reports settling and withholds orders while a grown day rolls", () => {
     const scenario = deepScenario("settling");
-    const hud = draw(undefined, scenario);
+    const heldId = siteId(SETTLING_HELD_SITE, 2);
+    const hud = draw(undefined, scenario, heldId);
     try {
-      const site = deepSitesInLab(hud.store, scenario.startsAt, 1).find(
-        ({ id }) => id === siteId(SETTLING_HELD_SITE, 2),
-      )!;
+      const site = deepSitesInLab(hud.store, scenario.startsAt, 1).find(({ id }) => id === heldId)!;
       hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
       expect(hud.host.textContent).toContain(words.deep.settling);
       expect(hud.host.querySelector("[data-deep-foot]")).toBeNull();
