@@ -1,13 +1,13 @@
-import { Suspense, useEffect, useState } from "react";
+import { type ComponentType, Suspense, useEffect, useState } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { useQuery } from "@tanstack/react-query";
 import type { Partner } from "@realms-world/identity";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
+import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
+import type { StandingPopup as PopupContent } from "@/ui/features/frontier/popups/standing-popup-screen";
 
 import { useStandingPrompt } from "../standing-prompts";
 
@@ -108,7 +108,9 @@ export const PartnerCheckCard = ({
   step,
   onCheck,
   onClose,
+  Card,
 }: {
+  Card: ComponentType<PopupContent>;
   partner: Partner;
   step: PartnerCheckStep;
   onCheck: () => void;
@@ -117,21 +119,19 @@ export const PartnerCheckCard = ({
   const view = cardViewOf(partner, step);
   const waiting = WAITING.includes(step);
   return (
-    <StandingPopupCard
+    <Card
       prompt="partner-check"
       title={view.title}
       painting="season-citadel"
-      focus="center 30%"
-      medal={view.medal === "partner" ? <PartnerMark partner={partner} size={52} /> : view.medal}
+      focus={[0.5, 0.3]}
+      medal={view.medal === "partner" ? PARTNER_MARKS[partner] : view.medal}
       close={onClose}
       dismiss={view.dismiss}
-      lines={<span data-partner-check-line={step}>{view.line}</span>}
+      lines={[{ text: view.line }]}
       action={
-        view.action && (
-          <HudButton kind="primary" busy={waiting ? view.action : undefined} onClick={onCheck}>
-            {view.action}
-          </HudButton>
-        )
+        view.action === null
+          ? undefined
+          : { label: view.action, busy: waiting ? view.action : undefined, press: onCheck }
       }
     />
   );
@@ -142,7 +142,9 @@ export const PartnerCheckFlow = ({
   privyAppId,
   opening,
   onClose,
+  Card,
 }: {
+  Card: ComponentType<PopupContent>;
   partner: Partner;
   privyAppId: string | null;
   opening: PartnerCheckStep;
@@ -159,7 +161,7 @@ export const PartnerCheckFlow = ({
   };
   return (
     <>
-      <PartnerCheckCard partner={partner} step={step} onCheck={check} onClose={onClose} />
+      <PartnerCheckCard Card={Card} partner={partner} step={step} onCheck={check} onClose={onClose} />
       {privyAppId && WAITING.includes(step) && (
         <Suspense fallback={null}>
           <PartnerWalletProof key={attempt} partner={partner} privyAppId={privyAppId} onStep={setStep} />
@@ -181,5 +183,13 @@ export const PartnerCheckPopup = ({ clear }: { clear: boolean }) => {
     if (prompt.open && partner !== null) setAsked(partner);
   }, [prompt.open, partner]);
   if (!prompt.open || partner === null) return null;
-  return <PartnerCheckFlow partner={partner} privyAppId={privyAppId} opening="ask" onClose={prompt.close} />;
+  return (
+    <PartnerCheckFlow
+      Card={StandingPopup}
+      partner={partner}
+      privyAppId={privyAppId}
+      opening="ask"
+      onClose={prompt.close}
+    />
+  );
 };

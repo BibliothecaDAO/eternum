@@ -420,9 +420,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   inset: auto;
   z-index: auto;
 }
-[data-hud-form="tablet"] [data-opening-notice] {
-  width: calc(100% - theme(spacing.hud-tablet-rail) - theme(spacing.2));
-}
 .frontier-bar__day .ui-medallion {
   margin: 0 theme(spacing[2.5]) 0 theme(spacing.2);
 }

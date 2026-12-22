@@ -502,13 +502,12 @@ it.each([
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
 
       expect(useOpeningStore.getState().showing).toBe("explore");
-      const initialDock = host.querySelector<HTMLElement>(
+      const initialDock = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="showing"]',
       );
       expect(initialDock).not.toBeNull();
-      expect(initialDock?.dataset.tutorialLayout).toBe(layout);
       expect(initialDock?.dataset.tutorialForm).toBe("card");
-      expect(initialDock?.querySelector(".emissary-dock__action")?.textContent).toContain(
+      expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
         wordTable.opening.actions.explore,
       );
 
@@ -517,7 +516,7 @@ it.each([
         window.dispatchEvent(new Event("urlChanged"));
       });
       expect(useOpeningStore.getState().showing).toBe("explore");
-      expect(host.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
       const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
       expect(armyButton).not.toBeNull();
@@ -526,7 +525,7 @@ it.each([
         expect(host.querySelector('[data-rail-panel] section[aria-label="100 Knights"]')).not.toBeNull();
       }
       expect(useOpeningStore.getState().showing).toBe("explore");
-      expect(host.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
       await act(async () =>
         shownStore.applyFacts([
@@ -539,7 +538,7 @@ it.each([
       );
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
 
-      const confirmed = host.querySelector<HTMLElement>(
+      const confirmed = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
       );
       expect(confirmed).not.toBeNull();
@@ -548,18 +547,18 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
-      const raceNext = host.querySelector<HTMLElement>(
+      const raceNext = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
       expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
       await act(async () => closeIn(raceNext!)!.click());
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
         window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
         window.dispatchEvent(new Event("urlChanged"));
       });
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       useOpeningStore.setState({
         owner: null,
@@ -574,7 +573,7 @@ it.each([
       });
       await mountTutorialHud(false);
       await openingLoaded();
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
     }
@@ -648,7 +647,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     resetMemory();
     await mountWithDayUnit(3_600);
     await shownIn('[data-tutorial-dock="barracks"]');
-    const barracksDock = host.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
+    const barracksDock = document.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
     const expectedRate = formatRate(
       buildingOutput(
@@ -671,7 +670,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     });
     await mountWithDayUnit(100);
     await shownIn('[data-tutorial-dock="day-end"][data-tutorial-status="showing"]');
-    const dayEndDock = host.querySelector<HTMLElement>(
+    const dayEndDock = document.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="showing"]',
     );
     expect(dayEndDock).not.toBeNull();
@@ -688,18 +687,18 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     await act(async () =>
       document.querySelector<HTMLButtonElement>('section[aria-label="Today"] button[aria-label="Close"]')!.click(),
     );
-    const dayEndConfirmed = host.querySelector<HTMLElement>(
+    const dayEndConfirmed = document.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="completed"]',
     );
     expect(dayEndConfirmed).not.toBeNull();
     expect(dayEndConfirmed!.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1);
     await act(async () => clearConfirmedTutorial());
-    expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
 
     resetMemory();
     await mountWithDayUnit(100);
     await openingLoaded();
-    expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
   } finally {
     localStorage.clear();
   }
@@ -757,7 +756,9 @@ it.each([1920, 390])(
       await mountRace();
       await shownIn('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
 
-      const deepDock = host.querySelector<HTMLElement>('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
+      const deepDock = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="deep"][data-tutorial-status="showing"]',
+      );
       expect(deepDock).not.toBeNull();
       expect(deepDock?.textContent).toContain("Hold sites to earn");
       const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
@@ -768,12 +769,14 @@ it.each([1920, 390])(
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {
-        const dock = host.querySelector<HTMLElement>("[data-tutorial-dock]");
+        const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
         await act(async () => closeIn(dock)!.click());
         await vi.waitFor(() =>
-          expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
+          expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
+            told.at(-1),
+          ),
         );
       }
       expect(told[0]).toBe("deep");
@@ -783,7 +786,7 @@ it.each([1920, 390])(
       resetMemory();
       await mountRace();
       await openingLoaded();
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
     }

@@ -29,6 +29,7 @@ import { HandoffStep } from "../sign-in/handoff-step";
 import { NotFoundPage } from "../not-found";
 import { PageFrame } from "../frame/page-frame";
 import { PartnerCheckCard, type PartnerCheckStep } from "../partners/partner-check";
+import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 import { PartnerBadges, PartnerRows } from "../partners/partner-profile";
 import { CodeStep } from "../sign-in/code-step";
 import { ProfileStep } from "../sign-in/profile-step";
@@ -489,6 +490,7 @@ export const LabPartnerCheck = () => {
     <PageAddress.Provider value="/">
       <PlayPage />
       <PartnerCheckCard
+        Card={StandingPopupCard}
         partner="clash-of-coins"
         step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
         onCheck={noop}

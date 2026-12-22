@@ -26,6 +26,7 @@ vi.mock("@/shell/profile/this-device", () => ({ useThisDevice: () => device }));
 vi.mock("@/pwa/install-state", () => ({ useInstall: () => ({ install: account.install }) }));
 
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { alertGroups } from "@/shell/profile/alert-settings";
 import { useAttackSeen } from "@/shell/profile/alerts-ask";
 import { AlertsPopup, AttackAlertsPopup } from "./alerts-popup";
@@ -38,6 +39,7 @@ const brings = () => words.alertsPopup.brings(alertGroups({}).map((group) => gro
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   service = accountAnswers();
   device.state = "off";
   useAttackSeen.setState({ seen: false });
@@ -58,12 +60,11 @@ afterEach(async () => {
 
 /** What the popup shows: its title, its lines and its buttons; null while it is closed. */
 const read = () => {
-  // The kit's modal layer draws it at the body's end.
   const card = document.body.querySelector("[role='dialog']");
   return (
     card && {
       title: card.getAttribute("aria-label"),
-      lines: [...card.querySelectorAll(".ui-confirm__body > span")].map((line) => line.textContent),
+      lines: [...card.querySelectorAll("h2, [data-popup-line]")].map((line) => line.textContent),
       buttons: [...card.querySelectorAll("button")].map((button) => button.textContent),
     }
   );

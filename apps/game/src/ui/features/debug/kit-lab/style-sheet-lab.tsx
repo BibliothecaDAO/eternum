@@ -79,7 +79,6 @@ import { LabTip } from "./lab-tip";
 import { DeploySection } from "./deploy-section";
 import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
-import { QuestPanelSection } from "./quest-panel-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds, siteName } from "@bibliothecadao/types";
@@ -222,7 +221,6 @@ export const StyleSheetLab = () => {
               <MeterSection />
               <RowsSection />
               <CardSection />
-              <QuestPanelSection />
               <EventsSection store={store} />
               <WindowSection />
               <SheetSection />

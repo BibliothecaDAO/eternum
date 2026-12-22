@@ -109,6 +109,7 @@ export const HUD_WORDS = {
   settings: wordAt("settingsWord"),
   today: wordAt("todayWord"),
   skipTutorial: wordAt("opening.skipTutorial"),
+  showLesson: wordAt("opening.showLesson"),
 };
 
 const PHONE_PLACE_PRESSES = {
@@ -1728,7 +1729,7 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
     layout: document.querySelector('[data-season-board]')?.dataset.seasonBoard ?? null };
 })())`;
 
-const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] .emissary-dock__fold-btn'); fold?.click(); return Boolean(fold); })())`;
+const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] button[aria-label=${JSON.stringify(HUD_WORDS.showLesson)}]'); fold?.click(); return Boolean(fold); })())`;
 
 const SKIP_PRESSES = 2;
 

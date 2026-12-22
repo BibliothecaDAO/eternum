@@ -26,7 +26,7 @@ import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudIconButton, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -59,7 +59,10 @@ import { RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { BuildView } from "@/ui/features/frontier/build/build-view";
 import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
-import { ArmyDetail } from "@/ui/features/frontier/army/army-panel";
+import { armyPanel } from "@/ui/features/frontier/army/army-screen";
+import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
+import { framePlaces } from "@/three/game-ui/frame-places";
+import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
   MID_REALM,
@@ -95,10 +98,10 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
-import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
+import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen";
+import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { RefillGain } from "@/ui/features/frontier/army/army-refill";
 import { HeldItemButton } from "@/ui/features/frontier/shop/held-item";
 import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
@@ -107,8 +110,11 @@ import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
 import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
+import { useGameView } from "@/hooks/use-game-view";
+import { column } from "@/three/ui/ui-node";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
-import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
+import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
+import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
 import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
 import { placeLines } from "@/ui/features/frontier/frame/use-switch-view";
 import { PhonePlaceTabs } from "@/ui/features/frontier/hud/surface-deep-switch";
@@ -830,12 +836,38 @@ const LabRefill = ({ held }: { held: number }) => {
       <HeldItemButton
         item="StaminaRefill"
         press={press}
-        gives={<RefillGain gain={LAB_REFILL_GAIN} />}
+        gives={words.shop.refillGives(LAB_REFILL_GAIN)}
         onUse={noop}
         onShop={noop}
       />
     )
   );
+};
+
+const LAB_BAR = 64;
+const LAB_SHEET = 384;
+const LAB_FLOAT = 72;
+const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
+  const card = useQuestCard(QUEST_DOCK_CASES[quest]);
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([questDockScreen(card, look, width - 16)], { width, height, pad: [LAB_BAR, 8, 0, 8] }),
+  );
+  return null;
+};
+
+const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
+  const lesson = useEmissaryLesson({
+    moment,
+    rules: OPENING_RULES,
+    status: "showing",
+    phone: true,
+    dismiss: noop,
+    skipAll: noop,
+  });
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([lesson && emissaryScreen(lesson, look, width - LAB_FLOAT)], { width, height, pad: [LAB_BAR, 8, 0, 8] }),
+  );
+  return null;
 };
 
 export const HudLab = () => {
@@ -868,24 +900,12 @@ export const HudLab = () => {
         data-lab="frontier"
         className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
       />
+      {lab.quest && <LabQuestCard quest={lab.quest} />}
+      {lab.tutorial && <LabLesson moment={lab.tutorial} />}
       <LabBands
         desktop={desktop}
         lab={lab}
-        strip={
-          <>
-            {lab.tutorial && (
-              <AspectEmissaryDock
-                moment={lab.tutorial}
-                rules={OPENING_RULES}
-                layout="phone"
-                status="showing"
-                onDismiss={noop}
-                onSkipAll={noop}
-              />
-            )}
-            {lab.quest && <QuestDockView {...QUEST_DOCK_CASES[lab.quest]} layout="phone" />}
-          </>
-        }
+        strip={null}
         page={
           chat && !desktop ? (
             chat
@@ -1119,17 +1139,45 @@ const LabDeploySheet = ({
 
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
-  const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
-  const view = { ...base, stamina, ethereal: army.ethereal };
-  const refill = army.fragments === undefined ? undefined : <LabRefill held={army.fragments > 0 ? 2 : 0} />;
-  return (
-    <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
-      <ArmyDetail army={view} refill={refill} />
-      <HudWindowFoot>
-        <HudIconButton icon="trash" label={words.armyManagement.remove} kind="danger" size="sm" onClick={noop} />
-      </HudWindowFoot>
-    </HudSheet>
+  const label = armyName(TroopType.Knight, base.troops);
+  const stamina = base.stamina && { ...base.stamina, current: army.stamina ?? base.stamina.current };
+  const held = army.fragments === undefined ? undefined : army.fragments > 0 ? 2 : 0;
+  useFrameSheet({
+    label,
+    close: noop,
+    build: (space) =>
+      armyPanel(
+        {
+          label,
+          side: "own",
+          army: { ...base, stamina, ethereal: army.ethereal },
+          oaths: null,
+          refill:
+            held === undefined
+              ? undefined
+              : {
+                  control: (look) =>
+                    kitOf(look).button(words.shop.itemShort("StaminaRefill", held), noop, {
+                      kind: held > 0 ? "primary" : "secondary",
+                      size: "small",
+                    }),
+                },
+          foot: () => [],
+          close: noop,
+        },
+        space,
+      ),
+  });
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
+      width,
+      height,
+      justify: "end",
+      align: "end",
+      pad: [LAB_BAR, 8, LAB_BAR, 8],
+    }),
   );
+  return null;
 };
 
 /**

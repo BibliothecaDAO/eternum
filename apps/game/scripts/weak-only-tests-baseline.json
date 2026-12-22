@@ -46,7 +46,6 @@
   "apps/game/src/ui/features/frontier/hud/hud.test.tsx": 1,
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/site-card-view.test.tsx": 1,
-  "apps/game/src/ui/features/frontier/tutorial/aspect-emissary-dock.test.tsx": 1,
   "apps/game/src/ui/features/infrastructure/automation/model/automation-runner.test.ts": 2,
   "apps/game/src/ui/features/social/realtime-chat/model/store.history.test.ts": 2,
   "apps/game/src/ui/features/social/realtime-chat/ui/chat-opens-on-latest.test.tsx": 1,
