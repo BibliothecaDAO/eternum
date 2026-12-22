@@ -158,6 +158,18 @@ sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
 [`pnpm run restore`](../first/README.md#restore).
 
+A node that no longer starts is repaired before any backup is restored, since a restore loses every block made after the
+backup and takes a chain its node refuses for a dead one. With the node stopped, `prove` repairs a copy of the volume
+and runs the node on it; `place` puts that copy where the volume's files were and keeps those beside it:
+
+```bash
+python3 -m pip install --target LIB rocksdict==0.3.23
+sudo python3 deploy/shard/repair_node_copy.py prove PROJECT DATA_DIR LIB
+sudo python3 deploy/shard/repair_node_copy.py place PROJECT
+```
+
+The first command runs on any machine with the box's Python and pip; copy `LIB` to the box.
+
 Never initialize fresh host keys over an incomplete or restored data directory.
 
 ## Contract releases

@@ -73,6 +73,7 @@ BLOCKS_PER_BATCH = 100
 KEEP_NIGHTLY = 7
 CAPTURES_PER_RUN = 3
 RESTORE_TEST_MEMORY = "16g"
+TEST_NODE_LIMITS = ("--memory", RESTORE_TEST_MEMORY, "--memory-swap", RESTORE_TEST_MEMORY)
 # One line per user table, `schema.table|rows`, exact rather than estimated.
 COUNTS_SQL = """SELECT format('SELECT %L || ''|'' || count(*) FROM %I.%I;', schemaname || '.' || relname, schemaname,
 relname) FROM pg_stat_user_tables ORDER BY schemaname, relname
@@ -374,7 +375,7 @@ def restore_chain(project, record, dest, scratch):
             extract(dest / "data.tar.zst", scratch / "data")
             captured_config = scratch / "data" / "chain-config.yaml"
             start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name, captured_config,
-                               ["--memory", RESTORE_TEST_MEMORY, "--memory-swap", RESTORE_TEST_MEMORY])
+                               TEST_NODE_LIMITS)
             restored = node_block(name, {"block_number": head["block_number"]}) if comes_up(name) else None
     finally:
         docker(["volume", "rm", name], check=False)
