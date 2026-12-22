@@ -88,7 +88,7 @@ export const mapSignsSteps = (place) => [
 
 function diveToOwnArmy(place) {
   return async (context) => {
-    const dive = await chooseLayer(place)(context);
+    const dive = await chooseLayerUnlessShown(place)(context);
     const [army] = context.browser.armies();
     await pickArmy(context.browser, army.label);
     await closePickedArmy(context.browser);
