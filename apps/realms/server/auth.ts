@@ -115,6 +115,7 @@ export const createIdentityAuth = (
     | "L2_RPC_URL"
     | "MARKETPLACE_API_URL"
     | "RESEND_API_KEY"
+    | "WALLET_BACKUP_PAGE"
     | "AVNU_PAYMASTER_API_KEY"
     | "GUARDIAN"
   > &
