@@ -16,3 +16,14 @@ pub fn ring_sites(size: u8, ring: u8) -> Span<u8> {
 pub fn is_ranged(kind: u8) -> bool {
     *crate::balance::deep::DEEP_BOWS.span().at(kind.into())
 }
+
+pub fn size_entered_by(entries: u32) -> u8 {
+    let mut size = 1_u8;
+    for threshold in crate::balance::deep::DEEP_GROWTH.span() {
+        if entries < *threshold {
+            break;
+        }
+        size += 1;
+    }
+    size
+}
