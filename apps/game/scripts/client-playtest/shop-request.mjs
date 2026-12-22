@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { wordAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
 import { openTheWalletList, until, untilClicked, walletRow } from "./wallet-sheet.mjs";
 
-const DEV = JSON.parse(
-  readFileSync(new URL("../../../../contracts/common/addresses/dev.json", import.meta.url), "utf8"),
+const DEV_ADDRESSES = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../../contracts/common/addresses/dev.json",
 );
+const DEV = JSON.parse(readFileSync(DEV_ADDRESSES, "utf8"));
 const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "https://localhost"];
 const PACK = "Rerolls10";
 const PACK_BUTTON = `[data-shop-pack="${PACK}"] button`;
