@@ -11,6 +11,8 @@ pub mod bane_calendar;
 pub mod banes;
 #[cfg(feature: "blitz")]
 pub mod blitz;
+#[cfg(not(feature: "blitz"))]
+pub mod boss_powers;
 pub mod bridge_domain;
 pub mod buildings;
 pub mod combat;
@@ -18,6 +20,7 @@ pub mod combat_domain;
 #[cfg(not(feature: "blitz"))]
 pub mod construction;
 pub mod deep;
+#[cfg(not(feature: "blitz"))]
 pub mod deep_armies;
 pub mod deep_banes;
 pub mod deep_garrisons;
@@ -91,4 +94,6 @@ pub mod upgrades;
 pub mod veil_boss;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{combat as family_combat, construction, deep_rules, expedition_rules, slot_rows, stores};
+pub use blitz::{
+    boss_powers, combat as family_combat, construction, deep_armies, deep_rules, expedition_rules, slot_rows, stores,
+};

@@ -17,4 +17,5 @@ pub struct TroopStateStorage<TExplorerTroops, TArmySlot, TRealmSlot, TArmyProgre
     pub home_counts: Map<(u32, u64), u16>,
     pub home_armies: Map<(u32, u64, u16), u64>,
     pub stamina_levels: Map<(u32, u64), u16>,
+    pub power_effects: Map<(u32, u64, u8), felt252>,
 }

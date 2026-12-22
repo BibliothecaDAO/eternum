@@ -22,7 +22,7 @@ pub fn create_site(key: crate::resources::ResourceKey, guards: Span<crate::troop
     );
 }
 
-pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
+pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear, tick: u64) {
     let mut site = expedition_site(key).expect('missing expedition site');
     assert!(site.clear.is_none(), "site already cleared");
     site.clear = Some(result);
@@ -30,7 +30,7 @@ pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
     crate::logic::map::MapState::clear_expedition_site(key);
     crate::logic::structures::StructureState::remove(key);
     if crate::rules::DEEP_IN_PLAY {
-        crate::logic::deep_shadow::site_fell(key, site, result);
+        crate::logic::deep_shadow::site_fell(key, site, result, tick);
     }
 }
 
@@ -55,7 +55,7 @@ pub fn write_site_troops(key: crate::resources::ResourceKey, troops: u128) {
     crate::logic::guards::GuardState::save(site_slot(key), guard);
 }
 
-fn site_slot(key: crate::resources::ResourceKey) -> crate::guards::GuardKey {
+pub fn site_slot(key: crate::resources::ResourceKey) -> crate::guards::GuardKey {
     crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 }
 }
 

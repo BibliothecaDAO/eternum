@@ -1,7 +1,9 @@
 pub mod base;
+pub mod boss_powers;
 pub mod capture;
 pub mod combat;
 pub mod construction;
+pub mod deep_armies;
 pub mod deep_rules;
 pub mod discovery;
 pub mod elimination;

@@ -1,4 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+use crate::commands::ExecutionContext;
 use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite};
 use crate::logic::expedition_rules::veil_boss_rules;
 use crate::resources::ResourceKey;
@@ -42,15 +43,17 @@ pub fn troops_of(points: u8) -> u128 {
 
 pub fn open(key: ExpeditionDiscoveryKey, site_id: u64) {
     let kind = kind_in(key.game_id, crate::entity_ids::namespace(key.structure_id), key.epoch);
-    write(key, VeilBoss { kind, points: veil_boss_rules().points_base, troops_counted: 0, site_id, beaten: false });
+    let boss = VeilBoss { kind, points: veil_boss_rules().points_base, troops_counted: 0, site_id, beaten: false };
+    write(key, boss);
+    crate::logic::boss_powers::fill_boss_shield(ResourceKey { game_id: key.game_id, entity_id: site_id }, boss);
 }
 
-pub fn guard_beaten(home: ResourceKey, site: ExpeditionSite, coord: Coord) {
+pub fn guard_beaten(home: ResourceKey, site: ExpeditionSite, coord: Coord, context: ExecutionContext) {
     let day = crate::expeditions::region_day(coord, crate::logic::settlement::spacing());
     let key = ExpeditionDiscoveryKey { game_id: home.game_id, structure_id: home.entity_id, epoch: day };
     let boss = read(key).expect('missing Veil boss');
     if site.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
-        beat(key, boss);
+        beat(key, boss, context);
     } else {
         strengthen(key, boss, counted_troops(site.initial_guard_count, coord));
     }
@@ -64,9 +67,11 @@ fn counted_troops(troops: u128, coord: Coord) -> u128 {
     }
 }
 
-fn beat(key: ExpeditionDiscoveryKey, boss: VeilBoss) {
+fn beat(key: ExpeditionDiscoveryKey, boss: VeilBoss, context: ExecutionContext) {
     write(key, VeilBoss { beaten: true, ..boss });
-    let owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: key.structure_id });
+    let home = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
+    crate::logic::boss_powers::fill_home_shields(home, key.epoch, boss, context);
+    let owner = crate::logic::structures::owner(home);
     crate::logic::fragments::add(key.game_id, owner, boss.points.into());
 }
 
@@ -82,6 +87,7 @@ fn strengthen(key: ExpeditionDiscoveryKey, boss: VeilBoss, troops: u128) {
     write(key, stronger);
     if stronger.points != boss.points {
         crate::logic::expeditions::reinforce_site(site, troops_of(stronger.points - boss.points));
+        crate::logic::boss_powers::fill_boss_shield(site, stronger);
     }
 }
 

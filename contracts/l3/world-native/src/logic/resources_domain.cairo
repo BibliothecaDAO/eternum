@@ -97,10 +97,12 @@ pub mod ResourcesLogic {
             };
             self.resources.destroy(key);
             crate::logic::expeditions::clear_site(
-                key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                key,
+                crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                crate::logic::boss_powers::tick_of(context),
             );
             if depth == crate::expeditions::VEIL {
-                crate::logic::veil_boss::guard_beaten(home, site, coord);
+                crate::logic::veil_boss::guard_beaten(home, site, coord, context);
             }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;

@@ -146,7 +146,7 @@ pub fn guard_defender(
     } else {
         0
     };
-    let row = crate::logic::guards::guard(key);
+    let row = crate::logic::boss_powers::settled_guard(key, context);
     let mut troops = row.troops;
     if home != 0 {
         let player = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home });
@@ -201,7 +201,8 @@ fn attack_guard(fight: GuardFight, context: ExecutionContext) -> (Troops, Troops
     let combat = CombatContext {
         attacker_twin_damage: twin_damage(key, army, guard.army.troops, combat, context), ..combat,
     };
-    resolve_battle(key.game_id, army.troops, guard.army.troops, combat, context)
+    let fighters = (family::army_fighter(key, army), family::guard_fighter(guard.source));
+    resolve_battle(key.game_id, fighters, army.troops, guard.army.troops, combat, context)
 }
 
 fn save_guard_defender(defender: GuardDefender, context: ExecutionContext) {
@@ -359,7 +360,10 @@ pub fn battle(
     let combat = CombatContext {
         attacker_twin_damage: twin_damage(attacker_key, attacker, defender.troops, combat, context), ..combat,
     };
-    let (attacker_after, defender_after) = resolve_battle(game_id, attacker.troops, defender.troops, combat, context);
+    let fighters = (family::army_fighter(attacker_key, attacker), family::army_fighter(defender_key, defender));
+    let (attacker_after, defender_after) = resolve_battle(
+        game_id, fighters, attacker.troops, defender.troops, combat, context,
+    );
     attacker.troops = attacker_after;
     defender.troops = defender_after;
     if crate::rules::DEEP_IN_PLAY && crate::logic::deep::contains(game_id, defender.coord) {
@@ -408,7 +412,7 @@ pub fn guard_attack(
     let guard_key = crate::guards::GuardKey {
         game_id, structure_id: command.guard.structure_id, slot: command.guard.slot,
     };
-    let mut guard = crate::logic::guards::guard(guard_key);
+    let mut guard = crate::logic::boss_powers::settled_guard(guard_key, context);
     let defender_key = ExplorerKey { game_id, explorer_id: command.explorer_id };
     let mut defender = active_explorer(defender_key, context);
     let defender_owner = explorer_owner(defender_key, defender);
@@ -424,7 +428,10 @@ pub fn guard_attack(
         defender_oaths: crate::logic::progression::held_oaths(defender_key, context),
         ..combat_context(game_id, attacker, defender, context),
     };
-    let (attacker_after, defender_after) = resolve_battle(game_id, guard.troops, defender.troops, combat, context);
+    let fighters = (family::guard_fighter(GuardSource::Guard((guard_key, 10000))), family::army_fighter(defender_key, defender));
+    let (attacker_after, defender_after) = resolve_battle(
+        game_id, fighters, guard.troops, defender.troops, combat, context,
+    );
     let before = defender.troops.count;
     defender.troops = defender_after;
     combat_troops(game_id).finish_battle(defender_key, defender, before, crate::commands::action_context(context));
@@ -622,6 +629,7 @@ fn twin_damage(
 
 pub fn resolve_battle(
     game_id: u32,
+    fighters: (family::Fighter, family::Fighter),
     mut attacker: Troops,
     mut defender: Troops,
     context: CombatContext,
@@ -652,15 +660,16 @@ pub fn resolve_battle(
                 context.timestamp,
             );
     }
-    attacker
+    let wounds = attacker
         .attack_with_context(
             ref defender,
-            context,
+            family::empowered(game_id, fighters, context),
             rules.troop_stamina_config,
             rules.troop_damage_config,
             rules.tick_config.armies_tick_in_seconds,
             rules.battle_config.cooldown_seconds,
         );
+    family::leave_effects(game_id, fighters, wounds, ref attacker, ref defender, game_context);
     (attacker, defender)
 }
 
