@@ -182,9 +182,31 @@ pub mod ResourceState {
             now: u32,
         ) {
             let key = crate::logic::stores::store_key(key);
-            let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
+            let (previous, resource) = self.load_settled(key, resource_type, unit_weight, now);
+            self.pay(key, resource_type, previous, resource, amount, unit_weight, now);
+        }
+        #[inline(always)]
+        fn pay(
+            ref self: ComponentState<TContractState>,
+            key: ResourceKey,
+            resource_type: u8,
+            previous: SettledResource,
+            mut resource: SettledResource,
+            amount: u128,
+            unit_weight: u128,
+            now: u32,
+        ) {
             spend(resource_type, ref resource.balance, ref resource.weight, amount, unit_weight);
+            crate::logic::stores::unload_cart(key, resource_type, ref resource, unit_weight, now.into());
             self.commit_resource(key, resource_type, previous, resource);
+        }
+        fn unload_cart(ref self: ComponentState<TContractState>, key: ResourceKey, now: u32) {
+            for resource_type in crate::resources::CART_RESOURCES.span() {
+                let unit_weight = super::rule(*resource_type).unit_weight;
+                let (previous, mut resource) = self.load_settled(key, *resource_type, unit_weight, now);
+                crate::logic::stores::unload_cart(key, *resource_type, ref resource, unit_weight, now.into());
+                self.commit_resource(key, *resource_type, previous, resource);
+            }
         }
         fn grant_resource(
             ref self: ComponentState<TContractState>,

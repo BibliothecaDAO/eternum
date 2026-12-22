@@ -27,6 +27,8 @@ export const STAMINA_MODELS = [
   "TileOccupancy",
   "DeepArmy",
   "DeepRules",
+  "DeepRing",
+  "DeepDay",
 ] as const;
 
 /** Regeneration forecasts end with the army's day; an unrecorded later roll is never predicted. */

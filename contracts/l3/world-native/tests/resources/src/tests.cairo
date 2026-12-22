@@ -2,7 +2,9 @@ pub use world_test_support::tests::*;
 
 mod bane_production;
 mod building_commands;
+mod doctrine;
 mod mines;
+mod nature_places;
 mod production;
 mod resource_commands;
 mod resources;

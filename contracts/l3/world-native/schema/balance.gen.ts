@@ -2,7 +2,6 @@
 export const nativeRuleConstants = {
   "RELIC_BLADE_BPS": 1000,
   "RELIC_WARD_BPS": 500,
-  "RELIC_PLUNDER_BPS": 2000,
   "RELIC_ANTIDOTE_TROOPS_PER_RANK": 20,
   "STAMINA_REGEN_RELIC_STEP_PERCENT": 20,
   "ATTRIBUTE_CAP": 5,
@@ -10,7 +9,6 @@ export const nativeRuleConstants = {
   "FRONTIER_ARCHER_DAMAGE_PERCENT": 80,
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 80,
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
-  "LOGISTICS_STEP_STAMINA": 30,
   "RESEARCH_STEP_STAMINA": 10,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
@@ -30,14 +28,25 @@ export const nativeRuleConstants = {
   "DEEP_CORE": 1,
   "DEEP_MINE": 2,
   "DEEP_ALTAR": 3,
-  "DEEP_KIND_COUNT": 4,
-  "DEEP_GROWTH_LIMIT": 2,
+  "DEEP_RICH_CORE": 4,
+  "DEEP_RICH_MINE": 5,
+  "DEEP_ALTAR_TRAVELLER": 6,
+  "DEEP_ALTAR_HUNTER": 7,
+  "DEEP_ALTAR_WORKER": 8,
+  "DEEP_ALTAR_WARRIOR": 9,
+  "DEEP_KIND_COUNT": 10,
+  "DEEP_GROWTH_LIMIT": 1,
   "DEEP_GUARD_SLOTS": 4
 } as const;
 export const nativeRingConstants = {
+  "VEIL": 1,
   "RING_COUNT": 3,
   "DARK": 4,
-  "RING_WIDTH_STEPS": 5
+  "RING_WIDTH_STEPS": 5,
+  "VEIL_BOSS_POINTS_BASE": 10,
+  "VEIL_BOSS_POINTS_LIMIT": 30,
+  "VEIL_BOSS_TROOPS_PER_POINT": 1000,
+  "VEIL_BOSS_FIRST_RING_PERCENT": 50
 } as const;
 export const nativeQuestConstants = {
   "DEPLOY": 0,
@@ -107,22 +116,11 @@ export const nativeOathConstants = {
   "REROLLED": 4096
 } as const;
 export const nativeResearchConstants = {
-  "ROW_FARM": 0,
-  "ROW_WORKSHOP": 1,
-  "ROW_CONSCRIPTION": 2,
-  "ROW_RATIONS": 4,
-  "ROW_SUPPLY_YARD": 5,
-  "ROW_KNIGHT_OATHS": 6,
-  "ROW_SCOUT_OATHS": 7,
-  "ROW_ARCHER_OATHS": 11,
   "OATH_SLOTS_BASE": 2,
   "OATH_SLOTS_STEPS": 3,
-  "ROW_LORE": 10,
   "LORE_WELLS": 1,
   "LORE_SHRINES": 2,
   "LORE_SPIRES": 3,
-  "SHRINE_LORE_LEVEL": 1,
-  "SPIRE_LORE_LEVEL": 2,
   "FIELDS_RESEARCH": 0,
   "TOOLS_RESEARCH": 1,
   "CONSCRIPTION_RESEARCH": 2,
@@ -130,6 +128,12 @@ export const nativeResearchConstants = {
   "OATH_SLOTS_RESEARCH": 4,
   "STAMINA_RESEARCH": 5,
   "RATIONS_RESEARCH": 6,
+  "DOCTRINE_RESEARCH": 7,
+  "DOCTRINE_KIND": 8,
+  "DOCTRINE_KNIGHTS": 1,
+  "DOCTRINE_ARCHERS": 2,
+  "DOCTRINE_SCOUTS": 3,
+  "HOMECOMING_RESEARCH": 9,
   "OATH_SLOTS_FIRST": 1,
   "STOREROOM": 2,
   "WORKSHOP": 25,
@@ -155,10 +159,6 @@ export const nativeFragmentConstants = {
   "STARKNET_WALLET_FRAGMENTS": 100,
   "SEAL_DAILY_QUEST_FRAGMENTS": 20,
   "WELCOME_PACK_DAILY_QUEST_FRAGMENTS": 20,
-  "CACHE_TROOPS_PER_GLORY": 100,
-  "SURFACE_CACHE_PERCENT": 19,
-  "VEIL_CACHE_PERCENT": 10,
-  "HOLLOW_CACHE_PERCENT": 5,
   "ITEM_PRICE_STAMINA_REFILL": 100,
   "ITEM_PRICE_OATH_REROLL": 25,
   "ITEM_PRICE_FILL_RELICS": 75,
@@ -181,7 +181,7 @@ export const nativeFragmentConstants = {
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
   "SWORDS_SHIELDS_PACK_QTY": 5,
-  "STAMINA_REFILL_DAILY_LIMIT": 1,
+  "STAMINA_REFILL_DECAY_PERCENT": 20,
   "SEASON_ITEM_MASK": 24
 } as const;
 export const nativeFamilyConstants = {
@@ -251,7 +251,15 @@ export const nativeRealmSkinConstants = {
   "SEASON_ONE_REALM_SKIN": 2,
   "WONDER_REALM_SKIN": 3,
   "DEVCON_REALM_SKIN": 4,
-  "GOLDEN_DEVCON_REALM_SKIN": 5
+  "GOLDEN_DEVCON_REALM_SKIN": 5,
+  "STARKNET_REALM_SKIN": 6
+} as const;
+export const nativeArmySkinConstants = {
+  "PROWESS_KNIGHT_SKIN": 7,
+  "LUMINARY_KNIGHT_SKIN": 8,
+  "HAVOC_KNIGHT_SKIN": 9,
+  "INSIGHT_KNIGHT_SKIN": 10,
+  "GIFT_ARCHER_SKIN": 11
 } as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
@@ -444,4 +452,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "24018f0ebdce043550a10a59dda27eb1a590ae6b61b196839b6fc01f81af85a7";
+export const nativeBalanceIdentity = "e3e3ed33069edee02ce29f5a66d1fdc04a213e4f1d466ed1dc1e2f82709936ae";

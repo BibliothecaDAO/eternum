@@ -381,7 +381,7 @@ describe("a Deep site's card", () => {
       const view = guard.read(0);
       const loadout = eligible
         ? view.source.loadout
-        : { ...emptyTransferLoadout, unused: [{ kind: "Plunder" as const, rank: 2 }] };
+        : { ...emptyTransferLoadout, unused: [{ kind: "StaminaRegen" as const, rank: 2 }] };
       draw({
         ...fixture,
         order: {

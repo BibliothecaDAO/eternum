@@ -17,10 +17,17 @@
       "DEEP_CORE": 1,
       "DEEP_MINE": 2,
       "DEEP_ALTAR": 3,
-      "DEEP_KIND_COUNT": 4,
+      "DEEP_RICH_CORE": 4,
+      "DEEP_RICH_MINE": 5,
+      "DEEP_ALTAR_TRAVELLER": 6,
+      "DEEP_ALTAR_HUNTER": 7,
+      "DEEP_ALTAR_WORKER": 8,
+      "DEEP_ALTAR_WARRIOR": 9,
+      "DEEP_KIND_COUNT": 10,
       "DEEP_GUARD_SLOTS": 4
     },
     "ring": {
+      "VEIL": 1,
       "RING_COUNT": 3,
       "DARK": 4
     },
@@ -73,20 +80,9 @@
       "REROLLED": 4096
     },
     "research": {
-      "ROW_FARM": 0,
-      "ROW_WORKSHOP": 1,
-      "ROW_CONSCRIPTION": 2,
-      "ROW_RATIONS": 4,
-      "ROW_SUPPLY_YARD": 5,
-      "ROW_KNIGHT_OATHS": 6,
-      "ROW_SCOUT_OATHS": 7,
-      "ROW_ARCHER_OATHS": 11,
-      "ROW_LORE": 10,
       "LORE_WELLS": 1,
       "LORE_SHRINES": 2,
       "LORE_SPIRES": 3,
-      "SHRINE_LORE_LEVEL": 1,
-      "SPIRE_LORE_LEVEL": 2,
       "FIELDS_RESEARCH": 0,
       "TOOLS_RESEARCH": 1,
       "CONSCRIPTION_RESEARCH": 2,
@@ -94,6 +90,12 @@
       "OATH_SLOTS_RESEARCH": 4,
       "STAMINA_RESEARCH": 5,
       "RATIONS_RESEARCH": 6,
+      "DOCTRINE_RESEARCH": 7,
+      "DOCTRINE_KIND": 8,
+      "DOCTRINE_KNIGHTS": 1,
+      "DOCTRINE_ARCHERS": 2,
+      "DOCTRINE_SCOUTS": 3,
+      "HOMECOMING_RESEARCH": 9,
       "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
       "WORKSHOP": 25,
@@ -132,7 +134,15 @@
       "SEASON_ONE_REALM_SKIN": 2,
       "WONDER_REALM_SKIN": 3,
       "DEVCON_REALM_SKIN": 4,
-      "GOLDEN_DEVCON_REALM_SKIN": 5
+      "GOLDEN_DEVCON_REALM_SKIN": 5,
+      "STARKNET_REALM_SKIN": 6
+    },
+    "armySkin": {
+      "PROWESS_KNIGHT_SKIN": 7,
+      "LUMINARY_KNIGHT_SKIN": 8,
+      "HAVOC_KNIGHT_SKIN": 9,
+      "INSIGHT_KNIGHT_SKIN": 10,
+      "GIFT_ARCHER_SKIN": 11
     }
   },
   "tilePackingConstants": {
@@ -1808,6 +1818,18 @@
       },
       {
         "type": "function",
+        "name": "grant_skin",
+        "inputs": [
+          {
+            "name": "grant",
+            "type": "world_native::skins::SkinGrant"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "register_entitlement",
         "inputs": [
           {
@@ -2490,6 +2512,71 @@
       }
     },
     {
+      "name": "VeilBoss",
+      "identity": "0x5665696c426f7373",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "epoch",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind",
+          "id": "0x6b696e64",
+          "feltLength": 1
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8",
+          "id": "0x706f696e7473",
+          "feltLength": 1
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128",
+          "id": "0x74726f6f70735f636f756e746564",
+          "feltLength": 1
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 5,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "No army of this home has landed in the Veil on this day."
+      }
+    },
+    {
       "name": "ExpeditionDark",
       "identity": "0x45787065646974696f6e4461726b",
       "scope": "game",
@@ -2767,6 +2854,33 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountSkin",
+      "identity": "0x4163636f756e74536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "held",
+          "type": "core::bool",
+          "id": "0x68656c64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
       "valueLength": 1
     },
     {
@@ -3829,6 +3943,57 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "DeepRing",
+      "identity": "0x4465657052696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "size",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128",
+          "id": "0x6775617264",
+          "feltLength": 1
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128",
+          "id": "0x706f69736f6e",
+          "feltLength": 1
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128",
+          "id": "0x706179",
+          "feltLength": 1
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x7369746573",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 3,
       "valueLength": null,
       "derivedFrom": "preset"
     },
@@ -6056,6 +6221,108 @@
       }
     },
     {
+      "name": "RealmCart",
+      "identity": "0x5265616c6d43617274",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128",
+          "id": "0x7768656174",
+          "feltLength": 1
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128",
+          "id": "0x6c61626f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No haul waits at this realm's gate."
+      }
+    },
+    {
+      "name": "RealmHomecoming",
+      "identity": "0x5265616c6d486f6d65636f6d696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128",
+          "id": "0x6b6e6967687473",
+          "feltLength": 1
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128",
+          "id": "0x61726368657273",
+          "feltLength": 1
+        },
+        {
+          "name": "scouts",
+          "type": "core::integer::u128",
+          "id": "0x73636f757473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No troops ever came home to this realm at nightfall."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -6111,6 +6378,18 @@
           "type": "core::array::Span::<core::integer::u128>",
           "id": "0x66697273745f657373656e6365",
           "feltLength": null
+        },
+        {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x646f637472696e655f737465705f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x686f6d65636f6d696e675f737465705f627073",
+          "feltLength": 1
         },
         {
           "name": "rows",
@@ -6198,6 +6477,29 @@
       ],
       "keyLength": 1,
       "valueLength": 10,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "NatureRules",
+      "identity": "0x4e617475726552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>",
+          "id": "0x6761696e73",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
       "derivedFrom": "preset"
     },
     {
@@ -7673,20 +7975,6 @@
         }
       ]
     },
-    "world_native::army_relics::ArmyRelic": {
-      "type": "struct",
-      "name": "world_native::army_relics::ArmyRelic",
-      "members": [
-        {
-          "name": "kind",
-          "type": "world_native::army_relics::RelicKind"
-        },
-        {
-          "name": "rank",
-          "type": "core::integer::u8"
-        }
-      ]
-    },
     "world_native::army_relics::ArmyRelicEffect": {
       "type": "struct",
       "name": "world_native::army_relics::ArmyRelicEffect",
@@ -8112,6 +8400,34 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::buildings::NatureGain": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureGain",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "building",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "gain_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::NatureRules": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureRules",
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>"
         }
       ]
     },
@@ -8648,6 +8964,28 @@
         {
           "name": "ring",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::deep::DeepRing": {
+      "type": "struct",
+      "name": "world_native::deep::DeepRing",
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>"
         }
       ]
     },
@@ -10645,6 +10983,10 @@
         {
           "name": "row",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -10693,6 +11035,14 @@
           "type": "core::array::Span::<core::integer::u128>"
         },
         {
+          "name": "doctrine_step_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16"
+        },
+        {
           "name": "rows",
           "type": "core::array::Span::<world_native::research::ResearchRow>"
         }
@@ -10721,6 +11071,46 @@
         {
           "name": "remainder",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::resources::RealmCart": {
+      "type": "struct",
+      "name": "world_native::resources::RealmCart",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::resources::RealmHomecoming": {
+      "type": "struct",
+      "name": "world_native::resources::RealmHomecoming",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "scouts",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -11472,6 +11862,20 @@
         }
       ]
     },
+    "world_native::skins::SkinGrant": {
+      "type": "struct",
+      "name": "world_native::skins::SkinGrant",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::spires::ExpeditionSpire": {
       "type": "struct",
       "name": "world_native::spires::ExpeditionSpire",
@@ -12104,6 +12508,62 @@
         }
       ]
     },
+    "world_native::veil_boss::VeilBoss": {
+      "type": "struct",
+      "name": "world_native::veil_boss::VeilBoss",
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind"
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::veil_boss::VeilBossKind": {
+      "type": "enum",
+      "name": "world_native::veil_boss::VeilBossKind",
+      "variants": [
+        {
+          "name": "Hydra",
+          "type": "()"
+        },
+        {
+          "name": "Wyvern",
+          "type": "()"
+        },
+        {
+          "name": "Ammit",
+          "type": "()"
+        },
+        {
+          "name": "Kappa",
+          "type": "()"
+        },
+        {
+          "name": "Kitsune",
+          "type": "()"
+        },
+        {
+          "name": "Basilisk",
+          "type": "()"
+        }
+      ]
+    },
     "world_native::village::SettleVillage": {
       "type": "struct",
       "name": "world_native::village::SettleVillage",
@@ -12179,5 +12639,5 @@
       ]
     }
   },
-  "identity": "4376e412e4dd5af0c050dd4b9e8f64ba1f4e6aa3805e4dc7163bfa5c6759c69e"
+  "identity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05"
 }

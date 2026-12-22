@@ -121,7 +121,7 @@ fn archers_take_a_fallen_knight_place_at_zero_with_its_oaths_and_refills_but_no_
     let key = place(home, 0);
     let knights = standing(d, key);
     let oaths = swear(d, knights, crate::oaths::POWER);
-    gift_relic(d, knights, 970120, RelicKind::Blade, 2, true);
+    gift_relic(d, knights, RelicKind::Blade, 2, true);
     count_refill(d, knights);
     waiting_oath(d, knights, crate::oaths::GIANTS);
     kill(d, home.game_id, knights);
@@ -145,8 +145,8 @@ fn a_place_starts_afresh_the_next_day_after_a_late_fall_and_after_an_army_that_l
     let (d, home) = realm(7803);
     let (fallen, lived) = (place(home, 0), place(home, 1));
     let tomorrow = day_start(d, home.game_id, 1);
-    for key in array![fallen, lived] {
-        swear(d, standing(d, key), crate::oaths::TITANS);
+    for (key, oath) in array![(fallen, crate::oaths::TITANS), (lived, crate::oaths::POWER)] {
+        swear(d, standing(d, key), oath);
         count_refill(d, standing(d, key));
     }
     delete(d, standing(d, fallen), tomorrow - 60);
@@ -200,4 +200,116 @@ fn a_deep_guard_that_takes_the_oaths_leaves_none_on_the_place_and_one_that_does_
     applied(d, game_id, garrison(d, joining, held, army(d, joining).troops.count), FIXTURE_START);
     assert_eq!(guard_oaths(d, held), vitriol);
     assert_emptied_with(d, place(home, 1), power);
+}
+
+fn choose(d: Deployment, key: ExplorerKey, oath: u8, at: u64) -> Option<ByteArray> {
+    let command = Command::ChooseOath(waiting_oath(d, key, oath));
+    let mut events = spy_events();
+    if execute_in_game(d, key.game_id, command, at) {
+        None
+    } else {
+        Some(world_test_support::tests::play_fixture::rejection(ref events, d.games).reason)
+    }
+}
+
+fn assert_held_elsewhere(d: Deployment, key: ExplorerKey, oath: u8) {
+    assert_eq!(choose(d, key, oath, FIXTURE_START), Some("oath already held"));
+    assert_eq!(crate::oaths::card(progress(d, key).oath_pick, 0), oath);
+    assert_eq!(progress(d, key).oaths, 0);
+}
+
+fn hold(d: Deployment, key: ExplorerKey, oaths: u16) {
+    interact_with_state(
+        d.games,
+        || {
+            let held = crate::logic::progression::require(key);
+            crate::logic::progression::write(key, ArmyProgress { oaths, ..held });
+        },
+    );
+}
+
+fn offered(d: Deployment, key: ExplorerKey, seed: u256) -> u16 {
+    let coord = army(d, key).coord;
+    interact_with_state(
+        d.games,
+        || {
+            let waiting = crate::logic::progression::require(key);
+            crate::logic::progression::write(key, ArmyProgress { oath_pick: 0, ..waiting });
+            crate::logic::oaths::offer(key, coord, seed);
+            crate::logic::progression::require(key).oath_pick
+        },
+    )
+}
+
+fn shown(pick: u16) -> u16 {
+    crate::oaths::bit(crate::oaths::card(pick, 0))
+        | crate::oaths::bit(crate::oaths::card(pick, 1))
+        | crate::oaths::bit(crate::oaths::card(pick, 2))
+}
+
+#[test]
+fn an_oath_two_open_picks_show_goes_to_the_first_and_stays_taken_after_its_army_falls_until_the_next_day() {
+    let (d, home) = realm(7807);
+    let (first, second) = (standing(d, place(home, 0)), standing(d, place(home, 1)));
+    waiting_oath(d, second, crate::oaths::POWER);
+    swear(d, first, crate::oaths::POWER);
+    assert_held_elsewhere(d, second, crate::oaths::POWER);
+    kill(d, home.game_id, first);
+    assert_held_elsewhere(d, second, crate::oaths::POWER);
+    assert!(choose(d, second, crate::oaths::SKILL, FIXTURE_START).is_none());
+
+    let tomorrow = day_start(d, home.game_id, 1);
+    assert!(deploy(d, home, TroopType::Knight, 1, 1, tomorrow));
+    let next = standing(d, place(home, 1));
+    assert!(choose(d, next, crate::oaths::POWER, tomorrow).is_none());
+    assert_eq!(progress(d, next).oaths, crate::oaths::bit(crate::oaths::POWER));
+}
+
+#[test]
+fn an_oath_a_deep_guard_holds_is_neither_chosen_nor_offered_to_its_realm() {
+    let (d, game_id) = super::aspects::setup_aspects(7808);
+    let seated = deployed(d, game_id, 1, 400);
+    let home = ResourceKey { game_id, entity_id: army(d, seated).owner };
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let other = standing(d, place(home, 1));
+    let power = swear(d, seated, crate::oaths::POWER);
+    claim(d, seated, target, 0);
+    applied(d, game_id, garrison(d, seated, slot(target, 0), army(d, seated).troops.count), FIXTURE_START);
+    assert_eq!(guard_oaths(d, slot(target, 0)), power);
+    assert_held_elsewhere(d, other, crate::oaths::POWER);
+    for seed in 1_u8..20 {
+        assert_eq!(shown(offered(d, other, seed.into())) & power, 0);
+    }
+}
+
+#[test]
+fn a_pick_offers_and_rerolls_only_what_the_realm_does_not_hold() {
+    let (d, home) = realm(7809);
+    let (holder, picker) = (standing(d, place(home, 0)), standing(d, place(home, 1)));
+    let (skill, fox) = (crate::oaths::bit(crate::oaths::SKILL), crate::oaths::bit(crate::oaths::FOX));
+    hold(d, holder, 65535 ^ skill ^ fox);
+    for seed in 1_u8..10 {
+        assert_eq!(shown(offered(d, picker, seed.into())), skill | fox);
+    }
+    hold(d, holder, 65535 ^ skill);
+    assert_eq!(shown(offered(d, picker, 1)), skill);
+    hold(d, holder, 65535);
+    assert_eq!(offered(d, picker, 1), 0);
+
+    let rage = crate::oaths::bit(crate::oaths::RAGE);
+    hold(d, holder, 65535 ^ skill ^ fox ^ rage);
+    let pick = waiting_oath(d, picker, crate::oaths::POWER).expected_pick;
+    interact_with_state(
+        d.games,
+        || {
+            let elsewhere = crate::logic::slot_rows::oaths_held_elsewhere(picker, home.entity_id);
+            let rerolled = crate::oaths::reroll(
+                crate::logic::progression::require(picker),
+                elsewhere,
+                crate::oaths::RerollOath { explorer_id: picker.explorer_id, expected_pick: pick, index: 0 },
+                1,
+            );
+            assert_eq!(crate::oaths::card(rerolled.oath_pick, 0), crate::oaths::SKILL);
+        },
+    );
 }

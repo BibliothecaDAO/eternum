@@ -112,6 +112,17 @@ pub trait ITroopManagement<T> {
     );
 }
 
+#[starknet::interface]
+pub trait ITroopTransfers<T> {
+    fn transfer_troops(
+        ref self: T,
+        game_id: u32,
+        actor: starknet::ContractAddress,
+        command: TransferTroopsCommand,
+        context: crate::commands::ActionContext,
+    );
+}
+
 pub fn assert_amount(amount: u128) {
     assert!(amount != 0 && amount % RESOURCE_PRECISION == 0, "invalid troop amount");
 }

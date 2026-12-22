@@ -1,67 +1,103 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { siteReward } from "@bibliothecadao/eternum";
-import { BiomeType, getNeighborHexes, StructureType, TileOccupier } from "@bibliothecadao/types";
+import { SITE } from "@/ui/features/frontier/sites/site-fixture";
+import { readSiteCard } from "@/ui/features/frontier/sites/site-card-plan";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import {
+  BiomeType,
+  getNeighborHexes,
+  RESOURCE_PRECISION_BIGINT,
+  StructureType,
+  TileOccupier,
+} from "@bibliothecadao/types";
+import { siteAt } from "./after-battle-scenario";
+import { clearTheSite } from "./camp-fight-scenario";
 import { reinforceScenario } from "./reinforce-scenario";
 import { revealedTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export const SUPPLY_POST = 711;
+const BOSS_TROOPS = 13_000n * RESOURCE_PRECISION_BIGINT;
+const BOSS_TROOPS_LEFT = 5_000n * RESOURCE_PRECISION_BIGINT;
+const ARMY_TROOPS = 20_000n * RESOURCE_PRECISION_BIGINT;
 
-/** A cleared camp away from home, with an adjacent army and the normal reinforcement costs. */
 export function supplyPostScenario(): LabScenario {
-  const game = reinforceScenario();
-  const { store } = game;
-  const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
-  const positionKey = store.wireKeyOf("TileOccupancy", {
-    game_id: 1,
-    alt: occupancy.alt,
-    col: occupancy.col,
-    row: occupancy.row,
-  })!;
-  const position = { ...occupancy, col: occupancy.col + 5 };
-  const camp = getNeighborHexes(position.col, position.row)[0]!;
-  const site = {
-    game_id: 1,
-    entity_id: BigInt(SUPPLY_POST),
-    category: StructureType.Camp,
-    initial_guard_count: 1600_000_000_000n,
-    alt: false,
-    col: camp.col,
-    row: camp.row,
-    clear: null,
-  };
-  const reward = siteReward(store, site)!;
-  store.applyFacts([
-    { model: "TileOccupancy", key: positionKey, value: null },
-    { model: "TileOccupancy", key: "0x1ac02", value: wire(position) },
+  const { game, position, bossTile } = armyInTheVeil();
+  game.store.applyFacts([
     {
       model: "TileOccupancy",
       key: "0x1ac03",
       value: wire({
         game_id: 1,
         alt: false,
-        col: camp.col,
-        row: camp.row,
+        ...bossTile,
         entity_id: BigInt(SUPPLY_POST),
         category: TileOccupier.SupplyPost,
         is_structure: true,
       }),
     },
-    ...[position, ...getNeighborHexes(position.col, position.row)].map((hex, index) =>
-      revealedTile(`0x1ad${index}`, hex, BiomeType.Grassland),
-    ),
     {
       model: "ExpeditionSite",
       key: "0x1ab96",
       value: wire({
-        ...site,
-        clear: {
-          home_id: 7n,
-          explorer_id: BigInt(SPIRE_ARMY),
-          reward: { resource_type: reward.resourceType, amount: reward.amount },
-        },
+        game_id: 1,
+        entity_id: BigInt(SUPPLY_POST),
+        category: StructureType.VeilBoss,
+        initial_guard_count: BOSS_TROOPS,
+        alt: false,
+        ...bossTile,
+        clear: { home_id: 7n, explorer_id: BigInt(SPIRE_ARMY), reward: null },
       }),
     },
   ] as never);
   return { ...game, opensOn: position };
 }
+
+export function veilBossScenario(): LabScenario {
+  const { game, position, bossTile } = armyInTheVeil();
+  const { store } = game;
+  const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  store.applyFacts([
+    {
+      model: "ExplorerTroops",
+      key: store.wireKeyOf("ExplorerTroops", army)!,
+      value: wire({ ...army, troops: { ...army.troops, count: ARMY_TROOPS } }),
+    },
+    ...siteAt(store, bossTile, { ...army.troops, count: BOSS_TROOPS_LEFT }, "VeilBoss", BOSS_TROOPS),
+  ] as never);
+  return {
+    ...game,
+    opensOn: position,
+    answer: (command, chain, now) =>
+      command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
+        ? clearTheSite(chain, BigInt(SPIRE_ARMY), game.player, now, forecastLoss(chain, now))
+        : game.answer(command, chain, now),
+  };
+}
+
+const armyInTheVeil = () => {
+  const game = reinforceScenario();
+  const { store } = game;
+  const { spacing } = store.require("SettlementRules", { game_id: 1 });
+  const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
+  const position = { ...occupancy, col: occupancy.col + 5, row: occupancy.row + spacing };
+  const { col, row } = getNeighborHexes(position.col, position.row)[0]!;
+  store.applyFacts([
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null },
+    { model: "TileOccupancy", key: "0x1ac02", value: wire(position) },
+    ...[position, ...getNeighborHexes(position.col, position.row)].map((hex, index) =>
+      revealedTile(`0x1ad${index}`, hex, BiomeType.Grassland),
+    ),
+  ] as never);
+  return { game, position, bossTile: { col, row } };
+};
+
+const forecastLoss = (chain: NativeFactStore, now: number): bigint => {
+  const { fight } = readSiteCard(
+    chain,
+    chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) }),
+    chain.require("Structure", { game_id: 1, entity_id: BigInt(SITE) }),
+    { army: chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) }), timestamp: now },
+  );
+  if (!fight || "refused" in fight || fight.guardLeft > 0) throw new Error("The lab's army must beat the Veil boss");
+  return BigInt(fight.troopsLost);
+};

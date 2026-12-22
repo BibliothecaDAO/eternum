@@ -17,13 +17,10 @@ async function loadProceduralGltf(path: string): Promise<GLTF | null> {
 type KtxRenderer = Parameters<KTX2Loader["detectSupport"]>[0];
 
 const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+dracoLoader.setDecoderPath("/draco/1.5.7/");
 
-// Under vitest the gstatic fetch resolves after the jsdom env tears down, and
-// three.js's FileLoader calls `new ProgressEvent(...)` on the stale global,
-// which leaks as an unhandled rejection and fails CI.
-const isVitest = typeof process !== "undefined" && process.env?.VITEST === "true";
-if (!isVitest) {
+const preloadWouldOutliveTheTest = typeof process !== "undefined" && process.env?.VITEST === "true";
+if (!preloadWouldOutliveTheTest) {
   dracoLoader.preload();
 }
 

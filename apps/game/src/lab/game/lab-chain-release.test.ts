@@ -6,14 +6,14 @@ import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
 import { LAB_GAME } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
-import { ruinFightScenario } from "./ruin-fight-scenario";
+import { campFightScenario } from "./camp-fight-scenario";
 
 it("serves the scenario's pinned release through the real shard decoder validation", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response("{}", { status: 404 })),
   );
-  const scenario = await installLabChain(ruinFightScenario, Date.now());
+  const scenario = await installLabChain(campFightScenario, Date.now());
   const pin = scenario.store.require("GameRelease", { game_id: LAB_GAME.gameId });
   expect(pin.created_release_id).toBe(pin.release_id);
   const shard = await refreshShardRelease(LAB_GAME.url, String(pin.release_id), nativeFactSchemaIdentity);

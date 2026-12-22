@@ -21,8 +21,14 @@ export const LAB_LINKED_WALLET = "0x456";
 
 export type LabFact = { model: string; key: string; value: unknown };
 
+const decimalKey = (key: string): string =>
+  key
+    .split(":")
+    .map((part) => BigInt(part).toString())
+    .join(":");
+
 export const keyedAsHeldOnChain = (fact: LabFact): LabFact => {
-  if (fact.value === null) return fact;
+  if (fact.value === null) return { ...fact, key: decimalKey(fact.key) };
   const held = new NativeFactStore();
   held.applyFacts([fact] as never);
   const [[key]] = [...held.entries(fact.model as NativeModelName)];
@@ -37,6 +43,7 @@ export interface LabScenario {
   player: string;
   opensOn: { col: number; row: number };
   answer: (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+  later?: (chain: NativeFactStore, now: number, hours: number) => LabFact[];
   history?: HeraldHistoryEvent[];
   farSites?: Record<string, unknown>[];
   historyAnswersAt?: number;

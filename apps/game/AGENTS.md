@@ -118,7 +118,7 @@ Resolve conflicts in YOUR files only If conflict is in a file you didn't modify,
 | Rule                                                                                                                                           | Enforcement                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | An already-playing lab scenario supplies its linked wallet when onboarding is outside its proof; missing-wallet scenarios retain wallet setup. | `src/lab/game/lab-chain-wallet.test.tsx` renders the real connection window, including its portal, for both fixture states. |
-| Playing lab scenarios seed discovery facts before an action and preserve native payout units.                                                  | `src/lab/game/ruin-fight-scenario.test.ts` checks the card before attack and the exact balance afterward.                   |
+| Playing lab scenarios seed discovery facts before an action and preserve native payout units.                                                  | `src/lab/game/camp-fight-scenario.test.ts` checks the card before attack and the exact balance afterward.                   |
 
 `pnpm --dir apps/game playtest` builds the client as players get it (`vite build` into its own
 `.context/playtest-builds/<run>` directory), serves it with `vite preview` on a port the system picks (so runs at once
@@ -272,13 +272,15 @@ pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1  
 ```
 
 Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/run-landing-playtest.mjs`) through one
-flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
-plays the panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at
-1920x1080 and 390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default
-one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
-`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
+flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once,
+checks that build's installed-app files (`scripts/verify-pwa-build.mjs`, their byte budget included), then plays the
+panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at 1920x1080 and
+390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default one for every
+two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It
+fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
-only joins `LANDING_SCENARIOS`.
+only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
+`<run>/<scenario>-webgpu/`.
 
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
@@ -356,9 +358,9 @@ layer's ground and mist at the play camera and four notches closer, entered thro
 a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and
 its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
 `--steps lab-after-battle` (the same game with two of the realm's armies merged through **Transfer troops**, under with
-and without lost Logistics training (the target always survives; lost Logistics training must be confirmed once more),
-or with the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token,
-hovered with nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
+and without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with
+the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
+nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
 (`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
 **Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
 Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
@@ -379,10 +381,10 @@ mark, then press Auto to clear the pin back to automatic selection and resume to
 the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu (a
 desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press
 reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each device's size
-with `--viewport`), `--steps lab-ruin-fight` (`/lab/game?scenario=ruin-fight`, the owner's army beside the ruin before
-its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the ruin first panned under
-where its card opens, the ruin's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
-camera where it was, the chain's BattleGuard answered, the ruin gone, the army at 4,011; then the Feed, opened from its
+with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before
+its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first panned under
+where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
+camera where it was, the chain's BattleGuard answered, the camp gone, the army at 4,011; then the Feed, opened from its
 place, must tell the attack and the clear it won as one row, the clear's; play it at `--viewport 390x844` too),
 `--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev overlays on, at each wheel step
 from the closest zoom to the farthest: each army's token must stand over its own model, and the pointer on its model at
@@ -436,14 +438,16 @@ twice, and picks the army again from its dock when a tap selects something else)
 Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then the browser's own Back onto the
 map in the same page; `--steps lab-actions-merge`, two armies merged from the transfer card (pressed, then confirmed),
 `--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
-on the Veil from the spire's card; `--steps lab-actions-fight`, the ruin beside the army attacked from its card;
+on the Veil from the spire's card; `--steps lab-actions-fight`, the camp beside the army attacked from its card;
 `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): the panel must show
 "Your army is lost", then close by itself with no army left selected; `--steps lab-actions-deploy`, a new army from the
 dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well lore researched from Research
 (`scenario=research`); on `scenario=upkeep` (LORDS held, the army short of stamina), `--steps lab-actions-demolish`, a
-first-ring building's Delete then Confirm delete, and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn
-(Maximum, then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a
-season entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
+first-ring building's Delete then Confirm delete, `--steps lab-stores` (`scenario=stores`), a City's three troop kinds
+filling one store, the Kingdom refused, a Labor store built, the Kingdom paid and the Labor store deleted, each store's
+card read (tap a store on the Realm card), and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn (Maximum,
+then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a season
+entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
 Frontier card's Play, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is waited
 for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent another;
 `src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
@@ -488,9 +492,10 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
-step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback without a reason. The machine's load does
-not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
-during a step are warnings, the reload with its cost.
+step had refused are kept apart, as `provokedErrors`), or a `webgpu-auto` run that drew with WebGL2; in a browser joined
+by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The machine's load does not fail a run: it
+only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload during a step are
+warnings, the reload with its cost.
 
 Outside the Deep each region's map ends at its inner square, the same rule that refuses an order past it
 (`expeditionRegionSquare`): past that square the mist goes dark. `/lab/game?scenario=region-edge` puts the spire's army
@@ -682,12 +687,17 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
-Supply posts: `/lab/game?scenario=supply-post`, select the cleared camp beside the realm's first army, with nothing or
-that army selected (the player's own post takes the click from a selected army): the map lights the armies beside it as
-it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies; right-click (a
-phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce. `lab-supply-post` checks the
-signed camp ID and resulting army and home balances on desktop and phone, retaining the post, reinforcement sheet and
-response evidence.
+The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
+army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
+troops against the forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its
+points, its payout and nightfall.
+
+Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
+or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside
+it as it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies;
+right-click (a phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce.
+`lab-supply-post` checks the signed Outpost ID and resulting army and home balances on desktop and phone, retaining the
+Outpost, reinforcement sheet and response evidence.
 
 Scouts are raised in Deploy by selecting Scouts from the troop choices, then a count and an open army slot. The Scouts'
 Lodge opens at City and produces the separate Scout stock; it has no Scouting research. `--steps lab-scouts` uses
@@ -699,28 +709,31 @@ twice through the card, recording each command, army, guard and last-target fact
 `lab-deep-battle-target` checks the same path against a rival Deep guard. Native tests check both exchanges, rejection
 and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
 
-Oath capacity is researched at Barracks, Range and Scouts' Lodge, with two free slots and three purchases per troop. An
-army deploys with no Oath, so Deploy shows none; an army's panel shows the capacity it keeps from creation.
-`/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the third Knight slot through Research, check the exact price
-and deploy an army with three slots on desktop and phone. These are lab proofs; native tests cover immutable army
-capacity.
+Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
+third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
+day every place holds none. An army's panel shows the slots it keeps from creation. `/lab/game?scenario=oath-slots` and
+`lab-oath-slots` buy the second slot through Research, check that its exact price is paid in Essence alone, and deploy
+an army with two slots beside the older one with one, on desktop and phone. These are lab proofs; native tests cover
+that an army keeps the slots it was created with.
 
-An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
-commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
-opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the pick for no reward. The open pick
-cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its round button: it asks first, with
-the price, then replaces that card with an Oath neither held nor shown, and marks only that card New while the others
-keep theirs. The head shows the price once (an owned Oath Reroll is used before Fragments; none in the Deep) while a
-card can still reroll. The question stands in place of the pick's buttons until its Cancel, or its verb's answer is
-applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The playtest rerolls the first card
-before it chooses. `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick,
-a reroll and a replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and
-`lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
-signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
-then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
-Shrine uses, persistence, deletion and remustering with an empty Oath record; these browser proofs use recorded offers.
-`lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
+An earned Oath offers three cards, drawn at random from the Oaths no army, kept place or Deep guard of the Realm holds
+that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
+Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
+full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
+pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its
+round button: it asks first, with the price, then replaces that card with an Oath neither held nor shown, and marks only
+that card New while the others keep theirs. The head shows the price once (an owned Oath Reroll is used before
+Fragments; none in the Deep) while a card can still reroll. The question stands in place of the pick's buttons until its
+Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
+playtest rerolls the first card before it chooses.
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
+replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
+`/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the signed choice and resulting held
+Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the
+army and Oath record disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on
+it and picks another troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these
+browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no
+stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop

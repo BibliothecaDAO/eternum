@@ -5,6 +5,7 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 
@@ -20,7 +21,9 @@ const useHasNoStarknetWallet = () => {
 };
 
 const useBunkerHeld = (): boolean | undefined =>
-  useDirectory().data?.games.some((game) => game.player_state?.starknet_skin === true);
+  useDirectory().data?.games.some(
+    (game) => game.player_state?.skins?.includes(REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN) === true,
+  );
 
 export const StarknetBunkerAskPopup = ({ clear }: { clear: boolean }) => {
   const unwalleted = useHasNoStarknetWallet();

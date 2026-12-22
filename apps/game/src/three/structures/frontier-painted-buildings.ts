@@ -1,5 +1,6 @@
 import catalogue from "./frontier-painted-buildings.json";
 import { BuildingType } from "@bibliothecadao/types";
+import { NATURE_PATHS } from "./nature-kit";
 import type { RealmBuildingFamily } from "./realm-building-kit";
 import { REALM_SUPPORT_PATHS } from "./realm-support-kit";
 
@@ -72,15 +73,15 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.SupplyYard]: { kind: "model", path: REALM_SUPPORT_PATHS["supply-yard"] },
   [BuildingType.ScoutsLodge]: { kind: "model", path: REALM_SUPPORT_PATHS["scouts-lodge"] },
   [BuildingType.ConscriptionCamp]: { kind: "model", path: REALM_SUPPORT_PATHS.camp },
-  [BuildingType.LaborStore]: null,
-  [BuildingType.WheatStore]: null,
-  [BuildingType.TroopStore]: null,
-  [BuildingType.Pond]: null,
-  [BuildingType.Garden]: null,
-  [BuildingType.Meadow]: null,
-  [BuildingType.Orchard]: null,
-  [BuildingType.Grove]: null,
-  [BuildingType.Pasture]: null,
+  [BuildingType.LaborStore]: { kind: "model", path: REALM_SUPPORT_PATHS["labor-store"] },
+  [BuildingType.WheatStore]: { kind: "model", path: REALM_SUPPORT_PATHS["wheat-store"] },
+  [BuildingType.TroopStore]: { kind: "model", path: REALM_SUPPORT_PATHS["troop-store"] },
+  [BuildingType.Pond]: { kind: "model", path: NATURE_PATHS.pond },
+  [BuildingType.Garden]: { kind: "model", path: NATURE_PATHS.garden },
+  [BuildingType.Meadow]: { kind: "model", path: NATURE_PATHS.meadow },
+  [BuildingType.Orchard]: { kind: "model", path: NATURE_PATHS.orchard },
+  [BuildingType.Grove]: { kind: "model", path: NATURE_PATHS.grove },
+  [BuildingType.Pasture]: { kind: "model", path: NATURE_PATHS.pasture },
 } as const satisfies Record<BuildingType, FrontierBuildingModelSpec | null>;
 
 export function frontierPaintedBuildingPath(type: BuildingType, tier = 1): string | undefined {

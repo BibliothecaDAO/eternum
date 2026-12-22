@@ -1,7 +1,7 @@
-import { deepMapSize, isOnDeepMap } from "../utils/deep-geometry";
+import { deepMapSize, isDeepTile, isOnDeepMap } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
-import { armiesBlockTile, currentArmy } from "../utils/deep";
+import { currentArmy } from "../utils/deep";
 import { blitzMapBounds, insideBlitzMap } from "../utils/blitz-map";
 import { insideExpeditionRegion, readExpeditionRules } from "../utils/expeditions";
 import { safeInteger } from "../utils/safe-integer";
@@ -346,9 +346,9 @@ export class ArmyActionManager {
     const actionPaths = new ActionPaths();
     const lowestStaminaUse = new Map<string, number>();
     const gameId = configManager.getActiveGameId();
-    const armiesBlock = armiesBlockTile(this.store, gameId, startPos);
-    const deep = armiesBlock ? undefined : this.store.require("DeepRules", { game_id: gameId });
-    const spacing = deep ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const deepRules = this.store.get("DeepRules", { game_id: gameId });
+    const spacing = deepRules ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const deep = deepRules && isDeepTile(spacing, deepRules, startPos) ? deepRules : undefined;
     const size = deep ? deepMapSize(this.store, gameId) : undefined;
     const region = deep ? null : readExpeditionRules(this.store, gameId);
     const blitzMap = blitzMapBounds(this.store, gameId);
@@ -383,19 +383,6 @@ export class ArmyActionManager {
       );
       const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
       const key = ActionPaths.posKey({ col, row });
-      if (hasArmy && !armiesBlock && biome && maxHex > 0) {
-        const staminaCost = configManager.getTravelStaminaCost(biome, troopType);
-        if (staminaCost <= armyStamina)
-          frontier.push({
-            position: { col, row },
-            staminaUsed: staminaCost,
-            distance: 1,
-            through: true,
-            parent: start,
-            step: { hex: { col, row }, actionType: ActionType.Move, biomeType: biome, staminaCost },
-          });
-      }
-
       if (alive && this.isUsableSiteHex({ col, row })) {
         actionPaths.set(key, [
           { hex: { col: startPos.col, row: startPos.row }, actionType: ActionType.Move },
@@ -483,7 +470,7 @@ export class ArmyActionManager {
     }
 
     for (let reached = frontier.pop(); reached; reached = frontier.pop()) {
-      const { position: current, staminaUsed, distance, through } = reached;
+      const { position: current, staminaUsed, distance } = reached;
       const currentKey = ActionPaths.posKey(current);
 
       if (!lowestStaminaUse.has(currentKey) || staminaUsed < lowestStaminaUse.get(currentKey)!) {
@@ -494,10 +481,10 @@ export class ArmyActionManager {
         const hasStructure =
           structureHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
 
-        if (!through) actionPaths.set(currentKey, pathTo(reached));
+        actionPaths.set(currentKey, pathTo(reached));
 
         // cannot go through these hexes so need to stop here
-        if (!isExplored || (hasArmy && armiesBlock) || hasStructure) continue;
+        if (!isExplored || hasArmy || hasStructure) continue;
 
         const neighbors = getLayerNeighborHexes(current.col, current.row, startPos.alt);
         for (const { col, row } of neighbors) {
@@ -511,9 +498,8 @@ export class ArmyActionManager {
           const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
 
           // A target ends a route where it stands: the attack paths or the distance decide it below.
-          if ((hasArmy && armiesBlock) || hasStructure) continue;
-          const passing = hasArmy;
-          if (!passing && this.isOccupiedHex({ col, row })) {
+          if (hasArmy || hasStructure) continue;
+          if (this.isOccupiedHex({ col, row })) {
             actionPaths.refuse(neighborKey, this.heldTileRefusal({ col, row }));
             continue;
           }
@@ -523,18 +509,17 @@ export class ArmyActionManager {
           const nextStaminaUsed = staminaUsed + staminaCost;
 
           if (nextDistance > maxHex) {
-            if (!passing)
-              actionPaths.refuse(
-                neighborKey,
-                foodBoundsSteps
-                  ? this.foodRefusal(stepFood, currentDefaultTick, nextDistance)
-                  : { reason: "stamina", need: nextStaminaUsed },
-              );
+            actionPaths.refuse(
+              neighborKey,
+              foodBoundsSteps
+                ? this.foodRefusal(stepFood, currentDefaultTick, nextDistance)
+                : { reason: "stamina", need: nextStaminaUsed },
+            );
             continue;
           }
 
           if (nextStaminaUsed > armyStamina) {
-            if (!passing) actionPaths.refuse(neighborKey, { reason: "stamina", need: nextStaminaUsed });
+            actionPaths.refuse(neighborKey, { reason: "stamina", need: nextStaminaUsed });
             continue;
           }
 
@@ -543,7 +528,6 @@ export class ArmyActionManager {
               position: { col, row },
               staminaUsed: nextStaminaUsed,
               distance: nextDistance,
-              through: passing,
               parent: reached,
               step: {
                 hex: { col, row },
@@ -695,7 +679,6 @@ interface FrontierStep {
   position: HexPosition;
   staminaUsed: number;
   distance: number;
-  through?: boolean;
   step: ActionPath;
   parent: FrontierStep | null;
   order: number;

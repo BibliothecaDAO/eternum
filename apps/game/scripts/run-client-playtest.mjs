@@ -698,6 +698,7 @@ function writeRunEvidence({ browser, context, record }) {
     machine: {
       cpus: availableParallelism(),
       gpu: context.gpu,
+      attached: Boolean(context.cdpUrl),
       drewOnIntegratedGpu: context.integratedGpu ? drewOn(renderer, context.integratedGpu.gpu) : null,
       network: context.network ?? null,
       loadAverageMax: Math.max(...record.loadSamples),

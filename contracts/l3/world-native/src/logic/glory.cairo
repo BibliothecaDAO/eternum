@@ -50,17 +50,9 @@ pub fn win(home: ResourceKey, win: GloryWin, timestamp: u64) {
 
 pub fn settle_win(home: ResourceKey, win: GloryWin, timestamp: u64) {
     match win {
-        GloryWin::Ruin(cache) => ruin_cleared(home, cache, timestamp),
         GloryWin::Band(depth) => band_beaten(home, depth, timestamp),
         GloryWin::Site((site, held_by)) => site_taken(home, site, held_by, timestamp),
     }
-}
-
-fn ruin_cleared(home: ResourceKey, cache: u128, timestamp: u64) {
-    if cache == 0 || !take_daily(home, crate::glory::RUIN_SOURCE, rules().ruins_a_day, timestamp) {
-        return;
-    }
-    credit(home, cache * crate::rules::RESOURCE_PRECISION, 0, timestamp);
 }
 
 fn band_beaten(home: ResourceKey, depth: u8, timestamp: u64) {
@@ -118,7 +110,7 @@ fn take_daily(home: ResourceKey, source: felt252, limit: u16, timestamp: u64) ->
     true
 }
 
-fn day(game_id: u32, timestamp: u64) -> u64 {
+pub fn day(game_id: u32, timestamp: u64) -> u64 {
     let game = crate::logic::game::game(game_id);
     crate::days::day_of(game, crate::clock::day_unit_seconds(game), core::cmp::min(timestamp, game.end_at - 1)).index
 }

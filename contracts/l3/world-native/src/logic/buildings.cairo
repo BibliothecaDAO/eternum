@@ -141,7 +141,6 @@ pub mod BuildingState {
     };
     use crate::events::{RowDeleted, RowSet};
     use crate::resources::ResourceKey;
-    use crate::structures::StructureBase;
 
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
@@ -157,32 +156,6 @@ pub mod BuildingState {
     }
     #[generate_trait]
     pub impl InternalImpl<TContractState, +HasComponent<TContractState>> of InternalTrait<TContractState> {
-        fn board_output(
-            self: @ComponentState<TContractState>,
-            key: ResourceKey,
-            base: StructureBase,
-            category: u8,
-            board: crate::buildings::BoardRules,
-            level: u16,
-        ) -> (u8, u64) {
-            let resource_type = crate::buildings::produced_resource(category);
-            if resource_type == 0 {
-                return (0, 0);
-            }
-            let base_rate: u64 = if category == crate::research::WORKSHOP {
-                board.workshop_rate
-            } else {
-                let rule = crate::logic::resources::rule(resource_type);
-                if base.category == crate::taxonomy::REALM_CATEGORY {
-                    rule.realm_rate
-                } else {
-                    rule.village_rate
-                }
-            };
-            let base_rate: u128 = base_rate.into();
-            let rate = base_rate * (10000 + level.into() * board.output_step_bps.into()) / 10000;
-            (resource_type, rate.try_into().unwrap())
-        }
         fn rule(self: @ComponentState<TContractState>, key: BuildingRuleKey) -> BuildingRule {
             assert!(
                 key.category > 0 && key.category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category",

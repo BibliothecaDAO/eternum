@@ -36,6 +36,8 @@ const INVALID_INPUT_REASONS: readonly string[] = [
   "invalid pack account",
   "empty seal credit",
   "invalid seal account",
+  "skin is not granted by hand",
+  "invalid account",
   "game id zero is reserved",
   "invalid entitlement owner",
 ];

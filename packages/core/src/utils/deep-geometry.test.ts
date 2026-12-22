@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { DEEP_RULES } from "../test-support/deep-rules";
 import { dayAtIndex } from "./days";
 import {
   deepAxialToTile,
@@ -9,7 +10,7 @@ import {
   deepGateTiles,
   deepLayout,
   deepMapRadius,
-  deepMapTileCount,
+  deepRingAt,
   deepSiteCount,
   deepViewFor,
   isDeepTile,
@@ -17,9 +18,9 @@ import {
 } from "./deep-geometry";
 import { journeyDistance } from "./travel";
 
-const rules = { ring_spacing: 6, growth: [12, 24], edge_rings: 1 };
+const rules = DEEP_RULES;
 
-it("matches the native slots, gates, edges and odd-row fit vectors", () => {
+it("matches the native slots and gates, and draws the Dark past them", () => {
   const fields = readFileSync(
     new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-map-sites.txt", import.meta.url),
     "utf8",
@@ -36,9 +37,8 @@ it("matches the native slots, gates, edges and odd-row fit vectors", () => {
   const tile = () => ({ col: next(), row: next() });
   const axial = () => [next(), next()] as const;
   const vector = (check: () => void) => Array.from({ length: next() }, check);
-  expect([1, 2, 3].map((size) => deepGateRadius(rules, size))).toEqual([18, 24, 30]);
-  expect([1, 2, 3].map((size) => deepMapRadius(rules, size))).toEqual([24, 30, 36]);
-  expect([1, 2, 3].map((size) => deepMapTileCount(rules, size))).toEqual([1801, 2791, 3997]);
+  expect([1, 2].map((size) => deepGateRadius(rules, size))).toEqual([15, 20]);
+  expect([1, 2].map((size) => deepMapRadius(rules, size))).toEqual([50, 55]);
   const vectorSlotSizes: number[] = [];
   vector(() => {
     const index = next();
@@ -55,7 +55,7 @@ it("matches the native slots, gates, edges and odd-row fit vectors", () => {
       if (size > 1) expect(deepLayout(spacing, rules, size - 1)[index]).toBeUndefined();
     }
   });
-  for (const size of [1, 2, 3]) {
+  for (const size of [1, 2]) {
     const vectorCount = vectorSlotSizes.filter((slotSize) => slotSize <= size).length;
     expect(deepSiteCount(size)).toBe(vectorCount);
     for (const spacing of [100, 1024]) expect(deepLayout(spacing, rules, size).length).toBe(vectorCount);
@@ -72,26 +72,20 @@ it("matches the native slots, gates, edges and odd-row fit vectors", () => {
       );
     }
   });
-  vector(() => {
-    const size = next();
-    const spacing = next();
-    const offset = axial();
-    const expected = tile();
-    const distance = next();
-    expect(deepAxialToTile(spacing, offset)).toEqual(expected);
-    expect(isOnDeepMap(spacing, rules, size, { ...expected, alt: false })).toBe(Boolean(next()));
-    expect(isDeepTile(spacing, rules, { ...expected, alt: false })).toBe(distance <= 36);
-  });
-  vector(() => {
-    const spacing = next();
-    const offset = axial();
-    const expected = tile();
-    const alt = Boolean(next());
-    expect(deepAxialToTile(spacing, offset)).toEqual(expected);
-    expect(isOnDeepMap(spacing, rules, 3, { ...expected, alt })).toBe(Boolean(next()));
-    expect(isDeepTile(spacing, rules, { ...expected, alt })).toBe(Boolean(next()));
-  });
   expect(fields).toEqual([]);
+});
+
+it("rings a tile by its nearest ring, then the gates and the Dark, at both sizes", () => {
+  const spacing = 1024;
+  const ringsOut = (size: number, distances: number[]) =>
+    distances.map((distance) => deepRingAt(spacing, rules, size, deepAxialToTile(spacing, [distance, 0])));
+  expect(ringsOut(1, [0, 2, 3, 7, 8, 12, 13, 15, 16, 50])).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  expect(ringsOut(2, [0, 3, 8, 12, 13, 17, 18, 20, 21])).toEqual([0, 1, 2, 2, 3, 3, 4, 4, 5]);
+  const edge = { ...deepAxialToTile(spacing, [50, 0]), alt: false };
+  const past = { ...deepAxialToTile(spacing, [51, 0]), alt: false };
+  expect([edge, past].map((tile) => isOnDeepMap(spacing, rules, 1, tile))).toEqual([true, false]);
+  expect(isDeepTile(spacing, rules, past)).toBe(true);
+  expect(isDeepTile(spacing, rules, { ...edge, alt: true })).toBe(false);
 });
 
 it("opens on today's assigned gate, or the Heart when the day or home is absent", () => {

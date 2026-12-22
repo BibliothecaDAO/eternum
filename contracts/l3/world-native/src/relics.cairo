@@ -8,7 +8,6 @@ pub struct ApplyRelic {
     pub kind: crate::army_relics::RelicKind,
     pub expected_rank: u8,
 }
-// Five chest tiers, common to legendary: a depth's odds in basis points, or the shares each tier pays.
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
 pub struct ChestTiers {
     pub common: u16,
@@ -16,29 +15,6 @@ pub struct ChestTiers {
     pub rare: u16,
     pub epic: u16,
     pub legendary: u16,
-}
-
-pub fn tier_value(tiers: ChestTiers, tier: u8) -> u16 {
-    match tier {
-        0 => tiers.common,
-        1 => tiers.uncommon,
-        2 => tiers.rare,
-        3 => tiers.epic,
-        4 => tiers.legendary,
-        _ => panic!("invalid chest tier"),
-    }
-}
-
-pub fn roll_tier(odds: ChestTiers, seed: u256) -> u8 {
-    let mut draw = crate::random::range(seed, 37, 10000);
-    for tier in 0_u8..4 {
-        let weight: u128 = tier_value(odds, tier).into();
-        if draw < weight {
-            return tier;
-        }
-        draw -= weight;
-    }
-    4
 }
 
 // A realm's withdrawal of whole LORDS, recorded for fulfilment on L2.

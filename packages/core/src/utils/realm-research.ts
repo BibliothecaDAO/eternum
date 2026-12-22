@@ -83,6 +83,26 @@ export function buildingOutputLevel(
   return row === undefined ? 0 : researchLevel(store, gameId, structureId, row);
 }
 
+const doctrineKinds: Readonly<Partial<Record<number, number>>> = {
+  [research.BARRACKS]: research.DOCTRINE_KNIGHTS,
+  [research.RANGE]: research.DOCTRINE_ARCHERS,
+  [research.SCOUTS_LODGE]: research.DOCTRINE_SCOUTS,
+};
+
+export function doctrineBps(
+  store: Pick<NativeFactStore, "requireOrAbsent" | "require">,
+  gameId: number,
+  structureId: number | bigint,
+  category: number,
+): number | undefined {
+  const raised = doctrineKinds[category];
+  if (raised === undefined) return 0;
+  const kind = researchLevel(store, gameId, structureId, research.DOCTRINE_KIND);
+  const level = researchLevel(store, gameId, structureId, research.DOCTRINE_RESEARCH);
+  if (kind === undefined || level === undefined) return undefined;
+  return kind === raised ? level * store.require("ResearchRules", { game_id: gameId }).doctrine_step_bps : 0;
+}
+
 const BUILDING_MODEL_TIERS = 5;
 
 export function buildingTypeTier(

@@ -61,7 +61,11 @@ describe("the castle's tree as the contract rules it", () => {
 
   it("holds every row the contract names", () => {
     const rows = new Set(readResearchTree(EARLY_REALM).map(({ row }) => row));
-    expect([...rows].sort((a, b) => a - b)).toEqual([...RESEARCH_ROWS].sort((a, b) => a - b));
+    expect([...rows].sort((a, b) => a - b)).toEqual(
+      RESEARCH_ROWS.filter((row) => row !== research.DOCTRINE_RESEARCH && row !== research.HOMECOMING_RESEARCH).sort(
+        (a, b) => a - b,
+      ),
+    );
   });
 
   it("shows Fields at level 6 with the seventh level at 37,000 Essence and nothing else to pay", () => {

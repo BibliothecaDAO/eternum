@@ -1,21 +1,16 @@
 import { ActionNotAppliedError } from "@/sync/action-outcome";
-import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
+import { DEEP_RULES, deepRingRates } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import {
-  formatDuration,
-  RESOURCE_PRECISION,
-  type AspectId,
-  type Troops,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
 import type { UnitRelicBoost } from "../troops/unit-details-popover";
 import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
 
 const TICK_SECONDS = 120;
-const deep = frontierSeasonOnePreset.deep;
-const LOSS_PER_TICK = deep.lossPerTick;
+const OUTER = deepRingRates(1, 2);
+const POISON = BigInt(OUTER.poison);
+const PAY = Number(OUTER.pay) / RESOURCE_PRECISION;
 
 const slot = (
   slot: number,
@@ -29,8 +24,7 @@ const slot = (
   oathMask = 0,
   relics: readonly UnitRelicBoost[] = [],
 ): DeepGarrisonSlot => {
-  const drain =
-    Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * RESOURCE_PRECISION_BIGINT, 0)) / RESOURCE_PRECISION;
+  const drain = Number(deepLossForArmy(oathMask, POISON, 0)) / RESOURCE_PRECISION;
   return {
     slot,
     ownerName,
@@ -52,17 +46,17 @@ const knights = { category: "Knight", tier: "T1" } as const;
 const base = { onClose: noop, ring: 0 };
 const rates = {
   tickSeconds: TICK_SECONDS,
-  glory: deep.buildingPay.center,
+  glory: DEEP_RULES.building_pay.center,
   height: 0,
   essence: 0,
   labor: 0,
   bar: null,
-  baseDrain: LOSS_PER_TICK,
+  baseDrain: Number(POISON) / RESOURCE_PRECISION,
 };
 const altarRates = {
   ...rates,
-  bar: { perTick: deep.buildingPay.ring, charge: 48, threshold: deep.altarThreshold },
-  glory: deep.buildingPay.ring,
+  bar: { perTick: DEEP_RULES.building_pay.ring, charge: 48, threshold: DEEP_RULES.altar_threshold },
+  glory: DEEP_RULES.building_pay.ring,
 };
 
 const ownAndAlly = [
@@ -138,14 +132,14 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, open, its beast, army in reach": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     order: { kind: "attack", verb: "attack", stamina: 30, onAct: noop },
   },
   "Hyperstructure archive held by the player and an ally, army beside": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -167,7 +161,7 @@ export const DEEP_SITE_CASES = {
   "Altar of banes held by a rival Aspect, attack ready": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -184,7 +178,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive held and undefended": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -206,7 +200,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: deep.minePerTick },
+    rates: { ...rates, glory: 0, labor: PAY },
     guard: {
       kind: "taken",
       ownerName: "Mira",
@@ -222,7 +216,7 @@ export const DEEP_SITE_CASES = {
   "Bane altar held by the player's Aspect, no army beside": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -239,7 +233,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, every guard slot full": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -261,7 +255,7 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "core",
-    rates: { ...rates, glory: 0, essence: deep.corePerTick },
+    rates: { ...rates, glory: 0, essence: PAY },
     guard: {
       kind: "taken",
       ownerName: "Vex",
@@ -277,7 +271,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, the beast's fight forecast": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: { kind: "beast", category: "Knight", troops: 15_000 },
     fight: {
       army: 12_400,
@@ -291,7 +285,7 @@ export const DEEP_SITE_CASES = {
   "Altar of banes, the rival guard's fight forecast": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: {
       kind: "taken",
@@ -316,14 +310,14 @@ export const DEEP_SITE_CASES = {
     ...base,
     ring: 1,
     site: "mine",
-    rates: { ...rates, glory: 0, labor: deep.minePerTick },
+    rates: { ...rates, glory: 0, labor: PAY },
     guard: { kind: "beast", category: "Knight", troops: 10_000 },
     order: { kind: "short", line: "Needs 30 stamina, holds 12" },
   },
   "Bane altar, its beast, army away": {
     ...base,
     ring: 1,
-    site: "altar",
+    site: "travellerAltar",
     rates: altarRates,
     guard: { kind: "beast", category: "Archer", troops: 15_000 },
     order: {
@@ -338,7 +332,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, one bare guard, Reinforce can be refused": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",
@@ -360,7 +354,7 @@ export const DEEP_SITE_CASES = {
   "Hyperstructure archive, last guard with Oaths, Withdraw": {
     ...base,
     site: "foundation",
-    rates: { ...rates, height: deep.buildingPay.center },
+    rates: { ...rates, height: DEEP_RULES.building_pay.center },
     guard: {
       kind: "taken",
       ownerName: "Kael",

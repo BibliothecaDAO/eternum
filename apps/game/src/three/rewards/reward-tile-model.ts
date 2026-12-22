@@ -85,7 +85,7 @@ export class RewardTileModel {
     });
     for (const index of this.placements.keys()) if (index >= count) this.removeInstance(index);
     for (const mesh of this.instancedMeshes) {
-      mesh.count = mesh.morphTexture && count === 1 ? 2 : count;
+      mesh.count = count;
       mesh.visible = count > 0;
     }
   }
@@ -165,18 +165,10 @@ export class RewardTileModel {
     const mesh = createInstancedMesh(
       source.geometry,
       Array.isArray(source.material) ? replacements : replacements[0],
-      Math.max(2, this.capacity),
+      this.capacity,
     );
     mesh.name = source.name;
     mesh.receiveShadow = true;
-    if (source.morphTargetInfluences?.length) {
-      // Allocate once before compilation; each placement owns one morph row while sharing the geometry.
-      mesh.count = Math.max(2, this.capacity);
-      mesh.setMorphAt(0, source);
-      mesh.morphTexture!.needsUpdate = true;
-    } else {
-      mesh.morphTargetInfluences = source.morphTargetInfluences;
-    }
     mesh.count = 0;
     mesh.frustumCulled = false;
     this.sources.push(source);

@@ -1,15 +1,15 @@
 import { expect, it } from "vitest";
-import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { chainOf, type LabScenario } from "@/testing/frontier/facts";
-import { HELD_SITE } from "@/lab/game/deep-scenario";
+import { HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { transferOutcome, type TroopEnd } from "@/testing/frontier/troop-transfer";
 import { LAB_SCENARIOS } from "./lab-games";
 
-const ALTAR = BigInt(800 + deepSites.find(({ key }) => key === HELD_SITE)!.id);
+const ALTAR = siteId(HELD_SITE);
 const SEAT = { structure_id: ALTAR, slot: 2n };
 const OPEN_SLOT: TroopEnd = { kind: "Guard", value: SEAT };
 const army = (id: bigint): TroopEnd => ({ kind: "Explorer", value: id });

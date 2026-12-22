@@ -1,8 +1,8 @@
 use crate::commands::ExecutionContext;
 use crate::deep;
 use crate::geometry::tile_key;
-use crate::logic::deep_sites;
-use crate::troops::{Coord, ExplorerKey, IBattleResolutionDispatcherTrait};
+use crate::logic::{deep_rules, deep_sites};
+use crate::troops::{Coord, ExplorerKey};
 
 #[cfg(feature: "blitz")]
 pub fn contains(_game_id: u32, _coord: Coord) -> bool {
@@ -11,8 +11,7 @@ pub fn contains(_game_id: u32, _coord: Coord) -> bool {
 
 #[cfg(not(feature: "blitz"))]
 pub fn contains(game_id: u32, coord: Coord) -> bool {
-    crate::logic::game::game_exists(game_id)
-        && deep::contains(coord, crate::logic::settlement::spacing(), deep_sites::rules())
+    crate::logic::game::game_exists(game_id) && deep::contains(coord, crate::logic::settlement::spacing())
 }
 
 #[cfg(feature: "blitz")]
@@ -21,20 +20,14 @@ pub fn assert_step(game_id: u32, _origin: Coord, destination: Coord) {
 }
 
 #[cfg(not(feature: "blitz"))]
-pub fn assert_step(game_id: u32, origin: Coord, destination: Coord) {
-    let spacing = crate::logic::settlement::spacing();
-    if contains(game_id, origin) {
-        assert!(on_map(game_id, destination), "movement leaves Deep");
-    } else {
-        crate::expeditions::assert_same_region(origin, destination, spacing);
-    }
+pub fn assert_step(_game_id: u32, origin: Coord, destination: Coord) {
+    crate::expeditions::assert_same_region(origin, destination, crate::logic::settlement::spacing());
 }
 
-pub fn on_map(game_id: u32, coord: Coord) -> bool {
-    contains(game_id, coord)
-        && deep::on_map(
-            coord, crate::logic::settlement::spacing(), deep_sites::rules(), deep_sites::size_today(game_id),
-        )
+pub fn poison_at(game_id: u32, day: u64, coord: Coord) -> u128 {
+    let size = deep_sites::day_record(game_id, day).expect('Deep is settling, try again').size;
+    let distance = deep::from_heart(coord, crate::logic::settlement::spacing());
+    deep_rules::ring_rules(size, deep::ring_at(distance, deep_rules::rules(), size)).poison
 }
 
 pub fn arrival(game_id: u32, aspect: u8, context: ExecutionContext) -> Coord {
@@ -58,17 +51,16 @@ struct ArrivalSearch {
 
 pub fn arrival_at(game_id: u32, size: u8, point: u8, context: ExecutionContext) -> Coord {
     let spacing = crate::logic::settlement::spacing();
-    let settings = deep_sites::rules();
+    let settings = deep_rules::rules();
     let origin = deep::gate(size, point, spacing, settings);
     clear_expired_occupant(game_id, origin, context);
     if crate::logic::map::occupancy(tile_key(game_id, origin)).is_none() {
         return origin;
     }
     let (gq, gr) = deep::to_axial(origin, spacing);
-    let radius = deep::map_radius(settings, size);
-    let shells_to_gate: u32 = deep::from_heart(origin, spacing).try_into().unwrap();
+    let radius = deep::gate_radius(settings, size);
     let search = ArrivalSearch { game_id, point, spacing, radius: radius.try_into().unwrap(), context };
-    for shell in 1..shells_to_gate + radius + 1 {
+    for shell in 1..2 * radius + 1 {
         if let Some(tile) = arrival_shell(search, gq, gr, shell) {
             return tile;
         }
@@ -124,13 +116,6 @@ fn axial_direction(direction: u8) -> (i32, i32) {
     }
 }
 
-pub fn passable(game_id: u32, coord: Coord) -> bool {
-    on_map(game_id, coord)
-        && crate::logic::map::occupancy(tile_key(game_id, coord))
-            .map(|occupied| crate::taxonomy::is_explorer(occupied.category))
-            .unwrap_or(false)
-}
-
 pub fn clear_expired_occupant(game_id: u32, coord: Coord, context: ExecutionContext) {
     if !contains(game_id, coord) {
         return;
@@ -147,8 +132,7 @@ pub fn clear_expired_occupant(game_id: u32, coord: Coord, context: ExecutionCont
     )
         .index;
     if crate::logic::army_days::require(key) != today {
-        crate::logic::combat::combat_troops(game_id)
-            .expire_explorer(key, explorer, crate::commands::action_context(context));
+        crate::logic::army_days::end_army(key, explorer, context);
     } else if crate::logic::deep_armies::is_dead(key, explorer, context) {
         let _ = crate::logic::troops::command_explorer(key, None, context.timestamp, context);
     }

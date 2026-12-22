@@ -9,11 +9,11 @@ use crate::days::{Calendar, SeasonDay, day_of, total_season_days};
 use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
 use crate::fold::Fold;
-use crate::hash::{felt_of, poseidon, stark};
 use crate::names::{RealmHome, home_name, safe_integer};
 use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading, plays_these_quests};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
+use crate::skins::account_skins;
 use crate::tables::{QuestRows, TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
 
@@ -97,10 +97,6 @@ fn short_string(value: &Value) -> String {
 pub fn is_check_game(game: &Fact) -> bool {
     let prefix: String = TABLES.check_game_prefix.bytes().map(|byte| format!("{byte:02x}")).collect();
     felt(field(game, "name")).unwrap_or_default().hex().trim_start_matches("0x").starts_with(&prefix)
-}
-
-pub fn starknet_skin_credit(account: Felt) -> Felt {
-    felt_of(poseidon(&[stark(Felt::from_u64(TABLES.realm_skins["STARKNET_REALM_SKIN"] as u64)), stark(account)]))
 }
 
 fn game_mode(game: &Fact) -> Result<&'static str, String> {
@@ -369,7 +365,6 @@ impl<'a> Game<'a> {
         let sold = fragment_spends(release.as_ref(), rules.as_ref());
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
         let fragments = if balance > 0 || !sold.is_empty() { json!(balance) } else { Value::Null };
-        let credit = starknet_skin_credit(player);
         Ok(json!({
             "registered": self.rows("PlayerEntry").iter().any(|row| same(field(row, "player"), player)),
             "settled": structures.iter().any(|row| number(&row["base"]["category"]) == realm),
@@ -381,7 +376,7 @@ impl<'a> Game<'a> {
             "fragments": fragments,
             "fragment_spends": sold,
             "ancient_seal": self.rows("Seal").iter().any(|row| same(field(row, "account"), player)),
-            "starknet_skin": self.rows("FragmentCredit").iter().any(|row| same(field(row, "id"), credit) && same(field(row, "account"), player)),
+            "skins": account_skins(self.input.fold, self.input.registry, player)?,
             "welcome_pack": self.rows("PackClaimed").iter().any(|row| same(field(row, "account"), player) && row.get("pack_id") == Some(&json!("Welcome")) && row.get("claimed") == Some(&Value::Bool(true))),
         }))
     }

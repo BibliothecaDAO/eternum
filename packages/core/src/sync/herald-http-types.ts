@@ -88,7 +88,7 @@ export interface HeraldPlayerGameState {
   fragments: number | null;
   fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
-  starknet_skin?: boolean;
+  skins?: readonly number[];
   welcome_pack?: boolean;
 }
 
@@ -184,12 +184,12 @@ export interface HeraldFrontierLeaderboardEntry {
   has_wonder?: boolean;
   realm_skin?: number;
   ancient_seal?: boolean;
-  starknet_skin?: boolean;
+  skins?: readonly number[];
   address: string;
   structure_id: string;
   /** Immutable founding identity from the complete game; null explicitly identifies an ordinary home. */
   rank: number;
-  sites_cleared: { total: number; camps: number; rifts: number; ruins: number; beasts: number };
+  sites_cleared: { total: number; camps: number; rifts: number; ruins: number; beasts: number; veil_bosses: number };
   chests_earned: number;
   rewards: { lords: string; essence: string; labor: string };
   /** The deepest Ethereal reach the realm has gone to (0 before the first): its badge on the board. */

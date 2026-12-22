@@ -1,7 +1,7 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-import { actionsScenario } from "./actions-scenario";
+import { actionsScenario, buildingsCounted } from "./actions-scenario";
 import {
   chainOf,
   LAB_LINKED_WALLET,
@@ -56,11 +56,13 @@ const staminaSpent = (store: NativeFactStore, now: number): LabFact[] => {
 };
 
 /** DestroyBuilding (ChangeBuilding: the structure, then its plot as a Coord of alt, x and y): that plot's building gone. */
-const demolish = (command: LabCommand, chain: NativeFactStore): LabFact[] => {
+export const demolish = (command: LabCommand, chain: NativeFactStore): LabFact[] => {
   const [, structureId, , col, row] = command.span.map(BigInt);
-  const [key] = [...chain.entries("Building")].find(
-    ([, building]) =>
-      building.structure_id === structureId && BigInt(building.inner_col) === col && BigInt(building.inner_row) === row,
-  )!;
-  return [{ model: "Building", key, value: null }];
+  const board = [...chain.inGame("Building", 1)].filter((building) => building.structure_id === structureId);
+  const gone = board.find(({ inner_col, inner_row }) => BigInt(inner_col) === col && BigInt(inner_row) === row)!;
+  const left = board.filter((building) => building !== gone).map(({ category }) => category);
+  return [
+    { model: "Building", key: chain.wireKeyOf("Building", gone)!, value: null },
+    ...buildingsCounted(chain, structureId!, left),
+  ];
 };

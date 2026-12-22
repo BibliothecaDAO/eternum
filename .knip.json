@@ -33,7 +33,8 @@
         "apps/herald-rs/check/record.ts",
         "apps/herald-rs/check/record-preconfirmed.ts",
         "apps/herald-rs/tables.ts",
-        "scripts/ci/run.ts"
+        "scripts/ci/run.ts",
+        "tooling/bun/real-engine-limit.ts"
       ],
       "paths": {
         "@bibliothecadao/eternum": [
@@ -205,6 +206,9 @@
         ],
         "@bibliothecadao/eternum/troop-stamina": [
           "../../packages/core/src/managers/troop-stamina.ts"
+        ],
+        "@bibliothecadao/eternum/starknet-wallet-grant": [
+          "../../packages/core/src/utils/starknet-wallet-grant.ts"
         ],
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"

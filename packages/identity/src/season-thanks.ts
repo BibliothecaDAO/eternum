@@ -30,17 +30,19 @@ export const SEASON_ONE_CARRY = { label: "From Season 1" } as const;
 interface SeasonOneHolding extends SeasonThanksPlayer {
   glory: string;
   fragments: number;
+  skins: readonly number[];
 }
 
 const seasonOneCarryId = (realmsId: string): string => `season-1-carry:fragments:${realmsId.toLowerCase()}`;
 
-export const seasonOneCarries = ({ glory, fragments, ...player }: SeasonOneHolding) => {
+export const seasonOneCarries = ({ glory, fragments, skins, ...player }: SeasonOneHolding) => {
   const { label } = SEASON_ONE_CARRY;
-  const carried = { chainId: player.chainId, realmsId: player.realmsId, glory };
+  const { chainId, realmsId } = player;
   const fragmentsKept = { ...player, id: seasonOneCarryId(player.realmsId), amount: fragments, label };
   return [
-    ...(BigInt(glory) > 0n ? [{ kind: "glory", body: carried } as const] : []),
+    ...(BigInt(glory) > 0n ? [{ kind: "glory", body: { chainId, realmsId, glory } } as const] : []),
     ...(fragments > 0 ? [{ kind: "fragments", body: fragmentsKept } as const] : []),
+    ...skins.map((skin) => ({ kind: "skin", body: { chainId, realmsId, skin } }) as const),
   ];
 };
 

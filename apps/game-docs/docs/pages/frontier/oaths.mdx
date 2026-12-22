@@ -32,14 +32,15 @@ There are two ways an army opens an Oath pick:
 
 ## Rules of the pick
 
-- **Offered from what you do not hold:** each pick offers {FRONTIER.oaths.drawCount} distinct Oaths at random from the
-  {FRONTIER.oaths.count} Oaths that the army does not already hold. An army never holds two copies of the same Oath.
+- **One copy per Realm each day:** each pick offers {FRONTIER.oaths.drawCount} distinct Oaths at random from the
+  {FRONTIER.oaths.count} Oaths your Realm does not hold. Any Oath held by another army of your Realm, kept on an empty
+  army slot, or held by one of your guards in the Deep is not offered again until the day ends.
 - **One pick at a time:** while an Oath pick is open on an army, that army must choose an Oath, replace an existing one,
   or discard it before it can move, reveal, attack, or enter a Spire.
 - **Full slots:** when an army's Oath slots are full, picking a new Oath replaces an Oath you choose.
 - **Discard:** discarding skips the offered Oaths with no reward.
-- **Reroll:** {FRONTIER.oaths.rerollNote} The replacement Oath is always an Oath the army does not hold and that is not
-  already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
+- **Reroll:** {FRONTIER.oaths.rerollNote} The replacement Oath is always an Oath your Realm does not hold and that is
+  not already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
 - **In the Deep and at day's end:** an army keeps its Oaths when it enters [the Deep](/frontier/deep); its Order icons
   show on the site panel and count in rival fight previews. All Oaths clear when the army ends with the day.
 - **Oaths and relics in a guard slot:** troops fight under the Oaths and relics of the army or guard slot they join. A
@@ -111,7 +112,7 @@ The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discov
 ## Strong Oath pairs
 
 No single set of Oaths is best at every job. Match your Oaths to what that army will do today: breaking a rival Deep
-site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires and ruins. In
+site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires. In
 [the Deep](/frontier/deep), Vitriol cuts poison by {FRONTIER.oaths.vitriolReduction} troops per tick in the field and in
 a guard slot that keeps the Oath.
 

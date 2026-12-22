@@ -221,7 +221,11 @@ const isPrice = (need: Need): need is PriceNeed => need.kind === "essence";
 
 const refusalOf = (need: Need, fix: Fix | undefined, perHour: BuildingOrders["perHour"]): Refusal => ({
   reason: isPrice(need)
-    ? realmShortfall(need.kind, Math.floor(need.have), need.need, perHour(need.kind))
+    ? realmShortfall(
+        need.kind,
+        { held: Math.floor(need.have), perHour: perHour(need.kind), limit: undefined },
+        need.need,
+      )
     : { kind: "failed", line: needLine(need) },
   fix,
 });

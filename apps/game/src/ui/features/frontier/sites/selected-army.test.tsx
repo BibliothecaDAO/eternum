@@ -10,7 +10,7 @@ import { deepScenario } from "@/lab/game/deep-scenario";
 import { onChainClock } from "@/testing/chain-clock";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { deepArmyPoison, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useSelectedOwnArmy } from "./selected-army";
 
 afterEach(() => {
@@ -36,7 +36,7 @@ it("drains the picked Deep army at each army tick with no fact changing", () => 
   act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: SPIRE_ARMY, tile: null }));
   const before = BigInt(host.textContent!);
   const tickSeconds = Number(store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-  const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+  const loss = deepArmyPoison(store, { game_id: 1, explorer_id: SPIRE_ARMY });
 
   act(() => {
     onChainClock(startsAt + tickSeconds);

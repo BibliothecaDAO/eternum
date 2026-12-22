@@ -9,7 +9,7 @@ import {
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { BuildingType, RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
@@ -23,6 +23,8 @@ const definition = release.definition;
 const board = definition.structures.board.Some;
 const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
+const deepRings = definition.economy.deep_rings;
+const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }) => sites.length > 0);
 const quests = definition.economy.quests.Some;
 const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
 const banes = definition.economy.banes.Some;
@@ -30,7 +32,6 @@ const seasonRace = definition.economy.race.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
-const layers = definition.settlement.depths;
 const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
@@ -65,6 +66,8 @@ const firstLaborByCastle = () =>
   });
 const generatedResearch = () => ({
   firstEssence: researchRules.first_essence.map(whole),
+  doctrineStepPercent: percent(researchRules.doctrine_step_bps),
+  homecomingStepPercent: percent(researchRules.homecoming_step_bps),
   rows: Object.fromEntries(
     researchRules.rows.map(({ row, opens_at, last_level, ladder }) => [
       named(researchRowIds, row),
@@ -72,6 +75,12 @@ const generatedResearch = () => ({
     ]),
   ) as Design["research"]["rows"],
 });
+const natureGainPercent = () => {
+  const gains: Record<number, Record<number, number>> = {};
+  for (const { place, building, gain_bps } of definition.structures.nature_rules.Some.gains)
+    (gains[place] ??= {})[building] = percent(gain_bps);
+  return gains as Design["buildings"]["natureGainPercent"];
+};
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
@@ -111,6 +120,7 @@ function generatedSeasonOne(): Design {
       firstLaborByCastle: firstLaborByCastle(),
       copySurchargePercent: percent(definition.rules.building_config.base_cost_percent_increase),
       demolitionRefundPercent: percent(board.demolition_refund_bps),
+      natureGainPercent: natureGainPercent(),
     },
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
@@ -180,14 +190,10 @@ function generatedSeasonOne(): Design {
     relics: {
       bladePercentPerTier: percent(rules.RELIC_BLADE_BPS),
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
-      plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
       antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
-      oddsPercentByLayer: layers.map(({ chest }) =>
-        [chest.common, chest.uncommon, chest.rare, chest.epic, chest.legendary].map(percent),
-      ),
     },
     exploration: {
       siteOddsPercentByLayerAndRing: rings.rules.map((layer) =>
@@ -196,7 +202,6 @@ function generatedSeasonOne(): Design {
           band: percent(discovery.band_bps),
           camp: percent(discovery.camp_bps),
           rift: percent(discovery.rift_bps),
-          ruin: percent(discovery.ruin_bps),
           shrine: percent(discovery.shrine_bps),
           well: percent(discovery.well_bps),
         })),
@@ -213,14 +218,14 @@ function generatedSeasonOne(): Design {
       troopsByLayerAndRing: rings.rules.map((layer) => layer.map(({ troops }) => troops)),
       spreadPercent: Math.max(...rings.rules.flat().map(({ spread_percent }) => spread_percent)),
       darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
+      veilBoss: {
+        firstPoints: rings.veil_boss.points_base,
+        lastPoints: rings.veil_boss.points_limit,
+        troopsPerPoint: rings.veil_boss.troops_per_point,
+        firstRingCountPercent: rings.veil_boss.first_ring_percent,
+      },
     },
     fragments: {
-      troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
-      cachePercentByLayer: [
-        fragments.SURFACE_CACHE_PERCENT,
-        fragments.VEIL_CACHE_PERCENT,
-        fragments.HOLLOW_CACHE_PERCENT,
-      ],
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
       welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
       oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
@@ -256,13 +261,11 @@ function generatedSeasonOne(): Design {
     deep: {
       ringSpacing: deep.ring_spacing,
       growth: deep.growth,
-      edgeRings: deep.edge_rings,
-      siteKinds: rules.DEEP_KIND_COUNT,
-      troopsLostPerTick: whole(deep.loss_per_tick),
-      beasts: deep.beasts.map(({ count, bow }) => ({ troops: whole(count), bow })),
+      sites: deepRings.map((rings) => rings.flatMap(({ sites }) => sites).length),
+      guardTroops: deepRings.map((rings) => siteRings(rings).map(({ guard }) => whole(guard))),
+      poisonPerTick: deepRings.map((rings) => rings.map(({ poison }) => whole(poison))),
+      payPerTick: deepRings.map((rings) => siteRings(rings).map(({ pay }) => whole(pay))),
       buildingPay: deep.building_pay,
-      coreEssencePerTick: whole(deep.core_per_tick),
-      mineLaborPerTick: whole(deep.mine_per_tick),
       slots: rules.DEEP_GUARD_SLOTS,
     },
     race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },
@@ -275,6 +278,19 @@ describe("the Season 1 release against the design of record", () => {
 
   test.each(systems)("%s holds the design's numbers", (system) => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
+  });
+
+  test("every place together raises a building by three quarters of its base", () => {
+    const together: Record<number, number> = {};
+    for (const { building, gain_bps } of definition.structures.nature_rules.Some.gains)
+      together[building] = (together[building] ?? 0) + percent(gain_bps);
+    expect(together).toEqual({
+      [BuildingType.ResourceWheat]: 75,
+      [BuildingType.ResourceLabor]: 75,
+      [BuildingType.ResourceKnightT1]: 75,
+      [BuildingType.ResourceArcherT1]: 75,
+      [BuildingType.ScoutsLodge]: 75,
+    });
   });
 
   test("the starting labor covers one of each building a Settlement opens", () => {

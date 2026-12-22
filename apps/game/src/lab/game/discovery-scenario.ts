@@ -1,6 +1,6 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { actionsScenario, exploreTile } from "./actions-scenario";
 import { siteAt } from "./after-battle-scenario";
@@ -13,12 +13,7 @@ const CAMP_GUARD_TROOPS = 1_100n;
 
 const camp: Discovery = (chain, tile) => {
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
-  return siteAt(
-    chain,
-    tile,
-    { ...army.troops, count: CAMP_GUARD_TROOPS * RESOURCE_PRECISION_BIGINT },
-    StructureType.Camp,
-  );
+  return siteAt(chain, tile, { ...army.troops, count: CAMP_GUARD_TROOPS * RESOURCE_PRECISION_BIGINT });
 };
 
 const mapSite =

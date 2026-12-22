@@ -60,7 +60,7 @@ export function SupplyPostSheet({
   return (
     <HudSheet
       label={words.supplyPost.title}
-      cue={<HudChip icons={[TARGET_MARKS.Camp.icon]}>{siteDisplayName(supplyPost)}</HudChip>}
+      cue={<HudChip icons={[TARGET_MARKS.VeilBoss.icon]}>{siteDisplayName(supplyPost)}</HudChip>}
       onClose={onClose}
     >
       {realm && rules && usable ? <RealmStock realm={realm} rules={rules} /> : children}

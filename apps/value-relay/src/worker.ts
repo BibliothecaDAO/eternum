@@ -14,8 +14,10 @@ import {
   FriendCredit,
   GloryCarry,
   grantDirectSeal,
+  grantSkin,
   grantStarknetWallet,
   PackCredit,
+  SkinGrant,
   StarknetWalletGrant,
 } from "./fragment-credit";
 import { DeviceJoin, DeviceRemoval, joinDevice, removeDevice } from "./device-change";
@@ -411,6 +413,19 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  grantSkin(grant: SkinGrant) {
+    return this.operateShard(grant.chainId, (shard) =>
+      grantSkin(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        grant,
+      ),
+    );
+  }
   creditPack(credit: PackCredit) {
     return this.operateShard(credit.chainId, (shard) =>
       creditFriendPack(
@@ -638,6 +653,9 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   }
   carryGlory(carry: unknown) {
     return operateRelay(this.env, GloryCarry, "invalid_glory_carry", carry, (relay, valid) => relay.carryGlory(valid));
+  }
+  grantSkin(grant: unknown) {
+    return operateRelay(this.env, SkinGrant, "invalid_skin_grant", grant, (relay, valid) => relay.grantSkin(valid));
   }
   creditPack(credit: unknown) {
     return operateRelay(this.env, PackCredit, "invalid_pack_credit", credit, (relay, valid) => relay.creditPack(valid));

@@ -135,13 +135,13 @@ it("reads native Aspect Wonder identity at each level, falling back to base real
   expect(realmMarkerMeaning(0, true, realmSkinPainting(store, homeAspectWonder))).toBe("wonder-havoc-realm-0");
 });
 
-it("reads Season 1 Aspect paintings at each rank when the owner holds a Seal and respects Base equip overrides", () => {
+it("reads Season 1 Aspect paintings at each rank when the owner holds the skin and respects Base equip overrides", () => {
   const { store, structure } = campBeside();
   store.applyFacts([
     {
-      model: "Seal",
+      model: "AccountSkin",
       key: "0x5ea1",
-      value: { game_id: structure.game_id, account: structure.owner, granted_at: 1n },
+      value: { account: structure.owner, skin: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN, held: true },
     },
   ]);
   for (const aspect of aspects) {
@@ -182,7 +182,7 @@ describe("Deep site icon meanings", () => {
   it("maps every catalog Deep site kind to its single-source icon and rejects unknown kinds", () => {
     const { store, structure } = campBeside();
     for (const site of deepSites) {
-      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.key]);
+      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.family]);
       expect(iconDefinition(deepSiteMeaning(site.id)).label).toBeTruthy();
       store.applyFacts([
         {
@@ -197,7 +197,7 @@ describe("Deep site icon meanings", () => {
           entity_id: BigInt(900 + site.id),
           base: { ...structure.base, category: StructureType.DeepSite },
         }),
-      ).toBe(DEEP_SITE_MEANINGS[site.key]);
+      ).toBe(DEEP_SITE_MEANINGS[site.family]);
     }
     expect(() => deepSiteMeaning(99)).toThrow("Unknown Deep site kind 99");
   });

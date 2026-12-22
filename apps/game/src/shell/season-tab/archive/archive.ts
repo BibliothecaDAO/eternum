@@ -23,7 +23,7 @@ interface SeasonArchive {
   confirmed_block: number;
   read_at: string;
   game: ArchivedGameEntry;
-  leaderboard: HeraldFrontierLeaderboard;
+  leaderboard: ArchivedLeaderboard;
 }
 
 type ArchivedGameEntry = Omit<HeraldGameDirectoryEntry, "clock_scale" | "clock"> & {
@@ -31,15 +31,34 @@ type ArchivedGameEntry = Omit<HeraldGameDirectoryEntry, "clock_scale" | "clock">
   clock: Omit<HeraldGameClock, "scheduled_end_at"> & { scheduled_end_at?: number };
 };
 
+type BoardEntry = HeraldFrontierLeaderboard["entries"][number];
+type ArchivedBoardEntry = Omit<BoardEntry, "sites_cleared"> & {
+  sites_cleared: Omit<BoardEntry["sites_cleared"], "veil_bosses">;
+};
+type ArchivedLeaderboard = Omit<HeraldFrontierLeaderboard, "entries"> & { entries: ArchivedBoardEntry[] };
+
 const REAL_SPEED = 1;
+const BOSSES_BEFORE_THE_VEIL_HAD_ONE = 0;
+
+const boardOf = (archived: ArchivedLeaderboard): HeraldFrontierLeaderboard => ({
+  ...archived,
+  entries: archived.entries.map((entry) => ({
+    ...entry,
+    sites_cleared: { ...entry.sites_cleared, veil_bosses: BOSSES_BEFORE_THE_VEIL_HAD_ONE },
+  })),
+});
 
 /**
  * Prod's October season, the Playtest, torn down with release 4's shard on Nov 2. It goes by its name, never a number
  * (owner, 2 November 2026: "its not season 1 its playtest tbh, and devcon season is s0").
  */
-const ARCHIVES: readonly { file: SeasonArchive; name?: string }[] = [
-  { file: playtest as SeasonArchive, name: words.season.playtest },
-  { file: seasonZero as SeasonArchive },
+const ARCHIVES: readonly { file: SeasonArchive; board: HeraldFrontierLeaderboard; name?: string }[] = [
+  {
+    file: playtest as SeasonArchive,
+    board: boardOf(playtest.leaderboard as ArchivedLeaderboard),
+    name: words.season.playtest,
+  },
+  { file: seasonZero as SeasonArchive, board: boardOf(seasonZero.leaderboard as ArchivedLeaderboard) },
 ];
 
 const sameGame = (archive: SeasonArchive, game: GameRef) =>
@@ -59,7 +78,7 @@ export const ARCHIVED_SEASONS: readonly DirectoryGame[] = ARCHIVES.map(({ file }
  */
 export const archivedSeason = (game: GameRef) => {
   const archive = ARCHIVES.find(({ file }) => sameGame(file, game));
-  return archive && { board: archive.file.leaderboard, name: archive.name };
+  return archive && { board: archive.board, name: archive.name };
 };
 
 const canonicalAddress = (address: string): string | null => {

@@ -7,7 +7,7 @@ import { compileSitePreviews, generateSitePreviews } from "./generate-site-previ
 const root = new URL("../", import.meta.url);
 const source = Object.fromEntries(
   await Promise.all(
-    ["expeditions", "taxonomy", "resources", "rules", "army_relics"].map(async (name) => [
+    ["expeditions", "taxonomy", "resources"].map(async (name) => [
       name,
       await readFile(new URL(`src/${name}.cairo`, root), "utf8"),
     ]),
@@ -58,40 +58,6 @@ test("unsupported formulas, missing constants and changed signatures refuse gene
     for (const [name, input] of Object.entries(changed)) assert.notEqual(input, source[name]);
     assert.throws(() => compileSitePreviews({ ...source, ...changed }), /Unsupported|Missing/);
   }
-});
-
-test("ruin bounds follow the relic's place on its layer, doubled each layer down, and the Cairo spread", async () => {
-  const load = async (rules) =>
-    import(
-      `data:text/javascript;base64,${Buffer.from(ts.transpileModule(compileSitePreviews({ ...source, army_relics: rules }), { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText).toString("base64")}`
-    );
-  const normal = await load(source.army_relics);
-  assert.deepEqual(
-    [
-      [1, 0],
-      [2, 0],
-      [3, 0],
-      [2, 1],
-      [4, 1],
-      [5, 2],
-    ].map(([rank, depth]) => normal.previewRuinGuardBounds(rank, depth)),
-    [
-      [900, 1100],
-      [1350, 1650],
-      [2250, 2750],
-      [1800, 2200],
-      [4500, 5500],
-      [9000, 11000],
-    ],
-  );
-  assert.throws(() => normal.previewRuinGuardBounds(4, 0), /Relic outside its layer/);
-  assert.throws(() => normal.previewRuinGuardBounds(1, 1), /Relic outside its layer/);
-  const changed = await load(
-    source.army_relics
-      .replace("1 => 1500", "1 => 2000")
-      .replace("RUIN_GUARD_SPREAD_PERCENT: u128 = 10", "RUIN_GUARD_SPREAD_PERCENT: u128 = 20"),
-  );
-  assert.deepEqual(changed.previewRuinGuardBounds(2, 0), [1600, 2400]);
 });
 
 test("the preview pays each kind the same share, and a band or a ring that pays nothing gives none", async () => {

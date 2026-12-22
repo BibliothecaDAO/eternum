@@ -23,19 +23,19 @@ page by adding its entry there.
 `lab-app.tsx` owns the header, boot state and viewport; pages own their controls and renderer lifecycles. App fixtures
 restore their network and identity overrides when you leave them.
 
-| Room   | Page                                    | Views and address                                                                                   | Users                                                   |
-| ------ | --------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Kit    | HUD sheet                               | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`      | Owner; `hud:capture`, `hud:check`                       |
-| Kit    | App sheet                               | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                      | Owner; `prove:app`                                      |
-| Kit    | Icons                                   | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests` | Owner; `icons:prove`                                    |
-| Kit    | Words                                   | `/lab/kit/words`                                                                                    | Owner                                                   |
-| HUD    | In game                                 | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                           | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat` |
-| HUD    | App pages                               | `/lab/app/:screen/*`                                                                                | Owner; `prove:app`, `prove:shell`                       |
-| Game   | Spire, Realm upgrade, Painted buildings | `/lab/game?scenario=spire`, `realm`, `painted-buildings`: the game itself on a lab chain            | Owner; `playtest --steps lab-spire`                     |
-| Game   | Day end                                 | `/lab/day-end`                                                                                      | Owner; `prove:day-end`                                  |
-| Art    | Biomes                                  | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers          | Art; owner; `scripts/icons/render-models.mjs`           |
-| Art    | Motion                                  | `/lab/motion` (`subject`, `clip`, `biome`): every rigged troop and beast, each of its animations    | Art; owner; `prove:motion`                              |
-| Studio | Set                                     | `/lab/studio`: see Film studio below                                                                | Reels; `studio:record`                                  |
+| Room   | Page                                                   | Views and address                                                                                         | Users                                                    |
+| ------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Kit    | HUD sheet                                              | Sheet `/lab/kit` (every HUD element in every state; Game and Device), Tokens `/lab/kit/tokens`            | Owner; `hud:capture`, `hud:check`                        |
+| Kit    | App sheet                                              | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                            | Owner; `prove:app`                                       |
+| Kit    | Icons                                                  | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`       | Owner; `icons:prove`                                     |
+| Kit    | Words                                                  | `/lab/kit/words`                                                                                          | Owner                                                    |
+| HUD    | In game                                                | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                 | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat`  |
+| HUD    | App pages                                              | `/lab/app/:screen/*`                                                                                      | Owner; `prove:app`, `prove:shell`                        |
+| Game   | Spire, Realm upgrade, Painted buildings, Nature places | `/lab/game?scenario=spire`, `realm`, `painted-buildings`, `nature-places`: the game itself on a lab chain | Owner; `playtest --steps lab-spire`, `lab-nature-places` |
+| Game   | Day end                                                | `/lab/day-end`                                                                                            | Owner; `prove:day-end`                                   |
+| Art    | Biomes                                                 | `/lab/biomes`: every layer, biome, army, beast, structure and site on the game's renderers                | Art; owner; `scripts/icons/render-models.mjs`            |
+| Art    | Motion                                                 | `/lab/motion` (`subject`, `clip`, `biome`): every rigged troop and beast, each of its animations          | Art; owner; `prove:motion`                               |
+| Studio | Set                                                    | `/lab/studio`: see Film studio below                                                                      | Reels; `studio:record`                                   |
 
 `/lab/kit/standings` shows the Blitz player list. Open a player, then press Players to return; on desktop the list stays
 beside the card. `pnpm --dir apps/game prove:app <base-url> <out-dir> phone` includes this path. The retired long-format

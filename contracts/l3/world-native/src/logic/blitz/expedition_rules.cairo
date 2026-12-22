@@ -16,3 +16,7 @@ pub fn ring_rules(_layer: u8, _ring: u8) -> RingRules {
 pub fn depth_rules(_depth: u8) -> DepthRules {
     panic!("Blitz has no depth rules")
 }
+
+pub fn veil_boss_rules() -> crate::veil_boss::VeilBossRules {
+    panic!("Blitz has no depth rules")
+}

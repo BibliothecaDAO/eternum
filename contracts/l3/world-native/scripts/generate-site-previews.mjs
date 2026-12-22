@@ -3,24 +3,12 @@ import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
-const sources = ["expeditions", "taxonomy", "resources", "rules", "army_relics"];
+const sources = ["expeditions", "taxonomy", "resources"];
 
 /** Compile the pure site formulas. Unrecognized Cairo must fail, never leave a partial preview. */
 export function compileSitePreviews(source) {
   const reward = siteRewardRule(source);
-  const ruin = ruinStrengthRule(source.army_relics);
-  return `// @generated from the site reward and ruin guard formulas in Cairo. Run scripts/generate-site-previews.mjs.
-export const RELICS_PER_LAYER = ${ruin.strengths.length};
-
-export function previewRuinGuardBounds(rank: number, depth: number): [number, number] {
-  const place = rank - 1 - depth;
-  const base = [${ruin.strengths.join(", ")}][place];
-  if (base === undefined || place < 0) throw new Error("Relic outside its layer");
-  const strength = base * 2 ** depth;
-  const spread = strength * ${ruin.spread} / 100;
-  return [strength - spread, strength + spread];
-}
-
+  return `// @generated from the site reward formula in Cairo. Run scripts/generate-site-previews.mjs.
 export function previewSiteReward(category: number, initialGuardCount: bigint, band: boolean, payPercent: number): { resourceType: number; amount: bigint } | null {
   if (band || payPercent === 0) return null;
   const amount = (initialGuardCount * BigInt(payPercent)) / ${reward.divisor}n;
@@ -29,18 +17,6 @@ ${reward.kinds.map(({ category, resource }) => `  if (category === ${category}) 
 }
 
 `;
-}
-
-function ruinStrengthRule(source) {
-  const body = functionBody(source, "ruin_strength", "rank:u8,depth:u8", "u128");
-  const match = body.match(
-    /^assert!\(rank>depth&&rank<=depth\+RELICS_PER_LAYER,"relicoutsideitslayer"\);letbase:u128=matchrank-1-depth\{0=>([0-9_]+),1=>([0-9_]+),_=>([0-9_]+),?\};base\*core::num::traits::Pow::pow\(2_u128,depth.into\(\)\)$/,
-  );
-  if (!match) throw new Error("Unsupported ruin strength rule; update the preview compiler");
-  const strengths = match.slice(1).map(positiveInteger);
-  if (Number(constant(source, "RELICS_PER_LAYER")) !== strengths.length)
-    throw new Error("Ruin strengths must name one size a relic of the layer");
-  return { strengths, spread: constant(source, "RUIN_GUARD_SPREAD_PERCENT") };
 }
 
 function siteRewardRule(source) {

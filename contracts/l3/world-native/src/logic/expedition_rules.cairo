@@ -1,5 +1,6 @@
 use crate::expeditions::{DARK, DepthRules, RingRules};
 use crate::troops::Coord;
+use crate::veil_boss::VeilBossRules;
 
 pub fn is_dark(coord: Coord) -> bool {
     crate::expeditions::is_dark(coord, crate::logic::settlement::spacing(), ring_width())
@@ -16,4 +17,13 @@ pub fn ring_rules(layer: u8, ring: u8) -> RingRules {
 
 pub fn depth_rules(depth: u8) -> DepthRules {
     *crate::balance::expeditions::DEPTH_RULES.span().at(depth.into())
+}
+
+pub fn veil_boss_rules() -> VeilBossRules {
+    VeilBossRules {
+        points_base: crate::balance::expeditions::VEIL_BOSS_POINTS_BASE,
+        points_limit: crate::balance::expeditions::VEIL_BOSS_POINTS_LIMIT,
+        troops_per_point: crate::balance::expeditions::VEIL_BOSS_TROOPS_PER_POINT,
+        first_ring_percent: crate::balance::expeditions::VEIL_BOSS_FIRST_RING_PERCENT,
+    }
 }

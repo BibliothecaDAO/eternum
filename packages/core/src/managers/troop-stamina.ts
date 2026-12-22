@@ -22,7 +22,7 @@ import {
 import { getBuildingCount } from "../utils/packed-data";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { armyRelicBonus, staminaRegenBoost } from "../utils/army-relics";
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeFragmentConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { oathStaminaBonus } from "../utils/oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -333,8 +333,18 @@ export function resolveExplorerTroops(
       oaths: progress.oaths,
     }),
     staminaEffects: effects.known,
+    ...("refills" in result.known ? { refillsToday: result.known.refills } : {}),
   };
 }
+
+export function staminaRefillGain(maximum: number, usedToday: number): number {
+  const used = BigInt(usedToday);
+  const kept = BigInt(100 - nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT);
+  return Number((BigInt(maximum) * kept ** used) / 100n ** used);
+}
+
+export const nextStaminaRefill = (bar: { current: number; max: number }, usedToday: number): number =>
+  Math.min(staminaRefillGain(bar.max, usedToday), bar.max - bar.current);
 
 /**
  * An army's number among its realm's armies, the same wherever the army is shown (its dock card, its map plate): its
@@ -456,6 +466,35 @@ function realmSlotToday(
   const { oaths } = store.require("ArmyProgress", { game_id: home.game_id, explorer_id: row.explorer_id });
   return emptiedSlot(store, home, slot, day, { ...row.stamina, amount: 0n, remainder: 0 }, oaths);
 }
+
+export function oathsHeldElsewhere(
+  store: NativeFactStore,
+  key: Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">,
+): number {
+  const army = store.get("ExplorerTroops", key);
+  if (!army) return 0;
+  const home = { game_id: army.game_id, entity_id: army.owner };
+  const day = leadsByCastle(store, home.game_id) ? slotDay(store, home.game_id) : undefined;
+  if (day === undefined) return 0;
+  const placed = [...store.inGame("RealmSlot", home.game_id)]
+    .filter((row) => row.structure_id === home.entity_id && row.day === day && row.explorer_id !== army.explorer_id)
+    .map((row) => placeOaths(store, row));
+  return [...placed, ...guardOaths(store, home, day)].reduce((held, oaths) => held | oaths, 0);
+}
+
+const placeOaths = (store: NativeFactStore, row: NativeRows["RealmSlot"]): number =>
+  row.explorer_id === 0n
+    ? row.oaths
+    : store.require("ArmyProgress", { game_id: row.game_id, explorer_id: row.explorer_id }).oaths;
+
+const guardOaths = (store: NativeFactStore, home: { game_id: number; entity_id: bigint }, day: bigint): number[] =>
+  [...store.inGame("GarrisonSlot", home.game_id)]
+    .filter(
+      ({ home: holder, structure_id }) =>
+        holder === home.entity_id &&
+        store.get("DeepSite", { game_id: home.game_id, entity_id: structure_id })?.day === day,
+    )
+    .map(({ game_id, structure_id, slot }) => store.require("Guard", { game_id, structure_id, slot }).oaths);
 
 function emptiedSlot(
   store: NativeFactStore,

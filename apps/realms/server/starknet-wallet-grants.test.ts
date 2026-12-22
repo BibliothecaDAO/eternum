@@ -35,7 +35,7 @@ const setup = async () => {
   return { db, grant, world };
 };
 
-it("grants each account with a payout wallet once per game, never a wallet another account held, and keeps the receipt", async () => {
+it("grants each account with a payout wallet once for good, never a wallet another account held, and keeps the receipt", async () => {
   const { db, grant, world } = await setup();
   await grantStarknetWallets(world);
   await grantStarknetWallets(world);
@@ -48,6 +48,17 @@ it("grants each account with a payout wallet once per game, never a wallet anoth
   ]);
 });
 
+it("pays an account once for good: a new season's game and a new chain owe it nothing", async () => {
+  const { grant, world } = await setup();
+  await grantStarknetWallets(world);
+  const nextGames = [
+    { ...GAME, gameId: 8 },
+    { chainId: "0x2", gameId: 1 },
+  ];
+  await grantStarknetWallets({ ...world, openGames: async () => nextGames });
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }]]);
+});
+
 it("keeps an account the relay refused for the next run", async () => {
   const { grant, world } = await setup();
   grant.mockResolvedValueOnce(Response.json({ error: "value_service_unavailable" }, { status: 503 }));
@@ -55,6 +66,36 @@ it("keeps an account the relay refused for the next run", async () => {
   await grantStarknetWallets(world);
   await grantStarknetWallets(world);
   expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
+});
+
+const NEXT_SEASON = [{ ...GAME, gameId: 8 }];
+const refusal = (error: string, status: number) => Response.json({ error }, { status });
+
+it("asks the same game again when the relay's answer was lost, though a new season has opened since", async () => {
+  const { db, grant, world } = await setup();
+  grant.mockResolvedValueOnce(refusal("value_service_unavailable", 503));
+  await grantStarknetWallets({ ...world, openGames: async () => [GAME, ...NEXT_SEASON] });
+  const nextSeason = { ...world, openGames: async () => NEXT_SEASON };
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
+  const receipts = await db.prepare(`SELECT "game_id" AS "gameId", "amount", "status" FROM "operator_credits"`).all();
+  expect(receipts.results).toEqual([{ gameId: 7, amount: 100, status: "done" }]);
+});
+
+it("pays in the new season once the game it tried has ended without paying", async () => {
+  const { db, grant, world } = await setup();
+  grant
+    .mockResolvedValueOnce(refusal("value_service_unavailable", 503))
+    .mockResolvedValueOnce(refusal("game_ended", 409));
+  await grantStarknetWallets(world);
+  const nextSeason = { ...world, openGames: async () => NEXT_SEASON };
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  expect(grant.mock.calls.map(([sent]) => (sent as { gameId: number }).gameId)).toEqual([7, 7, 8]);
+  const receipts = await db.prepare(`SELECT "game_id" AS "gameId", "amount", "status" FROM "operator_credits"`).all();
+  expect(receipts.results).toEqual([{ gameId: 8, amount: 100, status: "done" }]);
 });
 
 it("sends the relay only the grant's own fields when the open game carries more", async () => {

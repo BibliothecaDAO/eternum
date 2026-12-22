@@ -11,6 +11,7 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   BiomeType,
+  type BuildingType,
   BUILDINGS_CENTER,
   getNeighborOffsets,
   ResourcesIds,
@@ -30,14 +31,14 @@ import {
 
 import { standTheArmyAtTheEdge } from "./explore-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { realmScenario } from "./realm-scenario";
+import { laterBuildingCounts, packedCounts, realmScenario } from "./realm-scenario";
 import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 
 type Hex = { col: number; row: number };
 
 const REVEAL_PAY = 91n * RESOURCE_PRECISION_BIGINT;
-type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+export type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
 
 /**
  * The game the click-latency steps play (/lab/game?scenario=actions): realm 7 a full Settlement with the labor to be
@@ -149,11 +150,12 @@ const revealPaid = (chain: NativeFactStore, explorerId: bigint, home: bigint, to
 };
 
 /** CreateBuilding: the building on the plot its path leads to from the castle. */
-const placeBuilding: Answer = (command) => {
+export const placeBuilding: Answer = (command, chain) => {
   const [structureId, length, ...rest] = spanOf(command);
   const directions = rest.slice(0, Number(length)).map(Number);
   const category = Number(rest[Number(length)]);
   const plot = walk({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, directions);
+  const standing = [...chain.inGame("Building", 1)].filter((building) => building.structure_id === structureId);
   return [
     {
       model: "Building",
@@ -168,6 +170,27 @@ const placeBuilding: Answer = (command) => {
         labor_paid: "0",
       },
     },
+    ...buildingsCounted(chain, structureId, [
+      ...standing.map((building) => building.category),
+      category as BuildingType,
+    ]),
+  ];
+};
+
+export const buildingsCounted = (
+  chain: NativeFactStore,
+  structureId: bigint,
+  standing: readonly BuildingType[],
+): LabFact[] => {
+  const realm = { game_id: 1, entity_id: structureId };
+  const laterKey = chain.wireKeyOf("StructureBuildingsMore", realm) ?? "0x1af0";
+  return [
+    {
+      model: "StructureBuildings",
+      key: chain.wireKeyOf("StructureBuildings", realm)!,
+      value: wire({ ...chain.require("StructureBuildings", realm), ...packedCounts(standing) }),
+    },
+    laterBuildingCounts(laterKey, Number(structureId), standing),
   ];
 };
 

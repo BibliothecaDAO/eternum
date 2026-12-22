@@ -2,7 +2,7 @@ import { hudCrowdedScenario, hudDeployScenario } from "./hud-crowded-scenario";
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
-import { oathPickScenario } from "./oath-pick-scenario";
+import { oathPickScenario, withRageKeptElsewhere } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
 import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "./battle-target-scenario";
 import { deepTakeScenario } from "./deep-take-scenario";
@@ -37,22 +37,28 @@ import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
+import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
-import { supplyPostScenario } from "./supply-post-scenario";
+import { supplyPostScenario, veilBossScenario } from "./supply-post-scenario";
 import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
-import { bagScenario, gloryShopScenario, shopScenario } from "./shop-scenario";
-import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
+import { bagScenario, gloryShopScenario, refillsScenario, shopScenario } from "./shop-scenario";
+import { campFarScenario, campFightOathScenario, campFightScenario } from "./camp-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
+import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
-import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
-import { starknetSkinScenario } from "./starknet-skin-scenario";
+import {
+  devconSkinScenario,
+  goldenDevconSkinScenario,
+  neighbourSkinScenario,
+  starknetSkinScenario,
+} from "./held-skin-scenario";
 
 const BANE_LIFTS_AFTER_SECONDS = 45;
 const OATH_REROLLS_HELD = 3;
@@ -94,7 +100,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
   "deep-grown": () => deepScenario("grown"),
-  "deep-middle": () => deepScenario("middle"),
   "deep-settling": () => deepScenario("settling"),
   "deep-spire-settling": () => deepSpireScenario(),
   "deep-unopened": () => deepScenario("unopened"),
@@ -130,6 +135,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
+  "neighbour-skin": neighbourSkinScenario,
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
@@ -142,7 +148,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-pick-knights": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Knight),
   "oath-pick-archers": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Archer),
   "oath-pick-scouts": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Paladin),
-  "oath-replace": () => oathPickScenario(true),
+  "oath-replace": () => withRageKeptElsewhere(oathPickScenario(true)),
   "oath-replace-rerolls": () => oathPickScenario(true, spireScenario(), oaths.POWER, undefined, OATH_REROLLS_HELD),
   "battle-target": battleTargetScenario,
   "high-ground": () => exploreScenario(HIGH_GROUND),
@@ -158,21 +164,23 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "hud-crowded": hudCrowdedScenario,
   "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
+  "veil-boss": veilBossScenario,
   "map-sites": mapSitesScenario,
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,
   "point-spent": pointSpentScenario,
-  "ruin-fight": () => ruinFightScenario(),
-  "ruin-fight-archers": () => ruinFightScenario(TroopType.Archer),
-  "ruin-fight-paladins": () => ruinFightScenario(TroopType.Paladin),
-  "ruin-fight-oath": ruinFightOathScenario,
-  "ruin-far": ruinFarScenario,
+  "camp-fight": () => campFightScenario(),
+  "camp-fight-archers": () => campFightScenario(TroopType.Archer),
+  "camp-fight-paladins": () => campFightScenario(TroopType.Paladin),
+  "camp-fight-oath": campFightOathScenario,
+  "camp-far": campFarScenario,
   camp: campScenario,
   "cleared-camp": clearedCampScenario,
   fight: fightScenario,
   "fight-lost": fightLostScenario,
   research: researchScenario,
   shop: shopScenario,
+  refills: refillsScenario,
   "shop-glory": gloryShopScenario,
   bag: bagScenario,
   quest: () => questScenario(),
@@ -185,6 +193,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "bane-blood-moon": bloodMoonScenario,
   "bane-mist-tide": () => withWorldBane(staminaScenario(false), nativeBaneConstants.MIST_TIDE),
   upkeep: upkeepScenario,
+  stores: storesScenario,
   "stamina-mist": () => staminaScenario(false),
   "stamina-wind": () => staminaScenario(true),
   settle: settleScenario,
@@ -198,6 +207,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   explore: () => exploreScenario(),
   discovery: discoveryScenario,
   "painted-buildings": () => paintedBuildingsScenario(),
+  "nature-places": naturePlacesScenario,
   visit: visitScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,

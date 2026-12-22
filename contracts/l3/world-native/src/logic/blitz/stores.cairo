@@ -1,11 +1,24 @@
 use core::num::traits::{Bounded, Zero};
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
-use crate::resources::{IResourceOperationsDispatcherTrait, ResourceKey};
+use crate::resources::{IResourceOperationsDispatcherTrait, ResourceAmount, ResourceKey, SettledResource};
 
 pub fn store_limit(_key: ResourceKey, _resource_type: u8) -> Option<u128> {
     None
 }
+
+#[inline(always)]
+pub fn bring_home(_home: ResourceKey, _haul: ResourceAmount, stored: u128, _timestamp: u64) -> u128 {
+    stored
+}
+
+#[inline(always)]
+pub fn send_troops_home(_home: ResourceKey, _day: u64, _survivors: Span<ResourceAmount>) {}
+
+#[inline(always)]
+pub fn unload_cart(
+    _key: ResourceKey, _resource_type: u8, ref store: SettledResource, _unit_weight: u128, _timestamp: u64,
+) {}
 
 pub fn assert_makes(production: crate::resources::Production) {
     assert!(production.building_count != 0, "no building makes this");

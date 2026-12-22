@@ -93,6 +93,22 @@ describe("playEach", () => {
     ]);
   });
 
+  it("plays the high ground on both engines, and names the engine of a WebGPU run that failed", () => {
+    const runs = landingRuns(["lab-high-ground"], "/run");
+    expect(runs.map(({ rendererMode, out }) => [rendererMode, out])).toEqual([
+      ["webgpu-force-webgl", "/run/lab-high-ground/1920x1080"],
+      ["webgpu-force-webgl", "/run/lab-high-ground/390x844"],
+      ["webgpu-auto", "/run/lab-high-ground-webgpu/1920x1080"],
+      ["webgpu-auto", "/run/lab-high-ground-webgpu/390x844"],
+    ]);
+    expect(judgeLanding(runs.map((run) => ({ ...run, status: 1 }))).failures).toEqual([
+      "lab-high-ground at 1920x1080 (exit 1)",
+      "lab-high-ground at 390x844 (exit 1)",
+      "lab-high-ground at 1920x1080 on WebGPU (exit 1)",
+      "lab-high-ground at 390x844 on WebGPU (exit 1)",
+    ]);
+  });
+
   it("plays each run once, never more than the width at a time, and answers in the runs' order", async () => {
     const played = [];
     let playing = 0;
@@ -156,6 +172,12 @@ describe("judgeLanding", () => {
         verdict("lab-scouts", "1920x1080", 2),
       ]),
     ).toEqual({ failures: ["lab-town at 390x844 (exit 1)", "lab-scouts at 1920x1080 (exit 2)"], status: 1 });
+  });
+
+  it("fails a landing whose pages asked for a read the lab does not answer, though every scenario passed", () => {
+    const { failures, status } = judgeLanding([verdict("lab-town", "390x844", 0)], ["GET /api/directory"]);
+    expect(status).toBe(1);
+    expect(failures).toEqual([expect.stringContaining("GET /api/directory")]);
   });
 
   it("builds local panel-sweep runner arguments for one viewport and its panels, reusing the landing client server", () => {

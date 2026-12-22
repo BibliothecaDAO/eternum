@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "4376e412e4dd5af0c050dd4b9e8f64ba1f4e6aa3805e4dc7163bfa5c6759c69e",
+  "schemaIdentity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05",
   "commandAbi": [
     {
       "type": "interface",
@@ -1062,6 +1062,10 @@
         {
           "name": "row",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -1172,6 +1176,10 @@
       "scope": "game"
     },
     {
+      "name": "VeilBoss",
+      "scope": "game"
+    },
+    {
       "name": "ExpeditionDark",
       "scope": "game"
     },
@@ -1205,6 +1213,10 @@
     },
     {
       "name": "AccountGlory",
+      "scope": "deployment"
+    },
+    {
+      "name": "AccountSkin",
       "scope": "deployment"
     },
     {
@@ -1321,6 +1333,10 @@
     },
     {
       "name": "DeepRules",
+      "scope": "game"
+    },
+    {
+      "name": "DeepRing",
       "scope": "game"
     },
     {
@@ -1532,6 +1548,14 @@
       "scope": "game"
     },
     {
+      "name": "RealmCart",
+      "scope": "game"
+    },
+    {
+      "name": "RealmHomecoming",
+      "scope": "game"
+    },
+    {
       "name": "ResearchPrice",
       "scope": "game"
     },
@@ -1541,6 +1565,10 @@
     },
     {
       "name": "BoardRules",
+      "scope": "game"
+    },
+    {
+      "name": "NatureRules",
       "scope": "game"
     },
     {

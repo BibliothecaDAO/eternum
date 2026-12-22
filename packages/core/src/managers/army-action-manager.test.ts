@@ -468,12 +468,9 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(actionPaths.getRefusals().get(ActionPaths.posKey(allyHex))).toEqual({ reason: "allied" });
   });
 
-  it.each([
-    [true, 3],
-    [false, 4],
-  ])(
-    "in the Deep (%s) a route to the tile beyond an army takes %i hexes and never stops on the army",
-    (deep, hexes) => {
+  it.each([true, false])(
+    "goes around an army to the tile beyond it, in the Deep (%s) as on every other map",
+    (deep) => {
       vi.spyOn(StaminaManager.prototype, "getStamina").mockReturnValue({
         amount: 10n,
         settled_at: 0,
@@ -507,8 +504,8 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
       const route = paths.get(ActionPaths.posKey(beyond))!.map(({ hex }) => ActionPaths.posKey(hex));
-      expect(route).toHaveLength(hexes);
-      expect(route.includes(ActionPaths.posKey(army))).toBe(deep);
+      expect(route).toHaveLength(4);
+      expect(route).not.toContain(ActionPaths.posKey(army));
       expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(army)) ?? [])).not.toBe(ActionType.Move);
     },
   );

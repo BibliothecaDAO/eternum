@@ -13,7 +13,7 @@ import { type BlitzBuilding, BuildingType } from "../constants/structures";
 import type { GuardSlot } from "../constants/troops";
 import { buildingOpensAtLevel, isOnFrontierBoard } from "../constants/realmLevels";
 import { StructureType } from "../constants/structure-type";
-import { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import { troopOfResource, type TroopTier, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
 import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
@@ -145,7 +145,7 @@ export type BeastModel =
   | "minotaur";
 export type BeastFamily = "herd" | "band" | "camp" | "rift" | "ruin";
 type BeastLook = { model: BeastModel };
-export type BeastRow = {
+type BeastRow = {
   name: string;
   family: BeastFamily;
   layer: MapLayer;
@@ -171,14 +171,30 @@ export const BEASTS = {
   minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, scale: 1.2, model: "minotaur" },
 } as const satisfies Record<string, BeastRow>;
 
+export type VeilBossKind = "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk";
+export const VEIL_BOSSES = {
+  Hydra: { name: sharedWords.beastNames.hydra, scale: 1.35, model: "hydra" },
+  Wyvern: { name: sharedWords.beastNames.wyvern, scale: 1.35, model: "wyvern" },
+  Ammit: { name: sharedWords.beastNames.ammit, scale: 1.35, model: "ammit" },
+  Kappa: { name: sharedWords.beastNames.kappa, scale: 1.35, model: "kappa" },
+  Kitsune: { name: sharedWords.beastNames.kitsune, scale: 1.35, model: "kitsune" },
+  Basilisk: { name: sharedWords.deepBeastNames.altar, scale: 1.35, model: "basilisk" },
+} as const satisfies Record<VeilBossKind, DeepBeastRow>;
+
 export const DEEP_BEASTS = {
   foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
   core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
   mine: { name: sharedWords.deepBeastNames.mine, scale: 1.1, model: "balrog" },
-  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
-} as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
+  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
+} as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
-export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
+const BASILISK = {
+  name: sharedWords.beastNames.basilisk,
+  scale: 1.2,
+  model: "basilisk",
+} as const satisfies DeepBeastRow;
+
+const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
 
 type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
@@ -198,10 +214,14 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
 
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
-export const beastOfModel = (model: BeastModel) =>
-  [...Object.values<DeepBeastRow>(BEASTS), ...Object.values<DeepBeastRow>(DEEP_BEASTS)].find(
-    (beast) => beast.model === model,
-  )!;
+const NAMED_BEASTS: readonly DeepBeastRow[] = [...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), BASILISK];
+export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
+  ...NAMED_BEASTS,
+  ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+  DEEP_SHADOW,
+];
+
+export const beastOfModel = (model: BeastModel) => NAMED_BEASTS.find((beast) => beast.model === model)!;
 
 export const beastOf = (family: BeastFamily, layer: number): BeastRow => {
   const beast = Object.values<BeastRow>(BEASTS).find((each) => each.family === family && each.layer === layer);
@@ -219,7 +239,9 @@ export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>
 
 /** Frontier creatures are the encounter itself; a rift or ruin retains its landmark name. */
 export const frontierSiteName = (type: StructureType, beast?: { name: string }): string =>
-  (type === StructureType.Camp || type === StructureType.Beasts) && beast ? beast.name : structureName(type);
+  (type === StructureType.Camp || type === StructureType.Beasts || type === StructureType.VeilBoss) && beast
+    ? beast.name
+    : structureName(type);
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
   beast && (type === StructureType.Rift || type === StructureType.Ruin)

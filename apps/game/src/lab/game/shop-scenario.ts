@@ -9,6 +9,7 @@ import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION_BIGINT } from "@bibliotheca
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { nativeBindings } from "@/runtime/world/native-bindings";
+import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
@@ -56,6 +57,14 @@ export const shopScenario = (): LabScenario => {
       return spire.answer(command, chain, now);
     },
   };
+};
+
+const REPEATED_REFILLS = 5;
+
+export const refillsScenario = (): LabScenario => {
+  const shop = shopScenario();
+  shop.store.applyFacts([accountItemHeld(shop.player, "StaminaRefill", REPEATED_REFILLS)] as never);
+  return shop;
 };
 
 const GLORY_SHOP_FRAGMENTS = 40n;
@@ -163,26 +172,27 @@ const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, n
   const consumed = accountItemHeld(player, kind, current - 1);
   if (kind === "StaminaRefill") {
     const explorerId = BigInt(command.fields.explorer_id);
-    const rules = chain.require("SliceRules", { game_id: 1 });
-    const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
-    return [consumed, refillTaken(chain, explorerId, max, now)];
+    return [consumed, refillTaken(chain, explorerId, now)];
   }
   return [consumed];
 };
 
-const refillTaken = (chain: NativeFactStore, explorerId: bigint, max: bigint, now: number): LabFact => {
+const refillTaken = (chain: NativeFactStore, explorerId: bigint, now: number): LabFact => {
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
   if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
   const slotKey = realmSlotKey(army, army.troops.stamina.Slot);
   const slot = chain.require("RealmSlot", slotKey);
-  if (slot.refills >= nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT) throw new Error("no refill left today");
+  const { stamina, nextRefill } = armyBar(chain, army, now);
+  if (!stamina || nextRefill === undefined) throw new Error("army bar unknown");
+  if (stamina.current >= stamina.max) throw new Error("stamina is already full");
+  if (nextRefill === 0) throw new Error("no refill left today");
   return {
     model: "RealmSlot",
     key: chain.wireKeyOf("RealmSlot", slotKey)!,
     value: wire({
       ...slot,
       refills: slot.refills + 1,
-      stamina: { amount: max, settled_at: now, remainder: 0 },
+      stamina: { amount: BigInt(stamina.current + nextRefill), settled_at: now, remainder: 0 },
     }),
   };
 };

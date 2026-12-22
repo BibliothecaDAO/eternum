@@ -1,3 +1,4 @@
+import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { installLabGame } from "@/testing/frontier/fixture-game";
 import {
   SPIRE_ARMY,
@@ -51,11 +52,11 @@ const frontierRules = (rules: NativeRows["SliceRules"]) => {
   };
 };
 
-export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
+export const spireScenario = (ground: LabGround = GRASSLAND, spacing = 100): LabScenario => {
   // The HUD's whole game (its buildings, rules and recipes) on the spire's day.
   // Frontier's own regions, a hundred tiles wide (config/source/frontier/native.ts).
   const store = installLabGame("frontier", false, () => {
-    const day = spireDay({ spacing: 100 });
+    const day = spireDay({ spacing });
     recordSpire(day.store, 0, day.spire);
     return day;
   });
@@ -81,6 +82,7 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
     { model: "Guard", key: "0x73", value: null },
     armyProgress(store, SPIRE_ARMY),
     researchRulesFact(),
+    natureRulesFact(),
     {
       model: "BoardRules",
       key: store.wireKeyOf("BoardRules", { game_id: 1 })!,

@@ -74,9 +74,9 @@ it("names a cleared herd and band by their beaten guard, and by the kind of site
     renderToStaticMarkup(<SiteReceipt selected={readClearedSite(store, 1, SITE_TILE)!} />);
   const { store } = campBeside("Beasts");
   clear(store, null);
-  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("herd", 1).name));
+  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("herd", 0).name));
   guardSiteWith(store, { category: "Archer" });
-  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("band", 1).name));
+  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("band", 0).name));
   store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
   expect(receiptOf(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
 });

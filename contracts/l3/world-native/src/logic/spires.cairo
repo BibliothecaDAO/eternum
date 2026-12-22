@@ -88,20 +88,25 @@ pub fn descent_origin(key: ExpeditionSpireKey, army: Coord, target_depth: u8) ->
 }
 
 pub fn land(
-    game_id: u32, home: u64, aspect: u8, above: Coord, depth: u8, day: u64, context: crate::commands::BiomeContext,
+    game_id: u32, home: u64, aspect: u8, above: Coord, depth: u8, day: u64, context: crate::commands::ExecutionContext,
 ) -> Coord {
+    let biome = crate::commands::biome_context(context);
     let spacing = crate::logic::settlement::spacing();
-    let below = if depth == 1 {
+    let below = if depth == crate::expeditions::VEIL {
         Coord { y: above.y + spacing, ..above }
     } else {
         crate::expeditions::hollow(spacing, aspect, day)
     };
     let corner = crate::logic::expeditions::landing_corner(above, below);
-    if depth == 1 {
+    let center = crate::expeditions::region_center(below, spacing);
+    if depth == crate::expeditions::VEIL {
         place(ExpeditionSpireKey { game_id, structure_id: home, epoch: day, depth }, corner);
-        raise(game_id, corner, home, context);
+        raise(game_id, corner, home, biome);
+        crate::logic::veil_boss::raise_on_first_landing(
+            crate::resources::ResourceKey { game_id, entity_id: home }, center, context,
+        );
     } else {
-        raise(game_id, crate::expeditions::region_center(below, spacing), home, context);
+        raise(game_id, center, home, biome);
     }
     nearest_free_arrival(game_id, corner)
 }

@@ -82,8 +82,7 @@ pub mod ResourcesLogic {
                     crate::logic::progression::held_oaths(explorer, context), reward.amount * spoils / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let reward = crate::logic::army_relics::site_reward(explorer, reward, context.timestamp);
-                let amount = self
+                let stored = self
                     .grant_resource(
                         home,
                         reward.resource_type,
@@ -91,6 +90,7 @@ pub mod ResourcesLogic {
                         context.timestamp,
                         crate::commands::resource_context(context),
                     );
+                let amount = crate::logic::stores::bring_home(home, reward, stored, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
@@ -99,6 +99,9 @@ pub mod ResourcesLogic {
             crate::logic::expeditions::clear_site(
                 key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
             );
+            if depth == crate::expeditions::VEIL {
+                crate::logic::veil_boss::guard_beaten(home, site, coord);
+            }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;
             crate::logic::stories::emit_entity_story(
@@ -317,7 +320,48 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let rule = crate::logic::resources::rule(resource_type);
-            self.resources.grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let stored = self
+                .resources
+                .grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let haul = crate::resources::ResourceAmount { resource_type, amount };
+            crate::logic::stores::bring_home(key, haul, stored, timestamp);
+        }
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl RealmStores of crate::resources::IRealmStores<ContractState> {
+        fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
+            self.resources.unload_cart(key, timestamp.try_into().unwrap());
+        }
+        fn bring_troops_home(
+            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ResourceAmount>,
+        ) {
+            let level = crate::logic::research::level(home, crate::research::HOMECOMING_RESEARCH);
+            if level == 0 {
+                return;
+            }
+            let nightfall = crate::logic::army_days::nightfall(crate::logic::game::game(home.game_id), day);
+            let before = crate::logic::stores::homecoming(home, day);
+            let mut returned = before;
+            for army in survivors {
+                let troop = *army.resource_type;
+                let coming = crate::resources::troops_coming_home(
+                    *army.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
+                );
+                let stored = self
+                    .resources
+                    .grant_resource(
+                        home,
+                        troop,
+                        coming,
+                        crate::logic::resources::rule(troop).unit_weight,
+                        nightfall.try_into().unwrap(),
+                    );
+                returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
+            }
+            if returned != before {
+                crate::logic::stores::write_homecoming(home, returned);
+            }
         }
     }
 
@@ -348,10 +392,9 @@ pub mod ResourcesLogic {
                 let amount = amount - core::cmp::min(amount, discount);
                 // A realm never underpays a fraction of a recipe.
                 let cost = (amount * troops + denominator - 1) / denominator;
-                let (previous, mut stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
+                let (previous, stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
                 assert!(stock.balance >= cost, "realm cannot pay to raise troops");
-                crate::resources::spend(*input.resource_type, ref stock.balance, ref stock.weight, cost, unit_weight);
-                self.resources.commit_resource(store, *input.resource_type, previous, stock);
+                self.resources.pay(store, *input.resource_type, previous, stock, cost, unit_weight, now);
             }
         }
     }

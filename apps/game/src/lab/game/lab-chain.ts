@@ -3,6 +3,7 @@ import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare
 import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
@@ -11,6 +12,7 @@ import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {
   dayOf,
+  accountSkins,
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
@@ -98,6 +100,7 @@ interface LabChainRecord {
   silence: () => void;
   /** The chain writes these rows in its next block, as its own tick would (the lab's stand-in for time passing in the game). */
   writeBlock: (facts: LabFact[]) => void;
+  passHours: (hours: number) => void;
   /** Each scope the lab's Herald served, in order: its selection and the structures and armies it carried. */
   scopes: { actor: string | null; visit: string | null; structures: number[]; armies: number[] }[];
 }
@@ -162,6 +165,10 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     streams: 0,
     silence: () => herald.silence(),
     writeBlock: (facts) => herald.apply(`0xlab${(blocksWritten += 1)}`, facts.map(keyedAsHeldOnChain)),
+    passHours: (hours) => {
+      if (!scenario.later) throw new Error("This lab game settles no hours ahead");
+      record.writeBlock(scenario.later(chain, now(), hours));
+    },
     scopes: [],
   };
   window.__labChain = record;
@@ -191,6 +198,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
   answerLedgerReads(now);
+  answerTokenBalances();
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
   void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
@@ -233,6 +241,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
     fragments: visibleFragmentsBalance(Number(fragmentsHeldBy(chain, player)), fragmentsSold(chain, LAB_GAME.gameId)),
+    skins: accountSkins(chain, BigInt(player)),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
   };
 };

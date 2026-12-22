@@ -10,6 +10,7 @@ import {
   RESOURCE_PRECISION,
   resourceName,
   questLine,
+  VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -122,7 +123,7 @@ export const RELIC_FORECAST_STEPS = [
     play: async (context) => {
       const { browser, extraScreenshot } = context;
       await pickTheSpireArmy({ browser });
-      const before = await openTheRuinsCardUntil(showsBothSides)({
+      const before = await openTheCampsCardUntil(showsBothSides)({
         ...context,
         extraScreenshot: (name) => extraScreenshot(`before-${name}`),
       });
@@ -144,7 +145,7 @@ export const RELIC_FORECAST_STEPS = [
         );
       }
       browser.press("Escape");
-      const after = await openTheRuinsCardUntil(showsBothSides)({
+      const after = await openTheCampsCardUntil(showsBothSides)({
         ...context,
         extraScreenshot: (name) => extraScreenshot(`after-${name}`),
       });
@@ -1449,7 +1450,10 @@ function herdAndBandToldApart({ played }) {
     played.cards.filter(({ text }) =>
       cleared
         ? text.includes(clearedAs(name))
-        : text.includes(name) && !text.includes(clearedAs(name)) && text.includes(wordAt("siteOath.label")) === oath,
+        : text.includes(name) &&
+          !text.includes(clearedAs(name)) &&
+          text.includes(wordAt("siteOath.label")) === oath &&
+          text.includes(wordAt("restDidNotFit")) === !oath,
     ).length;
   const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
   return missing.length === 0
@@ -1720,7 +1724,7 @@ function supplyPostSteps() {
     },
     { name: "open-reinforce", play: openTheReinforcement, watchMs: 0, verify: reinforceSheetOpen },
     {
-      name: "reinforce-from-camp",
+      name: "reinforce-from-outpost",
       watchMs: 1000,
       play: async (context) => {
         const result = await reinforceWithMax(context);
@@ -1731,14 +1735,47 @@ function supplyPostSteps() {
       },
       verify: ({ played }) => {
         if (!played.calldata || BigInt(played.calldata.at(-2)) !== 0n || BigInt(played.calldata.at(-1)) !== 711n)
-          return failed("Reinforcement must name the cleared camp", played);
+          return failed("Reinforcement must name the Outpost", played);
         return armyReinforced({ played });
       },
     },
   ];
 }
 
-async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: null }) {
+const VEIL_BOSS_NAMES = Object.values(VEIL_BOSSES).map(({ name }) => name);
+const BOSS_TROOPS_LEFT = 5_000;
+
+export const LAB_VEIL_BOSS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-boss", play: openTheVeilBoss, watchMs: 0, verify: veilBossShown },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  clickToResultStep("beat-boss", "BattleGuard", attackFromTheSiteCard, ({ played, actionLatency }) => {
+    const rows = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1)?.answered ?? [];
+    const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
+    const left = army && (BigInt(army.troops.count) / 1_000_000_000n).toLocaleString("en-US");
+    return left && played.forecast?.[0]?.includes(`→ ${left},`) ? { watch: "fought" } : undefined;
+  }),
+  { name: "open-outpost", play: (context) => openTheSupplyPost(context), watchMs: 0, verify: supplyPostOpen },
+];
+
+function openTheVeilBoss(context) {
+  return openBesideTheArmy(context, (sheet) => VEIL_BOSS_NAMES.some((name) => sheet.includes(name)), "veil-boss");
+}
+
+function veilBossShown({ played }) {
+  if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
+  return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
+    ? completed(played)
+    : failed("The Veil boss must show its troops", played);
+}
+
+async function openTheSupplyPost(context, post = { offset: null }) {
+  const opened = await openBesideTheArmy(context, (sheet) => SUPPLY_POST_SHEET.test(sheet), "supply-post");
+  if (opened.found) post.offset = opened.offset;
+  return opened;
+}
+
+async function openBesideTheArmy({ browser, extraScreenshot }, isTheSheet, shot) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
   browser.press("Escape");
   if (!armyAt) return { found: false };
@@ -1746,13 +1783,12 @@ async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: 
     browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
     const state = await readUntil(
       () => browser.read(REINFORCE_STATE),
-      (shown) => SUPPLY_POST_SHEET.test(shown.sheet ?? ""),
+      (shown) => isTheSheet(shown.sheet ?? ""),
       SHEET_WAIT_MS,
     );
-    if (SUPPLY_POST_SHEET.test(state.sheet ?? "")) {
-      extraScreenshot("supply-post");
-      post.offset = [dx, dy];
-      return { found: true, state };
+    if (isTheSheet(state.sheet ?? "")) {
+      extraScreenshot(shot);
+      return { found: true, offset: [dx, dy], state };
     }
     browser.press("Escape");
   }
@@ -1793,7 +1829,8 @@ function supplyPostOpenFromTheArmy({ played }) {
 
 function supplyPostOpen({ played }) {
   if (!played.found) return failed("No tile beside the army opens its supply post", played);
-  return /Armies in range/.test(played.state.text ?? "") && /1 beside post/.test(played.state.text ?? "")
+  const text = played.state.text ?? "";
+  return text.includes(wordAt("supplyPost.inRange")) && text.includes(wordTemplateAt("supplyPost.beside", ["1"]))
     ? completed(played)
     : failed("The supply post must list the army beside it", played);
 }
@@ -1849,7 +1886,7 @@ function reinforceSheetOpen({ played }) {
 
 const isReinforceVerb = (name) => /^Reinforce \+/.test(name);
 
-const SUPPLY_POST_SHEET = /^Supply post/i;
+const SUPPLY_POST_SHEET = new RegExp(`^${wordAt("supplyPost.title")}`, "i");
 
 async function reinforceWithMax({ browser, extraScreenshot }) {
   const unchosen = browser.read(REINFORCE_STATE);
@@ -1907,23 +1944,23 @@ export const LAB_AFTER_BATTLE_STEPS = [
   { name: "hover-army", play: hoverTheArmyAtRest, watchMs: 0, verify: survivorPlateOpens },
 ];
 
-export const LAB_RUIN_FIGHT_STEPS = [
+export const LAB_CAMP_FIGHT_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheArmyAndReadTheCamera, watchMs: 0, verify: cameraWentToTheArmy },
   {
     name: "open-the-fight",
-    play: openTheRuinsCardUntil(offersAttack),
+    play: openTheCampsCardUntil(offersAttack),
     watchMs: 0,
     verify: fightCardOpenedCameraStill,
   },
-  { name: "attack", play: attackTheRuin, watchMs: 0, verify: ruinClearedCameraStill },
+  { name: "attack", play: attackTheCamp, watchMs: 0, verify: campClearedCameraStill },
   { name: "feed-after-the-clear", play: readTheFeedAfterTheClear, watchMs: 0, verify: theClearIsOneRow },
 ];
 
-export const LAB_RUIN_FAR_STEPS = [
+export const LAB_CAMP_FAR_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheArmyAndReadTheCamera, watchMs: 0, verify: cameraWentToTheArmy },
-  { name: "open-the-far-card", play: openTheRuinsCardUntil(showsBothSides), watchMs: 0, verify: farCardForecasts },
+  { name: "open-the-far-card", play: openTheCampsCardUntil(showsBothSides), watchMs: 0, verify: farCardForecasts },
 ];
 
 export const SITE_EFFECT_STEPS = [
@@ -1932,8 +1969,8 @@ export const SITE_EFFECT_STEPS = [
   {
     name: "site-effects-card",
     play: async (context) => {
-      const state = FIGHT_STATE.replaceAll(`structure:${LAB_RUIN}`, `structure:${7 * 2 ** 32 + LAB_RUIN}`);
-      const opened = await openTheRuinsCardUntil(showsBothSides, state)(context);
+      const state = FIGHT_STATE.replaceAll(`structure:${LAB_CAMP}`, `structure:${7 * 2 ** 32 + LAB_CAMP}`);
+      const opened = await openTheCampsCardUntil(showsBothSides, state)(context);
       const text = context.browser.read(
         `JSON.stringify([...document.querySelectorAll('[data-kit-sheet]')].filter(node => node.getBoundingClientRect().width).map(node => node.textContent).join(' '))`,
       );
@@ -1947,7 +1984,7 @@ export const SITE_EFFECT_STEPS = [
   },
 ];
 
-const LAB_RUIN = 710;
+const LAB_CAMP = 710;
 
 const FIGHT_STATE = `JSON.stringify({
   camera: window.__eternumMapSelection?.camera ?? null,
@@ -1958,8 +1995,8 @@ const FIGHT_STATE = `JSON.stringify({
   sides: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("[data-fight-side]") ?? [])].map((side) => side.getAttribute("aria-label")),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
   armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
-  ruinToken: (() => {
-    const slot = document.querySelector('.mp-at[data-key="structure:${LAB_RUIN}"]');
+  campToken: (() => {
+    const slot = document.querySelector('.mp-at[data-key="structure:${LAB_CAMP}"]');
     if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
     const token = slot.firstElementChild.getBoundingClientRect();
     return [
@@ -1992,10 +2029,10 @@ const UNDER_THE_CARD_PX = [70, 160];
 
 const underTheCard = (token) => token && token[1] >= UNDER_THE_CARD_PX[0] && token[1] <= UNDER_THE_CARD_PX[1];
 
-async function panTheRuinUnderTheCard(browser, state = FIGHT_STATE) {
-  const readRuin = () => browser.read(state).ruinToken;
-  await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], readRuin);
-  await panInto(browser, 1, UNDER_THE_CARD_PX, ["KeyW", "KeyS"], readRuin);
+async function panTheCampUnderTheCard(browser, state = FIGHT_STATE) {
+  const readCamp = () => browser.read(state).campToken;
+  await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], readCamp);
+  await panInto(browser, 1, UNDER_THE_CARD_PX, ["KeyW", "KeyS"], readCamp);
 }
 
 function offersAttack(shown) {
@@ -2006,15 +2043,15 @@ function showsBothSides(shown) {
   return shown.sides.length === 2;
 }
 
-function openTheRuinsCardUntil(ready, requestedState) {
+function openTheCampsCardUntil(ready, requestedState) {
   return async ({ browser, extraScreenshot }) => {
     const state = requestedState ?? FIGHT_STATE;
-    if (!onADesktop()) await panTheRuinUnderTheCard(browser, state);
+    if (!onADesktop()) await panTheCampUnderTheCard(browser, state);
     const before = browser.read(state);
-    if (!before.ruinToken) return { before, after: before };
+    if (!before.campToken) return { before, after: before };
     extraScreenshot("before-fight");
-    if (onADesktop()) browser.rightClick(before.ruinToken);
-    else browser.tap(before.ruinToken);
+    if (onADesktop()) browser.rightClick(before.campToken);
+    else browser.tap(before.campToken);
     const after = await readUntil(() => browser.read(state), ready, MERGE_WAIT_MS);
     extraScreenshot("fight-card");
     return { before, after };
@@ -2023,8 +2060,8 @@ function openTheRuinsCardUntil(ready, requestedState) {
 
 function farCardForecasts({ played }) {
   const { before, after } = played;
-  if (!before.ruinToken) return failed("the map draws no token for the ruin", played);
-  if (!showsBothSides(after)) return failed("the ruin's card shows no fight", played);
+  if (!before.campToken) return failed("the map draws no token for the camp", played);
+  if (!showsBothSides(after)) return failed("the camp's card shows no fight", played);
   if (after.sides.some((side) => side.endsWith("—"))) return failed(`no forecast: ${after.sides.join(" · ")}`, played);
   if (!after.attackHeld) return failed("Attack can be pressed from out of reach", played);
   return completed({ sheet: after.sheet, sides: after.sides, buttons: after.buttons });
@@ -2032,27 +2069,27 @@ function farCardForecasts({ played }) {
 
 function fightCardOpenedCameraStill({ played }) {
   const { before, after } = played;
-  if (!before.ruinToken) return failed("the map draws no token for the ruin", played);
-  if (!onADesktop() && !underTheCard(before.ruinToken))
-    return failed("the ruin could not be panned under where its card opens", played);
+  if (!before.campToken) return failed("the map draws no token for the camp", played);
+  if (!onADesktop() && !underTheCard(before.campToken))
+    return failed("the camp could not be panned under where its card opens", played);
   if (!after.buttons.some((text) => text.startsWith("Attack")))
-    return failed("the ruin's card offers no Attack", played);
+    return failed("the camp's card offers no Attack", played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, after.camera))
     return failed(`opening the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }
 
-async function attackTheRuin({ browser, extraScreenshot }) {
+async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
   const attack = before.buttons.find((text) => text.startsWith("Attack"));
   if (attack) browser.click(attack);
   const after = await readUntil(
     () => browser.read(FIGHT_STATE),
-    (shown) => shown.sent.includes("BattleGuard") && shown.ruinToken === null && shown.armyToken?.includes("4,011"),
+    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes("4,011"),
     MERGE_WAIT_MS,
   );
-  extraScreenshot("cleared-ruin");
+  extraScreenshot("cleared-camp");
   await watchFor(CAMERA_REPORT_MS);
   return { attack, before, after, settled: browser.read(FIGHT_STATE) };
 }
@@ -2072,17 +2109,17 @@ const FEED_ROW_STORIES = `JSON.stringify([...document.querySelectorAll("[data-fe
 function theClearIsOneRow({ played }) {
   if (!played.opened) return failed(`the ${HUD_WORDS.feed} did not open`, played);
   const clears = played.rows.filter((story) => story === "SitePayout").length;
-  if (clears !== 1) return failed(`the Feed shows ${clears} rows for the ruin's clear`, played);
+  if (clears !== 1) return failed(`the Feed shows ${clears} rows for the camp's clear`, played);
   if (played.rows.includes("BattleEvent"))
-    return failed("the attack that cleared the ruin has a row of its own", played);
+    return failed("the attack that cleared the camp has a row of its own", played);
   return completed(played);
 }
 
-function ruinClearedCameraStill({ played }) {
+function campClearedCameraStill({ played }) {
   const { before, after, settled } = played;
   if (!played.attack) return failed("no Attack to press", played);
   if (!after.sent.includes("BattleGuard")) return failed("Attack sent no BattleGuard", played);
-  if (after.ruinToken !== null) return failed("the ruin still stands on the map", played);
+  if (after.campToken !== null) return failed("the camp still stands on the map", played);
   if (!settled.armyToken?.includes("4,011")) return failed(`the army's token reads ${settled.armyToken}`, played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, settled.camera))

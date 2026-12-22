@@ -66,7 +66,7 @@ const homeFacts = (snapshot: HeraldGameSnapshot, home: number) => {
 };
 
 const siteTotals = (payouts: readonly HeraldHistoryEvent[]): RaceDeeds["sites"] => {
-  const sites = { total: payouts.length, Camp: 0, Rift: 0, Ruin: 0, Beasts: 0 };
+  const sites = { total: payouts.length, Camp: 0, Rift: 0, Ruin: 0, Beasts: 0, VeilBoss: 0 };
   for (const { value } of payouts) {
     const { SitePayout } = value.story as { SitePayout: { category: unknown } };
     sites[siteKindOf(numberOf(SitePayout.category))] += 1;

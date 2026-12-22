@@ -48,7 +48,7 @@ const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabF
 };
 
 const keptRows = ({ kind, body }: SeasonOneCarry, account: bigint): LabFact[] => {
-  if (kind === "glory") return [];
+  if (kind !== "fragments") return [];
   const id = creditIdOf(body.id);
   const row = { game_id: body.gameId, id, account, amount: BigInt(body.amount) };
   return [{ model: "FragmentCredit", key: wireKey("FragmentCredit", `${body.gameId}:${id}`), value: wire(row) }];
@@ -672,12 +672,13 @@ describe("the gift reveal, once for each credit into the account", () => {
       realmsId,
       glory: "629250000000",
       fragments: 150,
+      skins: [],
     });
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts(carries.flatMap((carry) => keptRows(carry, BigInt(RECORDED_DAY.player))) as never);
     listGifts(
       ...carries.flatMap(({ kind, body }) =>
-        kind === "glory"
+        kind !== "fragments"
           ? []
           : [
               sent(body.id, {

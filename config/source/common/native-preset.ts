@@ -4,6 +4,7 @@ import type { ConfigPatch } from "./merge-config";
 import type { GameType } from "./types";
 
 type DeepKind = (typeof deepSites)[number]["key"];
+type DeepFamily = (typeof deepSites)[number]["family"];
 
 /** Five chest tiers, common to legendary: a depth's odds in basis points, or the shares each tier pays. */
 export interface ChestTiers {
@@ -14,7 +15,7 @@ export interface ChestTiers {
   legendary: number;
 }
 
-export type FindKind = "herd" | "band" | "camp" | "rift" | "ruin" | "shrine" | "well";
+export type FindKind = "herd" | "band" | "camp" | "rift" | "shrine" | "well";
 
 export interface NativePreset {
   id: number;
@@ -54,8 +55,11 @@ export interface NativePreset {
   };
   researchRules: null | {
     firstEssence: readonly number[];
+    doctrineStepBps: number;
+    homecomingStepBps: number;
     rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
   };
+  natureGains: null | readonly { place: number; building: number; gainBps: number }[];
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;
@@ -67,7 +71,6 @@ export interface NativePreset {
   };
   glory: null | {
     dailyLine: number;
-    ruinsADay: number;
     siteTake: number;
     siteHeldSeconds: number;
     altarFire: number;
@@ -80,11 +83,13 @@ export interface NativePreset {
   deep: null | {
     ringSpacing: number;
     growth: readonly number[];
-    edgeRings: number;
-    beasts: Record<DeepKind, { count: number; bow: boolean }>;
-    lossPerTick: number;
-    corePerTick: number;
-    minePerTick: number;
+    drawnDarkRings: number;
+    bows: Record<DeepFamily, boolean>;
+    sizes: ReadonlyArray<
+      ReadonlyArray<{ guard: number; poison: number; pay: number; sites: Partial<Record<DeepKind, number>> }>
+    >;
+    gatePoison: number;
+    darkPoison: number;
     buildingPay: { center: number; ring: number };
     altarThreshold: number;
   };
@@ -122,11 +127,11 @@ export interface NativePreset {
     beastStrongLower: number;
     beastStrongUpper: number;
     revealSiteNeighbors: boolean;
-    chest: ChestTiers;
   }>;
   rings?: {
     width: number;
     emptyRevealLimit: number;
+    veilBoss: { firstPoints: number; lastPoints: number; troopsPerPoint: number; firstRingCountPercent: number };
     layers: ReadonlyArray<{
       guards: readonly number[];
       spreadPercent: number;

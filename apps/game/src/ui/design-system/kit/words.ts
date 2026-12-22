@@ -26,6 +26,7 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
+  ARMY_RELIC_KINDS,
   sharedWords,
   aspectName,
   type AspectId,
@@ -290,7 +291,7 @@ const COSMETICS_WORDS = {
   settleToEquip: "Settle a Realm to equip",
   needsRealmAspect: "Needs a Realm with an Aspect",
   equipUnavailable: "Equipping unavailable in this game",
-  unlockInPass: "Unlock in Season 1 Pass",
+  seasonOneHolders: "Season 1 Seal holders only",
   eventExclusive: "Event exclusive",
   connectStarknetWallet: "Connect a Starknet wallet",
   connectWallet: "Connect wallet",
@@ -336,8 +337,7 @@ const FULL = "Full";
  */
 const STORAGE = "Storage";
 /** On a payout's Full mark: the storage took what it had room for. */
-/** A clear's payout over the store's room, on its chip: what goes past the limit is lost. */
-const REST_DID_NOT_FIT = "Storage full: extra lost";
+const REST_DID_NOT_FIT = "Full: extra waits on cart";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
 const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
@@ -355,12 +355,11 @@ const SITES = "Sites";
 const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
-const timesADay = (count: number) => (count === 1 ? "once" : `${formatExact(count)} times`);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Full bar, ${timesADay(nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT)} per army each game day · above the ${DEEP}`,
+    detail: `No daily limit · ${formatPercent(nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT / 100)} less each repeat on the same army today · resets each day · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -438,20 +437,21 @@ const OATH_PICK = {
   replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
   fresh: "New",
   selected: "Selected",
+  swornInRealm: "Already sworn by your Realm",
   discard: "Discard",
   notChosen: "Could not choose Oath.",
   notRedrawn: "Could not reroll Oath.",
 } as const;
 const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
 const SUPPLY_POST = {
-  title: "Supply Post",
-  chip: "Post",
-  open: "Post open",
-  rule: "Clearing opens a Supply Post: refill adjacent armies until day end",
+  title: "Outpost",
+  chip: "Outpost",
+  open: "Outpost open",
+  rule: "Beating the boss opens an Outpost: reinforce armies beside it until day end",
   drawsFrom: "Draws from Realm stock",
   endsIn: (seconds: number | undefined) => `Ends in ${dayLength(seconds)}`,
   inRange: "Armies in range",
-  beside: (count: number) => `${formatExact(count)} beside post`,
+  beside: (count: number) => `${formatExact(count)} beside Outpost`,
 } as const;
 const SEASON_CLIMB = {
   rule: "Ranked by sites cleared, then deepest depth",
@@ -544,6 +544,9 @@ const priceRaised = (standing: string) => `Price rises per copy built: ${standin
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
 const MAKES_NOTHING_YET = "Makes nothing yet";
+const PRODUCTION_BUILDING = "production building";
+const raisesBeside = (percent: string, targets: readonly string[]) =>
+  `+${percent} base output to every ${new Intl.ListFormat("en").format(targets)} beside it`;
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -1512,7 +1515,6 @@ const SHOP_WORDS = {
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
-  aspectSkins: "Aspect skins",
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
@@ -1542,11 +1544,13 @@ const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
+  nextRefill: (gain: number, max: number) =>
+    `Next ${SHOP_ITEM_WORDS.StaminaRefill.name}: +${formatExact(gain)} ${STAMINA} (${formatPercent(Math.round((gain * 100) / max) / 100)} of bar)`,
+  refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
   fragmentsOnly: `${sharedWords.fragments.other} only`,
-  skinsIncluded: (count: number) => `All ${formatCount(count, { one: "Aspect skin", other: "Aspect skins" })}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
@@ -2549,8 +2553,6 @@ const RESEARCH_TREE = {
   oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
-  conscriptionLine: "More troops from every troop building.",
-  rationsLine: "Armies cost less wheat to deploy.",
   effects: {
     stamina: (value: string) => `${value} max stamina`,
     rations: (value: string) => `${value} wheat per troop`,
@@ -2662,12 +2664,10 @@ const AUTOMATION_RUNNER_WORDS = {
   waiting: "No answer yet: automation is waiting.",
 } as const;
 
-const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
+const ARMY_RELIC_SLOTS = ARMY_RELIC_KINDS.length;
 const RELIC_WORDS = {
   useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (glory: number) => `Ancient cache: ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
-  cacheGlory: (glory: number) => `${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
   kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",
@@ -2676,22 +2676,9 @@ const RELIC_WORDS = {
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
   lasts: (duration: string) => `Lasts ${duration}`,
-  lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,
-  guards: (relic: string) => `Reward: ${relic}`,
-  reading: "Loading relics…",
-  readingRuin: "Loading ruin reward…",
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
-  previewCollected: (kind: string) => `Fills your ${kind} slot`,
-  previewMerged: (from: string, to: string) => `Merges ${from} → ${to}`,
-  previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
-  previewDiscarded: (held: string) => `Lost on clear: you already carry ${held}`,
-  previewExtended: (held: string) => `Adds time to active ${held}`,
-  previewReplacedActive: (from: string, to: string, left: string) =>
-    `Ends active ${from} now, losing its ${left} left · Carries ${to} unused`,
-  previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
-  timeAdded: (duration: string) => `+${duration}`,
   filling: "Filling…",
   fillFailed: "Could not fill relic slots.",
 } as const;
@@ -2704,7 +2691,6 @@ const PICK_EFFECT_WORDS = {
   damageTakenScope: (scope: string) => `Damage taken ${scope}`,
   staminaRegen: `${STAMINA_TITLE} regen`,
   oathStaminaRegen: `${STAMINA} regen`,
-  clearedSiteRewards: `Cleared site ${LABOR.toLowerCase()} & ${ESSENCE}`,
   battleDamageDealt: "battle damage dealt",
   battleDamageTaken: "battle damage taken",
   damageTakenGuarding: "damage taken guarding",
@@ -3238,6 +3224,8 @@ const en = {
   priceRaised: priceRaised,
   makes: makes,
   makesNothingYet: MAKES_NOTHING_YET,
+  productionBuilding: PRODUCTION_BUILDING,
+  raisesBeside: raisesBeside,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,

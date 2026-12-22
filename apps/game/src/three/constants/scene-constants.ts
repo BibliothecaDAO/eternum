@@ -80,6 +80,7 @@ export const structureTypeToBuildingType: Record<StructureType, BuildingType> = 
   [StructureType.Ruin]: BuildingType.ResourceLabor,
   [StructureType.Beasts]: BuildingType.ResourceLabor,
   [StructureType.DeepSite]: BuildingType.ResourceLabor,
+  [StructureType.VeilBoss]: BuildingType.ResourceLabor,
 };
 
 export const castleLevelToRealmCastle: Record<RealmLevels, RealmLevelNames> = {
@@ -138,15 +139,15 @@ export const buildingModelPaths = () => {
       [BuildingType.SupplyYard]: BUILDINGS_MODELS_PATH + BuildingFilenames.Market,
       [BuildingType.ScoutsLodge]: BUILDINGS_MODELS_PATH + BuildingFilenames.Stable,
       [BuildingType.ConscriptionCamp]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
-      [BuildingType.LaborStore]: BUILDINGS_MODELS_PATH + BuildingFilenames.Storehouse,
-      [BuildingType.WheatStore]: BUILDINGS_MODELS_PATH + BuildingFilenames.Storehouse,
-      [BuildingType.TroopStore]: BUILDINGS_MODELS_PATH + BuildingFilenames.Storehouse,
-      [BuildingType.Pond]: BUILDINGS_MODELS_PATH + BuildingFilenames.FishingVillage,
-      [BuildingType.Garden]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
-      [BuildingType.Meadow]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
-      [BuildingType.Orchard]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
-      [BuildingType.Grove]: BUILDINGS_MODELS_PATH + BuildingFilenames.LumberMill,
-      [BuildingType.Pasture]: BUILDINGS_MODELS_PATH + BuildingFilenames.Stable,
+      [BuildingType.LaborStore]: frontierPaintedBuildingPath(BuildingType.LaborStore)!,
+      [BuildingType.WheatStore]: frontierPaintedBuildingPath(BuildingType.WheatStore)!,
+      [BuildingType.TroopStore]: frontierPaintedBuildingPath(BuildingType.TroopStore)!,
+      [BuildingType.Pond]: frontierPaintedBuildingPath(BuildingType.Pond)!,
+      [BuildingType.Garden]: frontierPaintedBuildingPath(BuildingType.Garden)!,
+      [BuildingType.Meadow]: frontierPaintedBuildingPath(BuildingType.Meadow)!,
+      [BuildingType.Orchard]: frontierPaintedBuildingPath(BuildingType.Orchard)!,
+      [BuildingType.Grove]: frontierPaintedBuildingPath(BuildingType.Grove)!,
+      [BuildingType.Pasture]: frontierPaintedBuildingPath(BuildingType.Pasture)!,
     },
     [BUILDINGS_GROUPS.RESOURCES_MINING]: {
       [ResourceMiningTypes.Forge]: BUILDINGS_MODELS_PATH + BuildingFilenames.Forge,
@@ -174,11 +175,12 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Bank]: [BUILDINGS_MODELS_PATH + BuildingFilenames.Bank],
     [StructureType.Mine]: Object.values(MineKinds).map((kind) => kind.model),
     [StructureType.Village]: [VILLAGE_MODEL_PATH],
-    [StructureType.Camp]: [CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH],
+    [StructureType.Camp]: [CAMP_MODEL_PATH],
     [StructureType.Rift]: [RIFT_MODEL_PATH],
     [StructureType.Ruin]: [...FALLEN_REALM_MODEL_PATHS],
     [StructureType.Beasts]: [],
     [StructureType.DeepSite]: [],
+    [StructureType.VeilBoss]: [SUPPLY_POST_MODEL_PATH],
   };
 }
 

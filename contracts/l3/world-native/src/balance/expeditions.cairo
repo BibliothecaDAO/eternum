@@ -13,7 +13,7 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         rift_guard_lower: 900,
         rift_guard_upper: 1100,
         reveal_site_neighbors: false,
-        chest: ChestTiers { common: 6000, uncommon: 3000, rare: 1000, epic: 0, legendary: 0 },
+        chest: ChestTiers { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
         guard_step: 1,
         beast_weak_lower: 900,
         beast_weak_upper: 1100,
@@ -30,7 +30,7 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         rift_guard_lower: 1800,
         rift_guard_upper: 2200,
         reveal_site_neighbors: false,
-        chest: ChestTiers { common: 0, uncommon: 6000, rare: 3000, epic: 1000, legendary: 0 },
+        chest: ChestTiers { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
         guard_step: 1,
         beast_weak_lower: 1800,
         beast_weak_upper: 2200,
@@ -47,7 +47,7 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         rift_guard_lower: 1800,
         rift_guard_upper: 2200,
         reveal_site_neighbors: false,
-        chest: ChestTiers { common: 0, uncommon: 0, rare: 6000, epic: 3000, legendary: 1000 },
+        chest: ChestTiers { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
         guard_step: 1,
         beast_weak_lower: 1800,
         beast_weak_upper: 2200,
@@ -57,6 +57,14 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
 ];
 
 pub const RING_WIDTH_STEPS: u32 = 5;
+
+pub const VEIL_BOSS_POINTS_BASE: u8 = 10;
+
+pub const VEIL_BOSS_POINTS_LIMIT: u8 = 30;
+
+pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = 1000;
+
+pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = 50;
 
 pub const RING_RULES: [RingRules; 12] = [
     RingRules {
@@ -206,7 +214,7 @@ pub const RING_RULES: [RingRules; 12] = [
             band_bps: 700,
             camp_bps: 300,
             rift_bps: 300,
-            ruin_bps: 400,
+            ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
             empty_reveal_limit: 7,
@@ -223,7 +231,7 @@ pub const RING_RULES: [RingRules; 12] = [
             band_bps: 700,
             camp_bps: 300,
             rift_bps: 300,
-            ruin_bps: 400,
+            ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
             empty_reveal_limit: 7,
@@ -240,7 +248,7 @@ pub const RING_RULES: [RingRules; 12] = [
             band_bps: 700,
             camp_bps: 300,
             rift_bps: 300,
-            ruin_bps: 400,
+            ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
             empty_reveal_limit: 7,
@@ -257,7 +265,7 @@ pub const RING_RULES: [RingRules; 12] = [
             band_bps: 0,
             camp_bps: 300,
             rift_bps: 300,
-            ruin_bps: 400,
+            ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
             empty_reveal_limit: 7,

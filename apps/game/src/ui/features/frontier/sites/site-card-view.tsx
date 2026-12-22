@@ -46,11 +46,8 @@ export const SiteCardView = ({
   figures,
   fight,
   pay,
-  relic,
   holdsOath = false,
   opensPost = false,
-  cache,
-  replacement,
   verb,
   receipt,
   onRealm,
@@ -65,11 +62,8 @@ export const SiteCardView = ({
   figures?: TroopFigures;
   fight: SiteFight | undefined;
   pay: { icon: IconMeaning; amount: number; fits?: number } | null;
-  relic?: ReactNode;
   holdsOath?: boolean;
   opensPost?: boolean;
-  cache?: number;
-  replacement?: ReactNode;
   verb: SiteVerb | null;
   receipt?: ReactNode;
   onRealm?: () => void;
@@ -88,9 +82,9 @@ export const SiteCardView = ({
   const facing = facingOf(army, guard, fight);
   const lost = facing !== undefined && isArmyLost(facing);
   const reward =
-    cache !== undefined || relic || pay || holdsOath || opensPost ? (
+    pay || holdsOath || opensPost ? (
       <Reward dimmed={facing !== undefined && !clears(facing)}>
-        {cache !== undefined ? <CachePay glory={cache} /> : relic ? relic : pay ? <Pay pay={pay} /> : null}
+        {pay && <Pay pay={pay} />}
         {holdsOath && (
           <HudChip icons={["shrine"]} tip={words.siteOath.rule}>
             {words.siteOath.label}
@@ -163,7 +157,6 @@ export const SiteCardView = ({
       )}
       {typeof guard === "number" && <BaneLine figure="guards" />}
       {receipt}
-      {replacement}
       <SiteVerbFoot
         verb={verb}
         site={word}
@@ -235,12 +228,6 @@ const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
   return words.fightResult.victory;
 };
-
-const CachePay = ({ glory }: { glory: number }) => (
-  <span data-ruin-cache>
-    <HudChip icons={["victory"]}>{words.relic.cache(glory)}</HudChip>
-  </span>
-);
 
 const Reward = ({ dimmed, children }: { dimmed: boolean; children: ReactNode }) => (
   <span data-fight-reward className={cn("flex flex-wrap items-center gap-2", dimmed && "opacity-50")}>

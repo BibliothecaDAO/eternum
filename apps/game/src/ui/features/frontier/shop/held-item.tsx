@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -21,6 +22,7 @@ export const HeldItemButton = ({
   press,
   busy,
   disabled = false,
+  gives,
   onUse,
   onShop,
 }: {
@@ -28,6 +30,7 @@ export const HeldItemButton = ({
   press: HeldItemPress;
   busy?: string;
   disabled?: boolean;
+  gives?: ReactNode;
   onUse: () => void;
   onShop: () => void;
 }) => {
@@ -45,6 +48,7 @@ export const HeldItemButton = ({
       onClick={uses ? onUse : onShop}
     >
       <span className="tabular-nums">{words.shop.itemShort(item, press.held)}</span>
+      {uses && gives}
       {!uses && <Icon name="shop" size={14} alt={words.shop.title} />}
     </HudButton>
   );

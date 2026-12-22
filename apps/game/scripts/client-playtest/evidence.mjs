@@ -732,7 +732,7 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       failures.push(describeRun(result, "stalled after renderer-init-started without completion or fallback"));
     }
     failures.push(...rendererMismatches(result));
-    if (hasWebGpuFallback(result)) {
+    if (result.machine?.attached && hasWebGpuFallback(result)) {
       if (!result.diagnostics?.fallbackReason) {
         failures.push(describeRun(result, "fallback happened without a fallback reason"));
       } else {
@@ -943,6 +943,13 @@ function rendererMismatches(result) {
     );
   if (result.rendererMode === "webgpu-force-webgl" && diagnostics.activeMode !== "webgl2-fallback")
     mismatches.push(describeRun(result, `WebGL was asked for, but ${diagnostics.activeMode ?? "no renderer"} ran`));
+  if (result.rendererMode === "webgpu-auto" && !result.machine?.attached && diagnostics.activeMode !== "webgpu")
+    mismatches.push(
+      describeRun(
+        result,
+        `WebGPU was asked for, but ${diagnostics.activeMode ?? "no renderer"} ran: ${diagnostics.fallbackReason ?? "no reason given"}`,
+      ),
+    );
   return mismatches;
 }
 

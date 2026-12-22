@@ -1,12 +1,14 @@
 import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { buildingOutputLevel, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
+import { buildingOutputLevel, doctrineBps, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
+  BUILDINGS_CENTER,
   BuildingType,
   castleLaborScale,
   formatCount,
   formatRate,
+  getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
 } from "@bibliothecadao/types";
@@ -38,9 +40,40 @@ export const buildingsMake = (
 ): BuildingsMake | undefined => {
   const made = storeMadeBy(category);
   const resource = made === undefined ? undefined : FRONTIER_STORES[made].resource;
-  const each = resource === undefined ? undefined : buildingRate(store, realm, resource, now);
-  if (resource === undefined || each === undefined) return undefined;
-  return { resource, perSecond: each * standingBuildings(store, safeInteger(realm.entity_id), category) };
+  const perSecond = resource === undefined ? undefined : standingRate(store, realm, resource, now);
+  if (resource === undefined || perSecond === undefined) return undefined;
+  return { resource, perSecond };
+};
+
+const plotKey = ({ col, row }: { col: number; row: number }) => `${col},${row}`;
+const CASTLE_PLOT = plotKey({ col: BUILDINGS_CENTER[0]!, row: BUILDINGS_CENTER[1]! });
+
+const standingRate = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  resource: MadeResource,
+  now: number,
+): number | undefined => {
+  const category = storeBuilding(madeStore(resource));
+  const plots = [...store.inGame("Building", realm.game_id)]
+    .filter(({ structure_id }) => structure_id === realm.entity_id)
+    .map((building) => ({ col: building.inner_col, row: building.inner_row, category: building.category }));
+  const board = new Map(plots.map((plot) => [plotKey(plot), plot.category]));
+  const standing = plots.filter((plot) => plot.category === category && plotKey(plot) !== CASTLE_PLOT);
+  if (standing.length !== standingBuildings(store, safeInteger(realm.entity_id), category)) return undefined;
+  const rates = standing.map(({ col, row }) =>
+    buildingRate(
+      store,
+      realm,
+      resource,
+      now,
+      getNeighborHexes(col, row).flatMap((beside) => board.get(plotKey(beside)) ?? []),
+    ),
+  );
+  return rates.reduce<number | undefined>(
+    (sum, rate) => (sum === undefined || rate === undefined ? undefined : sum + rate),
+    0,
+  );
 };
 
 export const buildingRate = (
@@ -48,12 +81,15 @@ export const buildingRate = (
   realm: NativeRows["Structure"],
   resource: MadeResource,
   now: number,
+  touching: readonly BuildingType[] = [],
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
   const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
-  if (level === undefined || percent === undefined) return undefined;
-  return (buildingOutput(store, realm, category, level).total * percent) / 100;
+  const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
+  if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
+  const { total } = buildingOutput(store, realm, category, { level, touching });
+  return (((total * (10_000 + doctrine)) / 10_000) * percent) / 100;
 };
 
 /**
@@ -71,10 +107,10 @@ export const storeMakerLines = (
   const kind = madeStore(resource);
   const category = storeBuilding(kind);
   const count = standingBuildings(store, safeInteger(realm.entity_id), category);
-  const each = buildingRate(store, realm, resource, now);
+  const together = standingRate(store, realm, resource, now);
   const standing = formatCount(count, buildingForms(category));
   const lines =
-    count > 0 ? [each === undefined ? standing : words.storeMakers.buildings(standing, formatRate(each * count))] : [];
+    count > 0 ? [together === undefined ? standing : words.storeMakers.buildings(standing, formatRate(together))] : [];
   if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm, now))));
   return lines;
 };

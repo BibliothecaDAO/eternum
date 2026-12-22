@@ -2,7 +2,7 @@ import {
   nativeBaneConstants as bane,
   nativeQuestConstants as quest,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import type { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import type { BaneId, QuestId } from "../constants/quests";
 import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
@@ -93,6 +93,7 @@ const BEAST_NAMES = {
   tarrasque: "Tarrasque",
   wraith: "Wraith",
   banshee: "Banshee",
+  basilisk: "Basilisk",
   lich: "Lich",
   troll: "Orc",
   golem: "Golem",
@@ -110,8 +111,8 @@ const DEEP_BEAST_NAMES = {
   foundation: "Colossus",
   core: "Warlock",
   mine: "Balrog",
-  altar: "Basilisk",
-} as const satisfies Record<(typeof deepSites)[number]["key"], string>;
+  altar: BEAST_NAMES.lich,
+} as const satisfies Record<DeepSiteFamily, string>;
 
 const DEEP_CAPTURE_LINES = {
   slew: (aspect: string, beast: string, site: string) => `(${aspect}) slew ${beast} and took ${site}`,
@@ -136,6 +137,7 @@ const REVERT_WORDS = {
   insufficientResources: "You do not have enough resources for this.",
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  oathHeld: "Your Realm already holds that Oath today.",
   refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
   buildingPlace: "You cannot build there. Pick another place.",
@@ -143,6 +145,7 @@ const REVERT_WORDS = {
   buildingTop: "This building is at its highest level.",
   noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
+  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
   armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
@@ -266,6 +269,7 @@ const STRUCTURE_NAMES = {
   [StructureType.Ruin]: { one: "Ruin", other: "Ruins" },
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
+  [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
 } as const satisfies Record<StructureType, PluralForms>;
 
 const MINE_NAMES = {

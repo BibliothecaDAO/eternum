@@ -11,6 +11,7 @@ pub const RESOURCE_RATE_SCALE: u128 = 0x10000000000000000;
 pub const FIRST_TROOP_RESOURCE: u8 = 26;
 pub const LAST_TROOP_RESOURCE: u8 = 34;
 pub const TROOP_STORE_KINDS: [u8; 3] = [26, 29, 32];
+pub const CART_RESOURCES: [u8; 2] = [WHEAT, LABOR];
 
 /// Whether a producer's output budget is the unlimited marker, the one comparison every reader makes.
 pub fn is_unlimited(output_amount_left: u128) -> bool {
@@ -108,6 +109,66 @@ pub struct ResourceSlot {
     pub game_id: u32,
     pub entity_id: u64,
     pub resource_type: u8,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmCart {
+    pub day: u64,
+    pub wheat: u128,
+    pub labor: u128,
+}
+
+#[generate_trait]
+pub impl RealmCartImpl of RealmCartTrait {
+    fn waiting(self: RealmCart, resource_type: u8) -> u128 {
+        if resource_type == WHEAT {
+            self.wheat
+        } else if resource_type == LABOR {
+            self.labor
+        } else {
+            0
+        }
+    }
+    fn holding(self: RealmCart, resource_type: u8, amount: u128) -> RealmCart {
+        if resource_type == WHEAT {
+            RealmCart { wheat: amount, ..self }
+        } else {
+            RealmCart { labor: amount, ..self }
+        }
+    }
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmHomecoming {
+    pub day: u64,
+    pub knights: u128,
+    pub archers: u128,
+    pub scouts: u128,
+}
+
+#[generate_trait]
+pub impl RealmHomecomingImpl of RealmHomecomingTrait {
+    fn joined_by(self: RealmHomecoming, troop: u8, count: u128) -> RealmHomecoming {
+        let [knights, archers, _] = TROOP_STORE_KINDS;
+        if troop == knights {
+            RealmHomecoming { knights: self.knights + count, ..self }
+        } else if troop == archers {
+            RealmHomecoming { archers: self.archers + count, ..self }
+        } else {
+            RealmHomecoming { scouts: self.scouts + count, ..self }
+        }
+    }
+}
+
+pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
+    let share = core::cmp::min(Into::<u16, u128>::into(level) * step_bps.into(), 10000);
+    survivors / RESOURCE_PRECISION * share / 10000 * RESOURCE_PRECISION
+}
+
+#[starknet::interface]
+pub trait IRealmStores<T> {
+    fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
+    fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ResourceAmount>);
 }
 
 #[derive(Copy, Drop)]

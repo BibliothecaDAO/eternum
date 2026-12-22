@@ -5,6 +5,7 @@ import {
   SHOP_PACK_PRICE_CENTS,
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
   orderAspect,
@@ -284,6 +285,22 @@ const openEternum = game({
   },
 });
 
+const accountHolding = (
+  skins: readonly number[],
+  state: { fragments?: number; ancient_seal?: boolean } = {},
+): { signedIn: boolean; games: ReturnType<typeof game>[] } => ({
+  signedIn: true,
+  games: [
+    {
+      ...frontier(true),
+      realm_skin_enabled: true,
+      player_state: { ...owned, structures: [{ ...REALM, aspect: 2 }], ...state, skins },
+    },
+    liveBlitz(false),
+    eternum,
+  ],
+});
+
 /** One state per screen the painted pass draws. */
 export const LAB_SCREENS = {
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
@@ -323,18 +340,16 @@ export const LAB_SCREENS = {
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
-  "dome-unlocked": {
-    signedIn: true,
-    games: [
-      {
-        ...frontier(true),
-        realm_skin_enabled: true,
-        player_state: { ...owned, fragments: LAB_WALLET_CREDIT.amount, starknet_skin: true },
-      },
-      liveBlitz(false),
-      eternum,
-    ],
-  },
+  "dome-unlocked": accountHolding([REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN], {
+    fragments: LAB_WALLET_CREDIT.amount,
+  }),
+  "skins-season-1": accountHolding([REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN]),
+  "skins-devcon": accountHolding([REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN]),
+  "skins-devcon-golden": accountHolding([
+    REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN,
+    REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN,
+  ]),
+  "skins-seal-alone": accountHolding([], { ancient_seal: true }),
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
   "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
@@ -686,7 +701,7 @@ export const labFrontierBoard = (realms: number, read = 0): HeraldFrontierLeader
       address,
       structure_id: String(index + 1),
       rank: index + 1,
-      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0 },
+      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
       chests_earned: chests,
       rewards: { lords: String(lords), essence: "0", labor: "0" },
       deepest_depth: 2,

@@ -111,6 +111,7 @@ const TILE_OCCUPANT_KINDS: Record<TileOccupier, TileOccupantKind> = {
   [TileOccupier.DeepSite]: "deep-site",
   [TileOccupier.DormantSpire]: "dormant-spire",
   [TileOccupier.SupplyPost]: "supply-post",
+  [TileOccupier.VeilBoss]: "structure",
 };
 
 const tileOccupantKind = (tileOccupier: number): TileOccupantKind | undefined =>

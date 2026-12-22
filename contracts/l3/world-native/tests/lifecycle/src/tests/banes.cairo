@@ -76,12 +76,7 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
     let discovery = crate::logic::discovery::lore_rules(0, 1, 0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
-            game_id,
-            discovery,
-            100,
-            step.try_into().unwrap(),
-            Some(crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }),
-            crate::discovery::Discovery::None,
+            game_id, discovery, 100, step.try_into().unwrap(), crate::discovery::Discovery::None,
         );
         assert!(
             world_test_support::tests::registrar::explore_with_root(
@@ -475,7 +470,7 @@ pub fn altar(d: Deployment, game_id: u32, source: u8, boundary: u64) {
         d.games,
         || {
             let state = crate::state::read();
-            let threshold = crate::logic::deep_sites::rules().altar_threshold;
+            let threshold = crate::logic::deep_rules::rules().altar_threshold;
             let charge = crate::deep::altar_charge(
                 state.banes.altar_bars.read((game_id, source)), threshold / 2, threshold,
             );
@@ -531,7 +526,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
         || {
             assert_eq!(
                 crate::state::read().banes.altar_bars.read((game_id, 1)),
-                crate::logic::deep_sites::rules().altar_threshold / 2,
+                crate::logic::deep_rules::rules().altar_threshold / 2,
             );
             assert!(crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 2, day: 1 }).is_none());
         },
@@ -544,7 +539,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
         || {
             assert_eq!(
                 crate::state::read().banes.altar_bars.read((game_id, 1)),
-                crate::logic::deep_sites::rules().altar_threshold,
+                crate::logic::deep_rules::rules().altar_threshold,
             );
             assert_eq!(crate::state::read().banes.first_team_day.read(game_id), Some(0));
             assert!(crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 1, day: 1 }).is_none());
@@ -650,12 +645,7 @@ fn mist_tide_counts_each_real_reveal_once_and_keeps_the_rolled_day() {
     );
     let rules = crate::logic::discovery::lore_rules(0, 1, 0);
     let root = world_test_support::tests::registrar::discovery_root(
-        game_id,
-        rules,
-        100,
-        0,
-        Some(crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }),
-        crate::discovery::Discovery::None,
+        game_id, rules, 100, 0, crate::discovery::Discovery::None,
     );
     assert!(world_test_support::tests::registrar::explore_with_root(d, game_id, explorer_id, root, tomorrow));
     interact_with_state(

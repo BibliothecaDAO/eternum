@@ -19,7 +19,6 @@ import {
   nativeFragmentConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
-  previewRuinGuardBounds,
   safeInteger,
   type NativeFactStore,
   type NativeRows,
@@ -83,6 +82,7 @@ const OPENING_MODELS = [
   ...REALM_STORE_MODELS,
   ...RESEARCH_MODELS,
   "ResourceRule",
+  "RingRules",
   "SliceRules",
 ] as const;
 const RETRY_MS = 15_000;
@@ -164,6 +164,9 @@ export function useOpening(
   };
 }
 
+const firstRingTroops = (store: NativeFactStore, gameId: number, layer: number) =>
+  store.get("RingRules", { game_id: gameId, layer, ring: 1 })?.troops;
+
 function readOpeningRules(
   store: NativeFactStore,
   rules: ExpeditionRules,
@@ -175,9 +178,13 @@ function readOpeningRules(
   const pickBase = readPickEffectBase(store, realm.game_id);
   const hasOutputRules =
     store.get("BoardRules", { game_id: realm.game_id }) !== undefined &&
+    store.get("NatureRules", { game_id: realm.game_id }) !== undefined &&
     store.get("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Knight }) !== undefined;
   if (!slice || !hasOutputRules || pickBase.staminaPerSecond === undefined || pickBase.revealStamina === undefined)
     return null;
+  const surfaceTroops = firstRingTroops(store, realm.game_id, 0);
+  const veilTroops = firstRingTroops(store, realm.game_id, 1);
+  if (surfaceTroops === undefined || veilTroops === undefined) return null;
   const knightsPerSecond = buildingRate(store, realm, ResourcesIds.Knight, now);
   if (knightsPerSecond === undefined) return null;
   const tickSeconds = Number(slice.tick_config.armies_tick_in_seconds);
@@ -191,7 +198,7 @@ function readOpeningRules(
     troopsAtHome: stores.troops.amount ?? 0,
     deepTickSeconds: tickSeconds,
     deepLossPerTick: pickBase.deepLossPerTick,
-    spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
+    spireDepthFactor: veilTroops / surfaceTroops,
     staminaPerSecond: pickBase.staminaPerSecond,
     staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,

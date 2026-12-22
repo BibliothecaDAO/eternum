@@ -26,7 +26,6 @@ export {
   nativeFragmentConstants,
   nativeStructureConstants,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-export { previewRuinGuardBounds } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
 export type { GameClientSetup } from "./game-client";
 export { assertReleaseReadable } from "./game-release";
@@ -73,7 +72,15 @@ export {
   type QuestBonusPercents,
   type QuestBonusSource,
 } from "./views/quests";
-export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
+export {
+  activeDeepSitePayPerMinute,
+  currentArmy,
+  currentResourceWeight,
+  deepAlliesGarrison,
+  deepArmyPoison,
+  deepOuterPoison,
+  deepSiteFamily,
+} from "../utils/deep";
 export { gameReleaseReached } from "../utils/game-release";
 export {
   deepAxialToTile,
@@ -84,7 +91,6 @@ export {
   deepLayout,
   deepMapRadius,
   deepMapSize,
-  deepMapTileCount,
   deepSiteCount,
   type DeepGeometryRules,
   deepViewFor,

@@ -338,6 +338,14 @@ fn derive_release_facts(
     if let Some(board) = some(&structures["board"])? {
         emit("BoardRules", board, json!({}));
     }
+    if let Some(nature) = structures
+        .get("nature_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("NatureRules", nature, json!({}));
+    }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),
@@ -398,6 +406,15 @@ fn derive_release_facts(
     if let Some(deep) = economy.get("deep").map(some).transpose()?.flatten() {
         if deep.get("ring_spacing").is_some() {
             emit("DeepRules", deep, json!({}));
+        }
+    }
+    for (index, rings) in list(&economy["deep_rings"]).iter().enumerate() {
+        for (ring, rules) in list(rings).iter().enumerate() {
+            emit(
+                "DeepRing",
+                rules.clone(),
+                json!({ "size": index + 1, "ring": ring }),
+            );
         }
     }
     for (field, model) in [

@@ -6,8 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
-import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
-import { ruinRelicState } from "@/ui/features/frontier/relics/ruin-relic-choice";
 
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { buildStructurePlate } from "./map-plate-model";
@@ -76,9 +74,9 @@ describe("what a plate says taking a camp or a rift gives", () => {
   });
 
   it.each([
-    [StructureType.Camp, "500 Labor", TroopType.Knight],
-    [StructureType.Rift, "500 Essence", TroopType.Archer],
-    [StructureType.Beasts, "500 Wheat", TroopType.Knight],
+    [StructureType.Camp, "750 Labor", TroopType.Knight],
+    [StructureType.Rift, "750 Essence", TroopType.Archer],
+    [StructureType.Beasts, "750 Wheat", TroopType.Knight],
     [StructureType.Beasts, words.siteOath.label, TroopType.Archer],
   ])(
     "says a Frontier site's payout until its cleared fact arrives, then nothing (category %s)",
@@ -109,59 +107,5 @@ describe("what a plate says taking a camp or a rift gives", () => {
     const spacing = store.require("SettlementRules", { game_id: GAME }).spacing;
     site(store, false, StructureType.Beasts, TroopType.Archer, spacing * 3);
     expect(said(store, structureOf(StructureType.Beasts))).toBeUndefined();
-  });
-
-  it("says a Ruin's ranked relic or Glory cache from ruinRelicState until cleared", () => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
-    const { store } = frontierDay();
-    site(store, false, StructureType.Ruin);
-    const ruinRow = () => store.require("ExpeditionSite", { game_id: GAME, entity_id: 42 });
-    expect(said(store, structureOf(StructureType.Ruin))).toBeUndefined();
-
-    store.applyFacts([
-      { model: "RuinRelic", key: "0x910", value: { game_id: GAME, entity_id: 42, kind: "Antidote", rank: 2 } },
-    ] as never);
-    expect(said(store, structureOf(StructureType.Ruin))).toEqual(relicRankedName({ kind: "Antidote", rank: 2 }));
-
-    store.applyFacts([
-      { model: "RuinRelic", key: "0x910", value: { game_id: GAME, entity_id: 42, kind: "Blade", rank: 4 } },
-    ] as never);
-    expect(said(store, structureOf(StructureType.Ruin))).toEqual(relicRankedName({ kind: "Blade", rank: 4 }));
-
-    store.applyFacts([
-      { model: "RuinRelic", key: "0x910", value: { game_id: GAME, entity_id: 42, kind: "Blade", rank: 6 } },
-    ] as never);
-    expect(() => said(store, structureOf(StructureType.Ruin))).toThrow();
-
-    store.applyFacts([
-      { model: "RuinRelic", key: "0x910", value: { game_id: GAME, entity_id: 42, kind: "Blade", rank: 4 } },
-    ] as never);
-    site(store, true, StructureType.Ruin);
-    expect(said(store, structureOf(StructureType.Ruin, 7n))).toBeUndefined();
-
-    site(store, false, StructureType.Ruin);
-    store.applyFacts([
-      { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
-    ] as never);
-    expect(ruinRelicState(store, ruinRow(), null, 0)).toEqual({ kind: "cache", glory: 120 });
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(words.relic.cacheGlory(120));
-
-    store.applyFacts([
-      { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "1" } },
-    ] as never);
-    expect(words.relic.cache(1)).toContain(words.relic.cacheGlory(1));
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(words.relic.cacheGlory(1));
-
-    store.applyFacts([
-      { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "0" } },
-    ] as never);
-    expect(ruinRelicState(store, ruinRow(), null, 0)).toEqual({ kind: "none" });
-    expect(said(store, structureOf(StructureType.Ruin))).toBeUndefined();
-
-    store.applyFacts([
-      { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
-    ] as never);
-    site(store, true, StructureType.Ruin);
-    expect(said(store, structureOf(StructureType.Ruin, 7n))).toBeUndefined();
   });
 });

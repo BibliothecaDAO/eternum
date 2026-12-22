@@ -1,6 +1,7 @@
 import { readPlateReward } from "@/three/map-plates/plate-reward";
+import { nonEmpty } from "@/testing/non-empty";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
-import { configManager, type SiteKind } from "@bibliothecadao/eternum";
+import { configManager, VEIL_DEPTH, type SiteKind } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT, resourceName, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -24,6 +25,9 @@ const stepsFromCentre = (layer: number, ring: number, dark: number) => {
   return RING_WIDTH * (layer === 0 ? ring : dark - ring);
 };
 
+const UNEVEN_DRAW = 55;
+const guardFound = (troops: number) => troops - UNEVEN_DRAW;
+
 const siteInRing = (kind: SiteKind, { layer, ring, troops }: (typeof RINGS)[number]) => {
   const { store, site, structure } = campBeside(kind);
   const dark = release.definition.settlement.rings.rules[layer]!.length;
@@ -31,7 +35,7 @@ const siteInRing = (kind: SiteKind, { layer, ring, troops }: (typeof RINGS)[numb
     ...site,
     col: SPACING / 2 + stepsFromCentre(layer, ring, dark),
     row: SPACING * layer + SPACING / 2,
-    initial_guard_count: BigInt(troops) * RESOURCE_PRECISION_BIGINT,
+    initial_guard_count: BigInt(guardFound(troops)) * RESOURCE_PRECISION_BIGINT,
   };
   const settlement = store.require("SettlementRules", { game_id: 1 });
   store.applyFacts([
@@ -45,8 +49,8 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each(RINGS)("says on the card and the plate the $share% the contract pays in layer $layer, ring $ring", (place) => {
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
-  const amount = (place.troops * place.share) / 100;
-  for (const [kind, resourceId] of Object.entries(PAID) as [keyof typeof PAID, ResourcesIds][]) {
+  const amount = (guardFound(place.troops) * place.share) / 100;
+  for (const [kind, resourceId] of nonEmpty(Object.entries(PAID) as [keyof typeof PAID, ResourcesIds][])) {
     const { store, site, structure } = siteInRing(kind, place);
     const card = readSiteCard(store, site, structure, null).payout;
     const plate = readPlateReward(store, { entityId: SITE });
@@ -60,7 +64,10 @@ it.each(RINGS)("says on the card and the plate the $share% the contract pays in 
   }
   const { store, site, structure } = siteInRing("Beasts", place);
   guardSiteWith(store, { category: TroopType.Archer });
-  expect(readSiteCard(store, site, structure, null)).toMatchObject({ payout: null, holdsOath: true });
+  expect(readSiteCard(store, site, structure, null)).toMatchObject({
+    payout: null,
+    holdsOath: place.layer !== VEIL_DEPTH,
+  });
 });
 
 it("pays half, three quarters, all and a quarter more of the Surface's guards", () => {

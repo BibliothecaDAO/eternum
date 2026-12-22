@@ -33,15 +33,11 @@ import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
 import { useSelectedOwnArmy } from "./selected-army";
 import { readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
 import { SiteCardView, type SiteVerb } from "./site-card-view";
-import { usePickEffectBase } from "../pick-effect-text";
-import { useRuinRelicChoice } from "../relics/ruin-relic-choice";
-import { RelicOutcomeNote, RelicPay } from "../relics/relic-replacement";
 
 const SITE_MODELS = [
   ...ATTACK_FORECAST_MODELS,
   ...DEEP_PAYOUT_MODELS,
   "ExpeditionSite",
-  "ExpeditionDiscovery",
   "GameRelease",
   "Structure",
   "TileOccupancy",
@@ -108,12 +104,6 @@ export const TileCard = ({
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, targetId(selected));
-  const relics = useRuinRelicChoice(selected.site, armyId);
-  const pickBase = usePickEffectBase(armyId)();
-  const relic = relics && "relic" in relics.state ? relics.state.relic : undefined;
-  const relicSecondsPerRank = setup.store.get("SliceRules", {
-    game_id: configManager.getActiveGameId(),
-  })?.relic_seconds_per_rank;
 
   const attackSite = () => {
     if (!attack || !account.account || armyId === null) return;
@@ -121,7 +111,6 @@ export const TileCard = ({
     void sendAttackOrder({
       armyId,
       targetId: targetId(selected),
-      beforeSend: () => relics?.ensureReady(),
       send: () => sendAttack(setup.systemCalls, signer, armyId, selected),
     });
   };
@@ -129,7 +118,6 @@ export const TileCard = ({
   const verb: SiteVerb | null = siteVerb({
     hasArmy: actor !== null,
     blocked: plan.blocked,
-    hold: relics?.hold,
     inReach: plan.inReach,
     approach,
     stamina,
@@ -150,29 +138,6 @@ export const TileCard = ({
       pay={sitePay(plan)}
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
-      relic={
-        relic && (
-          <RelicPay
-            relic={relic}
-            pickBase={pickBase}
-            secondsPerRank={relicSecondsPerRank}
-            carriedUnused={relics?.state.kind === "outcome" && relics.state.outcome === "ReplacedActive"}
-          />
-        )
-      }
-      cache={relics?.state.kind === "cache" ? relics.state.glory : undefined}
-      replacement={
-        relics?.state.kind === "outcome" && (
-          <RelicOutcomeNote
-            relic={relics.state.relic}
-            outcome={relics.state.outcome}
-            previousRank={relics.state.previousRank}
-            resultRank={relics.state.resultRank}
-            secondsLeft={relics.state.secondsLeft}
-            secondsPerRank={relicSecondsPerRank}
-          />
-        )
-      }
       verb={verb}
       onRealm={() => {
         onClose();
@@ -198,17 +163,14 @@ const sendAttack = (
 export const sendAttackOrder = async ({
   armyId,
   targetId: defenderId,
-  beforeSend,
   send,
 }: {
   armyId: number;
   targetId: number;
-  beforeSend?: () => void;
   send: () => Promise<object>;
 }) => {
   let sent = false;
   try {
-    beforeSend?.();
     await sendOnce("army", armyId, { order: "attack" }, () => {
       sent = true;
       fightIsSent();
@@ -228,7 +190,6 @@ export const sendAttackOrder = async ({
 export const siteVerb = ({
   hasArmy,
   blocked,
-  hold,
   inReach,
   approach,
   stamina,
@@ -236,7 +197,6 @@ export const siteVerb = ({
 }: {
   hasArmy: boolean;
   blocked?: SiteCardPlan["blocked"];
-  hold?: string | null;
   inReach: boolean;
   approach: ArmyOrder | null;
   stamina: Cost | undefined;
@@ -245,7 +205,6 @@ export const siteVerb = ({
   if (hasArmy && attack.inFlight === "attack") return { kind: "attack", ...attack };
   if (blocked) return { kind: "blocked", reason: words.attackRefusal[blocked] };
   if (!hasArmy) return null;
-  if (hold) return { kind: "blocked", reason: hold };
   if (!inReach) {
     if (!approach) return { kind: "far" };
     return {

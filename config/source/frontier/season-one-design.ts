@@ -57,6 +57,39 @@ const opensAt = {
   [BuildingType.Pasture]: Empire,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
+type ProducingBuilding =
+  | BuildingType.ResourceWheat
+  | BuildingType.ResourceLabor
+  | BuildingType.ResourceKnightT1
+  | BuildingType.ResourceArcherT1
+  | BuildingType.ScoutsLodge;
+type NaturePlace =
+  | BuildingType.Pond
+  | BuildingType.Garden
+  | BuildingType.Meadow
+  | BuildingType.Orchard
+  | BuildingType.Grove
+  | BuildingType.Pasture;
+
+const troopBuildings = (percent: number) => ({
+  [BuildingType.ResourceKnightT1]: percent,
+  [BuildingType.ResourceArcherT1]: percent,
+  [BuildingType.ScoutsLodge]: percent,
+});
+const everyBuilding = (percent: number) => ({
+  [BuildingType.ResourceWheat]: percent,
+  [BuildingType.ResourceLabor]: percent,
+  ...troopBuildings(percent),
+});
+const natureGainPercent = {
+  [BuildingType.Pond]: everyBuilding(15),
+  [BuildingType.Garden]: everyBuilding(15),
+  [BuildingType.Meadow]: everyBuilding(15),
+  [BuildingType.Orchard]: { [BuildingType.ResourceWheat]: 30 },
+  [BuildingType.Grove]: { [BuildingType.ResourceLabor]: 30 },
+  [BuildingType.Pasture]: troopBuildings(30),
+} satisfies Record<NaturePlace, Partial<Record<ProducingBuilding, number>>>;
+
 export const seasonOneDesign = {
   clock: {
     armyTickSeconds: 60,
@@ -81,6 +114,7 @@ export const seasonOneDesign = {
     firstLaborByCastle: [1000, 2000, 4000, 8000],
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
+    natureGainPercent,
   },
   ratesPerHour: {
     farmWheat: 240,
@@ -94,6 +128,8 @@ export const seasonOneDesign = {
   },
   research: {
     firstEssence: [1000, 2000, 4000, 8000],
+    doctrineStepPercent: 10,
+    homecomingStepPercent: 3,
     rows: {
       fields: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
       tools: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
@@ -102,6 +138,8 @@ export const seasonOneDesign = {
       oathSlots: { opensAt: RealmLevels.City, lastLevel: 2, ladder: false },
       stamina: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
       rations: { opensAt: RealmLevels.Empire, lastLevel: 19, ladder: true },
+      doctrine: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
+      homecoming: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
     },
   },
   armies: {
@@ -144,36 +182,30 @@ export const seasonOneDesign = {
   relics: {
     bladePercentPerTier: 10,
     wardPercentPerTier: 5,
-    plunderPercentPerTier: 20,
     staminaRegenPercentPerTier: 20,
     antidoteTroopsPerTier: 20,
     secondsPerTier: 900,
     tiers: 5,
-    oddsPercentByLayer: [
-      [60, 30, 10, 0, 0],
-      [0, 60, 30, 10, 0],
-      [0, 0, 60, 30, 10],
-    ],
   },
   exploration: {
     siteOddsPercentByLayerAndRing: [
       [
-        { herd: 4, band: 0, camp: 4, rift: 0, ruin: 0, shrine: 0, well: 2 },
-        { herd: 0, band: 1, camp: 4, rift: 3, ruin: 0, shrine: 2, well: 2 },
-        { herd: 0, band: 3, camp: 3, rift: 5, ruin: 0, shrine: 2, well: 2 },
-        { herd: 6, band: 0, camp: 7, rift: 7, ruin: 0, shrine: 0, well: 0 },
+        { herd: 4, band: 0, camp: 4, rift: 0, shrine: 0, well: 2 },
+        { herd: 0, band: 1, camp: 4, rift: 3, shrine: 2, well: 2 },
+        { herd: 0, band: 3, camp: 3, rift: 5, shrine: 2, well: 2 },
+        { herd: 6, band: 0, camp: 7, rift: 7, shrine: 0, well: 0 },
       ],
       [
-        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 2 },
-        { herd: 5, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 2 },
-        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 3 },
-        { herd: 12, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 0 },
+        { herd: 4, band: 0, camp: 0, rift: 0, shrine: 0, well: 2 },
+        { herd: 5, band: 0, camp: 0, rift: 0, shrine: 2, well: 2 },
+        { herd: 4, band: 0, camp: 0, rift: 0, shrine: 2, well: 3 },
+        { herd: 12, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
       ],
       [
-        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
-        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
-        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
-        { herd: 3, band: 0, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
+        { herd: 3, band: 0, camp: 3, rift: 3, shrine: 0, well: 0 },
       ],
     ],
     emptyRevealsBeforeFind: 7,
@@ -194,10 +226,9 @@ export const seasonOneDesign = {
     ],
     spreadPercent: 10,
     darkGrowthPercentByLayer: [5, 10, 10],
+    veilBoss: { firstPoints: 10, lastPoints: 30, troopsPerPoint: 1_000, firstRingCountPercent: 50 },
   },
   fragments: {
-    troopsPerCacheGlory: 100,
-    cachePercentByLayer: [19, 10, 5],
     sealDailyQuest: 20,
     welcomeDailyQuest: 20,
     oathReroll: 25,
@@ -226,21 +257,23 @@ export const seasonOneDesign = {
   },
   triumphs: { clearMistPercent: 200, secondWindPercent: 200, paleMoonPercent: 50, spoilsPercent: 200 },
   deep: {
-    ringSpacing: 6,
-    growth: [100, 200],
-    edgeRings: 1,
-    siteKinds: 4,
-    troopsLostPerTick: 200,
-    beasts: [
-      { troops: 15000, bow: false },
-      { troops: 12000, bow: true },
-      { troops: 10000, bow: false },
-      { troops: 15000, bow: true },
+    ringSpacing: 5,
+    growth: [150],
+    sites: [13, 25],
+    guardTroops: [
+      [20000, 15000, 10000],
+      [25000, 20000, 15000, 10000],
     ],
-    buildingPay: { center: 2, ring: 1 },
-    coreEssencePerTick: 400,
-    mineLaborPerTick: 400,
+    poisonPerTick: [
+      [400, 300, 200, 100, 2000],
+      [500, 400, 300, 200, 100, 2000],
+    ],
+    payPerTick: [
+      [0, 0, 400],
+      [0, 0, 800, 400],
+    ],
+    buildingPay: { center: 3, ring: 1 },
     slots: 4,
   },
-  race: { stageHeight: 2000, stages: 5 },
+  race: { stageHeight: 20_000, stages: 5 },
 };

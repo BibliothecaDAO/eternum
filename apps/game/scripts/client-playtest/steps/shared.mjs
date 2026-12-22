@@ -571,6 +571,10 @@ export function oathPickSteps(full, layer = "Map") {
           pick,
           locked,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
+          sworn:
+            browser.read(`JSON.stringify([...document.querySelectorAll('[data-sworn] [data-oath-id]')].map(card => ({
+            oath: Number(card.dataset.oathId), closed: card.disabled, says: card.innerText
+          })))`),
           visible: browser.read(`(() => {
             const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
             return nodes.length === 4 && nodes.every(node => {
@@ -583,7 +587,16 @@ export function oathPickSteps(full, layer = "Map") {
         };
       },
       verify: ({ played }) =>
-        played.pick && played.locked && played.cards === 3 && played.visible
+        played.pick &&
+        played.locked &&
+        played.cards === 3 &&
+        played.visible &&
+        (full
+          ? played.sworn.length === 1 &&
+            played.sworn[0].oath === oathRules.RAGE &&
+            played.sworn[0].closed &&
+            played.sworn[0].says.includes(wordAt("oathPick.swornInRealm"))
+          : played.sworn.length === 0)
           ? completed(played)
           : failed("Three Oath cards did not appear", played),
     },
@@ -783,8 +796,8 @@ export const SHEET_WAIT_MS = 3_000;
 
 const SHEET_BUTTONS = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet] button")].map((button) => button.textContent.trim()))`;
 
-export async function buildOnAnOpenPlot({ browser }, building) {
-  const { tapped, plot } = await openTheBuildSheet(browser);
+export async function buildOnAnOpenPlot({ browser }, building, candidates) {
+  const { tapped, plot } = await openTheBuildSheet(browser, candidates);
   if (!plot) return { tapped };
   const offers = browser.read(SHEET_BUTTONS);
   const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-grid]"));
@@ -794,10 +807,10 @@ export async function buildOnAnOpenPlot({ browser }, building) {
   return { tapped, offers, plot, region: tileRegion(plot) };
 }
 
-export async function openTheBuildSheet(browser) {
+export async function openTheBuildSheet(browser, candidates = PLOT_CANDIDATES) {
   browser.press("Escape");
   const tapped = [];
-  for (const offset of PLOT_CANDIDATES) {
+  for (const offset of candidates) {
     browser.tap(offset);
     const sheet = await readUntil(
       () => browser.read(SHEET_NAME),
@@ -1654,10 +1667,11 @@ export async function parkThePointer(browser) {
 
 export const TOKEN_ABOVE_TILE_PX = 100;
 
-export const DEEP_SITE_NAMES = deepSites.map(({ key, name }) => ({
+export const DEEP_SITE_NAMES = deepSites.map(({ id, key, family, name }) => ({
+  id,
   name,
   key: `deep:${key}`,
-  beast: DEEP_BEASTS[key].name,
+  beast: DEEP_BEASTS[family].name,
 }));
 
 export const SITE_MODEL_BELOW_PLATE = 65;

@@ -13,7 +13,6 @@ import {
   readBlitzBuildingConstants,
   readBlitzMapConstants,
   readRingRules,
-  readDevconHolders,
   readLogicSlots,
   readReleaseConstants,
 } from "./rule-constants.mjs";
@@ -421,15 +420,6 @@ await writeJson("schema/native-tables.json", {
   structureCategories: taxonomy.structureCategories,
   tileOccupiers: taxonomy.tileOccupiers,
 });
-const devconHolders = await readDevconHolders(root);
-await writeText(
-  "schema/devcon-holders.gen.ts",
-  [
-    ...Object.entries(devconHolders).map(
-      ([name, holders]) => `export const ${name} = ${JSON.stringify(holders, null, 2)} as const;`,
-    ),
-  ].join("\n") + "\n",
-);
 await writeText(
   "schema/balance.gen.ts",
   [

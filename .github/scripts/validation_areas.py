@@ -9,7 +9,8 @@ import fnmatch
 import re
 
 # A change to any of these runs every area: every area's checks install from them.
-SHARED = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "scripts/ci/**", "tooling/vitest/**"]
+SHARED = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", "scripts/ci/**", "tooling/vitest/**", "tooling/bun/**",
+          "bunfig.toml"]
 # The checkout of every job that reads no media: a change to it runs each of them.
 MEDIA_FREE_CHECKOUT = ".github/actions/checkout-without-media/**"
 # CI files the static job owns. Static runs on every run, so a change to one selects no further area: static tests the
@@ -276,6 +277,7 @@ AREAS = {
         "apps/game/src/ui/design-system/kit/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",
+        "apps/game/src/ui/features/frontier/build/place-gain.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
         "apps/game/src/ui/modules/identity/starknet-wallets.ts",

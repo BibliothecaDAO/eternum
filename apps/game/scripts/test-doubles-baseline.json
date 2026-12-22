@@ -138,7 +138,6 @@
   "apps/game/src/ui/features/frontier/opening/use-site-alert-offer.test.ts": 4,
   "apps/game/src/ui/features/frontier/production/frontier-store-card.test.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/army-relic-slots.test.tsx": 1,
-  "apps/game/src/ui/features/frontier/relics/ruin-relic-attack.test.tsx": 1,
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 13,
   "apps/game/src/ui/features/frontier/rollover/day-ranks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/rollover/day-share-sheet.test.tsx": 2,
