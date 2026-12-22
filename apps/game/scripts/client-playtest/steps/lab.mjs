@@ -487,7 +487,7 @@ function readArmyStamina(browser) {
     const meter = line?.querySelector('[role="meter"][aria-label="stamina"]');
     const rect = line?.getBoundingClientRect();
     return { current: Number(meter?.getAttribute('aria-valuenow')), maximum: Number(meter?.getAttribute('aria-valuemax')),
-      refills: Boolean(sheet?.querySelector('.army-detail__full')),
+      refills: Boolean(sheet?.textContent.includes(${JSON.stringify(wordAt("fullIn"))})),
       visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight) };
   })()`);
 }
