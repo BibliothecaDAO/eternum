@@ -145,9 +145,9 @@ const nameplateWithin = (player: NonNullable<HomeFacts["player"]>, facts: HomeFa
   return plates.find((each) => sizeWithin(each, Infinity).width <= room) ?? plates.at(-1)!;
 };
 
-const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number): UiBox => {
+const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number, phone: boolean): UiBox => {
   const { player, signIn } = facts;
-  const held = facts.purse && pursePlate(facts.purse, facts.follow);
+  const held = facts.purse && pursePlate(facts.purse, facts.follow, phone);
   const room = inside - (held ? sizeWithin(held, inside).width + HEAD_GAP : 0);
   return row(
     [
@@ -168,7 +168,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const settings =
     phone && plate({ ...door(facts.settings, facts.follow, 68, 28, TYPE.label), height: 56 }, { face: "button" });
   const visitorSettings = !facts.player && settings;
-  const head = headRow(facts, visitorSettings, inside);
+  const head = headRow(facts, visitorSettings, inside, phone);
   const news = facts.news && row([newsPlate(facts.news)], phone ? { grow: 1, shrink: true } : { width: 340 });
   const under = row([news ?? column([], { grow: 1 }), facts.player && settings], { width: inside, gap: 8 });
   return stack(

@@ -3,8 +3,8 @@ import { sharedWords } from "@bibliothecadao/types";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, iconButton, placeTitle, plate, price } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { button, icon, iconButton, placeTitle, plate, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,6 +12,7 @@ import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
 const HEAD_HEIGHT = 44;
+const HELD_ICON = 20;
 const SIDE_SHARE = 0.36;
 
 interface PlaceFrame {
@@ -34,31 +35,28 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
         shrink: true,
         justify: phone ? "start" : "center",
       }),
-      row([purse && pursePlate(purse, open)], { width: side, justify: "end" }),
+      row([purse && pursePlate(purse, open, phone)], { width: side, justify: "end" }),
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
   return stack([body, column([head], { pad: [edge, edge, 0, edge] })], { width, height });
 }
 
-export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void): UiBox =>
+export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void, phone: boolean): UiBox =>
   plate(
     row(
       [
-        lords !== null && {
-          ...price({ amounts: [{ iconUrl: iconUrl("lords"), value: lords, label: sharedWords.lords }] }),
-          height: HEAD_HEIGHT,
-          element: {
-            tag: "a" as const,
+        lords !== null &&
+          heldAmount("lords", lords, sharedWords.lords, phone, {
+            tag: "a",
             href: WALLET_PATH,
-            label: `${lords} ${sharedWords.lords}`,
-            voice: "click" as const,
+            voice: "click",
             press: () => open(WALLET_PATH),
-          },
-        },
+          }),
         fragments !== null &&
-          price({
-            amounts: [{ iconUrl: iconUrl("fragment"), value: fragments, label: sharedWords.fragments.other }],
+          heldAmount("fragment", fragments, sharedWords.fragments.other, phone, {
+            tag: "span",
+            attributes: { role: "img" },
           }),
         iconButton(words.app.shop, iconUrl("plus"), () => open(FRAGMENTS_PATH), { size: "small" }),
       ],
@@ -66,3 +64,18 @@ export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => 
     ),
     { face: "button" },
   );
+
+const heldAmount = (
+  held: "lords" | "fragment",
+  value: string,
+  name: string,
+  phone: boolean,
+  element: UiElement,
+): UiBox =>
+  row([icon(iconUrl(held), HELD_ICON), text(phone ? value : `${value} ${name}`, TYPE.strong, TONE.ink, { lines: 1 })], {
+    key: held,
+    height: HEAD_HEIGHT,
+    gap: 4,
+    align: "center",
+    element: { ...element, label: `${value} ${name}` },
+  });

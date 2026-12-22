@@ -106,11 +106,12 @@ interface ScreenSize {
 
 const PAGE_MAX_WIDTH = 1680;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
-const CARDS_TOP_SHARE = { phone: 0.66, desktop: 0.69 } as const;
+const CARDS_TOP_SHARE = { phone: 0.64, desktop: 0.77 } as const;
 const HEADER_HEIGHT = { phone: 230, desktop: 180 } as const;
 const FOOT_SIZE = { phone: 32, desktop: 46 } as const;
 const RACE_BAR = 7;
 const HEAD_ROOM = 72;
+const SECTION_GAP = { phone: 16, desktop: 24 } as const;
 
 const aspectTone = (aspect: AspectId): UiColor => APP_LOOK.aspect[aspect];
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
@@ -123,12 +124,12 @@ export function seasonScreen(
   purse: Purse | null,
   size: ScreenSize,
 ): UiBox {
-  const side = Math.max(size.phone ? 16 : 40, (size.width - PAGE_MAX_WIDTH) / 2);
+  const side = Math.max(size.phone ? 16 : 24, (size.width - PAGE_MAX_WIDTH) / 2);
   const page = column([...pageParts(view, actions, size), footerLinks(actions)], {
     key: "page",
     width: size.width,
     height: size.height,
-    gap: size.phone ? 16 : 24,
+    gap: SECTION_GAP[size.phone ? "phone" : "desktop"],
     pad: [HEAD_ROOM, side, 32, side],
     scroll: {},
     element: { tag: "div", attributes: { "data-season-page": view.state } },
@@ -150,6 +151,7 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
         iconUrl: art(aspectMeaning(aspectId)),
         label: aspectName(aspectId),
         tint: aspectId === own ? "gold" : aspectTone(aspectId),
+        state: aspectId === own ? "waiting" : "lit",
       }),
       offset: [x - size / 2, y - size / 2] as const,
     })),
@@ -166,14 +168,12 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
       ...pastSeasons(view.past),
     ];
   const { race, past } = view;
+  const layout = size.phone ? "phone" : "desktop";
   const board = gloryBoard(race, actions, size);
   const aside = [yourStanding(race.standing, actions, size), ...pastSeasons(past)];
   return [
     column([raceHeader(race, actions)], {
-      height: Math.max(
-        HEADER_HEIGHT[size.phone ? "phone" : "desktop"],
-        size.height * CARDS_TOP_SHARE[size.phone ? "phone" : "desktop"],
-      ),
+      height: Math.max(HEADER_HEIGHT[layout], size.height * CARDS_TOP_SHARE[layout] - HEAD_ROOM - SECTION_GAP[layout]),
       element: { tag: "section", label: race.gameName, attributes: { "data-season-race": "" } },
     }),
     size.phone
@@ -232,7 +232,7 @@ const aspectCard = (card: AspectCardData): UiBox => {
           [
             altarMark(card),
             text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
-            card.own && badge({ word: words.app.you, tint: "gold", size: "large" }),
+            card.own && badge({ word: words.app.you, tint: "good", size: "large" }),
             column([], { grow: 1 }),
             text(formatExact(card.height), TYPE.strong, TONE.ink),
           ],

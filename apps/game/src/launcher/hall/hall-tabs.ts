@@ -18,7 +18,7 @@ const TAB_BY_HASH: Readonly<Record<string, HallTab>> = {
 };
 
 export const hallTabAt = ({ pathname, hash, search }: Pick<Location, "pathname" | "hash" | "search">): HallTab => {
-  if (pathname === REFERRALS_PATH) return "friends";
+  if (pathname.endsWith(REFERRALS_PATH)) return "friends";
   return TAB_BY_HASH[hash] ?? (nextOf(search) === null ? "you" : "wallet");
 };
 

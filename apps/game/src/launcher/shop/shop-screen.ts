@@ -145,7 +145,7 @@ const offerRow = ({ key, pictureUrl, name, line, price, attributes }: Offer): Ui
         column(
           [
             text(name, TYPE.strong, TONE.ink, { lines: 1 }),
-            line !== undefined && text(line, TYPE.label, TONE.muted, { lines: 1 }),
+            line !== undefined && text(line, TYPE.label, TONE.muted, { lines: 2 }),
           ],
           { grow: 1, shrink: true },
         ),
