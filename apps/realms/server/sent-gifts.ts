@@ -84,13 +84,23 @@ const friendPayouts: ReadSent = (db, owner) =>
         `SELECT p."id" AS "sender", p."chain_id" AS "chainId", p."game_id" AS "gameId", p."paid_at" AS "sentAt",
                 u."id" AS "friendId", u."name" AS "friendName"
          FROM "share_payouts" p LEFT JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."sharer" = ? AND p."paid_at" IS NOT NULL`,
+         WHERE p."sharer" = ? AND p."receiver" = 'sharer' AND p."paid_at" IS NOT NULL`,
       )
       .bind(owner),
     ({ friendId, friendName }) => ({
       kind: "friend",
       friend: friendId === null ? null : profileOfIdentityUser({ id: friendId, name: friendName }).name,
     }),
+  );
+
+const invitedPayouts: ReadSent = (db, owner) =>
+  recordsOf(
+    db
+      .prepare(
+        `SELECT "id" AS "sender", "chain_id" AS "chainId", "game_id" AS "gameId", "paid_at" AS "sentAt"
+         FROM "share_payouts" WHERE "friend" = ? AND "receiver" = 'friend' AND "paid_at" IS NOT NULL`,
+      )
+      .bind(owner),
   );
 
 const redeemedCodes: ReadSent = (db, owner) =>
@@ -106,4 +116,11 @@ const redeemedCodes: ReadSent = (db, owner) =>
       .bind(owner, SEAL_CREDIT),
   );
 
-const SENDERS: readonly ReadSent[] = [purchasedFragments, purchasedItems, operatorGifts, friendPayouts, redeemedCodes];
+const SENDERS: readonly ReadSent[] = [
+  purchasedFragments,
+  purchasedItems,
+  operatorGifts,
+  friendPayouts,
+  invitedPayouts,
+  redeemedCodes,
+];
