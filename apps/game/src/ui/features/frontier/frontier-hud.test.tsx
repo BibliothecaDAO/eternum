@@ -477,12 +477,11 @@ const PHONE_SURFACES = {
   research: { label: "Research", open: () => pressPlace("Research") },
   feed: { label: "Feed", open: () => fromMenu("Feed") },
   chat: { label: "Chat", open: () => pressPlace("Chat") },
-  today: { label: "Today", open: () => fromMenu("Today") },
   season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
   shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
-  Exclude<HudSurface, "army" | "army-lost" | "realm" | "menu">,
+  Exclude<HudSurface, "army" | "army-lost" | "realm" | "menu" | "today">,
   { label: string; open: () => Promise<unknown> }
 >;
 

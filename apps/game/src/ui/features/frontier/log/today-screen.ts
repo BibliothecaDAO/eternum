@@ -86,7 +86,7 @@ const phrase = (said: string | ClockPhrase, { type, tone }: HudLook): UiNode =>
     ? text(said, type.label, tone.muted)
     : row([text(said.words, type.label, tone.muted), text(said.reading, type.labelStrong, tone.ink)], { gap: 4 });
 
-const questsOf = ({ week, questFragments }: TodayView, look: HudLook): UiNode => {
+const questsOf = ({ week, questFragments }: TodayView, look: HudLook): UiNode | null => {
   const pay = questFragments && questFragments.max > 0 && fragmentsPaid(questFragments, look);
   if (!week && !pay) return null;
   const title = week ? words.opening.week : words.dayBanner.quest;

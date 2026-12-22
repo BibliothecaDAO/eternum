@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { dayOf } from "@bibliothecadao/eternum";
 
 import { drawPart } from "@/testing/drawn-part";
 import { seenText } from "@/testing/frontier/drawn-sheet";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { dailyQuests, formatShort } from "@bibliothecadao/types";
@@ -33,6 +34,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
 }));
 
 const look = hudLook("frontier", true);
+beforeAll(giveTestPageAnInterfaceSurface);
 let clear: (() => void) | undefined;
 afterEach(() => {
   clear?.();
