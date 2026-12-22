@@ -585,6 +585,27 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::boss_powers::PowerEffectsKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "entity_id", type: "core::integer::u64" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boss_powers::PowerEffects",
+    members: [
+      { name: "venom", type: "core::integer::u8" },
+      { name: "venom_tick", type: "core::integer::u64" },
+      { name: "charm", type: "core::integer::u8" },
+      { name: "shield", type: "core::integer::u128" },
+      { name: "inferno_foe", type: "core::integer::u64" },
+      { name: "inferno_hits", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::deep::DeepShadowKey",
     members: [
       { name: "game_id", type: "core::integer::u32" },
@@ -1325,6 +1346,12 @@ export function defineFactModels({ struct, model: declare }) {
         value: "unused",
         meaning: "No army of this home has landed in the Veil on this day.",
       };
+    if (row.name === "PowerEffects")
+      row.absence = {
+        parent: "GameRegistry",
+        value: "zero",
+        meaning: "This army or guard carries no effect of a Veil boss's power.",
+      };
     if (row.name === "ArmyDiscovery")
       row.absence = {
         parent: "ExplorerTroops",
@@ -1449,6 +1476,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
     model("VeilBoss", "game", struct("expeditions::ExpeditionDiscoveryKey"), struct("veil_boss::VeilBoss")),
+    model("PowerEffects", "game", struct("boss_powers::PowerEffectsKey"), struct("boss_powers::PowerEffects")),
     model("DeepShadow", "game", struct("deep::DeepShadowKey"), struct("deep::DeepShadow")),
     model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
@@ -2230,6 +2258,7 @@ export const syncScopes = {
   ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
+  PowerEffects: { entities: ["entity_id"] },
   AspectActivity: shared,
   DeepTick: shared,
   DeepSite: shared,
