@@ -34,7 +34,7 @@ export const usePlaceNotice = (draw: PlaceDrawing): void => useDrawnOver("panel"
 export const useIsMatchInFront = (): boolean =>
   useSyncExternalStore(forwardLayers.follow, () => forwardLayers.read() === gameLayers);
 
-export const usePlaceWindow = (dialog: PlaceDrawing, close: () => void): void => {
+export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
   const keyboard = useKeyboardHeight();
   const drawn = useCallback<PlaceDrawing>(
