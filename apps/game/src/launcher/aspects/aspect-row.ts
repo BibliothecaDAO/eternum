@@ -1,12 +1,10 @@
 import type { AspectId } from "@bibliothecadao/types";
 
-import { plate, TONE, TYPE } from "@/three/ui/ui-kit";
+import { outlined, plate, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
-
-import { outlined } from "../place-dressing";
 
 const SIZE = { phone: { disc: 62, step: 88 }, desktop: { disc: 76, step: 132 } };
 

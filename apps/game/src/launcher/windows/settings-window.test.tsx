@@ -1,0 +1,113 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+const chain = vi.hoisted(() => ({ callContract: vi.fn<(call: { contractAddress: string }) => Promise<string[]>>() }));
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  l2Provider: () => chain,
+}));
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { patchNotes } from "@/shell/generated/patch-notes";
+import { WALLET_TOKENS } from "@/shell/value/token-balance";
+import { settled } from "@/testing/launcher-page";
+import { signInTestPlayer } from "@/testing/realms-wallet";
+import { openWindowInTestPage } from "@/testing/small-window";
+import { words } from "@/ui/design-system/kit/words";
+
+import { ChatWindow } from "./chat-window";
+import { SettingsWindow } from "./settings-window";
+
+const LORDS = WALLET_TOKENS.find(({ key }) => key === "lords")!;
+const FIVE_LORDS = 5n * 10n ** 18n;
+
+let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
+let player: ReturnType<typeof signInTestPlayer>;
+const onClose = vi.fn();
+const openSettings = async (opensAt?: "deletion" | "news") => {
+  page = await openWindowInTestPage(<SettingsWindow opensAt={opensAt} onClose={onClose} />);
+};
+const visitor = () => {
+  player = signInTestPlayer({ linked: null, hasWallet: false });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+};
+const holdsLords = (held: bigint) =>
+  chain.callContract.mockImplementation(async ({ contractAddress }) => [
+    String(BigInt(contractAddress) === BigInt(LORDS.address) ? held : 0n),
+    "0",
+  ]);
+
+afterEach(async () => {
+  await page.close();
+  player.leave();
+  onClose.mockClear();
+  chain.callContract.mockReset();
+});
+
+it("offers a visitor sign-in, and nothing of an account", async () => {
+  visitor();
+  await openSettings();
+  expect(page.title()).toBe(words.profile.settings);
+  expect(page.button(words.app.signIn)?.disabled).toBe(false);
+  for (const accountRow of [words.profile.signOut, words.accountDeletion.title, words.profile.devices])
+    expect(page.text()).not.toContain(accountRow);
+});
+
+it("asks before it signs a player out, and keeps them signed in when they stay", async () => {
+  player = signInTestPlayer();
+  const signOut = vi.spyOn(identityClient, "signOut").mockResolvedValue();
+  await openSettings();
+  await page.press(words.profile.signOut);
+  expect(page.title()).toBe(words.profile.signOutAsk);
+  await page.press(words.keep);
+  expect(page.title()).toBe(words.profile.settings);
+  expect(signOut).not.toHaveBeenCalled();
+  await page.press(words.profile.signOut);
+  await page.press(words.profile.signOut);
+  expect(signOut).toHaveBeenCalledOnce();
+  expect(useIdentitySessionStore.getState().status).toBe("anonymous");
+});
+
+it("shows what the wallet still holds before an account goes, and deletes it with the emailed code alone", async () => {
+  player = signInTestPlayer();
+  holdsLords(FIVE_LORDS);
+  const remove = vi.spyOn(identityClient, "deleteAccount").mockResolvedValue();
+  await openSettings("deletion");
+  await settled(() =>
+    expect(page.dialog()?.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS5"),
+  );
+  expect(page.button(words.wallet.send)?.disabled).toBe(false);
+  await page.press(words.accountDeletion.sendCode);
+  expect(remove).not.toHaveBeenCalled();
+  await page.type(words.wallet.stepCode, "482913");
+  expect(remove).toHaveBeenCalledWith("482913");
+  expect(useIdentitySessionStore.getState().status).toBe("anonymous");
+});
+
+it("says the wallet could not be read before an account goes, never that it is empty", async () => {
+  player = signInTestPlayer();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  chain.callContract.mockRejectedValue(new Error("rpc_429"));
+  await openSettings("deletion");
+  await settled(() => expect(page.text()).toContain(words.wallet.walletUnread));
+  expect(page.button(words.wallet.tryAgain)?.disabled).toBe(false);
+  expect(page.button(words.accountDeletion.sendCode)?.disabled).toBe(false);
+});
+
+it("opens on the newest release, and turns to older ones and back", async () => {
+  visitor();
+  await openSettings("news");
+  const [newest, older] = patchNotes;
+  expect(page.text()).toContain(newest!.title);
+  expect(page.button(words.news.nextUpdate)?.disabled).toBe(true);
+  await page.press(words.news.olderUpdate);
+  expect(page.text()).toContain(older!.title);
+  await page.press(words.news.nextUpdate);
+  expect(page.text()).toContain(newest!.title);
+});
+
+it("asks a visitor to sign in to chat", async () => {
+  visitor();
+  page = await openWindowInTestPage(<ChatWindow onClose={onClose} />);
+  expect(page.title()).toBe(words.chat.chat);
+  expect(page.text()).toContain(words.chat.signInToChat);
+  expect(page.button(words.app.signIn)?.disabled).toBe(false);
+});

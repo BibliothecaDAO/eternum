@@ -17,6 +17,7 @@ export interface PlateOptions {
   face?: "bare" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
   corner?: "panel" | "control";
   chosen?: boolean;
+  off?: boolean;
   edge?: UiTint;
   edgeWidth?: 1 | 2;
 }
@@ -35,18 +36,21 @@ export const plateOf = (look: UiLook) => {
     return isRound(face) ? look.disc[ROUND[face]] : look.surface[OF_THE_SKIN[face]];
   };
 
-  return (box: UiBox, { face = "panel", corner, chosen = false, edge, edgeWidth = 1 }: PlateOptions = {}): UiBox => {
-    const { rest, hover, chosen: lit } = drawingOf(face);
+  return (
+    box: UiBox,
+    { face = "panel", corner, chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
+  ): UiBox => {
+    const { rest, hover, chosen: lit, off: grey } = drawingOf(face);
     const pressed = box.element?.press ?? box.element?.href;
     return {
       ...box,
       paint: {
-        ...(chosen ? lit : rest),
+        ...(off ? grey : chosen ? lit : rest),
         ...(corner && { radius: look.radius[corner] }),
         ...(isRound(face) && { radius: halfAcross(box) }),
         ...(edge && { border: tintOf(look, edge), borderWidth: edgeWidth }),
       },
-      hover: pressed === undefined || chosen ? undefined : hover,
+      hover: pressed === undefined || chosen || off ? undefined : hover,
     };
   };
 };

@@ -14,7 +14,7 @@ const SHAPES = {
   diamond: "<path d='M0 -3 L3 0 L0 3 L-3 0 Z'/>",
 } as const;
 
-export interface MapMarkOptions {
+interface MapMarkOptions {
   key?: string;
   at: readonly [x: number, y: number];
   radius: number;

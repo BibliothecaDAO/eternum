@@ -12,6 +12,7 @@ import { hexagon } from "./parts/hexagon";
 import { mapLabelOf } from "./parts/map-label";
 import { mapMarkOf } from "./parts/map-mark";
 import { switchOf } from "./parts/switch";
+import { overSceneOf } from "./parts/over-scene";
 import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
 import { nameOf } from "./parts/name";
@@ -177,12 +178,22 @@ export const kitOf = (look: UiLook) => {
     );
   };
 
-  const rule = ({ width, height, tint = "divider" }: { width?: number; height?: number; tint?: UiTint } = {}): UiBox =>
-    column([], {
+  const rule = ({
+    width,
+    height,
+    tint = "divider",
+    word,
+  }: { width?: number; height?: number; tint?: UiTint; word?: string } = {}): UiBox => {
+    if (word !== undefined) {
+      const side = (): UiBox => column([rule({ tint })], { grow: 1 });
+      return row([side(), text(word, TYPE.label, TONE.muted), side()], { gap: 12, align: "center", width });
+    }
+    return column([], {
       width: width ?? (height === undefined ? undefined : 1),
       height: height ?? (width === undefined ? 1 : undefined),
       paint: { fill: tintOf(look, tint) },
     });
+  };
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
@@ -337,6 +348,7 @@ export const kitOf = (look: UiLook) => {
     mapLabel: mapLabelOf(look),
     switch: switchOf(look),
     price: priceOf(look),
+    ...overSceneOf(look),
     notice: noticeOf(look),
     ...pagesOf(look),
     ...posterOf(look, portrait),
@@ -385,6 +397,16 @@ export const {
   posterAt,
   posterSheet,
   litIcon,
+  frame,
+  switch: switchNode,
+  typingField,
+  codeBoxes,
+  menu,
+  paragraph,
   storyTicks,
   bullets,
+  shade,
+  outlined,
+  placeTitle,
+  bigTitle,
 } = kitOf(APP_LOOK);

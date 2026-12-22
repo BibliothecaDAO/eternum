@@ -356,7 +356,7 @@ const opensElsewhere = ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent): boo
   ctrlKey || metaKey || shiftKey || altKey;
 
 function pressed(event: MouseEvent, { href }: UiElement, press: () => void): void {
-  if (href !== undefined && (!isOwnPath(href) || opensElsewhere(event))) return;
+  if (href !== undefined && opensElsewhere(event)) return;
   if (href !== undefined) event.preventDefault();
   press();
 }

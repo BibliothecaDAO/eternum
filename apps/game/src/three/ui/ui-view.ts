@@ -47,6 +47,9 @@ export interface UiViewStyle {
   onVoice?: (voice: UiVoice) => void;
 }
 
+const AT_LATEST_PX = 40;
+const NEAR_OLDEST_PX = 100;
+
 interface Scroller {
   placed: UiPlaced;
   offset: number;
@@ -218,6 +221,7 @@ export class UiView {
       if (left === 0) continue;
       const step = Math.abs(left) < 0.5 ? left : left * (1 - Math.exp(-seconds * FOLLOW_RATE));
       this.moveTo(id, scroller.offset + step);
+      this.askOlder(id);
     }
   }
 
@@ -262,7 +266,7 @@ export class UiView {
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
-      const { offset, target } = this.scrollers.get(placed.id) ?? { offset: 0, target: 0 };
+      const { offset, target } = standOf(placed, this.scrollers.get(placed.id));
       const most = scrollRoom(placed);
       this.scrollers.set(placed.id, { placed, offset: clamp(offset, 0, most), target: clamp(target, 0, most) });
       this.moveTo(placed.id, offset);
@@ -271,6 +275,7 @@ export class UiView {
     this.showLayers();
     this.focusCalledInputs();
     this.stale = true;
+    for (const id of standing) this.askOlder(id);
   }
 
   private press({ id, node }: UiPlaced): void {
@@ -346,6 +351,11 @@ export class UiView {
     this.stale = true;
   }
 
+  private askOlder(id: string): void {
+    const { placed, offset } = this.scrollers.get(id)!;
+    if (offset < NEAR_OLDEST_PX) latestOf(placed)?.nearOldest?.();
+  }
+
   private showRows(rows: UiPlacedRows, { placed, offset }: Scroller): void {
     const { rowHeight, count, inView } = rows.node;
     const first = clamp(Math.floor((offset - (rows.y - placed.y)) / rowHeight), 0, count - inView);
@@ -365,7 +375,10 @@ export class UiView {
       const target = clamp(scroller.target + distance, 0, scrollRoom(scroller.placed));
       if (target === scroller.target) continue;
       scroller.target = target;
-      if (!glide) this.moveTo(id, target);
+      if (!glide) {
+        this.moveTo(id, target);
+        this.askOlder(id);
+      }
       this.setTip(null);
       return true;
     }
@@ -793,7 +806,8 @@ export class UiView {
       event.preventDefault();
       return;
     }
-    this.setTip(pressed?.tip && this.tipped !== pressed.id ? pressed.id : null);
+    const opensTip = pressed?.tip && !pressed.node.element?.press && this.tipped !== pressed.id;
+    this.setTip(opensTip ? pressed.id : null);
   }
 
   private goToOwnPlace(id: string): boolean {
@@ -918,6 +932,22 @@ const clamp = (value: number, least: number, most: number): number =>
   Math.max(least, Math.min(value, Math.max(least, most)));
 
 const scrollRoom = (placed: UiPlaced): number => Math.max(0, placed.contentHeight - placed.height);
+
+const latestOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.latest : undefined);
+
+const standOf = (placed: UiPlaced, before: Scroller | undefined): Pick<Scroller, "offset" | "target"> => {
+  if (!latestOf(placed)) return before ?? { offset: 0, target: 0 };
+  const latest = scrollRoom(placed);
+  if (!before || scrollRoom(before.placed) - before.target < AT_LATEST_PX) return { offset: latest, target: latest };
+  const moved = lineReadMoved(before, placed);
+  return { offset: before.offset + moved, target: before.target + moved };
+};
+
+const lineReadMoved = ({ placed: before, offset }: Scroller, now: UiPlaced): number => {
+  const standing = new Map(now.children.map((line) => [line.id, line]));
+  const read = before.children.find((line) => line.y + line.height - before.y > offset && standing.has(line.id));
+  return read ? standing.get(read.id)!.y - now.y - (read.y - before.y) : 0;
+};
 
 const isInput = (placed: UiPlaced): placed is PlacedInput => placed.node.kind === "input";
 

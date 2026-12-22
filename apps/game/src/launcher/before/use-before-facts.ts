@@ -22,10 +22,10 @@ const firstRehearsal = (items: readonly PlayItem[]): PlayItem | null =>
 export const useBeforeFacts = (askCode: () => void) => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
-  const { opening, board, now, signedIn, sessionStatus } = usePlayFacts();
+  const { opening, board, gaps, now, signedIn, sessionStatus } = usePlayFacts();
   const signIn = sessionStatus === "anonymous" ? () => requestSignIn() : null;
   const { choice, window, keptName, failure, inviteRetry } = useKeptOrder(signIn);
-  const known = opening !== null || (board !== undefined && sessionStatus !== "loading");
+  const known = board !== undefined && gaps.every(({ kind }) => kind === "failed");
   if (!opening) return { known, screen: null, window };
 
   const item = board && firstRehearsal(board.rehearsals);

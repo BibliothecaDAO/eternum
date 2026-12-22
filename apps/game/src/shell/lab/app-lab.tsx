@@ -72,7 +72,6 @@ import {
   LAB_EMAIL_CODE,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
-  LAB_REALMS_WALLET,
   labCalendar,
   labOrderIntent,
   LAB_INVITE,
@@ -91,6 +90,7 @@ import {
 import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
+import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
@@ -353,7 +353,9 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   answerLabChat({ history: () => LAB_GLOBAL_CHAT, conversations: LAB_CONVERSATIONS });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
+  const restoreWallet = answerWalletReads(new URLSearchParams(window.location.search).has("recovering"));
   return () => {
+    restoreWallet();
     restoreBalances();
     window.fetch = previousFetch;
     window.WebSocket = previousWebSocket;
@@ -375,9 +377,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
   const history = LAB_SEASON_HISTORY[screen];
+  const readsRows = field !== null || history !== undefined || screen === "blitz-results-lead";
   const answers: Record<string, (url: URL, method: string) => Response> = {
-    "/api/directory": () =>
-      json({ shard: field === null && !history ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+    "/api/directory": () => json({ shard: !readsRows ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({
@@ -510,10 +512,8 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
-    readDefaultWallet: async () =>
-      screen === "wallet-realms"
-        ? { ...LAB_REALMS_WALLET, origin: window.location.origin, rpId: window.location.hostname }
-        : null,
+    getSession: async () => useIdentitySessionStore.getState().session,
+    ...labWalletAnswers(screen === "wallet-realms", spend),
     addOpeningProgress: async (additions) => labOpening(screen, additions.seen ?? []),
     unlinkWallet: spend,
     linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
