@@ -1,7 +1,7 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::{
-    CART_RESOURCES, RealmCart, RealmCartTrait, RealmHomecoming, ResourceAmount, ResourceKey, SettledResource,
-    has_castle_limit,
+    CART_RESOURCES, RealmCart, RealmCartTrait, RealmHomecoming, ResourceAmount, ResourceKey, ReturningArmy,
+    SettledResource, has_castle_limit,
 };
 
 #[inline(always)]
@@ -123,7 +123,7 @@ fn write_cart(key: ResourceKey, cart: RealmCart) {
 }
 
 #[inline(never)]
-pub fn send_troops_home(home: ResourceKey, day: u64, survivors: Span<ResourceAmount>) {
+pub fn send_troops_home(home: ResourceKey, day: u64, survivors: Span<ReturningArmy>) {
     if survivors.is_empty() {
         return;
     }

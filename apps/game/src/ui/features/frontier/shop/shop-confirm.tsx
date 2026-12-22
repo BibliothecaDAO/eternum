@@ -91,15 +91,9 @@ interface ShopPay {
   readonly onPay: () => unknown;
 }
 
-export interface GloryTopUp {
-  readonly held: number;
-  readonly spend: (glory: number) => Promise<boolean>;
-}
-
 interface ShopPayer {
   readonly surface: ShopConfirmSurface;
   readonly fragments: number;
-  readonly glory: GloryTopUp | null;
   readonly webCheckout: boolean;
   readonly onDone: () => void;
 }
@@ -126,7 +120,7 @@ export const SealConfirm = ({
       art={<img className="shop-offers__checkout-art" src={SEAL_ART_URL} alt="" />}
       note={sealFor === "gift" ? words.shop.giftNote : null}
       price={SEAL_FRAGMENTS}
-      pays={sealPays(sale, payer, () => {
+      pays={sealPays(sale, payer.fragments, () => {
         payer.onDone();
         onCheckout(sale.target);
       })}
@@ -157,35 +151,20 @@ export const ItemConfirm = ({
     art={<Icon name={shopItemMeaning(item)} size={112} />}
     note={null}
     price={SHOP_ITEM_PRICE[item]}
-    pays={[fragmentPay(SHOP_ITEM_PRICE[item], payer, () => onBuyItem(item))]}
+    pays={[fragmentPay(SHOP_ITEM_PRICE[item], payer.fragments, () => onBuyItem(item))]}
   />
 );
 
-type Purse = Pick<ShopPayer, "fragments" | "glory">;
+const fragmentPay = (price: number, fragments: number, onPay: () => unknown, busy?: string): ShopPay => ({
+  kind: "fragments",
+  verb: words.shop.payFragments(price),
+  disabled: fragments < price,
+  busy,
+  onPay,
+});
 
-const fragmentPay = (price: number, purse: Purse, onPay: () => unknown, busy?: string): ShopPay => {
-  const topUp = gloryTopUp(price, purse);
-  if (!topUp) {
-    return { kind: "fragments", verb: words.shop.payFragments(price), disabled: purse.fragments < price, busy, onPay };
-  }
-  return {
-    kind: "fragments",
-    verb: words.shop.payWithGlory(purse.fragments, topUp.short),
-    disabled: false,
-    busy,
-    onPay: async () => {
-      if (await topUp.glory.spend(topUp.short)) return onPay();
-    },
-  };
-};
-
-const gloryTopUp = (price: number, { fragments, glory }: Purse): { glory: GloryTopUp; short: number } | null => {
-  const short = price - fragments;
-  return short > 0 && glory !== null && glory.held >= short ? { glory, short } : null;
-};
-
-const sealPays = (sale: SealSale, purse: Purse, onDollars: () => void): readonly ShopPay[] => [
-  ...(sale.spend ? [fragmentPay(SEAL_FRAGMENTS, purse, sale.spend, sale.busy ?? undefined)] : []),
+const sealPays = (sale: SealSale, fragments: number, onDollars: () => void): readonly ShopPay[] => [
+  ...(sale.spend ? [fragmentPay(SEAL_FRAGMENTS, fragments, sale.spend, sale.busy ?? undefined)] : []),
   ...(sale.dollars
     ? [
         {
@@ -206,7 +185,6 @@ const PayConfirm = ({
   price,
   pays,
   fragments,
-  glory,
   webCheckout,
   onDone,
   children,
@@ -221,8 +199,7 @@ const PayConfirm = ({
   const [main, ...others] = dollarsFirst(pays).map((pay) => closingOnPay(pay, onDone));
   if (!main) return null;
   const spendsFragments = pays.some(({ kind }) => kind === "fragments");
-  const coveredByGlory = gloryTopUp(price, { fragments, glory }) !== null;
-  const shortLine = spendsFragments && webCheckout && !coveredByGlory ? fragmentsShortLine(price, fragments) : null;
+  const shortLine = spendsFragments && webCheckout ? fragmentsShortLine(price, fragments) : null;
   return (
     <Frame question={question} pay={main} onPay={main.onPay} onCancel={onDone}>
       <span className="shop-confirm-art">{art}</span>

@@ -10,6 +10,7 @@ export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
 export const FRONTIER_CAMP_MODEL_PATH = CAMP_KIT_PATHS.occupied;
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 
+const stragglerPath = (model: FrontierSpecies) => modelPath(`frontier/stragglers/${model}.glb`);
 const riggedBeastPath = (species: FrontierSpecies) => modelPath(`frontier/rigged/beast-${species}.glb`);
 
 export const FRONTIER_BEASTS = {
@@ -32,6 +33,9 @@ export const FRONTIER_BEASTS = {
   ettin: { path: riggedBeastPath("ettin") },
   kitsune: { path: riggedBeastPath("kitsune") },
   minotaur: { path: riggedBeastPath("minotaur") },
+  scout: { path: stragglerPath("scout") },
+  knight: { path: stragglerPath("knight") },
+  archer: { path: stragglerPath("archer") },
 } as const satisfies Record<FrontierSpecies, { readonly path: string }>;
 
 export const FRONTIER_BEAST_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
@@ -76,6 +80,7 @@ const GUARDED_SITE_COMPOSITIONS = {
   },
   Beasts: DEFAULT_SITE_COMPOSITION,
   VeilBoss: DEFAULT_SITE_COMPOSITION,
+  DeepShadow: DEFAULT_SITE_COMPOSITION,
 } as const satisfies Record<SiteKind, FrontierSiteComposition>;
 
 /** Every landmark and guard shares its tile center. The fey clears the rift crown. */

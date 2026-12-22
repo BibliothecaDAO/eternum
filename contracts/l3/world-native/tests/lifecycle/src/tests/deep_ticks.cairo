@@ -88,17 +88,12 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
                     finish_height(),
                 );
                 let built = 3 * rules.building_pay.center;
-                let stage = crate::glory::stage_glory(
-                    crate::logic::glory::rules(), built, crate::logic::race::rules().stage_height,
-                );
                 assert_eq!(
-                    crate::logic::race::member(archive).glory,
-                    Into::<u32, u128>::into(built) * RESOURCE_PRECISION + stage,
+                    crate::logic::race::member(archive).contribution,
+                    Into::<u32, u128>::into(built) * RESOURCE_PRECISION,
                 );
-                assert_eq!(
-                    crate::logic::race::member(altar).glory,
-                    Into::<u32, u128>::into(3 * rules.building_pay.ring) * RESOURCE_PRECISION,
-                );
+                assert_eq!(crate::logic::race::member(altar).contribution, 0);
+                assert_eq!(altar_minutes(altar), 3 * RESOURCE_PRECISION);
                 assert_eq!(crate::state::read().banes.altar_bars.read((game_id, 1)), 3 * rules.building_pay.ring);
             },
         );
@@ -106,22 +101,20 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
 }
 
 #[test]
-fn delayed_altar_ticks_pay_the_firing_glory_preserve_the_prepared_world_day_and_issue_for_the_following_day() {
+fn delayed_altar_ticks_pay_no_glory_for_the_firing_preserve_the_prepared_world_day_and_issue_for_the_following_day() {
     let (d, game_id) = setup(5);
     let key = deployed(d, game_id, 1, 400);
     let home = ResourceKey { game_id, entity_id: army(d, key).owner };
     seize(d, key, site(d, game_id, crate::rules::DEEP_ALTAR_TRAVELLER), 0);
-    let pay = interact_with_state(
+    let glory = interact_with_state(
         d.games,
         || {
             let rules = crate::logic::deep_rules::rules();
-            let pay = rules.building_pay.ring;
-            let threshold = rules.altar_threshold;
-            crate::state::write().banes.altar_bars.write((game_id, 1), threshold - pay);
-            pay
+            let charge = rules.altar_threshold - rules.building_pay.ring;
+            crate::state::write().banes.altar_bars.write((game_id, 1), charge);
+            crate::logic::race::member(home).glory
         },
     );
-    let glory: u128 = (pay + crate::balance::glory::GLORY_RULES.altar_fire).into() * RESOURCE_PRECISION;
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
     super::banes::given_world_bane(d, game_id, 1, crate::banes::ASH_FALL);
     applied(
@@ -165,6 +158,14 @@ fn delayed_altar_ticks_pay_the_firing_glory_preserve_the_prepared_world_day_and_
     );
 }
 
+fn altar_minutes(home: ResourceKey) -> u128 {
+    crate::logic::achievements::count(
+        crate::achievements::AchievementKey {
+            game_id: home.game_id, entity_id: home.entity_id, achievement: crate::achievements::ALTAR_GUARD,
+        },
+    )
+}
+
 fn setup(seed: felt252) -> (Deployment, u32) {
     super::aspects::setup_aspects(seed)
 }
@@ -173,7 +174,7 @@ fn balance(d: Deployment, home: ResourceKey, resource: u8) -> u128 {
     interact_with_state(d.games, || crate::logic::resources::balance(home, resource))
 }
 
-fn advance(d: Deployment, key: ExplorerKey, direction: u8, now: u64) {
+pub fn advance(d: Deployment, key: ExplorerKey, direction: u8, now: u64) {
     applied(
         d,
         key.game_id,
@@ -183,7 +184,7 @@ fn advance(d: Deployment, key: ExplorerKey, direction: u8, now: u64) {
 }
 
 #[test]
-fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_commands_do_not_pay_again() {
+fn a_foundation_pays_four_allies_progress_by_post_loss_slot_troops_and_repeated_commands_do_not_pay_again() {
     let (d, game_id) = setup(95);
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
     let mut guards = array![];
@@ -203,16 +204,10 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
     let boundary = (FIXTURE_START / interval + 1) * interval;
     advance(visitor, mover, 3, boundary);
     advance(visitor, mover, 0, boundary + 1);
-    let pay = interact_with_state(
-        d.games,
-        || Into::<u32, u128>::into(rules.building_pay.center) * RESOURCE_PRECISION
-            + crate::glory::stage_glory(
-                crate::logic::glory::rules(), rules.building_pay.center, crate::logic::race::rules().stage_height,
-            ),
-    );
+    let pay = Into::<u32, u128>::into(rules.building_pay.center) * RESOURCE_PRECISION;
     for index in 0_u32..4 {
         assert_eq!(
-            interact_with_state(d.games, || crate::logic::race::member(*homes.at(index)).glory),
+            interact_with_state(d.games, || crate::logic::race::member(*homes.at(index)).contribution),
             (Into::<u32, u128>::into(index) + 1) * pay / 10,
         );
         assert_eq!(garrisoned(d, *guards.at(index)), (Into::<u32, u128>::into(index) + 1) * 200 * RESOURCE_PRECISION);
@@ -525,14 +520,11 @@ fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops()
         d.games,
         || {
             let center = crate::logic::deep_rules::rules().building_pay.center;
-            let pay = Into::<u32, u128>::into(center) * RESOURCE_PRECISION
-                + crate::glory::stage_glory(
-                    crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
-                );
+            let pay = Into::<u32, u128>::into(center) * RESOURCE_PRECISION;
             let reduced = crate::logic::race::member(vitriol_home);
             let ordinary = crate::logic::race::member(plain_home);
-            assert_eq!(reduced.glory, pay / 2 + pay * 3 / 5);
-            assert_eq!(ordinary.glory, pay / 2 + pay * 2 / 5);
+            assert_eq!(reduced.contribution, pay / 2 + pay * 3 / 5);
+            assert_eq!(ordinary.contribution, pay / 2 + pay * 2 / 5);
         },
     );
 }

@@ -22,6 +22,7 @@ const STRUCTURE_DOUBLE_CLICK = {
   [StructureType.Beasts]: "none",
   [StructureType.DeepSite]: "none",
   [StructureType.VeilBoss]: "none",
+  [StructureType.DeepShadow]: "none",
 } satisfies Record<StructureType, "enter" | "none">;
 
 /** What a double-click can do, as the scene does it. */

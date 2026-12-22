@@ -1,6 +1,7 @@
 use core::num::traits::Zero;
 use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use crate::biome::Biome;
+use crate::logic::family_combat::{Wounds, take_losses};
 use crate::math::PercentageValueImpl;
 use crate::rules::{RESOURCE_PRECISION, TroopDamageConfig, TroopStaminaConfig};
 use crate::stamina::StaminaSourceTrait;
@@ -37,6 +38,8 @@ pub struct CombatContext {
     pub defender_oaths: u16,
     pub attacker_twin_damage: u128,
     pub ambush: bool,
+    pub attacker_strength: crate::boss_powers::Strength,
+    pub defender_strength: crate::boss_powers::Strength,
 }
 
 
@@ -487,12 +490,28 @@ pub impl TroopsImpl of TroopsTrait {
             crate::oaths::damage_multiplier(
                 context.defender_oaths, context.attacker_oaths, context.attacker_is_structure_guard,
             );
+        ALPHA_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.attacker_strength.damage_bps);
+        BRAVO_DAMAGE_DEALT *= crate::logic::family_combat::bps_multiplier(context.defender_strength.damage_bps);
         let alpha_bow = alpha.category == TroopType::Archer;
         let bravo_bow = bravo.category == TroopType::Archer;
         if context.ambush || (alpha_bow && !bravo_bow) {
-            BRAVO_DAMAGE_DEALT *= Self::_surviving_fraction(BRAVO_NUM_TROOPS, ALPHA_DAMAGE_DEALT);
+            BRAVO_DAMAGE_DEALT *=
+                crate::logic::family_combat::fraction_after_first_strike(
+                    bravo.count,
+                    BRAVO_NUM_TROOPS,
+                    ALPHA_DAMAGE_DEALT,
+                    context.defender_strength.shield,
+                    context.attacker_strength.execution_bps,
+                );
         } else if bravo_bow && !alpha_bow {
-            ALPHA_DAMAGE_DEALT *= Self::_surviving_fraction(ALPHA_NUM_TROOPS, BRAVO_DAMAGE_DEALT);
+            ALPHA_DAMAGE_DEALT *=
+                crate::logic::family_combat::fraction_after_first_strike(
+                    alpha.count,
+                    ALPHA_NUM_TROOPS,
+                    BRAVO_DAMAGE_DEALT,
+                    context.attacker_strength.shield,
+                    context.defender_strength.execution_bps,
+                );
         }
 
         ////////////////////////////////////
@@ -542,7 +561,7 @@ pub impl TroopsImpl of TroopsTrait {
         troop_damage_config: TroopDamageConfig,
         tick_seconds: u64,
         cooldown_seconds: u32,
-    ) {
+    ) -> Wounds {
         let (alpha_damage_dealt, bravo_damage_dealt, mut alpha_stamina_loss, bravo_stamina_loss) = self
             .damage_with_context(
                 ref bravo, context, troop_stamina_config, troop_damage_config, tick_seconds, cooldown_seconds,
@@ -551,8 +570,9 @@ pub impl TroopsImpl of TroopsTrait {
         let mut alpha = self;
 
         // deduct dead troops from each side
-        alpha.count -= core::cmp::min(alpha.count, bravo_damage_dealt);
-        bravo.count -= core::cmp::min(bravo.count, alpha_damage_dealt + context.attacker_twin_damage);
+        let wounds = take_losses(
+            ref alpha, ref bravo, bravo_damage_dealt, alpha_damage_dealt + context.attacker_twin_damage, context,
+        );
         if bravo.count == 0 && alpha.count != 0 {
             let cost = crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req);
             alpha_stamina_loss -=
@@ -586,5 +606,6 @@ pub impl TroopsImpl of TroopsTrait {
                 true,
             );
         self = alpha;
+        wounds
     }
 }

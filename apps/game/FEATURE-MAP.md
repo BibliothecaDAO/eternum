@@ -1160,6 +1160,11 @@ lore learned, the Hollow's landing and centre explored, every layer at the place
 used. `pnpm --dir apps/game playtest:landing lab-way-down` walks one army from the Surface to the Deep and takes every
 tab between, on desktop and phone.
 
+The Hollow holds stragglers, and the Deep Shadow stands on its centre until the Aspect beats it. While it stands, a tap
+on the centre opens the Deep Shadow's site card; once it falls, the same tap opens the Spire's card, whose **Enter**
+leads to the Deep. `/lab/game?scenario=layer-sites` opens the client on every layer with its sites, the three stragglers
+and the wounded Deep Shadow included.
+
 A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
 phone sizes:
 
@@ -1174,7 +1179,7 @@ Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/
 camp card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
 also cover Ward, expiry and incomplete snapshots in the site-card regressions.
 
-Map signs: an army's running relics ring it in each kind's colour (all five at once), and a Team Bane puts a crimson
+Map signs: an army's running relics ring it in each kind's colour (all kinds at once), and a Team Bane puts a crimson
 barbed ring under each of its armies and around its realm. While the viewer's own team is under a Team Bane the mist
 turns red and the day's own light is filtered red; when the bane lifts, a burst of light clears it.
 `pnpm playtest --steps lab-map-signs` (`/lab/game?scenario=map-signs`: six armies with relics around a baned realm at

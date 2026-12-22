@@ -207,7 +207,7 @@ const entry = (address: string, rank: number, sites: number) => ({
   rank,
   order: 1,
   structure_id: String(rank),
-  sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
+  sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
   chests_earned: 0,
   rewards: { lords: "0", essence: "0", labor: "0" },
   deepest_depth: 0,

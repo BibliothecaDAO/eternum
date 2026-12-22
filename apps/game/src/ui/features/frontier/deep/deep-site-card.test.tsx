@@ -275,7 +275,6 @@ describe("the Deep site's live native binding", () => {
         const { pay } = deepRingRates(1, site.ring);
         if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(BigInt(pay))}`);
         else if (site.kind === nativeRuleConstants.DEEP_CORE) expect(rate("essence")).toBe(`+${perTick(BigInt(pay))}`);
-        else expect(rate("glory")).toBe(`+${building}`);
         if (site.kind === nativeRuleConstants.DEEP_FOUNDATION) expect(rate("height")).toBe(`+${building}`);
         if (deepSiteFamily(site.kind) === "altar")
           expect(hud.host.querySelector("[data-rate='bar']")?.textContent).toContain(

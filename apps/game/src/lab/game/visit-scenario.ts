@@ -111,7 +111,7 @@ const boardEntry = (address: string, structureId: number, rank: number): HeraldF
   address,
   structure_id: String(structureId),
   rank,
-  sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
+  sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
   chests_earned: 0,
   rewards: { lords: "0", essence: "0", labor: "0" },
   deepest_depth: 0,

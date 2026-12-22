@@ -42,7 +42,7 @@ bonus; the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} pay no resour
 
 In ring 3 of the {FRONTIER.depths[0].name}, a fresh reveal checks for your Spire first once you know Spire lore. If no
 Spire appears, the layer and ring set the odds below (with the needed lore, before Clear Mist or a sure find). See
-[Beasts](/frontier/beasts) for guard sizes by layer and ring. The {FRONTIER.depths[2].name} has no shrines or wells.
+[Beasts](/frontier/beasts) for guard sizes by layer and ring.
 
 | Layer and ring                     | Herd                              | Camp                              | Rift                              | Oathsworn                         | Shrine                              | Well                              | Nothing found                        |
 | ---------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | ----------------------------------- | --------------------------------- | ------------------------------------ |
@@ -73,6 +73,23 @@ resets as soon as it finds something.
   name="frontier/use-site"
   caption="Select a standing Shrine beside your army and press Use to remove it from the map and open an Oath pick. Standing Wells work the same way to refill stamina."
 />
+
+### In the {FRONTIER.depths[2].name}
+
+The {FRONTIER.depths[2].name} has no camps, rifts, herds, Oathsworn, shrines, wells, or ruins. Every reveal finds a
+corrupted straggler or nothing (after {FRONTIER.discovery.emptyRevealLimit} empty reveals in a row, the next new tile
+always holds one). Starting troops vary by {FRONTIER.rings.spread} more or less. {FRONTIER.discovery.hollow.scouts} and
+{FRONTIER.discovery.hollow.archers} deal {FRONTIER.discovery.hollow.damage} damage, and
+{FRONTIER.discovery.hollow.archers} are ranged and attack you when you uncover them. Stragglers pay no resources and
+open no Oath pick; 1 in {FRONTIER.discovery.hollow.dropEvery} beaten drops a relic to the army that lands the last hit
+([Relics](/frontier/relics)).
+
+| Where                                     | Straggler                                      | Chance                                     | Starting troops                            |
+| ----------------------------------------- | ---------------------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| {FRONTIER.discovery.hollow.rows[0].where} | {FRONTIER.discovery.hollow.rows[0].stragglers} | {FRONTIER.discovery.hollow.rows[0].chance} | {FRONTIER.discovery.hollow.rows[0].troops} |
+| {FRONTIER.discovery.hollow.rows[1].where} | {FRONTIER.discovery.hollow.rows[1].stragglers} | {FRONTIER.discovery.hollow.rows[1].chance} | {FRONTIER.discovery.hollow.rows[1].troops} |
+| {FRONTIER.discovery.hollow.rows[2].where} | {FRONTIER.discovery.hollow.rows[2].stragglers} | {FRONTIER.discovery.hollow.rows[2].chance} | {FRONTIER.discovery.hollow.rows[2].troops} |
+| {FRONTIER.discovery.hollow.rows[3].where} | {FRONTIER.discovery.hollow.rows[3].stragglers} | {FRONTIER.discovery.hollow.rows[3].chance} | {FRONTIER.discovery.hollow.rows[3].troops} |
 
 ## The Veil Boss
 
@@ -113,11 +130,27 @@ Each Spire leads one layer down ({FRONTIER.depths[0].name} to {FRONTIER.depths[1
 beside your Spire and tap **Enter**. Descending costs 0 stamina, and the army stays on that layer for the rest of the
 day. In the {FRONTIER.depths[1].name}, the Spire stands where your army lands, so you can go down again at once without
 searching. In the {FRONTIER.depths[2].name}, the Spire stands at the centre of the map and leads to
-[the {FRONTIER.names.deep}](/frontier/deep). Send {FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name}
-to find today’s Spire cheaply, then move your fighting armies through it.
+[the {FRONTIER.names.deep}](/frontier/deep), but the way stays closed until your Aspect beats today’s Deep Shadow. Send
+{FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name} to find today’s Spire cheaply, then move your
+fighting armies through it.
 
 <Shot
   name="frontier/places"
   frame="phone"
   caption="Tap the layer dropdown beside Realm in the bottom bar on a phone (top center on desktop) to switch between the Surface and each deeper layer you open."
 />
+
+## The Deep Shadow
+
+Each day one **Deep Shadow** stands on the Spire at the centre of your Aspect's {FRONTIER.depths[2].name}, raised when
+the first army of your Aspect lands there. Every army of your Aspect fights the same Deep Shadow, and its damage stays
+between fights.
+
+Its starting troops equal that day's Deep guards ({FRONTIER.deep.firstGuards} on a first-size Deep) plus the troops your
+Aspect lost the day before to Deep poison or at day end in the Deep. Troops killed in fights in the Deep and troops
+returned by Homecoming are not counted.
+
+The Deep Shadow is melee, never attacks first, and pays no resources. Each straggler beaten in the
+{FRONTIER.depths[2].name} removes half of that straggler's starting troops from the Deep Shadow. While it stands, the
+way into [the {FRONTIER.names.deep}](/frontier/deep) is closed; once it falls, the way opens for every realm of your
+Aspect until day end.

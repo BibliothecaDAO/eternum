@@ -8,6 +8,7 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "movement tile occupied": REVERT.tileOccupied,
   "Deep is settling, try again": REVERT.deepSettling,
   "The Deep is catching up, try again in a moment": REVERT.deepSettling,
+  "the Deep Shadow still stands": REVERT.deepClosed,
   "no refill left today": REVERT.refillsSpent,
   "oath already held": REVERT.oathHeld,
   "outside expedition region": REVERT.mapEdge,
@@ -33,7 +34,4 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "no Blitz season is open": REVERT.noBlitzSeason,
   "this is not your camp": REVERT.campNotYours,
   "invalid account": REVERT.notOneAccount,
-  "not enough glory": REVERT.notEnoughGlory,
-  "glory is spent by its home's owner": REVERT.gloryOwner,
-  "invalid glory amount": REVERT.gloryAmount,
 };

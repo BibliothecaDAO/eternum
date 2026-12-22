@@ -133,6 +133,7 @@ struct Cleared {
     ruins: u64,
     beasts: u64,
     veil_bosses: u64,
+    deep_shadows: u64,
 }
 
 #[derive(Clone)]
@@ -197,6 +198,7 @@ impl Standing {
                 "ruins": self.cleared.ruins,
                 "beasts": self.cleared.beasts,
                 "veil_bosses": self.cleared.veil_bosses,
+                "deep_shadows": self.cleared.deep_shadows,
             },
             "chests_earned": self.chests,
             "rewards": { "lords": self.lords.to_string(), "essence": self.essence.to_string(), "labor": self.labor.to_string() },
@@ -222,6 +224,7 @@ impl Standing {
             }
             "Beasts" => self.cleared.beasts += 1,
             "VeilBoss" => self.cleared.veil_bosses += 1,
+            "DeepShadow" => self.cleared.deep_shadows += 1,
             _ => {}
         }
         self.cleared.total += 1;

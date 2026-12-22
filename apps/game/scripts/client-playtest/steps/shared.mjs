@@ -1918,8 +1918,6 @@ export const UNMEASURED_COMMANDS = {
   BuyItem: "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
   BuyGiftSeal:
     "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
-  SpendGlory:
-    "lab-shop-glory pays a supply's missing Fragments with Glory on desktop and phone; no lab-actions step times it",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
   SetEntityName: "no control in the game sends it",

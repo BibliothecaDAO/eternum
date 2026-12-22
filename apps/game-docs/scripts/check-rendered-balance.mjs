@@ -412,7 +412,9 @@ export const frontierPhrases = (
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
         `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
-        `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
+        `the Heart adds ${n(preset.deep.buildingPay.center)} hyperstructure height per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Aspect gains it).`,
+        `Each step you reach pays Glory once (${new Intl.ListFormat("en").format(preset.glory.byStep.map(n))} for steps 1 to ${n(preset.glory.byStep.length)}; Crown has ${n(preset.glory.achievements.crown.times.length)} steps).`,
+        `Renown raises your Glory by ${n(preset.glory.questRenownPercent)}% for each daily quest you finish, up to ${n(preset.glory.questRenownPercent * preset.glory.renownQuestLimit)}%.`,
         `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
@@ -492,7 +494,6 @@ export const frontierPhrases = (
         `adds +${n(preset.banes.chanceStep)}% to the chance of one on the next day.`,
         `${worldBaneHead(nativeBane.ASH_FALL, baneRules).name} applies to all realm building production (wheat, labor, and troop training).`,
         `Once ${n(preset.banes.quorumPercent)}% of your Aspect's members who deployed at least one army on the previous game day finish theirs, the World Bane ends for your Aspect`,
-        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.center)} at the Heart or ${n(preset.deep.buildingPay.ring)} in a ring per tick, split by troop count) during a Team Bane.`,
         `World Banes stop for the rest of the season.`,
         ...worldBanes.map((entry) => {
           const head = worldBaneHead(entry.id, baneRules);

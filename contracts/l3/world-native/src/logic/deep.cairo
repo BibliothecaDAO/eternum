@@ -117,7 +117,7 @@ fn axial_direction(direction: u8) -> (i32, i32) {
 }
 
 pub fn clear_expired_occupant(game_id: u32, coord: Coord, context: ExecutionContext) {
-    if !contains(game_id, coord) {
+    if !crate::rules::DEEP_IN_PLAY {
         return;
     }
     let Some(occupied) = crate::logic::map::occupancy(tile_key(game_id, coord)) else {

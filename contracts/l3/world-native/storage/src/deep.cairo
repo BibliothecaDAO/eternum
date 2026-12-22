@@ -20,4 +20,5 @@ pub struct DeepStorage<TSite> {
     pub days: Map<(u32, u64), Option<DeepDayRecord>>,
     pub latest_day: Map<u32, Option<u64>>,
     pub seat_bags: Map<(u32, u64), u8>,
+    pub shadows: Map<(u32, u8, u64), (u64, bool, u128)>,
 }

@@ -36,6 +36,7 @@ import { useNavigate } from "react-router-dom";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierSeason, useSeasonRank } from "./board/season-board";
 import { useSpectatorWatch } from "./board/spectator-watch";
+import { useGloryHeld } from "./log/day-gains";
 import { useExpeditionRules, useFrontierRealm, useGoToFrontierPlace } from "./frontier-home";
 import { ArmyLostSheet } from "./army/army-lost";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
@@ -55,7 +56,6 @@ import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
 import { FrontierDesktop, FrontierPlaces } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
-import { useHudGlory } from "./hud/hud-glory";
 import { RealmCard } from "./hud/realm-card";
 import { useResearchReady } from "./research/research-facts";
 import { ChatPage } from "./hud/chat-page";
@@ -205,7 +205,7 @@ function FrontierHudBodyView({
   const openArmy = armyPanel.pick;
   const pickArmy = usePickArmy();
   const seasonRank = useSeasonRank();
-  const hudGlory = useHudGlory();
+  const glory = useGloryHeld(useFrontierRealm());
   const fragmentsHeld = useFragmentsHeld();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
@@ -467,7 +467,7 @@ function FrontierHudBodyView({
           onSurface={setSurface}
           research={own ? researchReady : undefined}
           shop={Boolean(own)}
-          glory={hudGlory}
+          glory={glory}
           lead={spectatorLead}
           remind={remind}
         />

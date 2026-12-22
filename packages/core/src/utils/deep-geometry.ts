@@ -112,6 +112,14 @@ export function deepDayAt(
   return day ? store.get("DeepDay", { game_id: gameId, day: BigInt(day.index) }) : undefined;
 }
 
+export function isWayDownOpen(store: Pick<NativeFactStore, "get">, gameId: number, home: bigint, now: number): boolean {
+  const calendar = readExpeditionRules(store, gameId);
+  const day = calendar && mapDay(calendar, now);
+  const aspect = store.get("HomeAspect", { game_id: gameId, home })?.aspect;
+  if (!day || !aspect) return false;
+  return store.get("DeepShadow", { game_id: gameId, aspect, day: BigInt(day.index) })?.beaten === true;
+}
+
 export function deepViewFor(
   store: Pick<NativeFactStore, "get">,
   gameId: number,

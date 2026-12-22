@@ -56,13 +56,14 @@ export const readExpeditionRules = (
 };
 
 /** A guarded Frontier site's kind is its structure category. */
-export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts" | "VeilBoss";
+export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts" | "VeilBoss" | "DeepShadow";
 const SITE_KINDS = new Map<number, SiteKind>([
   [StructureType.Camp, "Camp"],
   [StructureType.Rift, "Rift"],
   [StructureType.Ruin, "Ruin"],
   [StructureType.Beasts, "Beasts"],
   [StructureType.VeilBoss, "VeilBoss"],
+  [StructureType.DeepShadow, "DeepShadow"],
 ]);
 /** Whether a structure category is a guarded Frontier site. */
 export const isGuardedSite = (category: number): boolean => SITE_KINDS.has(category);
@@ -82,6 +83,7 @@ export const siteReward = (
 ): { resourceType: ResourcesIds; amount: bigint } | null | undefined => {
   if (site.clear || site.category === StructureType.VeilBoss) return null;
   const depth = siteDepth(store, site);
+  if (depth === HOLLOW_DEPTH) return null;
   const family = siteBeastFamily(store, site, depth);
   if (!family) return undefined;
   const rules = store.get("RingRules", {

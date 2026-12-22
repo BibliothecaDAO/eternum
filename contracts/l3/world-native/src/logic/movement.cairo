@@ -181,6 +181,7 @@ pub mod MovementLogic {
                 command.depth,
             );
             let destination = if command.depth == 3 {
+                crate::logic::deep_shadow::assert_beaten(home_key, today);
                 crate::logic::deep::arrival(game_id, crate::logic::aspects::home_aspect(home_key), context)
             } else {
                 crate::logic::spires::land(
@@ -205,7 +206,7 @@ pub mod MovementLogic {
             explorer.coord = destination;
             crate::logic::troops::TroopState::save(key, crate::troops::ExplorerRecordTrait::into_record(explorer));
             if command.depth == 3 {
-                crate::logic::deep_armies::enter(key, explorer.owner, context);
+                crate::logic::deep_armies::enter(key, explorer, context);
             }
         }
         fn move_explorer(

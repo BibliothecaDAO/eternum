@@ -7,6 +7,7 @@ import {
   type ArmyRelicEffect,
 } from "./army-relics";
 import { deepCenter, deepMapRadius, deepMapSize, deepRingAt, isDeepTile, isOnDeepMap } from "./deep-geometry";
+import { armyVenom, isPoisoned, powerEffects, venomLoss } from "./boss-powers";
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
 import { getBlockTimestamp } from "./timestamp";
@@ -31,6 +32,7 @@ export const DEEP_PAYOUT_MODELS = [
   "DeepTick",
   "GarrisonSlot",
   "Guard",
+  "PowerEffects",
   "RaceResult",
   "GameRegistry",
   "SliceRules",
@@ -150,7 +152,9 @@ export function currentArmy(
 ): NativeRows["ExplorerTroops"] {
   const key = { game_id: army.game_id, explorer_id: army.explorer_id };
   const deep = store.get("DeepArmy", key);
-  if (!deep) return army;
+  const venom = armyVenom(store, key);
+  const lastTick = deep?.last_tick ?? venom?.venom_tick;
+  if (lastTick === undefined) return army;
   const slice = store.get("SliceRules", { game_id: army.game_id });
   const birth = store.get("ArmyDay", key);
   const source = store.get("ExplorerTroops", key);
@@ -172,13 +176,18 @@ export function currentArmy(
   const count = troopsAfterDeepTicks(
     source.troops.count,
     progress.oaths,
-    deepArmyPoison(store, key),
+    armyPoison(store, key),
     active,
-    deep.last_tick,
+    lastTick,
     tick,
     BigInt(interval),
   );
   return { ...source, troops: { ...source.troops, count } };
+}
+
+function armyPoison(store: ArmyFacts, key: ReadKeys<"ExplorerTroops">): bigint {
+  const deep = store.get("DeepArmy", key) ? deepArmyPoison(store, key) : 0n;
+  return deep + venomLoss(armyVenom(store, key)?.venom ?? 0);
 }
 
 /** The same lost troops remove their carrying capacity when the native command settles them. */
@@ -188,7 +197,7 @@ export function currentResourceWeight(
   timestamp?: number,
 ): NativeRows["ResourceWeight"] {
   const key = { game_id: weight.game_id, explorer_id: weight.entity_id };
-  if (!store.get("DeepArmy", key)) return weight;
+  if (!isPoisoned(store, key)) return weight;
   const source = store.get("ResourceWeight", { game_id: weight.game_id, entity_id: weight.entity_id });
   const army = store.get("ExplorerTroops", key);
   const rules = store.get("SliceRules", { game_id: weight.game_id });
@@ -217,7 +226,7 @@ export function armyDeepPoisonBreakdown(
 ): DeepPoisonBreakdown {
   const progress = store.get("ArmyProgress", key);
   if (!progress) throw new Error("Deep attrition requires its army progress");
-  const baseLossPerTick = deepArmyPoison(store, key);
+  const baseLossPerTick = armyPoison(store, key);
   const vitriolActive = holdsOath(progress.oaths, oathRules.VITRIOL);
   const afterVitriolPerTick = oathDeepLossPerTick(progress.oaths, baseLossPerTick);
   const now = Math.floor(timestamp ?? getBlockTimestamp().currentDefaultTick);
@@ -251,47 +260,6 @@ type DeepPayoutContext = {
   endTick: bigint;
   active: boolean;
 };
-
-type ActiveDeepSite = {
-  day: number;
-  rates: Pick<DeepRates, "poison">;
-  garrisons: readonly {
-    slot: number;
-    home: bigint;
-    oaths: number;
-    troops: { count: bigint };
-    antidote?: ArmyRelicEffect;
-  }[];
-};
-
-export function activeDeepSitePayPerMinute(
-  store: Pick<NativeFactStore, "get">,
-  gameId: number,
-  site: ActiveDeepSite,
-  home: bigint,
-  amountPerTick: bigint,
-  timestamp: number,
-): bigint {
-  if (amountPerTick <= 0n || site.garrisons.length === 0) return 0n;
-  if (!store.get("DeepRules", { game_id: gameId })) return 0n;
-  const context = readDeepPayoutContext(store, gameId, timestamp);
-  if (!context || !context.active) return 0n;
-  const nextTick = BigInt(Math.floor(timestamp)) / context.interval + 1n;
-  if (nextTick > context.endTick || nextTick > siteDayEndTick(context, BigInt(site.day))) return 0n;
-  const sorted = [...site.garrisons]
-    .sort((left, right) => left.slot - right.slot)
-    .map(({ home, troops, oaths, antidote }) => ({
-      home,
-      troops: troops.count,
-      oaths,
-      baseLoss: site.rates.poison,
-      antidote,
-    }));
-  const surviving = drainGarrisonStep(sorted, nextTick, context.interval);
-  if (!surviving.some((share) => share.home === home)) return 0n;
-  const perTick = homeShareOfTick(amountPerTick, surviving, home);
-  return (perTick * 60n) / context.interval;
-}
 
 export function projectedDeepResourcePayout(
   store: Pick<NativeFactStore, "get" | "inGame">,
@@ -401,7 +369,7 @@ function readSiteGarrisons(
         home,
         troops: guard.troops.count,
         oaths: guard.oaths,
-        baseLoss: baseLossPerTick,
+        baseLoss: baseLossPerTick + venomLoss(powerEffects(store, gameId, { id: siteId, slot })?.venom ?? 0),
         antidote: guard.antidote,
       });
     }

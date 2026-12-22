@@ -27,7 +27,10 @@
       "DEEP_GUARD_SLOTS": 4
     },
     "ring": {
+      "SURFACE": 0,
       "VEIL": 1,
+      "HOLLOW": 2,
+      "DEEP": 3,
       "RING_COUNT": 3,
       "DARK": 4
     },
@@ -56,6 +59,30 @@
       "SECOND_WIND_STAGE": 2,
       "PALE_MOON_STAGE": 3,
       "SPOILS_STAGE": 4
+    },
+    "achievement": {
+      "CROWN": 1,
+      "BUILDER": 2,
+      "SCHOLAR": 3,
+      "GARDENER": 4,
+      "FIGHTER": 5,
+      "OATHKEEPER": 6,
+      "WELL_FINDER": 7,
+      "TACTICIAN": 8,
+      "EXPLORER": 9,
+      "CHAMPION": 10,
+      "SLAYER": 11,
+      "CONQUEROR": 12,
+      "SEEKER": 13,
+      "RELIC_MASTER": 14,
+      "BREAKER": 15,
+      "ARCHIVIST": 16,
+      "ALTAR_GUARD": 17,
+      "MINER": 18,
+      "ALLY": 19,
+      "RAIDER": 20,
+      "DUELIST": 21,
+      "WARLORD": 22
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -2577,6 +2604,120 @@
       }
     },
     {
+      "name": "PowerEffects",
+      "identity": "0x506f77657245666665637473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8",
+          "id": "0x76656e6f6d",
+          "feltLength": 1
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64",
+          "id": "0x76656e6f6d5f7469636b",
+          "feltLength": 1
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8",
+          "id": "0x636861726d",
+          "feltLength": 1
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128",
+          "id": "0x736869656c64",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64",
+          "id": "0x696e6665726e6f5f666f65",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8",
+          "id": "0x696e6665726e6f5f68697473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 6,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This army or guard carries no effect of a Veil boss's power.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "DeepShadow",
+      "identity": "0x44656570536861646f77",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128",
+          "id": "0x6a6f696e696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 3
+    },
+    {
       "name": "ExpeditionDark",
       "identity": "0x45787065646974696f6e4461726b",
       "scope": "game",
@@ -3214,6 +3355,89 @@
         "parent": "Structure",
         "value": "zero",
         "meaning": "This home has earned no Glory or height contribution yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Achievement",
+      "identity": "0x416368696576656d656e74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "achievement",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "count",
+          "type": "core::integer::u128",
+          "id": "0x636f756e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has counted nothing for this yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Renown",
+      "identity": "0x52656e6f776e",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "earned",
+          "type": "core::integer::u128",
+          "id": "0x6561726e6564",
+          "feltLength": 1
+        },
+        {
+          "name": "quests",
+          "type": "core::integer::u16",
+          "id": "0x717565737473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
         "parentKeys": {
           "game_id": "game_id",
           "entity_id": "entity_id"
@@ -8245,6 +8469,54 @@
         }
       ]
     },
+    "world_native::boss_powers::PowerEffects": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffects",
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boss_powers::PowerEffectsKey": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffectsKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::buildings::BoardRules": {
       "type": "struct",
       "name": "world_native::buildings::BoardRules",
@@ -8581,11 +8853,6 @@
           "name": "BuyItem",
           "type": "world_native::fragments::BuyItem",
           "wireId": 80
-        },
-        {
-          "name": "SpendGlory",
-          "type": "world_native::fragments::SpendGlory",
-          "wireId": 89
         },
         {
           "name": "UseItem",
@@ -9028,6 +9295,42 @@
         {
           "name": "altar_threshold",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadow": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadow",
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadowKey": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadowKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -9630,20 +9933,6 @@
         {
           "name": "SwordsShields5",
           "type": "()"
-        }
-      ]
-    },
-    "world_native::fragments::SpendGlory": {
-      "type": "struct",
-      "name": "world_native::fragments::SpendGlory",
-      "members": [
-        {
-          "name": "home",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "amount",
-          "type": "core::integer::u128"
         }
       ]
     },
@@ -12639,5 +12928,5 @@
       ]
     }
   },
-  "identity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05"
+  "identity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4"
 }

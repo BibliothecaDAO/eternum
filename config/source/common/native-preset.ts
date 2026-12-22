@@ -17,6 +17,8 @@ export interface ChestTiers {
 
 export type FindKind = "herd" | "band" | "camp" | "rift" | "shrine" | "well";
 
+export type AchievementSteps = { times: readonly number[] } | { amounts: readonly number[] };
+
 export interface NativePreset {
   id: number;
   /**
@@ -70,15 +72,11 @@ export interface NativePreset {
     spoilsPercent: number;
   };
   glory: null | {
-    dailyLine: number;
-    siteTake: number;
-    siteHeldSeconds: number;
-    altarFire: number;
-    stage: number;
-    veilBand: number;
-    hollowBand: number;
-    bandsADay: number;
-    baneDay: number;
+    byStep: readonly number[];
+    questRenownPercent: number;
+    renownQuestLimit: number;
+    gardenPlaceKinds: number;
+    achievements: Readonly<Record<string, AchievementSteps>>;
   };
   deep: null | {
     ringSpacing: number;
@@ -132,6 +130,17 @@ export interface NativePreset {
     width: number;
     emptyRevealLimit: number;
     veilBoss: { firstPoints: number; lastPoints: number; troopsPerPoint: number; firstRingCountPercent: number };
+    bossPowers: {
+      venomTroopsPerPoint: number;
+      drainStaminaPerPoint: number;
+      charmPercentPerPoint: number;
+      executionPercentPerPoint: number;
+      infernoPercentPerPoint: number;
+      infernoSteps: number;
+      thickHidePercentPerPoint: number;
+    };
+    deepShadow: { deepGuardsPercent: number; deadPercent: number; stragglerPercent: number };
+    stragglersPerRelic: number;
     layers: ReadonlyArray<{
       guards: readonly number[];
       spreadPercent: number;

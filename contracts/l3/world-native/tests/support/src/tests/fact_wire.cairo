@@ -29,6 +29,8 @@ pub struct FactWire {
     pub expedition_spire_key: crate::spires::ExpeditionSpireKey,
     pub expedition_spire: crate::spires::ExpeditionSpire,
     pub veil_boss: crate::veil_boss::VeilBoss,
+    pub power_effects_key: crate::boss_powers::PowerEffectsKey,
+    pub power_effects: crate::boss_powers::PowerEffects,
     pub deep_site: crate::deep::DeepSite,
     pub garrison_slot: crate::deep::GarrisonSlot,
     pub deep_army: crate::deep::DeepArmy,
@@ -63,6 +65,8 @@ pub struct FactWire {
     pub army_slot_rules: crate::rules::ArmySlotRules,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
     pub deep_day: crate::deep::DeepDay,
+    pub deep_shadow_key: crate::deep::DeepShadowKey,
+    pub deep_shadow: crate::deep::DeepShadow,
     pub deep_pay: crate::deep::DeepPay,
     pub shop_pack: crate::fragments::ShopPackId,
 }

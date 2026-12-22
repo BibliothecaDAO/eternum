@@ -1,5 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::army_relics::{ArmyRelic, ArmyRelicEffect, ArmyRelicEffectKey, ArmyRelics, RelicKind};
+use crate::army_relics::{ArmyRelic, ArmyRelicEffect, ArmyRelicEffectKey, ArmyRelics, RelicCollected, RelicKind};
+use crate::resources::ResourceKey;
 use crate::troops::ExplorerKey;
 
 pub fn read(key: ExplorerKey) -> ArmyRelics {
@@ -51,6 +52,67 @@ pub fn bonus(key: ExplorerKey, kind: RelicKind, timestamp: u64) -> u32 {
         },
         None => 0,
     }
+}
+
+pub fn take_from_straggler(
+    key: ExplorerKey,
+    army: crate::troops::ExplorerTroops,
+    site: ResourceKey,
+    context: crate::commands::ExecutionContext,
+) {
+    let row = crate::logic::expeditions::expedition_site(site).expect('missing expedition site');
+    let coord = crate::troops::Coord { alt: row.alt, x: row.col, y: row.row };
+    if row.category != crate::taxonomy::BEASTS_CATEGORY
+        || crate::logic::expeditions::depth_at(site.game_id, coord) != crate::expeditions::HOLLOW {
+        return;
+    }
+    let mut raw_root = context.raw_root;
+    let seed = crate::random::game_root(ref raw_root, site.game_id);
+    let odds = crate::logic::expedition_rules::stragglers_per_relic();
+    let Some(relic) = crate::army_relics::straggler_relic(seed, crate::logic::expeditions::ring_at(coord), odds) else {
+        return;
+    };
+    let regen_changed = collect(
+        key, army.owner, site, relic, context.timestamp, context.rules.unbox().relic_seconds_per_rank,
+    );
+    if regen_changed {
+        start_stamina_regen(key, army);
+    }
+}
+
+fn collect(key: ExplorerKey, home: u64, site: ResourceKey, relic: ArmyRelic, now: u64, seconds_per_rank: u32) -> bool {
+    let carried = read(key);
+    let effect_key = ArmyRelicEffectKey { game_id: key.game_id, explorer_id: key.explorer_id, kind: relic.kind };
+    let prior = effect(effect_key);
+    let mut loadout = carried;
+    let mut effect_after = prior;
+    let (previous_rank, result_rank, outcome) = crate::army_relics::pickup(
+        ref loadout, ref effect_after, relic, now, seconds_per_rank,
+    );
+    if loadout != carried {
+        write(key, loadout);
+    }
+    let effect_changed = effect_after != prior;
+    if effect_changed {
+        write_effect(effect_key, effect_after);
+    }
+    crate::logic::stories::emit_entity_story(
+        ResourceKey { game_id: key.game_id, entity_id: key.explorer_id },
+        crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home }),
+        crate::ownership::Story::RelicCollected(
+            RelicCollected {
+                explorer_id: key.explorer_id,
+                site_id: site.entity_id,
+                kind: relic.kind,
+                found_rank: relic.rank,
+                previous_rank,
+                result_rank,
+                outcome,
+            },
+        ),
+        now,
+    );
+    effect_changed && relic.kind == RelicKind::StaminaRegen
 }
 
 pub fn activate(

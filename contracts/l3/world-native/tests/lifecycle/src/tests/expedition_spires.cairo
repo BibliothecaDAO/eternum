@@ -173,10 +173,13 @@ fn a_spire_found_on_the_third_ring_leads_by_the_veils_corner_and_the_hollows_to_
     applied(d, game_id, enter(key.explorer_id, 2), now);
     let hollow = crate::expeditions::hollow(spacing(d), 1, expedition.day);
     assert_eq!(army(d, key).coord, hollow_corner(expedition, 1, 1));
-    assert_eq!(occupier(d, game_id, hollow).unwrap().category, crate::taxonomy::SPIRE_OCCUPIER);
+    assert_eq!(occupier(d, game_id, hollow).unwrap().category, crate::taxonomy::DEEP_SHADOW_OCCUPIER);
     assert_eq!(interact_with_state(d.games, || crate::logic::expeditions::depth_at(game_id, hollow)), 2);
     assert_eq!(refused(d, game_id, enter(key.explorer_id, 3), now), "army must be at its realm's spire");
     stand(d, key, crate::geometry::neighbor(hollow, 0));
+    assert_eq!(refused(d, game_id, enter(key.explorer_id, 3), now), "the Deep Shadow still stands");
+    super::deep_sites::beat_shadow(d, key, now);
+    assert_eq!(occupier(d, game_id, hollow).unwrap().category, crate::taxonomy::SPIRE_OCCUPIER);
     applied(d, game_id, enter(key.explorer_id, 3), now);
     let arrived = army(d, key).coord;
     assert!(interact_with_state(d.games, || crate::logic::deep::contains(game_id, arrived)));
