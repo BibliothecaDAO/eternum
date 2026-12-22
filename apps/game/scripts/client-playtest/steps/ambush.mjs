@@ -1,5 +1,5 @@
 import { completed, failed } from "../evidence.mjs";
-import { readUntil, watchFor } from "../wait.mjs";
+import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { exploreBesideArmy, HUD_WORDS, inScene, openTheFeed, PICKED_ARMY } from "./shared.mjs";
 import { readTheDaySummary } from "./day-turn.mjs";
@@ -11,8 +11,6 @@ const REPLAY_FRAMES = 18;
 const ANSWER_WAIT_MS = 20_000;
 
 const SHEET_WAIT_MS = 10_000;
-
-const FEED_AT_REST_MS = 1_500;
 
 const RECORD_THE_REPLAYS = `(() => {
   const scene = window.__gameRenderer?.worldmapScene;
@@ -74,7 +72,7 @@ const AMBUSH_STATE = `JSON.stringify({
   explored: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length,
   replays: window.__fightReplays ?? [],
   burst: document.querySelector("[data-victory-burst]")?.textContent ?? null,
-  armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
+  armyToken: document.querySelector('[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
 })`;
 
 const FEED_LINES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({
@@ -110,12 +108,7 @@ function ambushTold(nth) {
 
 async function readTheAmbushesInTheFeed({ browser }) {
   const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
-  const lines = await readUntil(
-    () => browser.read(FEED_LINES),
-    (shown) => shown.length >= ENDS.length,
-    ANSWER_WAIT_MS,
-  );
-  await watchFor(FEED_AT_REST_MS);
+  const lines = await readUntilStill(() => browser.read(FEED_LINES), SHEET_WAIT_MS);
   return { opened, lines };
 }
 
@@ -133,13 +126,12 @@ export const LAB_AMBUSH_STEPS = [
   { name: "feed", play: readTheAmbushesInTheFeed, watchMs: 0, verify: everyAmbushIsTold },
 ];
 
-const SHARE_CARD = `JSON.stringify(document.querySelector(".day-share")?.innerText.replace(/\\s+/g, " ").trim() ?? null)`;
+const SHARE_CARD = `JSON.stringify(document.querySelector('[role="dialog"][aria-label="${wordAt("dayShare.share")}"]')?.innerText.replace(/\\s+/g, " ").trim() ?? null)`;
 
 async function shareTheDay({ browser }) {
   browser.click(wordAt("dayShare.share"));
-  const card = await readUntil(() => browser.read(SHARE_CARD), Boolean, SHEET_WAIT_MS);
-  await watchFor(FEED_AT_REST_MS);
-  return { card };
+  await readUntil(() => browser.read(SHARE_CARD), Boolean, SHEET_WAIT_MS);
+  return { card: await readUntilStill(() => browser.read(SHARE_CARD), SHEET_WAIT_MS) };
 }
 
 export const LAB_AMBUSHED_DAY_STEPS = [
