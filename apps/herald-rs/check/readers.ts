@@ -197,7 +197,7 @@ async function valueRelayReads(postgres: Postgres) {
   const jobs = tickJobs(herald.base, fake.url);
 
   await herald.untilConfirmed(FIRST + 1);
-  deepStrictEqual(await servedCounts(herald.base, "models=RaceRules,ChestRules"), { RaceRules: 1, ChestRules: 0 });
+  deepStrictEqual(await servedCounts(herald.base, "models=RaceGoal,ChestRules"), { RaceGoal: 1, ChestRules: 0 });
   deepStrictEqual(await jobs.run(), []);
   console.log("readers: a live Season 1 game gives neither shard job a failure nor work");
 

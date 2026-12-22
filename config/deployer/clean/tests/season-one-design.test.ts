@@ -5,7 +5,6 @@ import {
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
-  nativeRaceConstants as race,
   nativeResearchConstants as research,
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
@@ -28,8 +27,7 @@ const deepRings = definition.economy.deep_rings;
 const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }) => sites.length > 0);
 const quests = definition.economy.quests.Some;
 const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
-const banes = definition.economy.banes.Some;
-const seasonRace = definition.economy.race.Some;
+const { boons, race_goal: raceGoal } = definition.economy;
 const gloryRules = definition.economy.glory.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
@@ -109,9 +107,7 @@ function generatedSeasonOne(): Design {
       staminaPerTick: stamina.stamina_gain_per_tick,
       staminaBar: stamina.stamina_initial,
       dayUnitSeconds: definition.rules.day_unit_seconds,
-      seasonDays: Number(seasonRace.season_days),
-      baneQuietDays: nativePresetForId(FRONTIER_S1_PRESET_ID).banes!.quietDays,
-      baneChanceStepPercent: banes.chance_step,
+      seasonDays: Number(raceGoal.season_days),
       speed: gameClockScale(nativePresetForId(FRONTIER_S1_PRESET_ID)),
     },
     realm: {
@@ -273,21 +269,12 @@ function generatedSeasonOne(): Design {
       bonusPercent: quests.bonus_percent,
       realmBonusPercent: questRules.REALM_BONUS_PERCENT,
     },
-    banes: {
+    boons: {
       bar: deep.altar_threshold,
-      quorumPercent: banes.quorum_percent,
-      bloodMoonBeastPercent: banes.beast_percent,
-      mistTideStaminaPercent: banes.stamina_percent,
-      ashFallProductionPercent: banes.production_percent,
-      stand: banes.quest_counts.slice(0, 4).map(Number),
-      lights: banes.quest_counts.slice(4, 8).map(Number),
-      cull: banes.quest_counts.slice(8, 12).map(Number),
-    },
-    triumphs: {
-      clearMistPercent: seasonRace.clear_mist_percent,
-      secondWindPercent: seasonRace.second_wind_percent,
-      paleMoonPercent: seasonRace.pale_moon_percent,
-      spoilsPercent: seasonRace.spoils_percent,
+      travellerPercent: boons.traveller_percent,
+      hunterPercent: boons.hunter_percent,
+      workerPercent: boons.worker_percent,
+      warriorPercent: boons.warrior_percent,
     },
     deep: {
       ringSpacing: deep.ring_spacing,
@@ -299,7 +286,7 @@ function generatedSeasonOne(): Design {
       buildingPay: deep.building_pay,
       slots: rules.DEEP_GUARD_SLOTS,
     },
-    race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },
+    race: { height: raceGoal.height },
     glory: {
       byStep: gloryRules.glory_by_steps,
       questRenownPercent: gloryRules.quest_renown_percent,

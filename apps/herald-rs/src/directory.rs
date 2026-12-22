@@ -10,7 +10,8 @@ use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::names::{RealmHome, home_name, safe_integer};
-use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading, plays_these_quests};
+use crate::quests::{daily_quest_reading, plays_these_quests};
+use crate::race::{RACE_MODELS, RaceGoal, race_goal};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
 use crate::skins::account_skins;
@@ -221,7 +222,7 @@ impl<'a> Game<'a> {
         );
         entry.insert("player_count".into(), json!(owners.len()));
         entry.insert("aspect_members".into(), self.aspect_members());
-        entry.insert("aspect_race".into(), self.aspect_race(calendar.as_ref(), day, timestamp)?);
+        entry.insert("aspect_race".into(), self.aspect_race(calendar.as_ref(), day)?);
         entry.insert("quest_bonus_percent".into(), json!(self.first("QuestRules").map(|rules| number(field(&rules, "bonus_percent")) - 100)));
         entry.insert("player_state".into(), Value::Null);
         entry.insert("realm_skin_enabled".into(), json!(mode == "frontier" && rules.contains_key("command_mask") && command_enabled(&rules, "SetRealmSkin")));
@@ -252,99 +253,58 @@ impl<'a> Game<'a> {
         Self::per_aspect(&self.rows("AspectMembers"), "members")
     }
 
-    fn aspect_race(&self, calendar: Option<&Calendar>, day: Option<SeasonDay>, timestamp: i64) -> Result<Value, String> {
-        let Some(rules) = self.first("RaceRules") else { return Ok(Value::Null) };
+    fn race_goal(&self) -> Option<RaceGoal> {
+        RACE_MODELS.iter().find_map(|model| self.first(model).map(|row| race_goal(model, &row)))
+    }
+
+    fn aspect_race(&self, calendar: Option<&Calendar>, day: Option<SeasonDay>) -> Result<Value, String> {
+        let Some(goal) = self.race_goal() else { return Ok(Value::Null) };
         let winner = match self.first("RaceResult").map(|result| field(&result, "winner").clone()) {
             Some(Value::Null) | None => Value::Null,
             Some(winner) => json!(catalog_aspect(number(&winner))?),
         };
-        let season_days = calendar.and_then(total_season_days).unwrap_or_else(|| number(field(&rules, "season_days")));
-        let triumph_percents: Map<String, Value> = TABLES
-            .triumph_percents
-            .iter()
-            .map(|(stage, name)| (stage.clone(), json!(number(field(&rules, name.as_str().unwrap_or_default())))))
-            .collect();
         let mut race = Map::new();
-        race.insert("finish_height".into(), json!(number(field(&rules, "stage_height")) * constant(&TABLES.race, "STAGE_COUNT")));
-        race.insert("season_days".into(), json!(season_days));
+        race.insert("finish_height".into(), json!(goal.height));
+        race.insert("season_days".into(), json!(calendar.and_then(total_season_days).unwrap_or(goal.season_days)));
         race.insert("heights".into(), Self::per_aspect(&self.rows("AspectHyperstructure"), "height"));
-        race.insert("triumph_percents".into(), Value::Object(triumph_percents));
         race.insert("winner".into(), winner);
-        if let Some(deep) = self.first("DeepRules") {
-            race.insert("altar_threshold".into(), json!(number(field(&deep, "altar_threshold"))));
-            race.insert("altars".into(), Self::per_aspect(&self.rows("AltarBar"), "charge"));
-        }
-        let triumph_days = self.rows("TriumphDay");
-        if !triumph_days.is_empty() {
-            race.insert("triumph_days".into(), Self::triumph_days(&triumph_days));
-        }
-        if let Some(day) = day {
-            let banes = self.aspect_banes(Today { index: day.index, start: day.start }, timestamp)?;
-            if !banes.is_null() {
-                race.insert("active_banes".into(), banes);
+        if self.first("BoonRules").is_some() {
+            if let Some(deep) = self.first("DeepRules") {
+                race.insert("altar_threshold".into(), json!(number(field(&deep, "altar_threshold"))));
+                race.insert("altars".into(), self.altar_minutes());
+            }
+            if let Some(day) = day {
+                race.insert("boons".into(), self.boons_on(day.index)?);
             }
         }
         Ok(Value::Object(race))
     }
 
-    fn triumph_days(rows: &[Fact]) -> Value {
-        Value::Object(
+    fn altar_minutes(&self) -> Value {
+        let rows = self.rows("AltarMinutes");
+        let minutes_of = |aspect: i64| -> Map<String, Value> {
+            let held = rows.iter().find(|row| number(field(row, "aspect")) == aspect);
             TABLES
-                .aspects
+                .boon_kinds
                 .iter()
-                .map(|id| {
-                    let mut days: Vec<(i64, i64)> = rows
-                        .iter()
-                        .filter(|row| number(field(row, "aspect")) == *id)
-                        .map(|row| (number(field(row, "stage")), number(field(row, "day"))))
-                        .collect();
-                    days.sort_by_key(|(stage, _)| *stage);
-                    (id.to_string(), Value::Array(days.into_iter().map(|(stage, day)| json!({ "stage": stage, "day": day })).collect()))
-                })
-                .collect(),
-        )
+                .map(|kind| (kind.clone(), json!(held.map_or(0, |row| number(field(row, &kind.to_lowercase()))))))
+                .collect()
+        };
+        Value::Object(TABLES.aspects.iter().map(|id| (id.to_string(), Value::Object(minutes_of(*id)))).collect())
     }
 
-    fn aspect_banes(&self, today: Today, timestamp: i64) -> Result<Value, String> {
-        let mut store = FactStore::new(self.input.registry, self.id, "0x0", timestamp);
-        for (model, rows) in &TABLES.quest_model_selectors {
-            if matches!(rows, QuestRows::BaneGame | QuestRows::BaneAspect) {
-                store.add(model, self.rows(model).iter().cloned());
-            }
-        }
-        let Some(rules) = store.get("BaneRules", &[("game_id", Felt::from_u64(self.id as u64))]).cloned() else {
-            return Ok(Value::Null);
-        };
-        let mut any = false;
-        let mut banes = Map::new();
+    fn boons_on(&self, day: i64) -> Result<Value, String> {
+        let rows = self.rows("BoonDay");
+        let mut boons = Map::new();
         for &aspect in &TABLES.aspects {
-            let bane = match aspect_bane_day(&store, self.id, aspect, today) {
-                Ok(bane) => bane,
-                Err(Miss::Unknown) => None,
-                Err(Miss::Fault(error)) => return Err(error),
+            let row = rows.iter().find(|row| number(field(row, "aspect")) == aspect && number(field(row, "day")) == day);
+            let answer = match row {
+                Some(row) => json!({ "boon": field(row, "boon"), "banes": sent_banes(field(row, "banes"))? }),
+                None => json!({ "boon": null, "banes": [] }),
             };
-            let Some(bane) = bane else {
-                banes.insert(aspect.to_string(), Value::Null);
-                continue;
-            };
-            any = true;
-            let lifted = bane.ended_at != 0 && bane.ended_at <= timestamp;
-            let answer = match bane.kind {
-                BaneKind::Team(source) => json!({ "kind": "team", "source": catalog_aspect(source)?, "lifted": lifted }),
-                BaneKind::World(kind) => {
-                    let mut world = Map::new();
-                    world.insert("kind".into(), json!("world"));
-                    world.insert("world_kind".into(), json!(kind));
-                    if let Some(bane) = TABLES.world_banes.iter().find(|bane| bane.id == kind) {
-                        world.insert("percent".into(), json!(number(field(&rules, &bane.percent))));
-                    }
-                    world.insert("lifted".into(), json!(lifted));
-                    Value::Object(world)
-                }
-            };
-            banes.insert(aspect.to_string(), answer);
+            boons.insert(aspect.to_string(), answer);
         }
-        Ok(if any { Value::Object(banes) } else { Value::Null })
+        Ok(Value::Object(boons))
     }
 
     fn player_state(&self, player: Felt) -> Result<Value, String> {
@@ -448,16 +408,9 @@ impl<'a> Game<'a> {
         if !self.first("QuestRules").is_some_and(|rules| plays_these_quests(&rules)) {
             return Ok(Value::Null);
         }
-        let has_bane_rules = self.first("BaneRules").is_some();
-        let aspect = if has_bane_rules {
-            self.rows("HomeAspect").iter().find(|row| same(field(row, "home"), home)).map(|row| number(field(row, "aspect")))
-        } else {
-            None
-        };
         let mut store = FactStore::new(self.input.registry, self.id, &player.hex(), self.input.timestamp);
         for (model, selector) in &TABLES.quest_model_selectors {
-            let bane = matches!(selector, QuestRows::BaneGame | QuestRows::BaneAspect);
-            if *selector == QuestRows::Unused || bane && !has_bane_rules || *selector == QuestRows::BaneAspect && aspect.is_none() {
+            if *selector == QuestRows::Unused {
                 continue;
             }
             if *selector == QuestRows::Entity {
@@ -466,12 +419,11 @@ impl<'a> Game<'a> {
             }
             let all = self.rows(model);
             let rows = all.iter().filter(|row| match selector {
-                QuestRows::Game | QuestRows::BaneGame => true,
+                QuestRows::Game => true,
                 QuestRows::Unused => false,
                 QuestRows::Entity => same(field(row, "entity_id"), home),
                 QuestRows::Home => same(field(row, "home"), home),
                 QuestRows::Account => same(field(row, "account"), player),
-                QuestRows::BaneAspect => Some(number(field(row, "aspect"))) == aspect,
             });
             store.add(model, rows.cloned());
         }
@@ -489,6 +441,11 @@ impl<'a> Game<'a> {
             })
         }))
     }
+}
+
+fn sent_banes(banes: &Value) -> Result<Vec<Value>, String> {
+    let sent = |bane: &Value| Ok(json!({ "kind": bane["kind"], "sender": catalog_aspect(number(&bane["sender"]))? }));
+    banes.as_array().map_or(Ok(Vec::new()), |banes| banes.iter().map(sent).collect())
 }
 
 fn truthy(value: &Value) -> bool {

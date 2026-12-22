@@ -3,7 +3,6 @@ import {
   questBonusPercents,
   SEAL_PRICE_CENTS,
   SHOP_PACKS,
-  triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
@@ -144,31 +143,18 @@ const frontier = (withRealm: boolean) =>
       finish_height: 10_000,
       season_days: 50,
       heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
-      triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
-      altar_threshold: 1_000,
-      altars: { 1: 680, 2: 420, 3: 890, 4: 180 },
-      triumph_days: {
-        1: [
-          { stage: 1, day: 8 },
-          { stage: 2, day: 11 },
-          { stage: 3, day: 12 },
-        ],
-        2: [
-          { stage: 1, day: 6 },
-          { stage: 2, day: 9 },
-          { stage: 3, day: 10 },
-        ],
-        3: [
-          { stage: 1, day: 7 },
-          { stage: 2, day: 12 },
-        ],
-        4: [{ stage: 1, day: 9 }],
+      altar_threshold: 3_000,
+      altars: {
+        1: { Traveller: 400, Hunter: 1_240, Worker: 400, Warrior: 0 },
+        2: { Traveller: 0, Hunter: 300, Worker: 960, Warrior: 0 },
+        3: { Traveller: 1_500, Hunter: 0, Worker: 270, Warrior: 900 },
+        4: { Traveller: 0, Hunter: 0, Worker: 0, Warrior: 540 },
       },
-      active_banes: {
-        1: null,
-        2: { kind: "team", source: 1, lifted: false },
-        3: null,
-        4: null,
+      boons: {
+        1: { boon: "Hunter", banes: [] },
+        2: { boon: null, banes: [{ kind: "Hunter", sender: 1 }] },
+        3: { boon: null, banes: [] },
+        4: { boon: null, banes: [] },
       },
     },
     quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
@@ -182,11 +168,11 @@ const crowdedFrontier = (): DirectoryGame => {
     ...running,
     aspect_race: {
       ...race,
-      active_banes: {
-        1: { kind: "team", source: 3, lifted: false },
-        2: { kind: "team", source: 1, lifted: false },
-        3: { kind: "team", source: 2, lifted: false },
-        4: { kind: "team", source: 1, lifted: false },
+      boons: {
+        1: { boon: "Hunter", banes: [{ kind: "Worker", sender: 3 }] },
+        2: { boon: "Warrior", banes: [{ kind: "Hunter", sender: 1 }] },
+        3: { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] },
+        4: { boon: "Traveller", banes: [{ kind: "Worker", sender: 3 }] },
       },
     },
   };
@@ -209,7 +195,6 @@ const endedFrontier = game({
     finish_height: 10_000,
     season_days: 50,
     heights: { 1: 10_000, 2: 8_420, 3: 6_180, 4: 4_910 },
-    triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
     winner: 1,
   },
   quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,

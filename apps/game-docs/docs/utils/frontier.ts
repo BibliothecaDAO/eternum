@@ -1,12 +1,10 @@
 import { nativePresetForId, nativePresetIdFor } from "../../../../config/source/native";
 import { seasonDayUnitSeconds } from "../../../../config/source/common/season-clock";
 import {
-  nativeBaneConstants as baneConstants,
   nativeFamilyConstants,
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
-  nativeRaceConstants as raceRules,
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -47,7 +45,7 @@ import {
 import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
-import { triumphHead, worldBaneHead } from "./bane-faces";
+import { boonTable } from "./boon-table";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
   sharedWords,
@@ -72,7 +70,6 @@ import {
   TroopType,
   aspectName,
   aspects,
-  baneQuests,
   beastOf,
   buildingName,
   castleLaborScale,
@@ -88,7 +85,6 @@ import {
   rankName,
   resourceName,
   troopOfResource,
-  worldBanes,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
 import { PAYOUT_WALLET } from "./payout-wallet";
@@ -105,7 +101,7 @@ const deepPreset = frontierPreset.deep!;
 const racePreset = frontierPreset.race!;
 const gloryPreset = frontierPreset.glory!;
 const crownSteps = Object.values(gloryPreset.achievements.crown!).flat();
-const banesPreset = frontierPreset.banes!;
+const boonsPreset = frontierPreset.boons!;
 const questPreset = frontierPreset.dailyQuest!;
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -220,30 +216,7 @@ const essenceLadder = listAnd(fieldsFigures.levels.map(({ essence }) => essence)
 
 const wholeLords = (wei: bigint) => n(Number(wei / 10n ** 18n));
 const racePoolLords = Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n);
-const finishHeight = raceRules.STAGE_COUNT * racePreset.stageHeight;
-type TriumphStage = keyof typeof words.aspectPage.triumph;
-const triumphPercents: Record<TriumphStage, number> = {
-  1: racePreset.clearMistPercent,
-  2: racePreset.secondWindPercent,
-  3: racePreset.paleMoonPercent,
-  4: racePreset.spoilsPercent,
-};
-const triumphTable = (Object.entries(words.aspectPage.triumph) as [string, string][])
-  .map(([stageKey]) => {
-    const stage = Number(stageKey) as TriumphStage;
-    const percent = triumphPercents[stage];
-    if (percent === undefined) throw new Error(`Missing Triumph percent for stage ${stageKey}`);
-    const head = triumphHead(stage, percent);
-    return `Stage ${stage} (${n(racePreset.stageHeight * stage)} height) | ${head.name} | ${head.rule}.`;
-  })
-  .join("\n");
-
-const baneRules = {
-  beast_percent: banesPreset.beastPercent,
-  stamina_percent: banesPreset.staminaPercent,
-  production_percent: banesPreset.productionPercent,
-};
-
+const finishHeight = racePreset.height;
 const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const oathEffectBase = {
   attackStamina: stamina.staminaAttackReq,
@@ -616,7 +589,7 @@ const deepSitePays: Record<DeepSiteFamily, string> = {
   foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height per tick`,
   core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
   mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-  altar: `${n(deepPreset.buildingPay.ring)} on the Bane bar per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
+  altar: `1 minute on the Boon bar per minute held (full at ${n(deepPreset.altarThreshold)})`,
 };
 const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
   const members = deepSites.filter((site) => site.family === family && deepRingsHolding([site.key]).length > 0);
@@ -930,29 +903,13 @@ export const FRONTIER = {
       };
     }),
   },
-  banes: {
-    count: n(baneQuests.length),
-    quietDays: n(banesPreset.quietDays),
-    firstDay: n(banesPreset.quietDays + 1),
-    chanceStep: `${n(banesPreset.chanceStep)}%`,
-    quorum: `${n(banesPreset.quorumPercent)}%`,
-    productionBaneName: worldBaneHead(baneConstants.ASH_FALL, baneRules).name,
-    world: worldBanes.map((entry) => {
-      const quest = baneQuests.find((q) => q.id === entry.quest);
-      if (!quest) throw new Error(`Missing bane quest ${entry.quest}`);
-      const head = worldBaneHead(entry.id, baneRules);
-      const offset = (entry.quest - questRules.STAND) * config.realmMaxLevel;
-      const targets = banesPreset.questCounts.slice(offset, offset + config.realmMaxLevel).map(n);
-      return {
-        name: head.name,
-        icon: head.icon,
-        effect: `${head.rule}.`,
-        questName: quest.name,
-        questObjective: questObjective(quest),
-        targets: targets.join(" / "),
-      };
+  boons: {
+    table: boonTable({
+      Traveller: boonsPreset.travellerPercent,
+      Hunter: boonsPreset.hunterPercent,
+      Worker: boonsPreset.workerPercent,
+      Warrior: boonsPreset.warriorPercent,
     }),
-    questNames: baneQuests.map((quest) => quest.name).join(", "),
   },
   deep: {
     sizes: deepSizes,
@@ -982,9 +939,6 @@ export const FRONTIER = {
     })),
   })),
   race: {
-    stages: n(raceRules.STAGE_COUNT),
-    lastTriumphStage: n(raceRules.STAGE_COUNT - 1),
-    stageHeight: n(racePreset.stageHeight),
     finishHeight: n(finishHeight),
     pools: {
       total: wholeLords(racePoolLords),
@@ -992,7 +946,6 @@ export const FRONTIER = {
       progress: wholeLords(RACE_POOL_LORDS.progress),
       winnersBonus: wholeLords(RACE_POOL_LORDS.winnersBonus),
     },
-    triumphTable,
   },
   glory: {
     steps: listAnd(gloryPreset.byStep.map(n)),

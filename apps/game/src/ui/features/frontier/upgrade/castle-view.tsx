@@ -63,7 +63,7 @@ export const CastleView = ({
             className="flex items-center gap-1.5 self-center text-hud-title tabular-nums text-hud-ink"
           >
             <Icon name="labor" size={24} />
-            <BaneFigure figure="production">{laborRate}</BaneFigure>
+            <BaneFigure figure="Worker">{laborRate}</BaneFigure>
           </span>
         }
         now={<LevelHead side={now} />}

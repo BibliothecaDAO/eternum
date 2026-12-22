@@ -4,31 +4,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use crate::days::{Calendar, SeasonDay, day_at_index, day_of};
-use crate::facts::{FactStore, Miss, Read, unknown};
+use crate::facts::{FactStore, Miss, Read};
 use crate::felt::Felt;
 use crate::hash::{halves, poseidon, remainder, stark, stark_hex};
 use crate::scope::SCOPE;
 use crate::tables::{TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
-
-#[derive(Clone, Copy)]
-pub struct Today {
-    pub index: i64,
-    pub start: i64,
-}
-
-#[derive(Clone, Copy)]
-pub enum BaneKind {
-    World(i64),
-    Team(i64),
-}
-
-#[derive(Clone, Copy)]
-pub struct Bane {
-    pub kind: BaneKind,
-    pub quest: i64,
-    pub ended_at: i64,
-}
 
 pub struct QuestReading {
     pub quest_id: i64,
@@ -80,76 +61,6 @@ fn daily_quest(seed: Felt, day: i64) -> Result<i64, String> {
         return Ok(bag[1 - index as usize]);
     }
     Ok(bag[index as usize])
-}
-
-fn optional_season_row<'s>(store: &'s FactStore, model: &str, keys: &[(&str, Felt)]) -> Read<Option<&'s Fact>> {
-    store.present_or_absent(model, keys)
-}
-
-fn world_quest(kind: i64) -> Result<i64, String> {
-    TABLES.world_banes.iter().find(|bane| bane.id == kind).map(|bane| bane.quest).ok_or_else(|| format!("Invalid world bane {kind}"))
-}
-
-fn follows_world_bane(store: &FactStore, game: u32, day: i64) -> bool {
-    day > 0
-        && store
-            .get("WorldBane", &[game_key(game), ("day", small(day - 1))])
-            .is_some_and(|yesterday| number(field(yesterday, "kind")) != TABLES.no_world_bane)
-}
-
-fn world_kind(store: &FactStore, game: u32, day: i64, stopped: bool) -> Read<i64> {
-    if stopped || follows_world_bane(store, game, day) {
-        return Ok(TABLES.no_world_bane);
-    }
-    if let Some(rolled) = optional_season_row(store, "WorldBane", &[game_key(game), ("day", small(day))])? {
-        return Ok(number(field(rolled, "kind")));
-    }
-    if day < TABLES.quiet_days {
-        return Ok(TABLES.no_world_bane);
-    }
-    unknown()
-}
-
-fn bane_identity(store: &FactStore, game: u32, aspect: i64, day: i64) -> Read<Option<(BaneKind, i64)>> {
-    let first = optional_season_row(store, "FirstTeamBane", &[game_key(game)])?;
-    let team = optional_season_row(store, "TeamBane", &[game_key(game), ("aspect", small(aspect)), ("day", small(day))])?;
-    let stopped = first.is_some_and(|first| day > number(field(first, "issued_day")));
-    let kind = world_kind(store, game, day, stopped)?;
-    if kind != TABLES.no_world_bane && team.is_some() {
-        return Err(Miss::Fault("An Aspect cannot have world and team banes together".into()));
-    }
-    if kind != TABLES.no_world_bane {
-        return Ok(Some((BaneKind::World(kind), world_quest(kind)?)));
-    }
-    Ok(team.map(|team| (BaneKind::Team(number(field(team, "source"))), number(field(team, "quest")))))
-}
-
-pub fn aspect_bane_day(store: &FactStore, game: u32, aspect: i64, today: Today) -> Read<Option<Bane>> {
-    let Some(rules) = optional_season_row(store, "BaneRules", &[game_key(game)])? else { return Ok(None) };
-    let Some((kind, quest)) = bane_identity(store, game, aspect, today.index)? else { return Ok(None) };
-    let active = if today.index == 0 {
-        0
-    } else {
-        number(field(&store.require_or_absent("AspectActivity", &[game_key(game), ("aspect", small(aspect)), ("day", small(today.index - 1))])?, "active"))
-    };
-    let progress = store.require_or_absent("BaneProgress", &[game_key(game), ("aspect", small(aspect)), ("day", small(today.index))])?;
-    let quorum = number(field(rules, "quorum_percent"));
-    let required = (active * quorum + 99).div_euclid(100);
-    Ok(Some(Bane { kind, quest, ended_at: if required == 0 { today.start } else { number(field(&progress, "ended_at")) } }))
-}
-
-fn bane_day(store: &FactStore, game: u32, home: Felt, today: Today) -> Read<Option<Bane>> {
-    if optional_season_row(store, "BaneRules", &[game_key(game)])?.is_none() {
-        return Ok(None);
-    }
-    let Some(membership) = store.get("HomeAspect", &[game_key(game), ("home", home)]) else {
-        return unknown();
-    };
-    aspect_bane_day(store, game, number(field(membership, "aspect")), today)
-}
-
-pub fn bane_broken(bane: &Bane, now: i64) -> bool {
-    bane.ended_at != 0 && bane.ended_at <= now
 }
 
 pub fn season_calendar(store: &FactStore, game: u32) -> Read<Calendar> {
@@ -248,23 +159,16 @@ pub fn plays_these_quests(rules: &Fact) -> bool {
     rules["base_counts"].as_array().is_some_and(|counts| counts.len() == targets)
 }
 
-fn quest_target(store: &FactStore, game: u32, rules: &Fact, kind: i64, level: i64) -> Read<u128> {
-    if kind < quest_constant("QUEST_COUNT") {
-        let slot = (kind * 4 + level - 1) as usize;
-        let target = rules["base_counts"].get(slot).map(amount).filter(|target| *target != 0);
-        return target.ok_or_else(|| Miss::Fault(format!("Missing ordinary quest target {kind} at level {level}")));
-    }
-    let bane_rules = store.require("BaneRules", &[game_key(game)])?;
-    let slot = ((kind - quest_constant("STAND")) * 4 + level - 1) as usize;
-    bane_rules["quest_counts"]
-        .get(slot)
+fn quest_target(rules: &Fact, kind: i64, level: i64) -> Read<u128> {
+    rules["base_counts"]
+        .get((kind * 4 + level - 1) as usize)
         .map(amount)
         .filter(|target| *target != 0)
-        .ok_or_else(|| Miss::Fault(format!("Missing bane quest target {kind} at level {level}")))
+        .ok_or_else(|| Miss::Fault(format!("Missing quest target {kind} at level {level}")))
 }
 
-fn quest_reward_percent(level: i64, bonus_percent: i64) -> i128 {
-    (100 + bonus_percent as i128) * (TABLES.quest_level_step as i128).pow(level as u32)
+fn quest_reward_percent(level: i64, bonus_percent: i64) -> u128 {
+    (100 + bonus_percent as u128) * (TABLES.quest_level_step as u128).pow(level as u32)
 }
 
 fn upgraded_lately(store: &FactStore, game: u32, home: Felt, day: i64) -> Read<bool> {
@@ -275,32 +179,22 @@ fn upgraded_lately(store: &FactStore, game: u32, home: Felt, day: i64) -> Read<b
 pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: i64) -> Read<Option<QuestReading>> {
     let Some(rules) = store.get("QuestRules", &[game_key(game)]) else { return Ok(None) };
     let calendar = season_calendar(store, game)?;
-    let Some(SeasonDay { index, start, .. }) = day_of(&calendar, timestamp)? else { return Ok(None) };
+    let Some(SeasonDay { index, .. }) = day_of(&calendar, timestamp)? else { return Ok(None) };
     let structure = store.require("Structure", &[game_key(game), ("entity_id", home)])?;
     if number(&structure["base"]["category"]) != SCOPE.realm_category {
         return Err(Miss::Fault("A daily quest belongs to a Realm".into()));
     }
-    let today = Today { index, start };
-    let bane = bane_day(store, game, home, today)?;
-    let kind = match bane {
-        Some(bane) => bane.quest,
-        None => daily_quest(calendar.seed, index)?,
-    };
+    let kind = daily_quest(calendar.seed, index)?;
     let quest_id = *TABLES.quest_ids.iter().find(|id| **id == kind).ok_or_else(|| Miss::Fault(format!("Missing quest {kind}")))?;
     let owner = felt(field(structure, "owner")).unwrap_or_default();
     let key = [game_key(game), ("home", home), ("day", small(index))];
     let progress = store.require_or_absent("QuestProgress", &key)?;
-    let ordinary = store.get("LaborGrant", &key);
-    if ordinary.is_none() {
+    let receipt = store.get("LaborGrant", &key);
+    if receipt.is_none() {
         store.absence_known("LaborGrant", &[game_key(game), ("home", home), ("day", small(index)), ("account", owner)])?;
     }
-    let world = matches!(bane.map(|bane| bane.kind), Some(BaneKind::World(_)));
-    let extra = if world { store.get("BaneGrant", &key) } else { None };
-    if world && extra.is_none() {
-        store.absence_known("BaneGrant", &[game_key(game), ("home", home), ("day", small(index)), ("account", owner)])?;
-    }
     let bonus = quest_bonus(store, game, structure, owner, timestamp)?;
-    if ordinary.is_none() {
+    if receipt.is_none() {
         fragment_drip_any(store, game, owner, timestamp, index)?;
     }
     let full = number(field(rules, "bonus_percent")) - 100;
@@ -313,16 +207,11 @@ pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: 
     let level = if completed_level != 0 { completed_level } else { number(&structure["base"]["level"]) + 1 };
     let upgraded = completed_level == 0 && kind == quest_constant("UPGRADE") && upgraded_lately(store, game, home, index)?;
     let counted = if upgraded { 1 } else { amount(field(&progress, "progress")) };
-    let won = world && bane.is_some_and(|bane| bane_broken(&bane, timestamp));
-    let grants = i128::from(ordinary.is_none()) + i128::from(won && extra.is_none());
-    let precision = TABLES.resource_precision as i128;
-    let labor = if grants == 0 {
-        ordinary.map_or(0, |row| amount(field(row, "amount"))) + extra.map_or(0, |row| amount(field(row, "amount")))
-    } else {
-        let scaled = amount(field(rules, "labor")) as i128 * quest_reward_percent(level - 1, percent) / 100;
-        (scaled * grants * precision) as u128
+    let labor = match receipt {
+        Some(receipt) => amount(field(receipt, "amount")),
+        None => amount(field(rules, "labor")) * quest_reward_percent(level - 1, percent) / 100 * TABLES.resource_precision as u128,
     };
-    Ok(Some(QuestReading { quest_id, progress: counted, target: quest_target(store, game, rules, kind, level)?, labor }))
+    Ok(Some(QuestReading { quest_id, progress: counted, target: quest_target(rules, kind, level)?, labor }))
 }
 
 #[cfg(test)]

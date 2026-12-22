@@ -14,7 +14,7 @@ use super::deep_sites::{
 };
 
 fn finish_height() -> u32 {
-    crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into()
+    crate::balance::race::RACE_GOAL.height
 }
 
 fn stop_passive_labor(d: Deployment, home: ResourceKey) {
@@ -94,68 +94,11 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
                 );
                 assert_eq!(crate::logic::race::member(altar).contribution, 0);
                 assert_eq!(altar_minutes(altar), 3 * RESOURCE_PRECISION);
-                assert_eq!(crate::state::read().banes.altar_bars.read((game_id, 1)), 3 * rules.building_pay.ring);
+                let bar = crate::logic::altars::minutes(crate::race::AspectKey { game_id, aspect: 1 });
+                assert_eq!(bar, crate::boons::AltarMinutes { traveller: 3, hunter: 0, worker: 0, warrior: 0 });
             },
         );
     }
-}
-
-#[test]
-fn delayed_altar_ticks_pay_no_glory_for_the_firing_preserve_the_prepared_world_day_and_issue_for_the_following_day() {
-    let (d, game_id) = setup(5);
-    let key = deployed(d, game_id, 1, 400);
-    let home = ResourceKey { game_id, entity_id: army(d, key).owner };
-    seize(d, key, site(d, game_id, crate::rules::DEEP_ALTAR_TRAVELLER), 0);
-    let glory = interact_with_state(
-        d.games,
-        || {
-            let rules = crate::logic::deep_rules::rules();
-            let charge = rules.altar_threshold - rules.building_pay.ring;
-            crate::state::write().banes.altar_bars.write((game_id, 1), charge);
-            crate::logic::race::member(home).glory
-        },
-    );
-    let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
-    super::banes::given_world_bane(d, game_id, 1, crate::banes::ASH_FALL);
-    applied(
-        d,
-        game_id,
-        Command::SetEntityName(crate::names::SetEntityName { entity_id: home.entity_id, name: 'late altar' }),
-        tomorrow,
-    );
-    interact_with_state(
-        d.games,
-        || {
-            assert_eq!(crate::logic::race::member(home).glory, glory);
-            assert_eq!(crate::state::read().banes.first_team_day.read(game_id), Some(1));
-            assert_eq!(crate::logic::banes::kind(game_id, 1), Some(crate::banes::ASH_FALL));
-            assert_eq!(crate::logic::banes::quest_kind(home, 1), crate::quests::CULL);
-            assert_eq!(
-                crate::logic::banes::read_effects(home, tomorrow, tomorrow + 1).windows,
-                array![crate::banes::BaneWindow { kind: crate::banes::ASH_FALL, start: tomorrow, end: tomorrow + 1 }]
-                    .span(),
-            );
-            assert!(crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 2, day: 1 }).is_none());
-            let bane = crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 2, day: 2 }).unwrap();
-            assert_eq!((bane.source, bane.issued_day), (1, 1));
-            assert_eq!(crate::state::read().banes.altar_bars.read((game_id, 1)), 0);
-        },
-    );
-    let next = world_test_support::tests::registrar::day_start(d, game_id, 2);
-    applied(
-        d,
-        game_id,
-        Command::SetEntityName(crate::names::SetEntityName { entity_id: home.entity_id, name: 'after altar' }),
-        next,
-    );
-    interact_with_state(
-        d.games,
-        || {
-            assert_eq!(crate::state::read().banes.world_days.read((game_id, 2)), Some(0));
-            assert_eq!(crate::logic::banes::kind(game_id, 1), Some(crate::banes::ASH_FALL));
-            assert_eq!(crate::logic::race::member(home).glory, glory);
-        },
-    );
 }
 
 fn altar_minutes(home: ResourceKey) -> u128 {

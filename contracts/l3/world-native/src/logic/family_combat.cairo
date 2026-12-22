@@ -28,7 +28,7 @@ pub fn army_fighter(key: ExplorerKey, army: ExplorerTroops) -> Fighter {
 #[inline(always)]
 pub fn guard_fighter(source: GuardSource) -> Fighter {
     match source {
-        GuardSource::Guard((key, _)) => Fighter { entity_id: key.structure_id, slot: key.slot, home: 0 },
+        GuardSource::Guard(key) => Fighter { entity_id: key.structure_id, slot: key.slot, home: 0 },
         GuardSource::Empty => panic!("missing fought guard"),
     }
 }
@@ -184,10 +184,7 @@ pub fn guard_struck(fight: GuardFight, guard_after: Troops) {
     let Some(structure) = fight.target.structure else {
         return;
     };
-    let GuardSource::Guard((_, bps)) = fight.guard.source else {
-        return;
-    };
-    let killed = (fight.guard.army.troops.count - guard_after.count) * 10000 / bps.into();
+    let killed = fight.guard.army.troops.count - guard_after.count;
     if structure.base.category == crate::taxonomy::DEEP_SHADOW_CATEGORY && killed != 0 {
         let home = ResourceKey { game_id: fight.key.game_id, entity_id: fight.army.owner };
         crate::logic::achievements::record(home, crate::achievements::BREAKER, killed);

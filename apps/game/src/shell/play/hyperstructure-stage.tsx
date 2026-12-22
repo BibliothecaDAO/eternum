@@ -8,34 +8,22 @@ import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { AspectRaceCanvas } from "@/ui/features/frontier/aspect/aspect-race-canvas";
 import { AspectStatusCard } from "@/ui/features/frontier/aspect/aspect-status-card";
-import {
-  boonBadgesFromTriumphs,
-  buildAspectTriumphs,
-  heraldBaneBadge,
-  type AspectCardData,
-} from "@/ui/features/frontier/aspect/aspect-status-model";
+import { altarFill, type AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
+import { facesInForce } from "@/ui/features/frontier/day/boon-face";
 
-import { type AspectRaceStanding, RACE_STAGE_COUNT, SEASON_DEEP, type stageTriumphsOf } from "../season";
-
-type StageTriumph = ReturnType<typeof stageTriumphsOf>[number];
+import { type AspectRaceStanding, SEASON_DEEP } from "../season";
 
 export const HyperstructureRaceStage = ({
   byAspect,
   finishHeight,
   ownAspect,
-  triumphs,
   race,
-  dayIndex = null,
-  secondsLeft,
   compact = false,
 }: {
   byAspect: Readonly<Record<AspectId, AspectRaceStanding>>;
   finishHeight: number;
   ownAspect: AspectId | null;
-  triumphs: readonly StageTriumph[];
-  race?: HeraldAspectRace;
-  dayIndex?: number | null;
-  secondsLeft?: number;
+  race: HeraldAspectRace;
   compact?: boolean;
 }) => {
   const standings = aspects.map(({ id }) => ({
@@ -43,8 +31,6 @@ export const HyperstructureRaceStage = ({
     height: byAspect[id].height,
     finished: byAspect[id].finished,
   }));
-  const timeLeft = words.dayLeftCompact(secondsLeft);
-  const altarThreshold = race?.altar_threshold;
 
   return (
     <div className={compact ? "hyper-stage hyper-stage--compact" : "hyper-stage"} data-hyperstructure-stage>
@@ -62,25 +48,15 @@ export const HyperstructureRaceStage = ({
       <CardGrid as="div" className={compact ? "hyper-stage__grid hyper-stage__grid--compact" : "hyper-stage__grid"}>
         {aspects.map(({ id }) => {
           const row = byAspect[id];
-          const daysMap = new Map((race?.triumph_days?.[id] ?? []).map((entry) => [entry.stage, entry.day]));
-          const chips = buildAspectTriumphs(triumphs, daysMap, dayIndex, timeLeft);
-          const baneBadge = heraldBaneBadge(race?.active_banes?.[id], timeLeft);
-          const badges = [...boonBadgesFromTriumphs(chips), ...(baneBadge ? [baneBadge] : [])];
-          const altar =
-            altarThreshold !== undefined && altarThreshold > 0 && race?.altars
-              ? { charge: race.altars[id] ?? 0, threshold: altarThreshold }
-              : null;
+          const boons = race.boons?.[id];
           const card: AspectCardData = {
             aspectId: id,
             height: row.height,
             finishHeight,
-            stage: row.stage,
-            stages: RACE_STAGE_COUNT,
             members: row.members,
             own: ownAspect === id,
-            altar,
-            badges,
-            triumphs: chips,
+            altar: race.altars && race.altar_threshold ? altarFill(race.altars[id], race.altar_threshold) : null,
+            effects: boons ? facesInForce(boons) : [],
           };
           return <AspectStatusCard key={id} card={card} compact={compact} />;
         })}

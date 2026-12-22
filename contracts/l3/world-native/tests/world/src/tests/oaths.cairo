@@ -282,7 +282,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     let discovery = crate::logic::discovery::lore_rules(0, 1, crate::research::LORE_WELLS.into());
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Well);
+        let root = super::registrar::discovery_root(game_id, discovery, 0, crate::discovery::Discovery::Well);
         let (maximum, oaths) = snforge_std::interact_with_state(
             d.games,
             || {
@@ -1035,7 +1035,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
 
 fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     super::registrar::discovery_root(
-        key.game_id, super::registrar::next_finds(d, key), 100, 0, crate::discovery::Discovery::Shrine,
+        key.game_id, super::registrar::next_finds(d, key), 0, crate::discovery::Discovery::Shrine,
     )
 }
 
@@ -1051,8 +1051,8 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::discovery::frontier(detected, 100, empty, seed) == crate::discovery::Discovery::Camp
-            && crate::logic::discovery::frontier(rules, 100, empty, seed) == crate::discovery::Discovery::None {
+        if crate::logic::discovery::frontier(detected, empty, seed) == crate::discovery::Discovery::Camp
+            && crate::logic::discovery::frontier(rules, empty, seed) == crate::discovery::Discovery::None {
             return raw_root;
         }
     }
@@ -1140,7 +1140,9 @@ fn anger_lets_an_army_with_twenty_stamina_attack_where_the_base_cost_refuses_it(
             0
         };
         set_stamina(d, key, oaths, Option::None, Some(20));
-        let camp = place_camp(d, game_id, crate::geometry::neighbor(army.coord, 0));
+        let home = crate::resources::ResourceKey { game_id, entity_id: army.owner };
+        let site = crate::geometry::neighbor(army.coord, 0);
+        let camp = super::registrar::place_camp(d, home, site, 123, FIXTURE_START + 10).entity_id;
         let command = crate::commands::Command::BattleGuard(
             crate::commands::Battle { attacker_id: key.explorer_id, defender_id: camp },
         );
@@ -1383,25 +1385,6 @@ fn stamina_of(d: super::Deployment, key: crate::troops::ExplorerKey) -> u64 {
                 .amount
         },
     )
-}
-
-fn place_camp(d: super::Deployment, game_id: u32, coord: crate::troops::Coord) -> u64 {
-    let context = crate::commands::ExecutionContext {
-        timestamp: FIXTURE_START + 10, ..crate::tests::context(d.games, game_id),
-    };
-    snforge_std::start_cheat_caller_address(d.games, d.games);
-    let site = crate::structures::IStructureOperationsDispatcherTrait::create_discovery(
-        crate::structures::IStructureOperationsDispatcher { contract_address: d.games },
-        game_id,
-        1,
-        coord,
-        crate::discovery::Discovery::Camp,
-        123,
-        FIXTURE_START + 10,
-        crate::commands::action_context(context),
-    );
-    snforge_std::stop_cheat_caller_address(d.games);
-    site
 }
 
 fn army_home(key: crate::troops::ExplorerKey) -> crate::resources::ResourceKey {

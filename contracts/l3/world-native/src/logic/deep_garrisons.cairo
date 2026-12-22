@@ -158,18 +158,14 @@ pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
         if taken.army_home == 0 {
             return;
         }
-        let size = if taken.defender_home == 0 {
+        if taken.defender_home == 0 {
             let troops = crate::logic::deep_sites::beast_size(taken.site);
             crate::logic::achievements::guard_beaten(home, crate::expeditions::DEEP, troops);
-            troops
-        } else {
-            taken.defender_before
-        };
-        crate::logic::quest_progress::guard_beaten(home, size, timestamp);
+        }
+        crate::logic::quest_progress::guard_beaten(home, timestamp);
         if crate::logic::guards::GuardState::next(taken.site, crate::rules::DEEP_GUARD_SLOTS).is_some() {
             return;
         }
-        crate::logic::quest_progress::site_cleared(home, timestamp);
     }
     if taken.army_home != 0 {
         claim_site(taken.site, home, timestamp);

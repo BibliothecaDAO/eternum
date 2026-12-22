@@ -1,10 +1,10 @@
 import { aspects, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeRaceConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
+import type { BoonKind } from "./boons";
 
 export const RACE_MODELS = [
-  "RaceRules",
+  "RaceGoal",
   "RaceMember",
   "AspectHyperstructure",
   "RaceResult",
@@ -13,7 +13,7 @@ export const RACE_MODELS = [
   "Structure",
   "EntityName",
   "GameRegistry",
-  "AltarBar",
+  "AltarMinutes",
   "DeepRules",
 ] as const;
 
@@ -24,12 +24,17 @@ export interface RaceMemberRow {
   mine: boolean;
 }
 
+export interface AltarBar {
+  minutes: Record<BoonKind, number>;
+  full: number;
+}
+
 export interface RaceBoard {
-  rules: NativeRows["RaceRules"];
+  rules: NativeRows["RaceGoal"];
   result: NativeRows["RaceResult"] | null;
-  standings: (NativeRows["AspectHyperstructure"] & { rank: number; stage: number; finished: boolean })[];
+  standings: (NativeRows["AspectHyperstructure"] & { rank: number; finished: boolean })[];
   aspects: { aspect: number; members: RaceMemberRow[] }[];
-  altars: Record<AspectId, { charge: number; threshold: number }> | null;
+  altars: Record<AspectId, AltarBar> | null;
   own: {
     aspect: number;
     members: RaceMemberRow[];
@@ -42,9 +47,9 @@ export function readRaceBoard(
   gameId: number,
   home: bigint | null,
 ): NativeFactResult<{ race: RaceBoard | null }> {
-  const complete = store.absenceKnown("RaceRules", { game_id: gameId });
+  const complete = store.absenceKnown("RaceGoal", { game_id: gameId });
   if (!complete.known) return complete;
-  const rules = store.get("RaceRules", { game_id: gameId });
+  const rules = store.get("RaceGoal", { game_id: gameId });
   if (!rules) return { known: { race: null } };
   const rows: NativeRows["AspectHyperstructure"][] = [];
   for (const aspect of aspects) {
@@ -52,7 +57,7 @@ export function readRaceBoard(
     if (!row) return { unknown: "MISSING_ASPECT_HYPERSTRUCTURE" };
     rows.push(row);
   }
-  const standings = rankRaceStandings(rows, rules.stage_height);
+  const standings = rankRaceStandings(rows, rules.height);
   const rosters: RaceBoard["aspects"] = [];
   for (const { id } of aspects) {
     const members = readAspectMembers(store, gameId, id, home);
@@ -61,18 +66,8 @@ export function readRaceBoard(
   }
   const own = readOwnAspect(store, gameId, home, rosters);
   if (!own.known) return own;
-  const deep = store.get("DeepRules", { game_id: gameId });
-  const altars = deep
-    ? (Object.fromEntries(
-        aspects.map(({ id }) => [
-          id,
-          {
-            charge: store.get("AltarBar", { game_id: gameId, aspect: id })?.charge ?? 0,
-            threshold: deep.altar_threshold,
-          },
-        ]),
-      ) as Record<AspectId, { charge: number; threshold: number }>)
-    : null;
+  const altars = readAltarBars(store, gameId);
+  if (!altars.known) return altars;
   return {
     known: {
       race: {
@@ -80,9 +75,32 @@ export function readRaceBoard(
         standings,
         result: store.get("RaceResult", { game_id: gameId }) ?? null,
         aspects: rosters,
-        altars,
+        altars: altars.known.altars,
         own: own.known.own,
       },
+    },
+  };
+}
+
+function readAltarBars(store: NativeFactStore, gameId: number): NativeFactResult<{ altars: RaceBoard["altars"] }> {
+  if (!store.get("DeepRules", { game_id: gameId })) return { known: { altars: null } };
+  const bars: [AspectId, AltarBar][] = [];
+  for (const { id } of aspects) {
+    const bar = readAltarBar(store, gameId, id);
+    if (!bar.known) return bar;
+    bars.push([id, bar.known]);
+  }
+  return { known: { altars: Object.fromEntries(bars) as Record<AspectId, AltarBar> } };
+}
+
+export function readAltarBar(store: NativeFactStore, gameId: number, aspect: number): NativeFactResult<AltarBar> {
+  const held = store.requireOrAbsent("AltarMinutes", { game_id: gameId, aspect });
+  if (!held.known) return held;
+  const { traveller, hunter, worker, warrior } = held.known;
+  return {
+    known: {
+      minutes: { Traveller: traveller, Hunter: hunter, Worker: worker, Warrior: warrior },
+      full: store.require("DeepRules", { game_id: gameId }).altar_threshold,
     },
   };
 }
@@ -135,27 +153,13 @@ export const gloryAmount = (raw: bigint | string): number => Number(BigInt(raw))
 export const compareAspectMembers = (a: { glory: bigint; home: bigint }, b: { glory: bigint; home: bigint }): number =>
   a.glory === b.glory ? (a.home < b.home ? -1 : 1) : a.glory > b.glory ? -1 : 1;
 
-export const raceStage = (height: number, stageHeight: number): number =>
-  stageHeight <= 0 ? 1 : Math.min(nativeRaceConstants.STAGE_COUNT, Math.floor(Math.max(0, height) / stageHeight) + 1);
-
-export const raceFinishHeight = (stageHeight: number): number => stageHeight * nativeRaceConstants.STAGE_COUNT;
-
-export const raceStageHeight = (finishHeight: number): number =>
-  Math.round(finishHeight / nativeRaceConstants.STAGE_COUNT);
-
 export function rankRaceStandings<Row extends { aspect: number; height: number }>(
   rows: readonly Row[],
-  stageHeight: number,
-): (Row & { rank: number; stage: number; finished: boolean })[] {
-  const finish = raceFinishHeight(stageHeight);
+  finishHeight: number,
+): (Row & { rank: number; finished: boolean })[] {
   const ranked = rows.map((row) => {
-    if (row.height > finish) throw new Error("Race height exceeds its finish");
-    return {
-      ...row,
-      rank: 0,
-      stage: raceStage(row.height, stageHeight),
-      finished: finish > 0 && row.height === finish,
-    };
+    if (row.height > finishHeight) throw new Error("Race height exceeds its finish");
+    return { ...row, rank: 0, finished: finishHeight > 0 && row.height === finishHeight };
   });
   ranked.sort((a, b) => b.height - a.height || a.aspect - b.aspect);
   ranked.forEach((row, index) => {

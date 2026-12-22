@@ -1,7 +1,4 @@
-import {
-  nativeRaceConstants,
-  nativeQuestConstants as quest,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { DAYS_PER_BAG } from "@bibliothecadao/eternum/expeditions";
 import type { AchievementSteps, FindKind } from "../../../source/common/native-preset";
 import { buildingIds } from "../../../source/frontier/native";
@@ -366,8 +363,10 @@ function buildEconomy(
     ...(preset.deep && { deep_rings: buildDeepRings(preset.deep) }),
     discovery: new CairoOption(CairoOptionVariant.None),
     quests: buildQuests(preset),
-    banes: buildBanes(preset),
-    race: buildRace(preset),
+    banes: new CairoOption(CairoOptionVariant.None),
+    race: new CairoOption(CairoOptionVariant.None),
+    ...(preset.boons && { boons: buildBoons(preset.boons) }),
+    ...(preset.race && { race_goal: buildRaceGoal(preset.race, preset.deep) }),
     blitz: buildBlitzRules(preset),
     glory: buildGlory(preset),
     withdrawals: new CairoOption<ReturnType<typeof buildWithdrawals>>(
@@ -577,20 +576,13 @@ function buildBlitzRules(preset: ReturnType<typeof nativePresetForId>) {
   });
 }
 
-function buildRace(preset: ReturnType<typeof nativePresetForId>) {
-  const race = preset.race;
-  if (race === null) return new CairoOption(CairoOptionVariant.None);
-  if (!race || !preset.deep) throw new Error("Race requires the Deep");
+function buildRaceGoal(
+  race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>,
+  deep: ReturnType<typeof nativePresetForId>["deep"],
+) {
+  if (!deep) throw new Error("Race requires the Deep");
   validateRace(race);
-  if (race.stageHeight < preset.deep.buildingPay.center) throw new Error("A tick's height passes a whole stage");
-  return new CairoOption(CairoOptionVariant.Some, {
-    season_days: BigInt(race.seasonDays),
-    stage_height: race.stageHeight,
-    clear_mist_percent: race.clearMistPercent,
-    second_wind_percent: race.secondWindPercent,
-    pale_moon_percent: race.paleMoonPercent,
-    spoils_percent: race.spoilsPercent,
-  });
+  return { season_days: BigInt(race.seasonDays), height: race.height };
 }
 
 function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
@@ -644,53 +636,24 @@ function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["
 }
 
 function validateRace(race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>) {
-  const amounts = [race.seasonDays, race.stageHeight];
+  const amounts = [race.seasonDays, race.height];
   if (
     amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
     race.seasonDays % DAYS_PER_BAG !== 0 ||
-    race.stageHeight > Math.floor(0xffff_ffff / nativeRaceConstants.STAGE_COUNT)
+    race.height > 0xffff_ffff
   )
     throw new Error("Invalid race amounts");
-  const boosts = [race.clearMistPercent, race.secondWindPercent, race.spoilsPercent];
-  if (
-    boosts.some((value) => !Number.isSafeInteger(value) || value < 100 || value > 200) ||
-    !Number.isSafeInteger(race.paleMoonPercent) ||
-    race.paleMoonPercent <= 0 ||
-    race.paleMoonPercent > 100
-  )
-    throw new Error("Invalid Triumph rates");
 }
 
-function buildBanes(preset: ReturnType<typeof nativePresetForId>) {
-  const rules = preset.banes;
-  if (rules === null) return new CairoOption(CairoOptionVariant.None);
-  if (!rules || preset.dailyQuest === null) throw new Error("Banes require daily quests");
-  const percentages = [
-    rules.chanceStep,
-    rules.quorumPercent,
-    rules.beastPercent,
-    rules.staminaPercent,
-    rules.productionPercent,
-  ];
-  if (
-    percentages.some((value) => !Number.isSafeInteger(value) || value <= 0 || value > 0xffff) ||
-    rules.chanceStep > 100 ||
-    rules.quorumPercent > 100 ||
-    rules.beastPercent < 100 ||
-    rules.staminaPercent > 100 ||
-    rules.productionPercent > 100
-  )
-    throw new Error("Invalid bane percentages");
-  if (rules.questCounts.length !== 12 || rules.questCounts.some((value) => !Number.isSafeInteger(value) || value <= 0))
-    throw new Error("Invalid bane quest counts");
-  return new CairoOption(CairoOptionVariant.Some, {
-    chance_step: rules.chanceStep,
-    quorum_percent: rules.quorumPercent,
-    beast_percent: rules.beastPercent,
-    stamina_percent: rules.staminaPercent,
-    production_percent: rules.productionPercent,
-    quest_counts: rules.questCounts.map(BigInt),
-  });
+function buildBoons(boons: NonNullable<ReturnType<typeof nativePresetForId>["boons"]>) {
+  if (Object.values(boons).some((percent) => !Number.isSafeInteger(percent) || percent <= 0 || percent >= 100))
+    throw new Error("Invalid Boon percentages");
+  return {
+    traveller_percent: boons.travellerPercent,
+    hunter_percent: boons.hunterPercent,
+    worker_percent: boons.workerPercent,
+    warrior_percent: boons.warriorPercent,
+  };
 }
 
 function buildQuests(preset: ReturnType<typeof nativePresetForId>) {

@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::Fold;
+use crate::race::RACE_MODELS;
 use crate::schema::Registry;
 use crate::values::{Fact, felt, field, number};
 
@@ -48,7 +49,7 @@ pub fn build_aspect_roster(
     game: u32,
     aspect: i64,
 ) -> Result<Option<Vec<RosterMember>>, String> {
-    if game_facts(fold, registry, "RaceRules", game).is_empty() {
+    if RACE_MODELS.iter().all(|model| game_facts(fold, registry, model, game).is_empty()) {
         return Ok(None);
     }
     let glory = by_entity(game_facts(fold, registry, "RaceMember", game));

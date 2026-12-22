@@ -37,7 +37,6 @@ import {
   SEAL_PRICE_CENTS,
   TroopType,
   aspects,
-  baneQuests,
   buildingName,
   buildingOpensAtLevel,
   dailyQuests,
@@ -47,7 +46,6 @@ import {
   questObjective,
   rankName,
   resourceName,
-  worldBanes,
   BuildingType,
 } from "@bibliothecadao/types";
 
@@ -123,9 +121,7 @@ export const frontierPhrases = (
   nativeRules,
   nativeFragments,
   nativeOaths,
-  nativeRace,
   {
-    aspectWords,
     appWords,
     buildGroups,
     chatWords,
@@ -141,7 +137,6 @@ export const frontierPhrases = (
     relicKinds,
     commandBits,
     seasonDayUnitSeconds,
-    nativeBane,
     nativeQuest,
     nativeResearch,
     contract,
@@ -160,8 +155,7 @@ export const frontierPhrases = (
     layerswapSources,
     oathEffectDescription,
     relicEffect,
-    triumphHead,
-    worldBaneHead,
+    boonTable,
   },
 ) => {
   const stamina = config.troop.stamina;
@@ -176,7 +170,7 @@ export const frontierPhrases = (
     limit.kingdomDeploymentCap,
     limit.empireDeploymentCap,
   ];
-  const finishHeight = nativeRace.STAGE_COUNT * preset.race.stageHeight;
+  const finishHeight = preset.race.height;
   const aspectOrders = orders.filter((order) => order.aspect !== null);
   const aspectOrderCount = aspectOrders.length;
   const rateOf = (buildingId) =>
@@ -275,11 +269,6 @@ export const frontierPhrases = (
     maxStamina: stamina.staminaKnightMax,
     staminaPerSecond: stamina.staminaGainPerTick / tick,
     deepLossPerTick: deepOuterRing.poison,
-  };
-  const baneRules = {
-    beast_percent: preset.banes.beastPercent,
-    stamina_percent: preset.banes.staminaPercent,
-    production_percent: preset.banes.productionPercent,
   };
   return [
     {
@@ -448,7 +437,7 @@ export const frontierPhrases = (
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
         `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-        `reaches ${n(preset.deep.altarThreshold)}`,
+        `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Boon to your Aspect`,
         ...deepFamilies.map((family) => DEEP_BEASTS[family].name),
       ],
     },
@@ -519,33 +508,15 @@ export const frontierPhrases = (
     {
       page: "frontier/banes",
       phrases: [
-        `The first ${n(preset.banes.quietDays)} game days never have a World Bane. From day ${n(preset.banes.quietDays + 1)} onward`,
-        `adds +${n(preset.banes.chanceStep)}% to the chance of one on the next day.`,
-        `${worldBaneHead(nativeBane.ASH_FALL, baneRules).name} applies to all realm building production (wheat, labor, and troop training).`,
-        `Once ${n(preset.banes.quorumPercent)}% of your Aspect's members who deployed at least one army on the previous game day finish theirs, the World Bane ends for your Aspect`,
-        `World Banes stop for the rest of the season.`,
-        ...worldBanes.map((entry) => {
-          const head = worldBaneHead(entry.id, baneRules);
-          const q = baneQuests.find((item) => item.id === entry.quest);
-          const offset = (entry.quest - nativeQuest.STAND) * config.realmMaxLevel;
-          const targets = preset.banes.questCounts
-            .slice(offset, offset + config.realmMaxLevel)
-            .map(n)
-            .join(" / ");
-          return `${head.name} ${head.rule}. ${q.name}: ${questObjective(q)} ${targets}`;
-        }),
-        ...Object.entries(aspectWords.triumph).map(([stageKey]) => {
-          const stage = Number(stageKey);
-          const percent = {
-            [nativeRace.CLEAR_MIST_STAGE]: preset.race.clearMistPercent,
-            [nativeRace.SECOND_WIND_STAGE]: preset.race.secondWindPercent,
-            [nativeRace.PALE_MOON_STAGE]: preset.race.paleMoonPercent,
-            [nativeRace.SPOILS_STAGE]: preset.race.spoilsPercent,
-          }[stage];
-          if (percent === undefined) throw new Error(`Missing Triumph check for stage ${stageKey}`);
-          const head = triumphHead(stage, percent);
-          return `${head.name} ${head.rule}.`;
-        }),
+        `The bar is full at ${n(preset.deep.altarThreshold)} minutes.`,
+        ...boonTable({
+          Traveller: preset.boons.travellerPercent,
+          Hunter: preset.boons.hunterPercent,
+          Worker: preset.boons.workerPercent,
+          Warrior: preset.boons.warriorPercent,
+        })
+          .split("\n")
+          .map((row) => row.replaceAll(" | ", " ")),
       ],
     },
     {
@@ -647,15 +618,9 @@ export const publicDataPhrases = (release, heraldLimits, dashboardOrigins, publi
   ];
 };
 
-export const expectedPhrases = (
-  frontier,
-  frontierPreset,
-  nativeRules,
-  nativeFragments,
-  nativeOaths,
-  nativeRace,
-  extra,
-) => [...frontierPhrases(frontier, frontierPreset, nativeRules, nativeFragments, nativeOaths, nativeRace, extra)];
+export const expectedPhrases = (frontier, frontierPreset, nativeRules, nativeFragments, nativeOaths, extra) => [
+  ...frontierPhrases(frontier, frontierPreset, nativeRules, nativeFragments, nativeOaths, extra),
+];
 
 export const expectedPageIcons = ({
   aspectMeaning,
@@ -664,13 +629,7 @@ export const expectedPageIcons = ({
   iconUrl,
   relicKinds,
   relicMeaning,
-  worldBaneHead,
 }) => {
-  const baneRules = {
-    beast_percent: frontierPreset.banes.beastPercent,
-    stamina_percent: frontierPreset.banes.staminaPercent,
-    production_percent: frontierPreset.banes.productionPercent,
-  };
   return [
     {
       page: "frontier/buildings",
@@ -679,10 +638,6 @@ export const expectedPageIcons = ({
     {
       page: "frontier/relics",
       icons: relicKinds.map((kind) => iconUrl(relicMeaning(kind), 128)),
-    },
-    {
-      page: "frontier/banes",
-      icons: worldBanes.map((entry) => iconUrl(worldBaneHead(entry.id, baneRules).icon, 128)),
     },
     {
       page: "data/dashboard",
@@ -717,11 +672,9 @@ export const loadBalanceSources = async () => {
     );
     const frontierConfig = loadNativePresetConfiguration("madara.frontier", frontierPreset.id);
     const {
-      nativeBaneConstants: nativeBane,
       nativeFragmentConstants: nativeFragments,
       nativeOathConstants: nativeOaths,
       nativeQuestConstants: nativeQuest,
-      nativeRaceConstants: nativeRace,
       nativeResearchConstants: nativeResearch,
       nativeRuleConstants: nativeRules,
     } = await server.ssrLoadModule(join(here, "../../../contracts/l3/world-native/schema/balance.gen.ts"));
@@ -736,7 +689,6 @@ export const loadBalanceSources = async () => {
     );
     const {
       words: {
-        aspectPage: aspectWords,
         buildGroups,
         chat: chatWords,
         cosmetics: cosmeticsWords,
@@ -796,7 +748,7 @@ export const loadBalanceSources = async () => {
     const { relicEffect } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/features/frontier/relics/relic-catalog.ts"),
     );
-    const { triumphHead, worldBaneHead } = await server.ssrLoadModule(join(here, "../docs/utils/bane-faces.ts"));
+    const { boonTable } = await server.ssrLoadModule(join(here, "../docs/utils/boon-table.ts"));
     const devRelease = JSON.parse(readFileSync(join(here, "../../../deploy/release/dev.json"), "utf8"));
     const productionRelease = JSON.parse(readFileSync(join(here, "../../../deploy/release/production.json"), "utf8"));
     const environments = JSON.parse(readFileSync(join(here, "../../../deploy/first/environments.json"), "utf8"));
@@ -828,14 +780,11 @@ export const loadBalanceSources = async () => {
       frontierPreset,
       frontierConfig,
       historicalFrontierPreset,
-      nativeBane,
       nativeFragments,
       nativeOaths,
       nativeQuest,
-      nativeRace,
       nativeResearch,
       nativeRules,
-      aspectWords,
       appWords,
       buildGroups,
       chatWords,
@@ -871,8 +820,7 @@ export const loadBalanceSources = async () => {
       layerswapSources,
       oathEffectDescription,
       relicEffect,
-      triumphHead,
-      worldBaneHead,
+      boonTable,
       productionRelease,
       devBuild,
       productionPlayOrigin: environments.production.origin,
@@ -1052,14 +1000,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     frontierConfig,
     nativeFragments,
     nativeOaths,
-    nativeRace,
     nativeRules,
     payoutWalletChangeSeconds,
     raceClaimWindowSeconds,
   } = sources;
   const llm = readFileSync(join(dist, "llm.txt"), "utf8");
   const phrases = [
-    ...expectedPhrases(frontierConfig, frontierPreset, nativeRules, nativeFragments, nativeOaths, nativeRace, sources),
+    ...expectedPhrases(frontierConfig, frontierPreset, nativeRules, nativeFragments, nativeOaths, sources),
     ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds, sources.starknetWallets),
     ...publicDataPhrases(sources.productionRelease, sources.heraldLimits, sources.dashboardOrigins, sources.publicData),
   ];

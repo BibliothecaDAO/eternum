@@ -79,7 +79,7 @@ export const readSiteCard = (
   const guards = getDefendingGuards(structure, store, attack?.timestamp);
   const guard = guards?.[0];
   const kind = siteKindOf(structure.base.category);
-  const baseReward = kind === "Ruin" ? null : readSiteReward(store, site, attack?.timestamp).known?.reward;
+  const baseReward = kind === "Ruin" ? null : readSiteReward(store, site).known?.reward;
   const planned = attack ? forecastFrom(store, attack, structure.entity_id) : undefined;
   const clean = clearsCleanly(planned?.forecast, guards?.length ?? 0);
   const reward = baseReward && attack ? attackerReward(store, attack, baseReward, clean) : baseReward;

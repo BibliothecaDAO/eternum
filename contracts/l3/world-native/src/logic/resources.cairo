@@ -45,20 +45,16 @@ pub fn rule(resource_type: u8) -> crate::resources::ResourceRule {
     *crate::balance::resources::RESOURCE_RULES.span().at(resource_type.into() - 1)
 }
 
-fn troop_production_effects(
-    key: ResourceKey, troops: Span<crate::resources::SettledResource>, now: u32,
-) -> Option<crate::banes::BaneEffects> {
+fn troop_rate_windows(
+    key: ResourceKey, kinds: Span<u8>, troops: Span<crate::resources::SettledResource>, now: u32,
+) -> Span<Span<crate::boons::RateWindow>> {
     let mut since = now;
     for kind in troops {
         if *kind.production.building_count != 0 {
             since = core::cmp::min(since, *kind.production.last_settled_at);
         }
     }
-    if since < now {
-        Some(crate::logic::banes::effects(key, since.into(), now.into()))
-    } else {
-        None
-    }
+    crate::logic::boon_effects::worker_rates(key, kinds, since.into(), now.into())
 }
 
 #[starknet::component]
@@ -354,10 +350,10 @@ pub mod ResourceState {
                 resource.production.last_settled_at = since;
             }
             if since < now && resource.production.building_count != 0 {
-                let effects = crate::logic::banes::effects(key, since.into(), now.into());
-                crate::resources::settle_windows(
-                    resource_type, ref resource, unit_weight, now, effects.windows, effects.production_percent,
+                let rates = crate::logic::boon_effects::worker_rates(
+                    key, array![resource_type].span(), since.into(), now.into(),
                 );
+                crate::resources::settle_windows(resource_type, ref resource, unit_weight, now, *rates.at(0));
             } else {
                 resource.production.last_settled_at = core::cmp::max(since, now);
             }
@@ -375,7 +371,7 @@ pub mod ResourceState {
             }
             let stored = stored.span();
             let settled = crate::resources::settle_together(
-                kinds, stored, store, now, super::troop_production_effects(key, stored, now),
+                kinds, stored, store, now, super::troop_rate_windows(key, kinds, stored, now),
             );
             let mut asked = (*stored.at(0), *settled.at(0));
             let mut others = 0;

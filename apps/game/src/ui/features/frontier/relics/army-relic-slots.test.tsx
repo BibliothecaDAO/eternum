@@ -293,16 +293,12 @@ it("shows the four empty relic slots before FillRelics arrives and unlocks the r
   store.applyFacts([
     ...sellingFragments(store),
     {
-      model: "RaceRules",
+      model: "RaceGoal",
       key: "0x910",
       value: {
         game_id: 1,
         season_days: 14,
-        stage_height: 100,
-        clear_mist_percent: 100,
-        second_wind_percent: 100,
-        pale_moon_percent: 100,
-        spoils_percent: 100,
+        height: 500,
       },
     },
     {

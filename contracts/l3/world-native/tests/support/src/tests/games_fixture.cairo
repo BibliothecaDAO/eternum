@@ -149,6 +149,7 @@ pub mod GamesFixture {
         fn initialize_structure_guards(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
+            home: u64,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
@@ -159,6 +160,7 @@ pub mod GamesFixture {
                     class_hash: fixture_class(key.game_id, crate::slots::MAP),
                 },
                 key,
+                home,
                 seed,
                 timestamp,
                 rules,

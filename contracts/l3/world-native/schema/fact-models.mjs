@@ -396,6 +396,65 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::race::RaceGoal",
+    members: [
+      { name: "season_days", type: "core::integer::u64" },
+      { name: "height", type: "core::integer::u32" },
+    ],
+  },
+  {
+    type: "enum",
+    name: "world_native::boons::BoonKind",
+    variants: ["Traveller", "Hunter", "Worker", "Warrior"].map((name) => ({ name, type: "()" })),
+  },
+  {
+    type: "enum",
+    name: "core::option::Option::<world_native::boons::BoonKind>",
+    variants: [
+      { name: "Some", type: "world_native::boons::BoonKind" },
+      { name: "None", type: "()" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::AltarMinutes",
+    members: ["traveller", "hunter", "worker", "warrior"].map((name) => ({ name, type: "core::integer::u32" })),
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonDayKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "aspect", type: "core::integer::u8" },
+      { name: "day", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::SentBane",
+    members: [
+      { name: "kind", type: "world_native::boons::BoonKind" },
+      { name: "sender", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonDay",
+    members: [
+      { name: "boon", type: "core::option::Option::<world_native::boons::BoonKind>" },
+      { name: "banes", type: "core::array::Span::<world_native::boons::SentBane>" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boons::BoonRules",
+    members: ["traveller_percent", "hunter_percent", "worker_percent", "warrior_percent"].map((name) => ({
+      name,
+      type: "core::integer::u8",
+    })),
+  },
+  {
+    type: "struct",
     name: "world_native::banes::WorldBane",
     members: [
       {
@@ -1281,7 +1340,9 @@ const presetDerivedModels = new Set([
   "AspectRules",
   "QuestRules",
   "BaneRules",
+  "BoonRules",
   "RaceRules",
+  "RaceGoal",
   "BlitzRules",
   "ResourceRule",
   "ProductionRecipe",
@@ -1443,6 +1504,12 @@ export function defineFactModels({ struct, model: declare }) {
         parent: "DeepRules",
         value: "zero",
         meaning: "This Aspect has not received an Altar charge in this game.",
+      };
+    if (row.name === "AltarMinutes")
+      row.absence = {
+        parent: "DeepRules",
+        value: "zero",
+        meaning: "This Aspect has held no Altar in this game.",
       };
     if (row.name === "QuestProgress")
       row.absence = {
@@ -1654,6 +1721,7 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositReceipt"),
     ),
     model("RaceRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceRules")),
+    model("RaceGoal", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceGoal")),
     model(
       "BlitzRules",
       "game",
@@ -1677,7 +1745,16 @@ export function defineFactModels({ struct, model: declare }) {
       { name: "won", type: "core::integer::u128" },
     ]),
     model("AspectHyperstructure", "game", struct("race::AspectKey"), struct("race::AspectHyperstructure")),
-    model("TriumphDay", "game", struct("race::TriumphKey"), [{ name: "day", type: "core::integer::u64" }]),
+    model(
+      "TriumphDay",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "aspect", type: "core::integer::u8" },
+        { name: "stage", type: "core::integer::u8" },
+      ],
+      [{ name: "day", type: "core::integer::u64" }],
+    ),
     model(
       "BlitzPoints",
       "game",
@@ -1701,6 +1778,9 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("RaceResult", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceResult")),
     model("BaneRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("banes::BaneRules")),
+    model("BoonRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("boons::BoonRules")),
+    model("AltarMinutes", "game", struct("race::AspectKey"), struct("boons::AltarMinutes")),
+    model("BoonDay", "game", struct("boons::BoonDayKey"), struct("boons::BoonDay")),
     model("QuestRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("quests::QuestRules")),
     model(
       "QuestProgress",
@@ -2238,7 +2318,9 @@ export const syncScopes = {
   AspectRules: "shared",
   QuestRules: "shared",
   BaneRules: "shared",
+  BoonRules: "shared",
   RaceRules: "shared",
+  RaceGoal: "shared",
   BlitzRules: "shared",
   RaceMember: "shared",
   Achievement: byEntity,
@@ -2256,6 +2338,8 @@ export const syncScopes = {
   BaneProgress: "shared",
   TeamBane: "shared",
   AltarBar: "shared",
+  AltarMinutes: "shared",
+  BoonDay: "shared",
   BaneGrant: { owners: ["account"] },
   QuestProgress: { entities: ["home"] },
   QuestUpgrade: { entities: ["home"] },

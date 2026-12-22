@@ -1,5 +1,5 @@
 import { questWeek, safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { questCatalog } from "@bibliothecadao/types";
+import { dailyQuests } from "@bibliothecadao/types";
 
 import { dayQuestFace } from "../day/day-quest-face";
 import type { DayQuestFace } from "../day/quest-dock-view";
@@ -23,7 +23,7 @@ export function readQuestWeek(
 ): WeekDay[] {
   const { seed } = store.require("GameRegistry", { game_id });
   return questWeek(seed, todayIndex).map(({ day, quest }) => {
-    const id = questCatalog.find(({ id }) => id === quest)?.id;
+    const id = dailyQuests.find(({ id }) => id === quest)?.id;
     if (id === undefined) throw new Error(`Missing quest ${quest}`);
     return {
       day: day + 1,

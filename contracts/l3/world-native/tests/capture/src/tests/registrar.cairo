@@ -185,7 +185,7 @@ fn an_empty_surface_tile_pays_one_percent_of_the_army_in_labor_and_the_veil_and_
         let resources = IResourceOperationsDispatcher { contract_address: d.games };
         let essence = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::ESSENCE };
         let essence_before = resources.resource_balance(essence);
-        let root = discovery_root(game_id, next_finds(d, key), 100, 0, crate::discovery::Discovery::None);
+        let root = discovery_root(game_id, next_finds(d, key), 0, crate::discovery::Discovery::None);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, NOW + 1));
         assert_eq!(
             resources.resource_balance(ResourceSlot { resource_type: crate::resources::LABOR, ..essence }),
@@ -503,7 +503,7 @@ fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
         } else {
             crate::discovery::Discovery::None
         };
-        let root = discovery_root(game_id, next_finds(d, key), 100, count, expected);
+        let root = discovery_root(game_id, next_finds(d, key), count, expected);
         let time = NOW + 1 + Into::<u8, u64>::into(index);
         assert!(time < tomorrow);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, time));
@@ -642,7 +642,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         let mut chosen = None;
         for sample in 0_u64..10000 {
             let seed: u256 = sample.into();
-            if crate::logic::discovery::frontier(enabled, 100, 0, seed) == expected {
+            if crate::logic::discovery::frontier(enabled, 0, seed) == expected {
                 chosen = Some(seed);
                 break;
             }

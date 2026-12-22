@@ -18,8 +18,6 @@ const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("shop.title");
 const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
-const NOTICE_MS = 15_000;
-const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
@@ -141,7 +139,6 @@ const SHOP_ENTRY = `(() => {
 
 const SIGNS = `({
   tones: [...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone),
-  baneOrb: document.querySelector("[data-daily-quest-chip]")?.dataset.standing?.startsWith("bane") ?? false,
 })`;
 
 const shopEntryCheck = (entry, phone) => ({
@@ -151,8 +148,8 @@ const shopEntryCheck = (entry, phone) => ({
 });
 
 const signsCheck = (signs) => ({
-  check: "the quest orb wears the bane, and the Triumph stands as a medallion",
-  ok: signs.baneOrb && signs.tones.includes("good") && !signs.tones.includes("bane"),
+  check: "the day's Boon and Bane each stand as a medallion",
+  ok: signs.tones.includes("good") && signs.tones.includes("ember"),
   signs,
 });
 
@@ -275,11 +272,9 @@ const FLOWS = {
   race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
   "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
   "hud-crowded": PANELS,
-  "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
+  "bane-warrior": [{ ...QUEST_CARD, standing: "running" }],
+  "bane-worker": [{ ...QUEST_CARD, standing: "completed" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
-  "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
-  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("claimTwice", "bane-collected")],
-  "bane-team": [{ ...QUEST_CARD, standing: "bane-held" }],
   shop: [
     ...OPEN_SHOP,
     { name: "packs", act: tab("packs") },
@@ -404,7 +399,6 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   const record = { scenario, size: size.name, ready: false, presses: [], checks: [] };
   record.ready = await enterScenario(b, baseUrl, scenario);
   if (!record.ready) return record;
-  await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
   record.still = await shootPage(devTools, out, `${scenario}-${size.name}`);
   record.checks.push(layoutCheck(b, "the HUD's layout holds"));

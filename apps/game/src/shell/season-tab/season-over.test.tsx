@@ -17,7 +17,7 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => "web",
 }));
 const raceStore = vi.hoisted(() => ({
-  get: (model: string) => (model === "RaceRules" && facts.race ? {} : undefined),
+  get: (model: string) => (model === "RaceGoal" && facts.race ? {} : undefined),
 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
@@ -60,7 +60,6 @@ vi.mock("./finished-game", () => {
     finish_height: 10_000,
     season_days: 18,
     heights: { 1: 800, 2: 4_857, 3: 10_000, 4: 3_220 },
-    triumph_percents: { 1: 200, 2: 200, 3: 50, 4: 200 },
     winner: 3,
   };
   return {

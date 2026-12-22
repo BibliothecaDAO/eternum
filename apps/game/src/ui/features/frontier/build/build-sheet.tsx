@@ -188,7 +188,7 @@ const givesOf = ({ effect }: BuildOption): BuildTile["gives"] =>
   effect.kind === "produces"
     ? {
         icon: FRONTIER_STORES[madeStore(effect.resource)].icon,
-        value: <BaneFigure figure="production">{buildRate(effect)}</BaneFigure>,
+        value: <BaneFigure figure="Worker">{buildRate(effect)}</BaneFigure>,
       }
     : { icon: "storehouse" };
 

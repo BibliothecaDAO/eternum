@@ -60,7 +60,7 @@ describe("the player phrases the guard reads", () => {
 describe("the guard", () => {
   it("refuses a phrase a test asserts, finds by, compares or keeps in a table, whole or filled in by hand, and a stand-in for one", async () => {
     expect(await hits(TEST, `expect(text).toContain(${quoted(words.wallet.createWallet)});`)).toBe(1);
-    expect(await hits(TEST, `expect(text).toBe(${quoted(words.dayBanner.productionBane(50))});`)).toBe(1);
+    expect(await hits(TEST, `expect(text).toBe(${quoted(words.dayBanner.upgradeDetail(3))});`)).toBe(1);
     expect(await hits(TEST, `await press(ui, ${quoted(words.wallet.createWallet)});`)).toBe(1);
     expect(await hits(TEST, `it.each([["wallet", ${quoted(words.wallet.createWallet)}]])("%s", () => {});`)).toBe(1);
     expect(await hits(STEPS, `const LOST = ${quoted(words.fight.armyLost)};`)).toBe(1);

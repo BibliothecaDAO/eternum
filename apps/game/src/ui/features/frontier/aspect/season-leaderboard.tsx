@@ -24,15 +24,16 @@ import { words } from "@/ui/design-system/kit/words";
 import { LordName } from "../board/realm-marks";
 import { RefusedVerb } from "../refused-verb";
 import { WhatsNewButton, WhatsNewNote } from "../whats-new-popup";
-import type { AspectEffect } from "./aspect-effects";
+import type { BoonFace } from "../day/boon-face";
+import type { AltarFill } from "./aspect-status-model";
 
 export interface SeasonAspect {
   aspectId: AspectId;
   rank: number;
   height: number;
   own: boolean;
-  altar: { charge: number; threshold: number } | null;
-  effects: readonly AspectEffect[];
+  altar: AltarFill | null;
+  effects: readonly BoonFace[];
 }
 
 type GloryNames = "ready" | "loading" | { retry: () => void };
@@ -40,7 +41,6 @@ type GloryNames = "ready" | "loading" | { retry: () => void };
 export interface SeasonLeaderboardProps {
   race: readonly SeasonAspect[];
   finishHeight: number;
-  stages: number;
   result: { winner: string | null } | null;
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[];
   ownHome: string | null;
@@ -85,7 +85,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
   );
 };
 
-const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
+const RaceTowers = ({ race, finishHeight }: SeasonLeaderboardProps) => (
   <div className="season-board__race">
     <ol className="season-towers season-board__aspects" aria-label={words.aspectPage.race}>
       {race.map((aspect) => (
@@ -109,7 +109,6 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
                 {formatShort(aspect.height)}
               </b>
             </span>
-            <StageNotches stages={stages} axis="bottom" />
             <span className="season-towers__medal">
               <HudPlaceMedal place={aspect.rank} size={30} below={words.seasonBoard.place(aspect.rank)} />
             </span>
@@ -127,7 +126,7 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
   </div>
 );
 
-const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
+const RaceLanes = ({ race, finishHeight }: SeasonLeaderboardProps) => (
   <ol className="season-lanes season-board__aspects" aria-label={words.aspectPage.race}>
     {race.map((aspect) => (
       <li
@@ -153,7 +152,6 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             aria-label={words.aspectPage.height(aspect.height, finishHeight)}
           >
             <i className="season-lanes__fill" />
-            <StageNotches stages={stages} axis="left" />
             <span className="season-lanes__height" data-race-height>
               {formatExact(aspect.height)}
             </span>
@@ -175,14 +173,6 @@ const SeasonNews = () => (
   </section>
 );
 
-const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left" }) => (
-  <span className="season-board__notches" data-axis={axis} aria-hidden>
-    {Array.from({ length: stages - 1 }, (_, index) => (
-      <i key={index} style={{ [axis]: `${((index + 1) / stages) * 100}%` }} />
-    ))}
-  </span>
-);
-
 const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: ReactNode }) =>
   aspect.altar ? (
     <span
@@ -199,14 +189,14 @@ const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: React
     children
   );
 
-const AspectEffectChips = ({ effects }: { effects: readonly AspectEffect[] }) =>
+const AspectEffectChips = ({ effects }: { effects: readonly BoonFace[] }) =>
   effects.length > 0 && (
     <span className="season-board__effects">
       {effects.map((effect) => (
         <span
           key={effect.name}
           className="season-board__effect"
-          data-effect={effect.kind}
+          data-effect={effect.effect}
           role="img"
           aria-label={effect.name}
           data-tip={effect.name}

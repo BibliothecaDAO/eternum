@@ -186,7 +186,6 @@ it("leads only to Season and on from an ended Aspect season, whose LORDS are sen
       finish_height: 10_000,
       season_days: 50,
       heights: { 1: 10_000, 2: 5_000, 3: 2_000, 4: 1_000 },
-      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
     },
     player_state: {
       registered: true,

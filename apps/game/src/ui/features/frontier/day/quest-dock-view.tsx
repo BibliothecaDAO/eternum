@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading } from "@/ui/design-system/kit/hud-elements";
@@ -11,13 +9,9 @@ import {
   HudQuestClose,
   HudQuestPanel,
   HudQuestRewards,
-  HudQuestRibbon,
   HudQuestDone,
   HudQuestTrack,
-  HudQuestTwice,
   HudQuestWarning,
-  type QuestBadge,
-  type QuestPicture,
   type QuestReward,
 } from "@/ui/design-system/kit/quest-panel";
 import { words } from "@/ui/design-system/kit/words";
@@ -33,7 +27,6 @@ import {
 } from "@bibliothecadao/types";
 
 import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
-import type { BaneFace } from "./bane-face";
 import { QUEST_STANDINGS, type QuestStanding } from "./quest-standing";
 
 export interface DayQuestFace extends QuestLine {
@@ -47,7 +40,7 @@ export interface DayQuestReading {
   target: number;
   reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
   overflow?: QuestRewardOverflow;
-  state: "running" | "done" | "collected" | "again";
+  state: "running" | "done" | "collected";
   boost?: QuestBoost | null;
 }
 
@@ -60,21 +53,12 @@ const QUEST_BOOST_ICON = {
   wonder: "realm",
 } as const satisfies Record<QuestBoost["source"], IconMeaning>;
 
-export interface BaneStanding extends BaneFace {
-  standing: string;
-  spoken: string;
-  broken: boolean;
-  sender: AspectId | null;
-}
-
 export interface QuestDockProps {
   layout: "desktop" | "phone";
   speaker: AspectId;
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
   standing: QuestStanding;
-  bane: BaneStanding | null;
-  undrawn?: boolean;
   collecting: boolean;
   onCollect: () => void;
   onClose: () => void;
@@ -86,15 +70,13 @@ export const QuestDockView = ({
   quest,
   reading,
   standing,
-  bane,
-  undrawn = false,
   collecting,
   onCollect,
   onClose,
 }: QuestDockProps) => {
-  const name = bane ? bane.name : quest ? quest.name : undrawn ? words.dayBanner.undrawnTitle : words.dayBanner.quest;
-  const title = bane && layout === "phone" ? bane.title : name;
-  const collectable = reading !== null && (reading.state === "done" || reading.state === "again");
+  const name = quest ? quest.name : words.dayBanner.quest;
+  const emissary = resolveAspectEmissary(speaker);
+  const collectable = reading !== null && reading.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const [confirming, setConfirming] = useState(false);
   const confirmOpen = confirming && overflow !== null && !collecting;
@@ -116,10 +98,10 @@ export const QuestDockView = ({
     <HudQuestPanel
       layout={layout}
       tone={QUEST_STANDINGS[standing].tone}
-      picture={questPicture(bane, speaker)}
-      badge={questBadge(bane, quest, speaker)}
-      kicker={bane?.kicker ?? words.dayBanner.quest}
-      title={title}
+      picture={{ icon: emissary.portrait, alt: emissary.name }}
+      badge={{ aspect: speaker }}
+      kicker={words.dayBanner.quest}
+      title={name}
       label={name}
       attributes={{
         "data-daily-quest": "",
@@ -127,7 +109,6 @@ export const QuestDockView = ({
         "data-hud-part": "",
         "data-standing": standing,
       }}
-      ribbon={bane && <BaneRibbon bane={bane} state={reading?.state} />}
       controls={<HudQuestClose onClose={onClose} />}
     >
       {quest && reading ? (
@@ -142,7 +123,6 @@ export const QuestDockView = ({
           />
           <HudQuestRewards
             rewards={questRewards(reading)}
-            extra={bane?.doubles && <HudQuestTwice spent={bane.broken || reading.state === "collected"} />}
             end={
               <End
                 state={reading.state}
@@ -155,54 +135,10 @@ export const QuestDockView = ({
             }
           />
         </>
-      ) : undrawn ? (
-        <span data-quest-undrawn>
-          <HudQuestLine>{words.dayBanner.undrawnLine}</HudQuestLine>
-        </span>
       ) : (
         <HudLoading line={words.dayBanner.reading} />
       )}
     </HudQuestPanel>
-  );
-};
-
-const questPicture = (bane: BaneStanding | null, speaker: AspectId): QuestPicture => {
-  if (bane) return { icon: bane.painting, alt: bane.name };
-  const emissary = resolveAspectEmissary(speaker);
-  return { icon: emissary.portrait, alt: emissary.name };
-};
-
-const questBadge = (
-  bane: BaneStanding | null,
-  quest: DayQuestFace | null,
-  speaker: AspectId,
-): QuestBadge | undefined => {
-  if (!bane) return { aspect: speaker };
-  return quest ? { icon: quest.icon } : undefined;
-};
-
-const BaneRibbon = ({ bane, state }: { bane: BaneStanding; state: DayQuestReading["state"] | undefined }) => {
-  if (bane.broken) {
-    const line = bane.doubles && state === "again" ? words.dayBanner.brokenTwice : words.dayBanner.baneLifted;
-    return (
-      <HudQuestRibbon label={line}>
-        <Icon name="check" size={13} />
-        {line}
-      </HudQuestRibbon>
-    );
-  }
-  return (
-    <HudQuestRibbon label={`${bane.effect} · ${bane.spoken}`}>
-      <Icon name="flame" size={14} />
-      <span>{bane.chip}</span>
-      <span aria-hidden="true">·</span>
-      {bane.sender === null ? (
-        <Icon name="people" size={14} />
-      ) : (
-        <AspectMark aspect={bane.sender} size={14} decorative />
-      )}
-      <span>{bane.standing}</span>
-    </HudQuestRibbon>
   );
 };
 
@@ -274,5 +210,5 @@ const End = ({
         <HudQuestClaim claiming={collecting} onClaim={onConfirm} />
       </>
     );
-  return <HudQuestClaim twice={state === "again"} claiming={collecting} onClaim={onCollect} />;
+  return <HudQuestClaim claiming={collecting} onClaim={onCollect} />;
 };
