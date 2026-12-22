@@ -420,12 +420,11 @@
   height: 28px;
 }
 .oath-pick[data-spread] .oath-choice__cue {
-  display: none;
   margin-top: 10px;
   font-size: var(--hud-text-label);
 }
-.oath-pick[data-spread] .oath-choice:hover .oath-choice__cue {
-  display: block;
+.oath-pick[data-spread] .oath-choice:not(:hover, [data-sworn]) .oath-choice__cue {
+  display: none;
 }
 .oath-pick[data-spread] .oath-pick__foot {
   gap: 12px;

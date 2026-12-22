@@ -573,7 +573,7 @@ export function oathPickSteps(full, layer = "Map") {
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
           sworn:
             browser.read(`JSON.stringify([...document.querySelectorAll('[data-sworn] [data-oath-id]')].map(card => ({
-            oath: Number(card.dataset.oathId), closed: card.disabled, says: card.textContent
+            oath: Number(card.dataset.oathId), closed: card.disabled, says: card.innerText
           })))`),
           visible: browser.read(`(() => {
             const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
