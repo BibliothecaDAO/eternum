@@ -99,7 +99,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { DEVICES_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { type LauncherPage, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { type LauncherPage, leaveLauncherPages, openLauncherPage, waitingOn } from "@/testing/launcher-page";
 import { SkinsView } from "./skins-view";
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -209,13 +209,13 @@ describe("the skins at the castle", () => {
   it("shows the loading state, never a skin as locked, until the directory has answered", async () => {
     directory.games = null;
     const container = await open();
-    expect(container.textContent).toContain(words.homeStep.loading);
+    expect(waitingOn(container)).toContain(words.homeStep.loading);
     expect(container.querySelector("[data-skin]")).toBeNull();
     expect(container.textContent).not.toContain(words.cosmetics.locked);
     directory.games = [season([realm({ aspect: 3 })], [SEASON_ONE_REALM_SKIN])];
     await drawAgain();
     expect(standings(container)["season-1"]).toBe("owned");
-    expect(container.textContent).not.toContain(words.homeStep.loading);
+    expect(waitingOn(container)).not.toContain(words.homeStep.loading);
   });
 
   it("owns Season 1 once the Seal is held and Wonder on a Wonder realm", async () => {

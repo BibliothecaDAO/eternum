@@ -1,29 +1,34 @@
 import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed, spread } from "./evidence.mjs";
 import { MARKS_READ, markFirst, recordRequests } from "./request-timeline.mjs";
-import { DRAWER, enabledNamed, openTheCheckout, PICKER, until, untilClicked } from "./wallet-sheet.mjs";
+import { readUntil } from "./wait.mjs";
+import {
+  BUNDLE,
+  CHOOSE_WALLET,
+  enabledNamed,
+  openTheShelf,
+  openTheWalletList,
+  PICKER,
+  SWITCH_WALLET,
+  until,
+  untilClicked,
+  walletRow,
+} from "./wallet-sheet.mjs";
 
 const OPENS = 10;
 const SOURCES_PATH = "/api/shop/external/sources";
 const TEST_WALLET = { name: "MetaMask", rdns: "io.metamask", address: "0x000000000000000000000000000000000000dEaD" };
-const PANEL = "[data-wallet-pay]";
-const PAY = `${DRAWER} button[data-kind="primary"]`;
-
-const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
+const TOKEN = "[data-pay-token]";
+const TOKEN_READ = `document.querySelector("${TOKEN}[data-pay-held]") !== null`;
+const EVERY_TOKEN_READ = `(${TOKEN_READ}) && document.querySelector("${TOKEN}:not([data-pay-held])") === null`;
+const BALANCE_MARKS = {
+  balance: TOKEN_READ,
+  allBalances: EVERY_TOKEN_READ,
+  payable: `document.querySelector("${TOKEN}:not(:disabled)") !== null`,
+};
 const PICKER_LISTS_IT = `Boolean(${enabledNamed(`${PICKER} button`, TEST_WALLET.name)})`;
 const TEST_WALLET_LISTED = `JSON.stringify(${PICKER_LISTS_IT})`;
-const OWN_WALLET = "[data-pay-with]";
-const OWN_TOKENS = "[data-pay-tokens] button";
-const OTHER_WALLET_MARKS = {
-  balance: PANEL_READ,
-  allBalances: PANEL_READ,
-  payable: `document.querySelector("[data-wallet-pay-key]:not(:disabled)") !== null`,
-};
-const OWN_WALLET_MARKS = {
-  balance: `document.querySelector("${OWN_TOKENS} [data-choice-detail]") !== null`,
-  allBalances: `document.querySelector("${OWN_TOKENS}") !== null && [...document.querySelectorAll("${OWN_TOKENS}")].every((token) => token.querySelector("[data-choice-detail]"))`,
-  payable: `document.querySelector("${OWN_WALLET}")?.dataset.payWith === "payable"`,
-};
+const TOO_LITTLE_WAIT_MS = 5_000;
 
 export const walletBalancesStep = balancesStep(
   "wallet-balances-first-try",
@@ -100,63 +105,62 @@ const spreadsOf = (opens) =>
   );
 
 async function approveTheTestWallet(browser, shop) {
-  const checkout = await openTheOtherWalletCheckout(browser, shop);
-  if (checkout.failed) return checkout;
-  await until(() => browser.read(TEST_WALLET_LISTED) || browser.read(PANEL_SHOWN));
-  if (browser.read(TEST_WALLET_LISTED)) await untilClicked(browser, `${PICKER} button`, TEST_WALLET.name);
-  return (await until(() => browser.read(PANEL_SHOWN))) ? {} : { failed: "the test wallet never reached its balances" };
+  const opened = await openTheOtherWallet(browser, shop);
+  if (opened.failed) return opened;
+  const asked = await until(() =>
+    browser.read(TEST_WALLET_LISTED) || browser.read(TOKENS_SHOWN)
+      ? true
+      : browser.read(`JSON.stringify((${enabledNamed("button", CHOOSE_WALLET)}?.click(), false))`),
+  );
+  if (asked && browser.read(TEST_WALLET_LISTED)) await untilClicked(browser, `${PICKER} button`, TEST_WALLET.name);
+  return (await until(() => browser.read(TOKENS_SHOWN)))
+    ? {}
+    : { failed: "the test wallet never reached its balances" };
 }
 
 async function openApprovedWallet(browser, shop) {
-  const checkout = await openTheOtherWalletCheckout(browser, shop);
-  if (checkout.failed) return checkout;
-  const shown = await until(() => browser.read(PANEL_SHOWN));
-  return shown || { failed: "the checkout did not open on the balances of a wallet that approved the site" };
+  const opened = await openTheOtherWallet(browser, shop);
+  if (opened.failed) return opened;
+  const shown = await until(() => browser.read(TOKENS_SHOWN));
+  return shown || { failed: "the shop did not open on the balances of a wallet that approved the site" };
 }
 
-async function openTheOtherWalletCheckout(browser, shop) {
-  const announce = () => browser.eval(announceTestWallet(TEST_WALLET));
-  const checkout = await openTheCheckout(browser, shop, "wallet", announce);
-  if (checkout.failed) return checkout;
-  return (await untilPressed(browser, PAY, "", OTHER_WALLET_MARKS)) ? {} : { failed: "the checkout offers no Pay" };
+async function openTheOtherWallet(browser, shop) {
+  const list = await openTheWalletList(browser, shop, () => browser.eval(announceTestWallet(TEST_WALLET)));
+  if (list.failed) return list;
+  return (await untilPressed(browser, walletRow("ethereum"), "", BALANCE_MARKS))
+    ? {}
+    : { failed: "the shop takes no Ethereum wallet" };
 }
 
 async function switchWallet(browser) {
-  const switched = await untilClicked(browser, `${PANEL} button`, wordAt("fragmentsPage.walletPay.switchWallet"));
-  if (!switched) return { failed: "the checkout offers no Switch wallet" };
+  if (!(await untilClicked(browser, "button", SWITCH_WALLET))) return { failed: "the shop offers no Switch wallet" };
   return (await until(() => browser.read(TEST_WALLET_LISTED)))
     ? {}
     : { failed: "Switch wallet opens no picker with the test wallet" };
 }
 
 async function openOwnWallet(browser, shop) {
-  const checkout = await openTheCheckout(browser, shop, "starknet");
-  if (checkout.failed) return checkout;
-  if (!(await until(() => browser.read(`JSON.stringify(document.querySelector("[data-payers]") !== null)`))))
-    return { failed: "the checkout names no wallet of the player's" };
-  if (!(await untilPressed(browser, PAY, "", OWN_WALLET_MARKS))) return { failed: "the checkout offers no Pay" };
-  const shown = await until(() => browser.read(OWN_TOKENS_SHOWN));
-  return shown || { failed: "the checkout never listed the wallet's tokens" };
+  const shelf = await openTheShelf(browser, shop);
+  if (shelf.failed) return shelf;
+  await untilPressed(browser, BUNDLE, "", BALANCE_MARKS);
+  const held = await until(() => browser.read(OWN_TOKENS_READ));
+  if (!held) return { failed: "the shop never listed the wallet's tokens" };
+  const payable = await readUntil(
+    () => browser.read(`JSON.stringify(${BALANCE_MARKS.payable})`),
+    Boolean,
+    TOO_LITTLE_WAIT_MS,
+  );
+  return { held, short: !payable };
 }
 
-const OWN_TOKENS_SHOWN = `JSON.stringify((() => {
-  const tokens = [...document.querySelectorAll("${OWN_TOKENS}")];
-  const held = tokens.map((token) => token.querySelector("[data-choice-detail]")?.textContent ?? null);
-  const standing = document.querySelector("${OWN_WALLET}")?.dataset.payWith;
-  const settled = held.length > 0 && held.every(Boolean) && (standing === "payable" || standing === "short");
-  return settled ? { held, short: standing === "short" } : null;
-})())`;
+const OWN_TOKENS_READ = `JSON.stringify((${EVERY_TOKEN_READ}) ? [...document.querySelectorAll("${TOKEN}")].map((token) => token.dataset.payHeld) : null)`;
 
-const PANEL_SHOWN = `JSON.stringify((() => {
-  const panel = document.querySelector(${JSON.stringify(PANEL)});
-  const kind = panel?.dataset.walletPay;
-  if (!kind || kind === "reading") return null;
-  return {
-    panel: kind,
-    picker: ${PICKER_LISTS_IT},
-    unread: panel.textContent.includes(${JSON.stringify(wordAt("fragmentsPage.walletPay.readFailed"))}),
-    sources: [...panel.querySelectorAll("[data-wallet-pay-option]")].map((option) => option.dataset.walletPayOption),
-  };
+const TOKENS_SHOWN = `JSON.stringify((() => {
+  const unread = document.body.textContent.includes(${JSON.stringify(wordAt("fragmentsPage.walletPay.readFailed"))});
+  const sources = [...document.querySelectorAll("${TOKEN}")].map((token) => token.dataset.payToken);
+  if (!unread && sources.length === 0) return null;
+  return { panel: unread ? "readFailed" : "pick", picker: ${PICKER_LISTS_IT}, unread, sources };
 })())`;
 
 const announceTestWallet = ({ name, rdns, address }) => `(() => {

@@ -1,4 +1,4 @@
-import type { AccountHistory, AccountPartner, InvitedFriend, Session } from "@realms-world/identity";
+import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars, FRIEND_GLORY } from "@bibliothecadao/types";
@@ -148,10 +148,12 @@ it.each([
 
 it("goes from one part of the hall to the next by its tabs", async () => {
   const { page } = await openHall();
+  const shown: (string | null | undefined)[] = [];
   for (const tab of [words.hall.tabs.wins, words.hall.tabs.wallet, words.hall.tabs.friends, words.hall.tabs.you]) {
     await press(page, tab);
-    expect(shownTab(page)).toBe(tab);
+    shown.push(shownTab(page));
   }
+  expect(shown).toEqual([words.hall.tabs.wins, words.hall.tabs.wallet, words.hall.tabs.friends, words.hall.tabs.you]);
 });
 
 it("sends the old address of the skins to their own place", async () => {
@@ -172,7 +174,7 @@ it("returns a player sent to link a wallet once it is linked, and keeps one who 
 it("offers to link a wallet where the player's Realms would stand, and asks for none before", async () => {
   const asked = relayAnswers(() => holding());
   const { page } = await openHall();
-  expect(asked.filter((url) => url.endsWith(HELD_REALMS))).toEqual([]);
+  expect(asked.some((url) => url.endsWith(HELD_REALMS))).toBe(false);
   await press(page, words.fragmentsPage.linkWallet);
   expect(dialogIn(page)).not.toBeNull();
 });
@@ -306,7 +308,7 @@ const LIVE_SEASON = {
   clock: { start_main_at: 100, end_at: 9_999_999_999 },
   quest_bonus_percent: 50,
 };
-const FRIENDS: InvitedFriend[] = [
+const FRIENDS: InvitedFriends["friends"] = [
   { id: 3, realmsId: "0x33", name: null, joinedAt: 3, glory: 120, state: "reached" },
   { id: 2, realmsId: "0x22", name: "Rowan", joinedAt: 2, glory: 100, state: "paid" },
   { id: 1, realmsId: "0x11", name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" },
@@ -317,14 +319,11 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
   const { page } = await openHall(REFERRALS_PATH);
   const rows = () => [...page.querySelectorAll("[data-friend-state]")];
   await settled(() => expect(rows()).toHaveLength(3));
-  for (const [index, said] of [
-    [words.referrals.unnamed, words.referrals.states.reached],
-    ["Rowan", words.referrals.states.paid],
-    ["Aldric", words.referrals.states.joined],
-  ].entries()) {
-    expect(rows()[index]!.textContent).toContain(said[0]);
-    expect(rows()[index]!.textContent).toContain(said[1]);
-  }
+  expect(rows().map((row) => row.textContent)).toEqual([
+    expect.stringMatching(new RegExp(`${words.referrals.unnamed}.*${words.referrals.states.reached}`)),
+    expect.stringMatching(new RegExp(`Rowan.*${words.referrals.states.paid}`)),
+    expect.stringMatching(new RegExp(`Aldric.*${words.referrals.states.joined}`)),
+  ]);
   await press(rows()[1]!, words.chat.chat);
   expect(whereIs(page)).toBe(CHAT_PATH);
 });
@@ -365,7 +364,7 @@ it("shows another player's hall with their face and name, and no tab of theirs",
 it("offers a visitor who is not signed in no message to another player", async () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   const { page } = await openHall("/p/qc7af5");
-  expect(page.querySelector('[data-hall="guest"]')).not.toBeNull();
+  expect(page.querySelector("[data-hall]")?.getAttribute("data-hall")).toBe("guest");
   expect(buttonSaying(page, words.chat.message)).toBeUndefined();
 });
 

@@ -111,9 +111,9 @@ async function watchTheWardrobeLoad({ browser, extraScreenshot }) {
 }
 
 const WARDROBE_STATE = `JSON.stringify((() => {
-  const cards = [...document.querySelectorAll("[data-cosmetics] [data-skin]")];
+  const cards = [...document.querySelectorAll("[data-skins] [data-skin]")];
   return {
-    loading: Boolean(document.querySelector('[aria-busy="true"][data-state="unknown"]')),
+    loading: document.body.textContent.includes(${JSON.stringify(wordAt("homeStep.loading"))}),
     standings: cards.length > 0 ? Object.fromEntries(cards.map((card) => [card.dataset.skin, card.dataset.standing])) : null,
   };
 })())`;

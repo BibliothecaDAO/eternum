@@ -176,9 +176,8 @@ const mount = async (width: number) => {
 it("says Season did not answer in the glossary's words, with Try again", async () => {
   const { container, unmount } = await mount(390);
   try {
-    const body = container.querySelector('[data-band="body"]')!;
-    expect(body.textContent).toContain(words.seasonError);
-    expect(body.textContent).not.toContain("502");
+    expect(container.textContent).toContain(failureLine("season"));
+    expect(container.textContent).not.toContain("502");
   } finally {
     await unmount();
   }
@@ -300,7 +299,9 @@ it("holds every link of the other pages' footer, another site's in a new tab", a
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")];
+    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")].filter(
+      ({ textContent }) => textContent !== words.back,
+    );
     expect(shown.map((link) => [link.textContent, link.getAttribute("href"), link.target])).toEqual(
       FOOTER_COLUMNS.flatMap(({ links }) => links).map(({ word, to }) => [
         word,

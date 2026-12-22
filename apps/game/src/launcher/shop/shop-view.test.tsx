@@ -39,7 +39,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({
     status: sessionWallet.signedIn ? "signed-in" : "anonymous",
     session: sessionWallet.signedIn
-      ? { user: { realmsId: "realms-1", name: "Ysolde", address: sessionWallet.address } }
+      ? { user: { id: "ysolde-id", realmsId: "realms-1", name: "Ysolde", address: sessionWallet.address } }
       : null,
   }),
 }));
