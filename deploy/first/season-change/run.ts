@@ -18,7 +18,7 @@ export async function showSteps(steps: ChangeStep[], { read, output }: Pick<Runn
   const facts = await read();
   let blocked = false;
   for (const [index, step] of steps.entries()) {
-    const seen = blocked ? null : await step.look(facts);
+    const seen: Observation | null = blocked ? null : await step.look(facts);
     output(`${String(index + 1).padStart(2)} ${step.id}: ${step.does}`);
     output(`   ${stateOf(step, seen)}`);
     output(`   way back: ${step.wayBack}`);

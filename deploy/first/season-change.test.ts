@@ -22,6 +22,7 @@ import {
   planFile,
   type Change,
   type ChangeFacts,
+  type ChangeStep,
   type Command,
 } from "./season-change/steps";
 import { ADMIN_ACCESS } from "./admin-access";
