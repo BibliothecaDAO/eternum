@@ -20,18 +20,15 @@ export type QuestTone = keyof typeof QUEST_TONES;
 
 type QuestPicture = { icon: IconMeaning; alt: string };
 
-type QuestBadge = { aspect: AspectId } | { icon: IconMeaning };
-
 export const HudQuestPanel = ({
   layout,
   tone,
   aspect,
   picture,
-  badge,
+  speaker,
   kicker,
   title,
   label,
-  ribbon,
   controls,
   attributes,
   panelRef,
@@ -41,11 +38,10 @@ export const HudQuestPanel = ({
   tone: QuestTone;
   aspect?: AspectId;
   picture?: QuestPicture;
-  badge?: QuestBadge;
+  speaker?: AspectId;
   kicker?: string;
   title: ReactNode;
   label: string;
-  ribbon?: ReactNode;
   controls?: ReactNode;
   attributes?: Record<string, string | number | undefined>;
   panelRef?: Ref<HTMLElement>;
@@ -68,7 +64,7 @@ export const HudQuestPanel = ({
           alt={picture.alt}
           className="ui-quest__painting"
         />
-        {badge && <QuestBadgeMark badge={badge} />}
+        {speaker !== undefined && <SpeakerMark aspect={speaker} />}
       </span>
     )}
     <span className="ui-quest__body">
@@ -79,7 +75,6 @@ export const HudQuestPanel = ({
         </span>
         {controls && <span className="ui-quest__controls">{controls}</span>}
       </span>
-      {ribbon}
       {children}
     </span>
   </aside>
@@ -88,13 +83,9 @@ export const HudQuestPanel = ({
 const questToneStyle = (tone: QuestTone, aspect: AspectId | undefined) =>
   ({ ...(aspect === undefined ? {} : aspectVariables(aspect)), "--quest-tone": QUEST_TONES[tone] }) as CSSProperties;
 
-const QuestBadgeMark = ({ badge }: { badge: QuestBadge }) => (
+const SpeakerMark = ({ aspect }: { aspect: AspectId }) => (
   <span className="ui-quest__badge" aria-hidden="true">
-    {"aspect" in badge ? (
-      <AspectMark aspect={badge.aspect} size={18} decorative />
-    ) : (
-      <Icon name={badge.icon} size={20} />
-    )}
+    <AspectMark aspect={aspect} size={18} decorative />
   </span>
 );
 
@@ -154,15 +145,7 @@ export type QuestReward = {
   attributes?: Record<string, string | undefined>;
 };
 
-export const HudQuestRewards = ({
-  rewards,
-  extra,
-  end,
-}: {
-  rewards: readonly QuestReward[];
-  extra?: ReactNode;
-  end?: ReactNode;
-}) => {
+export const HudQuestRewards = ({ rewards, end }: { rewards: readonly QuestReward[]; end?: ReactNode }) => {
   const { row, compact } = useShortWhenFullOverflows(rewards.map((reward) => reward.full).join("|"));
   return (
     <span className="ui-quest__row" data-quest-rewards="">
@@ -170,7 +153,6 @@ export const HudQuestRewards = ({
         {rewards.map((reward) => (
           <QuestRewardMark key={reward.label} reward={reward} compact={compact} />
         ))}
-        {extra}
       </span>
       <span className="ui-quest__end">{end}</span>
     </span>
