@@ -224,7 +224,7 @@ const pressAt = (selector) => `(() => {
 
 const REALM = wordAt("realm");
 const CHAT = wordAt("chatWord");
-const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('nav[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
+const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
 const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
 const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;

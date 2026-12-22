@@ -236,7 +236,11 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
         tag: "button",
         label: words.realm,
         press: realm.open,
-        attributes: { "aria-pressed": String(realm.current), ...(!realm.open && { disabled: "" }) },
+        attributes: {
+          "aria-pressed": String(realm.current),
+          "data-realm-mark": realm.icon,
+          ...(!realm.open && { disabled: "" }),
+        },
       },
     },
   );

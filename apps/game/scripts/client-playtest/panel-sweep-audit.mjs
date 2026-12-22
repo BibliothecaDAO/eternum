@@ -348,7 +348,7 @@ export function buildPanelAuditExpression(selector) {
       }
     }
 
-    const tabBarEl = [...document.querySelectorAll('nav[aria-label="Places"], .frontier-tab-bar')].find(
+    const tabBarEl = [...document.querySelectorAll('[aria-label="Places"]')].find(
       (el) => isShown(el) && el !== panel && !panel.contains(el) && !el.contains(panel),
     );
     const tabBar = tabBarEl ? { label: describeElement(tabBarEl), rect: toBox(tabBarEl.getBoundingClientRect()) } : null;
@@ -448,7 +448,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".research-node, .research-bar, .research-bar-idle, .ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, .menu-tile, .today-sheet__quest, .day-gains__gain, button, p, li"
+            ".research-node, .research-bar, .research-bar-idle, .ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], .today-sheet__quest, .day-gains__gain, button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))
@@ -473,7 +473,7 @@ export function buildPanelAuditExpression(selector) {
         }
       }
       const menuTileRows = (() => {
-        const tiles = [...panel.querySelectorAll(".menu-tile")].filter(isShown);
+        const tiles = [...panel.querySelectorAll("[data-menu-tile]")].filter(isShown);
         if (tiles.length < 2) return [];
         const rows = [];
         for (const tile of tiles) {

@@ -116,7 +116,7 @@ const PHONE_PLACE_PRESSES = {
   [HUD_WORDS.chat]: (browser) => browser.tapPlace(HUD_WORDS.chat),
   [HUD_WORDS.season]: (browser) => browser.tapPlace(HUD_WORDS.season),
   [HUD_WORDS.settings]: async (browser) => {
-    const tile = `section[aria-label="${HUD_WORDS.menu}"] .menu-tiles [aria-label="${HUD_WORDS.settings}"]`;
+    const tile = `section[aria-label="${HUD_WORDS.menu}"] button[aria-label="${HUD_WORDS.settings}"]`;
     if (!browser.read(`Boolean(document.querySelector('${tile}'))`)) browser.tapPlace(HUD_WORDS.menu);
     await readUntil(() => browser.read(`Boolean(document.querySelector('${tile}'))`), Boolean, SHEET_WAIT_MS);
     browser.run(["click", tile]);
@@ -808,7 +808,7 @@ export const ARMY_SHEET_NAME = `JSON.stringify(document.querySelector(${JSON.str
 export const exactly = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const dockArmyName = (number) =>
-  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
+  `JSON.stringify([...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
 
 export const SHEET_WAIT_MS = 3_000;
 

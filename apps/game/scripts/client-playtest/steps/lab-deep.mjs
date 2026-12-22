@@ -463,7 +463,7 @@ const DEEP_HELD_SITE_STATE = `JSON.stringify({
 const OPENING_STATE = `JSON.stringify({
   moment: document.querySelector("[data-tutorial-dock]")?.getAttribute("data-tutorial-dock") ?? null,
   lines: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.textContent),
-  places: [...(document.querySelector('nav[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
+  places: [...(document.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
   banner: document.querySelector("[data-daily-quest]")?.textContent ?? "",
   stores: [...document.querySelectorAll("[data-store-kind], [data-kind]")].map((node) => node.getAttribute("data-store-kind") ?? node.getAttribute("data-kind")),
 })`;

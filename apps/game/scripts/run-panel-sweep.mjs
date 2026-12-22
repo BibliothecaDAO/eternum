@@ -55,7 +55,7 @@ const NEIGHBOUR_RING = [
   [-65, -70],
 ];
 
-const HUD_DRAWN = `document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]') !== null`;
+const HUD_DRAWN = `document.querySelector('[aria-label="Armies"], [data-frame-bar], [data-frontier-rail]') !== null`;
 const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
 const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
@@ -180,7 +180,7 @@ async function openArmySheet(browser, viewportKey) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) => {
       const r = b.getBoundingClientRect();
       return !b.disabled && r.width > 0 && b.getAttribute("aria-label") !== "Deploy";
     })`,
@@ -204,7 +204,7 @@ async function openRealmSurface(browser, viewportKey) {
   if (viewportForm(viewportKey) === "desktop") {
     return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
   }
-  clickElementByExpression(browser, `() => document.querySelector('.frontier-bar__stocks, .frontier-bar button')`);
+  clickElementByExpression(browser, `() => document.querySelector('[data-frame-realm]')`);
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
 
@@ -303,7 +303,7 @@ async function openDeploySheet(browser, selector) {
   await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button, button')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button, button')].find((b) => {
       const label = (b.getAttribute("aria-label") || b.textContent || "").trim();
       return !b.disabled && b.getBoundingClientRect().width > 0 && label === "Deploy";
     })`,
@@ -314,10 +314,7 @@ async function openDeploySheet(browser, selector) {
 
 async function openTodaySheet(browser, selector) {
   await closeOpenSurfaces(browser);
-  const clicked = clickElementByExpression(
-    browser,
-    `() => document.querySelector('button[aria-label="Today"], .frontier-bar__day button, button[aria-label^="Day "]')`,
-  );
+  const clicked = clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Today"]')`);
   if (!clicked) return false;
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
@@ -342,7 +339,7 @@ async function pickFirstArmy(browser, selector) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
       !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
     )`,
   );
@@ -402,7 +399,7 @@ async function openNeighborSheet(browser, { label, anySheet }) {
   const selectArmy = () =>
     clickElementByExpression(
       browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
         !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
       )`,
     );
@@ -463,7 +460,7 @@ async function triggerArmyLostSheet(browser, selector) {
   const selectArmy = () =>
     clickElementByExpression(
       browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
         !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
       )`,
     );

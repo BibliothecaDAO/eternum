@@ -47,7 +47,7 @@ const CARDS = [[1440, 900], ...PHONES];
  * height of its middle.
  */
 const READ_ARMY_LIST = `(() => {
-  const nav = document.querySelector('nav[aria-label="Armies"]');
+  const nav = document.querySelector('[aria-label="Armies"]');
   const bars = nav ? [...nav.querySelectorAll('[role="meter"][aria-label="stamina"]')] : [];
   const rows = nav ? [...nav.querySelectorAll(".ui-row__words")] : [];
   return {

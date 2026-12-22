@@ -38,17 +38,14 @@ const pressSkipTutorial = `(() => {
 
 const TOP_BAR = `(() => {
   const box = (node) => node?.getBoundingClientRect();
-  const day = box(document.querySelector(".frontier-bar__day"));
-  return [...document.querySelectorAll(".frontier-stock-chip")].map((chip) => {
-    const value = chip.querySelector(".frontier-stock-chip__value");
-    return {
-      store: chip.dataset.store,
-      text: chip.textContent.trim(),
-      right: Math.round(box(chip).right),
-      dayLeft: day ? Math.round(day.left) : null,
-      clipped: value ? value.scrollWidth > value.clientWidth : false,
-    };
-  });
+  const day = box(document.querySelector("[data-hud-hung]"));
+  return [...document.querySelectorAll("[data-frame-realm] [data-store]")].map((chip) => ({
+    store: chip.dataset.store,
+    text: chip.getAttribute("aria-label"),
+    right: Math.round(box(chip).right),
+    dayLeft: day ? Math.round(day.left) : null,
+    clipped: chip.querySelector("[data-cut-words]") !== null,
+  }));
 })()`;
 
 const BROKEN_IMAGES = `[...document.images].filter((image) => image.currentSrc && image.complete && image.naturalWidth === 0).map((image) => image.currentSrc)`;
@@ -83,7 +80,7 @@ const OPEN_SHOP = [
   {
     name: "store",
     act: press('[data-store="fragments"] button'),
-    or: [press("[data-hud-menu]"), pressNamed(".menu-tile", SHOP)],
+    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SHOP)],
   },
 ];
 
@@ -113,29 +110,28 @@ const reachSwitch = (label) => `(() => {
     reached: hit !== null && control.contains(hit),
   };
 })()`;
-const OPEN_TODAY = press(".frontier-day-wrap button");
+const OPEN_TODAY = press("button[data-hud-hung]");
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
   { name: "today-closed", act: OPEN_TODAY },
   {
     name: "shop",
-    act: press('.frontier-bar button[data-store="fragments"]'),
-    or: [pressNamed(".frontier-place", SHOP)],
+    act: press('[data-frame-bar] button[data-store="fragments"]'),
+    or: [pressNamed("[data-place-key]", SHOP)],
   },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
-  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
+  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
   { name: "quest-card", act: press("[data-daily-quest-chip]") },
   {
     name: "army",
-    act: press('nav[aria-label="Armies"] button'),
-    or: [press('.frontier-slot[data-slot-state="army"]')],
+    act: press('[aria-label="Armies"] button'),
   },
 ].map((step) => ({ ...step, laidOut: true }));
 
 const SHOP_ENTRY = `(() => {
-  const fragments = document.querySelector('.frontier-bar button[data-store="fragments"]') !== null;
-  const place = [...document.querySelectorAll(".frontier-place")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
-  const tab = [...document.querySelectorAll(".frontier-tab")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  const fragments = document.querySelector('[data-frame-bar] button[data-store="fragments"]') !== null;
+  const place = [...document.querySelectorAll("[data-place-key]")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  const tab = [...document.querySelectorAll('[aria-label="Places"] button:not([data-place-key])')].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
   return { fragments, place, tab };
 })()`;
 
@@ -171,7 +167,7 @@ const CONFIRM_OATH = {
 };
 
 const pressPlace = (word) => `(() => {
-  const slot = [...document.querySelectorAll('nav[aria-label="Places"] button')].find(
+  const slot = [...document.querySelectorAll('[aria-label="Places"] button')].find(
     (button) => button.getAttribute("aria-label") === ${JSON.stringify(word)} || button.lastElementChild?.textContent.trim() === ${JSON.stringify(word)},
   );
   slot?.click();
@@ -211,10 +207,10 @@ const alertSection = (expect) => `(() => {
 
 const ALERT_SETTINGS = [
   { name: "popup-answered", act: pressNamed('[role="dialog"] button', NOT_NOW), or: ["true"], permission: "prompt" },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
   {
     name: "settings",
-    act: pressNamed(".menu-tile", SETTINGS),
+    act: pressNamed('section[aria-label="Menu"] button', SETTINGS),
     or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
     reach: { label: THIS_DEVICE },
   },

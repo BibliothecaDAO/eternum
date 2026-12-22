@@ -582,7 +582,7 @@ function readArmyStamina(browser) {
   })()`);
 }
 
-const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('nav[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
+const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 
 export const DISCOVERED_SPIRE_STEPS = [
   enterOnMap(VEIL),
@@ -1057,7 +1057,7 @@ export function labCosmeticsSteps() {
 
 const REALM_APPEARANCE = `JSON.stringify({
   model: window.__eternumMapSelection?.drawnRealmSkin?.(${LAB_HOME_REALM}) ?? null,
-  mark: document.querySelector(".frontier-place-switch__realm [data-icon]")?.getAttribute("data-icon") ?? null,
+  mark: document.querySelector("[data-realm-mark]")?.dataset.realmMark ?? null,
 })`;
 
 const wornSkin = (cards) =>
@@ -1284,7 +1284,7 @@ export const realmHeightStep = {
   },
 };
 
-const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui-panel[aria-label], nav[aria-label]")]
+const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui-panel[aria-label], [role=navigation][aria-label]")]
   .filter((part) => part.checkVisibility({ visibilityProperty: true }))
   .map((part) => ({ name: part.getAttribute("aria-label"), box: part.getBoundingClientRect() }))
   .filter(({ box }) => box.width > 0 && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1))

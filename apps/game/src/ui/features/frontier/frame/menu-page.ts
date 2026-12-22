@@ -24,6 +24,7 @@ interface MenuArea {
 const PHONE_TILE = { gap: 8, height: 90, columns: 3 } as const;
 const TABLET_TILE = { gap: 12, height: 112, leastWidth: 110 } as const;
 const ICON_SIZE = 40;
+const MENU_TILE = { "data-menu-tile": "" } as const;
 
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
   const [, right, , left] = look.panel.bodyPad;
@@ -80,5 +81,5 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
 
 const tileElement = ({ label, open }: MenuTile): UiElement =>
   "href" in open
-    ? { tag: "a", label, href: open.href, attributes: { target: "_blank", rel: "noopener noreferrer" } }
-    : { tag: "button", label, press: open.press };
+    ? { tag: "a", label, href: open.href, attributes: { ...MENU_TILE, target: "_blank", rel: "noopener noreferrer" } }
+    : { tag: "button", label, press: open.press, attributes: MENU_TILE };
