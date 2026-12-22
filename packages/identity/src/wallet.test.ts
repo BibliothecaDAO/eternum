@@ -5,7 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   callsMatch,
+  backupAddCall,
+  backupOf,
+  backupRemoveCall,
   coSignerReplacement,
+  isEscapeStanding,
+  isRecoveryStanding,
+  NO_ESCAPE,
   WALLET_GAS_TOKEN,
   passkeySignerGuid,
   walletEscapeOf,
@@ -323,10 +329,20 @@ describe("passkey signer GUID and escape", () => {
     // Escape { ready_at, escape_type: Owner, new_signer: Some(SignerStorageValue { stored_value, signer_type: 4 }) }, Waiting.
     expect(walletEscapeOf(["0x6a000000", "0x2", "0x0", "0xabc", "0x4", "0x1"])).toEqual({
       status: "waiting",
+      kind: "recovery",
       readyAt: 0x6a000000,
       newOwner: "0xabc",
     });
-    expect(walletEscapeOf(["0x0", "0x0", "0x1", "0x0"])).toEqual({ status: "none", readyAt: null, newOwner: null });
+    expect(walletEscapeOf(["0x0", "0x0", "0x1", "0x0"])).toEqual(NO_ESCAPE);
+  });
+
+  it("tells a backup wallet taking control from a recovery", () => {
+    const backup = walletEscapeOf(["0x6a000000", "0x1", "0x1", "0x2"]);
+    expect(backup).toEqual({ status: "ready", kind: "backup", readyAt: 0x6a000000, newOwner: null });
+    expect([isEscapeStanding(backup), isRecoveryStanding(backup)]).toEqual([true, false]);
+    const recovery = walletEscapeOf(["0x6a000000", "0x2", "0x0", "0xabc", "0x4", "0x1"]);
+    expect([isEscapeStanding(recovery), isRecoveryStanding(recovery)]).toEqual([true, true]);
+    expect(() => walletEscapeOf(["0x6a000000", "0x0", "0x1", "0x1"])).toThrow("unknown_escape_type");
   });
 });
 
@@ -336,5 +352,27 @@ it("replaces the co-signer as change_guardians takes it: the old key's GUID out,
     contractAddress: "0x5",
     entrypoint: "change_guardians",
     calldata: ["0x1", guid, "0x1", "0x0", "0x77"],
+  });
+});
+
+describe("the backup wallet", () => {
+  const BACKUP = "0x00c7656ec7ab88b098defb751b7401b5f6d8976f";
+  const guid = starknetHash.computePoseidonHash("0x456970313931205369676e6572", BACKUP);
+
+  it("is added and removed as change_owners takes it, one Ethereum owner at a time", () => {
+    const change = { contractAddress: "0x5", entrypoint: "change_owners" };
+    const address = `0x${BigInt(BACKUP).toString(16)}`;
+    expect(backupAddCall("0x5", BACKUP)).toEqual({ ...change, calldata: ["0x0", "0x1", "0x3", address, "0x1"] });
+    expect(backupRemoveCall("0x5", BACKUP)).toEqual({ ...change, calldata: ["0x1", guid, "0x0", "0x1"] });
+  });
+
+  it("is read from the account's owners, whatever their order", () => {
+    const passkeyOwner = ["0x4", "0xabc", "0xabc"];
+    const backupOwner = ["0x3", guid, BACKUP];
+    expect(backupOf(["0x2", ...passkeyOwner, ...backupOwner])).toBe(BACKUP);
+    expect(backupOf(["0x2", ...backupOwner, ...passkeyOwner])).toBe(BACKUP);
+    expect(backupOf(["0x1", ...passkeyOwner])).toBeNull();
+    expect(() => backupOf(["0x2", ...passkeyOwner])).toThrow("unknown_owners_info");
+    expect(() => backupOf([])).toThrow("unknown_owners_info");
   });
 });

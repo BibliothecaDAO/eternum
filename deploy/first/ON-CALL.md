@@ -31,7 +31,7 @@ Herald is behind the node by more than 2 blocks (degraded) or more than 10 (down
 2. `sudo docker ps -a --filter name=realms-dev- --format '{{.Names}} {{.Status}}'`: something restarting or exited.
 3. `sudo docker logs --since 15m realms-dev-madara-1 2>&1 | tail -50`, then
    `sudo docker compose -p realms-dev logs --since 15m herald 2>&1 | tail -50` (a deploy changes Herald's container
-   name).
+   name). A node that does not start: [repair it](#a-node-that-does-not-start), before any restore.
 
 ## node:<chain> — a world's node memory
 
@@ -43,8 +43,23 @@ so it grows until the host runs out.
    `sampled_at`); `null` means Herald cannot read the collector's file.
 2. `sudo docker stats --no-stream realms-dev-madara-1 realms-dev-metrics-1`: the node's memory now, and whether the
    collector runs.
-3. `sudo docker logs --since 1h realms-dev-madara-1 2>&1 | tail -50`; a node that keeps growing is restarted with
-   `sudo docker restart realms-dev-madara-1` (Herald reconnects; the chain is kept).
+3. `sudo docker logs --since 1h realms-dev-madara-1 2>&1 | tail -50`.
+4. Never stop or restart a node whose memory grows: starting again, it reads back all it had not written to disk, which
+   can take more memory than the box has, and it does not come back. Give it room instead: stop the builds and tests on
+   the box (`sudo docker stats --no-stream`, `top -o %MEM`), and tell the owner.
+5. A node that died and does not come back is repaired, as below.
+
+### A node that does not start
+
+It exits or restarts again and again, killed for its memory or logging `Cannot revert trie state`. The chain is not
+lost.
+
+1. `sudo docker stop realms-dev-madara-1`: each new start takes the box's memory again.
+2. Repair a copy with `repair_node_copy.py`, which loses no confirmed block, before any restore of an older backup,
+   which loses every block since ([deploy/shard](../shard/README.md#operations-back-up-and-restore)). `prove` changes
+   nothing; the owner says yes before `place`.
+3. `sudo docker start realms-dev-madara-1`. When `prove` refuses, read its reason and tell the owner: restoring a backup
+   is their decision.
 
 ## launch — game launches
 

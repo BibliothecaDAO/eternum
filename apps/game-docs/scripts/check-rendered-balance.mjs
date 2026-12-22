@@ -30,7 +30,6 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   FRAGMENTS_A_DAY,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
   RACE_POOL_LORDS,
   RESOURCE_PRECISION,
@@ -543,7 +542,7 @@ export const frontierPhrases = (
         fillRelicsRule,
         ...packPhrases(preset, nativeFragments, shopWords, listAnd),
         `Nothing sold adds Glory:`,
-        `reaches ${n(FRIEND_GLORY)} Glory pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
+        `beats their first Veil Boss pays you ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
       ],
     },
     {

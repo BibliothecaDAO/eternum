@@ -62,6 +62,10 @@ const ALERT_PUSHES = {
     title: "Realms wallet recovery finished",
     line: "A new passkey now opens your Realms wallet. Your old one no longer works. Not you? Contact us.",
   },
+  walletBackupStarted: {
+    title: "Realms backup wallet taking control",
+    line: "Your backup wallet takes control in 7 days. Open Realms to remove it with your passkey.",
+  },
 } as const;
 
 const ALERT_CARDS = {

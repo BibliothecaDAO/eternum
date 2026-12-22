@@ -338,10 +338,11 @@ def node_on_another_image(directory):
 
 
 def keep_a_copy_the_running_node_opens(target, directory, report_stage=ignore_stage):
-    """Before another node image opens the production chain, a copy the running node opens is captured once and
-    restore-tested on its image, so the way back is proven before anything changes, then sent off the box under its
-    own name, which the bucket keeps for ever. The dev chain keeps no copy: its node stops and the new image opens the
-    same volume. backup.py takes the box lock itself, so this runs before the deployment takes it."""
+    """Before another node image opens the production chain, a copy the running node opens is captured and
+    restore-tested on its image, captured again when that test fails (backup.py keep), so the way back is proven before
+    anything changes, then sent off the box under its own name, which the bucket keeps for ever. The dev chain keeps no
+    copy: its node stops and the new image opens the same volume. backup.py takes the box lock itself, so this runs
+    before the deployment takes it."""
     node = node_on_another_image(directory) if target["environment"] == "production" else None
     if not node:
         return
