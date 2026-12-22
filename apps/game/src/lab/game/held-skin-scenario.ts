@@ -1,6 +1,7 @@
 import { type DrawnRealmSkin, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 
-import { type LabFact, type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
+import { type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { NEIGHBOUR, visitScenario } from "./visit-scenario";
 
@@ -30,7 +31,7 @@ const kingdomHoldingAndWearing = (family: DrawnRealmSkin): LabScenario => {
   return scenario;
 };
 
-const heldSkin = (account: bigint, skin: number): LabFact => ({
+const heldSkin = (account: bigint, skin: number): GameSyncFact => ({
   model: "AccountSkin",
   key: wireKey("AccountSkin", `${account}:${skin}`),
   value: wire({ account, skin, held: true }),
