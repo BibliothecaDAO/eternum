@@ -157,7 +157,6 @@ export const SiteCardView = ({
       )}
       {typeof guard === "number" && <BaneLine figure="guards" />}
       {receipt}
-      {replacement}
       <SiteVerbFoot
         verb={verb}
         site={word}
