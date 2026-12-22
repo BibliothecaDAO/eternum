@@ -1,10 +1,6 @@
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { formatAmount } from "@bibliothecadao/types";
 
-/**
- * A finished game's Results page, named by the game's own identity: /results/<chain>-<game>. Every way to a game's
- * results (the finished pill, its doorway, Play's card, a history row, Share) goes through here.
- */
 export const resultsHref = (game: GameRef) => `/results/${game.chainId}-${game.gameId}`;
 
 export const gameEndHref = (game: GameRef) => `${resultsHref(game)}?end`;
