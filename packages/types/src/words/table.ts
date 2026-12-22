@@ -137,35 +137,6 @@ const ARMY_RELIC_KIND_NAMES = {
   Antidote: "Antidote",
 } as const;
 
-const REVERT_WORDS = {
-  refused: "The game refused this action.",
-  staleRelease: "The game was updated. Reload to keep playing.",
-  insufficientResources: "You do not have enough resources for this.",
-  tileOccupied: "That tile is taken. Pick another.",
-  deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
-  deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
-  oathHeld: "Your Realm already holds that Oath today.",
-  refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
-  mapEdge: "That tile is past the edge of the map. Pick one inside it.",
-  buildingPlace: "You cannot build there. Pick another place.",
-  buildingClosed: "This building cannot be built in this match.",
-  buildingTop: "This building is at its highest level.",
-  noMaker: "None of your buildings makes this. Build one first.",
-  castleFirst: "Raise the castle first.",
-  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
-  armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
-  castleStays: "The castle cannot be destroyed.",
-  noRealm: "You hold no realm in this match.",
-  gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
-  seasonShopOnly: "Swords and Shields are sold in the season's shop.",
-  noBlitzSeason: "No Blitz season is open.",
-  campNotYours: "Only the camp's holder can settle it.",
-  notOneAccount: "Ask for one account's rating.",
-  notEnoughGlory: "This home does not hold that much Glory.",
-  gloryOwner: "Only the home's owner can spend its Glory.",
-  gloryAmount: "Spend at least 1 Glory.",
-} as const;
-
 const AGES = {
   blitz: { game: "Blitz", age: "Age I" },
   frontier: { game: "Frontier", age: "Age II" },
@@ -279,6 +250,35 @@ const STRUCTURE_NAMES = {
   [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
   [StructureType.DeepShadow]: { one: "Veil Boss", other: "Veil Bosses" },
 } as const satisfies Record<StructureType, PluralForms>;
+
+const REVERT_WORDS = {
+  refused: "The game refused this action.",
+  staleRelease: "The game was updated. Reload to keep playing.",
+  insufficientResources: "You do not have enough resources for this.",
+  tileOccupied: "That tile is taken. Pick another.",
+  deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
+  oathHeld: "Your Realm already holds that Oath today.",
+  refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
+  mapEdge: "That tile is past the edge of the map. Pick one inside it.",
+  buildingPlace: "You cannot build there. Pick another place.",
+  buildingClosed: "This building cannot be built in this match.",
+  buildingTop: "This building is at its highest level.",
+  noMaker: "None of your buildings makes this. Build one first.",
+  castleFirst: "Raise the castle first.",
+  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
+  armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
+  castleStays: "The castle cannot be destroyed.",
+  noRealm: "You hold no realm in this match.",
+  gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
+  seasonShopOnly: "Swords and Shields are sold in the season's shop.",
+  noBlitzSeason: "No Blitz season is open.",
+  campNotYours: "Only the camp's holder can settle it.",
+  notOneAccount: "Ask for one account's rating.",
+  notEnoughGlory: "This home does not hold that much Glory.",
+  gloryOwner: "Only the home's owner can spend its Glory.",
+  gloryAmount: "Spend at least 1 Glory.",
+} as const;
 
 const MINE_NAMES = {
   [RIFT_MINE_KIND]: { one: "Rift", other: "Rifts" },
