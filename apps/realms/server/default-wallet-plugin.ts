@@ -245,7 +245,6 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     payer: GasPayer,
     backup?: string,
   ) => {
-    requirePasskey(row, execution, ownerSignature);
     const signature = await cosigned(row, execution, ownerSignature, backup).catch((error: unknown) => {
       throw refused("default_wallet_cosign_failed", error);
     });
@@ -280,6 +279,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
   const sendSigned = async (ctx: SignedInContext, execution: WalletExecution, body: z.infer<typeof ExecuteBody>) => {
     const row = await requireWallet(ctx);
     const { kind, leaving, backup } = await stepOf(row, execution.calls);
+    requirePasskey(row, execution, body.ownerSignature);
     requireSponsor(kind);
     if (backup) {
       await requireBackupAllowed(row, backup);

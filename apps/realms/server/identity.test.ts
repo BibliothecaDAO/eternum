@@ -3092,6 +3092,20 @@ describe("default wallet", () => {
       ]);
     });
 
+    it("counts and tells nothing of a change its passkey did not sign", async () => {
+      const made = await withBackupPage();
+      readBackup.mockResolvedValue(made.address);
+      const remove = backupRemoveCall(made.wallet.address, made.address);
+      const other = await withWallet();
+      const forged = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { ...signedSend({ ...made, passkey: other.passkey }, executionFor([asked(remove)], "0xb1")) },
+      });
+      expect(await answered(forged)).toEqual([403, "NOT_SIGNED_BY_PASSKEY"]);
+      expect(await queued(made.address)).toEqual([]);
+      paymaster.execute.mockResolvedValue("0xchange");
+      for (const nonce of ["0xb2", "0xb3", "0xb4"]) expect((await change(made, remove, { nonce })).status).toBe(200);
+    });
+
     it("changes three times a day, the last of them only a removal", async () => {
       const made = await withBackupPage();
       const add = backupAddCall(made.wallet.address, made.address);
