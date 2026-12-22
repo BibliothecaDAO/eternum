@@ -26,6 +26,7 @@ const ARMY: u128 = 30_000;
 const HALF: u128 = 15_000;
 const HALF_HITS_FOR: u128 = 5_000;
 const KILLS_HALF_POINTS: u8 = 40;
+const RAIDERS: u128 = 80_000;
 
 fn home_of(d: Deployment, key: ExplorerKey) -> ResourceKey {
     ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner }
@@ -182,9 +183,7 @@ fn two_armies_that_fall_in_one_hit_have_each_beaten_the_other_and_neither_is_a_t
     let twin = ExplorerKey { game_id: at.game_id, explorer_id: slot_army(at.d, place) };
     descend(at.d, twin, FIXTURE_START);
     stand(at.d, twin, crate::geometry::neighbor(army(at.d, at.hunter).coord, 0));
-    applied(
-        at.d, at.game_id, Command::ChooseOath(waiting_oath(at.d, at.hunter, crate::oaths::TWINS)), FIXTURE_START,
-    );
+    applied(at.d, at.game_id, Command::ChooseOath(waiting_oath(at.d, at.hunter, crate::oaths::TWINS)), FIXTURE_START);
     for key in array![at.hunter, at.prey] {
         give_power(at.d, key, VeilBossKind::Basilisk, 30, true);
     }
@@ -295,7 +294,7 @@ fn a_rivals_guard_beaten_in_a_deep_site_is_a_duel_and_its_troops_count() {
 }
 
 fn take(d: Deployment, key: ExplorerKey, target: ResourceKey, now: u64) {
-    ready(d, key, 200_000, now);
+    ready(d, key, RAIDERS, now);
     applied(d, key.game_id, fight(key, target), now);
 }
 
@@ -323,7 +322,7 @@ fn raids(scale: u8) {
     beside(d, first, mine, 0);
     beside(rival, second, mine, 1);
     for key in array![first, second] {
-        ready(d, key, 200_000, FIXTURE_START);
+        ready(d, key, RAIDERS, FIXTURE_START);
     }
     let held = |realm| counted(d, realm, RAIDER);
 
@@ -381,7 +380,7 @@ fn a_structure_counts_for_two_realms_on_one_day_once_each_and_again_the_next_day
     let held = || (counted(d, home, RAIDER), counted(d, rival_home, RAIDER), counted(d, friend_home, RAIDER));
     for (direction, owner, key) in array![(0_u8, d, first), (1, rival, second), (2, friend, third)] {
         beside(owner, key, mine, direction);
-        ready(owner, key, 200_000, FIXTURE_START);
+        ready(owner, key, RAIDERS, FIXTURE_START);
     }
 
     wound_beast(d, mine, 0);
