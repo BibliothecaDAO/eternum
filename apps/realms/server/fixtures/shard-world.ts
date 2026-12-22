@@ -1,4 +1,5 @@
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
+import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import {

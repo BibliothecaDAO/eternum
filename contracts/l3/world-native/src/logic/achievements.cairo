@@ -1,7 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::achievements::{
-    AchievementKey, CHAMPION, FIGHTER, IAchievementsDispatcherTrait, IAchievementsLibraryDispatcher, Renown,
-    SEEKER,
+    AchievementKey, CHAMPION, FIGHTER, IAchievementsDispatcherTrait, IAchievementsLibraryDispatcher, Renown, SEEKER,
 };
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::resources::ResourceKey;

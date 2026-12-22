@@ -107,7 +107,6 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
     hasExplored: true,
     inDeep: true,
     inEthereal: true,
-    hyperstructureAdvanced: true,
     hasWellLore: true,
     hasShrineLore: true,
   };

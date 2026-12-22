@@ -70,11 +70,9 @@ export const PlayPage = () => {
               {facts.board.results.length > 0 && <UnseenResultsPanel items={facts.board.results} />}
               {leadFrontier && leadRace !== null && (
                 <AspectRacePreview
-                  game={leadFrontier}
                   race={leadRace}
                   members={leadFrontier.aspect_members ?? null}
                   ownAspect={playerAspect}
-                  now={facts.now}
                 />
               )}
               {hasActiveRealm && leadFrontier && <TodayQuestPanel game={leadFrontier} now={facts.now} />}
@@ -140,17 +138,13 @@ const SourceGaps = ({ gaps }: { gaps: readonly SourceGap[] }) =>
   );
 
 const AspectRacePreview = ({
-  game,
   race,
   members,
   ownAspect,
-  now,
 }: {
-  game: DirectoryGame;
   race: HeraldAspectRace;
   members: Readonly<Record<AspectId, number>> | null;
   ownAspect: AspectId | null;
-  now: number;
 }) => {
   const { finishHeight, byAspect } = aspectRaceStandings(race, members);
   return (

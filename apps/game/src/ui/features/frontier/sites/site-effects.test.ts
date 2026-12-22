@@ -90,14 +90,14 @@ it("uses the Hunter's Boon for the preview while receipts retain the exact credi
   });
 });
 
-it("pays nothing for a Deep row and no reward while the home's Aspect is unknown", () => {
+it("says which fact is missing for a Deep row without ring rules and for a home without its Aspect", () => {
   const { store, site } = effectSite({ boon: "Hunter" });
   const deep = { ...site, row: 32 };
   store.applyFacts([{ model: "ExpeditionSite", key: "0x72", value: deep }]);
-  expect(readSiteReward(store, deep).known).toBeUndefined();
+  expect(readSiteReward(store, deep)).toEqual({ unknown: "MISSING_SITE_GUARD_OR_RING_RULES" });
   store.applyFacts([
     { model: "ExpeditionSite", key: "0x72", value: site },
     { model: "HomeAspect", key: "0xa002", value: null },
   ]);
-  expect(readSiteReward(store, site).known).toBeUndefined();
+  expect(readSiteReward(store, site)).toEqual({ unknown: "MISSING_HOME_ASPECT" });
 });

@@ -83,5 +83,5 @@ it("lights the bar to the height and leaves the goal to the race, not to each ca
 
   expect(host.textContent).toContain(formatExact(6_400));
   expect(host.textContent).not.toContain(`${words.of} ${formatExact(10_000)}`);
-  expect(host.querySelector<HTMLElement>(".aspect-card__rise")?.style.getPropertyValue("--rise")).toBe("64%");
+  expect(host.querySelector<HTMLElement>("[data-aspect-rise]")?.style.getPropertyValue("--rise")).toBe("64%");
 });

@@ -64,7 +64,7 @@ export const useBoonsToday = (realm: NativeRows["Structure"] | null): readonly B
   return useNativeSelection(BOONS_TODAY_MODELS, select);
 };
 
-export function readBoonsToday(store: NativeFactStore, realm: NativeRows["Structure"], now: number): BoonToday[] {
+function readBoonsToday(store: NativeFactStore, realm: NativeRows["Structure"], now: number): BoonToday[] {
   const rules = readExpeditionRules(store, realm.game_id);
   if (!rules) return [];
   const end = formatClockTime(dayClock(rules, now).endsAt);

@@ -149,7 +149,7 @@ const shopEntryCheck = (entry, phone) => ({
 
 const signsCheck = (signs) => ({
   check: "the day's Boon and Bane each stand as a medallion",
-  ok: signs.tones.includes("good") && signs.tones.includes("bad"),
+  ok: signs.tones.includes("good") && signs.tones.includes("ember"),
   signs,
 });
 

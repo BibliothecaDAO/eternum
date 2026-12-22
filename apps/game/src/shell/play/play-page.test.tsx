@@ -293,7 +293,7 @@ it.each([1440, 390])(
     expect(zero.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     expect(zero.container.querySelectorAll(".hyper-tile")).toHaveLength(4);
     const rises = (container: Element) =>
-      [...container.querySelectorAll<HTMLElement>(".aspect-card__rise")].map((bar) =>
+      [...container.querySelectorAll<HTMLElement>("[data-aspect-rise]")].map((bar) =>
         bar.style.getPropertyValue("--rise"),
       );
     expect(rises(zero.container)).toEqual(["0%", "0%", "0%", "0%"]);

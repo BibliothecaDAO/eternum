@@ -23,7 +23,7 @@ export const BoonMedallions = ({
       icon={icon}
       label={line}
       share={share}
-      tone={effect === "boon" ? "good" : "bad"}
+      tone={effect === "boon" ? "good" : "ember"}
       size={size}
     />
   ));

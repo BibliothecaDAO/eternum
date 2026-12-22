@@ -638,7 +638,7 @@
         "open": "/lab/game?scenario=bane-worker"
       },
       {
-        "waitFor": "[data-medallion][data-tone=\"bad\"]",
+        "waitFor": "[data-medallion][data-tone=\"ember\"]",
         "ms": 60000
       },
       {

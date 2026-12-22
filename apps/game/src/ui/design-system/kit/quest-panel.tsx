@@ -18,9 +18,9 @@ export const QUEST_TONES = {
 
 export type QuestTone = keyof typeof QUEST_TONES;
 
-export type QuestPicture = { icon: IconMeaning; alt: string };
+type QuestPicture = { icon: IconMeaning; alt: string };
 
-export type QuestBadge = { aspect: AspectId } | { icon: IconMeaning };
+type QuestBadge = { aspect: AspectId } | { icon: IconMeaning };
 
 export const HudQuestPanel = ({
   layout,

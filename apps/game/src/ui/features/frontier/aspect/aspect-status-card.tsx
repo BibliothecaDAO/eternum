@@ -47,6 +47,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
 
       <i
         className="aspect-card__rise"
+        data-aspect-rise=""
         style={{ "--rise": shareOf(card.height, card.finishHeight) } as CSSProperties}
         aria-hidden="true"
       />

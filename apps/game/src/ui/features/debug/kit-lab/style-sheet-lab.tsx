@@ -1,5 +1,6 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words, rankedText } from "@/ui/design-system/kit/words";
+import { sharedWords } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
