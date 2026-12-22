@@ -1,22 +1,19 @@
-import { AspectPicker } from "@/ui/features/game-entry/aspect-picker";
-import type { AspectId } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS, type AccountPartner } from "@realms-world/identity";
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
-import { useHeldRealms } from "@/hooks/use-holdings";
-import { Pill } from "@/ui/design-system/kit/pill";
-import { doorwayHeldRealm } from "@/ui/features/game-entry/doorway/doorway-realm";
-import { DoorwayScreen, RealmRising } from "@/ui/features/game-entry/doorway/doorway-screen";
-import { FoundButton } from "@/ui/features/game-entry/game-entry-modal";
-import { EntryModeSwitch, HomeSourcePicker, useChosenRealm } from "@/ui/features/game-entry/home-source-picker";
-import { RealmSideWarning } from "@/ui/features/game-entry/realm-side-warning";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 import type { DayBest } from "@/ui/features/frontier/rollover/day-share";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import type { SiteKind } from "@bibliothecadao/eternum";
+import { RealmFounding } from "@/launcher/founding/realm-founding";
+import { GateHold } from "@/launcher/gate/gate-hold";
+import { PlacePage } from "@/launcher/place-page";
+import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
+import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
+import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { layerswapSourcesOf } from "@realms-world/chain";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
@@ -24,15 +21,14 @@ import { PlayPage } from "../play/play-page";
 import { PageAddress } from "../frame/page-address";
 import { DayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
-import { SignInStage } from "../sign-in/sign-in-stage";
-import { HandoffStep } from "../sign-in/handoff-step";
+import { gameRefOf, useDirectory } from "../herald";
 import { NotFoundPage } from "../not-found";
 import { PageFrame } from "../frame/page-frame";
 import { PartnerCheckCard, type PartnerCheckStep } from "../partners/partner-check";
+import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 import { PartnerBadges, PartnerRows } from "../partners/partner-profile";
-import { CodeStep } from "../sign-in/code-step";
-import { ProfileStep } from "../sign-in/profile-step";
-import { StartStep } from "../sign-in/start-step";
+import { NameNewAccount } from "../sign-in/connect-flow";
+import { WindowStage } from "./lab-window";
 import { useWallClockSeconds } from "../use-now";
 import { useLayout } from "../frame/layout";
 import { FragmentsPage } from "../shop/fragments-page";
@@ -58,70 +54,56 @@ import {
 
 const noop = () => undefined;
 
-/** Connect's steps over the fixtures, by name: each step's title and its body; the real flow reaches the later steps
- * only through the identity service. */
-const labConnectStep = (step: string | undefined): { title: string; body: ReactNode } | null => {
+const labConnectStep = (step: string | undefined): ReactNode => {
   switch (step) {
     case "start":
     case "start-refused":
     case "opening":
-      return {
-        title: words.app.connect,
-        body: (
-          <StartStep
-            sending={false}
-            preparing={null}
-            // A phone's tap handed Discord's sign-in to its app, which is coming up.
-            opening={step === "opening" ? "discord" : null}
-            // A provider refused: its email already has an account, which signs in with an email code.
-            error={step === "start-refused" ? labRefusal("social", "account_not_linked") : null}
-            providers={SOCIAL_PROVIDERS}
-            onProvider={noop}
-            onEmail={noop}
-          />
-        ),
-      };
+      return (
+        <StartWindow
+          sending={false}
+          preparing={null}
+          opening={step === "opening" ? "discord" : null}
+          error={step === "start-refused" ? labRefusal("social", "account_not_linked") : null}
+          providers={SOCIAL_PROVIDERS}
+          onProvider={noop}
+          onEmail={noop}
+          onClose={noop}
+        />
+      );
     case "code":
     case "code-refused":
-      return {
-        title: words.signIn.codeSent,
-        body: (
-          <CodeStep
-            email={LAB_SIGN_IN_EMAIL}
-            expiresAt={labCodeExpiry()}
-            checking={false}
-            sending={false}
-            // The service refused the code after too many tries with it.
-            error={step === "code-refused" ? labRefusal("code", "TOO_MANY_ATTEMPTS") : null}
-            onCode={async () => false}
-            onNewCode={noop}
-            onChangeEmail={noop}
-            onTyping={noop}
-          />
-        ),
-      };
+      return (
+        <CodeWindow
+          email={LAB_SIGN_IN_EMAIL}
+          expiresAt={labCodeExpiry()}
+          checking={false}
+          sending={false}
+          error={step === "code-refused" ? labRefusal("code", "TOO_MANY_ATTEMPTS") : null}
+          onCode={async () => false}
+          onNewCode={noop}
+          onChangeEmail={noop}
+          onTyping={noop}
+          onClose={noop}
+        />
+      );
     case "handoff":
-      return {
-        title: words.signInProviderNames.google,
-        body: (
-          <HandoffStep
-            provider="google"
-            checking={false}
-            preparing={false}
-            error={null}
-            onCode={async () => false}
-            onRetry={noop}
-            onTyping={noop}
-          />
-        ),
-      };
+      return (
+        <HandoffWindow
+          provider="google"
+          checking={false}
+          preparing={false}
+          error={null}
+          onCode={async () => false}
+          onRetry={noop}
+          onTyping={noop}
+          onClose={noop}
+        />
+      );
     case "name":
     case "name-refused":
     case "name-email":
-      return {
-        title: words.signIn.yourName,
-        body: <ProfileStep session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} />,
-      };
+      return <NameNewAccount session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} onClose={noop} />;
     default:
       return null;
   }
@@ -140,135 +122,48 @@ const labRefusal = (action: "social" | "code", code: string) =>
 export const LabConnect = () => {
   const { step } = useParams();
   const shown = labConnectStep(step);
-  if (!shown) return <NotFoundPage />;
-  // Play is at its own address under the window, so its place is lit as in the app.
-  const isStart = step === "start" || step === "start-refused" || step === "opening";
-  return (
-    <PageAddress.Provider value="/">
-      <PlayPage />
-      <SignInStage
-        title={shown.title}
-        heading={isStart ? words.signIn.enterHeading : undefined}
-        subtitle={isStart ? words.signIn.enterSubtitle : undefined}
-        onClose={noop}
-      >
-        {shown.body}
-      </SignInStage>
-    </PageAddress.Provider>
-  );
+  return shown ? <WindowStage>{shown}</WindowStage> : <NotFoundPage />;
 };
 
-/** The Frontier game the lab's doorway enters: the campaign's season, as the home step's picker reads it. */
-const LAB_FRONTIER = { mode: "frontier", day_index: 5 } as const;
+const LAB_DOORWAY_RESULTS = "/lab/app/season-over/results/0x5245414c4d53-3";
 
-/** The doorway into Frontier at one of its holds (/lab/app/<screen>/doorway/<state>), as entering a game draws it. */
 export const LabDoorway = () => {
   const { state } = useParams();
   const now = useWallClockSeconds();
-  const doorway = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
-  if (!doorway) return <NotFoundPage />;
+  if (state === "founding") return <LabFounding />;
+  const view = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
+  if (!view) return <NotFoundPage />;
   return (
-    <DoorwayScreen
-      view={doorway.view}
-      realm={doorway.realm}
-      game={
-        state === "waiting"
-          ? {
-              ...LAB_FRONTIER,
-              clock: { start_settling_at: now + LAB_SEASON_WAIT, start_main_at: now + LAB_SEASON_WAIT },
-            }
-          : LAB_FRONTIER
-      }
-      onRetry={noop}
-      onOpenRealm={noop}
-      onSignIn={noop}
-      results="/lab/app/season-over/results/0x5245414c4d53-3"
-      asking={
-        state === "home" ||
-        state === "aspect" ||
-        state === "aspect-realm" ||
-        state === "aspect-kept" ||
-        state === "realm-side"
-      }
-      wide={state === "home" || state === "aspect" || state === "aspect-realm" || state === "aspect-kept"}
-      verb={undefined}
-    >
-      {/* The entry's own chips at the realm step, as game-entry-modal passes them. */}
-      {state === "preparing" && <Pill icon="hourglass">{`${words.blitz.preparing} 17/24`}</Pill>}
-      {state === "home" && <LabHomeStep />}
-      {state === "aspect" && <LabAspectStep />}
-      {state === "aspect-realm" && (
-        <AspectPicker
-          members={LAB_ASPECT_MEMBERS}
-          realmOrder={4}
-          keptOrder={null}
-          chosen={null}
-          selectedOrder={null}
-          joining={null}
-          offered={null}
-          onChoose={noop}
-          onSelectOrder={noop}
-        />
-      )}
-      {state === "aspect-kept" && (
-        <>
-          <AspectPicker
-            members={LAB_ASPECT_MEMBERS}
-            realmOrder={null}
-            keptOrder={LAB_INVITE.order}
-            chosen={null}
-            selectedOrder={LAB_INVITE.order}
-            joining={null}
-            offered={null}
-            onChoose={noop}
-            onSelectOrder={noop}
-          />
-          <FoundButton founding={false} ready onFound={noop} />
-        </>
-      )}
-      {state === "realm-side" && (
-        <RealmSideWarning
-          side={{ kind: "invited", offer: { aspect: LAB_INVITE.moment, sender: LAB_INVITE.name } }}
-          realmId={LAB_HARMONY_REALM}
-          onPlayRealm={noop}
-          onJoinFree={noop}
-        />
-      )}
-    </DoorwayScreen>
+    <>
+      <PlacePage name="gate" />
+      <GateHold
+        view={view}
+        opensAt={now + LAB_SEASON_WAIT}
+        retry={noop}
+        openRealm={noop}
+        signIn={noop}
+        results={LAB_DOORWAY_RESULTS}
+      />
+    </>
   );
 };
 
-const LabHomeStep = () => {
-  const [value, setValue] = useState("");
-  const [playingFree, setPlayingFree] = useState(false);
-  const { held } = useHeldRealms();
-  const heldCount = held.data?.length ?? 0;
-  const chosenRealm = useChosenRealm(value, []);
-  const chosen = playingFree ? "" : chosenRealm;
-  const realm = chosen !== "" ? doorwayHeldRealm(Number(chosen)) : null;
+const LabFounding = () => {
+  const game = useDirectory().data?.games.find(({ mode }) => mode === "frontier");
+  const [founding, setFounding] = useState(false);
+  if (!game) return null;
   return (
-    <>
-      <EntryModeSwitch
-        heldCount={heldCount}
-        playingFree={playingFree}
-        questBonus={LAB_QUEST_BONUS}
-        onChange={(mode) => setPlayingFree(mode === "free")}
-      />
-      {realm && <RealmRising realm={realm} />}
-      {playingFree ? (
-        <LabAspectStep />
-      ) : (
-        <HomeSourcePicker
-          registered={null}
-          questBonus={LAB_QUEST_BONUS}
-          value={chosen}
-          onChange={setValue}
-          onSettled={noop}
-          disabled={false}
-          action={<FoundButton founding={false} ready onFound={noop} />}
-        />
-      )}
-    </>
+    <RealmFounding
+      game={gameRefOf(game)}
+      entry={game}
+      asking
+      founding={founding}
+      takenRealmIds={[]}
+      registeredRealmId={null}
+      refusal={null}
+      onPick={noop}
+      onFound={() => setFounding(true)}
+    />
   );
 };
 
@@ -344,39 +239,6 @@ export const LabDayShare = () => (
     </div>
   </PageAddress.Provider>
 );
-
-const LAB_ASPECT_MEMBERS = { 1: 38, 2: 21, 3: 1, 4: 0 };
-const LAB_HARMONY_REALM = 2;
-const LabAspectStep = () => {
-  const [chosen, setChosen] = useState<AspectId | null>(null);
-  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
-  const [joining, setJoining] = useState<number | null>(null);
-  return (
-    <>
-      <AspectPicker
-        members={LAB_ASPECT_MEMBERS}
-        realmOrder={null}
-        keptOrder={null}
-        chosen={chosen}
-        selectedOrder={selectedOrder}
-        joining={joining}
-        offered={null}
-        onChoose={(next) => {
-          setChosen(next);
-          setSelectedOrder(null);
-        }}
-        onSelectOrder={setSelectedOrder}
-      />
-      <FoundButton
-        founding={joining !== null}
-        ready={selectedOrder !== null}
-        onFound={() => {
-          if (selectedOrder !== null) setJoining(selectedOrder);
-        }}
-      />
-    </>
-  );
-};
 
 const LAB_EVM_WALLET = { name: "Rabby Wallet", address: "0xbbe30497bff3c3ecaf0291635142fdc04d4943bc" };
 const LAB_SOLANA_WALLET = { name: "Solflare", address: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ" };
@@ -489,6 +351,7 @@ export const LabPartnerCheck = () => {
     <PageAddress.Provider value="/">
       <PlayPage />
       <PartnerCheckCard
+        Card={StandingPopupCard}
         partner="clash-of-coins"
         step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
         onCheck={noop}

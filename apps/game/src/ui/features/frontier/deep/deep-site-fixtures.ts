@@ -4,7 +4,7 @@ import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
-import type { UnitRelicBoost } from "../troops/unit-details-popover";
+import type { UnitRelicBoost } from "../troops/unit-details";
 import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
 
 const TICK_SECONDS = 120;

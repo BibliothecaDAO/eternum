@@ -6,7 +6,8 @@ import { readCameraView, subscribeCameraView } from "@/three/scenes/worldmap-cam
 import { useFactView } from "@/hooks/use-fact-view";
 import { groundColor } from "@/three/managers/biome-colors";
 import { FELT_CENTER } from "@/ui/config";
-import { HexPosition } from "@bibliothecadao/types";
+import { hasTileOccupier, isTileOccupierStructure } from "@bibliothecadao/eternum";
+import { HexPosition, TileOccupier } from "@bibliothecadao/types";
 import {
   useCallback,
   useEffect,
@@ -24,7 +25,6 @@ import {
   offsetToPixel,
   moveCameraTo,
   zoomCameraBy,
-  getOccupierColor,
   tilesInWindow,
   tilesMiddle,
   resolveTileMarker,
@@ -40,6 +40,14 @@ import {
   windowHolds,
   viewOrigin,
 } from "./minimap-plan";
+
+const getOccupierColor = (tile: MinimapTile) => {
+  const type = tile.occupier_type ?? 0;
+  if (!hasTileOccupier(type)) return null;
+  if (type === TileOccupier.Spire) return "#67e8f9";
+  const isStructure = isTileOccupierStructure(type);
+  return isStructure ? "#22d3ee" : "#f97316";
+};
 
 interface HexMinimapProps {
   tiles: readonly MinimapTile[];

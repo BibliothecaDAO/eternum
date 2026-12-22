@@ -1,6 +1,7 @@
 import { beastOfModel, TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
+  Color,
   DirectionalLight,
   Euler,
   type Group,
@@ -18,7 +19,6 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
-import type { Lens } from "@/three/map-finish";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
@@ -44,6 +44,7 @@ import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
 const SHADOW_HALF = { least: 6, most: 20 };
 const SHADOW_MAP = 2048;
+const HEARTH = { warmth: 0.75, power: 1.8 };
 const TUFT_RELIEF = 0.007;
 
 type LandModels = ReadonlyMap<string, GLTF>;
@@ -206,11 +207,22 @@ async function buildLand(
   const lightHeart = () => {
     if (!set.light) return;
     const lamp = sceneLightOf(scene);
-    if (!lamp?.claim(set)) return;
+    if (!lamp) return void updates.push(warmLights(set.light.tint));
+    if (!lamp.claim(set)) return;
     const { at, tint, power, reach } = set.light;
     lamp.light.color.set(tint);
     lamp.light.position.set(...at);
     Object.assign(lamp.light, { intensity: power, distance: reach });
+  };
+
+  const warmLights = (tint: string) => {
+    const warm = new Color(tint);
+    return () => {
+      for (const light of [lights.sun, lights.ambient]) {
+        light.color.lerp(warm, HEARTH.warmth);
+        light.intensity *= HEARTH.power;
+      }
+    };
   };
 
   try {
@@ -253,11 +265,11 @@ async function buildLand(
     advance(delta, pose) {
       const { target, distance } = pose;
       setCameraToPose(eye, pose);
-      for (const update of updates) update(delta);
-      terrain.update(delta);
       lights.sun.target.position.set(...target);
       spreadShadow(lights.sun, distance);
       sky.dress(lights, delta);
+      for (const update of updates) update(delta);
+      terrain.update(delta);
     },
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
     dispose,

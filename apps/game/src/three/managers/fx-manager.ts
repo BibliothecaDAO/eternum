@@ -2,7 +2,8 @@ import { formatExact } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
 import type { HudLook } from "../ui/hud-look";
-import { fainter, row, text, type UiBox } from "../ui/ui-node";
+import { kitOf } from "../ui/ui-kit";
+import type { UiBox } from "../ui/ui-node";
 import { WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
@@ -29,11 +30,12 @@ const placeAt = ({ from, age }: TroopChange): Vector3 =>
 
 const troopChangeFace =
   ({ diff, age }: TroopChange) =>
-  ({ type, tone }: HudLook): UiBox => {
+  (look: HudLook): UiBox => {
     const words = diff > 0 ? `+${formatExact(diff)}` : `-${formatExact(-diff)}`;
-    return row([text(words, type.hero, fainter(diff > 0 ? tone.good : tone.bad, strengthAt(age)))], {
+    return {
+      ...kitOf(look).floating(words, diff > 0 ? "good" : "bad", strengthAt(age)),
       element: { tag: "span", attributes: { "data-troop-change": "" } },
-    });
+    };
   };
 
 export class FXManager {

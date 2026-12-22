@@ -19,7 +19,8 @@ import {
 } from "@bibliothecadao/eternum";
 import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
-import { SupplyPostEnds, useReinforceRange } from "../army/reinforce";
+import { SupplyPostEnds } from "../army/reinforce";
+import { useReinforceRange } from "../army/use-reinforce-order";
 import { reinforcementSource } from "../army/reinforce-plan";
 import { useRealmStores } from "../realm-stores";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";

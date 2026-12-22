@@ -2,14 +2,10 @@ import { formatClockTime, formatDuration } from "@bibliothecadao/types";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 
-import {
-  useRealtimeChatActions,
-  useRealtimeChatSelector,
-  useRealtimeWorldZone,
-  useWorldChatControls,
-} from "../../hooks/use-realtime-chat";
+import { useRealtimeChatSelector } from "../../hooks/use-realtime-chat";
+import { useRoomChat } from "../../hooks/use-room-chat";
 import type { WorldChatMessage } from "../../model/types";
 import { computeDateSeparators, startsRun } from "../../model/message-grouping";
 import { placeMetadata, placeOf } from "../../model/place";
@@ -17,11 +13,9 @@ import { replyMetadata, replyOf } from "../../model/reply";
 import { PlaceChip } from "../shared/chat-map";
 import { PlayerCard } from "../shared/player-card";
 import { useChatPlayerAspect, useChatPlayerSeal } from "../shared/use-chat-map";
-import { nextHistoryCursor } from "../../model/store";
 import { useStickToLatest } from "@/hooks/use-stick-to-latest";
 import { JumpToLatest } from "../shared/jump-to-latest";
 import { useChatMentions } from "../../hooks/use-chat-mentions";
-import { useTimeoutLeft } from "../../hooks/use-timeout-left";
 import { mentions, messageParts } from "../../model/mentions";
 import { useLinkOpener } from "../shared/leaving-realms";
 import { MessageComposer } from "../shared/message-composer";
@@ -36,9 +30,6 @@ interface WorldChatPanelProps {
   name: string;
   className?: string;
 }
-
-/** A room or thread not read yet has no messages: the same empty list each render. */
-const NO_MESSAGES: WorldChatMessage[] = [];
 
 const formatWorldMessageTime = (message: WorldChatMessage) => {
   const created = message.createdAt instanceof Date ? message.createdAt : new Date(message.createdAt);
@@ -59,15 +50,19 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
   // Select value directly to prevent infinite re-renders
   const fallbackZoneId = useRealtimeChatSelector((state) => state.activeZoneId ?? Object.keys(state.worldZones)[0]);
   const resolvedZoneId = zoneId ?? fallbackZoneId;
-  const hasChannelAccess = useRealtimeChatSelector((state) =>
-    resolvedZoneId ? state.joinedZoneIds.includes(resolvedZoneId) : false,
-  );
-  // A dropped room or inbox comes back by itself: the panel says so instead of that chat is unavailable.
-  const reconnecting = useRealtimeChatSelector((state) => state.connectionStatus === "reconnecting");
-  const actions = useRealtimeChatActions();
-  const { zone, isActive } = useRealtimeWorldZone(resolvedZoneId);
-  const { sendMessage, loadHistory, markAsRead } = useWorldChatControls(resolvedZoneId);
-  const messages = zone?.messages ?? NO_MESSAGES;
+  const {
+    zone,
+    messages,
+    joined: hasChannelAccess,
+    reconnecting,
+    muted,
+    readOnly,
+    refusal,
+    timeoutLeft,
+    olderCursor,
+    sendMessage,
+    loadHistory,
+  } = useRoomChat(resolvedZoneId);
   // A sender's name is read as the list draws, and the list draws again when one lands.
   const people = useChatPeople();
   const aspectOf = useChatPlayerAspect();
@@ -79,31 +74,10 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
   const [answered, setReplying] = useState<WorldChatMessage | null>(null);
   const isAnsweredRemoved = useRealtimeChatSelector((state) => state.removedMessageIds.includes(answered?.id ?? ""));
   const replying = isAnsweredRemoved ? null : answered;
-  const timeoutLeft = useTimeoutLeft();
   // A player's card, opened under the message whose name was pressed; one at a time.
   const [card, setCard] = useState<string | null>(null);
   const self = useRealtimeChatSelector((state) => state.identity?.playerId);
-  // Null until the server's list of who is muted is read: the room waits for it, its messages held, never shown as if
-  // nobody were muted.
-  const muted = useRealtimeChatSelector((state) => state.blockList?.blocked ?? null);
-  // A room the player only reads (a Blitz lobby's, unregistered) shows who writes there instead of the field.
-  const readOnly = useRealtimeChatSelector((state) => state.readOnlyZoneIds.includes(resolvedZoneId ?? ""));
-  const refusal = useRealtimeChatSelector((state) => state.roomRefusals[resolvedZoneId ?? ""]);
 
-  useEffect(() => {
-    if (resolvedZoneId && hasChannelAccess) {
-      actions.joinZone(resolvedZoneId);
-      actions.setActiveZone(resolvedZoneId);
-    }
-  }, [actions, resolvedZoneId, hasChannelAccess]);
-
-  useEffect(() => {
-    if (isActive && resolvedZoneId) {
-      markAsRead();
-    }
-  }, [isActive, markAsRead, resolvedZoneId]);
-
-  const olderCursor = nextHistoryCursor(zone);
   const { scrollerRef, hasNewer, jumpToLatest } = useStickToLatest({
     oldest: messages[0]?.id,
     newest: messages.at(-1)?.id,

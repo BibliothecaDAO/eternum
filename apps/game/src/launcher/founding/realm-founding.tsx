@@ -1,0 +1,210 @@
+import { canonicalRealm } from "@bibliothecadao/eternum";
+import { type GameRef, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
+import { aspectName, type AspectId, catalogOrder } from "@bibliothecadao/types";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { isRealmNumber } from "@/services/realm-entry";
+import type { DirectoryGame } from "@/shell/herald";
+import { useOrderIntent } from "@/shell/play/order-intent";
+import { linkWalletHref } from "@/shell/profile/settings-route";
+import { returnPathOf } from "@/shell/return-path";
+import { questBonusOf } from "@/shell/season";
+import { useJoinedShare } from "@/shell/share/own-shares";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+import { aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
+import { isRealmElsewhere, seasonSide, sideAspect } from "@/ui/features/game-entry/season-side";
+
+import { OrderWindow } from "../aspects/order-window";
+import { useGateAsks } from "../gate/match-gate";
+import { PlacePage } from "../place-page";
+import type { PlaceFailure } from "../place-failure";
+import { usePurse } from "../use-purse";
+import type { FoundingFacts, FoundingMode } from "./founding-screen";
+import { FoundingContext } from "./founding-view";
+import { heldHome, type HeldHome, useHeldHomes } from "./held-homes";
+import { HomesWindow } from "./homes-window";
+import { SideWindow } from "./side-window";
+
+export interface FoundingChoice {
+  realmId: number | null;
+  order: number | null;
+  devRealm: number | null;
+}
+
+interface RealmFoundingProps {
+  game: GameRef;
+  entry: Pick<DirectoryGame, "mode" | "aspect_members" | "dev_mode_on" | "quest_bonus_percent">;
+  asking: boolean;
+  founding: boolean;
+  takenRealmIds: readonly number[];
+  registeredRealmId: number | null;
+  refusal: string | null;
+  onPick: () => void;
+  onFound: (choice: FoundingChoice) => void;
+}
+
+const devRealmLine = (value: string): string => {
+  if (!isRealmNumber(value)) return words.invalidRealmNumber;
+  const { name, order, resources } = canonicalRealm(Number(value));
+  return `${name} · ${catalogOrder(order).fullOrderName} · ${resources.join(", ")}`;
+};
+
+const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
+  const joined = useJoinedShare();
+  const { intent } = useOrderIntent();
+  const offered = choosesAspect && joined.status === "ready" ? aspectOffer(joined.joined, game) : null;
+  const keptOrder = choosesAspect ? (intent.data?.order ?? null) : null;
+  const failures: (PlaceFailure | null)[] = [
+    joined.status === "failed" ? { line: words.aspectStep.inviteUnread, retry: joined.retry } : null,
+    intent.isError ? { line: words.aspectStep.keptUnread, retry: () => void intent.refetch() } : null,
+  ];
+  return {
+    offered,
+    keptOrder,
+    side: seasonSide(keptOrder, offered),
+    known: !choosesAspect || (joined.status === "ready" && intent.isSuccess),
+    failure: choosesAspect ? (failures.find((failure) => failure !== null) ?? null) : null,
+  };
+};
+
+export const RealmFounding = (props: RealmFoundingProps) => {
+  const { game, entry, asking, founding, takenRealmIds, registeredRealmId, refusal, onPick, onFound } = props;
+  const navigate = useNavigate();
+  const here = returnPathOf(useLocation());
+  const purse = usePurse();
+  const stands = useGateAsks(asking);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [answer, setAnswer] = useState<FoundingMode | null>(null);
+  const [aspect, setAspect] = useState<AspectId | null>(null);
+  const [order, setOrder] = useState<number | null>(null);
+  const [ordersOf, setOrdersOf] = useState<{ aspect: AspectId; picked: number | null } | null>(null);
+  const [listing, setListing] = useState(false);
+  const [devRealm, setDevRealm] = useState("1");
+
+  const isFrontier = entry.mode === "frontier";
+  const choosesAspect = isFrontier && entry.aspect_members != null;
+  const { homes, chosen, linked, ready, reread } = useHeldHomes(takenRealmIds, picked);
+  const { offered, keptOrder, side, known, failure } = useSeasonSide(game, choosesAspect);
+
+  if (!stands) return null;
+
+  const registered = registeredRealmId === null ? null : heldHome({ realmId: registeredRealmId, map: null });
+  const home: HeldHome | null = !isFrontier || answer === "free" ? registered : (registered ?? chosen);
+  const homesKnown = !isFrontier || registered !== null || answer === "free" || ready;
+  const asksAspect = choosesAspect && homesKnown && home === null;
+  const members = entry.aspect_members;
+  const keptAspect = keptOrder === null ? null : aspectOfOrder(keptOrder);
+  const chosenAspect =
+    aspect ?? (known ? preselectedAspect(keptAspect, offered, members ? (id) => members[id] ?? 0 : null) : null);
+  const chosenOrder = order ?? (keptAspect !== null && chosenAspect === keptAspect ? keptOrder : null);
+  const asksSide =
+    choosesAspect && registered === null && answer === null && isRealmElsewhere(side, home?.order ?? null);
+  const bonuses = questBonusOf(entry);
+  const homeBonus = home && bonuses ? settledRealmBonus(bonuses, home.realmId) : 0;
+  const devNumber = entry.mode === "eternum" && entry.dev_mode_on ? devRealm : null;
+
+  const choose = (mode: FoundingMode, joins: AspectId | null = null) => {
+    onPick();
+    setAnswer(mode);
+    setAspect(joins);
+    setOrder(null);
+  };
+  const askOrder = (asked: AspectId) =>
+    setOrdersOf({ aspect: asked, picked: asked === chosenAspect ? chosenOrder : null });
+  const keepOrder = () => {
+    if (ordersOf?.picked == null) return;
+    onPick();
+    setAspect(ordersOf.aspect);
+    setOrder(ordersOf.picked);
+    setOrdersOf(null);
+  };
+  const create = () => {
+    if (asksAspect && chosenOrder === null) {
+      if (chosenAspect !== null) askOrder(chosenAspect);
+      return;
+    }
+    onFound({
+      realmId: registered ? null : (home?.realmId ?? null),
+      order: asksAspect ? chosenOrder : null,
+      devRealm: devNumber === null ? null : Number(devNumber),
+    });
+  };
+  const canCreate = !founding && homesKnown && known && (devNumber === null || isRealmNumber(devNumber));
+
+  const noteOf = (): string => {
+    if (founding) return words.homeStep.founding;
+    if (!homesKnown) return words.homeStep.loading;
+    if (home) return home.name;
+    if (!asksAspect) return words.launcherFounding.freeRealm;
+    return chosenOrder === null ? words.preseason.orderTitle : catalogOrder(chosenOrder).fullOrderName;
+  };
+  const lineOf = (): string | null => {
+    if (!asksAspect) return null;
+    if (answer === "free" && bonuses && bonuses.full > 0) return words.homeStep.playFreeNote(bonuses.full);
+    return words.aspectStep.line;
+  };
+
+  const facts: FoundingFacts = {
+    purse,
+    open: navigate,
+    mode:
+      choosesAspect && registered === null && homes.length > 0 && !founding
+        ? { chosen: answer === "free" ? "free" : "realm", choose }
+        : null,
+    home: home && {
+      name: home.name,
+      line: choosesAspect
+        ? words.aspectStep.realmsAspect(catalogOrder(home.order).orderName, aspectName(aspectOfOrder(home.order)))
+        : registered
+          ? words.homeStep.registered
+          : (home.wonder ?? words.homeStep.realm(home.realmId)),
+      bonus: homeBonus > 0 ? words.homeStep.questBonus(homeBonus) : null,
+      pictureUrl: home.map ?? iconUrl("realm"),
+      change: registered === null && homes.length > 1 && !founding ? () => setListing(true) : null,
+    },
+    aspects: asksAspect ? { chosen: chosenAspect, offered, choose: founding ? null : askOrder } : null,
+    line: lineOf(),
+    linkWallet: isFrontier && ready && !linked && registered === null ? () => navigate(linkWalletHref(here)) : null,
+    failure: failure ?? (isFrontier && reread ? { line: words.heldRealmsUnreadable, retry: reread } : null),
+    refusal,
+    realmNumber: devNumber === null ? null : { value: devNumber, type: setDevRealm, line: devRealmLine(devNumber) },
+    create: { note: noteOf(), press: canCreate ? create : null },
+  };
+
+  return (
+    <FoundingContext.Provider value={facts}>
+      <PlacePage name="founding" />
+      {asksSide && home && (
+        <SideWindow
+          side={side}
+          realmId={home.realmId}
+          onPlayRealm={() => setAnswer("realm")}
+          onJoinFree={() => choose("free", sideAspect(side))}
+        />
+      )}
+      {listing && (
+        <HomesWindow
+          homes={homes}
+          chosen={home?.realmId ?? null}
+          onPick={(realmId) => {
+            onPick();
+            setPicked(realmId);
+            setListing(false);
+          }}
+          onClose={() => setListing(false)}
+        />
+      )}
+      {ordersOf && (
+        <OrderWindow
+          {...ordersOf}
+          members={null}
+          pick={(next) => setOrdersOf({ ...ordersOf, picked: next })}
+          confirm={{ sending: false, retry: null, press: keepOrder }}
+          close={() => setOrdersOf(null)}
+        />
+      )}
+    </FoundingContext.Provider>
+  );
+};

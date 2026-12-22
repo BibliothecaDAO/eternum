@@ -8,6 +8,7 @@ import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node"
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -30,7 +31,6 @@ export interface IslandsFacts {
 
 const FAR_TO_NEAR = ["eternum", "blitz", "frontier"] as const satisfies readonly Island[];
 const SIGN = { height: 60, crest: 46 };
-const ENTER = { phone: 262, desktop: 320, height: 72 };
 const FOOT = 24;
 
 const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, screen: PlaceScreen): UiBox => {
@@ -68,29 +68,6 @@ const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, scr
   return { ...sign, offset: [x - sizeWithin(sign, screen.width).width / 2, y - SIGN.height / 2] };
 };
 
-const enterPlate = ({ word, note, press }: NonNullable<IslandsFacts["enter"]>, phone: boolean): UiBox =>
-  plate(
-    stack(
-      [
-        column(
-          [
-            text(word.toUpperCase(), TYPE.title, TONE.ink, { lines: 1 }),
-            text(note, TYPE.label, TONE.ink, { lines: 1 }),
-          ],
-          { align: "center" },
-        ),
-      ],
-      {
-        width: phone ? ENTER.phone : ENTER.desktop,
-        height: ENTER.height,
-        align: "center",
-        justify: "center",
-        element: { tag: "button", label: `${word}, ${note}`, voice: "click", press },
-      },
-    ),
-    { face: "gold" },
-  );
-
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { games, enter, failure } = facts;
@@ -98,7 +75,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox =
     [
       failure && failurePlate(failure),
       games && plate(tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" })),
-      enter && enterPlate(enter, phone),
+      enter && goldPlate(enter, screen),
     ],
     { gap: 12, align: "center" },
   );

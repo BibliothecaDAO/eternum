@@ -232,9 +232,9 @@ const LIVE_SEASON = {
   player_state: { structures: [{ entity_id: 7, category: 1, realm_id: 1, level: 1 }] },
 };
 const FRIENDS = [
-  { id: 3, name: null, joinedAt: 3, glory: 120, state: "reached" as const },
-  { id: 2, name: "Rowan", joinedAt: 2, glory: 100, state: "paid" as const },
-  { id: 1, name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" as const },
+  { id: 3, realmsId: "friend-3", name: null, joinedAt: 3, glory: 120, state: "reached" as const },
+  { id: 2, realmsId: "friend-2", name: "Rowan", joinedAt: 2, glory: 100, state: "paid" as const },
+  { id: 1, realmsId: "friend-1", name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" as const },
 ];
 const buttonsNamed = (page: ParentNode, name: string) =>
   [...page.querySelectorAll<HTMLElement>("button, a")].filter((node) => node.textContent === name);

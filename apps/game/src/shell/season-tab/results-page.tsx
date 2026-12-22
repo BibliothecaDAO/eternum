@@ -8,6 +8,8 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
 import { findOwnEntry } from "@/ui/features/frontier/board/standings";
 
+import { PlacePage } from "@/launcher/place-page";
+
 import { entryHref } from "../game-links";
 import { useLayout } from "../frame/layout";
 import { isOpenedFrom } from "../frame/opened-from";
@@ -19,7 +21,6 @@ import type { Painting } from "@/ui/design-system/kit/paintings";
 import { gameKey } from "../play/play-board";
 import { markResultsSeen } from "../play/seen-results";
 import { archivedSeason } from "./archive/archive";
-import { BlitzResult } from "./blitz-result";
 import { useFinishedGame } from "./finished-game";
 import { gameOfResults } from "./results-link";
 import { SeasonRaceRecap } from "./season-race-recap";
@@ -72,11 +73,7 @@ const Result = ({ gameRef, fromList }: { gameRef: GameRef; fromList: boolean }) 
       </ResultsFrame>
     );
   if (game?.mode === "blitz") {
-    return (
-      <ResultsFrame buttons={<ContinueButton fromList={fromList} />}>
-        <BlitzResult game={game} />
-      </ResultsFrame>
-    );
+    return <PlacePage name="victory" />;
   }
   if (game !== null && game.mode !== "frontier") {
     return (

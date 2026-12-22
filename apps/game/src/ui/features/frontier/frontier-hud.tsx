@@ -45,10 +45,9 @@ import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { OpeningProvider } from "./opening/opening-context";
-import { OpeningOffer } from "./opening/opening-offer";
+import { OpeningNotice } from "./opening/opening-notice";
 import { useOpening } from "./opening/use-opening";
 import { useSiteAlertOffer } from "./opening/use-site-alert-offer";
-import { AspectEmissaryDock } from "./tutorial/aspect-emissary-dock";
 import { FrontierToday } from "./log/frontier-today";
 import { FrontierResearch } from "./research/frontier-research";
 
@@ -206,23 +205,24 @@ function FrontierHudBodyView({
     (surface === "season" &&
       headerFacts.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
-  const questDock = own && questOpen && <QuestDock realm={own} layout={desktop ? "desktop" : "phone"} />;
-  const footQuest = noticeAtFoot && questDock;
-  const openingNotice = showOpening && (footQuest || opening.line || opening.offer) && (
-    <div data-opening-notice className="flex flex-col gap-1.5 empty:hidden">
-      {footQuest}
-      {!footQuest && opening.line && (
-        <AspectEmissaryDock
-          moment={opening.line.moment}
-          rules={opening.line.rules}
-          layout={desktop ? "desktop" : "phone"}
-          status={opening.line.status}
-          onDismiss={opening.dismiss}
-          onSkipAll={opening.skipAll}
-        />
-      )}
-      {opening.offer && <OpeningOffer offer={opening.offer} />}
-    </div>
+  const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
+  const lesson = !(noticeAtFoot && questDock) && opening.line;
+  const openingNotice = showOpening && !(navForm === "phone" && (surface === "today" || surface === "realm")) && (
+    <OpeningNotice
+      lesson={
+        lesson
+          ? {
+              moment: lesson.moment,
+              rules: lesson.rules,
+              status: lesson.status,
+              phone: !desktop,
+              dismiss: opening.dismiss,
+              skipAll: opening.skipAll,
+            }
+          : null
+      }
+      offer={opening.offer}
+    />
   );
   const todayCard = surface === "today" && (
     <FrontierToday rules={rules} realm={realm ?? visited} own={Boolean(own)} onClose={close} />
@@ -236,21 +236,11 @@ function FrontierHudBodyView({
   );
   const phoneStrip = (
     <div className="flex flex-col gap-2" style={{ paddingTop: frameRoom.bar + STRIP_GAP }}>
-      {todayCard ? (
-        <SheetDock.Provider value={null}>{todayCard}</SheetDock.Provider>
-      ) : (
-        <>
-          <div className="flex flex-col items-start gap-2" style={{ paddingRight: frameRoom.float }}>
-            {!noticeAtFoot && openingNotice}
-          </div>
-          {!noticeAtFoot && questDock}
-        </>
-      )}
+      {todayCard && <SheetDock.Provider value={null}>{todayCard}</SheetDock.Provider>}
     </div>
   );
   const notices = (
     <>
-      {noticeAtFoot && openingNotice}
       <SceneFailureNotice />
       <ReopenedNotice />
     </>
@@ -319,6 +309,8 @@ function FrontierHudBodyView({
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>
         {frame}
+        {questDock}
+        {openingNotice}
         {layout}
       </ShopOpener.Provider>
     </BaneDayProvider>

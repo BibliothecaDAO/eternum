@@ -408,6 +408,7 @@ const invitedFriendsSchema = Schema.Struct({
   friends: Schema.Array(
     Schema.Struct({
       id: Schema.Number,
+      realmsId: Schema.String,
       name: Schema.NullOr(Schema.String),
       joinedAt: Schema.Number,
       glory: Schema.NullOr(Schema.Number),

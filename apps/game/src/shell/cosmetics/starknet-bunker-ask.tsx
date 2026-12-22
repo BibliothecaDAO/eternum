@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
-import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
-import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
+import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
 
 import { useDirectory } from "../herald";
 import { WALLET_PATH } from "../profile/settings-route";
@@ -35,26 +34,22 @@ export const StarknetBunkerAskPopup = ({ clear }: { clear: boolean }) => {
 export const StarknetBunkerAskCard = ({ ask }: { ask: StarknetBunkerAsk }) => {
   const navigate = useNavigate();
   return (
-    <StandingPopupCard
+    <StandingPopup
       prompt="starknet-bunker-ask"
       title={words.cosmetics.bunkerAsk.title}
       painting="winter-fortress"
-      focus="center 40%"
+      focus={[0.5, 0.4]}
       medal={STARKNET_BUNKER_ICON}
       close={ask.close}
-      lines={<span>{words.cosmetics.bunkerAsk.line(nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS)}</span>}
-      action={
-        <HudButton
-          kind="primary"
-          icon="backpack"
-          onClick={() => {
-            ask.close();
-            navigate(WALLET_PATH);
-          }}
-        >
-          {words.cosmetics.connectWallet}
-        </HudButton>
-      }
+      lines={[{ text: words.cosmetics.bunkerAsk.line(nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS) }]}
+      action={{
+        label: words.cosmetics.connectWallet,
+        icon: "backpack",
+        press: () => {
+          ask.close();
+          navigate(WALLET_PATH);
+        },
+      }}
     />
   );
 };

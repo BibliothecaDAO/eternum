@@ -76,12 +76,6 @@ const SELECTED_SPIRE_MODELS = [
 
 type Spire = ExpeditionSpireView;
 
-/**
- * The lit spire on the tile the selection names, with its realm; null otherwise. An army selected on or beside its
- * spire is the army's panel, like an army on any site (owner, 28 October 2026: tapping a tile with his army on it selects
- * the army, whatever site is under it): its spire's card opens from Spire on that panel (SpireButton), or a tap on the
- * spire's tile. The shared Spire reader resolves both the selected card and the map marker.
- */
 export const useSelectedSpire = (): Spire | null => {
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
@@ -108,21 +102,6 @@ export const useArmySpire = (explorerId: number): (() => void) | null => {
   return () =>
     useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } });
 };
-
-export const useArmySpireStatus = (explorerId: number) => {
-  const open = useArmySpire(explorerId);
-  return open ? <SpireButton open={open} /> : null;
-};
-
-/**
- * The way from an army's panel to its spire's card, while the army stands on or beside the spire: the army stays
- * selected and the card acts for it, as a tap on the spire's tile does.
- */
-const SpireButton = ({ open }: { open: () => void }) => (
-  <HudButton kind="primary" icon="spire" onClick={open}>
-    {words.spire.title}
-  </HudButton>
-);
 
 export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const own = isViewerOwner(spire.realm.owner, useAccountAddress());

@@ -4296,15 +4296,30 @@ describe("shared links", () => {
     expect(friends.status).toBe(200);
     expect(await friends.json()).toEqual({
       friends: [
-        { id: expect.any(Number), name: null, joinedAt: expect.any(Number), glory: 120, state: "reached" },
         {
           id: expect.any(Number),
+          realmsId: reached.realmsId,
+          name: null,
+          joinedAt: expect.any(Number),
+          glory: 120,
+          state: "reached",
+        },
+        {
+          id: expect.any(Number),
+          realmsId: playing.realmsId,
           name: null,
           joinedAt: expect.any(Number),
           glory: FRIEND_GLORY - 1,
           state: "joined",
         },
-        { id: expect.any(Number), name: "Rowan", joinedAt: expect.any(Number), glory: FRIEND_GLORY, state: "paid" },
+        {
+          id: expect.any(Number),
+          realmsId: paid.realmsId,
+          name: "Rowan",
+          joinedAt: expect.any(Number),
+          glory: FRIEND_GLORY,
+          state: "paid",
+        },
       ],
       leader: null,
     });

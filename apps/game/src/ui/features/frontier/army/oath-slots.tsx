@@ -10,7 +10,6 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, oathSlotsAt, readResearchRow } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { useState } from "react";
 
 export const useHeldOaths = (explorerId: number) => {
   const { store } = useNativeFacts(["ArmyProgress", "ResearchRules", "SliceRules"]);
@@ -29,9 +28,9 @@ export const useHeldOaths = (explorerId: number) => {
   return { oaths, slots: progress.oath_slots, most };
 };
 
-export function ArmyOathSockets({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) {
+export function ArmyOathSockets({ explorerId }: { explorerId: number }) {
   const held = useHeldOaths(explorerId);
-  return held ? <OathSockets oaths={held.oaths} slots={held.slots} most={held.most} readOnly={readOnly} /> : null;
+  return held ? <OathSockets oaths={held.oaths} slots={held.slots} most={held.most} /> : null;
 }
 
 export function ArmyOathEffects({ explorerId }: { explorerId: number }) {
@@ -56,14 +55,11 @@ export function OathSockets({
   oaths,
   slots,
   most,
-  readOnly = false,
 }: {
   oaths: readonly { icon: IconMeaning; name: string; effect: string }[];
   slots: number;
   most: number;
-  readOnly?: boolean;
 }) {
-  const [hint, setHint] = useState(false);
   return (
     <div role="group" aria-label={words.researchTree.oathSlots(slots)} data-oath-slots={slots} className="oath-sockets">
       <span className="oath-sockets__label" aria-hidden="true">
@@ -84,33 +80,18 @@ export function OathSockets({
               <Icon name={oath.icon} size={30} />
             </span>
           );
-        if (index < slots) {
-          if (readOnly)
-            return (
-              <span
-                key={index}
-                role="img"
-                aria-label={words.armyInspect.openOathSlot}
-                className="oath-socket"
-                data-open=""
-              >
-                +
-              </span>
-            );
+        if (index < slots)
           return (
-            <button
+            <span
               key={index}
-              type="button"
-              aria-label={words.researchTree.oathEarn}
-              aria-expanded={hint}
+              role="img"
+              aria-label={words.armyInspect.openOathSlot}
               className="oath-socket"
               data-open=""
-              onClick={() => setHint((shown) => !shown)}
             >
               +
-            </button>
+            </span>
           );
-        }
         return (
           <span
             key={index}
@@ -123,11 +104,6 @@ export function OathSockets({
           </span>
         );
       })}
-      {!readOnly && hint && (
-        <p role="status" className="oath-sockets__hint">
-          {words.researchTree.oathEarn}
-        </p>
-      )}
     </div>
   );
 }

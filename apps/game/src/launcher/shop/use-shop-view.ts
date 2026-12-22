@@ -1,0 +1,80 @@
+import { type SHOP_PACK_PRICE_CENTS, shopItemKindsFor, shopPacksOffered } from "@bibliothecadao/eternum/game-client";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import type { SealCall } from "@/hooks/store/use-actions-in-flight";
+import { allowsWebCheckout } from "@/runtime/distribution-channel";
+import { useCurrentSeason, useDirectory } from "@/shell/herald";
+import { linkWalletHref } from "@/shell/profile/settings-route";
+import { nextOf } from "@/shell/return-path";
+import { questBonusOf } from "@/shell/season";
+import { useShopGameEntry } from "@/shell/shop/fragment-payment";
+import { namedShopGameOf, sellsNothingIn, type ShopOrder, shopGameOf } from "@/shell/shop/fragments-route";
+import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
+import { useCheckoutWallet, useShopCheckout } from "@/shell/shop/shop-checkout-drawer";
+import { words } from "@/ui/design-system/kit/words";
+import { SEAL_CALL_WORDS, sealSales } from "@/ui/features/frontier/shop/shop-confirm";
+
+export type ShopTab = "packs" | "fragments" | "items";
+export type PackId = keyof typeof SHOP_PACK_PRICE_CENTS;
+export type ShopView = ReturnType<typeof useShopView>["view"];
+
+export const useShopView = (account: string, owner: string) => {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const [tab, chooseTab] = useState<ShopTab>("packs");
+  const directory = useDirectory();
+  const games = directory.data?.games ?? [];
+  const isNamed = namedShopGameOf(search) !== null;
+  const game = shopGameOf(search, games);
+  const entry = useShopGameEntry(game);
+  const season = useCurrentSeason(game);
+  const spend = useSealFragments(game, owner);
+  const { wallet, passkey } = useCheckoutWallet(linkWalletHref(`${pathname}${search}`));
+  const webCheckout = allowsWebCheckout();
+  const checkout = useShopCheckout({ account, game, payer: wallet.payer, webCheckout, initialSelection: null });
+  const owned = {
+    seal: entry?.player_state?.ancient_seal === true,
+    welcome: entry?.player_state?.welcome_pack === true,
+  };
+  const questBonusPercent = questBonusOf(entry)?.full ?? null;
+  const sellsNothing = game !== null && sellsNothingIn(game, games);
+  const isUnread = !isNamed && directory.isError;
+  const next = nextOf(search);
+  return {
+    view: {
+      state: !isNamed && directory.isPending ? ("loading" as const) : ("ready" as const),
+      tab,
+      chooseTab,
+      packs: shopPacksOffered(season),
+      items: shopItemKindsFor(season, game?.gameId ?? null),
+      owned,
+      questBonusPercent,
+      sellsInDollars: webCheckout,
+      canBuyNow: webCheckout && game !== null && !sellsNothing,
+      buy: (order: ShopOrder) => checkout.open(order),
+      sales: sealSales({
+        held: owned.seal,
+        me: sealCallOf(spend, "buy_seal"),
+        gift: sealCallOf(spend, "buy_gift_seal"),
+        dollars: webCheckout,
+      }),
+      sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
+      fragments: spend?.fragments ?? 0,
+      notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && game === null }),
+      unread: isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null,
+    },
+    payment: { checkout, game, questBonusPercent, wallet, passkey, onDone: next ? () => navigate(next) : undefined },
+  };
+};
+
+const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
+  spend: spend?.sold(call) ? () => spend.buy(call) : null,
+  busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : null,
+});
+
+const shopNotice = (shop: { webCheckout: boolean; sellsNothing: boolean; offSeason: boolean }): string | null => {
+  if (!shop.webCheckout) return words.fragmentsPage.webCheckoutOnly;
+  if (shop.sellsNothing) return words.fragmentsPage.refused.no_shop_outside_a_frontier_game;
+  return shop.offSeason ? words.fragmentsPage.noLiveSeason : null;
+};

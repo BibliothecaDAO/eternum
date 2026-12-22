@@ -2,12 +2,24 @@ import { create } from "zustand";
 
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
+import type { SeasonPlace } from "@/three/launcher/season";
+import type { SkinsPlace } from "@/three/launcher/skins";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
-export type PlaceName = "home" | "islands" | "gate" | "before" | "founding" | "victory";
+export type PlaceName =
+  | "home"
+  | "islands"
+  | "gate"
+  | "before"
+  | "founding"
+  | "victory"
+  | "shop"
+  | "skins"
+  | "hall"
+  | "season";
 
 export const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
@@ -16,6 +28,10 @@ export const PLACE_FILES = {
   before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
   founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
   victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
+  shop: () => lateLoads.load(() => import("@/three/launcher/shop")).then(({ shopPlace }) => shopPlace),
+  skins: () => lateLoads.load(() => import("@/three/launcher/skins")).then(({ skinsPlace }) => skinsPlace),
+  hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
+  season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 export type PlaceTrouble = "blocked" | "failed";
@@ -35,6 +51,14 @@ export const useStandingPlace = create<StandingState>()(() => ({
   share: 0.2,
   trouble: null,
 }));
+
+interface PlacesOfTheirOwn {
+  season: SeasonPlace;
+  skins: SkinsPlace;
+}
+
+export const useBuiltPlace = <Name extends keyof PlacesOfTheirOwn>(name: Name): PlacesOfTheirOwn[Name] | null =>
+  useStandingPlace(({ standing }) => (standing?.name === name ? (standing.place as PlacesOfTheirOwn[Name]) : null));
 
 let launcher: Promise<Launcher> | null = null;
 

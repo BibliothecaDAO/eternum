@@ -1,5 +1,22 @@
+import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
+import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
+import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
+import { matchPath } from "react-router-dom";
+
 export const ISLANDS_PATH = "/islands";
+export const NEXT_SEASON_PATH = "/next-season";
 
-const PLACE_ADDRESSES: ReadonlySet<string> = new Set(["/", ISLANDS_PATH]);
+const PLACE_ADDRESSES: readonly string[] = [
+  "/",
+  ISLANDS_PATH,
+  NEXT_SEASON_PATH,
+  SHELL_ROUTE_PATHS.season,
+  SHELL_ROUTE_PATHS.shop,
+  SHELL_ROUTE_PATHS.profile,
+  SHELL_ROUTE_PATHS.player,
+  COSMETICS_PATH,
+  REFERRALS_PATH,
+];
 
-export const isPlaceAddress = (pathname: string): boolean => PLACE_ADDRESSES.has(pathname);
+export const isPlaceAddress = (pathname: string): boolean =>
+  PLACE_ADDRESSES.some((address) => matchPath(address, pathname) !== null);

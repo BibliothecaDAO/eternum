@@ -33,6 +33,7 @@ type ShareFunnel = Omit<ShareTally, "friendsPaid" | "fragmentsEarned">;
 
 export interface InvitedFriend {
   id: number;
+  realmsId: string;
   accounts: string[];
   name: string | null;
   joinedAt: number;
@@ -363,7 +364,7 @@ export function createShareStore(db: D1Database) {
     (
       await db
         .prepare(
-          `SELECT j."rowid" AS "join", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
+          `SELECT j."rowid" AS "join", j."friend" AS "realmsId", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
                   j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt",
                   (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
@@ -376,6 +377,7 @@ export function createShareStore(db: D1Database) {
         .bind(sharer)
         .all<{
           join: number;
+          realmsId: string;
           accounts: string | null;
           id: string;
           name: string;
@@ -386,6 +388,7 @@ export function createShareStore(db: D1Database) {
         }>()
     ).results.map((row) => ({
       id: row.join,
+      realmsId: row.realmsId,
       accounts: row.accounts?.split(",") ?? [],
       name: profileOfIdentityUser(row).name,
       joinedAt: row.joinedAt,

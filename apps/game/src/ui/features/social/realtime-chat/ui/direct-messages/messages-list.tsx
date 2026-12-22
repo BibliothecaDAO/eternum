@@ -1,14 +1,12 @@
 import { HudAspectName, HudButton, HudChip, HudRow } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
-import { useMemo } from "react";
-import { useShallow } from "zustand/react/shallow";
 
 import { useRealtimeChatActions, useRealtimeChatSelector } from "../../hooks/use-realtime-chat";
-import { threadShown, threadUnread } from "../../model/direct-unread";
 import { useChatPeople } from "../../hooks/use-chat-people";
 import { whenSent } from "../../model/message-grouping";
-import { useMute } from "../shared/player-card";
+import { useConversations } from "../../hooks/use-conversations";
+import { useMute } from "../../hooks/use-mute";
 import { ChatPortrait } from "../shared/chat-portrait";
 import { useChatPlayerAspect } from "../shared/use-chat-map";
 
@@ -21,32 +19,10 @@ import { useChatPlayerAspect } from "../shared/use-chat-map";
  */
 export function MessagesList() {
   const actions = useRealtimeChatActions();
-  const self = useRealtimeChatSelector((state) => state.identity?.playerId);
-  const threads = useRealtimeChatSelector((state) => state.dmThreads);
   const online = useRealtimeChatSelector((state) => state.onlinePlayers);
-  const unread = useRealtimeChatSelector(
-    useShallow((state) => Object.fromEntries(Object.keys(state.dmThreads).map((id) => [id, threadUnread(state, id)]))),
-  );
-  const shownIds = useRealtimeChatSelector(
-    useShallow((state) => Object.keys(state.dmThreads).filter((id) => threadShown(state, id))),
-  );
-  const known = useRealtimeChatSelector((state) => state.blockList !== null);
   const people = useChatPeople();
   const aspectOf = useChatPlayerAspect();
-  const muted = useRealtimeChatSelector((state) => state.blockList?.blocked) ?? [];
-
-  const conversations = useMemo(
-    () =>
-      Object.values(threads)
-        .filter(({ thread }) => shownIds.includes(thread.id))
-        .flatMap(({ thread, messages }) => {
-          const last = messages.at(-1);
-          const other = thread.participants.find((participant) => participant !== self);
-          return last && other ? [{ other, last, unreadCount: unread[thread.id] ?? 0 }] : [];
-        })
-        .toSorted((a, b) => Date.parse(String(b.last.createdAt)) - Date.parse(String(a.last.createdAt))),
-    [threads, self, unread, shownIds],
-  );
+  const { conversations, muted, known } = useConversations();
 
   if (!known)
     return <p className="flex flex-1 items-center justify-center text-hud-body text-hud-cue">{words.chat.loading}</p>;

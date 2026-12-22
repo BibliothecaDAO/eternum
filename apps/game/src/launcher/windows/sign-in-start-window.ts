@@ -1,0 +1,106 @@
+import type { SocialProvider } from "@realms-world/identity";
+import { useState } from "react";
+
+import { SIGN_IN_PROVIDER_MARKS } from "@/shell/sign-in/provider-marks";
+import { button, TONE, TYPE } from "@/three/ui/ui-kit";
+import { text, type UiBox } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+import { failureText } from "./failure-text";
+import { smallWindow } from "./small-window";
+import { typingField } from "./window-kit";
+import { useSmallWindow } from "./window-slot";
+import { wordRule } from "./word-rule";
+
+interface StartWindowProps {
+  sending: boolean;
+  preparing: SocialProvider | null;
+  opening: SocialProvider | null;
+  error: string | null;
+  providers: readonly SocialProvider[];
+  onProvider: (provider: SocialProvider) => void;
+  onEmail: (email: string) => void;
+  onClose: () => void;
+}
+
+export const StartWindow = (props: StartWindowProps) => {
+  const { sending, error, providers, onEmail, onClose } = props;
+  const email = useTypedEmail(sending, onEmail);
+  useSmallWindow(
+    smallWindow({
+      title: words.app.signIn,
+      close: onClose,
+      body: () => [
+        ...providers.map((provider, index) => providerButton(props, provider, index === 0)),
+        providers.length > 0 && wordRule(words.signIn.or),
+        typingField({
+          label: words.signIn.email,
+          iconUrl: iconUrl("mail"),
+          keyboard: "email",
+          autofill: "email",
+          value: email.typed,
+          placeholder: words.signIn.emailExample,
+          error: email.refusal?.line,
+          focusWhen: email.refusal ? `refused-${email.refusal.times}` : undefined,
+          onType: email.type,
+          onKey: (key) => {
+            if (key !== "Enter") return false;
+            email.send();
+            return true;
+          },
+        }),
+        button(words.signIn.sendCode, email.send, {
+          kind: providers.length > 0 ? "secondary" : "primary",
+          size: "largeOnPhone",
+          busy: sending ? words.signIn.sending : undefined,
+        }),
+        text(words.signIn.firstSignIn, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } }),
+        failureText(error),
+      ],
+    }),
+  );
+  return null;
+};
+
+const useTypedEmail = (sending: boolean, onEmail: (email: string) => void) => {
+  const [typed, setTyped] = useState("");
+  const [refusal, setRefusal] = useState<{ line: string; times: number } | null>(null);
+  const send = () => {
+    if (sending) return;
+    const line = emailRefusal(typed.trim());
+    if (line === null) onEmail(typed.trim());
+    else setRefusal((last) => ({ line, times: (last?.times ?? 0) + 1 }));
+  };
+  const type = (next: string) => {
+    setRefusal(null);
+    setTyped(next);
+  };
+  return { typed, refusal, type, send };
+};
+
+const emailRefusal = (email: string): string | null => {
+  const field = Object.assign(document.createElement("input"), { type: "email", required: true, value: email });
+  return field.checkValidity() ? null : field.validationMessage;
+};
+
+const providerButton = (
+  { sending, preparing, opening, onProvider }: StartWindowProps,
+  provider: SocialProvider,
+  first: boolean,
+): UiBox => ({
+  ...button(words.signIn.continueWith(provider), () => onProvider(provider), {
+    kind: first ? "primary" : "secondary",
+    iconUrl: iconUrl(SIGN_IN_PROVIDER_MARKS[provider]),
+    size: "largeOnPhone",
+    disabled: sending,
+    busy: busyWord(provider, preparing, opening),
+  }),
+  key: provider,
+});
+
+const busyWord = (provider: SocialProvider, preparing: SocialProvider | null, opening: SocialProvider | null) => {
+  if (provider === opening) return words.signIn.opening(provider);
+  if (provider === preparing) return words.signIn.preparing;
+  return undefined;
+};

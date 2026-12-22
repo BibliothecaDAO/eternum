@@ -10,7 +10,7 @@ import { transferArmies } from "./transfer-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { readPickEffectBase } from "../pick-effect-text";
 
-it("draws every Oath socket of an army: its Oaths as icons, each open one explaining how to earn one", () => {
+it("draws every Oath socket of an army: its Oaths as icons, each open one named", () => {
   const store = transferArmies();
   const progress = store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
   const sworn = (1 << (nativeOathConstants.DETECTION - 1)) | (1 << (nativeOathConstants.POWER - 1));
@@ -37,7 +37,7 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
     expect(sockets()).toEqual([
       oathName(nativeOathConstants.DETECTION),
       oathName(nativeOathConstants.POWER),
-      words.researchTree.oathEarn,
+      words.armyInspect.openOathSlot,
     ]);
     expect(host.querySelector("[data-oath-slots]")?.firstElementChild?.textContent).toBe(
       `${words.unitDetails.oaths} ${words.researchTree.oathsHeld(2, 3)}`,
@@ -60,9 +60,6 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
       [oathName(nativeOathConstants.DETECTION), detectionBadge.hero, detectionBadge.unit],
       [oathName(nativeOathConstants.POWER), powerBadge.hero, powerBadge.unit],
     ]);
-    expect(host.querySelector('[role="status"]')).toBeNull();
-    act(() => host.querySelector<HTMLButtonElement>("button.oath-socket")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.researchTree.oathEarn);
   } finally {
     act(() => root.unmount());
     host.remove();

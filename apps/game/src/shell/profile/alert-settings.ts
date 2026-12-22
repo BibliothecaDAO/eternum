@@ -85,6 +85,8 @@ export const useAlertSettings = () => {
   };
 };
 
+export type AlertSettings = ReturnType<typeof useAlertSettings>;
+
 export const ALERT_ICONS = {
   "guard-attacked": "defend",
   "guard-fell": "skull",

@@ -1,9 +1,8 @@
 import { alertGroups } from "@/shell/profile/alert-settings";
 import { type AlertsPopupAsk, useAlertsPopup, useAttackAlertsPopup } from "@/shell/profile/alerts-ask";
-import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { StandingPopupCard } from "./standing-popup-card";
+import { StandingPopup } from "./popups/standing-popup";
 
 export const AlertsPopup = ({ clear }: { clear: boolean }) => {
   const ask = useAlertsPopup(clear);
@@ -28,24 +27,19 @@ export const AlertsPopupCard = ({ ask, reason }: { ask: AlertsPopupAsk; reason: 
   const install = ask.kind === "install";
   const said = ASK_WORDS[reason];
   return (
-    <StandingPopupCard
+    <StandingPopup
       prompt={said.prompt}
       title={said.title}
       painting="frontier-mist"
-      focus="center 62%"
+      focus={[0.5, 0.62]}
       medal="notifications"
       close={ask.notNow}
-      lines={
-        <>
-          <span>{said.line}</span>
-          {install && <span className="standing-popup__note">{words.alertsPopup.install}</span>}
-        </>
-      }
-      action={
-        <HudButton kind="primary" icon={install ? "download" : "notifications"} onClick={ask.act}>
-          {install ? words.addToHomeScreen : words.alertsPopup.turnOn}
-        </HudButton>
-      }
+      lines={[{ text: said.line }, ...(install ? [{ text: words.alertsPopup.install, strong: true }] : [])]}
+      action={{
+        label: install ? words.addToHomeScreen : words.alertsPopup.turnOn,
+        icon: install ? "download" : "notifications",
+        press: ask.act,
+      }}
     />
   );
 };

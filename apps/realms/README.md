@@ -116,7 +116,7 @@ holds only while the bank covers it.
   and what they earned stays on the cash-out list.
 - `GET /api/shares/friends` answers a leader's `leader: {bands, earnedCents, leftCents, gifts, open, codes}` (`bands`:
   the friends counted in each band; `gifts`: how many gifts they have made; `codes`: the events of their own codes in
-  `GET /api/seal-code/gifted`) beside their friends.
+  `GET /api/seal-code/gifted`) beside their friends. Each friend carries their `realmsId`, the id Chat knows them by.
 - `POST /api/referrals/gifts` (signed in, `{friend, fragments, after}`): a leader gives one of their own friends
   (`friend`, the id the friends list gave) a shop bundle of Fragments (`STORE_PRODUCTS`), paid from the bank at
   `leaderGiftCents` (half the shop's price). `after` is the bank's `gifts` the leader gave from, and the gift is

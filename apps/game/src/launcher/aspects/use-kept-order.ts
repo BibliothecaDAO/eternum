@@ -1,0 +1,69 @@
+import { type AspectId, catalogOrder, ordersOfAspect } from "@bibliothecadao/types";
+import { IdentityRequestError, type OrderIntent } from "@realms-world/identity";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { identityClient } from "@/hooks/context/identity-session";
+import { orderIntentKey, useOrderIntent } from "@/shell/play/order-intent";
+import { useJoinedShare } from "@/shell/share/own-shares";
+import { aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
+
+import type { AspectChoice } from "./aspect-row";
+import type { OrderWindowFacts } from "./order-window";
+
+const isAspectAlreadyChosen = (error: unknown) =>
+  error instanceof IdentityRequestError && error.status === 409 && error.code === "aspect_chosen";
+
+const membersOfAspect = (members: OrderIntent["members"]) => (aspect: AspectId) =>
+  ordersOfAspect(aspect).reduce((sum, { orderId }) => sum + (members[orderId] ?? 0), 0);
+
+export const useKeptOrder = (signIn: (() => void) | null) => {
+  const { owner, intent } = useOrderIntent();
+  const joined = useJoinedShare();
+  const client = useQueryClient();
+  const [asked, setAsked] = useState<{ aspect: AspectId; picked: number | null } | null>(null);
+  const keep = useMutation({
+    mutationFn: (order: number) => identityClient.chooseOrder(order),
+    onSuccess: (saved) => {
+      client.setQueryData(orderIntentKey(owner), saved);
+      setAsked(null);
+    },
+    onError: (error) => {
+      if (!isAspectAlreadyChosen(error)) return;
+      void client.invalidateQueries({ queryKey: orderIntentKey(owner) });
+      setAsked(null);
+    },
+  });
+  const kept = intent.data?.order ?? null;
+  const members = intent.data?.members ?? null;
+  const offered = owner !== null && joined.status === "ready" ? aspectOffer(joined.joined, null) : null;
+  const own = kept === null ? null : aspectOfOrder(kept);
+  const open = (aspect: AspectId) => {
+    keep.reset();
+    setAsked({ aspect, picked: own === aspect ? kept : null });
+  };
+  const send = () => asked?.picked != null && keep.mutate(asked.picked);
+  const choice: AspectChoice = {
+    chosen:
+      owner === null || joined.status === "loading"
+        ? own
+        : preselectedAspect(own, offered, members && membersOfAspect(members)),
+    offered: own === null ? offered : null,
+    choose: signIn ?? (members === null ? null : open),
+  };
+  const window: OrderWindowFacts | null = asked && {
+    ...asked,
+    members,
+    pick: (picked) => setAsked({ ...asked, picked }),
+    confirm: { sending: keep.isPending, retry: keep.isError ? send : null, press: send },
+    close: () => setAsked(null),
+  };
+  const failed = intent.isError ? intent : null;
+  return {
+    choice,
+    window,
+    keptName: kept === null ? null : catalogOrder(kept).fullOrderName,
+    failure: failed && { error: failed.error, retry: () => void failed.refetch() },
+    inviteRetry: joined.status === "failed" ? joined.retry : null,
+  };
+};
