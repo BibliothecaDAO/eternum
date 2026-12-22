@@ -10,10 +10,22 @@ import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 import { codeEntry } from "./code-entry";
 import { giftRow } from "./gift-row";
-import { useCodeEntry } from "./use-code-entry";
+import { GrantedCard } from "./granted-card";
+import { type CodeReading, useCodeEntry } from "./use-code-entry";
 
-export const CodeWindow = ({ owner, onClose }: { owner: string; onClose: () => void }) => {
-  const { unread, heldLine, entry } = useCodeEntry(owner);
+interface CodeWindowProps {
+  owner: string;
+  onClose: () => void;
+}
+
+export const CodeWindow = (props: CodeWindowProps) => {
+  const reading = useCodeEntry(props.owner);
+  if (reading.granted) return <GrantedCard granted={reading.granted} onCollect={reading.collect} />;
+  return <CodeForm {...props} reading={reading} />;
+};
+
+const CodeForm = ({ owner, onClose, reading }: CodeWindowProps & { reading: CodeReading }) => {
+  const { unread, heldLine, entry } = reading;
   const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
   const copying = useCopy<string>();
   useSmallWindow(

@@ -10,7 +10,6 @@
   "apps/game/src/shell/cosmetics/cosmetics-page.tsx": 3,
   "apps/game/src/shell/frame/shell-window.tsx": 1,
   "apps/game/src/shell/frame/tabs.tsx": 1,
-  "apps/game/src/shell/play/seal-code-card.tsx": 1,
   "apps/game/src/shell/play/season-countdown.tsx": 2,
   "apps/game/src/shell/profile/payout-wallet-panel.tsx": 1,
   "apps/game/src/shell/profile/profile-pages.tsx": 1,

@@ -419,11 +419,12 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
   gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
   for everyone; a Season 1 player's unopened results stand beside it as **Season 1 · Results**
-  (`/lab/app/preseason-returning/islands`). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
-  `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet),
-  `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held),
-  `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final
-  testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
+  (`/lab/app/preseason-returning/islands`). **Have a code?** opens the code window here, in the Shop and in the Great
+  Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
+  Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,
+  no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code
+  held), `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live
+  Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
   `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
