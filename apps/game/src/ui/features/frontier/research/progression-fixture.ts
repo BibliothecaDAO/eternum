@@ -62,15 +62,6 @@ export const PRESET_TROOP_FIGURES: TroopFigures = {
   attackStamina: frontierBaseConfig.troop!.stamina!.staminaAttackReq!,
 };
 
-export const EARLY_ARMY: ArmyView = {
-  art: "knight-t1",
-  troops: 1_500,
-  category: TroopType.Knight,
-  figures: PRESET_TROOP_FIGURES,
-  stamina: { current: 4, max: 120, perExplore: 20 },
-  secondsToFull: 4 * 3_600,
-};
-
 export const VETERAN_ARMY: ArmyView = {
   art: "knight-t1",
   troops: 1_240,

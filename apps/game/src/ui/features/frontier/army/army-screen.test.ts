@@ -7,7 +7,7 @@ import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 
-import { EARLY_ARMY } from "../research/progression-fixture";
+import { VETERAN_ARMY } from "../research/progression-fixture";
 import { combatMarkOf } from "../sites/combat-mark";
 import type { ArmyView } from "./army-detail";
 import { armyPanel } from "./army-screen";
@@ -26,7 +26,7 @@ const stats = (army: Partial<ArmyView>) => {
   const view = {
     label: "Army",
     side: "own",
-    army: { ...EARLY_ARMY, ...army },
+    army: { ...VETERAN_ARMY, ...army },
     oaths: null,
     foot: () => [],
     close: () => {},
