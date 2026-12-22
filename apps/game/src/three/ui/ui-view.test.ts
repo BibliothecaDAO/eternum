@@ -85,9 +85,13 @@ it("holds the player's own row at the list's edge until its place is in view", (
   expect(onTop.map((twin) => twin.textContent)).toEqual([expect.stringContaining("Player 50")]);
 });
 
-it("keeps the player's own row and the focused row wherever the list stands", () => {
+it.each([
+  { by: "the keyboard", ring: true },
+  { by: "a mouse, with no ring", ring: false },
+])("keeps the player's own row and the row focused by $by wherever the list stands", ({ ring }) => {
   showPlayers(1_000, 500);
   const focused = twins()[2]!.querySelector("button")!;
+  vi.spyOn(focused, "matches").mockReturnValue(ring);
   focused.focus();
   wheel(400);
   wheel(1_000_000);

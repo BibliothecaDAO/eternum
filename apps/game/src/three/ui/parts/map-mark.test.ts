@@ -1,9 +1,13 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
+
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { hudLook } from "../hud-look";
 import { textLines } from "../ui-type";
 import type { UiBox, UiNode, UiText } from "../ui-node";
 import { mapMarkOf } from "./map-mark";
+
+beforeAll(giveTestPageAnInterfaceSurface);
 
 const markWith = (value: string | undefined): UiBox =>
   mapMarkOf(hudLook("frontier", false))({

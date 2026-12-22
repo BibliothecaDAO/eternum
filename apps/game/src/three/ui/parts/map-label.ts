@@ -69,7 +69,7 @@ export const mapLabelOf = (look: UiLook) => {
     children: readonly (UiNode | false | null)[],
     { tint, height, washed = false, sidePad = 0 }: MapTagOptions,
   ): UiBox => {
-    const { fill, fillTo } = panel.face;
+    const { fill, fillTo = fill } = panel.face;
     const color = tintOf(look, tint);
     const ground = washed
       ? { fill: blend(fill!, color, WASH.top), fillTo: blend(fillTo!, color, WASH.foot), radius: radius.control }

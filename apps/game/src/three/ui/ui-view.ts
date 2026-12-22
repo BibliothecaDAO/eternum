@@ -344,7 +344,8 @@ export class UiView {
   private showRows(rows: UiPlacedRows, { placed, offset }: Scroller): void {
     const { rowHeight, count, inView } = rows.node;
     const first = clamp(Math.floor((offset - (rows.y - placed.y)) / rowHeight), 0, count - inView);
-    const held = this.focused ? (rows.children.find((row) => isWithin(this.focused!, row.id))?.rowIndex ?? null) : null;
+    const focused = this.mirror.placedAt(document.activeElement)?.id;
+    const held = focused ? (rows.children.find((row) => isWithin(focused, row.id))?.rowIndex ?? null) : null;
     const known = this.rowsInView.get(rows.id) ?? TOP_ROWS;
     if (known.first === first && known.held === held) return;
     this.rowsInView.set(rows.id, { first, held });
