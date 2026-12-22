@@ -1727,9 +1727,9 @@
           "rift_guard_upper": 1100,
           "reveal_site_neighbors": false,
           "chest": {
-            "common": 6000,
-            "uncommon": 3000,
-            "rare": 1000,
+            "common": 0,
+            "uncommon": 0,
+            "rare": 0,
             "epic": 0,
             "legendary": 0
           },
@@ -1751,9 +1751,9 @@
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
-            "uncommon": 6000,
-            "rare": 3000,
-            "epic": 1000,
+            "uncommon": 0,
+            "rare": 0,
+            "epic": 0,
             "legendary": 0
           },
           "guard_step": 1,
@@ -1775,9 +1775,9 @@
           "chest": {
             "common": 0,
             "uncommon": 0,
-            "rare": 6000,
-            "epic": 3000,
-            "legendary": 1000
+            "rare": 0,
+            "epic": 0,
+            "legendary": 0
           },
           "guard_step": 1,
           "beast_weak_lower": 1800,
@@ -1941,7 +1941,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -1958,7 +1958,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -1975,7 +1975,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -1992,7 +1992,7 @@
                 "band_bps": 0,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -2301,7 +2301,6 @@
       "glory": {
         "Some": {
           "daily_line": 1000,
-          "ruins_a_day": 10,
           "site_take": 100,
           "site_held_seconds": "3600",
           "altar_fire": 300,
