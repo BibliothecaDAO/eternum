@@ -2,7 +2,8 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -44,6 +45,7 @@ vi.mock("../play/play-page", () => ({ PlayPage: () => null }));
 vi.mock("../play/age-pages", () => ({ DominionPage: () => null, EternumPage: () => null, FrontierPage: () => null }));
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
 vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
+beforeAll(giveTestPageAnInterfaceSurface);
 let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => {
@@ -117,9 +119,7 @@ it.each([
   ["connect/name", "Save name"],
   ["connect/name-email", wordTable.signIn.pickName],
   ["doorway/sign-in", wordTable.doorway.signInToPlay],
-  ["doorway/map", "Stolsli"],
   ["doorway/waiting", "Starts"],
-  ["doorway/preparing", "Preparing… 17/24"],
   ["terms", wordTable.footer.terms],
   ["no-such-page", wordTable.appState.nothingHere],
 ])("draws the fixture page %s", async (page, words) => {

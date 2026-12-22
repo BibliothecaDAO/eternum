@@ -10,7 +10,6 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import {
   deepSites,
   FRAGMENT_SPEND_COMMANDS,
-  orderAspect,
   realmName,
   STORE_PRODUCTS,
   StructureType,
@@ -22,7 +21,6 @@ import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/iden
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
 
-import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 

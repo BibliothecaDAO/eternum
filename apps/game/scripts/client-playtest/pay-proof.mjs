@@ -4,24 +4,11 @@ import { readUntil } from "./wait.mjs";
 const WAIT_MS = 120_000;
 const POLL_MS = 2_000;
 
-const click = (browser, selector, text) =>
+const click = (browser, selector) =>
   browser.read(`JSON.stringify((() => {
-    const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
-      (element) => ${text === undefined ? "true" : `element.textContent.trim() === ${JSON.stringify(text)}`},
-    );
+    const found = document.querySelector(${JSON.stringify(selector)});
     if (!found || found.disabled) return false;
     found.click();
-    return true;
-  })())`);
-
-const tileTitled = (symbol) =>
-  `[...document.querySelectorAll("[data-pay-tokens] button")].find((button) => button.querySelector(".app-choice__title")?.textContent === ${JSON.stringify(symbol)})`;
-
-const chooseToken = (browser, symbol) =>
-  browser.read(`JSON.stringify((() => {
-    const tile = ${tileTitled(symbol)};
-    if (!tile || tile.disabled) return false;
-    tile.click();
     return true;
   })())`);
 
@@ -61,24 +48,14 @@ async function capturePurchases({ browser, extraScreenshot }) {
   const shown = await until(
     () =>
       browser.read(`JSON.stringify((() => {
-        const purchases = document.querySelectorAll("[data-purchases] [data-purchase]").length;
-        const gifts = document.querySelectorAll("[data-purchases] [data-gifted-code]").length;
-        return purchases > 0 && gifts > 0 ? { purchases, gifts, credits: document.querySelectorAll("[data-purchases] [data-credit]").length } : null;
+        const purchases = document.querySelectorAll("[data-hall] [data-purchase]").length;
+        const gifts = document.querySelectorAll("[data-hall] [data-gifted-code]").length;
+        return purchases > 0 && gifts > 0 ? { purchases, gifts, credits: document.querySelectorAll("[data-hall] [data-credit]").length } : null;
       })())`),
     Date.now() + WAIT_MS,
   );
   if (!shown) return { failed: "the profile shows no purchases or gift codes" };
-  browser.eval(`(() => {
-    const section = document.querySelector("[data-purchases]");
-    section.style.scrollMarginTop = (document.querySelector("header")?.getBoundingClientRect().bottom ?? 0) + 16 + "px";
-    section.scrollIntoView({ block: "start" });
-    return true;
-  })()`);
   extraScreenshot("purchases");
-  browser.eval(
-    `(document.querySelector("[data-purchases] [data-gifted-code]").scrollIntoView({ block: "center" }), true)`,
-  );
-  extraScreenshot("gift-codes");
   return shown;
 }
 
@@ -94,36 +71,27 @@ const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
 async function captureLabPayPicker({ browser, extraScreenshot }) {
   const origin = browser.read(`JSON.stringify(location.origin)`);
   browser.run(["open", `${origin}${LAB_SHOP}`]);
-  const pack = '[data-offer-buy="fragments:1000"]';
-  const opened = await until(
-    () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(pack)})))`),
-    Date.now() + WAIT_MS,
-  );
-  if (!opened) return { failed: "the lab shop offers no 1,000 Fragments pack" };
-  click(browser, pack);
-  await until(() => click(browser, '[data-shop-checkout-drawer] [data-rail="starknet"]'), Date.now() + WAIT_MS);
-  if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
-    return { failed: "no Pay button in the Starknet checkout" };
-  const offered = await until(
-    () =>
-      browser.read(
-        `JSON.stringify(document.querySelector("[data-pay-tokens]") ? [...document.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent) : null)`,
-      ),
-    Date.now() + WAIT_MS,
-  );
-  if (!offered) return { failed: "the Starknet checkout shows no token to pay in" };
+  const bundle = '[data-fragment-bundle="1000"]';
+  if (!(await until(() => click(browser, bundle), Date.now() + WAIT_MS)))
+    return { failed: "the lab shop offers no 1,000 Fragments" };
+  const offered = await until(() => browser.read(TOKENS_OFFERED), Date.now() + WAIT_MS);
+  if (!offered) return { failed: "the shop shows no token to pay in" };
   extraScreenshot("pay-picker");
-  if (!chooseToken(browser, "ETH")) return { failed: "the Starknet picker offers no ETH tile to choose", offered };
+  const eth = '[data-pay-token="eth"]';
+  if (!(await until(() => click(browser, eth), Date.now() + WAIT_MS)))
+    return { failed: "the shop offers no ETH to choose", offered };
   const chosen = await until(
-    () =>
-      browser.read(
-        `JSON.stringify(${tileTitled("ETH")}?.getAttribute("aria-pressed") === "true" ? { action: document.querySelector("[data-wallet-action]")?.textContent ?? null } : null)`,
-      ),
+    () => browser.read(`JSON.stringify(document.querySelector('${eth}[aria-pressed="true"]') !== null)`),
     Date.now() + WAIT_MS,
   );
   extraScreenshot("pay-in-eth");
-  return chosen ? { offered, action: chosen.action } : { failed: "choosing ETH did not select it", offered };
+  return chosen ? { offered } : { failed: "choosing ETH did not select it", offered };
 }
+
+const TOKENS_OFFERED = `JSON.stringify((() => {
+  const tokens = [...document.querySelectorAll("[data-pay-token]")].map((token) => token.textContent);
+  return tokens.length > 0 ? tokens : null;
+})())`;
 
 export const labPayPickerStep = {
   name: "starknet-pay-picker",

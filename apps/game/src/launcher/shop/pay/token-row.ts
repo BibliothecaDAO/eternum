@@ -57,5 +57,5 @@ export const tokenRow = ({
     chosen,
     disabled,
     press: choose,
-    attributes: { "data-pay-token": key },
+    attributes: { "data-pay-token": key, ...(detail !== undefined && { "data-pay-held": detail }) },
   });

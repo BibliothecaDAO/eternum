@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 import { PasskeyWindow } from "./passkey-window";
@@ -38,7 +37,6 @@ const buttonsOf = (container: HTMLElement) =>
   [...container.querySelectorAll("button")]
     .filter((button) => button.getAttribute("aria-label") !== words.close)
     .map((button) => button.textContent);
-beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
@@ -256,11 +254,11 @@ it("on re-entry with a send still uncertain, sends nothing new, and ends it once
   });
   try {
     const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain(words.wallet.onItsWay));
-    expect(buttonsOf(container)).toEqual([words.wallet.checkAgain, words.value.sendAgain]);
+    await settled(() => expect(container.textContent).toContain(words.value.onItsWay));
+    expect(buttonsOf(container)).toEqual([words.value.checkAgain, words.value.sendAgain]);
     expect(prepare).not.toHaveBeenCalled();
     standing.mockResolvedValue({ kind: "landed" });
-    await press(container, words.wallet.checkAgain);
+    await press(container, words.value.checkAgain);
     await settled(() => expect(uncertain.uncertainSendOf(LINKED)).toBeUndefined());
     expect(execute).not.toHaveBeenCalled();
     expect(landed).not.toHaveBeenCalled();
@@ -286,8 +284,8 @@ it("on re-entry with a passkey still asked when its panel closed, offers only Ch
   });
   try {
     const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain(words.wallet.onItsWay));
-    expect(buttonsOf(container)).toEqual([words.wallet.checkAgain]);
+    await settled(() => expect(container.textContent).toContain(words.value.onItsWay));
+    expect(buttonsOf(container)).toEqual([words.value.checkAgain]);
     expect(prepare).not.toHaveBeenCalled();
     expect(landed).not.toHaveBeenCalled();
   } finally {
