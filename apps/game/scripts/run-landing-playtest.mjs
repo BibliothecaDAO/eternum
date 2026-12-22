@@ -10,6 +10,7 @@ import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
 import { PANEL_SWEEP_VIEWPORTS, panelSweepParts } from "./run-panel-sweep.mjs";
+import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
@@ -41,6 +42,7 @@ export const LANDING_SCENARIOS = [
 const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
   "lab-beasts": ["1440x900", "390x844"],
+  "lab-actions-oath-pick": ["1440x900", "390x844"],
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-deep-take": ["1440x900", "384x832"],
   "lab-region-edge": ["1440x900", "384x832"],
@@ -49,7 +51,9 @@ const SCENARIO_VIEWPORTS = {
   "lab-share-cards": ["1920x1080"],
   "lab-translated": ["1440x900"],
 };
-const RENDERER_MODE = "webgpu-force-webgl";
+const WEBGL = "webgpu-force-webgl";
+const WEBGPU = "webgpu-auto";
+const WEBGPU_SCENARIOS = ["lab-high-ground"];
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");
@@ -91,20 +95,28 @@ const panelSweepRuns = (runDir) =>
 
 export const landingRuns = (scenarios, runDir) => [
   ...(scenarios === LANDING_SCENARIOS ? panelSweepRuns(runDir) : []),
-  ...scenarios.flatMap((scenario) =>
-    (SCENARIO_VIEWPORTS[scenario] ?? VIEWPORTS).map((viewport) => ({
-      scenario,
-      viewport,
-      out: join(runDir, scenario, viewport),
-    })),
-  ),
+  ...scenarios.flatMap((scenario) => scenarioRuns(scenario, WEBGL, join(runDir, scenario))),
+  ...scenarios
+    .filter((scenario) => WEBGPU_SCENARIOS.includes(scenario))
+    .flatMap((scenario) => scenarioRuns(scenario, WEBGPU, join(runDir, `${scenario}-webgpu`))),
 ];
+
+const scenarioRuns = (scenario, rendererMode, out) =>
+  (SCENARIO_VIEWPORTS[scenario] ?? VIEWPORTS).map((viewport) => ({
+    scenario,
+    viewport,
+    rendererMode,
+    out: join(out, viewport),
+  }));
+
+const nameRun = ({ scenario, viewport, rendererMode }) =>
+  `${scenario} at ${viewport}${rendererMode === WEBGPU ? " on WebGPU" : ""}`;
 
 const playOnce = (play, run) =>
   Promise.resolve()
     .then(() => play(run))
     .catch((error) => {
-      console.error(`${run.scenario} at ${run.viewport} did not play: ${error.message}`);
+      console.error(`${nameRun(run)} did not play: ${error.message}`);
       return 1;
     });
 
@@ -124,7 +136,7 @@ export async function playEach(runs, width, play, shouldStop = () => false) {
 export function judgeLanding(verdicts, unansweredReads = []) {
   const failed = verdicts.filter(({ status }) => status !== 0);
   const failures = [
-    ...failed.map(({ scenario, viewport, status }) => `${scenario} at ${viewport} (exit ${status})`),
+    ...failed.map((run) => `${nameRun(run)} (exit ${run.status})`),
     ...unansweredReads.map((read) => `a lab page asked for ${read}, which client-playtest/lab-api.mjs does not answer`),
   ];
   return { failures, status: failures.length === 0 ? 0 : 1 };
@@ -135,13 +147,13 @@ export function buildPanelSweepArgs(baseUrl, { viewport, panels, out }) {
   return [PANEL_SWEEP_RUNNER, ...where, "--viewports", viewport, "--only", panels.join(","), "--out", out];
 }
 
-function buildScenarioArgs(baseUrl, scenario, viewport, out) {
-  const playOnce = ["--iterations", "1", "--renderer-modes", RENDERER_MODE];
+function buildScenarioArgs(baseUrl, { scenario, viewport, rendererMode, out }) {
+  const playOnce = ["--iterations", "1", "--renderer-modes", rendererMode];
   return [RUNNER, "--base-url", baseUrl, "--steps", scenario, "--viewport", viewport, ...playOnce, "--out", out];
 }
 
 const buildRunArgs = (baseUrl, run) =>
-  run.panels ? buildPanelSweepArgs(baseUrl, run) : buildScenarioArgs(baseUrl, run.scenario, run.viewport, run.out);
+  run.panels ? buildPanelSweepArgs(baseUrl, run) : buildScenarioArgs(baseUrl, run);
 
 async function main(argv) {
   const options = readLandingOptions(argv, process.env.INIT_CWD ?? process.cwd());
@@ -154,6 +166,7 @@ async function main(argv) {
   try {
     const api = await startLabApi(owner);
     const client = await startClient({ owner, runDir, apiOrigin: api.origin });
+    await requireInstallableApp(client.distDir);
     const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run), proxy: api.origin });
     verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
     unansweredReads = [...api.unanswered];
@@ -166,7 +179,13 @@ async function main(argv) {
   writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads });
 }
 
-function playRun({ owner, run: { scenario, viewport, out }, args, proxy }) {
+async function requireInstallableApp(distDir) {
+  const { failures } = await verifyPwaBuild(distDir);
+  if (failures.length > 0) throw new Error(`the installed app's files: ${failures.join("; ")}`);
+}
+
+function playRun({ owner, run, args, proxy }) {
+  const { out } = run;
   mkdirSync(out, { recursive: true });
   const log = openSync(join(out, "run.log"), "w");
   const startedAt = Date.now();
@@ -176,7 +195,7 @@ function playRun({ owner, run: { scenario, viewport, out }, args, proxy }) {
   });
   closeSync(log);
   const exited = new Promise((resolveExit) => child.once("exit", (code) => resolveExit(code ?? 1))).then((status) => {
-    console.log(`${scenario} at ${viewport}: exit ${status} in ${Math.round((Date.now() - startedAt) / 1000)} s`);
+    console.log(`${nameRun(run)}: exit ${status} in ${Math.round((Date.now() - startedAt) / 1000)} s`);
     return status;
   });
   const stop = () => {
@@ -187,7 +206,7 @@ function playRun({ owner, run: { scenario, viewport, out }, args, proxy }) {
     child.kill("SIGTERM");
     return exited.finally(() => grace.removeEventListener("abort", kill));
   };
-  const release = owner.adopt(`playtest ${scenario} ${viewport}`, stop);
+  const release = owner.adopt(`playtest ${nameRun(run)}`, stop);
   const withdraw = owner.onCancel(() => void stop());
   return exited.finally(() => {
     withdraw();

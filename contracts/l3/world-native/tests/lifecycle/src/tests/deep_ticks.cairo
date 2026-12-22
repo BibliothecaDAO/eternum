@@ -308,7 +308,7 @@ fn two_allies_garrisoning_a_mine_share_its_labor_by_their_troops() {
     assert!(*expected.at(1) > 0 && *expected.at(0) > *expected.at(1), "the larger garrison earns more");
 }
 
-fn waiting_oath(d: Deployment, key: ExplorerKey, offered: u8) -> crate::oaths::ChooseOath {
+pub fn waiting_oath(d: Deployment, key: ExplorerKey, offered: u8) -> crate::oaths::ChooseOath {
     let pick = Into::<u8, u16>::into(offered)
         - 1
         + (Into::<u8, u16>::into(crate::oaths::FOX) - 1) * 16
@@ -480,7 +480,7 @@ fn field_transfers_keep_the_receivers_loadout_and_end_only_the_whole_source() {
     );
 }
 
-fn gift_relic(
+pub fn gift_relic(
     d: Deployment, army: ExplorerKey, entity_id: u64, kind: crate::army_relics::RelicKind, rank: u8, activate: bool,
 ) {
     interact_with_state(
@@ -500,7 +500,7 @@ fn guard_at(d: Deployment, held: crate::guards::GuardKey) -> crate::guards::Guar
     interact_with_state(d.games, || crate::logic::guards::guard(held))
 }
 
-fn guard_oaths(d: Deployment, held: crate::guards::GuardKey) -> u16 {
+pub fn guard_oaths(d: Deployment, held: crate::guards::GuardKey) -> u16 {
     interact_with_state(d.games, || crate::logic::guards::guard(held).oaths)
 }
 
@@ -616,9 +616,9 @@ fn a_reinforcement_keeps_the_slots_loadout_and_a_whole_donor_loses_its_own() {
     assert_eq!(garrisoned(d, held), 650 * RESOURCE_PRECISION);
 }
 
-fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
+pub fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
     let explorer_id = super::army_activity::slot_army(
-        d, crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 },
+        d, crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 1 },
     );
     let key = ExplorerKey { game_id, explorer_id };
     descend(d, key, FIXTURE_START);
@@ -663,8 +663,8 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_at_zero_for_same_day_red
     let (d, game_id) = setup(105);
     let dead_key = deployed(d, game_id, 1, 10);
     let home = army(d, dead_key).owner;
-    let slot_zero = crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 };
-    let slot_one = crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 };
+    let slot_zero = crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 0 };
+    let slot_one = crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 1 };
     let survivor_id = super::army_activity::slot_army(d, slot_one);
     let survivor_key = ExplorerKey { game_id, explorer_id: survivor_id };
     super::deep_sites::descend(d, survivor_key, FIXTURE_START);
@@ -683,7 +683,7 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_at_zero_for_same_day_red
     let expected_stamina = interact_with_state(
         d.games,
         || {
-            let slot = crate::logic::army_slot_storage::read(slot_zero).unwrap();
+            let slot = crate::logic::slot_rows::read(slot_zero).unwrap();
             assert_eq!(slot.explorer_id, dead_key.explorer_id);
             slot.stamina
         },
@@ -697,12 +697,12 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_at_zero_for_same_day_red
         || {
             assert!(crate::logic::troops::explorer(dead_key).is_none());
             assert!(crate::state::read().deep.army_ticks.read((game_id, dead_key.explorer_id)).is_none());
-            let reused = crate::logic::army_slot_storage::read(slot_zero).unwrap();
+            let reused = crate::logic::slot_rows::read(slot_zero).unwrap();
             assert!(reused.explorer_id != 0 && reused.explorer_id != dead_key.explorer_id);
             assert_eq!(reused.stamina.amount, 0);
             assert_eq!(reused.stamina.settled_at, expected_stamina.settled_at);
             assert_eq!(reused.stamina.remainder, 0);
-            let survivor_slot = crate::logic::army_slot_storage::read(slot_one).unwrap();
+            let survivor_slot = crate::logic::slot_rows::read(slot_one).unwrap();
             assert_eq!(survivor_slot.explorer_id, survivor_id);
             assert!(crate::logic::troops::explorer(survivor_key).is_some());
         },

@@ -18,6 +18,7 @@
     "VillagePool": "shared",
     "ProductionRecipe": "shared",
     "BoardRules": "shared",
+    "NatureRules": "shared",
     "ResearchPrice": "shared",
     "ResearchRules": "shared",
     "BuildingRule": "shared",
@@ -27,7 +28,7 @@
     "StaminaTierRules": "shared",
     "ArmySlotRules": "shared",
     "DepthRules": "shared",
-    "RingGuard": "shared",
+    "RingRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
     "SliceRules": "shared",
@@ -153,6 +154,7 @@
         "account"
       ]
     },
+    "AccountSkin": "shared",
     "PackClaimed": {
       "owners": [
         "account"
@@ -215,6 +217,11 @@
       ]
     },
     "RealmResearch": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "RealmCart": {
       "realms": [
         "structure_id"
       ]
@@ -310,6 +317,11 @@
       "epoch": "epoch"
     },
     "TroopSlot": {
+      "entities": [
+        "structure_id"
+      ]
+    },
+    "RealmSlot": {
       "entities": [
         "structure_id"
       ]

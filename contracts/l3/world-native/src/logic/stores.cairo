@@ -1,5 +1,7 @@
-use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
-use crate::resources::{ResourceKey, has_castle_limit};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+use crate::resources::{
+    CART_RESOURCES, RealmCart, RealmCartTrait, ResourceAmount, ResourceKey, SettledResource, has_castle_limit,
+};
 
 #[inline(always)]
 pub fn store_key(place: ResourceKey) -> ResourceKey {
@@ -52,4 +54,69 @@ fn store_building(resource_type: u8) -> u8 {
     } else {
         crate::research::TROOP_STORE
     }
+}
+
+pub fn cart(key: ResourceKey, timestamp: u64) -> RealmCart {
+    today(stored_cart(key), crate::logic::glory::day(key.game_id, timestamp))
+}
+
+#[inline(never)]
+pub fn bring_home(home: ResourceKey, haul: ResourceAmount, stored: u128, timestamp: u64) -> u128 {
+    if stored == haul.amount || !rides_cart(haul.resource_type) {
+        return stored;
+    }
+    let cart = cart(home, timestamp);
+    let waiting = cart.waiting(haul.resource_type) + haul.amount - stored;
+    write_cart(home, cart.holding(haul.resource_type, waiting));
+    haul.amount
+}
+
+#[inline(never)]
+pub fn unload_cart(key: ResourceKey, resource_type: u8, ref store: SettledResource, unit_weight: u128, timestamp: u64) {
+    if !rides_cart(resource_type) || stored_cart(key).waiting(resource_type) == 0 {
+        return;
+    }
+    let cart = cart(key, timestamp);
+    let waiting = cart.waiting(resource_type);
+    let moved = crate::resources::add(
+        resource_type, ref store.balance, ref store.weight, waiting, unit_weight, store.limit,
+    );
+    if moved != 0 {
+        write_cart(key, cart.holding(resource_type, waiting - moved));
+    }
+}
+
+fn rides_cart(resource_type: u8) -> bool {
+    let [wheat, labor] = CART_RESOURCES;
+    resource_type == wheat || resource_type == labor
+}
+
+fn stored_cart(key: ResourceKey) -> RealmCart {
+    let (day, wheat, labor) = crate::state::read().resources.carts.read((key.game_id, key.entity_id));
+    RealmCart { day, wheat, labor }
+}
+
+fn today(cart: RealmCart, day: u64) -> RealmCart {
+    if cart.day == day {
+        cart
+    } else {
+        RealmCart { day, wheat: 0, labor: 0 }
+    }
+}
+
+fn write_cart(key: ResourceKey, cart: RealmCart) {
+    crate::state::write().resources.carts.write((key.game_id, key.entity_id), (cart.day, cart.wheat, cart.labor));
+    let keys = array![key.game_id.into(), key.entity_id.into()].span();
+    let event = if cart.wheat == 0 && cart.labor == 0 {
+        crate::logic::structures::StructureState::Event::RowDeleted(
+            crate::events::RowDeleted { version: 1, model: 'RealmCart', keys },
+        )
+    } else {
+        let mut values = array![];
+        cart.serialize(ref values);
+        crate::logic::structures::StructureState::Event::RowSet(
+            crate::events::RowSet { version: 1, model: 'RealmCart', keys, values: values.span() },
+        )
+    };
+    crate::logic::structures::StructureState::emit(event);
 }

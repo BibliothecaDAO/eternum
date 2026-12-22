@@ -33,6 +33,11 @@ export const nativeRuleConstants = {
   "DEEP_GROWTH_LIMIT": 2,
   "DEEP_GUARD_SLOTS": 4
 } as const;
+export const nativeRingConstants = {
+  "RING_COUNT": 3,
+  "DARK": 4,
+  "RING_WIDTH_STEPS": 5
+} as const;
 export const nativeQuestConstants = {
   "HUNT": 0,
   "CAMPS": 1,
@@ -92,7 +97,7 @@ export const nativeOathConstants = {
   "RAGE_PAY_PERCENT": 125,
   "ANGER_ATTACK_STAMINA": 20,
   "TITANS_STAMINA": 60,
-  "ENLIGHTENMENT_REGEN_STAMINA": 15,
+  "ENLIGHTENMENT_REGEN_STAMINA": 30,
   "FOX_REVEAL_DISCOUNT_PERCENT": 20,
   "SKILL_DAMAGE_PERCENT": 30,
   "SKILL_BELOW_STAMINA": 10,
@@ -236,7 +241,8 @@ export const nativeRealmSkinConstants = {
   "SEASON_ONE_REALM_SKIN": 2,
   "WONDER_REALM_SKIN": 3,
   "DEVCON_REALM_SKIN": 4,
-  "GOLDEN_DEVCON_REALM_SKIN": 5
+  "GOLDEN_DEVCON_REALM_SKIN": 5,
+  "STARKNET_REALM_SKIN": 6
 } as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
@@ -429,4 +435,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "d04d35dabf993a14185686ef24f95401687e40a1f3528e30aa959f2178d3c19d";
+export const nativeBalanceIdentity = "aea076fbdca2a18547ce1b054c1e472dfe25c2f23e7bf689776421efe4b1b2b6";

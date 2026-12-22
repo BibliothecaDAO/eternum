@@ -459,7 +459,12 @@ describe("the build sheet", () => {
     expect(sheet.card("Farm").closest("[data-tip]")!.getAttribute("data-tip")).toMatch(
       /^Farm: Wheat \+[\d,.]+\/(?:s|min)$/,
     );
-    expect(sheet.card("Pond").closest("[data-tip]")!.getAttribute("data-tip")).toBe(`Pond: ${words.makesNothingYet}`);
+    expect(sheet.card("Pond").closest("[data-tip]")!.getAttribute("data-tip")).toBe(
+      `Pond: ${words.raisesBeside("15%", [words.productionBuilding])}`,
+    );
+    expect(sheet.card("Orchard").closest("[data-tip]")!.getAttribute("data-tip")).toBe(
+      `Orchard: ${words.raisesBeside("30%", ["Farm"])}`,
+    );
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;

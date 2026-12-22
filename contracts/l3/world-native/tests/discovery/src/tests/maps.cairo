@@ -80,7 +80,8 @@ fn a_landing_corner_is_on_the_outer_ring_below_on_the_side_of_the_spire_above() 
     }
 }
 
-const ESSENCE_ABOVE_A_SEASONS_EARNINGS: u128 = 100000000;
+const ESSENCE_ABOVE_A_SEASONS_EARNINGS: u128 = 2000000000;
+const BARS_REFILLED_IN_ONE_DAY: u128 = 5;
 
 fn stamina_level_bought_with(essence: u128) -> u16 {
     let row = crate::logic::research::row(crate::research::STAMINA_RESEARCH);
@@ -124,7 +125,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day_on_more_essence_than_a_realm
         * (100 - crate::oaths::FOX_REVEAL_DISCOUNT_PERCENT.into())
         / 100;
     let step = core::cmp::min(scout_step, (stamina.stamina_travel_stamina_cost - stamina.stamina_bonus_value).into());
-    let bought = Into::<u8, u128>::into(crate::fragments::STAMINA_REFILL_DAILY_LIMIT) * bar;
+    let bought = BARS_REFILLED_IN_ONE_DAY * bar;
     let tiles = (bar + regained + wells + bought) / step;
     assert!(reach + tiles < (spacing() / 2).into(), "an army can reach the border of its map in one day");
 }

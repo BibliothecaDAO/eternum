@@ -18,7 +18,7 @@ export const SITE_EFFECT_MODELS = [
   "Structure",
   "ExpeditionSite",
   "Guard",
-  "DepthRules",
+  "RingRules",
 ] as const;
 
 export interface SiteEffects {
@@ -76,7 +76,7 @@ export function readSiteReward(
   if (!effects.known) return effects;
   const percent = effects.known.spoilsPercent;
   const base = siteReward(store, site);
-  if (base === undefined) return { unknown: "MISSING_SITE_GUARD" };
+  if (base === undefined) return { unknown: "MISSING_SITE_GUARD_OR_RING_RULES" };
   return {
     known: {
       reward: base && { ...base, amount: (base.amount * BigInt(percent)) / 100n },

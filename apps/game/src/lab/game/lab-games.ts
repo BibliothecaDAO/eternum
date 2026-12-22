@@ -2,7 +2,7 @@ import { hudCrowdedScenario, hudDeployScenario } from "./hud-crowded-scenario";
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
-import { oathPickScenario } from "./oath-pick-scenario";
+import { oathPickScenario, withRageKeptElsewhere } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
 import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "./battle-target-scenario";
 import { deepTakeScenario } from "./deep-take-scenario";
@@ -54,8 +54,12 @@ import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
-import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
-import { starknetSkinScenario } from "./starknet-skin-scenario";
+import {
+  devconSkinScenario,
+  goldenDevconSkinScenario,
+  neighbourSkinScenario,
+  starknetSkinScenario,
+} from "./held-skin-scenario";
 
 const BANE_LIFTS_AFTER_SECONDS = 45;
 const OATH_REROLLS_HELD = 3;
@@ -133,6 +137,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
+  "neighbour-skin": neighbourSkinScenario,
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
@@ -145,7 +150,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-pick-knights": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Knight),
   "oath-pick-archers": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Archer),
   "oath-pick-scouts": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Paladin),
-  "oath-replace": () => oathPickScenario(true),
+  "oath-replace": () => withRageKeptElsewhere(oathPickScenario(true)),
   "oath-replace-rerolls": () => oathPickScenario(true, spireScenario(), oaths.POWER, undefined, OATH_REROLLS_HELD),
   "battle-target": battleTargetScenario,
   "high-ground": () => exploreScenario(HIGH_GROUND),

@@ -44,6 +44,7 @@ const BUILD_MODELS = [
   // What the realm has researched sets what each building type gives.
   "RealmResearch",
   "BoardRules",
+  "NatureRules",
 ] as const;
 
 export const BuildSheet = ({
@@ -171,10 +172,12 @@ const standingOf = (option: BuildOption, stockOf: StockOf): BuildTile["standing"
 const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>): string =>
   formatRate(effect.perHour === undefined ? undefined : effect.perHour / 3_600);
 
-const buildingDoes = ({ effect }: BuildOption): RankedWords =>
-  effect.kind === "produces"
+const buildingDoes = ({ effect }: BuildOption): RankedWords => {
+  if (effect.kind === "raises") return [effect.line];
+  return effect.kind === "produces"
     ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
     : [words.makesNothingYet];
+};
 
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>

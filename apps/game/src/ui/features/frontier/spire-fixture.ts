@@ -2,7 +2,7 @@ import { dayOf, expeditionSpireTile, readExpeditionRules } from "@bibliothecadao
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
-import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
+import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { campBeside } from "./sites/site-fixture";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
@@ -41,9 +41,7 @@ export const spireDay = ({
   }[standing];
   store.applyFacts([
     spireLoreFact(),
-    depthRulesFact(0),
-    depthRulesFact(1),
-    depthRulesFact(2),
+    ...ringRulesFacts(),
     { model: "TileOccupancy", key: "0x75", value: null },
     {
       model: "TileOccupancy",

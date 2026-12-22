@@ -9,7 +9,9 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
 import { getBlockTimestamp } from "./timestamp";
+import { journeyDistance } from "./travel";
 import { dayOf, mapDay } from "./days";
+import { nativeRingConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
 import { entityMapPosition } from "./tile";
@@ -73,18 +75,18 @@ export const siteReward = (
   store: Pick<NativeFactStore, "get" | "require">,
   site: Pick<
     NativeRows["ExpeditionSite"],
-    "category" | "initial_guard_count" | "clear" | "game_id" | "entity_id" | "row"
+    "category" | "initial_guard_count" | "clear" | "game_id" | "entity_id" | "col" | "row"
   >,
 ): { resourceType: ResourcesIds; amount: bigint } | null | undefined => {
   if (site.clear) return null;
   const family = siteBeastFamily(store, site);
   if (!family) return undefined;
-  const depth = siteDepth(store, site);
-  const rules =
-    site.category === StructureType.Camp || site.category === StructureType.Rift
-      ? store.require("DepthRules", { game_id: site.game_id, depth })
-      : undefined;
-  return previewSiteReward(site.category, site.initial_guard_count, depth, family === "band", rules);
+  const rules = store.get("RingRules", {
+    game_id: site.game_id,
+    layer: siteDepth(store, site),
+    ring: siteRing(store, site),
+  });
+  return rules && previewSiteReward(site.category, site.initial_guard_count, family === "band", rules.pay_percent);
 };
 
 export const siteHoldsOath = (
@@ -92,21 +94,38 @@ export const siteHoldsOath = (
   site: Pick<NativeRows["ExpeditionSite"], "category" | "clear" | "game_id" | "entity_id" | "row">,
 ): boolean => site.clear === null && siteBeastFamily(store, site) === "band" && siteDepth(store, site) < 3;
 
+const siteSpacing = (store: Pick<NativeFactStore, "require">, gameId: number): number => {
+  const { spacing } = store.require("SettlementRules", { game_id: gameId });
+  if (spacing <= 0) throw new Error("Site rewards require positive expedition spacing");
+  return spacing;
+};
+
 const siteDepth = (
   store: Pick<NativeFactStore, "require">,
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "row">,
-): number => {
-  const { spacing } = store.require("SettlementRules", { game_id: site.game_id });
-  if (spacing <= 0) throw new Error("Site rewards require positive expedition spacing");
-  return Math.floor(site.row / spacing) % 4;
-};
+): number => expeditionDepth({ spacing: siteSpacing(store, site.game_id) }, { y: site.row });
+
+const siteRing = (
+  store: Pick<NativeFactStore, "require">,
+  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "col" | "row">,
+): number => expeditionRing({ spacing: siteSpacing(store, site.game_id) }, site);
 
 /** The expedition map is laid out in bands of `spacing` rows, four per day: surface, then Ethereal I to III. */
-const expeditionBand = (rules: ExpeditionRules, coord: { y: number }): number => Math.floor(coord.y / rules.spacing);
+const expeditionBand = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
+  Math.floor(coord.y / rules.spacing);
 
 /** The depth a tile of the expedition map lies at, as the contract's depth_rules_at reads it. */
-export const expeditionDepth = (rules: ExpeditionRules, coord: { y: number }): number =>
+export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   expeditionBand(rules, coord) % 4;
+
+const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: { col: number; row: number }): number => {
+  const { DARK, RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
+  const centerOf = (at: number) => Math.floor(at / rules.spacing) * rules.spacing + rules.spacing / 2;
+  const steps = journeyDistance({ x: tile.col, y: tile.row }, { x: centerOf(tile.col), y: centerOf(tile.row) });
+  const outward = Math.ceil(Math.max(steps, 1) / RING_WIDTH_STEPS);
+  if (outward > RING_COUNT) return DARK;
+  return expeditionDepth(rules, { y: tile.row }) === 0 ? outward : DARK - outward;
+};
 
 /** An Ethereal layer, I to III: a Frontier depth below the day's surface. */
 export type EtherealLayer = 1 | 2 | 3;

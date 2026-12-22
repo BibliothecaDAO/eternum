@@ -3,23 +3,26 @@ import {
   chooseOath,
   DEEP_DEPTH,
   heldOaths,
+  oathBit,
   oathCards,
   oathSlotsAt,
   rerollOath,
 } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
-import type { TroopType } from "@bibliothecadao/types";
+import { ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { spireScenario } from "./spire-scenario";
-import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { freshPlace, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { troopStock } from "./troop-stock";
+import { oathsHeldElsewhere, realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
 const HELD_SLOTS = oathSlotsAt(1);
+const ARCHERS_AT_HOME = 300n;
 
 export function oathPickScenario(
   full = false,
@@ -41,13 +44,35 @@ export function oathPickScenario(
   };
 }
 
+export function withRageKeptElsewhere(game: LabScenario): LabScenario {
+  const army = game.store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
+  const { day } = game.store.require("ArmyDay", { game_id: 1, explorer_id: SPIRE_ARMY });
+  const place = realmSlotKey(army, 1);
+  if (game.store.get("RealmSlot", place)) throw new Error("The lab's second army slot is taken");
+  game.store.applyFacts([
+    {
+      model: "RealmSlot",
+      key: "0xae01",
+      value: wire({
+        ...place,
+        ...freshPlace(day),
+        explorer_id: 0,
+        stamina: { amount: 0, settled_at: 0, remainder: 0 },
+        oaths: oathBit(oaths.RAGE),
+      }),
+    },
+  ] as never);
+  return game;
+}
+
 function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: number, category?: TroopType) {
   const key = { game_id: 1, explorer_id: SPIRE_ARMY };
   const progress = store.require("ArmyProgress", key);
   const army = store.require("ExplorerTroops", key);
   const rules = store.require("SliceRules", { game_id: key.game_id });
-  const slot = armySlotKey({ ...army, troops: { ...army.troops, category: category ?? army.troops.category } }, 0);
+  const slot = realmSlotKey(army, 0);
   store.applyFacts([
+    ...troopStock(store, army.owner, ResourcesIds.Archer, ARCHERS_AT_HOME),
     {
       model: "ExplorerTroops",
       key: store.wireKeyOf("ExplorerTroops", key)!,
@@ -57,15 +82,16 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
       }),
     },
     {
-      model: "TroopSlot",
-      key: store.wireKeyOf("TroopSlot", slot) ?? `${slot.game_id}:${slot.structure_id}:${slot.category}:${slot.slot}`,
+      model: "RealmSlot",
+      key: store.wireKeyOf("RealmSlot", slot) ?? `${slot.game_id}:${slot.structure_id}:${slot.slot}`,
       value: wire({
         ...slot,
+        ...freshPlace(store.require("ArmyDay", key).day),
         explorer_id: army.explorer_id,
         stamina:
           "Inline" in army.troops.stamina
             ? army.troops.stamina.Inline
-            : store.require("TroopSlot", armySlotKey(army, army.troops.stamina.Slot)).stamina,
+            : store.require("RealmSlot", realmSlotKey(army, army.troops.stamina.Slot)).stamina,
       }),
     },
     {
@@ -104,7 +130,7 @@ function answerChoice(command: LabCommand, chain: NativeFactStore, now: number):
   const replace = fields.shift() === 0 ? fields.shift()! : null;
   if (fields.length) throw new Error("Extra Oath command fields");
   const current = chain.require("ArmyProgress", { game_id: 1, explorer_id });
-  const chosen = chooseOath(current, expected, oath, replace);
+  const chosen = chooseOath(current, heldElsewhereOf(chain, explorer_id), expected, oath, replace);
   return [
     ...settleDeepChoice(chain, explorer_id, now),
     {
@@ -121,18 +147,22 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
   if (extra.length) throw new Error("Extra Oath reroll fields");
   if (armyEtherealLayer(chain, 1, explorer_id!) === DEEP_DEPTH) throw new Error("no oath is rerolled in the Deep");
   const current = chain.require("ArmyProgress", { game_id: 1, explorer_id: explorer_id! });
-  const unseen = [...heldOaths(current.oaths), ...oathCards(expected!)];
+  const heldElsewhere = heldElsewhereOf(chain, explorer_id!);
+  const unseen = [...heldOaths(current.oaths | heldElsewhere), ...oathCards(expected!)];
   const oath = Array.from({ length: 16 }, (_, at) => at + 1).find((id) => !unseen.includes(id));
   if (oath === undefined) throw new Error("No Oath left to reroll");
   return [
     {
       model: "ArmyProgress",
       key: chain.wireKeyOf("ArmyProgress", current)!,
-      value: wire(rerollOath(current, expected!, index!, oath)),
+      value: wire(rerollOath(current, heldElsewhere, expected!, index!, oath)),
     },
     rerollPaid(chain, player),
   ];
 }
+
+const heldElsewhereOf = (chain: NativeFactStore, explorer_id: number): number =>
+  oathsHeldElsewhere(chain, { game_id: 1, explorer_id: BigInt(explorer_id) });
 
 function rerollPaid(chain: NativeFactStore, player: string): LabFact {
   const held = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: "OathReroll" })?.count ?? 0;
@@ -154,7 +184,7 @@ function answerDeletion(command: LabCommand, chain: NativeFactStore): LabFact[] 
   const key = { game_id: 1, explorer_id };
   chain.require("ExplorerTroops", key);
   chain.require("ArmyProgress", key);
-  const slot = [...chain.entries("TroopSlot")].find(
+  const slot = [...chain.entries("RealmSlot")].find(
     ([, row]) => row.game_id === key.game_id && row.explorer_id === explorer_id,
   );
   const tile = [...chain.entries("TileOccupancy")].find(
@@ -173,7 +203,16 @@ function answerDeletion(command: LabCommand, chain: NativeFactStore): LabFact[] 
         .map(([key]) => ({ model, key, value: null })),
     ),
     { model: "TileOccupancy", key: tile[0], value: null },
-    { model: "TroopSlot", key: slot[0], value: wire({ ...slot[1], explorer_id: 0 }) },
+    {
+      model: "RealmSlot",
+      key: slot[0],
+      value: wire({
+        ...slot[1],
+        explorer_id: 0,
+        stamina: { ...slot[1].stamina, amount: 0n, remainder: 0 },
+        oaths: chain.require("ArmyProgress", key).oaths,
+      }),
+    },
   ];
 }
 

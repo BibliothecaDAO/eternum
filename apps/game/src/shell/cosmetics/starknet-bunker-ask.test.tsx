@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
 import type { Session } from "@realms-world/identity";
@@ -57,7 +58,13 @@ const show = async ({ address, granted }: { address: string | null; granted: boo
   if (granted !== null)
     await act(async () =>
       client.setQueryData(["shell", "directory", PLAYER], {
-        games: [{ chainId: "0x1", game_id: 1, player_state: { starknet_skin: granted } }],
+        games: [
+          {
+            chainId: "0x1",
+            game_id: 1,
+            player_state: { skins: granted ? [REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN] : [] },
+          },
+        ],
       }),
     );
   await act(async () =>

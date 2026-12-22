@@ -43,30 +43,22 @@ pub struct SitePayout {
 
 // Camps pay labor, herds wheat, and rifts Essence.
 pub fn site_reward(
-    category: u8, site: ExpeditionSite, depth: u8, band: bool, rules: DepthRules,
+    category: u8, site: ExpeditionSite, band: bool, pay_percent: u16,
 ) -> Option<crate::resources::ResourceAmount> {
-    if band {
+    if band || pay_percent == 0 {
         return None;
     }
     use crate::resources::{ESSENCE, LABOR, ResourceAmount, WHEAT};
-    let reward = if category == crate::taxonomy::CAMP_CATEGORY {
-        Some(
-            ResourceAmount {
-                resource_type: LABOR, amount: site.initial_guard_count * rules.camp_labor_bps.into() / 10000,
-            },
-        )
+    let resource_type = if category == crate::taxonomy::CAMP_CATEGORY {
+        LABOR
     } else if category == crate::taxonomy::BEASTS_CATEGORY {
-        Some(ResourceAmount { resource_type: WHEAT, amount: site.initial_guard_count * 4 })
+        WHEAT
     } else if category == crate::taxonomy::RIFT_CATEGORY {
-        Some(
-            ResourceAmount {
-                resource_type: ESSENCE, amount: site.initial_guard_count * rules.rift_essence_bps.into() / 10000,
-            },
-        )
+        ESSENCE
     } else {
-        None
+        return None;
     };
-    reward.map(|reward| ResourceAmount { amount: depth_reward(reward.amount, depth), ..reward })
+    Some(ResourceAmount { resource_type, amount: site.initial_guard_count * pay_percent.into() / 100 })
 }
 
 
@@ -76,10 +68,6 @@ pub fn is_supply_post(site: ExpeditionSite, home: u64, today: u64, spacing: u32)
         && (site.row / spacing) % 4 < 3
         && Into::<u32, u64>::into(site.row / spacing / 4) == today
         && site.clear.map(|receipt| receipt.home_id == home).unwrap_or(false)
-}
-
-pub fn depth_reward(amount: u128, depth: u8) -> u128 {
-    amount * (2 + depth.into()) / 2
 }
 
 pub fn validate_game(game: crate::game::GameRegistry) {
@@ -218,13 +206,16 @@ pub struct DepthRules {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
-pub struct RingGuard {
+pub struct RingRules {
     pub troops: u32,
     pub spread_percent: u8,
     pub growth_percent: u8,
+    pub pay_percent: u16,
+    pub reveal_percent: u16,
+    pub discovery: FrontierDiscoveryRules,
 }
 
-pub fn guard_count(guard: RingGuard, opened: u32, seed: u256) -> u128 {
+pub fn guard_count(guard: RingRules, opened: u32, seed: u256) -> u128 {
     let base: u128 = guard.troops.into() * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into()) / 100;
     let spread: u128 = base * guard.spread_percent.into() / 100;
     base - spread + crate::random::range(seed, 1, 2 * spread + 1)
@@ -240,7 +231,7 @@ pub trait IExpeditionRules<T> {
     #[cfg(feature: "test_support")]
     fn depth_rules(self: @T, game_id: u32, depth: u8) -> DepthRules;
     #[cfg(feature: "test_support")]
-    fn ring_guard(self: @T, game_id: u32, layer: u8, ring: u8) -> RingGuard;
+    fn ring_rules(self: @T, game_id: u32, layer: u8, ring: u8) -> RingRules;
     #[cfg(feature: "test_support")]
     fn expedition_dark(self: @T, key: crate::map::TileKey) -> ExpeditionDark;
 }

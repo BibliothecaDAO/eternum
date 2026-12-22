@@ -13,29 +13,13 @@ export function previewRuinGuardBounds(rank: number, depth: number): [number, nu
 export function previewSiteReward(
   category: number,
   initialGuardCount: bigint,
-  depth: number,
   band: boolean,
-  rules?: { camp_labor_bps: number; rift_essence_bps: number },
+  payPercent: number,
 ): { resourceType: number; amount: bigint } | null {
-  if (band) return null;
-  if (category === 7) {
-    if (!rules) throw new Error("DepthRules required for site reward");
-    return {
-      resourceType: 23,
-      amount: depthReward((initialGuardCount * BigInt(rules.camp_labor_bps)) / 10000n, depth),
-    };
-  }
-  if (category === 11) return { resourceType: 35, amount: depthReward(initialGuardCount * 4n, depth) };
-  if (category === 9) {
-    if (!rules) throw new Error("DepthRules required for site reward");
-    return {
-      resourceType: 38,
-      amount: depthReward((initialGuardCount * BigInt(rules.rift_essence_bps)) / 10000n, depth),
-    };
-  }
+  if (band || payPercent === 0) return null;
+  const amount = (initialGuardCount * BigInt(payPercent)) / 100n;
+  if (category === 7) return { resourceType: 23, amount };
+  if (category === 11) return { resourceType: 35, amount };
+  if (category === 9) return { resourceType: 38, amount };
   return null;
-}
-
-function depthReward(amount: bigint, depth: number): bigint {
-  return (amount * (2n + BigInt(depth))) / 2n;
 }

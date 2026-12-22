@@ -335,7 +335,7 @@ function holdsItsKnightsAtHome(played) {
   const [founded] = played.founded ?? [];
   const rows = founded?.answered ?? [];
   return (
-    !rows.some(({ model }) => ["ExplorerTroops", "TroopSlot", "ArmyDay"].includes(model)) &&
+    !rows.some(({ model }) => ["ExplorerTroops", "RealmSlot", "ArmyDay"].includes(model)) &&
     release.definition.settlement.realms.resources.every(
       ({ resource_type, amount }) => balanceChange(founded, Number(resource_type)) === BigInt(amount),
     ) &&
@@ -1403,7 +1403,10 @@ function herdAndBandToldApart({ played }) {
     played.cards.filter(({ text }) =>
       cleared
         ? text.includes(clearedAs(name))
-        : text.includes(name) && !text.includes(clearedAs(name)) && text.includes(wordAt("siteOath.label")) === oath,
+        : text.includes(name) &&
+          !text.includes(clearedAs(name)) &&
+          text.includes(wordAt("siteOath.label")) === oath &&
+          text.includes(wordAt("restDidNotFit")) === !oath,
     ).length;
   const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
   return missing.length === 0
@@ -1479,7 +1482,7 @@ const usedFor = (answer, kind) => answer?.some(({ story }) => story?.SiteUsed?.b
 function wellUsed({ played }) {
   if (!played.found) return failed("No tile beside the army opens a Well's card", played);
   const refilled = played.answer?.some(
-    ({ model, gone }) => (model === "TroopSlot" || model === "ExplorerTroops") && !gone,
+    ({ model, gone }) => (model === "RealmSlot" || model === "ExplorerTroops") && !gone,
   );
   return siteGone(played.answer) && refilled && usedFor(played.answer, "Well") && !played.pick
     ? completed(played)

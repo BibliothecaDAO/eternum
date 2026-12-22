@@ -53,6 +53,8 @@ export interface LabScenario {
   chat?: (zoneId: string) => readonly WorldChatMessage[];
 }
 
+export const freshPlace = (day: number | bigint) => ({ day, refills: 0, oaths: 0 });
+
 export const wire = (value: unknown): Record<string, unknown> =>
   JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
 

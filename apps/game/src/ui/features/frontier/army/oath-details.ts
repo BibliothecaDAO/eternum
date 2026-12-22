@@ -89,8 +89,10 @@ const titansBadge = (base: PickEffectBase): OathStatBadge => {
 };
 
 const enlightenmentBadge = (base: PickEffectBase): OathStatBadge => {
-  const bonusPerSecond = oathRegenBonusPerHour(oathBit(oaths.ENLIGHTENMENT)) / 3600;
-  const ownRegen = base.staminaPerSecond && base.staminaPerSecond - oathRegenBonusPerHour(base.oaths ?? 0) / 3600;
+  const clockScale = base.clockScale ?? 1;
+  const bonusPerSecond = oathRegenBonusPerHour(oathBit(oaths.ENLIGHTENMENT), clockScale) / 3600;
+  const ownRegen =
+    base.staminaPerSecond && base.staminaPerSecond - oathRegenBonusPerHour(base.oaths ?? 0, clockScale) / 3600;
   return {
     hero: ownRegen ? signedPercent(Math.round((bonusPerSecond / ownRegen) * 100)) : formatRate(bonusPerSecond),
     unit: words.pickEffect.oathStaminaRegen,

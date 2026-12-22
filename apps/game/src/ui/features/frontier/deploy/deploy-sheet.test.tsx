@@ -41,18 +41,21 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import { DEPLOY_ON_MAP_EVENT, type DeployOnMap, readDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import {
   type GameClient,
+  oathBit,
   readExpeditionRules,
   setBlockTimestampSource,
   setChainProvenTimestampSource,
   spawnRing,
 } from "@bibliothecadao/eternum";
 import {
+  nativeOathConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
   type GameClientSetup,
 } from "@bibliothecadao/eternum/game-client";
 import { Direction, RealmLevels, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
+import { oathName } from "../army/oath-details";
 import { frontierDay } from "./deploy-fixture";
 import { DeploySheet } from "./deploy-sheet";
 import { troopFigures, troopTraits } from "./troop-figures";
@@ -159,12 +162,14 @@ describe("the Deploy sheet", () => {
     const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
-        model: "TroopSlot",
+        model: "RealmSlot",
         key: "0x91",
         value: {
           game_id: 1,
           structure_id: 7,
-          category: 0,
+          day: 0,
+          refills: 0,
+          oaths: 0,
           slot: 1,
           explorer_id: 0,
           stamina: { amount: "7", settled_at: "3", remainder: 0 },
@@ -232,12 +237,14 @@ describe("the Deploy sheet", () => {
       // Army 1 holds the first slot already; Army 2 takes the second: only the third is open.
       store.applyFacts([
         {
-          model: "TroopSlot",
+          model: "RealmSlot",
           key: "0x91",
           value: {
             game_id: 1,
             structure_id: 7,
-            category: 0,
+            day: 0,
+            refills: 0,
+            oaths: 0,
             slot: 1,
             explorer_id: 71,
             stamina: { amount: "150", settled_at: "3", remainder: 0 },
@@ -333,7 +340,7 @@ describe("the Deploy sheet", () => {
     }
   });
 
-  it("drops the slot the Armies card named for another troop once the player picks Scouts, and offers the Scouts' own", () => {
+  it("keeps the chosen slot, its stamina and its kept Oaths when the player picks another troop", () => {
     const { store, row } = frontierDay(RealmLevels.City);
     const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
     store.applyFacts([
@@ -348,16 +355,44 @@ describe("the Deploy sheet", () => {
           balance: 600n * RESOURCE_PRECISION_BIGINT,
         }),
       },
+      {
+        model: "RealmSlot",
+        key: "0x92",
+        value: {
+          game_id: 1,
+          structure_id: 7,
+          slot: 2,
+          explorer_id: 0,
+          stamina: { amount: "7", settled_at: "3", remainder: 0 },
+          day: 0,
+          refills: 0,
+          oaths: oathBit(nativeOathConstants.TITANS),
+        },
+      },
     ] as never);
     openArmyDeployment({ structureId: 7, isExplorer: true, slot: 2 });
     const { host, root } = render(store, row);
+    const chosenPlace = () => [
+      slotsOffered(host),
+      startReading(host),
+      host.querySelector("[data-deploy-kept-oaths] [role=img]")?.getAttribute("aria-label"),
+      host.querySelector("[data-deploy-kept-oaths]")?.textContent,
+    ];
     try {
+      const chosen = [
+        [
+          ["Army 2", "false"],
+          ["Army 3", "true"],
+        ],
+        "7",
+        oathName(nativeOathConstants.TITANS),
+        words.deploy.keptOaths(1),
+      ];
+      expect(chosenPlace()).toEqual(chosen);
       click(host.querySelector(`button[aria-label="${sharedWords.frontierTroopNames[TroopType.Paladin].other}"]`)!);
-      expect(slotsOffered(host)).toEqual([
-        ["Army 1", "true"],
-        ["Army 2", "false"],
-        ["Army 3", "false"],
-      ]);
+      expect(chosenPlace()).toEqual(chosen);
+      act(() => slotButton(host, "Army 2").click());
+      expect(host.querySelector("[data-deploy-kept-oaths]")).toBeNull();
       expect(field(host)).not.toBeNull();
       expect(deployButton(host)).toBeDefined();
     } finally {
@@ -375,12 +410,14 @@ describe("the Deploy sheet", () => {
       act(() =>
         store.applyFacts([
           {
-            model: "TroopSlot",
+            model: "RealmSlot",
             key: "0x92",
             value: {
               game_id: 1,
               structure_id: 7,
-              category: 0,
+              day: 0,
+              refills: 0,
+              oaths: 0,
               slot: 2,
               explorer_id: 99,
               stamina: { amount: "150", settled_at: "3", remainder: 0 },
@@ -670,12 +707,14 @@ describe("the Deploy sheet", () => {
       case: "a slot whose army was released starts the new one on the bar it left",
       facts: [
         {
-          model: "TroopSlot",
+          model: "RealmSlot",
           key: "0x91",
           value: {
             game_id: 1,
             structure_id: 7,
-            category: 0,
+            day: 0,
+            refills: 0,
+            oaths: 0,
             slot: 1,
             explorer_id: 0,
             // Left this second, as the sheet reads it: nothing has recovered yet.
@@ -696,7 +735,7 @@ describe("the Deploy sheet", () => {
     host.remove();
   });
 
-  it("raises a fresh slot's maximum by the realm's Stamina level, not its start", () => {
+  it("starts a fresh slot at its full maximum, the realm's Stamina level included", () => {
     const { store, row } = frontierDay(RealmLevels.City);
     const maximum = () => {
       const { host, root } = render(store, row);
@@ -708,8 +747,9 @@ describe("the Deploy sheet", () => {
       return read;
     };
     const [start, untrained] = maximum();
+    expect(start).toBe(String(untrained));
     store.applyFacts([researchedFact(research.STAMINA_RESEARCH, 6)] as never);
-    expect(maximum()).toEqual([start, untrained + 60]);
+    expect(maximum()).toEqual([String(untrained + 60), untrained + 60]);
   });
 
   it("brings the map up once as it opens off it (the Realm board's dock), where the tile is picked; not on the map", () => {

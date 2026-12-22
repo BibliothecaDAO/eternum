@@ -5,15 +5,15 @@ import { StaminaManager } from "../managers/stamina-manager";
 import { configManager } from "../managers/config-manager";
 import {
   armyCap,
-  armySlotKey,
   musterStamina,
+  realmSlotKey,
   resolveExplorerTroops,
   troopSlots,
   troopStaminaLimits,
 } from "../managers/troop-stamina";
 import { setBuildingCount } from "../utils/packed-data";
 import { liveHomeArmies } from "../utils/expeditions";
-import { oathBit } from "../utils/oaths";
+import { oathBit, oathStaminaBonus } from "../utils/oaths";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import rowFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
@@ -592,8 +592,8 @@ describe("declared fact absence", () => {
       owner: 7n,
       troops: { ...explorer.troops, stamina: { Slot: 0 } },
     } as unknown as NativeRows["ExplorerTroops"];
-    const slot = armySlotKey(army, 0);
-    expect(store.requireOrAbsent("TroopSlot", slot)).toEqual({ unused: true });
+    const slot = realmSlotKey(army, 0);
+    expect(store.requireOrAbsent("RealmSlot", slot)).toEqual({ unused: true });
     expect(resolveExplorerTroops(new NativeFactStore(), army)).toBeUndefined();
     expect(resolveExplorerTroops(store, { ...army, owner: 8n })).toBeUndefined();
     store.applyFacts([set("0x73", "ArmyDay", { game_id: 1, explorer_id: army.explorer_id, day: 0 })]);
@@ -602,11 +602,14 @@ describe("declared fact absence", () => {
       ...slot,
       explorer_id: army.explorer_id,
       stamina: { amount: "7", settled_at: "17", remainder: 0 },
+      day: 0,
+      refills: 0,
+      oaths: 0,
     };
-    store.applyFacts([set("0x70", "TroopSlot", occupied)]);
+    store.applyFacts([set("0x70", "RealmSlot", occupied)]);
     expect(resolveExplorerTroops(store, army)).toBeUndefined();
     store.applyFacts([
-      set("0x70", "TroopSlot", occupied),
+      set("0x70", "RealmSlot", occupied),
       set("0x72", "ArmyProgress", {
         game_id: 1,
         explorer_id: army.explorer_id,
@@ -640,21 +643,9 @@ describe("declared fact absence", () => {
       Number(release.definition.rules.troop_stamina_config.stamina_knight_max) + 60,
     );
     expect(resolveExplorerTroops(store, army)?.boosts).toEqual(army.troops.boosts);
-    store.applyFacts([set("0x70", "TroopSlot", { ...occupied, explorer_id: army.explorer_id + 1n })]);
+    store.applyFacts([set("0x70", "RealmSlot", { ...occupied, explorer_id: army.explorer_id + 1n })]);
     expect(() => resolveExplorerTroops(store, army)).toThrow("occupant mismatch");
-    store.applyFacts([
-      remove("0x70", "TroopSlot"),
-      set("0x72", "ExplorerTroops", army),
-      set("0x76", "ArmySlot", {
-        game_id: 1,
-        structure_id: 7,
-        epoch: 0,
-        slot: 0,
-        explorer_id: army.explorer_id,
-        stamina: { amount: "9", settled_at: "17", remainder: 0 },
-      }),
-    ]);
-    expect(resolveExplorerTroops(store, army)?.stamina).toEqual({ amount: 9n, settled_at: 17, remainder: 0 });
+    store.applyFacts([remove("0x70", "RealmSlot"), set("0x72", "ExplorerTroops", army)]);
     store.applyFacts([
       set("0x71", "ExpeditionDiscovery", {
         game_id: 1,
@@ -666,11 +657,11 @@ describe("declared fact absence", () => {
     const counter = { game_id: 1, structure_id: 7, epoch: 0n };
     expect(store.requireOrAbsent("ExpeditionDiscovery", counter).known?.ruin_cleared).toBe(true);
 
-    expect(store.requireOrAbsent("TroopSlot", { ...slot, structure_id: 8 }).unknown).toContain(
+    expect(store.requireOrAbsent("RealmSlot", { ...slot, structure_id: 8 }).unknown).toContain(
       "OUTSIDE_SNAPSHOT_SCOPE",
     );
     store.setSnapshot({ gameId: 1, complete: false, actor: "0x111", timestamp: 350 });
-    expect(store.requireOrAbsent("TroopSlot", slot).unknown).toContain("INCOMPLETE_SNAPSHOT");
+    expect(store.requireOrAbsent("RealmSlot", slot).unknown).toContain("INCOMPLETE_SNAPSHOT");
     expect(resolveExplorerTroops(store, army)).toBeUndefined();
     store.applyFacts([set("0x72", "ExplorerTroops", army)]);
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
@@ -817,7 +808,10 @@ describe("declared fact absence", () => {
   });
   it("counts an army raised before slots were typed as holding its troop's slot of that number, and no other troop's", () => {
     const store = new NativeFactStore();
-    store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
+    store.applyFacts([
+      set("0x100", "SliceRules", { ...blitzRelease.definition.rules, game_id: 1, day_unit_seconds: 100 }),
+      set("0x101", "ArmySlotRules", { ...blitzRelease.definition.troops.army_slots, game_id: 1 }),
+    ]);
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
     const bar = { amount: 30n, settled_at: 10, remainder: 0 };
     store.applyFacts([
@@ -828,7 +822,7 @@ describe("declared fact absence", () => {
         spacing: 10,
         mode: "Single",
       }),
-      set("0x3", "GameRegistry", gameRegistryRow()),
+      set("0x3", "GameRegistry", gameRegistryRow({ family: GAME_FAMILIES.blitz })),
       set("0x7", "Structure", structure("0x111")),
       barracks(0),
       set("0x70", "ExplorerTroops", {
@@ -851,7 +845,7 @@ describe("declared fact absence", () => {
     expect(troopSlots(store, home, TroopType.Knight)![0]).toEqual({ slot: 0, explorerId: 70n, bar });
     expect(troopSlots(store, home, TroopType.Paladin)![0]).toEqual({ slot: 0, explorerId: 0n, bar: null });
   });
-  it("keeps a slot's bar through the day's end", () => {
+  it("keeps an emptied place's bar and Oaths for any troop kind until the day ends, then starts it full with none", () => {
     const store = new NativeFactStore();
     store.applyFacts([set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 })]);
     const day = (timestamp: number) => {
@@ -859,6 +853,7 @@ describe("declared fact absence", () => {
       setBlockTimestampSource(() => timestamp);
     };
     day(351);
+    const titans = oathBit(nativeOathConstants.TITANS);
     const bar = { amount: 7n, settled_at: 35, remainder: 0 };
     store.applyFacts([
       set("0x2", "SettlementRules", {
@@ -870,13 +865,15 @@ describe("declared fact absence", () => {
       }),
       set("0x3", "GameRegistry", gameRegistryRow()),
       set("0x7", "Structure", structure("0x111")),
-      set("0x80", "TroopSlot", {
+      set("0x80", "RealmSlot", {
         game_id: 1,
         structure_id: 7,
-        category: 0,
         slot: 0,
         explorer_id: 0,
         stamina: { amount: "7", settled_at: "35", remainder: 0 },
+        day: 0,
+        refills: 0,
+        oaths: titans,
       }),
       barracks(0),
     ]);
@@ -884,12 +881,18 @@ describe("declared fact absence", () => {
     const rules = store.get("SliceRules", { game_id: 1 })!.troop_stamina_config;
     const knight = { category: TroopType.Knight, tier: "T1" } as const;
 
+    const fullOf = (oaths: number) =>
+      troopStaminaLimits(rules, knight.category, knight.tier).staminaMax + oathStaminaBonus(oaths);
+
+    for (const category of [TroopType.Knight, TroopType.Paladin])
+      expect(troopSlots(store, home, category)![0]).toMatchObject({ slot: 0, explorerId: 0n, bar, oaths: titans });
     const today = troopSlots(store, home, TroopType.Knight)![0];
-    expect(today).toMatchObject({ slot: 0, explorerId: 0n, bar });
-    expect(musterStamina(today, knight, 35, rules, 0, 1).amount).toBe(7);
+    expect(musterStamina(today, knight, 35, rules, 0, 1)).toEqual({ amount: 7, max: fullOf(titans) });
 
     day(400);
-    expect(troopSlots(store, home, TroopType.Knight)![0]).toMatchObject({ slot: 0, explorerId: 0n, bar });
+    const tomorrow = troopSlots(store, home, TroopType.Knight)![0];
+    expect(tomorrow).toEqual({ slot: 0, explorerId: 0n, bar: "full", oaths: 0 });
+    expect(musterStamina(tomorrow, knight, 40, rules, 0, 1)).toEqual({ amount: fullOf(0), max: fullOf(0) });
   });
   it("frees at zero a same-day slot whose roaming Deep army has died of poison", () => {
     const store = new NativeFactStore();
@@ -929,13 +932,15 @@ describe("declared fact absence", () => {
       }),
       set("0x7", "Structure", structure("0x111")),
       barracks(1),
-      set("0x80", "TroopSlot", {
+      set("0x80", "RealmSlot", {
         game_id: 1,
         structure_id: 7,
-        category: 0,
         slot: 0,
         explorer_id: 70,
         stamina: { amount: "12", settled_at: "35", remainder: 0 },
+        day: 0,
+        refills: 0,
+        oaths: 0,
       }),
       set("0x70", "ExplorerTroops", {
         ...explorer,
@@ -962,9 +967,10 @@ describe("declared fact absence", () => {
       slot: 0,
       explorerId: 0n,
       bar: { amount: 0n, settled_at: 35, remainder: 0 },
+      oaths: 0,
       effects: { until: 400, windows: [] },
     };
-    const unused = { slot: 1, explorerId: 0n, bar: null };
+    const unused = { slot: 1, explorerId: 0n, bar: "full", oaths: 0 };
 
     expect(liveHomeArmies(store, 7, 1, 360).map((army) => army.explorer_id)).toEqual([70n]);
     expect(troopSlots(store, home, TroopType.Knight, 360)).toEqual([held, unused]);
@@ -986,7 +992,10 @@ describe("declared fact absence", () => {
     expect(troopSlots(store, home, TroopType.Knight, 370)).toEqual([held, unused]);
     expect(liveHomeArmies(store, 7, 1, 380).map((army) => army.explorer_id)).toEqual([70n]);
     expect(liveHomeArmies(store, 7, 1, 390)).toEqual([]);
-    expect(troopSlots(store, home, TroopType.Knight, 390)).toEqual([freed, unused]);
+    expect(troopSlots(store, home, TroopType.Knight, 390)).toEqual([
+      { ...freed, oaths: oathBit(nativeOathConstants.VITRIOL) },
+      unused,
+    ]);
 
     store.applyFacts([remove("0x72", "ArmyProgress")]);
     expect(troopSlots(store, home, TroopType.Knight, 380)).toBeUndefined();

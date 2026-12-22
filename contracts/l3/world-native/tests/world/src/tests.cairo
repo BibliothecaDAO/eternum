@@ -496,6 +496,7 @@ mod progression;
 mod race;
 mod rule_storage;
 mod shared_storage;
+mod skins;
 mod spires;
 mod stamina;
 mod structure_rules;

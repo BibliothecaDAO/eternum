@@ -477,7 +477,7 @@ fn garden_copies_cost_the_first_price_times_one_plus_the_square_of_the_copies_be
 }
 
 #[test]
-fn building_or_demolishing_a_new_kind_changes_no_output() {
+fn a_store_or_a_place_that_touches_only_the_castle_changes_no_output() {
     let (d, home) = research_world();
     let standing = output_rates(d, home);
     for category in array![

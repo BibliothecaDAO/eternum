@@ -24,6 +24,7 @@ export const RESEARCH_MODELS = [
   "ResourceRule",
   "ProductionRecipe",
   "BoardRules",
+  "NatureRules",
   "ResourceBalance",
   "ResourceProduction",
 ] as const;
@@ -77,7 +78,8 @@ const readResearchFacts = (
       outputStepBps: board.output_step_bps,
       rationStep: Number(board.ration_step) / RESOURCE_PRECISION,
       wheatPerTroop: Number(wheat.amount) / Number(recipe.simple_output),
-      troopsPerHour: buildingOutput(store, realm, BuildingType.ResourceKnightT1, 0).base * 3600,
+      troopsPerHour:
+        buildingOutput(store, realm, BuildingType.ResourceKnightT1, { level: 0, touching: [] }).base * 3600,
       staminaBar: store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config.stamina_knight_max,
     },
   };

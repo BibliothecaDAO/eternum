@@ -9,9 +9,9 @@ import { GameIcon } from "@/components/GameIcon";
 # Beasts
 
 Every guard above the Deep belongs to one of {FRONTIER.beastFamiliesCount} families. The beast species changes as you go
-deeper, while its mark and reward stay the same. Camps, rifts, herds, and bands share one guard size set by layer and
-ring (rings are {FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less;
-Dark guards also grow for each Dark tile revealed. Ruin guards follow the ruin's relic tier instead.
+deeper, while its mark stays the same. Camps, rifts, herds, and Oathsworn share one guard size set by layer and ring
+(rings are {FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less; Dark
+guards also grow for each Dark tile revealed. Ruin guards follow the ruin's relic tier instead.
 
 ## The {FRONTIER.beastFamiliesCount} beast families
 
@@ -23,8 +23,7 @@ Dark guards also grow for each Dark tile revealed. Ruin guards follow the ruin's
 | <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} | {FRONTIER.beastFamilies[3].surface} | {FRONTIER.beastFamilies[3].veil} | {FRONTIER.beastFamilies[3].hollow} |
 | <GameIcon name={FRONTIER.beastFamilies[4].icon} /> **{FRONTIER.beastFamilies[4].name}** | {FRONTIER.beastFamilies[4].weapon} | {FRONTIER.beastFamilies[4].bring} | {FRONTIER.beastFamilies[4].pays} | {FRONTIER.beastFamilies[4].surface} | {FRONTIER.beastFamilies[4].veil} | {FRONTIER.beastFamilies[4].hollow} |
 
-Herd odds stay the same as you descend. Bands become more common on deeper layers. See the
-[find odds by layer](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
+See the [find odds by layer and ring](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
 [The Deep](/frontier/deep).
 
 ## Guard sizes by layer and ring

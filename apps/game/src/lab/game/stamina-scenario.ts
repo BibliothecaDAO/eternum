@@ -28,13 +28,14 @@ export function staminaScenario(wind: boolean): LabScenario {
   }
   for (const [key, row] of store.entries("ArmyDay"))
     facts.push({ model: "ArmyDay", key, value: wire({ ...row, day: BANE_DAY }) });
-  for (const [key, row] of store.entries("TroopSlot")) {
-    relocated.push({ model: "TroopSlot", key, value: null });
+  for (const [key, row] of store.entries("RealmSlot")) {
+    relocated.push({ model: "RealmSlot", key, value: null });
     facts.push({
-      model: "TroopSlot",
+      model: "RealmSlot",
       key,
       value: wire({
         ...row,
+        day: BANE_DAY,
         stamina: { ...row.stamina, settled_at: startsAt - 60 },
       }),
     });

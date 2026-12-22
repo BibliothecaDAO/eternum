@@ -3,7 +3,7 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import type { NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
-export const RING_GUARDS = release.definition.settlement.rings.guards.flatMap((layer, depth) =>
+export const RING_GUARDS = release.definition.settlement.rings.rules.flatMap((layer, depth) =>
   layer.map(({ troops }, ring) => ({ depth, ring: ring + 1, troops })),
 );
 

@@ -9,6 +9,7 @@ import {
 } from "@bibliothecadao/types";
 
 import { buildingRate } from "../production/store-makers";
+import { placeGainLine } from "./place-gain";
 import { isTroopStore, madeStoreOf, storeMadeBy, type MadeResource } from "../stores";
 
 /** What a Frontier building makes: what one of the realm's made stores holds. */
@@ -16,7 +17,10 @@ type Product = MadeResource;
 
 const isProduct = (resource: ResourcesIds | undefined): resource is Product => madeStoreOf(resource) !== undefined;
 
-export type BuildEffect = { kind: "produces"; resource: Product; perHour: number | undefined } | { kind: "none" };
+export type BuildEffect =
+  | { kind: "produces"; resource: Product; perHour: number | undefined }
+  | { kind: "raises"; line: string }
+  | { kind: "none" };
 
 export type BuildGroup = "economy" | "army" | "places";
 
@@ -78,7 +82,10 @@ const readBuildingEffect = (
   category: BuildingType,
   tick: number,
 ): BuildEffect => {
-  if (storeMadeBy(category) === undefined) return { kind: "none" };
+  if (storeMadeBy(category) === undefined) {
+    const line = placeGainLine(store.require("NatureRules", { game_id: realm.game_id }).gains, category);
+    return line === undefined ? { kind: "none" } : { kind: "raises", line };
+  }
   const resource = getProducedResource(category);
   if (!isProduct(resource)) throw new Error(`Building ${category} makes nothing a Frontier realm stores`);
   const perSecond = buildingRate(store, realm, resource, tick);

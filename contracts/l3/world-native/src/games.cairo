@@ -254,6 +254,14 @@ pub mod Games {
                 carry,
             )
         }
+        fn grant_skin(ref self: ContractState, grant: crate::skins::SkinGrant) {
+            crate::entry::IHomeGrantsDispatcherTrait::grant_skin(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                grant,
+            )
+        }
     }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]

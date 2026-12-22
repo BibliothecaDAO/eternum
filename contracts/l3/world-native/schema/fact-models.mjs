@@ -57,6 +57,15 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::resources::RealmCart",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "wheat", type: "core::integer::u128" },
+      { name: "labor", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::production::ProductionRecipe",
     members: [
       { name: "simple_output", type: "core::integer::u64" },
@@ -223,6 +232,20 @@ export const factWireTypes = [
       { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
       { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
     ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureGain",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "building", type: "core::integer::u8" },
+      { name: "gain_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureRules",
+    members: [{ name: "gains", type: "core::array::Span::<world_native::buildings::NatureGain>" }],
   },
   {
     type: "struct",
@@ -608,6 +631,26 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::troops::RealmSlotKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "structure_id", type: "core::integer::u64" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::troops::RealmSlot",
+    members: [
+      { name: "explorer_id", type: "core::integer::u64" },
+      { name: "stamina", type: "world_native::troops::Stamina" },
+      { name: "day", type: "core::integer::u64" },
+      { name: "refills", type: "core::integer::u8" },
+      { name: "oaths", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::rules::ArmySlotRules",
     members: [
       { name: "first", type: "core::integer::u8" },
@@ -862,11 +905,14 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::expeditions::RingGuard",
+    name: "world_native::expeditions::RingRules",
     members: [
       { name: "troops", type: "core::integer::u32" },
       { name: "spread_percent", type: "core::integer::u8" },
       { name: "growth_percent", type: "core::integer::u8" },
+      { name: "pay_percent", type: "core::integer::u16" },
+      { name: "reveal_percent", type: "core::integer::u16" },
+      { name: "discovery", type: "world_native::expeditions::FrontierDiscoveryRules" },
     ],
   },
   {
@@ -1188,6 +1234,7 @@ const presetDerivedModels = new Set([
   "MinePool",
   "BuildingRule",
   "BoardRules",
+  "NatureRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -1197,7 +1244,7 @@ const presetDerivedModels = new Set([
   "RealmGrants",
   "VillageRules",
   "DepthRules",
-  "RingGuard",
+  "RingRules",
   "ChestRules",
   "DeepRules",
 ]);
@@ -1261,6 +1308,13 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This realm has not bought this research.",
       };
+    if (row.name === "RealmCart")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No haul waits at this realm's gate.",
+      };
     if (row.name === "ArmyStamina")
       row.absence = {
         parent: "ExplorerTroops",
@@ -1280,7 +1334,7 @@ export function defineFactModels({ struct, model: declare }) {
         value: "unused",
         meaning: "This army slot has not been used on this season day.",
       };
-    if (row.name === "TroopSlot")
+    if (row.name === "TroopSlot" || row.name === "RealmSlot")
       row.absence = {
         parent: "Structure",
         parentKeys: { entity_id: "structure_id" },
@@ -1421,6 +1475,15 @@ export function defineFactModels({ struct, model: declare }) {
       "deployment",
       [{ name: "account", type: "core::starknet::contract_address::ContractAddress" }],
       [{ name: "won", type: "core::integer::u128" }],
+    ),
+    model(
+      "AccountSkin",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "skin", type: "core::integer::u16" },
+      ],
+      [{ name: "held", type: "core::bool" }],
     ),
     model(
       "CurrentSeason",
@@ -1720,6 +1783,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ArmySlot", "game", struct("troops::ArmySlotKey"), struct("troops::ArmySlot")),
     model("TroopSlot", "game", struct("troops::TroopSlotKey"), struct("troops::ArmySlot")),
+    model("RealmSlot", "game", struct("troops::RealmSlotKey"), struct("troops::RealmSlot")),
     model("ExplorerTroops", "game", struct("troops::ExplorerKey"), struct("troops::ExplorerRecord")),
     model("ExpeditionSite", "game", struct("resources::ResourceKey"), struct("expeditions::ExpeditionSite")),
     model("Structure", "game", struct("resources::ResourceKey"), struct("structures::Structure")),
@@ -1747,6 +1811,12 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "level", type: "core::integer::u16" }],
     ),
     model(
+      "RealmCart",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmCart"),
+    ),
+    model(
       "ResearchPrice",
       "game",
       [
@@ -1758,6 +1828,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
+    model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
@@ -1808,14 +1879,14 @@ export function defineFactModels({ struct, model: declare }) {
       struct("expeditions::DepthRules"),
     ),
     model(
-      "RingGuard",
+      "RingRules",
       "game",
       [
         { name: "game_id", type: "core::integer::u32" },
         { name: "layer", type: "core::integer::u8" },
         { name: "ring", type: "core::integer::u8" },
       ],
-      struct("expeditions::RingGuard"),
+      struct("expeditions::RingRules"),
     ),
     model(
       "GameRelease",
@@ -1998,6 +2069,7 @@ export const syncScopes = {
       "VillagePool",
       "ProductionRecipe",
       "BoardRules",
+      "NatureRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",
@@ -2007,7 +2079,7 @@ export const syncScopes = {
       "StaminaTierRules",
       "ArmySlotRules",
       "DepthRules",
-      "RingGuard",
+      "RingRules",
       "GameRegistry",
       "GameRelease",
       "SliceRules",
@@ -2055,6 +2127,7 @@ export const syncScopes = {
   CurrentSeason: "shared",
   AccountRating: { owners: ["account"] },
   AccountGlory: { owners: ["account"] },
+  AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },
@@ -2066,6 +2139,7 @@ export const syncScopes = {
   Building: { realms: ["structure_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
+  RealmCart: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },
@@ -2087,6 +2161,7 @@ export const syncScopes = {
   DeepArmy: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
   TroopSlot: { entities: ["structure_id"] },
+  RealmSlot: { entities: ["structure_id"] },
   ExplorerTroops: { entities: ["explorer_id"] },
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },

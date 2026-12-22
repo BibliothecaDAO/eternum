@@ -416,7 +416,7 @@ export class StructureManager {
           changes.length === 0 ||
           changes.some(
             (change) =>
-              change.model === "Seal" ||
+              change.model === "AccountSkin" ||
               (change.model !== "Guard" &&
                 change.model !== "Structure" &&
                 change.model !== "ExpeditionSite" &&

@@ -38,16 +38,10 @@ pub fn structure(key: ResourceKey) -> Option<Structure> {
 pub fn realm_holds_skin(
     key: ResourceKey, owner: ContractAddress, has_wonder: bool, dev_mode_on: bool, family: u8,
 ) -> bool {
-    let state = crate::state::read();
-    let golden_devcon_held = crate::devcon_holders::holds_golden_devcon(owner);
-    let devcon_held = golden_devcon_held || crate::devcon_holders::holds_regular_devcon(owner);
     crate::names::holds_realm_skin(
-        state.entry.seals.read((key.game_id, owner)).is_some(),
-        state.settlements.home_aspects.read((key.game_id, key.entity_id)),
+        crate::logic::skins::holds(owner, family.into()),
+        crate::state::read().settlements.home_aspects.read((key.game_id, key.entity_id)),
         has_wonder,
-        devcon_held,
-        golden_devcon_held,
-        crate::logic::fragments::holds_starknet_wallet_grant(key.game_id, owner),
         dev_mode_on,
         family,
     )
@@ -65,27 +59,6 @@ pub fn write_realm_skin(key: ResourceKey, family: u8) {
             },
         ),
     );
-}
-
-pub fn auto_equip_season_one_skin(game_id: u32, home: u64, owner: ContractAddress) {
-    if home == 0 {
-        return;
-    }
-    let key = ResourceKey { game_id, entity_id: home };
-    let existing = match structure(key) {
-        Some(record) => record,
-        None => { return; },
-    };
-    if existing.owner != owner || existing.base.category != crate::taxonomy::REALM_CATEGORY {
-        return;
-    }
-    if crate::state::read().structure_rules.realm_skins.read((game_id, home)) != crate::names::DEFAULT_REALM_SKIN {
-        return;
-    }
-    if !realm_holds_skin(key, owner, existing.metadata.has_wonder, false, crate::names::SEASON_ONE_REALM_SKIN) {
-        return;
-    }
-    write_realm_skin(key, crate::names::SEASON_ONE_REALM_SKIN);
 }
 
 pub mod StructureState {
@@ -805,7 +778,6 @@ pub mod StructuresLogic {
             activate_economy: bool,
             context: crate::commands::ExecutionContext,
         ) {
-            crate::logic::structures::auto_equip_season_one_skin(key.game_id, key.entity_id, actor);
             if crate::rules::DAYS_IN_PLAY {
                 self.raise_realm_home(key.game_id, crate::entity_ids::namespace(key.entity_id), context);
             }

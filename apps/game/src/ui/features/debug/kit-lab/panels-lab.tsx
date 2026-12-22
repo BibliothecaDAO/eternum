@@ -185,7 +185,7 @@ const installRift = (store: NativeFactStore) => {
         game_id: 1,
         alt: false,
         col: 44,
-        row: 12,
+        row: 2,
         entity_id: 7,
         category: TileOccupier.Mine,
         is_structure: true,
@@ -236,14 +236,10 @@ const LabHoldings = () => {
   );
 };
 
-/**
- * The lab's tiles: the sites fixture's army (41, 12) on grass, the player's realm with a guard and a full store two
- * hexes off, and a bare forest.
- */
 const LAB_TILES = {
-  army: { col: 41, row: 12, biome: BiomeType.Grassland },
-  realm: { col: 44, row: 12, biome: BiomeType.Grassland },
-  empty: { col: 42, row: 14, biome: BiomeType.TemperateDeciduousForest },
+  army: { col: 41, row: 2, biome: BiomeType.Grassland },
+  realm: { col: 44, row: 2, biome: BiomeType.Grassland },
+  empty: { col: 42, row: 4, biome: BiomeType.TemperateDeciduousForest },
 } as const;
 
 /**

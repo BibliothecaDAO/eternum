@@ -4,34 +4,34 @@ import { BuildingType, getProducedResource, RESOURCE_PRECISION, StructureType } 
 /** What one building of a producing type adds, in whole units a second: its base, and its total with its research. */
 type BuildingOutput = { base: number; total: number };
 
-/**
- * What one building of a producing type adds to its structure's production: the one source of a building's output for
- * every screen that shows it, its base beside its total so a screen can say what research adds (player, 25 October: the
- * boosted figure read as the base). Two contract paths:
- * - `makes` null, the construction path (Blitz, Eternum; construction.cairo's change_building_production): the
- *   produced resource's realm or village rate, with nothing added.
- * - `makes` a count, the realm board path (Frontier; buildings.cairo's board_output): the base rate (the workshop rate
- *   for Labor) plus a share of it for each Fields, Tools or Drill pick.
- */
+type BoardBonuses = { level: number; touching: readonly BuildingType[] };
+
+const WHOLE_BPS = 10_000n;
+
 export const buildingOutput = (
   store: Pick<NativeFactStore, "require">,
   structure: Pick<NativeRows["Structure"], "game_id" | "base">,
   category: BuildingType,
-  makes: number | null,
+  bonuses: BoardBonuses | null,
 ): BuildingOutput => {
   const resource = getProducedResource(category);
   if (resource === undefined) throw new Error(`Building ${category} produces nothing`);
   const gameId = structure.game_id;
-  if (makes === null) {
+  if (bonuses === null) {
     const rule = store.require("ResourceRule", { game_id: gameId, resource_type: resource });
     const rate = Number(Number(structure.base.category) === StructureType.Realm ? rule.realm_rate : rule.village_rate);
     return { base: rate / RESOURCE_PRECISION, total: rate / RESOURCE_PRECISION };
   }
   const board = store.require("BoardRules", { game_id: gameId });
-  const rate =
+  const base =
     category === BuildingType.ResourceLabor
       ? board.workshop_rate
       : store.require("ResourceRule", { game_id: gameId, resource_type: resource }).realm_rate;
-  const base = Number(rate) / RESOURCE_PRECISION;
-  return { base, total: (base * (10_000 + makes * board.output_step_bps)) / 10_000 };
+  const { gains } = store.require("NatureRules", { game_id: gameId });
+  const share = (bps: number) => (base * BigInt(bps)) / WHOLE_BPS;
+  const fromPlaces = gains
+    .filter(({ place, building }) => building === category && bonuses.touching.includes(place))
+    .reduce((sum, { gain_bps }) => sum + share(gain_bps), 0n);
+  const total = base + share(bonuses.level * board.output_step_bps) + fromPlaces;
+  return { base: Number(base) / RESOURCE_PRECISION, total: Number(total) / RESOURCE_PRECISION };
 };

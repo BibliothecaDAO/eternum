@@ -1092,6 +1092,9 @@
       "research_rules": {
         "None": true
       },
+      "nature_rules": {
+        "None": true
+      },
       "buildings": [
         {
           "category": 1,

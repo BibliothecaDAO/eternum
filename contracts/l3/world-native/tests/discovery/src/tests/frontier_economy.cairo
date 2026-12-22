@@ -220,7 +220,7 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
             d,
             Command::CreateExplorer(
                 CreateExplorer {
-                    slot: 0,
+                    slot: 2,
                     structure_id: home.entity_id,
                     category: 1,
                     tier: 0,
@@ -268,7 +268,7 @@ fn rations_take_a_tenth_of_wheat_off_each_troop_a_level_down_to_a_tenth_at_the_l
                     d,
                     Command::CreateExplorer(
                         CreateExplorer {
-                            slot: 0,
+                            slot: 2,
                             structure_id: home.entity_id,
                             category: 2,
                             tier: 0,

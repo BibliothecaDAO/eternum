@@ -33,7 +33,6 @@ import { AccountStatePrompt } from "../account-state";
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
 import { PROFILE_PATH, WALLET_PATH } from "../profile/settings-route";
-import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { type CosmeticStanding, useCosmeticStanding } from "./cosmetic-facts";
 import { COSMETICS_HASH } from "./cosmetics-route";
@@ -48,7 +47,7 @@ const lockedFamiliesOf = (facts: RealmSkinFacts) =>
   WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
 
 const lockedSubtitleOf = (standing: RealmSkinStanding) => {
-  if (standing === "pass") return words.cosmetics.unlockInPass;
+  if (standing === "season") return words.cosmetics.seasonOneHolders;
   if (standing === "event") return words.cosmetics.eventExclusive;
   if (standing === "wallet") return words.cosmetics.connectStarknetWallet;
   return words.cosmetics.wonderOnly;
@@ -419,12 +418,8 @@ const FamilyAction = ({
   if (standing === "owned") {
     return <OwnedFamilyAction family={family} worn={worn} hasRealm={hasRealm} facts={facts} equipping={equipping} />;
   }
-  if (standing === "pass") {
-    return (
-      <AppButton kind="secondary" icon="fragment" to={FRAGMENTS_PATH}>
-        {words.cosmetics.unlockInPass}
-      </AppButton>
-    );
+  if (standing === "season") {
+    return <p className="cosmetics__note">{words.cosmetics.seasonOneHolders}</p>;
   }
   if (standing === "event") {
     return (

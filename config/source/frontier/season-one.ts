@@ -76,7 +76,6 @@ export const frontierSeasonOnePreset = {
   orderAspects,
   depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
     ...depth,
-    campLaborBps: seasonOneDesign.exploration.campLaborPercentByLayer[index]! * 100,
     chest: layerRuinOdds[index]!,
   })),
   board: {

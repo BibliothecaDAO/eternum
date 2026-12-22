@@ -272,13 +272,15 @@ pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1  
 ```
 
 Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/run-landing-playtest.mjs`) through one
-flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
-plays the panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at
-1920x1080 and 390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default
-one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
-`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
+flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once,
+checks that build's installed-app files (`scripts/verify-pwa-build.mjs`, their byte budget included), then plays the
+panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at 1920x1080 and
+390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default one for every
+two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It
+fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
-only joins `LANDING_SCENARIOS`.
+only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
+`<run>/<scenario>-webgpu/`.
 
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
@@ -490,9 +492,10 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
-step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback without a reason. The machine's load does
-not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
-during a step are warnings, the reload with its cost.
+step had refused are kept apart, as `provokedErrors`), or a `webgpu-auto` run that drew with WebGL2; in a browser joined
+by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The machine's load does not fail a run: it
+only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload during a step are
+warnings, the reload with its cost.
 
 Outside the Deep each region's map ends at its inner square, the same rule that refuses an order past it
 (`expeditionRegionSquare`): past that square the mist goes dark. `/lab/game?scenario=region-edge` puts the spire's army
@@ -702,27 +705,30 @@ twice through the card, recording each command, army, guard and last-target fact
 and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
 
 Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
-third at a Kingdom. An army deploys with no Oath, so Deploy shows none; an army's panel shows the slots it keeps from
-creation. `/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the second slot through Research, check that its
-exact price is paid in Essence alone, and deploy an army with two slots beside the older one with one, on desktop and
-phone. These are lab proofs; native tests cover that an army keeps the slots it was created with.
+third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
+day every place holds none. An army's panel shows the slots it keeps from creation. `/lab/game?scenario=oath-slots` and
+`lab-oath-slots` buy the second slot through Research, check that its exact price is paid in Essence alone, and deploy
+an army with two slots beside the older one with one, on desktop and phone. These are lab proofs; native tests cover
+that an army keeps the slots it was created with.
 
-An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
-commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
-opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the pick for no reward. The open pick
-cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its round button: it asks first, with
-the price, then replaces that card with an Oath neither held nor shown, and marks only that card New while the others
-keep theirs. The head shows the price once (an owned Oath Reroll is used before Fragments; none in the Deep) while a
-card can still reroll. The question stands in place of the pick's buttons until its Cancel, or its verb's answer is
-applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The playtest rerolls the first card
-before it chooses. `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick,
-a reroll and a replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and
-`lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
-signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
-then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
-Shrine uses, persistence, deletion and remustering with an empty Oath record; these browser proofs use recorded offers.
-`lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
+An earned Oath offers three cards, drawn at random from the Oaths no army, kept place or Deep guard of the Realm holds
+that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
+Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
+full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
+pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its
+round button: it asks first, with the price, then replaces that card with an Oath neither held nor shown, and marks only
+that card New while the others keep theirs. The head shows the price once (an owned Oath Reroll is used before
+Fragments; none in the Deep) while a card can still reroll. The question stands in place of the pick's buttons until its
+Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
+playtest rerolls the first card before it chooses.
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
+replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
+`/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the signed choice and resulting held
+Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the
+army and Oath record disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on
+it and picks another troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these
+browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no
+stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop
