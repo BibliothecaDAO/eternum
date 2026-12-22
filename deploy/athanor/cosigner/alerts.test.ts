@@ -19,7 +19,7 @@ const header = "Production payouts:\n- ";
 const wired =
   "Payout alerts are wired for ledger 0x1234. This channel hears when a wallet change is held, when the ledger is " +
   "paused, when the co-signer stops answering, when the ledger RPC cannot be read, when the wallet history cannot be " +
-  "read, when the nightly backup is late, then again when each clears.";
+  "read, when two hourly backups in a row fail, then again when each clears.";
 const paused = "The ledger is paused. No payout goes out until the ledger admin unpauses it.";
 const failing = async () => {
   throw new Error("discord_webhook_unreachable");
@@ -178,7 +178,7 @@ test("a wallet history unreadable for ten minutes is announced once, and once wh
   ]);
 });
 
-test("a late nightly backup is announced once, and once when one succeeds", async () => {
+test("a late hourly backup is announced once, and once when one succeeds", async () => {
   box.backedUp = false;
   await check();
   now += 60;
@@ -187,12 +187,12 @@ test("a late nightly backup is announced once, and once when one succeeds", asyn
   await check();
   await check();
   expect(posts).toEqual([
-    `${header}The nightly backup has not succeeded for 26 hours. The newest copy off the box is getting old.`,
-    `${header}The nightly backup succeeded; it was late from 1970-01-01 00:16 UTC.`,
+    `${header}The last two hourly backups did not succeed. The newest copy off the box is more than 2.5 hours old.`,
+    `${header}The hourly backup succeeded; it was late from 1970-01-01 00:16 UTC.`,
   ]);
 });
 
-test("the nightly backup's unit marks its success where the alerts look", () => {
+test("the hourly backup's unit marks its success where the alerts look", () => {
   const unit = readFileSync(new URL("../host/shard-backup.service", import.meta.url), "utf8");
   expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${BACKUP_SUCCEEDED}\n`);
 });

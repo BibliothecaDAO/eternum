@@ -291,10 +291,10 @@ class ReleasePreflightTest(unittest.TestCase):
             [backup, "send", copy, "/etc/shard-backup/bucket.json", "/etc/shard-backup/owner.pub"],
         ])
 
-    def test_the_copy_for_the_running_node_is_sent_with_the_bucket_and_key_the_nightly_backup_uses(self):
+    def test_the_copy_for_the_running_node_is_sent_with_the_bucket_and_key_the_hourly_backup_uses(self):
         unit = (deploy.shard.ROOT / "deploy/athanor/host/shard-backup.service").read_text()
-        nightly = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
-        self.assertEqual(nightly[-2:], [str(deploy.OFFSITE_BUCKET), str(deploy.OWNER_KEY)])
+        hourly = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
+        self.assertEqual(hourly[-2:], [str(deploy.OFFSITE_BUCKET), str(deploy.OWNER_KEY)])
 
     def test_the_node_on_another_image_stops_and_leaves_no_compiled_class_before_the_new_one_starts(self):
         with (

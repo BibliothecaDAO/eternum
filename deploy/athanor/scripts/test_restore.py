@@ -102,7 +102,7 @@ class RestoreTest(unittest.TestCase):
         self.copy.mkdir()
         backup.archive(source / "data", self.copy / "data.tar.zst")
         backup.archive(source / "chain", self.copy / "chain.tar.zst")
-        subprocess.run(["tar", "-C", str(source / "base"), "-cf", str(self.copy / "base.tar"), "."], check=True)
+        backup.archive(source / "base", self.copy / "base.tar.zst")
         backup.write_checksums(self.copy)
         record = {"started": "today", "images": {"madara": "image", "postgres": "image"},
                   "chain": {"head": {"block_number": 7}, "args": ["--base-path=/data"]}}
@@ -141,6 +141,15 @@ class RestoreTest(unittest.TestCase):
     def test_a_box_without_the_shard_gets_all_of_it(self):
         self.assertEqual(self.restore(), {"project": PROJECT, "restored": {"block_number": 7}, "captured": "today",
                                           "set_aside": []})
+        self.assert_restored()
+
+    def test_a_copy_that_holds_its_database_uncompressed_is_still_restored(self):
+        subprocess.run(["zstd", "-q", "-d", "--rm", str(self.copy / "base.tar.zst")], check=True)
+        (self.copy / "SHA256SUMS").unlink()
+        (self.copy / "capture.json").rename(self.root / "capture.json")
+        backup.write_checksums(self.copy)
+        (self.root / "capture.json").rename(self.copy / "capture.json")
+        self.restore()
         self.assert_restored()
 
     def test_the_deploy_can_read_the_compiled_classes_of_a_copy_that_closed_them(self):

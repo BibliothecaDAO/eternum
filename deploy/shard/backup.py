@@ -8,7 +8,7 @@
     sudo python3 backup.py verify PROJECT DEST
     sudo python3 backup.py restore PROJECT CHAIN_ID DATA_DIR DEST
     sudo python3 backup.py send DEST BUCKET_FILE PUBLIC_KEY
-    sudo python3 backup.py nightly PROJECT DATA_DIR ROOT BUCKET_FILE PUBLIC_KEY
+    sudo python3 backup.py hourly PROJECT DATA_DIR ROOT BUCKET_FILE PUBLIC_KEY
     python3 backup.py fetch NAME BUCKET_FILE DEST
 
 PROJECT is the shard's compose project and DATA_DIR its private data directory (the package's SHARD_DATA). Capture
@@ -31,9 +31,11 @@ node opens is proven before anything changes.
 
 Send puts DEST in the bucket under its own name, encrypted to the owner's public key (offsite.py), and is safe to run
 again: only what the bucket lacks is sent. Fetch is its way back, on the machine whose keyring holds the private key,
-never the box: it writes the backup NAME to DEST and checks it, ready for restore-test. Nightly keeps the shard in ROOT
-as `nightly-YYYYMMDD`, with the newest KEEP_NIGHTLY of them, and sends the day's; run again the same day, it finishes
-what is missing. A night no capture passes sends nothing, removes nothing and fails.
+never the box: it writes the backup NAME to DEST and checks it, ready for restore-test. Hourly keeps the shard in ROOT
+as `hourly-YYYYMMDDTHH` and sends it. The first copy of a UTC day that passes is also that day's, `nightly-YYYYMMDD`:
+the same files under a second name, sent once more under that name because the bucket keeps it longer. ROOT holds the
+newest KEEP_HOURLY and KEEP_DAILY of them, and an older one goes only after a new one passed. Run again the same hour,
+it finishes what is missing. An hour no capture passes sends nothing, removes no copy that passed, and fails.
 
 A final copy, the one a production teardown removes the shard after, is taken at a write boundary. The shard's RPC
 proxy is its one write path (the node publishes no port) and also the path the value relay reads receipts through.
@@ -70,7 +72,8 @@ POSTGRES_USER = "herald"
 DATABASE = "herald"
 # Blocks read per RPC batch when counting what the node accepted after a capture.
 BLOCKS_PER_BATCH = 100
-KEEP_NIGHTLY = 7
+KEEP_HOURLY = 12
+KEEP_DAILY = 1
 CAPTURES_PER_RUN = 3
 RESTORE_TEST_MEMORY = "16g"
 TEST_NODE_LIMITS = ("--memory", RESTORE_TEST_MEMORY, "--memory-swap", RESTORE_TEST_MEMORY)
@@ -146,13 +149,27 @@ def tested(dest):
     return json.loads(result.read_text()) if result.exists() else None
 
 
-def nightly(project, data, root, bucket_file, public_key):
-    dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
-    with box_lock("nightly", project):
+def hourly(project, data, root, bucket_file, public_key):
+    now = time.gmtime()
+    dest, daily = root / time.strftime("hourly-%Y%m%dT%H", now), root / time.strftime("nightly-%Y%m%d", now)
+    with box_lock("hourly", project):
+        remove_failed_hours(root, dest)
         if not keep(project, data, dest)["passed"]:
             raise RuntimeError(f"{dest.name}: none of {CAPTURES_PER_RUN} captures passed its restore test; nothing was sent")
-        remove_old_nightly(root)
-    return send(dest, bucket_file, public_key)
+        if not passed(daily):
+            name_again(dest, daily)
+        keep_newest(root, "hourly-*", KEEP_HOURLY)
+        keep_newest(root, "nightly-*", KEEP_DAILY)
+    return [send(dest, bucket_file, public_key), *send_daily(daily, bucket_file, public_key)]
+
+
+def send_daily(daily, bucket_file, public_key):
+    receipt = daily / "sent.json"
+    if receipt.exists():
+        return []
+    sent = send(daily, bucket_file, public_key)
+    write_json(receipt, sent)
+    return [sent]
 
 
 def capture_once(project, data, dest):
@@ -172,9 +189,29 @@ def captured(dest):
     return (dest / "capture.json").exists()
 
 
-def remove_old_nightly(root):
-    copies = sorted(root.glob("nightly-*"))
-    kept = [copy for copy in copies if captured(copy)][-KEEP_NIGHTLY:]
+def passed(dest):
+    return captured(dest) and (tested(dest) or {}).get("passed") is True
+
+
+def name_again(copy, name):
+    """Gives a copy's files a second name, which takes no disk and outlives the first."""
+    linked = copy.with_name(f".{name.name}")
+    for left in (linked, name):
+        shutil.rmtree(left, ignore_errors=True)
+    shutil.copytree(copy, linked, copy_function=os.link)
+    linked.rename(name)
+
+
+def remove_failed_hours(root, current):
+    """Hours that failed one after another would fill the disk. The last one stays until the next run, to be read."""
+    for copy in root.glob("hourly-*"):
+        if copy != current and not passed(copy):
+            shutil.rmtree(copy)
+
+
+def keep_newest(root, names, count):
+    copies = sorted(root.glob(names))
+    kept = [copy for copy in copies if passed(copy)][-count:]
     for copy in copies:
         if copy not in kept:
             shutil.rmtree(copy)
@@ -273,8 +310,8 @@ def verify(project, dest):
 def capture_postgres(project, dest):
     container = f"{project}-postgres-1"
     started = time.monotonic()
-    docker_to_file(["exec", container, "pg_basebackup", "-U", POSTGRES_USER, "-D", "-", "-Ft", "-X", "fetch", "-c", "fast",
-                    "--manifest-checksums=SHA256"], dest / "base.tar")
+    docker_to_archive(["exec", container, "pg_basebackup", "-U", POSTGRES_USER, "-D", "-", "-Ft", "-X", "fetch", "-c",
+                       "fast", "--manifest-checksums=SHA256"], dest / "base.tar.zst")
     docker_to_file(["exec", container, "pg_dumpall", "-U", POSTGRES_USER, "--globals-only"], dest / "globals.sql")
     docker_to_file(["exec", container, "pg_dump", "-U", POSTGRES_USER, "-Fc", "-Z", "6", DATABASE], dest / "herald.dump")
     (dest / "counts-live.txt").write_text(table_counts(container, POSTGRES_USER))
@@ -296,7 +333,7 @@ def capture_chain(project, dest):
             docker(["unpause", node])
         frozen_seconds = round(time.monotonic() - frozen, 3)
         cut_to_length(lengths)
-        archive(links, dest / "chain.tar.zst", live=True)
+        archive(links, dest / "chain.tar.zst")
     finally:
         shutil.rmtree(links, ignore_errors=True)
     return {"head": head, "frozen_seconds": frozen_seconds, "bytes": (dest / "chain.tar.zst").stat().st_size,
@@ -399,9 +436,11 @@ def restore_postgres(record, dest, scratch):
 
 
 def extract_database(image, dest, directory):
+    """The base backup, compressed or, in a copy older than that, plain: tar reads which it is from the file."""
     uid = docker_output(["run", "--rm", "--network", "none", image, "id", "-u", "postgres"])
+    base = next(dest.glob("base.tar*"))
     directory.mkdir(mode=0o700)
-    subprocess.run(["tar", "-C", str(directory), "-xf", str(dest / "base.tar")], check=True)
+    subprocess.run(["tar", "-C", str(directory), "-xf", str(base)], check=True)
     subprocess.run(["chown", "-R", f"{uid}:{uid}", str(directory)], check=True)
     return uid
 
@@ -626,6 +665,13 @@ def docker_to_file(arguments, path):
         subprocess.run(["docker", *arguments], check=True, stdout=output)
 
 
+def docker_to_archive(arguments, path):
+    with subprocess.Popen(["docker", *arguments], stdout=subprocess.PIPE) as source:
+        subprocess.run(["zstd", "-T4", "-q", "-o", str(path)], check=True, stdin=source.stdout)
+    if source.returncode != 0:
+        raise subprocess.CalledProcessError(source.returncode, source.args)
+
+
 def docker_from_file(arguments, path):
     with open(path, "rb") as source:
         subprocess.run(["docker", *arguments], check=True, stdin=source, stdout=subprocess.DEVNULL)
@@ -645,11 +691,11 @@ def volume_path(volume):
     return Path(docker_output(["volume", "inspect", "-f", "{{.Mountpoint}}", volume]))
 
 
-def archive(source, target, live=False):
+def archive(source, target):
     """tar exits 1, the archive complete, when a file it read was touched meanwhile: a running node does that to a
-    table file it finishes or drops."""
+    table file it finishes or drops, and the metrics collector to its logs in the data directory."""
     packed = subprocess.run(["tar", "-C", str(source), "-I", "zstd -T4", "-cf", str(target), "."])
-    if packed.returncode not in ((0, 1) if live else (0,)):
+    if packed.returncode not in (0, 1):
         packed.check_returncode()
 
 
@@ -779,8 +825,8 @@ def main(argv):
             sys.exit(1)
     elif argv[:1] == ["send"] and len(argv) == 4:
         print(json.dumps(send(*(Path(path).resolve() for path in argv[1:])), indent=2))
-    elif argv[:1] == ["nightly"] and len(argv) == 6:
-        print(json.dumps(nightly(argv[1], *(Path(path).resolve() for path in argv[2:])), indent=2))
+    elif argv[:1] == ["hourly"] and len(argv) == 6:
+        print(json.dumps(hourly(argv[1], *(Path(path).resolve() for path in argv[2:])), indent=2))
     elif argv[:1] == ["fetch"] and len(argv) == 4:
         print(json.dumps(fetch(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve()), indent=2))
     else:
