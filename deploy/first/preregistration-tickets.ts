@@ -1,6 +1,6 @@
-export const QUESTS_FOR_A_TICKET = 3;
+const QUESTS_FOR_A_TICKET = 3;
 export const QUEST_DAYS = 4;
-export const FRIEND_TICKETS_MAX = 10;
+const FRIEND_TICKETS_MAX = 10;
 
 export interface Account {
   id: string;
@@ -31,7 +31,7 @@ export interface CountedEntry extends Entry {
   tickets: number;
 }
 
-export interface Ticket {
+interface Ticket {
   number: number;
   id: string;
   name: string;
