@@ -23,7 +23,7 @@ import {
   nativeFragmentConstants,
   type QuestBonusSource,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KINDS,
@@ -391,7 +391,12 @@ const SHOP_PACK_WORDS = {
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
   SwordsShields5: "Swords and Shields",
-} as const satisfies Record<ShopPackId, string>;
+  City: "City Pack",
+  Kingdom: "Kingdom Pack",
+  Empire: "Empire Pack",
+  Boss: "Boss Pack",
+  Boon: "Boon Pack",
+} as const satisfies Record<PackForSale, string>;
 const VEIL_BOSS = structureName(StructureType.VeilBoss);
 
 const SEAL_CODE_WORDS = {
