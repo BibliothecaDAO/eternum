@@ -182,6 +182,18 @@ class RestoreTest(unittest.TestCase):
         self.assert_kept()
         self.assertEqual(self.box.serving, {})
 
+    def test_a_good_chain_whose_node_needs_more_memory_than_a_restore_test_gets_is_kept(self):
+        self.standing(whole=True, served=False)
+        run = self.box.do_run
+
+        def killed_for_memory_when_limited(arguments):
+            return "" if "--memory" in arguments else run(arguments)
+
+        with patch.object(self.box, "do_run", killed_for_memory_when_limited), \
+                self.assertRaisesRegex(backup.RestoreRefused, "deploy again instead"):
+            self.restore()
+        self.assert_kept()
+
     def test_a_good_chain_whose_node_misses_answers_is_kept(self):
         self.standing(whole=True, served=False)
         answer, asked = self.box.do_exec, []
@@ -315,7 +327,7 @@ class RestoredChainTest(unittest.TestCase):
     def test_the_restored_node_cannot_take_the_memory_of_the_one_that_serves(self):
         self.restored(100)
         limits = [self.started[0][self.started[0].index(flag) + 1] for flag in ("--memory", "--memory-swap")]
-        self.assertEqual(limits, [backup.SCRATCH_NODE_MEMORY] * 2)
+        self.assertEqual(limits, [backup.RESTORE_TEST_MEMORY] * 2)
 
 
 class RestoreCommandTest(unittest.TestCase):

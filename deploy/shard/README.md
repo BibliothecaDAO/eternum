@@ -121,9 +121,10 @@ before submitting another action.
 
 A new node image migrates the chain's database on its first start, and the older node cannot open it afterwards. So
 before a production deployment replaces the node's image, it runs `backup.py keep PROJECT DATA_DIR DEST` into
-`/backup/PROJECT-before-node-CONTAINER`: a capture, taken once, whose restore test on the older node's image must pass
-before anything is stopped. Rolling back is restoring that copy with the checkout that pinned the older node. A dev
-deployment keeps no copy: it stops the node and starts the new image on the same volume.
+`/backup/PROJECT-before-node-CONTAINER`: a capture whose restore test on the older node's image must pass before
+anything is stopped. One that fails is captured again, up to three times a run, each a short freeze of the node. Rolling
+back is restoring that copy with the checkout that pinned the older node. A dev deployment keeps no copy: it stops the
+node and starts the new image on the same volume.
 
 `backup.py send DEST BUCKET_FILE PUBLIC_KEY` puts a backup in a Cloudflare R2 bucket under the name of its directory.
 Every file goes in pieces of 1 GiB, each encrypted on the box to the owner's public key; the box never holds the private

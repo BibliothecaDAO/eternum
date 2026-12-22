@@ -72,7 +72,7 @@ DATABASE = "herald"
 BLOCKS_PER_BATCH = 100
 KEEP_NIGHTLY = 7
 CAPTURES_PER_RUN = 3
-SCRATCH_NODE_MEMORY = "16g"
+RESTORE_TEST_MEMORY = "16g"
 # One line per user table, `schema.table|rows`, exact rather than estimated.
 COUNTS_SQL = """SELECT format('SELECT %L || ''|'' || count(*) FROM %I.%I;', schemaname || '.' || relname, schemaname,
 relname) FROM pg_stat_user_tables ORDER BY schemaname, relname
@@ -358,9 +358,8 @@ def scratch_container(name):
         docker(["rm", "-f", "-v", name], check=False)
 
 
-def start_scratch_node(name, image, args, files, config):
-    docker(["run", "-d", "--name", name, "--network", "none", "--memory", SCRATCH_NODE_MEMORY,
-            "--memory-swap", SCRATCH_NODE_MEMORY, "-v", f"{files}:/data",
+def start_scratch_node(name, image, args, files, config, limits=()):
+    docker(["run", "-d", "--name", name, "--network", "none", *limits, "-v", f"{files}:/data",
             "-v", f"{config}:/config/chain-config.yaml:ro", image, *restored_node_args(args)])
 
 
@@ -374,7 +373,8 @@ def restore_chain(project, record, dest, scratch):
             extract(dest / "chain.tar.zst", volume_path(name))
             extract(dest / "data.tar.zst", scratch / "data")
             captured_config = scratch / "data" / "chain-config.yaml"
-            start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name, captured_config)
+            start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name, captured_config,
+                               ["--memory", RESTORE_TEST_MEMORY, "--memory-swap", RESTORE_TEST_MEMORY])
             restored = node_block(name, {"block_number": head["block_number"]}) if comes_up(name) else None
     finally:
         docker(["volume", "rm", name], check=False)
