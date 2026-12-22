@@ -97,6 +97,13 @@ pub fn prepare_day(game_id: u32, day: u64, incoming_root: u256) -> DeepDayRecord
     record
 }
 
+pub fn size_at_dawn(game_id: u32, day: u64) -> u8 {
+    match day_record(game_id, day) {
+        Some(record) => record.size,
+        None => next_size(game_id),
+    }
+}
+
 fn next_size(game_id: u32) -> u8 {
     let state = crate::state::read();
     let Some(previous) = state.deep.latest_day.read(game_id) else {

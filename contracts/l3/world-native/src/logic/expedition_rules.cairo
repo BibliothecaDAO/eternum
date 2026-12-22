@@ -1,4 +1,5 @@
 use crate::expeditions::{DARK, DepthRules, RingRules};
+use crate::deep::DeepShadowRules;
 use crate::troops::Coord;
 use crate::veil_boss::VeilBossRules;
 
@@ -26,4 +27,16 @@ pub fn veil_boss_rules() -> VeilBossRules {
         troops_per_point: crate::balance::expeditions::VEIL_BOSS_TROOPS_PER_POINT,
         first_ring_percent: crate::balance::expeditions::VEIL_BOSS_FIRST_RING_PERCENT,
     }
+}
+
+pub fn deep_shadow_rules() -> DeepShadowRules {
+    DeepShadowRules {
+        guards_percent: crate::balance::expeditions::DEEP_SHADOW_GUARDS_PERCENT,
+        dead_percent: crate::balance::expeditions::DEEP_SHADOW_DEAD_PERCENT,
+        straggler_percent: crate::balance::expeditions::DEEP_SHADOW_STRAGGLER_PERCENT,
+    }
+}
+
+pub fn stragglers_per_relic() -> u8 {
+    crate::balance::expeditions::STRAGGLERS_PER_RELIC
 }

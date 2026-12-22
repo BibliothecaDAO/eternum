@@ -73,11 +73,22 @@ pub fn end_guard_fight(fight: GuardFight, army_after: Troops, guard_after: Troop
     let guard_before = fight.guard.army.troops.count;
     let army = ExplorerTroops { troops: army_after, ..fight.army };
     let guard = GuardDefender { army: ExplorerTroops { troops: guard_after, ..fight.guard.army }, ..fight.guard };
+    if crate::rules::DEEP_IN_PLAY && target.structure.is_none() {
+        count_killed(key.game_id, army.owner, army_before - army_after.count, context);
+        count_killed(key.game_id, guard.home, guard_before - guard_after.count, context);
+    }
     combat_troops(key.game_id).finish_battle(key, army, army_before, crate::commands::action_context(context));
     save_guard_defender(guard, context);
     let clean = crate::oaths::clean_win(army_before, army.troops.count);
     complete_guard_capture(key, army, target, guard, guard_before, clean, context);
     emit_guard_battle(GuardFight { army, guard, ..fight }, army_before, guard_before, context);
+}
+
+fn count_killed(game_id: u32, home: u64, troops: u128, context: ExecutionContext) {
+    if home != 0 && troops != 0 {
+        let day = crate::logic::army_days::today(context.game.unbox(), context.timestamp);
+        crate::logic::deep_shadow::killed_in_fight(ResourceKey { game_id, entity_id: home }, day, troops);
+    }
 }
 
 fn assert_claimable(target: GuardTarget) {
@@ -351,6 +362,10 @@ pub fn battle(
     let (attacker_after, defender_after) = resolve_battle(game_id, attacker.troops, defender.troops, combat, context);
     attacker.troops = attacker_after;
     defender.troops = defender_after;
+    if crate::rules::DEEP_IN_PLAY && crate::logic::deep::contains(game_id, defender.coord) {
+        count_killed(game_id, attacker.owner, attacker_before - attacker_after.count, context);
+        count_killed(game_id, defender.owner, defender_before - defender_after.count, context);
+    }
     combat_troops(game_id)
         .finish_battle(attacker_key, attacker, attacker_before, crate::commands::action_context(context));
     if defender.troops.count == 0 && attacker.troops.count != 0 {

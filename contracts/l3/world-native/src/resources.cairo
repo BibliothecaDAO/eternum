@@ -160,6 +160,12 @@ pub impl RealmHomecomingImpl of RealmHomecomingTrait {
     }
 }
 
+#[derive(Copy, Drop, Serde)]
+pub struct ReturningArmy {
+    pub troops: ResourceAmount,
+    pub from_deep: bool,
+}
+
 pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
     let share = core::cmp::min(Into::<u16, u128>::into(level) * step_bps.into(), 10000);
     survivors / RESOURCE_PRECISION * share / 10000 * RESOURCE_PRECISION
@@ -168,7 +174,7 @@ pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
 #[starknet::interface]
 pub trait IRealmStores<T> {
     fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
-    fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ResourceAmount>);
+    fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ReturningArmy>);
 }
 
 #[derive(Copy, Drop)]

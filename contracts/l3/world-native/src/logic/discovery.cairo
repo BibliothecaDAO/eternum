@@ -32,7 +32,22 @@ pub fn reveal(
     result
 }
 
-pub fn raise_veil_boss(home: crate::resources::ResourceKey, center: Coord, context: crate::commands::ActionContext) {
+pub fn raise_guardian(home: crate::resources::ResourceKey, center: Coord, context: crate::commands::ActionContext) {
+    if crate::logic::expeditions::depth_at(home.game_id, center) == crate::expeditions::VEIL {
+        raise_veil_boss(home, center, context);
+    } else {
+        raise_deep_shadow(home, center, context);
+    }
+}
+
+fn raise_deep_shadow(home: crate::resources::ResourceKey, center: Coord, context: crate::commands::ActionContext) {
+    let key = crate::logic::deep_shadow::key_at(home.game_id, center);
+    if crate::logic::deep_shadow::read(key).site_id == 0 {
+        crate::logic::deep_shadow::open(key, raise_guarded(home, center, Discovery::DeepShadow, 0, context));
+    }
+}
+
+fn raise_veil_boss(home: crate::resources::ResourceKey, center: Coord, context: crate::commands::ActionContext) {
     let key = crate::expeditions::ExpeditionDiscoveryKey {
         game_id: home.game_id,
         structure_id: home.entity_id,

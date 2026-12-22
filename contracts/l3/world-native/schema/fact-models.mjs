@@ -585,6 +585,24 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::deep::DeepShadowKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "aspect", type: "core::integer::u8" },
+      { name: "day", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepShadow",
+    members: [
+      { name: "site_id", type: "core::integer::u64" },
+      { name: "beaten", type: "core::bool" },
+      { name: "joining", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::deep::DeepArmy",
     members: [{ name: "last_tick", type: "core::integer::u64" }],
   },
@@ -1431,6 +1449,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
     model("VeilBoss", "game", struct("expeditions::ExpeditionDiscoveryKey"), struct("veil_boss::VeilBoss")),
+    model("DeepShadow", "game", struct("deep::DeepShadowKey"), struct("deep::DeepShadow")),
     model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
@@ -2217,6 +2236,7 @@ export const syncScopes = {
   DeepDay: shared,
   GarrisonSlot: shared,
   DeepArmy: shared,
+  DeepShadow: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
   TroopSlot: { entities: ["structure_id"] },
   RealmSlot: { entities: ["structure_id"] },

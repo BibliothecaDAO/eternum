@@ -9,7 +9,7 @@ use crate::resources::ResourceKey;
 #[cfg(not(feature: "blitz"))]
 mod frontier;
 #[cfg(not(feature: "blitz"))]
-pub use frontier::{prepare_day, record_day_draw};
+pub use frontier::{prepare_day, record_day_draw, size_at_dawn};
 
 pub fn site_rules(game_id: u32, site: DeepSite) -> DeepRingRules {
     ring_rules(size_on(game_id, site.day), site.ring)

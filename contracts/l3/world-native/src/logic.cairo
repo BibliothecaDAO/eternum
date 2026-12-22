@@ -23,6 +23,7 @@ pub mod deep_banes;
 pub mod deep_garrisons;
 #[cfg(not(feature: "blitz"))]
 pub mod deep_rules;
+pub mod deep_shadow;
 pub mod deep_sites;
 pub mod deep_ticks;
 pub mod deposits;

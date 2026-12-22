@@ -8,6 +8,7 @@ pub fn is_site_category(category: u8) -> bool {
         || category == crate::taxonomy::RIFT_CATEGORY
         || category == crate::taxonomy::BEASTS_CATEGORY
         || category == crate::taxonomy::VEIL_BOSS_CATEGORY
+        || category == crate::taxonomy::DEEP_SHADOW_CATEGORY
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -102,7 +103,7 @@ pub fn layer(coord: Coord, spacing: u32) -> u8 {
 }
 
 pub fn hollow(spacing: u32, aspect: u8, day: u64) -> Coord {
-    site(spacing, aspect.into(), day, 2)
+    site(spacing, aspect.into(), day, HOLLOW)
 }
 
 // A realm's home ring: its region's surface site and the six tiles around it. It counts as explored from the day's
@@ -121,6 +122,7 @@ pub fn region_center(coord: Coord, spacing: u32) -> Coord {
 }
 
 pub const VEIL: u8 = 1;
+pub const HOLLOW: u8 = 2;
 pub const RING_COUNT: u32 = 3;
 pub const DARK: u8 = 4;
 
@@ -210,6 +212,21 @@ pub fn guard_count(guard: RingRules, opened: u32, seed: u256) -> u128 {
     let base: u128 = guard.troops.into() * (100 + Into::<u8, u128>::into(guard.growth_percent) * opened.into()) / 100;
     let spread: u128 = base * guard.spread_percent.into() / 100;
     base - spread + crate::random::range(seed, 1, 2 * spread + 1)
+}
+
+pub fn straggler(ring: u8, seed: u256) -> crate::troops::TroopType {
+    let kind = if ring == DARK {
+        crate::random::range(seed, 'straggler', RING_COUNT.into()) + 1
+    } else {
+        ring.into()
+    };
+    if kind == 1 {
+        crate::troops::TroopType::Paladin
+    } else if kind == 2 {
+        crate::troops::TroopType::Knight
+    } else {
+        crate::troops::TroopType::Archer
+    }
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

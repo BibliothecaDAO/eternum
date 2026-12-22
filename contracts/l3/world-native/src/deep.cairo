@@ -219,6 +219,27 @@ pub fn gate(size: u8, point: u8, spacing: u32, settings: DeepSettings) -> Coord 
     neighbor_at_distance(corner, (edge + 2) % 6, along)
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct DeepShadowKey {
+    pub game_id: u32,
+    pub aspect: u8,
+    pub day: u64,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct DeepShadow {
+    pub site_id: u64,
+    pub beaten: bool,
+    pub joining: u128,
+}
+
+#[derive(Copy, Drop)]
+pub struct DeepShadowRules {
+    pub guards_percent: u8,
+    pub dead_percent: u8,
+    pub straggler_percent: u8,
+}
+
 pub fn site_pay(pay: DeepPay, ring: u8) -> u32 {
     if ring == 0 {
         pay.center

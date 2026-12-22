@@ -708,7 +708,7 @@ pub mod StructuresLogic {
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             match discovery {
                 Discovery::Camp | Discovery::Rift | Discovery::Beasts | Discovery::BeastBand |
-                Discovery::VeilBoss => {},
+                Discovery::VeilBoss | Discovery::DeepShadow => {},
                 Discovery::None | Discovery::Shrine | Discovery::Well |
                 Discovery::Spire => panic!("discovery is not a structure"),
             }

@@ -3,14 +3,19 @@ use crate::commands::ExecutionContext;
 use crate::troops::{ExplorerKey, ExplorerTroops, IBattleResolutionDispatcherTrait};
 
 #[cfg(feature: "blitz")]
-pub fn enter(_key: ExplorerKey, _home: u64, _context: ExecutionContext) {}
+pub fn enter(_key: ExplorerKey, _army: ExplorerTroops, _context: ExecutionContext) {}
 
 #[cfg(not(feature: "blitz"))]
-pub fn enter(key: ExplorerKey, home: u64, context: ExecutionContext) {
+pub fn enter(key: ExplorerKey, army: ExplorerTroops, context: ExecutionContext) {
     let state = crate::state::read();
     assert!(state.deep.army_ticks.read((key.game_id, key.explorer_id)).is_none(), "army already entered Deep");
     write_tick(key, context.timestamp / context.rules.unbox().tick_config.armies_tick_in_seconds);
-    crate::logic::deep_sites::count_entry(key.game_id, home, context);
+    crate::logic::deep_sites::count_entry(key.game_id, army.owner, context);
+    crate::logic::deep_shadow::went_down(
+        crate::resources::ResourceKey { game_id: key.game_id, entity_id: army.owner },
+        crate::logic::army_days::require(key),
+        army.troops.count,
+    );
 }
 
 pub use settlement::{is_dead, settle};

@@ -334,7 +334,7 @@ pub mod ResourcesLogic {
             self.resources.unload_cart(key, timestamp.try_into().unwrap());
         }
         fn bring_troops_home(
-            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ResourceAmount>,
+            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ReturningArmy>,
         ) {
             let level = crate::logic::research::level(home, crate::research::HOMECOMING_RESEARCH);
             if level == 0 {
@@ -343,10 +343,11 @@ pub mod ResourcesLogic {
             let nightfall = crate::logic::army_days::nightfall(crate::logic::game::game(home.game_id), day);
             let before = crate::logic::stores::homecoming(home, day);
             let mut returned = before;
+            let mut from_deep = 0;
             for army in survivors {
-                let troop = *army.resource_type;
+                let troop = *army.troops.resource_type;
                 let coming = crate::resources::troops_coming_home(
-                    *army.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
+                    *army.troops.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
                 );
                 let stored = self
                     .resources
@@ -358,7 +359,11 @@ pub mod ResourcesLogic {
                         nightfall.try_into().unwrap(),
                     );
                 returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
+                if *army.from_deep {
+                    from_deep += stored;
+                }
             }
+            crate::logic::deep_shadow::came_home(home, day, from_deep);
             if returned != before {
                 crate::logic::stores::write_homecoming(home, returned);
             }

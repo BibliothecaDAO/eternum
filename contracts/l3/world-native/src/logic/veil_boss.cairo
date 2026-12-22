@@ -102,14 +102,3 @@ fn write(key: ExpeditionDiscoveryKey, boss: VeilBoss) {
         ),
     );
 }
-
-pub fn raise_on_first_landing(home: ResourceKey, center: Coord, context: crate::commands::ExecutionContext) {
-    crate::veil_boss::IVeilBossDispatcherTrait::raise_veil_boss(
-        crate::veil_boss::IVeilBossLibraryDispatcher {
-            class_hash: crate::logic::release::class_of(home.game_id, crate::slots::CONSTRUCTION),
-        },
-        home,
-        center,
-        crate::commands::action_context(context),
-    );
-}
