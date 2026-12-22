@@ -432,7 +432,7 @@
         "open": "/lab/game?scenario=oath-battle-target"
       },
       {
-        "waitFor": ".mp-token",
+        "waitFor": "[data-label-face]",
         "ms": 60000
       },
       {

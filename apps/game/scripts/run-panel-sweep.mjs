@@ -19,6 +19,7 @@ import {
   SWEEP_VIEWPORTS,
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
+import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
@@ -349,11 +350,8 @@ async function pickFirstArmy(browser, selector) {
 
 function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
   return browser.read(`JSON.stringify((() => {
-    const slot = document.querySelector(${JSON.stringify(selector)});
-    if (!slot || getComputedStyle(slot).display === "none") return null;
-    const target = slot.firstElementChild ?? slot;
-    const rect = target.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return null;
+    const rect = ${boxOfFace(`document.querySelector(${JSON.stringify(selector)})`)};
+    if (!rect) return null;
     return [
       Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
       Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
@@ -377,7 +375,7 @@ async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbac
 
 async function openStructureByPlate(browser, entityId, selector) {
   await closeOpenSurfaces(browser);
-  const plateSelector = `.mp-at[data-key="structure:${entityId}"], .mp-at[data-key$=":${entityId}"]`;
+  const plateSelector = `${labelFace(`structure:${entityId}`)}, ${labelFace(`:${entityId}`, "$=")}`;
   return tapPlateUntilSheet(browser, plateSelector, selector, [
     [0, -40],
     [-35, -35],
@@ -387,7 +385,7 @@ async function openStructureByPlate(browser, entityId, selector) {
 
 async function openDeepSite(browser, selector) {
   await closeOpenSurfaces(browser);
-  return tapPlateUntilSheet(browser, `.mp-at[data-key^="deep-site:"]`, selector, [
+  return tapPlateUntilSheet(browser, labelFaces("deep-site"), selector, [
     [0, 0],
     [0, 30],
     [0, -30],
@@ -406,7 +404,7 @@ async function openNeighborSheet(browser, { label, anySheet }) {
   selectArmy();
   await waitForArmyPicked(browser);
   const armyLabel = browser.read(`JSON.stringify(${SHEET_LABEL})`);
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!armyOffset) return false;
@@ -435,13 +433,10 @@ async function openNeighborSheet(browser, { label, anySheet }) {
 
 async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   await closeOpenSurfaces(browser);
-  const realmOffset = await readUntil(
-    () => plateOffset(browser, `.mp-at[data-key="structure:7"]`),
-    Boolean,
-    SHEET_WAIT_MS,
-    { everyMs: 200 },
-  );
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const realmOffset = await readUntil(() => plateOffset(browser, labelFace("structure:7")), Boolean, SHEET_WAIT_MS, {
+    everyMs: 200,
+  });
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!realmOffset || !armyOffset) return false;
@@ -467,7 +462,7 @@ async function triggerArmyLostSheet(browser, selector) {
   selectArmy();
   await waitForArmyPicked(browser);
   const openedSite =
-    (await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]])) ||
+    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]])) ||
     (await openNeighborSheet(browser, { anySheet: true }));
   if (!openedSite) return false;
   let attacked = clickElementByExpression(
@@ -479,7 +474,7 @@ async function triggerArmyLostSheet(browser, selector) {
   if (!attacked) {
     selectArmy();
     await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]]);
+    await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]]);
     attacked = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>

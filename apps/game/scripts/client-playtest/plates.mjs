@@ -1,4 +1,5 @@
 import { blocked, completed, failed } from "./evidence.mjs";
+import { LABELS_LAYER } from "./map-labels.mjs";
 
 /**
  * The map's labels as a player sees them, measured on the page (map labels, owner 2026-10-19: "the label placement on
@@ -83,35 +84,24 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
     return null;
   };
-  // A label's side colour as drawn: a token's ring and plate, an opened plate's left bar, every stamina bar. A selected
-  // label's ring and bar are the selection's gold, not its side's.
-  const colour = (node, property) => (node ? getComputedStyle(node)[property] : null);
-  const coloursOf = (at, plate, selected) => {
-    const bars = [...at.querySelectorAll(".mp-plate__stamina > i, .mp-plate__meter > i")].map((bar) => colour(bar, "backgroundColor"));
-    const edges = selected
-      ? []
-      : plate
-        ? [colour(plate, "borderLeftColor")]
-        : [colour(at.querySelector(".mp-token__disk"), "borderTopColor"), colour(at.querySelector(".mp-token__strip"), "borderTopColor")];
-    return [...edges, ...bars].filter(Boolean);
-  };
-  const things = [...document.querySelectorAll(".mp-at")]
-    .filter((at) => at.firstElementChild && shown(at))
-    .map((at) => {
-      const plate = at.querySelector(".mp-plate");
-      const selected = at.dataset.selected === "true";
+  const things = [...document.querySelectorAll("[data-label-face]")]
+    .filter((face) => face.getClientRects().length > 0)
+    .map((face) => {
+      const at = face.closest("[data-map-label]");
+      const open = face.dataset.labelFace === "open";
       return {
-        kind: plate ? "plate" : "token",
-        key: at.dataset.key,
-        open: plate?.dataset.open === "true",
-        selected,
+        kind: open ? "plate" : "token",
+        key: at.dataset.mapLabel,
+        open,
+        selected: at.dataset.selected === "true",
         side: at.dataset.relation,
         // To a watching viewer, the player's seat ("none" for nobody's), told by its colour in place of the side's.
         seat: at.dataset.seat,
-        colours: coloursOf(at, plate, selected),
-        text: words(at),
-        over: thingOf(at.dataset.key),
-        ...box(at.firstElementChild.getBoundingClientRect()),
+        // The one colour the label is drawn in, as the drawing says it.
+        colours: [face.dataset.tint],
+        text: words(face),
+        over: thingOf(at.dataset.mapLabel),
+        ...box(face.getBoundingClientRect()),
       };
     })
     .filter((thing) => thing.x + thing.w > 0 && thing.y + thing.h > 0 && thing.x < innerWidth && thing.y < innerHeight);
@@ -128,22 +118,21 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
   // What takes a pointer in the label layer: any element not set to let it through, and each label (the order line
   // too) that a click at its middle would land on.
-  const layer = document.querySelector(".mp");
+  const layer = document.querySelector('${LABELS_LAYER}');
   // The page's three side colours (HUD_SHEET own, ally, enemy), and nobody's to a watching viewer, resolved as a drawn
   // colour is.
   const sides = {};
-  if (layer)
     for (const side of ["own", "ally", "enemy", "neutral"]) {
       const probe = document.createElement("i");
       probe.style.color = \`var(--hud-\${side})\`;
-      layer.append(probe);
+      document.body.append(probe);
       sides[side] = getComputedStyle(probe).color;
       probe.remove();
     }
   const takers = layer ? [layer, ...layer.querySelectorAll("*")].filter((element) => getComputedStyle(element).pointerEvents !== "none").length : 0;
   const caught = things.flatMap((thing) => {
     const hit = document.elementFromPoint(thing.x + thing.w / 2, thing.y + thing.h / 2);
-    return hit && hit.closest(thing.kind === "order line" ? '[role="tooltip"]' : ".mp") ? [thing.text || thing.kind] : [];
+    return hit && hit.closest(thing.kind === "order line" ? '[role="tooltip"]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];
   });
   return {
     takers,

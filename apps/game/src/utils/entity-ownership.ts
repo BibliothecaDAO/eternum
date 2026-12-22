@@ -71,7 +71,7 @@ export const seatOrder = (): bigint[] => {
  * Whose a thing is to a watching viewer (owner, 2026-10-21: "when you're spectating maybe a diff color for every
  * player"): there is no "yours", so each player is told by their seat's colour, the same on the map's labels, the
  * minimap and the standings; nobody's things are grey. Null while the viewer plays: the three sides tell it
- * (map-plates.css).
+ * (`plateTint`, map-plate-model.ts).
  */
 export const watchedSide = (owner: bigint | string | null | undefined): SeatSide | null => {
   if (!isWatching()) return null;

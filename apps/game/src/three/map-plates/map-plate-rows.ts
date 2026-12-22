@@ -29,7 +29,7 @@ type PlateRow = readonly PlateSegment[];
 
 /**
  * What a plate says opened, row by row (the owner's rounds 5 and 6 of the map labels, the sheet's round 3), at most
- * three, from the most important fact down. No id anywhere. At rest a thing is its token (map-plate-token.tsx).
+ * three, from the most important fact down. No id anywhere. At rest a thing is its token (token-reading.ts).
  *
  * - An army: "player | home realm" as on that realm's plate ("clientlane | Stolsli"), then its troops, then its stamina
  *   on its own row, the bar with its exact "84/150" (owner, map labels 2026-10-18).

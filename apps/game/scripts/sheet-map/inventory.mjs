@@ -22,7 +22,6 @@ const sources = [
   "three/terrain/terrain-fog-field.ts",
   "three/terrain/terrain-fog-style.ts",
   "three/managers/biome-colors.ts",
-  "three/map-plates/map-plates.css",
   "ui/design-system/hex-marker.tsx",
   "ui/features/world/components/bottom-right-panel/hex-minimap.tsx",
 ];

@@ -1,9 +1,4 @@
-import { words } from "@/ui/design-system/kit/words";
-import { formatExact } from "@bibliothecadao/types";
 import { FONTS as FACES, HUD_TYPE } from "@/tokens";
-
-import { type MapPlate } from "./map-plate-model";
-import { plateRows, type PlateSegment } from "./map-plate-rows";
 
 /** A rectangle on screen, in CSS pixels from the map's top left. */
 export interface Rect {
@@ -13,7 +8,7 @@ export interface Rect {
   height: number;
 }
 
-type Size = { width: number; height: number };
+export type Size = { width: number; height: number };
 
 /**
  * One thing on the map: its label point (`at`: right above the thing's model, where its token's foot stands), its
@@ -517,25 +512,13 @@ const placeOrderLine = (
   );
 };
 
-/** A row's height, the plate's padding and frame, the gap between readings: as map-plates.css draws them. */
-const ROW_HEIGHT = 24;
-const PLATE_PADDING_Y = 6;
-const PLATE_PADDING_X = 6 + 8 + 3 + 1;
-const READING_GAP = 6;
-
-/** The plate's faces, as map-plates.css draws them from the HUD sheet: every reading at the body size, told by weight. */
-const face = (role: keyof typeof HUD_TYPE, weight: keyof typeof HUD_TYPE = role) =>
-  `${HUD_TYPE[weight].weight} ${HUD_TYPE[role].size} ${FACES.body}`;
+/** The order line's faces: its order at the body size, its cost at the label size. */
 const FONTS = {
-  body: face("body"),
-  title: face("body", "title"),
-  count: face("body", "strong"),
-  chip: face("label"),
-  label: face("label"),
-  labelStrong: face("label", "strong"),
+  body: `${HUD_TYPE.body.weight} ${HUD_TYPE.body.size} ${FACES.body}`,
+  label: `${HUD_TYPE.label.weight} ${HUD_TYPE.label.size} ${FACES.body}`,
 } as const;
 
-/** A text's drawn width in one of the plate's faces. */
+/** A text's drawn width in one of the order line's faces. */
 const measure = (() => {
   let context: CanvasRenderingContext2D | null | undefined;
   return (text: string, font: keyof typeof FONTS) => {
@@ -546,60 +529,6 @@ const measure = (() => {
     return context.measureText(text).width;
   };
 })();
-
-/** A troop stack's painting, and the sheet chip's padding and border around its letters (hud-sheet.css .ui-chip). */
-const TROOP_PAINTING = 20;
-/** An opened army's stamina bar at its shortest, before its "x/y" (it stretches to the plate's width). */
-const STAMINA_BAR = 36;
-const CHIP_PADDING = 2 * 6 + 2;
-/** A level gem's drawn width at a row's size, and the gap beside it (hud-sheet.css .ui-tier, map-plates.css .mp-ranked). */
-const GEM = 26;
-const GEM_GAP = 4;
-
-/** A tier chip's drawn width (hud-sheet.css .ui-chip): its letters, its padding and frame. */
-export const chipWidth = (tier: 1 | 2 | 3): number => measure(`T${tier}`, "chip") + CHIP_PADDING;
-
-/** A count's or an amount's drawn width at the label size, told by weight: a mark's words (map-plate-token.tsx). */
-export const labelWidth = (text: string, strong = false): number => measure(text, strong ? "labelStrong" : "label");
-
-const segmentWidth = (segment: PlateSegment): number => {
-  switch (segment.kind) {
-    case "label":
-    case "cue":
-      return measure(segment.text, "body");
-    case "owner":
-    case "word":
-    case "title":
-      return measure(segment.text, "title");
-    case "troops":
-      return (
-        TROOP_PAINTING +
-        (segment.troops.tier === null ? 0 : chipWidth(segment.troops.tier)) +
-        measure(formatExact(segment.troops.count), "count") +
-        2 * 4
-      );
-    case "stamina":
-      return STAMINA_BAR + READING_GAP + measure(words.staminaReading(segment.current, segment.max), "body");
-    case "next":
-      return measure("›", "count") + 4;
-    case "divider":
-      return 1;
-    case "ranked":
-      return (
-        segment.words.reduce((sum, part) => sum + (typeof part === "string" ? measure(part, "body") : GEM), 0) +
-        GEM_GAP * (segment.words.length - 1)
-      );
-  }
-};
-
-/** A plate's size opened (its thing hovered), from the rows it draws. */
-export const plateSize = (plate: MapPlate): Size => {
-  const rows = plateRows(plate);
-  const width = Math.max(
-    ...rows.map((row) => row.reduce((sum, segment) => sum + segmentWidth(segment), 0) + READING_GAP * (row.length - 1)),
-  );
-  return { width: Math.ceil(width + PLATE_PADDING_X), height: rows.length * ROW_HEIGHT + PLATE_PADDING_Y };
-};
 
 /** The order line's padding and frame, and the gap between its line and its cost (hud-sheet.css .ui-tip). */
 const LINE_PADDING = { x: 2 * 12 + 2, y: 2 * 6 + 2 };

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { TileOccupier } from "@bibliothecadao/types";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { Group, Matrix4, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { words } from "@/ui/design-system/kit/words";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
-import { Token } from "../map-plates/map-plate-token";
-import { Plate } from "../map-plates/map-plates";
+import { tokenReading } from "@/ui/features/world/map-labels/token-reading";
+import { plateRows } from "../map-plates/map-plate-rows";
 import { getWorldPositionForHex } from "../utils";
 
 const { placed, placedByLayer, createSpireKit } = vi.hoisted(() => ({
@@ -106,16 +104,8 @@ describe("spires on the map", () => {
     expect([...plates.entries.keys()]).toEqual([801]);
 
     const entry = plates.entries.get(801)!;
-    const tokenHtml = renderToStaticMarkup(createElement(Token, { plate: entry.plate }));
-    const tokenRoot = document.createElement("div");
-    tokenRoot.innerHTML = tokenHtml;
-    expect(tokenRoot.textContent?.trim()).toBe("");
-    expect(tokenRoot.querySelector('img[data-icon="spire"]')).not.toBeNull();
-
-    const plateHtml = renderToStaticMarkup(createElement(Plate, { plate: entry.plate }));
-    const plateRoot = document.createElement("div");
-    plateRoot.innerHTML = plateHtml;
-    expect(plateRoot.textContent?.trim()).toBe(words.spire.title);
+    expect(tokenReading(entry.plate)).toMatchObject({ icon: "spire", strength: null });
+    expect(plateRows(entry.plate)).toEqual([[{ kind: "title", text: words.spire.title }]]);
 
     manager.hover({ col: 1, row: 0 });
     expect(plates.setHover).toHaveBeenLastCalledWith(801);

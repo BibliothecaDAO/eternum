@@ -303,7 +303,7 @@ import {
   readOrderRequest,
   stepBackOnEscape,
 } from "./worldmap-order-request";
-import { hudFor } from "@/ui/layouts/hud-for";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import {
   type OrderTip,
@@ -1121,7 +1121,7 @@ export default class WorldmapScene extends WarpTravel {
   private initializeWorldmapManagers(): void {
     this.worldSpatialProjection = requireActiveGameSyncRuntime().requireWorldSpatialProjection();
     this.unbindMapSelection = bindMapSelection(this.worldSpatialProjection);
-    this.mapPlates = new MapPlateLayer(() => document.getElementById("labelrenderer"));
+    this.mapPlates = new MapPlateLayer(mapLabelDrawing());
 
     this.armyManager = new ArmyManager(
       this.scene,
@@ -2220,7 +2220,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private isFrontierHud(): boolean {
-    return hudFor(getGameModeId(), true) === "frontier";
+    return getGameModeId() === "frontier";
   }
 
   /**

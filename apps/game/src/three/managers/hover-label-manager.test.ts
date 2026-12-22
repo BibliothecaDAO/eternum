@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { act } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { MapPlateLayer, type MapPlateScope } from "../map-plates/map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "../map-plates/map-plate-model";
 import { HoverLabelManager } from "./hover-label-manager";
@@ -273,10 +275,12 @@ describe("HoverLabelManager", () => {
       hide: () => scope.clearHover(),
     });
 
-    it("opens the army's plate, which nothing else on the tile can close", async () => {
-      const container = document.createElement("div");
-      document.body.append(container);
-      const layer = new MapPlateLayer(() => container);
+    it("opens the army's plate, which nothing else on the tile can close", () => {
+      giveTestPageAnInterfaceSurface();
+      const page = document.createElement("div");
+      document.body.append(page);
+      const leave = gameLayers.standIn(page);
+      const layer = new MapPlateLayer(mapLabelDrawing());
       const armies = layer.createScope("army");
       const structures = layer.createScope("structure");
       armies.setLabel({ entityId: 74, position: new Vector3(0, 0, 0), plate: army });
@@ -290,17 +294,15 @@ describe("HoverLabelManager", () => {
       camera.lookAt(0, 0, 0);
 
       manager.onHexHover({ col: 1, row: 1 });
-      await act(async () => {
-        await Promise.resolve();
-      });
       layer.update(camera, 800, 600);
 
-      const opened = [...container.querySelectorAll<HTMLElement>(".mp-at")]
-        .filter((slot) => slot.querySelector('[data-open="true"]'))
-        .map((slot) => slot.dataset.key);
+      const opened = [...page.querySelectorAll('[data-label-face="open"]')].map(
+        (face) => face.closest<HTMLElement>("[data-map-label]")!.dataset.mapLabel,
+      );
       expect(opened).toEqual(["army:74"]);
-      await act(async () => layer.dispose());
-      container.remove();
+      layer.dispose();
+      leave();
+      page.remove();
     });
   });
 });

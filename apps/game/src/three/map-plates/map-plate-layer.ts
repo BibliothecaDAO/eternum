@@ -1,17 +1,16 @@
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import type { UiViewStyle } from "@/three/ui/ui-view";
 import type { ID } from "@bibliothecadao/types";
-import { memo } from "react";
-import { createRoot, type Root } from "react-dom/client";
 import { Camera, type Ray, Vector3 } from "three";
 
-import "./map-plates.css";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
 import { hudColumnRects } from "../utils/labels/hud-clearance";
-import { placePlates, plateSize, type OrderLineAsk, type PlateThing } from "./map-plate-layout";
-import { plateSideStyle, type MapPlate } from "./map-plate-model";
-import { Token, tokenSize } from "./map-plate-token";
-import { Plate } from "./map-plates";
+import { placePlates, type OrderLineAsk, type PlateSpot, type PlateThing, type Size } from "./map-plate-layout";
+import type { MapPlate } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -39,37 +38,40 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
+/** A thing at rest is its token; hovered, its plate. */
+export type LabelView = "token" | "open";
+
+/** How the labels look, handed in by the interface: a label's face, and whether the moment leaves the map bare. */
+export interface MapLabelDrawing {
+  style: UiViewStyle;
+  faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
+  isHidden(): boolean;
+}
+
+interface LabelFace {
+  face: UiBox;
+  size: Size;
+}
+
 interface PlateEntry {
   key: string;
   entityId: ID;
   plate: MapPlate;
-  /** What the plate says, as one string: a plate built again from unchanged facts costs no render. */
+  /** What the plate says, as one string: a plate built again from unchanged facts costs no drawing. */
   says: string;
   position: Vector3;
-  /**
-   * Each view's size, the one the layout weighs: estimated from its words until the view is drawn, then as last drawn,
-   * kept while it is not on the page. A plate closed because its drawn size does not fit stays closed on a still map,
-   * never reopened at the smaller estimate it outgrew. A content change makes a new entry; a web font loading
-   * estimates them afresh.
-   */
-  sizes: Record<LabelView, { width: number; height: number }>;
+  /** Its faces as drawn, each kept until what it says, its ring or the look changes. */
+  faces: Map<string, LabelFace>;
 }
-
-/** How a thing is drawn: its token at rest, or its plate opened in the token's place. */
-type LabelView = "token" | "open";
-
-/** A plate's sizes before any is drawn, from its words' measure. */
-const estimates = (plate: MapPlate): PlateEntry["sizes"] => ({
-  token: tokenSize(plate),
-  open: plateSize(plate),
-});
 
 /** How much a thing's place is worth: yours, then what threatens you. */
 const RELATION_PRIORITY = { own: 60, enemy: 40, ally: 30, neutral: 10 } as const;
 const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 
-/** What the layer cannot observe (the HUD's columns, a plate's drawn width) is read again at least this often. */
+/** What the layer cannot observe (the HUD's columns) is read again at least this often. */
 const RELAYOUT_MS = 500;
+/** No label's words run wider than this. */
+const WIDEST_LABEL = 1000;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
 /** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
@@ -91,16 +93,16 @@ const OUTLINES: Record<MapPlate["kind"], Outline> = {
 };
 
 /**
- * The map's labels over the world renderer (map labels, the owner's plan D of 2026-10-19: "icons everywhere, full plate
- * on hover"): one DOM layer under the HUD, one React root for their content, and per frame only their screen positions,
- * written straight to each element. Every thing is its token (map-plate-token.tsx), right above it; hovered, its full plate (map-plates.tsx) replaces the token in place, and the order line stands beside its tile (`placePlates`).
- * The managers decide which things carry a label (the zoom band's gate); the layer decides only where each stands.
+ * The map's labels over the world (map labels, the owner's plan D of 2026-10-19: "icons everywhere, full plate on
+ * hover"): one drawn view under the HUD, and per frame only where each label stands. Every thing is its token, right
+ * above it; hovered, its full plate replaces the token in place, and the order line stands beside its tile
+ * (`placePlates`). The managers decide which things carry a label (the zoom band's gate); the layer decides only where
+ * each stands. No label takes a pointer (owner, 2026-10-20: "the label must not be clickable").
  */
 export class MapPlateLayer {
-  private readonly element: HTMLDivElement;
-  private readonly root: Root;
+  private readonly shown: ReturnType<typeof openGameView>;
   private readonly entries = new Map<string, PlateEntry>();
-  private readonly elements = new Map<string, HTMLDivElement>();
+  private spots = new Map<string, PlateSpot>();
   private hovered: string | null = null;
   private selected: ID | null = null;
   /** The hovered thing as it was selected: it rests until the pointer leaves it, and opens on the next hover. */
@@ -111,30 +113,23 @@ export class MapPlateLayer {
   private orderLineAt: { x: number; y: number } | null = null;
   private drawnSize: { width: number; height: number } | null = null;
   private readonly drawn = new Camera();
-  private renderQueued = false;
+  private visible = true;
+  private hidden = false;
+  private contentDirty = true;
   private layoutDirty = true;
   private lastViewport = "";
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
 
-  /** `container` is where the layer draws: resolved again each frame until it exists (the world UI mounts late). */
-  constructor(private readonly container: () => HTMLElement | null) {
-    this.element = document.createElement("div");
-    this.element.className = "mp";
-    this.element.dataset.role = "map-plates";
-    this.root = createRoot(this.element);
-    document.fonts?.addEventListener("loadingdone", this.estimateAfresh);
+  constructor(private readonly drawing: MapLabelDrawing) {
+    this.shown = openGameView("labels", drawing.style);
   }
 
-  /** A web font loaded: every label's words measure differently, so each view is weighed from its estimate again. */
-  private readonly estimateAfresh = (): void => {
-    for (const entry of this.entries.values()) entry.sizes = estimates(entry.plate);
-    this.layoutDirty = true;
-  };
-
-  /** The world map shows its plates while it is the scene on screen; another scene hides them. */
+  /** The world map shows its labels while it is the scene on screen; another scene hides them, at once: no frame of theirs comes then. */
   public setVisible(visible: boolean): void {
-    this.element.style.display = visible ? "" : "none";
+    if (this.visible === visible) return;
+    this.visible = visible;
+    this.show();
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -184,19 +179,20 @@ export class MapPlateLayer {
 
   /**
    * Places every plate for this frame's camera. A frame changes nothing when none of the layout's inputs did: the
-   * plates and their mounted elements, the camera's place and projection, the viewport; what the layer cannot observe
+   * labels and what they say, the camera's place and projection, the viewport; what the layer cannot observe
    * is read again every RELAYOUT_MS.
    */
   public update(camera: Camera, width: number, height: number): void {
-    if (!this.element.isConnected) {
-      const container = this.container();
-      if (!container) return;
-      container.appendChild(this.element);
+    const hidden = this.drawing.isHidden();
+    if (hidden !== this.hidden) {
+      this.hidden = hidden;
+      this.contentDirty = true;
     }
     const viewport = `${width}x${height}`;
     const now = performance.now();
     camera.updateMatrixWorld();
     if (
+      !this.contentDirty &&
       !this.layoutDirty &&
       viewport === this.lastViewport &&
       this.drawn.matrixWorld.equals(camera.matrixWorld) &&
@@ -204,7 +200,6 @@ export class MapPlateLayer {
       now - this.lastLayoutAt < RELAYOUT_MS
     )
       return;
-    this.layoutDirty = false;
     this.lastViewport = viewport;
     this.drawn.matrixWorld.copy(camera.matrixWorld);
     this.drawn.matrixWorldInverse.copy(camera.matrixWorldInverse);
@@ -229,24 +224,9 @@ export class MapPlateLayer {
     return nearest?.position ?? null;
   }
 
-  /** How many things carry a label (a token, or its plate opened). */
-  public get labelCount(): number {
-    return this.entries.size;
-  }
-
-  public get domNodeCount(): number {
-    return this.element.querySelectorAll("*").length;
-  }
-
   public dispose(): void {
-    document.fonts?.removeEventListener("loadingdone", this.estimateAfresh);
     this.entries.clear();
-    this.elements.clear();
-    // The root unmounts after the frame that asked for it, never inside a React render.
-    queueMicrotask(() => {
-      this.root.unmount();
-      this.element.remove();
-    });
+    this.shown.close();
   }
 
   private setEntry(key: string, input: MapPlateInput): void {
@@ -261,7 +241,7 @@ export class MapPlateLayer {
       plate: input.plate,
       says,
       position: input.position.clone(),
-      sizes: estimates(input.plate),
+      faces: new Map(),
     });
     this.invalidate();
   }
@@ -272,13 +252,6 @@ export class MapPlateLayer {
     entry.position.copy(position);
     this.layoutDirty = true;
   }
-
-  /** A slot's element as React commits it: the next frame's layout places it, whatever ran before the commit. */
-  private readonly register = (key: string, element: HTMLDivElement | null): void => {
-    if (element) this.elements.set(key, element);
-    else this.elements.delete(key);
-    this.layoutDirty = true;
-  };
 
   private removeEntries(keys: readonly string[]): void {
     let removed = false;
@@ -304,75 +277,98 @@ export class MapPlateLayer {
     return this.closed.has(entry.key) ? "token" : this.askedViewOf(entry);
   }
 
-  /** The labels' content changed: draw the ones that changed again, and lay them all out on the next frame. */
+  /** What the labels say changed: the next frame draws them again, and lays them all out. */
   private invalidate(): void {
+    this.contentDirty = true;
     this.layoutDirty = true;
-    if (this.renderQueued) return;
-    this.renderQueued = true;
-    queueMicrotask(() => {
-      this.renderQueued = false;
-      this.render();
+  }
+
+  private faceOf(entry: PlateEntry, view: LabelView): LabelFace {
+    const selected = entry.entityId === this.selected;
+    const known = `${view}|${selected}`;
+    let drawn = entry.faces.get(known);
+    if (!drawn) {
+      const face = this.drawing.faceOf(entry.plate, view, selected);
+      entry.faces.set(known, (drawn = { face, size: sizeWithin(face, WIDEST_LABEL) }));
+    }
+    return drawn;
+  }
+
+  private show(): void {
+    let isKept = true;
+    this.shown.view.show((width, height) => {
+      if (!isKept) this.forgetFaces();
+      isKept = false;
+      const shown = this.visible && !this.hidden ? [...this.entries.values()] : [];
+      const opened = (entry: PlateEntry) => Number(this.viewOf(entry) === "open");
+      return stack(
+        shown.toSorted((a, b) => opened(a) - opened(b)).map((entry) => this.slot(entry, width, height)),
+        { width, height, untouched: true },
+      );
     });
   }
 
-  private render(): void {
-    this.root.render(
-      <>
-        {[...this.entries.values()].map((entry) => (
-          <LabelSlot
-            key={entry.key}
-            entry={entry}
-            view={this.viewOf(entry)}
-            selected={entry.entityId === this.selected}
-            register={this.register}
-          />
-        ))}
-      </>,
-    );
+  /** The page changed size or its letters came: every face is drawn, measured and placed again. */
+  private forgetFaces(): void {
+    for (const entry of this.entries.values()) entry.faces.clear();
+    this.layoutDirty = true;
   }
 
-  /** Each thing on screen, where its token stands; the layout hides the rest after its reads. */
-  private onScreen(
-    width: number,
-    height: number,
-  ): { placed: { entry: PlateEntry; x: number; y: number }[]; offScreen: string[] } {
+  private slot(entry: PlateEntry, width: number, height: number): UiBox {
+    const { plate, key } = entry;
+    const { watched } = plate;
+    return stack([this.faceOf(entry, this.viewOf(entry)).face], {
+      key,
+      width,
+      height,
+      view: (): UiMove | null => {
+        const spot = this.spots.get(key);
+        if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
+        const { scale } = gameLayers;
+        return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
+      },
+      element: {
+        tag: "div",
+        attributes: {
+          "data-map-label": key,
+          "data-relation": plate.relation,
+          "data-selected": String(entry.entityId === this.selected),
+          ...(watched && { "data-seat": String(watched.seat ?? "none") }),
+        },
+      },
+    });
+  }
+
+  /** Each thing on screen, where its token stands. */
+  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
     const placed: { entry: PlateEntry; x: number; y: number }[] = [];
-    const offScreen: string[] = [];
     for (const entry of this.entries.values()) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
       const y = ((1 - this.point.y) / 2) * height;
       if (this.point.z < 1 && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
-      else offScreen.push(entry.key);
     }
-    return { placed, offScreen };
+    return placed;
   }
 
-  /**
-   * A thing's size in a view, as the layout weighs it: as drawn when its element shows that view now (the layout keeps
-   * what is drawn apart, not an estimate of it), else as it was last drawn, else its estimate (`PlateEntry.sizes`).
-   */
-  private sizeOf(entry: PlateEntry, view: LabelView): { width: number; height: number } {
-    const element = this.elements.get(entry.key);
-    const drawn = element?.dataset.view === view ? element.firstElementChild : null;
-    if (drawn instanceof HTMLElement && drawn.offsetWidth > 0)
-      entry.sizes[view] = { width: drawn.offsetWidth, height: drawn.offsetHeight };
-    return entry.sizes[view];
-  }
-
-  /**
-   * Every read (the drawn sizes, the HUD's columns) comes before the first write (each element's place, or its hiding
-   * off screen), so the browser lays the page out once per layout, not once per label.
-   */
   private layout(width: number, height: number): void {
-    const { placed, offScreen } = this.onScreen(width, height);
-    const things: PlateThing[] = placed.map(({ entry, x, y }) => {
+    if (this.contentDirty) {
+      this.contentDirty = false;
+      this.show();
+    }
+    this.layoutDirty = false;
+    if (this.arrange(width, height)) this.show();
+  }
+
+  /** Stands every label for the last frame's camera; whether a plate the layout could not open, or could again, changed. */
+  private arrange(width: number, height: number): boolean {
+    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
       const asked = this.askedViewOf(entry);
       return {
         id: entry.key,
         at: { x, y },
-        token: this.sizeOf(entry, "token"),
-        opened: asked === "token" ? undefined : this.sizeOf(entry, asked),
+        token: this.faceOf(entry, "token").size,
+        opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
         // In view however crowded (the owner, 2026-10-20): the selected thing, the player's own armies, what is in battle.
         keep:
@@ -388,53 +384,13 @@ export class MapPlateLayer {
       this.orderLineAsk,
     );
     this.orderLineAt = orderLine;
-    for (const key of offScreen) {
-      const element = this.elements.get(key);
-      if (element && element.style.display !== "none") element.style.display = "none";
-    }
-    if (!sameKeys(closed, this.closed)) {
-      this.closed = closed;
-      this.invalidate();
-    }
-    for (const [key, spot] of spots) {
-      const element = this.elements.get(key);
-      if (!element) continue;
-      element.style.display = spot.shape === "none" ? "none" : "";
-      if (spot.shape === "none") continue;
-      element.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
-      element.dataset.yields = String(spot.shape === "token" && spot.yields);
-    }
+    this.spots = spots;
+    this.shown.view.invalidate();
+    if (sameKeys(closed, this.closed)) return false;
+    this.closed = closed;
+    return true;
   }
 }
-
-/** One thing's element, its token at rest or its plate opened: drawn again only when its plate or its view changes. */
-const LabelSlot = memo(function LabelSlot({
-  entry,
-  view,
-  selected,
-  register,
-}: {
-  entry: PlateEntry;
-  view: LabelView;
-  selected: boolean;
-  register: (key: string, element: HTMLDivElement | null) => void;
-}) {
-  const watched = entry.plate.watched;
-  return (
-    <div
-      ref={(element) => register(entry.key, element)}
-      className="mp-at"
-      data-key={entry.key}
-      data-view={view}
-      data-relation={entry.plate.relation}
-      data-seat={watched ? (watched.seat ?? "none") : undefined}
-      data-selected={selected}
-      style={{ display: "none", zIndex: view === "token" ? 1 : 5, ...plateSideStyle(entry.plate) }}
-    >
-      {view === "token" ? <Token plate={entry.plate} /> : <Plate plate={entry.plate} />}
-    </div>
-  );
-});
 
 /**
  * How far along the ray it meets a thing's outline, or null where it passes by. A model seen from the camera covers the

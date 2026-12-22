@@ -19,6 +19,7 @@ import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
 import { ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
@@ -831,8 +832,8 @@ export const LAB_VEIL_STEPS = [
           return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
         };
         return {
-          army: framed(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-token')),
-          spire: [...document.querySelectorAll('.mp-at[data-key^="spire:"] .mp-token')].some(framed),
+          army: framed(document.querySelector('${labelFace(`army:${armyId}`)}')),
+          spire: [...document.querySelectorAll('${labelFaces("spire")}')].some(framed),
           alternateLayer: window.__eternumMapSelection?.layer,
         };
       })())`);
@@ -1119,17 +1120,9 @@ const LABELS_WAIT_MS = 15_000;
 const EXIT_WAIT_MS = 10_000;
 
 const MAP_LABELS = `JSON.stringify((() => {
-  const layer = document.getElementById("labelrenderer");
-  if (!layer) return null;
-  const plates = layer.querySelector('[data-role="map-plates"]');
-  const labels = [...layer.children].filter((each) => each !== plates && each.style.display !== "none");
-  const box = plates?.getBoundingClientRect();
-  return {
-    layer: [layer.offsetWidth, layer.offsetHeight],
-    labels: labels.length,
-    words: labels.map((each) => each.innerText.trim()).filter(Boolean),
-    plates: box && box.width > 0 && box.height > 0 ? plates.querySelectorAll("*").length : 0,
-  };
+  if (!document.querySelector('${LABELS_LAYER}')) return null;
+  const labels = [...document.querySelectorAll("[data-label-face]")].filter((face) => face.getClientRects().length > 0);
+  return { labels: labels.length, words: labels.map((face) => face.textContent).filter(Boolean) };
 })())`;
 
 function labelsDrawn({ seen, played }) {
@@ -1191,7 +1184,6 @@ function labelsAsOnEntry({ seen, played }) {
   if (!labels?.labels) return failed(`the map drew no labels after Resume (${onEntry.labels} on entry)`, played);
   const missing = onEntry.words.filter((word) => !labels.words.includes(word));
   if (missing.length) return failed(`labels drawn on entry are missing after Resume: ${missing.join(", ")}`, played);
-  if (onEntry.plates > 0 && labels.plates === 0) return failed("the map's plates are gone after Resume", played);
   return completed({ entry: played.entry, onEntry, labels });
 }
 
@@ -1444,15 +1436,14 @@ const REINFORCE_STATE = `JSON.stringify({
   text: document.querySelector("[data-kit-sheet]")?.textContent ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
+  armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
   structure: window.__eternumMapSelection?.structure?.id ?? null,
   reinforced: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "ManageTroops").at(-1) ?? null,
 })`;
 
 const REALM_TOKEN = `JSON.stringify((() => {
-  const slot = document.querySelector('.mp-at[data-key="structure:${LAB_REALM}"]');
-  if (!slot?.firstElementChild || getComputedStyle(slot).display === "none") return null;
-  const token = slot.firstElementChild.getBoundingClientRect();
+  const token = ${boxOfFace(`document.querySelector('${labelFace(`structure:${LAB_REALM}`)}')`)};
+  if (!token) return null;
   return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.top + token.height / 2 - innerHeight / 2)];
 })())`;
 
@@ -2060,11 +2051,10 @@ const FIGHT_STATE = `JSON.stringify({
   attackHeld: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].every((button) => !button.textContent.trim().startsWith("Attack") || button.disabled),
   sides: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("[data-fight-side]") ?? [])].map((side) => side.getAttribute("aria-label")),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
-  armyToken: document.querySelector('.mp-at[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
+  armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
   campToken: (() => {
-    const slot = document.querySelector('.mp-at[data-key="structure:${LAB_CAMP}"]');
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
-    const token = slot.firstElementChild.getBoundingClientRect();
+    const token = ${boxOfFace(`document.querySelector('${labelFace(`structure:${LAB_CAMP}`)}')`)};
+    if (!token) return null;
     return [
       Math.round(token.left + token.width / 2 - innerWidth / 2),
       Math.round(token.top + token.height / 2 + ${TOKEN_ABOVE_TILE_PX} - innerHeight / 2),

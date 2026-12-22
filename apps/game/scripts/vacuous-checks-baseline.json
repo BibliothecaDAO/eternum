@@ -77,7 +77,6 @@
   "apps/game/src/three/managers/strategic-marker-layer.test.ts": 1,
   "apps/game/src/three/managers/thunderbolt-manager.test.ts": 5,
   "apps/game/src/three/managers/worldmap-interaction-palette.test.ts": 1,
-  "apps/game/src/three/map-plates/map-plate-layer.test.tsx": 5,
   "apps/game/src/three/map-plates/map-plate-layout.test.ts": 15,
   "apps/game/src/three/model-warmup-guard.test.ts": 1,
   "apps/game/src/three/race/aspect-race-world.test.ts": 9,
