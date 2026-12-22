@@ -22,10 +22,14 @@ const hitsOf = async (source, path = SCREEN) => {
 };
 
 describe("a screen of the three.js interface is made of the kit's parts", () => {
-  it("refuses a plate, a colour, letters, a gap off the scale and a mesh of its own", async () => {
+  it("refuses a plate, a frame, a button, a link, a colour, letters, a gap off the scale and a mesh of its own", async () => {
     const drawn = [
       "row([], { paint: face })",
       "row([], { hover: face })",
+      "plate(row([name]))",
+      "kitOf(look).plate(row([name]), { face: 'gold' })",
+      "row([name], { element: { tag: 'button', press: go } })",
+      "row([name], { element: { tag: href ? 'a' : 'div', href } })",
       "withAlpha(tone.good, 0.5)",
       "text(name, { ...type.label, weight }, tone.ink)",
       "row([], { gap: 7 })",
@@ -35,6 +39,10 @@ describe("a screen of the three.js interface is made of the kit's parts", () => 
     expect(await Promise.all(drawn.map((code) => hitsOf(`${KIT_IMPORT}export const a = ${code};`)))).toEqual([
       ["face"],
       ["face"],
+      ["frame"],
+      ["frame"],
+      ["press"],
+      ["press"],
       ["colour"],
       ["letters"],
       ["room"],
