@@ -12,7 +12,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { wire } from "@/testing/frontier/facts";
 import { deepBattleTargetScenario } from "@/lab/game/battle-target-scenario";
 import { deepTakeScenario } from "@/lab/game/deep-take-scenario";
-import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
+import { deepScenario, HELD_SITE, SETTLING_HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { baneScenario } from "@/lab/game/bane-scenario";
 import {
@@ -312,7 +312,9 @@ describe("the Deep site's live native binding", () => {
     const scenario = deepScenario("settling");
     const hud = draw(undefined, scenario);
     try {
-      const site = deepSitesInLab(hud.store, scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+      const site = deepSitesInLab(hud.store, scenario.startsAt, 1).find(
+        ({ id }) => id === siteId(SETTLING_HELD_SITE, 2),
+      )!;
       hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
       expect(hud.host.textContent).toContain(words.deep.settling);
       expect(hud.host.querySelector("[data-deep-foot]")).toBeNull();

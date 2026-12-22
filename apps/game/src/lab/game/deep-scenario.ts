@@ -20,6 +20,7 @@ import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
+export const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["key"];
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
 export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
@@ -51,7 +52,7 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const [allyHome, fieldAlly] = [9n, 399n];
   const layout = deepLayout(spacing, DEEP_RULES, size);
   const kinds = deepBoardKinds(size, layout);
-  const heldId = siteId(HELD_SITE, size);
+  const heldId = siteId(variant === "settling" ? SETTLING_HELD_SITE : HELD_SITE, size);
   const held = layout[Number(heldId) - FIRST_SITE]!;
   const { col: gateCol, row: gateRow } = deepGateTiles(DEEP_RULES, { size, points }, spacing)[0]!;
   const gate = { col: gateCol, row: gateRow };

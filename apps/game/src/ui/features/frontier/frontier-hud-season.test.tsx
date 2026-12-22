@@ -750,7 +750,8 @@ it.each([1920, 390])(
     };
 
     try {
-      window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${scenario.opensOn.col}&row=${scenario.opensOn.row}`);
+      const { opensOn } = raceScenario(false);
+      window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${opensOn.col}&row=${opensOn.row}`);
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
