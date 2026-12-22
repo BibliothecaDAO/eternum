@@ -35,7 +35,7 @@ type Hex = { col: number; row: number };
 type BiomeClimate = Parameters<typeof layerBiomeAt>[3];
 type BiomeOf = (hex: Hex) => string;
 
-const OPEN_RADIUS = 5;
+const OPEN_RADIUS = 7;
 const CLEARANCE = 2;
 
 const biomeOn = (depth: number, climate: BiomeClimate): BiomeOf =>
@@ -76,6 +76,7 @@ export function layerSitesScenario(daySpent: number): LabScenario {
   const day = store.require("ArmyDay", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const climate = store.require("SliceRules", { game_id: 1 }).biome_climate_config;
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  const rested = { ...troops.troops, stamina: { Inline: { amount: 100n, settled_at: 0, remainder: 0 } } };
   const standingSite = (entity: bigint, site: LabSite, { col, row }: Hex, atDawn: bigint, left: bigint) => {
     const key = (part: number) => `0xa${entity.toString(16)}${part}`;
     return [
@@ -108,7 +109,7 @@ export function layerSitesScenario(daySpent: number): LabScenario {
         game_id: 1,
         structure_id: entity,
         slot: 0,
-        troops: { ...troops.troops, category: site.guard, count: left },
+        troops: { ...rested, category: site.guard, count: left },
         destroyed_tick: 0,
         oaths: 0,
         antidote: { rank: 0, expires_at: 0n },
@@ -116,13 +117,13 @@ export function layerSitesScenario(daySpent: number): LabScenario {
     ];
   };
   const standingShadow = (): LabFact[] => {
-    const [key, beaten] = [...store.entries("DeepShadow")][0]!;
+    const [beaten] = store.inGame("DeepShadow", 1);
     const centre = realmPlaceInLayer(store, realm, HOLLOW_DEPTH, scenario.startsAt)!;
     const spire = store.require("TileOccupancy", { game_id: 1, alt: false, ...centre });
+    store.applyFacts([{ model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", spire)!, value: null }]);
     return [
-      { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", spire)!, value: null },
       ...standingSite(beaten.site_id, SHADOW, centre, SHADOW_AT_DAWN, SHADOW_LEFT),
-      { model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) },
+      { model: "DeepShadow", key: store.wireKeyOf("DeepShadow", beaten)!, value: wire({ ...beaten, beaten: false }) },
     ];
   };
   const facts: LabFact[] = DEPTHS.flatMap((depth) => {
@@ -146,7 +147,7 @@ export function layerSitesScenario(daySpent: number): LabScenario {
             rowFact("ExplorerTroops", `0xa${depth}90`, {
               ...troops,
               explorer_id: explorer,
-              troops: { ...troops.troops, stamina: { Inline: { amount: 100n, settled_at: 0, remainder: 0 } } },
+              troops: rested,
             }),
             rowFact("ArmyDay", `0xa${depth}92`, { ...day, explorer_id: explorer }),
             armyProgress(store, Number(explorer)),
