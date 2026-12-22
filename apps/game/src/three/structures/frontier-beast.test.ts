@@ -27,7 +27,7 @@ const facts = (
   category: StructureType,
   depth = 0,
   guard: TroopType = TroopType.Knight,
-  { troops = 1_000, remaining = troops, cleared = false } = {},
+  { troops = 1_000, remaining = 1, cleared = false } = {},
 ) => {
   const rows = {
     SliceRules: { day_unit_seconds: 86400 },
