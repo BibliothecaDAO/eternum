@@ -13,7 +13,7 @@ import {
   tipSamples,
 } from "./basics";
 import { chipSamples } from "./chip";
-import { amountFieldSamples, codeBoxesSamples, slideSamples, typingFieldSamples } from "./fields";
+import { codeBoxesSamples, typingFieldSamples } from "./fields";
 import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
@@ -71,9 +71,7 @@ const GALLERY = {
   name: nameSamples,
   rule: ruleSamples,
   typingField: typingFieldSamples,
-  amountField: amountFieldSamples,
   codeBoxes: codeBoxesSamples,
-  slide: slideSamples,
   tabs: tabsSamples,
   list: listSamples,
   listRow: listRowSamples,

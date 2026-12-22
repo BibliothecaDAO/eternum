@@ -40,7 +40,10 @@ export const SettingsWindow = ({
     if (openedFor !== null) setPart("menu");
   }
   if (part === "news") return <NewsWindow onClose={() => setPart("menu")} />;
-  if (identity.status !== "signed-in") return <SettingsMenu player={null} open={setPart} onClose={onClose} />;
+  if (identity.status !== "signed-in") {
+    const reader = identity.status === "loading" ? "unread" : null;
+    return <SettingsMenu player={reader} open={setPart} onClose={onClose} />;
+  }
   return <PlayerSettings session={identity.session} part={part} open={setPart} onClose={onClose} />;
 };
 
@@ -110,7 +113,7 @@ const SettingsMenu = ({
   open,
   onClose,
 }: {
-  player: SettingsPlayer | null;
+  player: SettingsPlayer | "unread" | null;
   open: (part: SettingsPart) => void;
   onClose: () => void;
 }) => {

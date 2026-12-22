@@ -118,7 +118,6 @@ describe("a rehearsal beside the season", () => {
     const board = playBoard(facts({ games: [endedRehearsal], finished: [endedRehearsal] }));
     expect(board.lead).toBeNull();
     expect(board.rehearsals).toEqual([]);
-    expect(board.results).toEqual([]);
   });
 });
 
@@ -154,32 +153,5 @@ describe("the lead: the one gold verb, first match wins", () => {
 
   it("does not resume a season that has not started its days", () => {
     expect(leadOf(facts({ games: [withRealm({ ...frontier, status: "Registration" })] }))).toBe("play");
-  });
-});
-
-describe("everything else, each game once", () => {
-  const board = playBoard(
-    facts({
-      games: [withRealm(frontier), endedSeason, game("eternum", { game_id: 5, status: "Registration" })],
-      finished: [finishedBlitz],
-    }),
-  );
-  const keys = (items: readonly { key: string }[]) => items.map((item) => item.key);
-
-  it("leads with the day to resume, keeps unseen ended seasons in results, and excludes Blitz and Eternum", () => {
-    expect(board.lead?.key).toBe(gameKey(frontier));
-    expect(keys(board.results)).toEqual([gameKey(endedSeason)]);
-  });
-
-  it("never shows a game twice and omits seen results", () => {
-    const all = [board.lead!, ...board.results];
-    expect(new Set(keys(all)).size).toBe(all.length);
-    const seen = playBoard(
-      facts({
-        games: [withRealm(frontier), endedSeason],
-        seenResults: new Set([gameKey(endedSeason)]),
-      }),
-    );
-    expect(seen.results).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatExact, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   packSavingsPercent,
@@ -174,6 +174,13 @@ const sealRow = ({ owned, sales, canBuyNow, sellsInDollars, questBonusPercent }:
   });
 };
 
+const packLine = ({ owned }: ShopView, packId: PackId): string | undefined => {
+  if (packId === "Boon") return words.shop.closesWithBoon;
+  if (packId !== "Welcome") return undefined;
+  if (owned.welcome) return words.shop.giftNote;
+  return owned.seal ? words.shop.bonusHeld(sharedWords.ancientSeal) : undefined;
+};
+
 const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox => {
   const owned = packId === "Welcome" && view.owned.welcome;
   const percent = packSavingsPercent(packId);
@@ -181,7 +188,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
     inPanel: true,
     key: packId,
     title: words.shop.packs[packId],
-    line: packId === "Boon" ? words.shop.closesWithBoon : undefined,
+    line: packLine(view, packId),
     pictureUrl: shopPackArt(packId),
     pictureSize,
     corner: percent === null || owned ? undefined : badge({ word: words.shop.saveBadge(percent), tint: "good" }),

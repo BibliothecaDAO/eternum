@@ -1,20 +1,16 @@
 import {
   BOON_PACK_MODELS,
-  boonPackClaim,
   isPackForSale,
   isShopPackId,
   NativeFactStore,
-  type PackClaim,
   type PackForSale,
-  readBoonPackDay,
-  SEASON_CLAIMED_PACKS,
+  packClaimsIn,
+  realmStandingIn,
   SHOP_PACKS,
   shopOfferState,
   type ShopPackId,
-  type ShopStanding,
 } from "@bibliothecadao/eternum/game-client";
 import { type HeraldGameSnapshot, readGameRows } from "@bibliothecadao/eternum/game-sync";
-import { StructureType } from "@bibliothecadao/types";
 import { type QueryClient, skipToken, useQuery } from "@tanstack/react-query";
 
 import { requireOpenShard } from "@/runtime/world/shards";
@@ -52,8 +48,13 @@ const readOpenMomentPacks = async ({ chainId, gameId }: ShopGameRef, player: str
     ]),
     { gameId, player, now },
   );
-  const standing = standingIn(store, gameId, now);
-  const claimed = claimsIn(store, gameId, BigInt(player));
+  const account = BigInt(player);
+  const standing = {
+    ...realmStandingIn(store, gameId, account, now),
+    veilBossBeaten: [...store.inGame("VeilBoss", gameId)].some((boss) => boss.beaten),
+    blitzSeason: null,
+  };
+  const claimed = packClaimsIn(store, gameId, account);
   return MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === "open");
 };
 
@@ -69,25 +70,4 @@ const storeOf = (
   );
   store.setSnapshot({ gameId, actor: player, complete: true, timestamp: now });
   return store;
-};
-
-const standingIn = (store: NativeFactStore, gameId: number, now: number): ShopStanding => {
-  const realms = [...store.inGame("Structure", gameId)].filter(({ base }) => base.category === StructureType.Realm);
-  const homes = realms.map(({ entity_id }) => entity_id);
-  return {
-    castleLevel: realms.length > 0 ? Math.max(...realms.map(({ base }) => base.level)) : null,
-    veilBossBeaten: [...store.inGame("VeilBoss", gameId)].some((boss) => boss.beaten),
-    boonDay: homes.map((home) => readBoonPackDay(store, gameId, home, now)).find((day) => day !== null) ?? null,
-    blitzSeason: null,
-  };
-};
-
-const claimsIn = (store: NativeFactStore, gameId: number, account: bigint): ReadonlySet<PackClaim> => {
-  const ofSeason = SEASON_CLAIMED_PACKS.filter(
-    (packId) => store.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true,
-  );
-  const ofBoons = [...store.inGame("BoonPackClaimed", gameId)].flatMap(({ pack_id, day, claimed }) =>
-    claimed && pack_id === "Boon" ? [boonPackClaim(pack_id, Number(day))] : [],
-  );
-  return new Set([...ofSeason, ...ofBoons]);
 };

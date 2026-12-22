@@ -432,6 +432,20 @@ it("opens a moment's pack on what it holds and its price", async () => {
   expect(buttonSaying(page, words.fragmentsPage.pay(SHOP_PACKS.City.cents))).toBeDefined();
 });
 
+it.each([
+  [{ ancient_seal: true, welcome_pack: false }, words.shop.bonusHeld(sharedWords.ancientSeal)],
+  [{ ancient_seal: true, welcome_pack: true }, words.shop.giftNote],
+  [{ ancient_seal: false, welcome_pack: false }, null],
+])("says on the Welcome Pack what a player holding %o already has", async (held, line) => {
+  directoryGames.games = [{ ...LIVE_GAME, player_state: { ...held, structures: [], fragments: null } }];
+  const { page } = await openShop();
+  const welcome = page.querySelector('[data-shop-pack="Welcome"]')!.textContent!;
+  const said = [words.shop.bonusHeld(sharedWords.ancientSeal), words.shop.giftNote].filter((note) =>
+    welcome.includes(note),
+  );
+  expect(said).toEqual(line === null ? [] : [line]);
+});
+
 it("pays Fragments as one transaction of two LORDS transfers, shows them delivered, and goes back to the shelf", async () => {
   const wallet = installWallet("argentX", { account: WALLET });
   const price = pricesFragments();

@@ -1,43 +1,18 @@
-import { formatTypedNumber, typedNumberText } from "@bibliothecadao/types";
-
-import { readTypedAmount } from "@/utils/typed-amount";
-
 import type { UiLook } from "./ui-look";
 import {
   column,
   image,
   input,
   row,
-  slider,
   stack,
   text,
   type UiBox,
   type UiInput,
   type UiNode,
   type UiPaint,
-  type UiSlider,
   type UiTextStyle,
   withAlpha,
 } from "./ui-node";
-import { textWidth } from "./ui-type";
-
-interface UiAmountOptions extends Pick<UiTypingOptions, "label" | "disabled" | "focusWhen" | "onKey" | "align"> {
-  value: number;
-  min?: number;
-  max: number;
-  decimals?: boolean;
-  onAmount: (amount: number) => void;
-}
-
-interface UiSlideOptions extends Pick<UiSlider, "value" | "max" | "stop" | "onSlide" | "grow" | "width"> {
-  label: string;
-  min?: number;
-  step?: number;
-  disabled?: boolean;
-  touch?: boolean;
-  fill?: UiSlider["fill"];
-  rest?: UiSlider["rest"];
-}
 
 type KeyboardKind = "text" | "email" | "numeric" | "decimal";
 
@@ -49,7 +24,7 @@ interface UiTypingFieldOptions extends UiTypingOptions {
 
 interface UiTypingOptions extends Pick<
   UiInput,
-  "value" | "onType" | "onCaret" | "onKey" | "focusWhen" | "holds" | "align" | "grow" | "width"
+  "value" | "onType" | "onCaret" | "onKey" | "focusWhen" | "align" | "grow" | "width"
 > {
   label: string;
   iconUrl?: string;
@@ -63,8 +38,6 @@ interface UiTypingOptions extends Pick<
 
 const DISABLED_STRENGTH = 0.5;
 const FIELD_GAP = 8;
-const AMOUNT_LEAST_DIGITS = 3;
-const THUMB = { mouse: 18, touch: 28 } as const;
 const CODE_BOX = { width: 48, height: 64 } as const;
 
 const inputAttributes = ({
@@ -94,7 +67,6 @@ export const fieldsOf = (look: UiLook) => {
       onCaret: options.onCaret,
       onKey: options.onKey,
       focusWhen: options.focusWhen,
-      holds: options.holds,
       align: options.align,
       width: options.width,
       height: look.control,
@@ -189,45 +161,5 @@ export const fieldsOf = (look: UiLook) => {
     );
   };
 
-  const amountField = ({ value, min = 0, max, decimals = false, onAmount, ...options }: UiAmountOptions): UiBox => {
-    const range = { min, max, decimals };
-    const digits = Math.max(AMOUNT_LEAST_DIGITS, formatTypedNumber(max).length);
-    return typingWell({
-      ...options,
-      value: formatTypedNumber(value),
-      keyboard: decimals ? "decimal" : "numeric",
-      width: Math.ceil(textWidth("0", look.field.type) * digits) + look.field.pad * 2 + 2,
-      onType: (text) => onAmount(readTypedAmount(text, range) ?? min),
-      holds: (typed) => {
-        if (typed.trim() === "") return value === min;
-        return decimals && typedNumberText(typed) === typed && readTypedAmount(typed, range) === value;
-      },
-    });
-  };
-
-  const slide = ({
-    label,
-    min = 0,
-    step = 1,
-    disabled = false,
-    touch = false,
-    fill = tone.gold,
-    rest = look.bar.track,
-    ...range
-  }: UiSlideOptions): UiSlider =>
-    slider({
-      ...range,
-      min,
-      step,
-      disabled,
-      fill,
-      rest,
-      thumbFace: disabled ? look.disc.add.off : look.disc.add.rest,
-      stopMark: tone.bad,
-      thumb: THUMB[touch ? "touch" : "mouse"],
-      height: touch ? look.control : undefined,
-      element: { tag: "input", label },
-    });
-
-  return { typingField, codeBoxes, amountField, slide };
+  return { typingField, codeBoxes };
 };

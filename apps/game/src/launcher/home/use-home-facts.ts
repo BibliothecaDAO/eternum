@@ -10,7 +10,7 @@ import { useOwnName } from "@/shell/own-name";
 import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
-import { PROFILE_PATH, PROFILE_TAB_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
+import { PROFILE_PATH, SETTINGS_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { directoryDay, seasonTitle } from "@/shell/season";
 import { chooseSeason } from "@/shell/season-pick";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
@@ -40,7 +40,7 @@ const GAMES_DOOR: Door = { icon: "ship", word: words.launcherHome.games, href: I
 const SETTINGS_DOOR: Door = {
   icon: "settings",
   word: words.profile.settings,
-  href: `${PROFILE_PATH}${PROFILE_TAB_HASH.settings}`,
+  href: SETTINGS_PATH,
 };
 const CHAT_DOOR: Door = { icon: "chat", word: words.chat.chat, href: "/chat" };
 

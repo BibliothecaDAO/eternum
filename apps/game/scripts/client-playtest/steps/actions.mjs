@@ -19,6 +19,7 @@ import {
   FRAMED_WITHIN_HEXES,
   HUD_SHEETS,
   HUD_WORDS,
+  LAB_CHAIN_LENGTH,
   MERGE_CONFIRM_BUTTON,
   MERGE_STATE,
   SHEET_NAME,
@@ -60,6 +61,7 @@ import {
   playFromHome,
   pressSpire,
   reportTheFirstFrame,
+  selectTheArmyByTab,
   selectTheReadiestArmy,
   sheetButton,
   sheetRegion,
@@ -107,6 +109,37 @@ export const ACTION_STEPS = [
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
   { name: "back-to-map", play: backToTheMap, watchMs: 3_000, verify: backOnTheMap },
 ];
+
+export const ENTER_ON_THE_MAP_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "enter-opens-chat",
+    play: pressEnterOverAnOrderTile,
+    watchMs: 2_000,
+    verify: ({ played }) => {
+      if (!played.target) return failed("no tile beside the army offers an order", played);
+      if (played.sent.after !== played.sent.before) return failed("Enter sent an order", played);
+      return played.typing ? completed(played) : failed("Enter did not open the chat to type in", played);
+    },
+  },
+];
+
+const TYPING_IN_CHAT = `JSON.stringify(document.activeElement?.matches("input, textarea") ? document.activeElement.getAttribute("aria-label") : null)`;
+
+async function pressEnterOverAnOrderTile({ browser, extraScreenshot }) {
+  const { army } = await selectTheArmyByTab({ browser });
+  await holdStill();
+  const armyAt = armyOnScreen(browser, army?.id ?? null);
+  if (!armyAt) return { army, armyAt };
+  const { target } = await findOrderTile(browser, ["Explore", "Move"], armyAt);
+  if (!target) return { army, armyAt };
+  const pointed = extraScreenshot("pointed");
+  const before = browser.read(LAB_CHAIN_LENGTH);
+  browser.press("Enter");
+  const typing = await readUntil(() => browser.read(TYPING_IN_CHAT), Boolean, SHEET_WAIT_MS);
+  await holdStill();
+  return { army, target, typing, pointed, sent: { before, after: browser.read(LAB_CHAIN_LENGTH) } };
+}
 
 export const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },

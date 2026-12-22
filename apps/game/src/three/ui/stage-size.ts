@@ -3,6 +3,9 @@ import type { UiStageSize } from "@/three/ui/ui-canvas";
 
 const SHARPEST_INTERFACE_RATIO = 3;
 
+export const interfaceRatio = (): number =>
+  resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: SHARPEST_INTERFACE_RATIO });
+
 export const sizeOfHost = (host: HTMLElement): [width: number, height: number] => [
   Math.max(1, host.clientWidth),
   Math.max(1, host.clientHeight),
@@ -15,10 +18,7 @@ export function stageSizeOf(host: HTMLElement, surface: HTMLElement, sceneRatio:
   return {
     width,
     height,
-    ratio: resolveRendererTargetPixelRatio({
-      devicePixelRatio: window.devicePixelRatio,
-      cap: SHARPEST_INTERFACE_RATIO,
-    }),
+    ratio: interfaceRatio(),
     sceneRatio,
     origin: [inner.left - outer.left, inner.top - outer.top],
   };

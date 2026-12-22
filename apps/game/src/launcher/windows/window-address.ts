@@ -2,13 +2,7 @@ import { CHAT_PATH } from "@bibliothecadao/notifications";
 import type { Location } from "react-router-dom";
 
 import { WHATS_NEW_PATH } from "@/shell/news/news-route";
-import {
-  DELETE_ACCOUNT_PATH,
-  DEVICES_PATH,
-  PROFILE_PATH,
-  PROFILE_TAB_HASH,
-  WALLET_PATH,
-} from "@/shell/profile/settings-route";
+import { DELETE_ACCOUNT_PATH, DEVICES_PATH, SETTINGS_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { nextOf } from "@/shell/return-path";
 
 import type { SettingsPart } from "./settings-menu";
@@ -22,7 +16,7 @@ type AddressedWindow =
 const WINDOW_BY_ADDRESS: Readonly<Record<string, AddressedWindow>> = {
   [CHAT_PATH]: { kind: "chat" },
   [WHATS_NEW_PATH]: { kind: "news" },
-  [`${PROFILE_PATH}${PROFILE_TAB_HASH.settings}`]: { kind: "settings", part: "menu" },
+  [SETTINGS_PATH]: { kind: "settings", part: "menu" },
   [DEVICES_PATH]: { kind: "settings", part: "devices" },
   [DELETE_ACCOUNT_PATH]: { kind: "settings", part: "deletion" },
 };

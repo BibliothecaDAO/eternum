@@ -1,7 +1,7 @@
 import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { isGameOver } from "@/runtime/world/directory";
@@ -11,7 +11,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
 
 import { aspectCardsOf, raceTowersOf } from "@/shell/aspect-cards";
-import { openedFrom } from "@/shell/frame/opened-from";
 import { entryHref } from "@/shell/game-links";
 import {
   type AspectSeasonGame,
@@ -59,7 +58,6 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
   const standing = useStanding(season);
   const now = useWallClockMinutes();
   const navigate = useNavigate();
-  const here = useLocation();
   useReportedFailure("season", failure?.error);
   const result = useRaceResult(address === null ? null : season);
   const boardOnly = useBoardOnlySeason(finished.boardOnly);
@@ -82,9 +80,7 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
           : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
         over,
         seeSeason:
-          address === null && over && ownAspect !== null
-            ? () => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })
-            : null,
+          address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
         players: season.player_count,
         newsUnread,
         outcome: address === null ? null : outcomeOf(race.winner),
@@ -189,7 +185,6 @@ const usePastSeasons = (past: readonly DirectoryGame[]): PastSeasonRow[] => {
   const boards = useLeaderboards(past);
   const names = usePlayerNames();
   const navigate = useNavigate();
-  const here = useLocation();
   return past.map((season, index) => ({
     key: `${season.chainId}:${season.game_id}`,
     title: seasonTitle(season),
@@ -199,7 +194,7 @@ const usePastSeasons = (past: readonly DirectoryGame[]): PastSeasonRow[] => {
         : undefined,
     picture: paintingSources(ageOf("frontier").painting).src,
     winner: isAspectSeason(season) ? winningAspect(season) : winningPlayer(boards[index]?.data, names),
-    open: () => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) }),
+    open: () => navigate(resultsHref(gameRefOf(season))),
   }));
 };
 

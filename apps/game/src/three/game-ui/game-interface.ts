@@ -1,6 +1,6 @@
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
-import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtime";
+import { interfaceRatio } from "@/three/ui/stage-size";
 import type { UiStageSize } from "@/three/ui/ui-canvas";
 import { UiStage } from "@/three/ui/ui-stage";
 
@@ -14,7 +14,6 @@ interface GameInterfaceInput {
 
 type RenderVisuals = Parameters<RendererBackend["applyRenderVisuals"]>[0];
 
-const SHARPEST_INTERFACE_RATIO = 3;
 const SCENE_SAMPLES = 0;
 
 export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals" | "resize" | "renderFrame"> {
@@ -84,10 +83,7 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
   private stageSize(): UiStageSize {
     return {
       ...this.size,
-      ratio: resolveRendererTargetPixelRatio({
-        devicePixelRatio: window.devicePixelRatio,
-        cap: SHARPEST_INTERFACE_RATIO,
-      }),
+      ratio: interfaceRatio(),
       sceneRatio: this.sceneRatio,
       origin: [0, 0],
     };

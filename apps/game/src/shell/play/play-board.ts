@@ -16,7 +16,6 @@ export type PlayItem = {
 type PlayBoard = {
   lead: PlayItem | null;
   rehearsals: PlayItem[];
-  results: PlayItem[];
 };
 
 export type PlayBoardFacts = {
@@ -39,9 +38,7 @@ export const playBoard = (facts: PlayBoardFacts): PlayBoard => {
   const items = [...frontierItems(facts), ...resultItems(facts)];
   const lead =
     LEAD_ORDER.map((matches) => items.find(matches)).find((item) => item !== undefined) ?? lastSeasonItem(facts);
-  const rehearsals = rehearsalItems(facts);
-  const results = items.filter((item) => item !== lead && item.verb === "results");
-  return { lead, rehearsals, results };
+  return { lead, rehearsals: rehearsalItems(facts) };
 };
 
 const gameItem = (game: DirectoryGame, verb: PlayVerb | null, mine: boolean): PlayItem => ({

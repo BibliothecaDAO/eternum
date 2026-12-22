@@ -891,9 +891,9 @@ const KEYBOARD_PAGES = [
   {
     name: "frontier",
     path: "/lab/kit/unified/frontier?capture=1",
-    open: 'nav[aria-label="Places"] button',
+    open: '[aria-label="Places"] button',
   },
-  { name: "blitz", path: "/lab/kit/unified/blitz?capture=1", open: 'nav[aria-label="Places"] button' },
+  { name: "blitz", path: "/lab/kit/unified/blitz?capture=1", open: '[aria-label="Places"] button' },
 ];
 const FIELD = 'input[aria-label="Message"]';
 /** Chat as the player sees it with the keyboard: the field, the last message, what is left of the screen. */
@@ -910,7 +910,7 @@ const KEYBOARD_VIEW = `(() => {
     lastWords: rows.at(-1)?.textContent ?? null,
     tabs: rect([...document.querySelectorAll('[role="tablist"]')].find(shown) ?? null),
     // The bars for moving between places, by what they are: Frontier's places, Blitz's tabs and actions.
-    bars: [...document.querySelectorAll('nav[aria-label="Places"], nav[aria-label="HUD tabs"], nav[aria-label="Structure actions"]')].filter(shown).length,
+    bars: [...document.querySelectorAll('[aria-label="Places"], nav[aria-label="HUD tabs"], nav[aria-label="Structure actions"]')].filter(shown).length,
   };
 })()`;
 const pressChatPlace = (selector) => `(() => {

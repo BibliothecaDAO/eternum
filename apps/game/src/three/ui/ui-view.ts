@@ -19,7 +19,6 @@ import {
   withAlpha,
 } from "./ui-node";
 import { drawText } from "./ui-pen";
-import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
@@ -83,7 +82,6 @@ interface Swipe {
 interface Drag {
   pointer: number;
   scrollers: string[];
-  slider: string | null;
   startX: number;
   startY: number;
   dragDown: (() => void) | null;
@@ -135,7 +133,6 @@ export class UiView {
   private held: string | null = null;
   private tipped: string | null = null;
   private drag: Drag | null = null;
-  private sliding: { pointer: number; id: string } | null = null;
   private haul: Haul | null = null;
   private swiping: Swipe | null = null;
   private swallowClick = false;
@@ -400,7 +397,6 @@ export class UiView {
       return;
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
-    if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     const paint = this.paintOf(placed.id, node);
     if (paint) painter.plate(x, y, width, height, paint, clip);
     const { ink } = this;
@@ -452,12 +448,6 @@ export class UiView {
     if (focused) this.drawFocus(painter, placed, y, paint.radius ?? 0, clip);
     const typed = this.mirror.typedIn(id);
     if (typed && this.fonts.get(fontOf(node.style))) this.drawTyped(painter, placed, typed, y, clip);
-  }
-
-  private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
-    drawSlider(painter, placed, y, clip, (track) => {
-      if (placed.id === this.focused) this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip);
-    });
   }
 
   private drawTyped(painter: UiPainter, placed: PlacedInput, typed: UiTyped, y: number, clip: UiClip): void {
@@ -592,11 +582,7 @@ export class UiView {
     on("focusin", (event) => this.onFocus(event));
     on("focusout", (event) => this.onBlur(event));
     on("input", (event) => this.onTyped(event));
-    on("mousedown", (event) => {
-      this.holdSlider(event);
-      this.keepFieldFocus(event);
-    });
-    on("touchstart", (event) => this.holdSlider(event), { passive: false });
+    on("mousedown", (event) => this.keepFieldFocus(event));
     on("compositionstart", (event) => this.mirror.compose(event.target));
     on("compositionend", (event) => this.onComposed(event));
     on("scroll", () => this.invalidate(), { capture: true });
@@ -650,32 +636,8 @@ export class UiView {
     this.scrollBy(this.scrollersAt(event), event.deltaY * unit, true);
   }
 
-  private holdSlider(event: Event): void {
-    const placed = this.mirror.placedAt(event.target);
-    if (placed && isSlider(placed)) event.preventDefault();
-  }
-
   private keepFieldFocus(event: Event): void {
     if (this.mirror.placedAt(event.target, isOption)) event.preventDefault();
-  }
-
-  private slide({ id, node }: PlacedSlider, value: number): void {
-    node.onSlide(Math.min(value, node.stop ?? node.max, node.max));
-    queueMicrotask(() => this.mirror.syncTyped(id));
-  }
-
-  private slideTo(id: string, event: PointerEvent): void {
-    const placed = this.find(id)?.placed;
-    if (!placed || !isSlider(placed)) return;
-    this.slide(placed, slidTo(placed, this.pointOn(event).x));
-  }
-
-  private startSliding(id: string, event: PointerEvent): void {
-    this.drag = null;
-    this.sliding = { pointer: event.pointerId, id };
-    this.surface.setPointerCapture?.(event.pointerId);
-    this.mirror.focus(id);
-    this.slideTo(id, event);
   }
 
   private onPointerDown(event: PointerEvent): void {
@@ -685,10 +647,7 @@ export class UiView {
     if (hauled) return this.startHaul(event, hauled());
     const swipe = this.mirror.placedAt(event.target, hearsSwipe)?.node.element?.swipe;
     this.swiping = swipe ? { pointer: event.pointerId, startX: event.clientX, startY: event.clientY, swipe } : null;
-    const pressed = this.mirror.placedAt(event.target);
-    const slider = pressed && isSlider(pressed) && !pressed.node.disabled ? pressed.id : null;
-    if (event.pointerType === "mouse")
-      return slider && event.button === 0 ? this.startSliding(slider, event) : undefined;
+    if (event.pointerType === "mouse") return;
     const scrollers = this.scrollersAt(event);
     for (const id of scrollers) {
       const scroller = this.scrollers.get(id)!;
@@ -697,7 +656,6 @@ export class UiView {
     this.drag = {
       pointer: event.pointerId,
       scrollers,
-      slider,
       startX: event.clientX,
       startY: event.clientY,
       dragDown: this.mirror.placedAt(event.target, dragsDown)?.node.element?.dragDown ?? null,
@@ -724,16 +682,12 @@ export class UiView {
 
   private onPointerMove(event: PointerEvent): void {
     if (this.haul?.pointer === event.pointerId) return this.haulTo(event, this.haul);
-    if (this.sliding?.pointer === event.pointerId) return this.slideTo(this.sliding.id, event);
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) {
       if (event.pointerType === "mouse") this.setHovered(this.mirror.placedAt(event.target));
       return;
     }
-    const across = Math.abs(event.clientX - drag.startX);
     const down = Math.abs(event.clientY - drag.startY);
-    if (!drag.moved && drag.slider && across >= DRAG_START_PX && across > down)
-      return this.startSliding(drag.slider, event);
     if (!drag.moved && down < DRAG_START_PX) return;
     if (!drag.moved) {
       drag.moved = true;
@@ -770,16 +724,10 @@ export class UiView {
       this.haul = null;
       return;
     }
-    if (this.sliding?.pointer === event.pointerId) {
-      this.sliding = null;
-      this.swallowClick = true;
-      return;
-    }
     if (this.endsSwipe(event)) return;
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag = null;
-    if (event.type === "pointerup" && drag.slider && !drag.moved) return this.slideTo(drag.slider, event);
     this.swallowClick = drag.moved;
     if (event.type === "pointerup" && drag.dragDown && event.clientY - drag.startY >= DRAG_DOWN_CLOSES_PX)
       return drag.dragDown();
@@ -824,7 +772,6 @@ export class UiView {
 
   private onTyped(event: Event): void {
     const placed = this.mirror.placedAt(event.target);
-    if (placed && isSlider(placed)) return this.slide(placed, (event.target as HTMLInputElement).valueAsNumber);
     const typed = placed && this.mirror.typedIn(placed.id);
     if (!typed || !isInput(placed)) return;
     this.showCaret();

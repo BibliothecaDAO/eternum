@@ -26,10 +26,8 @@ export interface UiInk {
 
 export interface UiPaint {
   fill?: UiColor;
-  fillVia?: { color: UiColor; at: number };
   fillTo?: UiColor;
   fillAcross?: boolean;
-  fillRound?: { color: UiColor; at: readonly [across: number, down: number]; reach: number };
   border?: UiColor;
   borderWidth?: number;
   borderDash?: readonly [drawn: number, gap: number];
@@ -168,29 +166,12 @@ export interface UiInput extends UiPlacement {
   focus?: UiPaint;
   unseen?: boolean;
   focusWhen?: string;
-  holds?: (typed: string) => boolean;
   onType: (text: string, caret: number) => void;
   onCaret?: (caret: number) => void;
   onKey?: (key: string) => boolean;
 }
 
-export interface UiSlider extends UiPlacement {
-  kind: "slider";
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  stop?: number;
-  disabled: boolean;
-  thumb: number;
-  fill: UiColor;
-  rest: UiColor;
-  thumbFace: UiPaint;
-  stopMark: UiColor;
-  onSlide: (value: number) => void;
-}
-
-export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput | UiSlider;
+export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput;
 
 type BoxOptions = Omit<UiBox, "kind" | "axis" | "children">;
 export type UiChildren = readonly (UiNode | null | false | "" | undefined)[];
@@ -229,8 +210,6 @@ export const image = (url: string, size: number, options: Partial<Omit<UiImage, 
 });
 
 export const input = (options: Omit<UiInput, "kind">): UiInput => ({ kind: "input", ...options });
-
-export const slider = (options: Omit<UiSlider, "kind">): UiSlider => ({ kind: "slider", ...options });
 
 export const rowsOf = (options: Omit<UiRows, "kind">): UiRows => ({ kind: "rows", ...options });
 

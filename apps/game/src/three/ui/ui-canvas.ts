@@ -49,7 +49,6 @@ const FIRST_CAPACITY = 1024;
 const CLEAR: UiColor = [0, 0, 0, 0];
 const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
-const ROUND = 2;
 const STILL: UiMove = { x: 0, y: 0, scale: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
@@ -62,7 +61,6 @@ interface Mark {
   width: number;
   height: number;
   across?: boolean;
-  via?: UiPaint["fillVia"];
   source?: readonly [number, number, number, number];
   fill: UiColor;
   fillTo?: UiColor;
@@ -133,16 +131,7 @@ export class UiCanvas implements UiPainter {
   }
 
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void {
-    const {
-      fill = CLEAR,
-      fillRound,
-      fillTo = fillRound?.color ?? fill,
-      border = CLEAR,
-      borderWidth = 0,
-      radius = 0,
-      shadow,
-      glow,
-    } = paint;
+    const { fill = CLEAR, fillTo = fill, border = CLEAR, borderWidth = 0, radius = 0, shadow, glow } = paint;
     const box = this.snapped(x, y, width, height);
     const round = Math.min(radius, width / 2, height / 2);
     if (shadow)
@@ -177,8 +166,6 @@ export class UiCanvas implements UiPainter {
       fill,
       fillTo,
       across: paint.fillAcross,
-      via: paint.fillVia,
-      source: fillRound && ([ROUND, ...fillRound.at, fillRound.reach] as const),
       border,
       radius: round,
       edge: borderWidth,
@@ -409,8 +396,8 @@ export class UiCanvas implements UiPainter {
 
   private put(mark: Mark, clip: Required<UiClip>): void {
     if ((this.count + 1) * STRIDE > this.data.length) this.grow();
-    const { x, y, width, height, across, via, fill, fillTo = fill, border = CLEAR } = mark;
-    const source = mark.source ?? middleOf(via ?? { color: fillTo, at: 1 }, across);
+    const { x, y, width, height, across, fill, fillTo = fill, border = CLEAR } = mark;
+    const source = mark.source ?? [across ? -1 : 1, 0, 0, 0];
     const shape = [mark.kind, mark.radius ?? 0, mark.edge ?? 0, mark.soft ?? 0];
     const fields = [
       [x, y, width, height],
@@ -487,17 +474,7 @@ export class UiCanvas implements UiPainter {
         .mul(step(0.001, edge))
         .mul(this.dashed(local, half, outline!));
       const along = mix(across.y, across.x, step(source!.x, 0));
-      const middle = source!.x.abs();
-      const before = clamp(along.div(max(middle, 0.001)), 0, 1);
-      const after = clamp(along.sub(middle).div(max(middle.oneMinus(), 0.001)), 0, 1);
-      const straight = vec4(
-        mix(mix(fill!.rgb, source!.yzw, before), fillTo!.rgb, after),
-        mix(fill!.a, fillTo!.a, along),
-      );
-      const heart = source!.yz.sub(0.5).mul(half).mul(2);
-      const farthest = length(half.add(heart.abs())).mul(source!.w);
-      const round = mix(fillTo!, fill!, clamp(length(local.sub(heart)).div(max(farthest, 0.001)), 0, 1));
-      const face = mix(straight, round, step(1.5, source!.x));
+      const face = mix(fill!, fillTo!, along);
       const under = face.a.mul(border!.a.oneMinus());
       const together = border!.a.add(under);
       const rim = border!.rgb.mul(border!.a).add(face.rgb.mul(under)).div(max(together, 0.001));
@@ -536,11 +513,6 @@ export class UiCanvas implements UiPainter {
 
 type Vec2Node = Node<"vec2">;
 type Vec4Node = Node<"vec4">;
-
-const middleOf = (
-  { color: [red, green, blue], at }: NonNullable<UiPaint["fillVia"]>,
-  across = false,
-): [number, number, number, number] => [across ? -at : at, red, green, blue];
 
 const grown = (box: { x: number; y: number; width: number; height: number }, by: number) => ({
   x: box.x - by,

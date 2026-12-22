@@ -497,14 +497,14 @@
         "open": "/lab/game?scenario=research"
       },
       {
-        "waitFor": "nav[aria-label=\"Places\"] button[aria-label*=\"Research\"]",
+        "waitFor": "[aria-label=\"Places\"] button[aria-label*=\"Research\"]",
         "ms": 60000
       },
       {
         "wait": 2000
       },
       {
-        "click": "nav[aria-label=\"Places\"] button[aria-label*=\"Research\"]"
+        "click": "[aria-label=\"Places\"] button[aria-label*=\"Research\"]"
       },
       {
         "waitFor": "[data-research-tree]",
@@ -530,14 +530,14 @@
         "open": "/lab/game?scenario=race"
       },
       {
-        "waitFor": "nav[aria-label=\"Places\"] button[aria-label*=\"Season\"]",
+        "waitFor": "[aria-label=\"Places\"] button[aria-label*=\"Season\"]",
         "ms": 60000
       },
       {
         "wait": 2000
       },
       {
-        "click": "nav[aria-label=\"Places\"] button[aria-label*=\"Season\"]"
+        "click": "[aria-label=\"Places\"] button[aria-label*=\"Season\"]"
       },
       {
         "waitFor": "[data-season-board]",
@@ -556,14 +556,14 @@
         "open": "/lab/game?scenario=quest"
       },
       {
-        "waitFor": "header[aria-label=\"Game controls\"] button[aria-label=\"Today\"]",
+        "waitFor": "button[aria-label=\"Today\"]",
         "ms": 60000
       },
       {
         "wait": 2000
       },
       {
-        "click": "header[aria-label=\"Game controls\"] button[aria-label=\"Today\"]"
+        "click": "button[aria-label=\"Today\"]"
       },
       {
         "wait": 1200

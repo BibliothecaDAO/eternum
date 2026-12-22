@@ -385,13 +385,6 @@
   opacity: 0.55;
 }
 
-.shop-offers__price {
-  text-align: center;
-  font-weight: 800;
-  font-size: var(--offer-text-heading);
-  color: var(--offer-gold);
-}
-
 .shop-offers__checkout-art {
   width: 88px;
   aspect-ratio: 1;

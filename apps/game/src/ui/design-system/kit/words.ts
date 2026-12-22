@@ -1431,7 +1431,6 @@ const SHOP_WORDS = {
   packCount: (count: number) => `×${formatExact(count)}`,
   heldCount,
   oncePerSeason: "Once per season",
-  youGet: "You get",
   opened: (name: string) => `${name} opened`,
   sealYours: `The ${sharedWords.ancientSeal} is yours`,
   sealHolder: `${sharedWords.ancientSeal} holder`,

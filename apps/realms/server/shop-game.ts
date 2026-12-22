@@ -1,15 +1,13 @@
 import type { IdentityAuth } from "./auth";
 import {
   BOON_PACK_MODELS,
-  boonPackClaim,
   CURRENT_SEASON_MODELS,
   currentSeasonIn,
-  readBoonPackDay,
-  SEASON_CLAIMED_PACKS,
+  packClaimsIn,
+  realmStandingIn,
   type PackClaim,
   type ShopStanding,
 } from "@bibliothecadao/eternum/game-client";
-import { StructureType } from "@bibliothecadao/types";
 import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames } from "./directory";
 import type { IdentityEnv } from "./env";
@@ -141,18 +139,9 @@ export const shopEntitlementsOf = (
       catalogue,
     );
     const actor = BigInt(account);
-    const claimedPacks = new Set<PackClaim>();
-    for (const { account, pack_id, day, claimed } of facts.inGame("BoonPackClaimed", gameId)) {
-      if (claimed && account === actor && pack_id === "Boon") claimedPacks.add(boonPackClaim(pack_id, Number(day)));
-    }
-    for (const packId of SEASON_CLAIMED_PACKS) {
-      if (facts.get("PackClaimed", { game_id: gameId, account: actor, pack_id: packId })?.claimed === true) {
-        claimedPacks.add(packId);
-      }
-    }
     return {
       sealHeld: facts.get("Seal", { game_id: gameId, account: actor }) !== undefined,
-      claimedPacks,
+      claimedPacks: packClaimsIn(facts, gameId, actor),
     };
   };
 };
@@ -190,15 +179,7 @@ const rowStandingOf = async (
     { actor: account, owned: ["Structure"] },
     await readReleaseCatalogue(shardUrl),
   );
-  const realms = [...facts.inGame("Structure", gameId)].filter(
-    ({ owner, base }) => owner === BigInt(account) && base.category === StructureType.Realm,
-  );
-  const boonDays = realms.map(({ entity_id }) => readBoonPackDay(facts, gameId, entity_id, now));
-  return {
-    castleLevel: realms.length > 0 ? Math.max(...realms.map(({ base }) => base.level)) : null,
-    boonDay: boonDays.find((day) => day !== null) ?? null,
-    blitzSeason: currentSeasonIn(facts),
-  };
+  return { ...realmStandingIn(facts, gameId, BigInt(account), now), blitzSeason: currentSeasonIn(facts) };
 };
 
 export const shopAccessOf = (

@@ -8,7 +8,7 @@ import { APP_LOOK } from "./ui-look";
 import { stack, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
-const { typingField, codeBoxes, amountField } = fieldsOf(APP_LOOK);
+const { typingField, codeBoxes } = fieldsOf(APP_LOOK);
 const PAGE = { width: 600, height: 400 };
 
 let view: UiView;
@@ -127,54 +127,6 @@ it("makes a code's boxes narrower where there is less room", () => {
     return surface.querySelector("input")!.style.width;
   };
   expect([widthOf(), widthOf(298), widthOf(500)]).toEqual(["328px", "298px", "328px"]);
-});
-
-const showAmount = (options: { value: number; min?: number; max: number; decimals?: boolean }) => {
-  const held = { amount: options.value };
-  const show = () =>
-    view.show(() =>
-      stack(
-        [
-          amountField({
-            label: "Troops",
-            ...options,
-            value: held.amount,
-            onAmount: (amount) => ((held.amount = amount), show()),
-          }),
-        ],
-        PAGE,
-      ),
-    );
-  show();
-  return held;
-};
-
-it("writes an amount with its commas as it is typed, never over the most, the caret where the player types", async () => {
-  const held = showAmount({ value: 0, max: 5_000 });
-  const input = await typedInto("12345", 1);
-  expect([held.amount, input.value]).toEqual([5_000, "5,000"]);
-  await typedInto("5,1000", 3);
-  await typedInto("1250", 2);
-  expect([held.amount, input.value, input.selectionStart]).toEqual([1_250, "1,250", 3]);
-});
-
-it("takes an emptied amount as its least at once, and stays blank until the player leaves it", async () => {
-  const held = showAmount({ value: 40, min: 1, max: 100 });
-  const input = await typedInto("");
-  expect([held.amount, input.value]).toEqual([1, ""]);
-  input.blur();
-  expect(input.value).toBe("1");
-});
-
-it("lets a fraction be typed one digit at a time", async () => {
-  const held = showAmount({ value: 2, max: 100, decimals: true });
-  const input = await typedInto("0.");
-  expect(input.value).toBe("0.");
-  await typedInto("0.5");
-  expect([held.amount, input.value]).toEqual([0.5, "0.5"]);
-  await typedInto("0.50");
-  input.blur();
-  expect(input.value).toBe("0.5");
 });
 
 it("says what is wrong to a reader who cannot see it", () => {

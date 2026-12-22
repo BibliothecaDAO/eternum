@@ -611,6 +611,7 @@ export const HUD_SHEET_STEPS = [
 
 export const HUD_DEVICE_STEPS = [
   { name: "map", play: readTheMapShare, watchMs: 3_000, verify: mapShareRead },
+  { name: "taps-at-rest", play: tapTheCornersAndTheMiddle, watchMs: 0, verify: everyTapReachedTheMap },
   {
     name: "army",
     play: async (context) => ({ ...(await pickTheSpireArmy(context)), ...readTheMapShare(context) }),
@@ -653,7 +654,68 @@ export const HUD_DEVICE_STEPS = [
     watchMs: 0,
     verify: mapShareRead,
   },
+  {
+    name: "taps-after-closing",
+    play: async (context) => {
+      context.browser.press("Escape");
+      await hudPartsAtRest(context.browser);
+      return tapTheCornersAndTheMiddle(context);
+    },
+    watchMs: 0,
+    verify: everyTapReachedTheMap,
+  },
 ];
+
+const CORNER_REACH = 0.35;
+const TAP_REGIONS = { "top left": [0, 0], "top right": [1, 0], "bottom left": [0, 1], "bottom right": [1, 1] };
+
+const outermostMapPoint = ([right, low]) => `JSON.stringify((() => {
+  const canvas = document.getElementById("main-canvas");
+  const near = [];
+  for (let y = 12; y < innerHeight * ${CORNER_REACH}; y += 12)
+    for (let x = 12; x < innerWidth * ${CORNER_REACH}; x += 12) near.push([x, y]);
+  near.sort((a, b) => a[0] / innerWidth + a[1] / innerHeight - b[0] / innerWidth - b[1] / innerHeight);
+  const covers = new Set();
+  for (const [x, y] of near) {
+    const at = [${right} ? innerWidth - x : x, ${low} ? innerHeight - y : y];
+    const top = document.elementFromPoint(at[0], at[1]);
+    if (top === canvas) return { at, covers: [...covers] };
+    covers.add(top?.cloneNode(false).outerHTML.slice(0, 200) ?? "nothing");
+  }
+  return { at: null, covers: [...covers] };
+})())`;
+
+const HEAR_THE_NEXT_TAP = `(() => {
+  window.__tapHeardBy = null;
+  addEventListener("pointerup", (event) => { window.__tapHeardBy = event.target.id || event.target.outerHTML.slice(0, 160); }, { capture: true, once: true });
+  return true;
+})()`;
+
+async function tapTheCornersAndTheMiddle({ browser, extraScreenshot }) {
+  const taps = [];
+  const middle = [0, Math.round(-VIEWPORT.height * 0.05)];
+  for (const [region, corner] of [...Object.entries(TAP_REGIONS), ["middle", null]]) {
+    for (let i = 0; i < 3; i += 1) browser.press("Escape");
+    const { at, covers } = corner ? browser.read(outermostMapPoint(corner)) : { at: null, covers: [] };
+    if (corner && !at) {
+      taps.push({ region, at, covers });
+      continue;
+    }
+    browser.read(HEAR_THE_NEXT_TAP);
+    browser.tap(corner ? [at[0] - VIEWPORT.width / 2, at[1] - VIEWPORT.height / 2] : middle);
+    const heardBy = await readUntil(() => browser.read("JSON.stringify(window.__tapHeardBy)"), Boolean, SHEET_WAIT_MS);
+    const hex = browser.read("JSON.stringify(window.__eternumMapSelection?.hex ?? null)");
+    taps.push({ region, at, covers, heardBy, hex });
+  }
+  for (let i = 0; i < 3; i += 1) browser.press("Escape");
+  return { taps, shot: extraScreenshot("taps") };
+}
+
+function everyTapReachedTheMap({ played }) {
+  const lost = played.taps.filter(({ heardBy }) => heardBy !== "main-canvas");
+  if (lost.length > 0) return failed(`the map did not hear a tap at its ${lost.map(({ region }) => region)}`, played);
+  return completed(played);
+}
 
 function readTheMapShare({ browser }) {
   return { share: browser.mapShare() };

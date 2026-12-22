@@ -1,6 +1,5 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
-import { openedFrom } from "@/shell/frame/opened-from";
 import { type DirectoryGame, gameRefOf, isAspectSeason } from "@/shell/herald";
 import { aspectRaceStandings, seasonTitle } from "@/shell/season";
 import { resultsHref } from "@/shell/season-tab/results-link";
@@ -25,7 +24,6 @@ const retryOf = (read: RosterState | ResultState | null | undefined) => (read?.s
 
 export const useSeasonVictory = (season: DirectoryGame): VictoryFacts => {
   const navigate = useNavigate();
-  const here = useLocation();
   const { outcome, result, retry } = useSeasonEnd(season);
   const own = result?.state === "read" ? result : null;
   const isWon = own !== null && own.aspect !== null && own.aspect === outcome?.aspect;
@@ -36,7 +34,7 @@ export const useSeasonVictory = (season: DirectoryGame): VictoryFacts => {
     failure: retry && { line: failureLine("results"), retry },
     playAgain: () => navigate(ISLANDS_PATH),
     home: () => navigate("/"),
-    results: () => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) }),
+    results: () => navigate(resultsHref(gameRefOf(season))),
     share: own?.share ?? null,
   };
 };

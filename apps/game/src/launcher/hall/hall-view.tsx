@@ -7,7 +7,6 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { openedFrom } from "@/shell/frame/opened-from";
 import { useRealmsAccount } from "@/shell/herald";
 import { PartnerCheckFlow, usePartners } from "@/shell/partners/partner-check";
 import { realmsIdOfPlayerKey } from "@/shell/profile/player-route";
@@ -107,7 +106,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     choose: (next) => navigate(HALL_TAB_PATH[next], { replace: true }),
   };
   const links: HallLinks = {
-    open: (path) => navigate(path, { state: openedFrom(location) }),
+    open: (path) => navigate(path),
     showRealms: () => openWindow({ kind: "realms" }),
     invite: () => openWindow({ kind: "invite" }),
     askCode: () => openWindow({ kind: "code" }),
@@ -153,7 +152,6 @@ const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
 
 const OtherHall = ({ account, realmsId }: { account: string; realmsId: string }) => {
   const navigate = useNavigate();
-  const location = useLocation();
   const identity = useIdentitySession();
   const player = useHallPlayer(account, false, useSeasonStanding(account, false));
   const wins = useHallWins(account, false);
@@ -161,7 +159,7 @@ const OtherHall = ({ account, realmsId }: { account: string; realmsId: string })
   const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};
   const links: HallLinks = {
-    open: (path) => navigate(path, { state: openedFrom(location) }),
+    open: (path) => navigate(path),
     showRealms: nothing,
     invite: nothing,
     askCode: nothing,

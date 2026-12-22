@@ -213,9 +213,9 @@ export const GAME_TASKS = {
         value: (token) => `hold here ${token}`,
       },
       { name: "Send", within: 'section[aria-label="Chat"] form', text: "^Send$" },
-      { name: "Chat, put away", layout: "phone", within: 'nav[aria-label="Places"]', text: "^Chat" },
+      { name: "Chat, put away", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       { name: "the map, dragged away", drag: [-260, -180] },
-      { name: "Chat, again", layout: "phone", within: 'nav[aria-label="Places"]', text: "^Chat" },
+      { name: "Chat, again", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       {
         name: "the place in the message sent",
         within: 'section[aria-label="Chat"] li[data-message-id]',

@@ -625,6 +625,20 @@
       "path": "/profile#wallet"
     }
   },
+  "shell-profile-wins": {
+    "label": "Profile Wins",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='hall'] [data-hall='wins']:not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-running/profile#wins"
+    },
+    "dev": {
+      "kind": "route",
+      "path": "/profile#wins"
+    }
+  },
   "shell-profile-settings": {
     "label": "Profile Settings",
     "category": "shell-page",

@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { HALL_TAB_PATH, type HallTab } from "@/launcher/hall/hall-tabs";
 import { windowAt } from "@/launcher/windows/window-address";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
+import { PROFILE_PATH, SETTINGS_PATH } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
 import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
@@ -104,12 +105,12 @@ const DESKTOP_APP_PLACE_SWEEP = {
   shop: "shell-shop",
 } as const satisfies Record<DesktopAppPlace, PanelSweepId>;
 
-const PROFILE_HUB_TAB_SWEEP = {
-  overview: "shell-profile",
-  cosmetics: "shell-cosmetics",
+const HALL_TAB_SWEEP = {
+  you: "shell-profile",
+  wins: "shell-profile-wins",
   wallet: "shell-profile-wallet",
-  settings: "shell-profile-settings",
-} as const satisfies Record<ProfileHubTab, PanelSweepId>;
+  friends: "shell-referrals",
+} as const satisfies Record<HallTab, PanelSweepId>;
 
 const SHELL_ROUTE_SWEEP = {
   play: ["shell-play"],
@@ -141,7 +142,7 @@ const PLACE_SWEEP = {
   victory: ["shell-results"],
   shop: ["shell-shop"],
   skins: ["shell-cosmetics"],
-  hall: ["shell-profile", "shell-profile-wallet", "shell-player", "shell-referrals", "shell-referrals-leader"],
+  hall: [...Object.values(HALL_TAB_SWEEP), "shell-player", "shell-referrals-leader"],
   season: ["shell-season"],
 } as const satisfies Record<PlaceName, readonly [PanelSweepId, ...PanelSweepId[]]>;
 
@@ -266,7 +267,7 @@ describe("panel sweep registry", () => {
       ...Object.values(SHOP_CONFIRM_SWEEP),
       ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
-      ...Object.values(PROFILE_HUB_TAB_SWEEP),
+      ...Object.values(HALL_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP).flat(),
       ...Object.values(SHELL_MODAL_SWEEP),
       ...Object.values(LAB_PAGE_SWEEP).flatMap((states) => Object.values(states)),
@@ -279,7 +280,7 @@ describe("panel sweep registry", () => {
   });
 
   it("waits for each launcher place by its name and for its loading rows to go, never for the page that holds them all", () => {
-    for (const [place, ids] of Object.entries(PLACE_SWEEP))
+    for (const [place, ids] of nonEmpty(Object.entries(PLACE_SWEEP)))
       for (const id of ids)
         expect(PANEL_SWEEP_REGISTRY[id].selector, id).toMatch(
           new RegExp(`^html\\[data-place='${place}'\\] \\[data-.+:not\\(:has\\(\\[data-loading\\]\\)\\)$`),
@@ -291,7 +292,7 @@ describe("panel sweep registry", () => {
   });
 
   it("opens in the lab only addresses the lab itself draws, never one that sends the page out of it", () => {
-    for (const [id, { local }] of Object.entries<PanelSweepEntry>(PANEL_SWEEP_REGISTRY))
+    for (const [id, { local }] of nonEmpty(Object.entries<PanelSweepEntry>(PANEL_SWEEP_REGISTRY)))
       for (const path of [local.path, local.phonePath]) {
         if (path === undefined || !path.startsWith("/lab/app/")) continue;
         const { pathname, search, hash } = new URL(path, "https://lab.test");
@@ -342,7 +343,7 @@ describe("panel sweep registry", () => {
       expect(PANEL_SWEEP_REGISTRY[id]).toBeDefined();
     }
 
-    for (const [id, entry] of Object.entries(PANEL_SWEEP_REGISTRY)) {
+    for (const [id, entry] of nonEmpty(Object.entries(PANEL_SWEEP_REGISTRY))) {
       expect(entry.label.length, id).toBeGreaterThan(0);
       expect(["hud-surface", "selection-card", "overlay-sheet", "shell-page", "shell-modal"]).toContain(entry.category);
       expect(entry.selector.length, id).toBeGreaterThan(0);
@@ -353,8 +354,8 @@ describe("panel sweep registry", () => {
     }
   });
 
-  it("keeps panel-registry.json shell paths in lockstep with SHELL_ROUTE_PATHS and PROFILE_TAB_HASH", () => {
-    for (const [key, routePath] of Object.entries(SHELL_ROUTE_PATHS) as [ShellRouteKey, string][]) {
+  it("keeps panel-registry.json shell paths in lockstep with SHELL_ROUTE_PATHS and the hall's tabs", () => {
+    for (const [key, routePath] of nonEmpty(Object.entries(SHELL_ROUTE_PATHS) as [ShellRouteKey, string][])) {
       for (const id of SHELL_ROUTE_SWEEP[key]) {
         const { local } = PANEL_SWEEP_REGISTRY[id];
         expect(local.kind, id).toBe("route");
@@ -369,20 +370,18 @@ describe("panel sweep registry", () => {
       }
     }
 
-    for (const [tab, hash] of Object.entries(PROFILE_TAB_HASH) as [keyof typeof PROFILE_HUB_TAB_SWEEP, string][]) {
-      const entry = PANEL_SWEEP_REGISTRY[PROFILE_HUB_TAB_SWEEP[tab]];
-      expect(entry.dev, tab).toHaveProperty("kind", "route");
-      if ("path" in entry.dev) {
-        if (tab === "cosmetics") {
-          expect(entry.dev.path).toBe(COSMETICS_PATH);
-          expect("phonePath" in entry.dev ? entry.dev.phonePath : undefined).toBe(`${PROFILE_PATH}${COSMETICS_HASH}`);
-        } else if (tab === "overview") {
-          expect(entry.dev.path).toBe(PROFILE_PATH);
-        } else {
-          expect(entry.dev.path).toBe(`${PROFILE_PATH}${hash}`);
-        }
-      }
+    for (const tab of nonEmpty(Object.keys(HALL_TAB_SWEEP) as HallTab[])) {
+      const { local, dev, selector } = PANEL_SWEEP_REGISTRY[HALL_TAB_SWEEP[tab]];
+      expect(dev, tab).toEqual({ kind: "route", path: HALL_TAB_PATH[tab] });
+      expect(local.path, tab).toMatch(new RegExp(`^/lab/app/[^/]+${HALL_TAB_PATH[tab]}$`));
+      expect(selector, tab).toContain(`[data-hall='${tab}']`);
     }
+    expect(PANEL_SWEEP_REGISTRY["shell-profile-settings"].dev).toHaveProperty("path", SETTINGS_PATH);
+    expect(PANEL_SWEEP_REGISTRY["shell-cosmetics"].dev).toEqual({
+      kind: "route",
+      path: COSMETICS_PATH,
+      phonePath: `${PROFILE_PATH}${COSMETICS_HASH}`,
+    });
   });
 
   it("enforces that every AppShell route in app.tsx and app-lab.tsx uses SHELL_ROUTE_PATHS", () => {

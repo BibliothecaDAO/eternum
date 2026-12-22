@@ -52,7 +52,6 @@ export interface UiLook extends UiFaces {
   control: number;
   bare: UiFace;
   hover: UiColor;
-  chosen: UiColor;
   focus: UiColor;
   count: { fill: UiColor; fillTo: UiColor; rim: UiColor; ink: UiColor };
   title: Readonly<Record<"gold" | "lilac", { ink: UiColor; edge: UiColor }>>;
@@ -168,7 +167,6 @@ export const SKIN_LOOK = {
   ...FACES,
   bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: FACES.surface.tab.rest, off: UNDRAWN },
   hover: HOVER,
-  chosen: withAlpha(SKIN_TONES.accent, 0.18),
   focus: colorOf(UI_SKIN.focus.color),
   count: {
     fill: colorOf(count.fill[0]),

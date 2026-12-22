@@ -38,6 +38,7 @@ const visitor = () => {
   player = signInTestPlayer({ linked: null, hasWallet: false });
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
 };
+const signInAgain = () => act(async () => player.signIn());
 const holdsLords = (held: bigint) =>
   balanceAt.mockImplementation(async (token) => (BigInt(token) === BigInt(LORDS.address) ? held : 0n));
 
@@ -57,6 +58,16 @@ it("offers a visitor sign-in, and nothing of an account", async () => {
   expect(page.button(words.app.signIn)?.disabled).toBe(false);
   for (const accountRow of [words.profile.signOut, words.accountDeletion.title, words.profile.devices])
     expect(page.text()).not.toContain(accountRow);
+});
+
+it("offers no sign-in while the session is still being read, then opens the part its address asked for", async () => {
+  player = signInTestPlayer();
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: new Error("503") });
+  await openSettings("deletion");
+  expect(page.button(words.app.signIn)).toBeUndefined();
+  expect(page.dialog()?.querySelector("[data-loading]")).not.toBeNull();
+  await signInAgain();
+  expect(page.title()).toBe(words.accountDeletion.title);
 });
 
 it("opens the terms, the privacy policy and the credits beside the game, signed in or not", async () => {
@@ -82,8 +93,6 @@ it("asks before it signs a player out, and keeps them signed in when they stay",
   expect(signOut).toHaveBeenCalledOnce();
   expect(useIdentitySessionStore.getState().status).toBe("anonymous");
 });
-
-const signInAgain = () => act(async () => player.signIn());
 
 it("opens on its menu for a player who signs in again after signing out in it", async () => {
   player = signInTestPlayer();

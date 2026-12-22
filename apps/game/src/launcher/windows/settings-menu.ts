@@ -1,4 +1,4 @@
-import { badge, button, portrait, switchNode } from "@/three/ui/ui-kit";
+import { badge, button, loadingRows, portrait, switchNode } from "@/three/ui/ui-kit";
 import { row, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -22,7 +22,7 @@ export interface SettingsPlayer {
 }
 
 interface SettingsMenu {
-  player: SettingsPlayer | null;
+  player: SettingsPlayer | "unread" | null;
   music: boolean;
   setMusic: (on: boolean) => void;
   newsUnread: boolean;
@@ -33,25 +33,24 @@ interface SettingsMenu {
   close: () => void;
 }
 
-export const settingsMenu = (view: SettingsMenu): SmallWindow =>
-  smallWindow({
+export const settingsMenu = (view: SettingsMenu): SmallWindow => {
+  const player = view.player === "unread" ? null : view.player;
+  return smallWindow({
     title: words.profile.settings,
     close: view.close,
     gap: 6,
     body: () => [
-      ...(view.player
-        ? accountRows(view.player, view.open)
-        : [settingRow({ lead: "person", title: words.app.signIn, press: view.signIn, opens: true })]),
+      ...personRows(view),
       settingRow({
         lead: "music",
         title: words.profile.music,
         controls: [switchNode({ label: words.profile.music, on: view.music, change: view.setMusic })],
       }),
-      view.player &&
+      player &&
         settingRow({
           lead: "lock",
           title: words.profile.devices,
-          value: view.player.deviceCount === null ? undefined : String(view.player.deviceCount),
+          value: player.deviceCount === null ? undefined : String(player.deviceCount),
           press: () => view.open("devices"),
           opens: true,
         }),
@@ -63,8 +62,8 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow =>
         press: () => view.open("news"),
         opens: true,
       }),
-      view.player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),
-      view.player &&
+      player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),
+      player &&
         settingRow({
           lead: "trash",
           title: words.accountDeletion.title,
@@ -74,6 +73,13 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow =>
       legalTexts(view.openText),
     ],
   });
+};
+
+const personRows = ({ player, open, signIn }: SettingsMenu): UiBox[] => {
+  if (player === "unread") return [loadingRows(words.homeStep.loading, 2)];
+  if (player === null) return [settingRow({ lead: "person", title: words.app.signIn, press: signIn, opens: true })];
+  return accountRows(player, open);
+};
 
 const LEGAL_TEXTS = [
   { word: words.footer.short.terms, path: SHELL_ROUTE_PATHS.terms },
