@@ -9,7 +9,6 @@ pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 80;
 pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 80;
 pub const BLITZ_SCOUT_DAMAGE_PERCENT: u8 = 70;
 pub const LOGISTICS_STEP_STAMINA: u8 = 30;
-pub const CATCH_UP_LIMIT: u8 = 3;
 
 pub fn logistics_stamina(tier: u8) -> u64 {
     LOGISTICS_STEP_STAMINA.into() * tier.into()

@@ -198,7 +198,7 @@ describe("bane collection", () => {
     expect(host.querySelector("[data-quest-check]")).not.toBeNull();
     act(game.win);
     expect(collectAgain()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe("8,000 Labor");
+    expect(reward("Labor")).toBe("1,000 Labor");
     await act(async () => collectAgain()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(game.submit).toHaveBeenCalledWith(expect.objectContaining({ home: 7, day: BANE_DAY }));
@@ -219,8 +219,8 @@ describe("bane collection", () => {
     game.win();
     game.draw();
     expect(collect()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe(words.dayBanner.rewardAmount(16_000, ResourcesIds.Labor));
-    expect(reward("Essence")).toBe(words.dayBanner.rewardAmount(16_000, ResourcesIds.Essence));
+    expect(reward("Labor")).toBe(words.dayBanner.rewardAmount(2_000, ResourcesIds.Labor));
+    expect(reward("Essence")).toBe(words.dayBanner.rewardAmount(2_000, ResourcesIds.Essence));
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector("[data-quest-check]")).toBeNull();
@@ -563,7 +563,7 @@ describe("bane collection", () => {
 
     expect(reward("Fragments")).toBe(words.dayBanner.fragmentReward({ min: 40, max: 40 }));
     expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
-      words.dayBanner.storageOverflow({ labor: 12_000, essence: 0 }),
+      words.dayBanner.storageOverflow({ labor: 1_500, essence: 0 }),
     );
 
     await act(async () => collect()!.click());

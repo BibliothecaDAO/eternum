@@ -44,15 +44,10 @@ export interface NativePreset {
     workshopRate: number;
     /** What one tier pick adds for every building of its type: Fields, Tools and Drill, of the base output. */
     outputStepBps: number;
-    /** Granary and Storeroom, of the castle's base limit. */
     storageStepBps: number;
     /** Wheat a Rations pick takes off each deployed troop. */
     rationStep: number;
-    /** Total Barracks purchases needed to construct training. */
-    /** Troop storage in full deployments; wheat/labor base caps by realm level, in whole units. */
-    troopStoreDeploys: number;
     resourceStoreCaps: readonly [number, number, number, number];
-    laborStoreCaps?: readonly [number, number, number, number];
     opensAt?: Readonly<Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>>;
   };
   /** One price per research row tier above common; rows are research.cairo's ROW_* ids. */

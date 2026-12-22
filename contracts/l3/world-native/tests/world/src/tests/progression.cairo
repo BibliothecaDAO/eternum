@@ -159,8 +159,11 @@ fn deployed_armies_keep_their_troops_oath_count_after_home_research_changes() {
                 }
             },
         );
-        for resource in array![1_u8, 26, 29, 32, 35, crate::resources::LABOR, crate::resources::ESSENCE] {
+        for resource in array![1_u8, 35, crate::resources::LABOR, crate::resources::ESSENCE] {
             super::resource_commands::grant(d, home, resource, 1000000 * crate::rules::RESOURCE_PRECISION);
+        }
+        for troop in crate::resources::TROOP_STORE_KINDS.span() {
+            super::resource_commands::grant(d, home, *troop, 100 * crate::rules::RESOURCE_PRECISION);
         }
         let old = deploy(d, home, category, 2, FIXTURE_START + 1);
         assert_eq!(read_progress(d, old).oath_slots, 2);

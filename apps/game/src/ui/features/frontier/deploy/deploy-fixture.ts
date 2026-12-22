@@ -13,6 +13,8 @@ import {
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import armyRow from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
+const STORES = release.definition.structures.board.Some;
+
 const DEPLOY_SLOT_KEY = "0x9";
 
 const armiesOut = (kinds: readonly TroopType[]) =>
@@ -124,13 +126,13 @@ export const frontierDay = (level = RealmLevels.Settlement, armies: readonly Tro
       demolition_refund_bps: 5000,
       workshop_rate: "0",
       output_step_bps: 2500,
-      storage_step_bps: 5000,
+      storage_step_bps: STORES.storage_step_bps,
       ration_step: "0",
-      troop_store_deploys: 2,
-      settlement_resource_cap: 6000,
-      city_resource_cap: 18000,
-      kingdom_resource_cap: 40000,
-      empire_resource_cap: 80000,
+      troop_store_deploys: STORES.troop_store_deploys,
+      settlement_resource_cap: STORES.settlement_resource_cap,
+      city_resource_cap: STORES.city_resource_cap,
+      kingdom_resource_cap: STORES.kingdom_resource_cap,
+      empire_resource_cap: STORES.empire_resource_cap,
     }),
     // Nothing trained yet: armies start at common.
     set("0xd", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: "0" }),

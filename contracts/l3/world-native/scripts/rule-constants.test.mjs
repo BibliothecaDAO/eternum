@@ -226,15 +226,15 @@ test("every release threshold is a release this commit ships or an earlier one",
     assert.ok(release <= shipped, `${name} is release ${release}, after the release this commit ships`);
 });
 
-test("a castle's labor store at each level is read from the release's structures, tables and records left out", async () => {
+test("the levels each building opens at are read from the release's structures, tables and records left out", async () => {
   const release = await mkdtemp(join(tmpdir(), "structure-constants-"));
   try {
     await mkdir(join(release, "src/balance"), { recursive: true });
     await writeFile(
       join(release, "src/balance/structures.cairo"),
       [
-        "pub const BOARD: BoardRules = BoardRules { troop_store_deploys: 2, settlement_resource_cap: 6000 };",
-        "pub const LABOR_STORES: [u32; 4] = [5000, 15000, 50000, 100000];",
+        "pub const BOARD: BoardRules = BoardRules { output_step_bps: 5000, settlement_resource_cap: 6000 };",
+        "pub const OPENS_AT_LEVELS: [u8; 4] = [0, 1, 2, 3];",
         "pub const UPGRADE_LEVELS: [u8; 3] = [",
         "    1, 2,",
         "    3,",
@@ -243,21 +243,14 @@ test("a castle's labor store at each level is read from the release's structures
       ].join("\n"),
     );
     assert.deepEqual(await readStructureConstants(pathToFileURL(release + sep)), {
-      LABOR_STORES: [5000, 15000, 50000, 100000],
+      OPENS_AT_LEVELS: [0, 1, 2, 3],
       UPGRADE_LEVELS: [1, 2, 3],
     });
-    await writeFile(
-      join(release, "src/balance/structures.cairo"),
-      "pub const LABOR_STORES: [u32; 4] = [5000, 15000, 50000];",
-    );
+    await writeFile(join(release, "src/balance/structures.cairo"), "pub const OPENS_AT_LEVELS: [u8; 4] = [0, 1, 2];");
     await assert.rejects(readStructureConstants(pathToFileURL(release + sep)), /declares 4 values and lists 3/);
   } finally {
     await rm(release, { recursive: true, force: true });
   }
-});
-
-test("the release in the tree stores 5k, 15k, 50k and 100k labor by castle level", async () => {
-  assert.deepEqual((await readStructureConstants(root)).LABOR_STORES, [5000, 15000, 50000, 100000]);
 });
 
 test("devcon holders are read from src/devcon_holders.cairo with strict ordering and no overlap", async () => {

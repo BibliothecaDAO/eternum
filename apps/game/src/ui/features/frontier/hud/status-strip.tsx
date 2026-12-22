@@ -17,6 +17,7 @@ export type StoreReading = {
   kind: StoreKind;
   amount: number | undefined;
   limit: number | undefined;
+  filled?: number;
   perHour?: number;
   fullIn?: number;
   tone: Tone;
@@ -39,10 +40,10 @@ export const storeRateText = (store: StoreReading): string | null => {
 };
 
 export const storeLine = (store: StoreReading): string => {
-  const { kind, amount, limit, fullIn, tone } = store;
+  const { kind, amount, limit, filled = amount, fullIn, tone } = store;
   const held = `${FRONTIER_STORES[kind].word} ${formatExact(amount)}`;
   if (limit === undefined) return held;
-  const shareRatio = tone === "amber" ? nearFullShare(amount, limit) : undefined;
+  const shareRatio = tone === "amber" ? nearFullShare(filled, limit) : undefined;
   const share = shareRatio === undefined ? "" : ` (${formatPercent(shareRatio)})`;
   const against = `${held} ${words.of} ${formatExact(limit)}${share}`;
   if (fullIn === 0) return `${against} · ${words.full}`;

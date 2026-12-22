@@ -25,6 +25,7 @@ export const useStoreReadings = (
       kind,
       amount: store?.amount,
       limit: store?.limit,
+      filled: store?.filled,
       perHour: store?.perHour,
       fullIn: store?.fullIn,
       tone: store?.tone ?? "calm",

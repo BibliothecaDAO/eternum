@@ -9,12 +9,7 @@ import {
   researchTier,
   ResourceManager,
 } from "@bibliothecadao/eternum";
-import {
-  nativeResearchConstants as research,
-  safeInteger,
-  type NativeFactStore,
-  type NativeRows,
-} from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { useCallback } from "react";
@@ -99,7 +94,7 @@ const readResearchFacts = (
   const wheat = recipe.simple_inputs.find((input) => input.resource_type === ResourcesIds.Wheat);
   if (!wheat || recipe.simple_output === 0n) throw new Error("Missing troop wheat recipe");
   const rows = decodeLearned(learned);
-  const storerooms = standingBuildings(store, entity, research.STOREROOM);
+  const manager = new ResourceManager(store, entity, realm.game_id);
   return {
     castleLevel: realm.base.level,
     essence,
@@ -119,9 +114,9 @@ const readResearchFacts = (
       staminaBar: store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config.stamina_knight_max,
     },
     laborStore: (level) => {
-      const base = ResourceManager.castleStoreLimit(store, realm.game_id, level, ResourcesIds.Labor);
-      if (base === undefined) throw new Error(`No castle store at level ${level}`);
-      return (whole(base) * (10_000 + storerooms * board.storage_step_bps)) / 10_000;
+      const limit = manager.storeLimitAt(level, ResourcesIds.Labor);
+      if (limit === undefined) throw new Error(`No castle store at level ${level}`);
+      return whole(limit);
     },
   };
 };

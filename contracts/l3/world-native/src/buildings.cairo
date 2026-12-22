@@ -175,8 +175,6 @@ pub struct BoardRules {
     pub output_step_bps: u16,
     pub storage_step_bps: u16,
     pub ration_step: u128,
-    // The number of Barracks purchases needed before building training.
-    // Troop storage stays tied to deployment capacity; wheat and labor have their own per-level caps.
     pub troop_store_deploys: u8,
     pub settlement_resource_cap: u32,
     pub city_resource_cap: u32,

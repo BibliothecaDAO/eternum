@@ -45,14 +45,14 @@ describe("the quest dock", () => {
     );
     expect(objective.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(track.compareDocumentPosition(rewards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(reward("Labor")).toBe("8,000 Labor");
-    expect(reward("Essence")).toBe("8,000 Essence");
-    expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("8,000");
+    expect(reward("Labor")).toBe("1,000 Labor");
+    expect(reward("Essence")).toBe("1,000 Essence");
+    expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("1,000");
     expect(host.querySelector("[data-quest-claim]")).toBeNull();
     expect(host.querySelector("[data-quest-check]")).toBeNull();
   });
 
-  it("reads the rewards short (8K) only while the row does not fit them in full", () => {
+  it("reads the rewards short (1K) only while the row does not fit them in full", () => {
     const overflowing = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -60,8 +60,8 @@ describe("the quest dock", () => {
     });
     const done = QUEST_DOCK_CASES["Quest done, Claim waits"];
     draw(done);
-    expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("8K");
-    expect(reward("Labor")).toBe("8,000 Labor");
+    expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("1K");
+    expect(reward("Labor")).toBe("1,000 Labor");
     overflowing.mockReturnValue(0);
     draw({ ...done, reading: { ...done.reading, reward: { labor: 9_000, essence: 9_000 } } });
     expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("9,000");

@@ -21,16 +21,9 @@ import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import { nativeStructureConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import {
-  catchUpLevel,
-  RealmLevels,
-  ResourcesIds,
-  sharedWords,
-  siteName,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { ResourcesIds, sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -616,7 +609,7 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
 it("takes what the realm's production fills out of a camp's pay as the clock runs, no army picked and no fact changing", () => {
   const { host, store, unmount } = renderCard("beside");
   const labor = { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor };
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]!);
+  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap);
   const runTo = (timestamp: number) =>
     act(() => {
       onChainClock(timestamp);

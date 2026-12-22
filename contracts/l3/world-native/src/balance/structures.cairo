@@ -8,16 +8,14 @@ pub const BOARD: BoardRules = BoardRules {
     demolition_refund_bps: 5000,
     workshop_rate: 33333333,
     output_step_bps: 5000,
-    storage_step_bps: 10000,
+    storage_step_bps: 5000,
     ration_step: 200000000,
-    troop_store_deploys: 2,
-    settlement_resource_cap: 6000,
-    city_resource_cap: 18000,
+    troop_store_deploys: 0,
+    settlement_resource_cap: 10000,
+    city_resource_cap: 20000,
     kingdom_resource_cap: 40000,
     empire_resource_cap: 80000,
 };
-
-pub const LABOR_STORES: [u32; 4] = [5000, 15000, 50000, 100000];
 
 pub const BUILDINGS: [BuildingRow; 53] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
@@ -149,6 +147,6 @@ pub const UPGRADES: [UpgradeRow; 3] = [
 
 pub const UPGRADE_COSTS: [ResourceAmount; 3] = [
     ResourceAmount { resource_type: 23, amount: 4000000000000 },
-    ResourceAmount { resource_type: 23, amount: 12000000000000 },
-    ResourceAmount { resource_type: 23, amount: 40000000000000 },
+    ResourceAmount { resource_type: 23, amount: 25000000000000 },
+    ResourceAmount { resource_type: 23, amount: 90000000000000 },
 ];

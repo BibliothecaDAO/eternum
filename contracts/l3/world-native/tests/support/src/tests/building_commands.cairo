@@ -75,8 +75,41 @@ pub fn balance(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u1
 pub fn realm_level(d: super::Deployment, home: ResourceKey) -> u8 {
     IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().base.level
 }
+pub fn build_labor_stores(d: super::Deployment, home: ResourceKey, timestamp: u64) {
+    let level = realm_level(d, home);
+    let price = (*crate::logic::upgrades::recipe(level + 1).costs.at(0)).amount;
+    for direction in 0_u8..6 {
+        if store_limit(d, home, crate::resources::LABOR) >= price {
+            break;
+        }
+        let mut directions = array![];
+        for _ in 0..level + 1 {
+            directions.append(5 - direction);
+        }
+        super::resource_commands::grant(d, home, crate::resources::LABOR, price);
+        assert!(
+            super::resource_commands::execute_in_game(
+                d,
+                home.game_id,
+                Command::CreateBuilding(
+                    CreateBuilding {
+                        structure_id: home.entity_id,
+                        directions: directions.span(),
+                        category: crate::research::LABOR_STORE,
+                        use_simple: true,
+                    },
+                ),
+                timestamp,
+            ),
+        );
+    }
+}
+pub fn store_limit(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u128 {
+    snforge_std::interact_with_state(d.games, || crate::logic::stores::store_limit(home, resource_type)).unwrap()
+}
 pub fn level_up(d: super::Deployment, home: ResourceKey, timestamp: u64) {
-    let level = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().base.level;
+    let level = realm_level(d, home);
+    build_labor_stores(d, home, timestamp);
     for cost in crate::logic::upgrades::recipe(level + 1).costs {
         super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }

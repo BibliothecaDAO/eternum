@@ -49,6 +49,7 @@ export const FrontierStoreCard = ({
     tier: learned === undefined || row === undefined ? undefined : (researchTier(learned, row) as Rank),
     held: reading?.amount,
     limit: reading?.limit,
+    filled: reading?.filled,
     tone: reading?.tone ?? "calm",
     fullIn: reading?.fullIn,
     noBuilding: manager.current(resource)?.production?.building_count === 0,

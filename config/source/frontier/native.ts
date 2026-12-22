@@ -133,7 +133,6 @@ export const frontierPreset = {
     outputStepBps: 2000,
     storageStepBps: 4000,
     rationStep: 0.2,
-    troopStoreDeploys: 2,
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },
   research: [

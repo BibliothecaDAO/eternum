@@ -183,7 +183,7 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
             output_step_bps: board.outputStepBps,
             storage_step_bps: board.storageStepBps,
             ration_step: scaled(board.rationStep, precision),
-            troop_store_deploys: board.troopStoreDeploys,
+            troop_store_deploys: 0,
             settlement_resource_cap: board.resourceStoreCaps[0],
             city_resource_cap: board.resourceStoreCaps[1],
             kingdom_resource_cap: board.resourceStoreCaps[2],

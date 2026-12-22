@@ -10,6 +10,7 @@ const UNLIMITED_MARGIN: u128 = 0x10000000000000000;
 pub const RESOURCE_RATE_SCALE: u128 = 0x10000000000000000;
 pub const FIRST_TROOP_RESOURCE: u8 = 26;
 pub const LAST_TROOP_RESOURCE: u8 = 34;
+pub const TROOP_STORE_KINDS: [u8; 3] = [26, 29, 32];
 
 /// Whether a producer's output budget is the unlimited marker, the one comparison every reader makes.
 pub fn is_unlimited(output_amount_left: u128) -> bool {
@@ -20,9 +21,13 @@ pub fn is_troop_resource(resource_type: u8) -> bool {
     resource_type >= FIRST_TROOP_RESOURCE && resource_type <= LAST_TROOP_RESOURCE
 }
 
-/// The resources a board realm's castle stores up to a limit of their own: wheat, labor and troops.
 pub fn has_castle_limit(resource_type: u8) -> bool {
-    resource_type == WHEAT || resource_type == LABOR || is_troop_resource(resource_type)
+    resource_type == WHEAT || resource_type == LABOR || shares_troop_store(resource_type)
+}
+
+pub fn shares_troop_store(resource_type: u8) -> bool {
+    let [knights, archers, scouts] = TROOP_STORE_KINDS;
+    resource_type == knights || resource_type == archers || resource_type == scouts
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -374,4 +379,51 @@ pub fn settle_windows(
         resource.limit,
         now,
     );
+}
+
+pub fn settle_together(
+    kinds: Span<u8>, stored: Span<SettledResource>, limit: u128, now: u32, effects: Option<crate::banes::BaneEffects>,
+) -> Span<SettledResource> {
+    let mut made = array![];
+    let (mut held, mut total) = (0, 0);
+    for index in 0..kinds.len() {
+        let kind = *stored.at(index);
+        let (amount, production) = made_since(*kinds.at(index), kind.production, now, effects);
+        held += kind.balance;
+        total += amount;
+        made.append((amount, production));
+    }
+    let room = limit - core::cmp::min(limit, held);
+    let full = total >= room;
+    let mut settled = array![];
+    for index in 0..kinds.len() {
+        let (amount, mut production) = *made.at(index);
+        let share = if full && total != 0 {
+            amount * room / total
+        } else {
+            amount
+        };
+        if full {
+            production.remainder = 0;
+        }
+        let kind = *stored.at(index);
+        settled.append(SettledResource { balance: kind.balance + share, production, ..kind });
+    }
+    settled.span()
+}
+
+fn made_since(
+    resource_type: u8, production: Production, now: u32, effects: Option<crate::banes::BaneEffects>,
+) -> (u128, Production) {
+    let mut made = SettledResource {
+        balance: 0, production, weight: Weight { capacity: UNLIMITED_OUTPUT, weight: 0 }, limit: None,
+    };
+    let idle = production.building_count == 0 || production.last_settled_at >= now;
+    if idle || effects.is_none() {
+        made.production.last_settled_at = core::cmp::max(production.last_settled_at, now);
+    } else {
+        let effects = effects.unwrap();
+        settle_windows(resource_type, ref made, 0, now, effects.windows, effects.production_percent);
+    }
+    (made.balance, made.production)
 }

@@ -6,7 +6,6 @@ from unittest.mock import patch
 import importlib.util
 import shard
 import operator_token
-import catch_up_castles
 import open_blitz_season
 import replace_key
 
@@ -58,35 +57,6 @@ def load_init():
     return init
 
 
-class CatchUpCastlesTest(unittest.TestCase):
-    def test_only_an_environment_and_one_game_id_reach_the_credential(self):
-        for arguments in ([], ["dev"], ["staging", "3"], ["dev", "0"], ["dev", "-3"], ["dev", "03"], ["dev", "3", "5"]):
-            with self.subTest(arguments=arguments), patch.object(operator, "operator_environment") as credential, \
-                    patch.object(operator.os, "execve") as execute:
-                with self.assertRaisesRegex(ValueError, "catch-up-castles takes dev or production and one game id"):
-                    operator.run("catch-up-castles", arguments)
-                credential.assert_not_called()
-                execute.assert_not_called()
-
-    def test_the_shards_own_init_image_runs_the_action_for_one_game(self):
-        self.assertEqual(catch_up_castles.catch_up_command(Path("/opt/athanor/runs/dev"), 3), [
-            *shard.DOCKER, "compose", "--project-directory", "/opt/athanor/runs/dev", "run", "--rm", "--no-deps",
-            "init", "catch-up-castles", "3"])
-
-    def test_init_runs_the_deployer_on_its_own_files_and_never_puts_the_key_in_arguments(self):
-        init = load_init()
-        environment = {"HERALD_URL": "http://herald:3003", "NATIVE_WORLD_MANIFEST": "/data/native-world.json",
-                       "RPC_URL": shard.PRIVATE_NODE_RPC_URL,
-                       "DEPLOYER_PRIVATE_KEY": "0x2"}
-        self.assertEqual(init.catch_up_castles_command(environment, 5), [
-            "bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", "http://herald:3003",
-            "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5"])
-        self.assertEqual(init.game_id_of(["3"]), 3)
-        for arguments in ([], ["0"], ["03"], ["3", "5"], ["x"]):
-            with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "one game id"):
-                init.game_id_of(arguments)
-
-
 class OpenBlitzSeasonTest(unittest.TestCase):
     def test_only_an_environment_and_one_game_id_reach_the_credential(self):
         for arguments in ([], ["dev"], ["staging", "3"], ["dev", "0"], ["dev", "3", "4"], ["dev", "3;id"]):
@@ -108,6 +78,13 @@ class OpenBlitzSeasonTest(unittest.TestCase):
         self.assertEqual(load_init().open_blitz_season_command(environment, 5), [
             "bun", "config/deployer/clean/cli/deploy-world.ts", "--open-blitz-season", "true",
             "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5"])
+
+    def test_init_takes_one_game_id(self):
+        init = load_init()
+        self.assertEqual(init.game_id_of(["3"]), 3)
+        for arguments in ([], ["0"], ["03"], ["3", "5"], ["x"]):
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "one game id"):
+                init.game_id_of(arguments)
 
 
 class ReplaceKeyTest(unittest.TestCase):

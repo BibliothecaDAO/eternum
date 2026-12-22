@@ -586,10 +586,8 @@ fn spoils_clear(category: u8) {
     );
     let site = interact_with_state(d.games, || crate::logic::expeditions::expedition_site(site_key).unwrap());
     let discovered_relic = interact_with_state(d.games, || crate::logic::army_relics::ruin(site_key));
-    world_test_support::tests::frontier_economy::settle(d, home, crate::resources::LABOR, now + 60);
-    let held_labor = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
-    if held_labor > 0 {
-        world_test_support::tests::frontier_economy::spend(d, home, crate::resources::LABOR, held_labor, now + 60);
+    for stock in [crate::resources::LABOR, crate::resources::WHEAT].span() {
+        world_test_support::tests::frontier_economy::drain(d, home, *stock, now + 60);
     }
     assert!(
         execute_in_game(

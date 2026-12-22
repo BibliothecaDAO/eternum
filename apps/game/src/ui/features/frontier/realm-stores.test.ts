@@ -1,19 +1,13 @@
 import { dayAtIndex, getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { nativeRuleConstants, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
-import {
-  catchUpLevel,
-  RealmLevels,
-  RESOURCE_PRECISION,
-  ResourcesIds,
-  TileOccupier,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION, ResourcesIds, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { frontierDay } from "./deploy/deploy-fixture";
 import { readRealmStore } from "./realm-stores";
+import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
-const SETTLEMENT_LABOR_STORE = nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)];
+const SETTLEMENT_LABOR_STORE = release.definition.structures.board.Some.settlement_resource_cap;
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -24,7 +18,7 @@ describe("the realm's stores", () => {
     const clock = { now: 350, tick: 3 };
     const troops = readRealmStore(store, row, rules, "troops", clock);
     expect(troops.amount).toBe(420);
-    const limit = 2 * store.require("SliceRules", { game_id: 1 }).troop_limit_config.empire_deployment_cap;
+    const limit = store.require("BoardRules", { game_id: 1 }).settlement_resource_cap;
     expect(troops.limit).toBe(limit);
     expect(troops.tone).toBe("calm");
     expect(readRealmStore(store, row, rules, "essence", clock).limit).toBeUndefined();
@@ -43,6 +37,49 @@ describe("the realm's stores", () => {
     ] as never);
     const full = readRealmStore(store, row, rules, "troops", clock);
     expect(full).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
+  });
+
+  it("counts the three troop kinds together against their one limit", () => {
+    const { store, row } = frontierDay();
+    const rules = readExpeditionRules(store, 1)!;
+    const clock = { now: 350 };
+    const limit = readRealmStore(store, row, rules, "troops", clock).limit!;
+    const hold = (resource: ResourcesIds, amount: number, perSecond = 0) => {
+      const keys = { game_id: 1, entity_id: 7, resource_type: resource };
+      store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: store.wireKeyOf("ResourceBalance", keys) ?? `0x7b${resource}`,
+          value: { ...keys, balance: String(BigInt(amount) * RESOURCE_PRECISION_BIGINT) },
+        },
+        {
+          model: "ResourceProduction",
+          key: store.wireKeyOf("ResourceProduction", keys) ?? `0x7c${resource}`,
+          value: {
+            ...keys,
+            building_count: perSecond > 0 ? 1 : 0,
+            production_rate: String(BigInt(perSecond) * RESOURCE_PRECISION_BIGINT),
+            output_amount_left: "0xffffffffffffffffffffffffffffffff",
+            last_settled_at: clock.now,
+            remainder: 0,
+          },
+        },
+      ] as never);
+    };
+    const read = (kind: "troops" | "archers" | "scouts", now = clock.now) =>
+      readRealmStore(store, row, rules, kind, { now });
+
+    hold(ResourcesIds.Knight, limit * 0.5, 2);
+    hold(ResourcesIds.Archer, limit * 0.35, 1);
+    hold(ResourcesIds.Paladin, 0);
+    const room = limit * 0.15;
+    for (const kind of ["troops", "archers", "scouts"] as const)
+      expect(read(kind)).toMatchObject({ limit, filled: limit - room, fullIn: room / 3, tone: "amber" });
+
+    const later = clock.now + room;
+    expect(read("troops", later)).toMatchObject({ amount: limit * 0.5 + (room * 2) / 3, fullIn: 0, tone: "ember" });
+    expect(read("archers", later)).toMatchObject({ amount: limit * 0.35 + room / 3, fullIn: 0, tone: "ember" });
+    expect(read("scouts", later)).toMatchObject({ amount: 0, fullIn: 0, tone: "ember" });
   });
 
   it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {

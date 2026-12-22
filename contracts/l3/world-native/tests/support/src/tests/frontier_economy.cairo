@@ -96,9 +96,13 @@ pub fn drain(deployment: super::Deployment, home: ResourceKey, resource_type: u8
         spend(deployment, home, resource_type, held, timestamp);
     }
 }
-pub fn castle_limit(level: u8) -> u128 {
-    let cap = crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level);
-    2 * Into::<u32, u128>::into(cap) * RESOURCE_PRECISION
+#[cfg(not(feature: "blitz"))]
+pub fn base_store(level: u8) -> u128 {
+    let board = crate::balance::structures::BOARD;
+    let caps = array![
+        board.settlement_resource_cap, board.city_resource_cap, board.kingdom_resource_cap, board.empire_resource_cap,
+    ];
+    Into::<u32, u128>::into(*caps.at(level.into())) * RESOURCE_PRECISION
 }
 pub /// Stores exactly `amount`, under the limit, to leave a store a known room.
  fn store_exactly(deployment: super::Deployment, home: ResourceKey, resource_type: u8, amount: u128) {

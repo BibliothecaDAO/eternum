@@ -1,26 +1,26 @@
 import { currentResourceWeight, DEEP_PAYOUT_MODELS, projectedDeepResourcePayout } from "../utils/deep";
-import {
-  nativeResearchConstants as research,
-  nativeStructureConstants as structures,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BANE_MODELS, productionPercentAt, readBaneEffects } from "../client/views/banes";
 import { SCOPE_INPUT_MODELS } from "../sync/model-manifest";
 import { productionOutput } from "../utils/production-output";
 import { isModeRuleEnabled } from "../utils/mode-rules";
 import {
-  catchUpLevel,
+  type BuildingType,
   ID,
   ResourcesIds,
   RESOURCE_PRECISION,
   StructureType,
   type Resource,
   RESOURCE_PRECISION_BIGINT,
+  TROOP_TYPES,
+  TroopTier,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { safeInteger } from "../utils/safe-integer";
 import { divideByPrecision, gramToKg } from "../utils/utils";
-import { getBuildingCount } from "../utils/packed-data";
+import { getBuildingQuantity } from "../utils/buildings";
 import { configManager } from "./config-manager";
 
 export const RESOURCE_PRODUCTION_MODELS = [
@@ -63,11 +63,19 @@ const UNLIMITED_U128 = (1n << 128n) - 1n;
 /** The contract's is_unlimited: the marker, or one settlements wore below it before they stopped wearing it. */
 const isUnlimitedOutput = (outputAmountLeft: bigint) => outputAmountLeft >= UNLIMITED_U128 - (1n << 64n);
 
-/** The stores a board realm's castle keeps up to a limit of their own, as the contract's has_castle_limit. */
-export const hasCastleLimit = (resourceId: ResourcesIds): boolean =>
-  resourceId === ResourcesIds.Wheat ||
-  resourceId === ResourcesIds.Labor ||
-  (resourceId >= ResourcesIds.Knight && resourceId <= ResourcesIds.PaladinT3);
+const TROOP_STORE_KINDS = TROOP_TYPES.map((troopType) => getTroopResourceId(troopType, TroopTier.T1));
+
+const STORE_ROWS: readonly { building: number; holds: readonly ResourcesIds[] }[] = [
+  { building: research.LABOR_STORE, holds: [ResourcesIds.Labor] },
+  { building: research.WHEAT_STORE, holds: [ResourcesIds.Wheat] },
+  { building: research.TROOP_STORE, holds: TROOP_STORE_KINDS },
+];
+const storeRowOf = (resourceId: ResourcesIds) => STORE_ROWS.find(({ holds }) => holds.includes(resourceId));
+
+export const hasCastleLimit = (resourceId: ResourcesIds): boolean => storeRowOf(resourceId) !== undefined;
+
+export const sharingStore = (resourceId: ResourcesIds): readonly ResourcesIds[] =>
+  storeRowOf(resourceId)?.holds ?? [resourceId];
 
 export class ResourceManager {
   entityId: ID;
@@ -197,6 +205,27 @@ export class ResourceManager {
   ):
     | { balance: number; hasReachedMaxCapacity: boolean; amountProduced: bigint; amountProducedLimited: bigint }
     | undefined {
+    const gain = this.gainSince(currentTick, resourceId);
+    if (!gain) return undefined;
+    const { balance, added } = gain;
+    const limit = this.storeLimit(resourceId);
+    const fitting = this._limitProductionByStoreCapacity(added, resourceId);
+    if (limit === undefined) return heldAfter(balance, added, fitting, false);
+    const others = sharingStore(resourceId).filter((other) => other !== resourceId);
+    let held = balance;
+    let total = added;
+    for (const other of others) {
+      const otherGain = this.gainSince(currentTick, other);
+      if (!otherGain) return undefined;
+      held += otherGain.balance;
+      total += otherGain.added;
+    }
+    const room = limit > held ? limit - held : 0n;
+    const share = total > room ? (added * room) / total : added;
+    return heldAfter(balance, added, fitting < share ? fitting : share, total >= room);
+  }
+
+  private gainSince(currentTick: number, resourceId: ResourcesIds): { balance: bigint; added: bigint } | undefined {
     const resource = this.current(resourceId);
     if (!resource) return undefined;
     const { balance, production } = resource;
@@ -214,67 +243,23 @@ export class ResourceManager {
       resourceId,
       currentTick,
     );
-    if (deepPayout === undefined) return undefined;
-    const totalAdded = amountProduced + deepPayout;
-    const limit = this.storeLimit(resourceId);
-    const room = limit === undefined ? undefined : limit > balance ? limit - balance : 0n;
-    const fitting = this._limitProductionByStoreCapacity(totalAdded, resourceId);
-    const amountProducedLimited = room === undefined || fitting < room ? fitting : room;
-    const kept = balance + amountProducedLimited;
-    return {
-      balance: Number(kept),
-      hasReachedMaxCapacity: amountProducedLimited < totalAdded || (limit !== undefined && kept >= limit),
-      amountProduced: totalAdded,
-      amountProducedLimited,
-    };
+    return deepPayout === undefined ? undefined : { balance, added: amountProduced + deepPayout };
   }
 
-  public static castleStoreLimit(
-    store: NativeFactStore,
-    gameId: number,
-    level: number,
-    resourceId: ResourcesIds.Wheat | ResourcesIds.Labor,
-  ): bigint | undefined {
-    const board = store.get("BoardRules", { game_id: gameId });
-    if (!board) return undefined;
-    const caps =
-      resourceId === ResourcesIds.Labor
-        ? structures.LABOR_STORES
-        : [
-            board.settlement_resource_cap,
-            board.city_resource_cap,
-            board.kingdom_resource_cap,
-            board.empire_resource_cap,
-          ];
-    const cap = caps[catchUpLevel(level)];
-    if (cap === undefined) throw new Error(`Unknown castle level ${level}`);
-    return BigInt(cap) * RESOURCE_PRECISION_BIGINT;
-  }
-
-  /**
-   * A board realm's resource limit: troops use deployment capacity; Granary and Storeroom increase the separate
-   * wheat/labor base. Undefined for every other
-   * store, which only the shared weight bounds.
-   */
   public storeLimit(resourceId: ResourcesIds): bigint | undefined {
     if (!hasCastleLimit(resourceId)) return undefined;
-    const board = this.store.get("BoardRules", { game_id: this.gameId });
-    if (!board) return undefined;
     const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
     if (structure?.base.category !== StructureType.Realm) return undefined;
-    if (resourceId !== ResourcesIds.Wheat && resourceId !== ResourcesIds.Labor) {
-      const limits = this.store.require("SliceRules", { game_id: this.gameId }).troop_limit_config;
-      const cap = [
-        limits.settlement_deployment_cap,
-        limits.city_deployment_cap,
-        limits.kingdom_deployment_cap,
-        limits.empire_deployment_cap,
-      ][catchUpLevel(structure.base.level)];
-      if (cap === undefined) throw new Error(`Unknown castle level ${structure.base.level}`);
-      return BigInt(cap) * BigInt(board.troop_store_deploys) * RESOURCE_PRECISION_BIGINT;
-    }
-    const base = ResourceManager.castleStoreLimit(this.store, this.gameId, structure.base.level, resourceId)!;
-    return (base * BigInt(10_000 + this.storerooms() * board.storage_step_bps)) / 10_000n;
+    return this.storeLimitAt(structure.base.level, resourceId);
+  }
+
+  public storeLimitAt(level: number, resourceId: ResourcesIds): bigint | undefined {
+    const row = storeRowOf(resourceId);
+    const board = this.store.get("BoardRules", { game_id: this.gameId });
+    if (!row || !board) return undefined;
+    return (
+      (castleStore(board, level) * BigInt(10_000 + this.buildingCount(row.building) * board.storage_step_bps)) / 10_000n
+    );
   }
 
   /**
@@ -293,18 +278,12 @@ export class ResourceManager {
     return {
       capacityKg: gramToKg(divideByPrecision(Number(weight.capacity))),
       capacityUsedKg: gramToKg(Math.max(0, divideByPrecision(Number(weight.weight)))),
-      quantity: this.storerooms(),
+      quantity: this.buildingCount(research.STOREROOM),
     };
   }
 
-  private storerooms(): number {
-    const buildings = this.store.get("StructureBuildings", { game_id: this.gameId, entity_id: this.entityId });
-    const counts = [
-      buildings?.packed_counts_1 ?? 0n,
-      buildings?.packed_counts_2 ?? 0n,
-      buildings?.packed_counts_3 ?? 0n,
-    ];
-    return getBuildingCount(research.STOREROOM, counts);
+  private buildingCount(category: BuildingType): number {
+    return getBuildingQuantity(this.entityId, category, this.store, this.gameId);
   }
 
   /** The stored balance; undefined when this client holds no resource owner for the entity (unknown, never zero). */
@@ -405,6 +384,24 @@ export class ResourceManager {
     };
   }
 }
+
+const castleStore = (board: NativeRows["BoardRules"], level: number): bigint => {
+  const cap = [
+    board.settlement_resource_cap,
+    board.city_resource_cap,
+    board.kingdom_resource_cap,
+    board.empire_resource_cap,
+  ][level];
+  if (cap === undefined) throw new Error(`Unknown castle level ${level}`);
+  return BigInt(cap) * RESOURCE_PRECISION_BIGINT;
+};
+
+const heldAfter = (balance: bigint, amountProduced: bigint, amountProducedLimited: bigint, full: boolean) => ({
+  balance: Number(balance + amountProducedLimited),
+  hasReachedMaxCapacity: full || amountProducedLimited < amountProduced,
+  amountProduced,
+  amountProducedLimited,
+});
 
 /** Estimate at the current rate; a future bane or quorum can change it. */
 const secondsUntilPaid = (remaining: bigint, rateNumerator: bigint, remainder: number): number => {

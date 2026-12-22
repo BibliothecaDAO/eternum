@@ -1,6 +1,6 @@
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
-import { realmSkinPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
+import { realmSkinPainting } from "@/ui/design-system/home-icons";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
@@ -55,7 +55,7 @@ export const CastleUpgrade = ({
   if (!levelUp) return null;
   return (
     <CastleView
-      now={castleSide(setup.store, realm.game_id, levelUp.currentLevel, realmSkinPainting(setup.store, realm))}
+      now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm, tick))}
       research={
         ordersAllowed &&
@@ -77,7 +77,7 @@ const upgradeOrder = (
   tick: number,
 ): CastleUpgradeOrder => {
   return {
-    next: castleSide(store, realm.game_id, levelUp.nextLevel, realmSkinPainting(store, realm)),
+    next: castleSide(store, realm, levelUp.nextLevel),
     prices: levelUp.requirements.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount })),
     refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
     sending: levelUp.loading,
@@ -106,15 +106,16 @@ export const castleUpgradeRefusal = (
   return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
 };
 
-const castleSide = (store: NativeFactStore, gameId: number, level: number, painting: HomePaintingKind): CastleSide => {
-  const art = realmMeaning(level, false, painting);
+const castleSide = (store: NativeFactStore, realm: NativeRows["Structure"], level: number): CastleSide => {
+  const art = realmMeaning(level, false, realmSkinPainting(store, realm));
   if (!art) throw new Error(`No castle art for level ${level}`);
+  const manager = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
   return {
     level,
     art,
     plots: buildablePlotCount(level),
-    wheatStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Wheat)),
-    laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
+    wheatStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Wheat)),
+    laborStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Labor)),
     maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
 };

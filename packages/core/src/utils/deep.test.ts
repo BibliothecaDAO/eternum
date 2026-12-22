@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BiomeType,
   BiomeTypeToId,
-  catchUpLevel,
   deepSites,
-  RealmLevels,
   ResourcesIds,
   StructureType,
   TileOccupier,
@@ -14,11 +12,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
 import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import {
-  nativeOathConstants,
-  nativeRuleConstants,
-  nativeStructureConstants,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   nativeReleaseConstants,
   nativeTilePackingConstants,
@@ -40,8 +34,8 @@ import { deepSiteHolder, sitePay, readDeepSite } from "../client/views/deep-site
 import { dayAtIndex } from "./days";
 import { oathBit } from "./oaths";
 
-const SETTLEMENT_LABOR =
-  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
+const BOARD = release.definition.structures.board.Some;
+const SETTLEMENT_LABOR = BigInt(BOARD.settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
 const fixture = () => {
   const rows: Record<string, Record<string, unknown>[]> = {
@@ -292,19 +286,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
     ] as never);
     store.setSnapshot({ gameId: 7, complete: true, actor: "0x111", timestamp: 600 });
     const facts = [
-      put("0x3", "BoardRules", {
-        game_id: 7,
-        demolition_refund_bps: 0,
-        workshop_rate: 0,
-        output_step_bps: 2500,
-        troop_store_deploys: 2,
-        settlement_resource_cap: 6000,
-        city_resource_cap: 18000,
-        kingdom_resource_cap: 40000,
-        empire_resource_cap: 80000,
-        storage_step_bps: 5000,
-        ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
-      }),
+      put("0x3", "BoardRules", { ...BOARD, game_id: 7 }),
       put("0x4", "DeepRules", {
         game_id: 7,
         ring_spacing: 6,

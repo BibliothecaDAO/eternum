@@ -193,7 +193,6 @@ pub struct Tables {
     pub fragment_spend_commands: Vec<String>,
     pub realm_skins: HashMap<String, i64>,
     pub quest_level_step: i64,
-    pub catch_up_level: i64,
     pub resource_precision: i64,
     pub finalized_close: u16,
     pub frontier_reward_resources: FrontierRewardResources,

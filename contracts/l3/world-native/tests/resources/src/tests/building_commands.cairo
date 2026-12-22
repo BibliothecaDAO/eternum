@@ -383,62 +383,6 @@ fn a_copy_costs_its_base_times_one_plus_the_square_of_the_copies_before_it() {
 }
 
 #[test]
-fn frontier_storage_grants_clip_at_the_empire_stores_at_every_level_without_changing_troops() {
-    let (d, home) = building_world();
-    let resources = IResourceOperationsDispatcher { contract_address: d.games };
-    for level in 0_u32..4 {
-        {
-            let board = crate::balance::structures::BOARD;
-            let wheat_store: u128 = board.empire_resource_cap.into();
-            let labor_store: u128 = (*crate::balance::structures::LABOR_STORES.span().at(3)).into();
-            let troop_cap: u128 = Into::<
-                u32, u128,
-            >::into(crate::balance::rules::TROOP_LIMIT_CONFIG.empire_deployment_cap)
-                * board.troop_store_deploys.into();
-            for resource_type in array![crate::resources::WHEAT, crate::resources::LABOR, 26_u8] {
-                let store = if resource_type == crate::resources::WHEAT {
-                    wheat_store
-                } else {
-                    labor_store
-                };
-                let cap = if resource_type == 26 {
-                    troop_cap
-                } else {
-                    store
-                };
-                // Clear prior stock before testing each grant, so larger stores cannot mask clipping.
-                set_fixture(
-                    d.games,
-                    selector!("resources"),
-                    selector!("balances"),
-                    array![home.game_id.into(), home.entity_id.into(), resource_type.into()].span(),
-                    0_u128,
-                );
-                super::resource_commands::grant(d, home, resource_type, 10000000 * crate::rules::RESOURCE_PRECISION);
-                assert_eq!(
-                    resources
-                        .resource_balance(
-                            ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type },
-                        ),
-                    cap * crate::rules::RESOURCE_PRECISION,
-                );
-            }
-        }
-        if level < 3 {
-            snforge_std::interact_with_state(
-                d.games,
-                || {
-                    let base = crate::logic::structures::structure(home).unwrap().base;
-                    crate::logic::structures::StructureState::upgrade(
-                        home, base, crate::balance::rules::TROOP_LIMIT_CONFIG,
-                    );
-                },
-            );
-        }
-    }
-}
-
-#[test]
 fn workshop_tiers_follow_their_exact_ladder() {
     let ladders = array![(crate::research::ROW_WORKSHOP, crate::research::WORKSHOP)];
     for (row, category) in ladders {
@@ -520,10 +464,16 @@ fn the_four_one_per_realm_buildings_are_not_on_the_board() {
 
 #[test]
 fn a_first_copy_costs_the_labor_price_of_the_castle_that_opens_it() {
+    let (city, city_home) = building_world();
+    level_up(city, city_home, FIXTURE_START);
+    assert_eq!(
+        build_paid(city, city_home, crate::research::LABOR_STORE, 0),
+        building_cost(crate::research::RANGE, crate::resources::LABOR),
+    );
     let (d, home) = research_world();
     for castle in array![
         array![crate::research::FARM, crate::research::WORKSHOP, crate::research::BARRACKS].span(),
-        array![crate::research::RANGE, crate::research::SCOUTS_LODGE, crate::research::LABOR_STORE].span(),
+        array![crate::research::RANGE, crate::research::SCOUTS_LODGE].span(),
         array![crate::research::WHEAT_STORE, crate::research::POND, crate::research::GARDEN, crate::research::MEADOW]
             .span(),
         array![crate::research::TROOP_STORE, crate::research::ORCHARD, crate::research::GROVE, crate::research::PASTURE]

@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logisticsStamina } from "@bibliothecadao/eternum";
-import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 
 import { EARLY_REALM, MID_REALM } from "./progression-fixture";
 import { ResearchPanel } from "./research-panel";
@@ -111,7 +111,6 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
   const onFix = vi.fn();
   const realm: RealmResearchFacts = {
     ...MID_REALM,
-    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
     learned: { ...MID_REALM.learned, 5: { tier: 4 } },
   };
   const limited = readResearchTree(realm);
@@ -131,7 +130,7 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
   );
   const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
   const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(host.textContent).toContain(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
+  expect(host.textContent).toContain(words.researchTree.store(storeCap, tierLabor, "Empire"));
   expect(host.querySelector("[data-node='row-5'] button[aria-label^='Upgrade ']")).toBeNull();
   expect(host.querySelector<HTMLButtonElement>("button[aria-label='Upgrade Supply yard']")?.disabled).toBe(true);
   expect(

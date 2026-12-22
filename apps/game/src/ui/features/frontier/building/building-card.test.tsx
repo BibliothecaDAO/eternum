@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { logisticsStamina, researchRowCategory } from "@bibliothecadao/eternum";
-import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { formatFigure, TroopType } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -111,7 +111,6 @@ it("reads the Farm's output now against the next tier, and researches it", () =>
 it("keeps Research, dimmed, when the labor storage cannot hold the tier's price, saying why with its fix", () => {
   const realm: RealmResearchFacts = {
     ...MID_REALM,
-    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
     learned: { ...MID_REALM.learned, [research.ROW_SUPPLY_YARD]: { tier: 4 } },
   };
   const { onResearch, onFix } = draw(research.ROW_SUPPLY_YARD, { realm });
@@ -119,7 +118,7 @@ it("keeps Research, dimmed, when the labor storage cannot hold the tier's price,
   expect(verb.disabled).toBe(true);
   const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
   const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(verb.textContent).toBe(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
+  expect(verb.textContent).toBe(words.researchTree.store(storeCap, tierLabor, "Empire"));
   act(() => verb.click());
   expect(onResearch).not.toHaveBeenCalled();
   act(() => button(/^Upgrade the Castle$/)!.click());

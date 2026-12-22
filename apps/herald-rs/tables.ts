@@ -2,7 +2,6 @@ import { hash } from "starknet";
 import { CONTRACT } from "../../packages/types/src/constants/contract-constants";
 import { aspects } from "../../packages/types/src/constants/aspects";
 import { questCatalog, worldBanes } from "../../packages/types/src/constants/quests";
-import { CATCH_UP_LEVEL } from "../../packages/types/src/constants/realmLevels";
 import { CHECK_GAME_PREFIX, seasonGameName } from "../../packages/types/src/constants/seasons";
 import { FRAGMENT_SPEND_COMMANDS } from "../../packages/types/src/constants/shop";
 import { RESOURCE_PRECISION } from "../../packages/types/src/constants/utils";
@@ -101,7 +100,6 @@ const tables = {
   fragmentSpendCommands: FRAGMENT_SPEND_COMMANDS,
   realmSkins: { ...REALM_SKIN_FAMILIES, STARKNET_REALM_SKIN },
   questLevelStep: CONTRACT.questLevelStep,
-  catchUpLevel: CATCH_UP_LEVEL,
   resourcePrecision: RESOURCE_PRECISION,
   finalizedClose: HERALD_GAME_FINALIZED_CLOSE,
   siteKinds: Object.values(StructureType)

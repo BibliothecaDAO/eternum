@@ -57,7 +57,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
   assertPayWithinStage(definition.economy);
   return {
     resources: resourcesModule(definition.resources),
-    structures: structuresModule(definition.structures, laborStores()),
+    structures: structuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertSwitchesPlayable),
     land: landModule(frontierLands, frontierLandOfBiome),
     troops: troopsModule(definition.troops),
@@ -179,13 +179,7 @@ function resourcesModule(resources: PresetDefinition["resources"]): string {
   ].join("\n\n");
 }
 
-function laborStores(): readonly number[] {
-  const stores = nativePresetForId(FRONTIER_S1_PRESET_ID).board?.laborStoreCaps;
-  if (!stores) throw new Error("The release's preset must name its castle labor stores");
-  return stores;
-}
-
-function structuresModule(structures: PresetDefinition["structures"], labor: readonly number[]): string {
+function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
   return [
     "use crate::buildings::{BoardRules, BuildingRow};",
@@ -193,7 +187,6 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
     record("BOARD", "BoardRules", board),
-    `pub const LABOR_STORES: [u32; ${labor.length}] = [${labor.join(", ")}];`,
     ...buildingTables(structures),
     opensAtLevels(structures),
     table("RESEARCH_PRICES", "ResearchPrice", researchPrices(structures.research)),

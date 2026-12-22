@@ -3,7 +3,6 @@ import { act } from "react";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
-import { words } from "@/ui/design-system/kit/words";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -157,7 +156,7 @@ it("renders the Aspect medallion tinted in the Aspect color, and the Aspect and 
   expect(identity.querySelector(".frontier-aspect-medallion")?.getAttribute("style")).toContain("--hud-aspect");
   expect(identity.querySelector('img[src*="portraits"]')).toBeNull();
   const sub = card.querySelector(".frontier-realm-card__sub")!;
-  expect(sub.textContent).toBe(`${aspectName(1)}${rankName(0)}${words.realmCard.catchUp}`);
+  expect(sub.textContent).toBe(`${aspectName(1)}${rankName(0)}`);
   expect(sub.querySelector('[data-realm-aspect="1"] [data-aspect-mark="1"]')).not.toBeNull();
   expect(orderTip(sub.querySelector("[data-realm-aspect]")!)).toEqual({
     line: catalogOrder(1).fullOrderName,

@@ -1,7 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
 pub use world_test_support::tests::registrar::*;
-use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotAuthorityLibraryDispatcher};
-use crate::resources::IResourceOperationsLibraryDispatcher;
 use crate::tests::army_merge::{progress, slot_at_home, timers, write_progress};
 
 #[test]
@@ -447,110 +445,22 @@ fn settlement_rate() -> u128 {
     crate::logic::resources::rule(crate::resources::LABOR).realm_rate.into()
 }
 
-fn level_up(d: super::Deployment, home: ResourceKey, level: u8, at: u64) {
-    for cost in crate::logic::upgrades::recipe(level).costs {
-        crate::tests::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
-    }
-    assert!(execute_in_game(d, home.game_id, Command::LevelUp(home.entity_id), at));
-}
-
-fn rate_as_before_catch_up(d: super::Deployment, home: ResourceKey, at: u64) {
-    snforge_std::interact_with_state(
-        d.games,
-        || {
-            let resources = IResourceOperationsLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES),
-            };
-            let context = crate::commands::resource_context(crate::commands::load_context(home.game_id, 0, at));
-            let labor = crate::resources::LABOR;
-            resources.stop_production(home, labor, crate::logic::resources::castle_labor_rate(0), at, context);
-            resources
-                .start_production(
-                    home,
-                    labor,
-                    crate::logic::resources::level_labor_rate(0),
-                    crate::resources::UNLIMITED_OUTPUT,
-                    at,
-                    context,
-                );
-            crate::state::write().structure_rules.catch_up_castles.write((home.game_id, home.entity_id), false);
-        },
-    );
-}
-
-fn catch_up(d: super::Deployment, home: ResourceKey, at: u64) {
-    let mut calldata = array![];
-    (home.game_id, array![home.entity_id].span()).serialize(ref calldata);
-    let calldata = calldata.span();
-    start_cheat_block_timestamp_global(at);
-    snforge_std::interact_with_state(
-        d.games,
-        || {
-            ISlotAuthorityLibraryDispatcher {
-                class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::CONSTRUCTION),
-            }
-                .slot_authority(crate::game::FRONTIER, calldata)
-        },
-    );
-}
-
 #[test]
-fn a_castle_makes_empire_labor_at_every_level_from_that_second() {
-    let d = setup();
-    let (game_id, home, _) = expedition_home(d);
-    let empire = 8 * settlement_rate();
-    assert_eq!(castle_rate(d, home), empire);
-    let at = super::play_fixture::FIXTURE_START + 50;
-    crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at);
-    level_up(d, home, 1, at);
-    let labor = ResourceSlot { game_id, entity_id: home.entity_id, resource_type: crate::resources::LABOR };
-    let before = IResourceOperationsDispatcher { contract_address: d.games }.resource_balance(labor);
-    assert_eq!(castle_rate(d, home), empire);
-    crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at + 3600);
-    assert_eq!(
-        IResourceOperationsDispatcher { contract_address: d.games }.resource_balance(labor), before + 3600 * empire,
-    );
-    level_up(d, home, 2, at + 3600);
-    assert_eq!(castle_rate(d, home), empire);
-    level_up(d, home, 3, at + 3600);
-    assert_eq!(castle_rate(d, home), empire);
-}
-
-#[test]
-fn a_castle_from_before_the_catch_up_is_rerated_once_and_keeps_the_empire_rate_at_city() {
+fn a_castle_makes_its_own_levels_labor_doubling_at_each_from_that_second() {
     let d = setup();
     let (_, home, _) = expedition_home(d);
-    let at = super::play_fixture::FIXTURE_START + 50;
-    rate_as_before_catch_up(d, home, at);
-    assert_eq!(castle_rate(d, home), settlement_rate());
-    catch_up(d, home, at);
-    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
-    catch_up(d, home, at + 1);
-    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
-    level_up(d, home, 1, at + 1);
-    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
-}
-
-#[test]
-fn a_castle_from_before_the_catch_up_that_levels_first_lands_on_the_empire_rate() {
-    let d = setup();
-    let (_, home, _) = expedition_home(d);
-    let at = super::play_fixture::FIXTURE_START + 50;
-    rate_as_before_catch_up(d, home, at);
-    level_up(d, home, 1, at);
-    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
-    catch_up(d, home, at + 1);
-    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
-}
-
-#[test]
-fn each_castle_level_stores_the_next_level_price() {
-    let stores = crate::balance::structures::LABOR_STORES.span();
-    for level in 0..3_u8 {
-        let store: u128 = Into::<u32, u128>::into(*stores.at(level.into())) * RESOURCE_PRECISION;
-        for cost in crate::logic::upgrades::recipe(level + 1).costs {
-            assert!(store >= *cost.amount, "a castle level cannot hold the next level's price");
-        }
+    let mut at = super::play_fixture::FIXTURE_START + 50;
+    let mut expected = settlement_rate();
+    assert_eq!(castle_rate(d, home), expected);
+    for _ in 0..crate::balance::structures::REALM_UPGRADE_MAX {
+        crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at);
+        crate::tests::building_commands::level_up(d, home, at);
+        expected *= 2;
+        assert_eq!(castle_rate(d, home), expected);
+        crate::tests::frontier_economy::drain(d, home, crate::resources::LABOR, at);
+        at += 3600;
+        crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at);
+        assert_eq!(crate::tests::frontier_economy::stored(d, home, crate::resources::LABOR), 3600 * expected);
     }
 }
 

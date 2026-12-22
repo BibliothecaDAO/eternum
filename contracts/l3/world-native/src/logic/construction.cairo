@@ -93,6 +93,7 @@ pub mod ConstructionLogic {
             let rule = self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category: command.category });
             let board = crate::logic::buildings::board();
             self.assert_board_category(key, command.category);
+            self.settle_before_store_change(key, command.category, context);
             self.erect_building(key, actor, location, coord, command.category, context.timestamp);
             self.change_board_building(key, base, command.category, board, true, context);
             let count = self.standing(key, command.category);
@@ -128,6 +129,7 @@ pub mod ConstructionLogic {
                 building.category != 25 || command.coord.x != 10 || command.coord.y != 10,
                 "cannot destroy labor building",
             );
+            self.settle_before_store_change(key, building.category, context);
             self.buildings.remove(location, building);
             let board = crate::logic::buildings::board();
             self.change_board_building(key, base, building.category, board, false, context);
@@ -231,34 +233,17 @@ pub mod ConstructionLogic {
             ()
         }
     }
-    #[abi(embed_v0)]
-    impl CatchUpCastles of crate::logic::release::ISlotAuthority<ContractState> {
-        fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
-            let mut fields = calldata;
-            let (game_id, realms): (u32, Span<u64>) = Serde::deserialize(ref fields).expect('INVALID_CASTLES');
-            assert!(fields.is_empty(), "invalid castles");
-            assert!(
-                crate::logic::release::class_of(
-                    game_id, crate::slots::CONSTRUCTION,
-                ) == crate::logic::release::family_class(family, crate::slots::CONSTRUCTION),
-                "game runs another release",
-            );
-            let context = crate::commands::load_context(game_id, 0, starknet::get_block_timestamp());
-            for realm in realms {
-                let key = ResourceKey { game_id, entity_id: *realm };
-                let base = crate::logic::structures::record(key).base;
-                if base.category == crate::taxonomy::REALM_CATEGORY
-                    && !crate::logic::resources::catches_up(key)
-                    && self.has_castle(key) {
-                    self.raise_castle_labor(key, base.level, base.level, context);
-                }
-            }
-            array![].span()
-        }
-    }
-
     #[generate_trait]
     impl Internal of InternalTrait {
+        fn settle_before_store_change(
+            ref self: ContractState, key: ResourceKey, category: u8, context: crate::commands::ExecutionContext,
+        ) {
+            if crate::logic::stores::is_store_building(category) {
+                self
+                    .resources_dispatcher(key.game_id)
+                    .settle_production(key, context.timestamp, crate::commands::resource_context(context));
+            }
+        }
         fn erect_building(
             ref self: ContractState,
             key: ResourceKey,
@@ -441,7 +426,7 @@ pub mod ConstructionLogic {
                 .stop_production(
                     key,
                     crate::resources::LABOR,
-                    crate::logic::resources::running_castle_labor_rate(key, level),
+                    crate::logic::resources::level_labor_rate(level),
                     context.timestamp,
                     resource_context,
                 );
@@ -449,12 +434,11 @@ pub mod ConstructionLogic {
                 .start_production(
                     key,
                     crate::resources::LABOR,
-                    crate::logic::resources::castle_labor_rate(next_level),
+                    crate::logic::resources::level_labor_rate(next_level),
                     crate::resources::UNLIMITED_OUTPUT,
                     context.timestamp,
                     resource_context,
                 );
-            crate::logic::resources::mark_catch_up(key);
         }
     }
 }

@@ -2,7 +2,13 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useCallback } from "react";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
-import { DEEP_PAYOUT_MODELS, type ExpeditionRules, getBalance, ResourceManager } from "@bibliothecadao/eternum";
+import {
+  DEEP_PAYOUT_MODELS,
+  type ExpeditionRules,
+  getBalance,
+  ResourceManager,
+  sharingStore,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
@@ -15,8 +21,8 @@ const AMBER_FILL_SHARE = 0.8;
 /** One of the realm's stores as the strip and Production read it, in whole units; unknown is undefined. */
 type RealmStore = {
   amount: number | undefined;
-  /** The store's own limit (the contract's store_limit); none for Essence. */
   limit: number | undefined;
+  filled: number | undefined;
   perHour: number | undefined;
   /** Seconds until its next whole unit is in, counted from what has accrued since the last; none when it does not fill. */
   nextIn: number | undefined;
@@ -35,13 +41,26 @@ export const readRealmStore = (
   const stock = FRONTIER_STORES[kind].resource;
   const realmId = safeInteger(realm.entity_id);
   const amount = wholeBalance(store, realmId, stock, clock.now, realm.game_id);
-  const rawLimit = new ResourceManager(store, realmId, realm.game_id).storeLimit(stock);
+  const manager = new ResourceManager(store, realmId, realm.game_id);
+  const rawLimit = manager.storeLimit(stock);
   const limit = rawLimit === undefined ? undefined : Number(rawLimit / RESOURCE_PRECISION_BIGINT);
   const perHour = realmPerHour(store, realmId, stock, clock.now);
-  const fullIn = secondsUntilFull(amount, limit, perHour);
+  const sharing = sharingStore(stock);
+  const full = limit !== undefined && manager.balanceWithProduction(clock.now, stock)?.hasReachedMaxCapacity;
+  const filled = full
+    ? limit
+    : sumKnown(sharing.map((resource) => wholeBalance(store, realmId, resource, clock.now, realm.game_id)));
+  const fillPerHour = sumKnown(sharing.map((resource) => realmPerHour(store, realmId, resource, clock.now)));
+  const fullIn = secondsUntilFull(filled, limit, fillPerHour);
   const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, perHour, realm.game_id);
-  return { amount, limit, perHour, nextIn, fullIn, tone: storeTone(amount, limit, fullIn) };
+  return { amount, limit, filled, perHour, nextIn, fullIn, tone: storeTone(filled, limit, fullIn) };
 };
+
+const sumKnown = (amounts: readonly (number | undefined)[]): number | undefined =>
+  amounts.reduce<number | undefined>(
+    (sum, amount) => (sum === undefined || amount === undefined ? undefined : sum + amount),
+    0,
+  );
 
 const wholeBalance = (
   store: NativeFactStore,
@@ -99,6 +118,7 @@ export const REALM_STORE_MODELS = [
   "ResourceWeight",
   "BoardRules",
   "RealmKnowledge",
+  "StructureBuildings",
   "Structure",
   "ExplorerTroops",
   "ArmyProgress",

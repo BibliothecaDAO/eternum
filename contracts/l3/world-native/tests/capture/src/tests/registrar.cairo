@@ -129,10 +129,7 @@ fn a_realm_deploys_two_armies_as_a_settlement_and_five_as_an_empire_without_guar
     assert!(!execute_in_game(d, game_id, muster_command(home, category, 2, 2), NOW));
     assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "army limit");
     for level in 1_u8..4 {
-        for cost in crate::logic::upgrades::recipe(level).costs {
-            super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
-        }
-        assert!(execute_in_game(d, game_id, Command::LevelUp(home.entity_id), NOW));
+        super::building_commands::level_up(d, home, NOW);
         assert_eq!(structures.structure(home).unwrap().base.troop_max_guard_count, 0);
         fund(d, home);
         assert!(execute_in_game(d, game_id, muster_command(home, category, level + 1, level + 1), NOW));
@@ -264,7 +261,7 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let home = ResourceKey { game_id, entity_id: army.owner };
     let wheat = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::WHEAT };
-    let cap = Into::<u32, u128>::into(crate::balance::structures::BOARD.empire_resource_cap) * RESOURCE_PRECISION;
+    let cap = super::building_commands::store_limit(d, home, crate::resources::WHEAT);
     if full {
         super::resource_commands::grant(d, home, crate::resources::WHEAT, cap);
     } else {
@@ -276,10 +273,6 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     } else {
         0
     });
-    assert_eq!(
-        snforge_std::interact_with_state(d.games, || crate::logic::stores::store_limit(home, crate::resources::WHEAT)),
-        Some(cap),
-    );
     let attack = Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: id });
     assert!(execute_in_game(d, game_id, attack, NOW + 1));
     let site = snforge_std::interact_with_state(

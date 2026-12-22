@@ -283,7 +283,7 @@ describe("native presets", () => {
       output_step_bps: 2000,
       storage_step_bps: 4000,
       ration_step: precision / 5n,
-      troop_store_deploys: 2,
+      troop_store_deploys: 0,
       settlement_resource_cap: 6000,
       city_resource_cap: 18000,
       kingdom_resource_cap: 40000,
@@ -819,11 +819,7 @@ describe("the Frontier playground preset", () => {
       0,
     );
     expect(start.get(ResourcesIds.Essence)).toBeGreaterThan(essenceForEveryTier);
-    // A castle stores two full deploys of its level; a Settlement's stores hold what the realm starts with, no more.
-    const config = load(FRONTIER_PLAYGROUND_PRESET_ID);
-    const settlementStore =
-      config.troop.limit.settlementDeploymentCap *
-      nativePresets[FRONTIER_PLAYGROUND_PRESET_ID]!.board!.troopStoreDeploys;
+    const settlementStore = nativePresets[FRONTIER_PLAYGROUND_PRESET_ID]!.board!.resourceStoreCaps[0];
     for (const resource of [ResourcesIds.Labor, ResourcesIds.Wheat, ResourcesIds.Knight])
       expect(start.get(resource)).toBe(settlementStore);
   });
@@ -1215,7 +1211,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.rules).toContain("day_unit_seconds: 0");
   expect(modules.rules).toContain("entry_rule: 2");
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
-  for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
+  for (const absent of ["BOARD", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
 });
 

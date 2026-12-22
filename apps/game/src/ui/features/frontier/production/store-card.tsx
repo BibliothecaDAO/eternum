@@ -15,6 +15,7 @@ export type StoreLine = {
   tier?: Rank;
   held: number | undefined;
   limit: number | undefined;
+  filled?: number;
   tone: Tone;
   /** Seconds until it is full; 0 when full, undefined while the limit or the rate is unknown. */
   fullIn: number | undefined;
@@ -33,7 +34,8 @@ export const StoreCard = ({
   onSpend: (at: SpentAt) => void;
   onBuild: () => void;
 }) => {
-  const full = line.limit !== undefined && line.held !== undefined && line.held >= line.limit;
+  const filled = line.filled ?? line.held;
+  const full = line.limit !== undefined && filled !== undefined && filled >= line.limit;
   const {
     icon,
     word,
@@ -75,15 +77,14 @@ export const StoreCard = ({
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1">
             <HudMeter
-              share={line.held === undefined || line.limit <= 0 ? 0 : line.held / line.limit}
+              share={filled === undefined || line.limit <= 0 ? 0 : filled / line.limit}
               tone={HUD_TONE[line.tone]}
               label={word}
             />
           </span>
-          {/* A full store holds its limit, so it says the one number beside Full. */}
           <span className="whitespace-nowrap text-hud-label tabular-nums">
             {formatAmount(line.held)}
-            {!full && ` / ${formatAmount(line.limit)}`}
+            {line.held !== line.limit && ` / ${formatAmount(line.limit)}`}
           </span>
         </span>
       )}
@@ -126,6 +127,6 @@ const StoreAsk = ({
       </HudButton>
     );
   if (line.fullIn === undefined) return null;
-  const share = line.tone === "amber" ? nearFullShare(line.held, line.limit) : undefined;
+  const share = line.tone === "amber" ? nearFullShare(line.filled ?? line.held, line.limit) : undefined;
   return <FullIn seconds={line.fullIn} tone={share !== undefined ? "warn" : undefined} share={share} />;
 };

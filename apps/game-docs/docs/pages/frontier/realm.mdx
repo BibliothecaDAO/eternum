@@ -22,16 +22,22 @@ A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting
 ## The castle
 
 Upgrade your castle for {FRONTIER.realm.castleLabor[0]}, {FRONTIER.realm.castleLabor[1]}, then
-{FRONTIER.realm.castleLabor[2]} labor. Each level's labor store holds the full price of the next upgrade. Raising your
-castle opens another ring of plots and raises the max troops per deploy. Every level up to {FRONTIER.realm.catchUpLevel}
-makes castle labor and stores wheat and labor as that level does.
+{FRONTIER.realm.castleLabor[2]} labor. Raising your castle opens another ring of plots, raises the max troops per
+deploy, doubles its labor per hour, and doubles its base store.
 
-| Castle level                     | Plots                     | Troops per deploy              | Castle labor/h                       | Wheat stored                | Labor stored                     |
-| -------------------------------- | ------------------------- | ------------------------------ | ------------------------------------ | --------------------------- | -------------------------------- |
-| {FRONTIER.realm.castleLevels[0]} | {FRONTIER.realm.plots[0]} | {FRONTIER.realm.deployCaps[0]} | {FRONTIER.realm.castleLaborRates[0]} | {FRONTIER.realm.storage[0]} | {FRONTIER.realm.laborStorage[0]} |
-| {FRONTIER.realm.castleLevels[1]} | {FRONTIER.realm.plots[1]} | {FRONTIER.realm.deployCaps[1]} | {FRONTIER.realm.castleLaborRates[1]} | {FRONTIER.realm.storage[1]} | {FRONTIER.realm.laborStorage[1]} |
-| {FRONTIER.realm.castleLevels[2]} | {FRONTIER.realm.plots[2]} | {FRONTIER.realm.deployCaps[2]} | {FRONTIER.realm.castleLaborRates[2]} | {FRONTIER.realm.storage[2]} | {FRONTIER.realm.laborStorage[2]} |
-| {FRONTIER.realm.castleLevels[3]} | {FRONTIER.realm.plots[3]} | {FRONTIER.realm.deployCaps[3]} | {FRONTIER.realm.castleLaborRates[3]} | {FRONTIER.realm.storage[3]} | {FRONTIER.realm.laborStorage[3]} |
+The base store is the same for wheat, for labor, and for all your troops together: {FRONTIER.troops.knight},
+{FRONTIER.troops.archer}, and {FRONTIER.troops.scout} share one troop store. Each {FRONTIER.names.laborStore},
+{FRONTIER.names.wheatStore}, or {FRONTIER.names.troopStore} adds {FRONTIER.realm.storeStep} of the base store to its own
+store only. What does not fit is lost. To hold the labor for the next upgrade, you need
+{FRONTIER.realm.laborStoresFor[1]} {FRONTIER.names.laborStore} at {FRONTIER.realm.castleLevelInline[1]} and
+{FRONTIER.realm.laborStoresFor[2]} at {FRONTIER.realm.castleLevelInline[2]}.
+
+| Castle level                     | Plots                     | Troops per deploy              | Castle labor/h                       | Base store                  |
+| -------------------------------- | ------------------------- | ------------------------------ | ------------------------------------ | --------------------------- |
+| {FRONTIER.realm.castleLevels[0]} | {FRONTIER.realm.plots[0]} | {FRONTIER.realm.deployCaps[0]} | {FRONTIER.realm.castleLaborRates[0]} | {FRONTIER.realm.storage[0]} |
+| {FRONTIER.realm.castleLevels[1]} | {FRONTIER.realm.plots[1]} | {FRONTIER.realm.deployCaps[1]} | {FRONTIER.realm.castleLaborRates[1]} | {FRONTIER.realm.storage[1]} |
+| {FRONTIER.realm.castleLevels[2]} | {FRONTIER.realm.plots[2]} | {FRONTIER.realm.deployCaps[2]} | {FRONTIER.realm.castleLaborRates[2]} | {FRONTIER.realm.storage[2]} |
+| {FRONTIER.realm.castleLevels[3]} | {FRONTIER.realm.plots[3]} | {FRONTIER.realm.deployCaps[3]} | {FRONTIER.realm.castleLaborRates[3]} | {FRONTIER.realm.storage[3]} |
 
 ## Research
 
@@ -83,9 +89,8 @@ lore** unlocks at **{FRONTIER.research.lore[1].opensAt}**, and **Spire lore** un
 
 ## Daily quests
 
-Complete today's quest, then press **Collect** to receive {FRONTIER.quest.catchUpPay} at every castle level up to
-{FRONTIER.realm.catchUpLevel}. A home settled on a **Realm NFT** boosts quest labor and Essence by
-{FRONTIER.quest.realmBonusExtra}; a home settled on a **Wonder Realm NFT**, the **Ancient Seal**, or an active **Welcome
-Pack** boosts both by {FRONTIER.quest.bonusExtra} (the highest applies). The **Ancient Seal** also adds
-+{FRONTIER.quest.sealDailyFragments} Fragments per daily quest. See [Daily quests](/frontier/quests) for all
-{FRONTIER.quest.count} quests and rewards.
+Complete today's quest, then press **Collect** to receive labor and Essence. The reward doubles at each castle level. A
+home settled on a **Realm NFT** boosts quest labor and Essence by {FRONTIER.quest.realmBonusExtra}; a home settled on a
+**Wonder Realm NFT**, the **Ancient Seal**, or an active **Welcome Pack** boosts both by {FRONTIER.quest.bonusExtra}
+(the highest applies). The **Ancient Seal** also adds +{FRONTIER.quest.sealDailyFragments} Fragments per daily quest.
+See [Daily quests](/frontier/quests) for all {FRONTIER.quest.count} quests and rewards.

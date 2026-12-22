@@ -180,9 +180,17 @@ fn collect_at(d: Deployment, home: ResourceKey, castle: u8) -> (u128, u128) {
     (labor / crate::rules::RESOURCE_PRECISION, essence / crate::rules::RESOURCE_PRECISION)
 }
 
-const PLAIN: u128 = 8000;
-const REALM: u128 = 10000;
-const HIGHEST: u128 = 12000;
+const PLAIN: u128 = crate::balance::quests::LABOR_AMOUNT;
+const REALM: u128 = PLAIN * 5 / 4;
+const HIGHEST: u128 = PLAIN * 3 / 2;
+
+fn at_castle(reward: u128, castle: u8) -> u128 {
+    let mut doubled = reward;
+    for _ in 1..castle {
+        doubled *= 2;
+    }
+    doubled
+}
 
 fn paid(reward: u128) -> (u128, u128) {
     (reward, reward)
@@ -228,47 +236,47 @@ fn assert_rewards(reward: u128, held: Held, seal: bool, welcome: bool) {
         if welcome {
             credit_welcome_pack(d, game_id, FIXTURE_START);
         }
-        assert_eq!(collect_at(d, home, castle), paid(reward));
+        assert_eq!(collect_at(d, home, castle), paid(at_castle(reward, castle)));
     }
 }
 
 #[test]
-fn a_home_without_a_source_collects_plain_labor_and_essence_at_every_castle_level() {
+fn a_home_without_a_source_collects_plain_labor_and_essence_and_doubles_at_every_castle_level() {
     assert_rewards(PLAIN, Held::Nothing, false, false);
 }
 
 #[test]
-fn a_home_settled_on_a_realm_raises_labor_and_essence_by_a_quarter_at_every_castle_level() {
+fn a_home_settled_on_a_realm_raises_labor_and_essence_by_a_quarter_and_doubles_at_every_castle_level() {
     assert_rewards(REALM, Held::Realm, false, false);
 }
 
 #[test]
-fn a_home_settled_on_a_wonder_raises_labor_and_essence_by_half_at_every_castle_level() {
+fn a_home_settled_on_a_wonder_raises_labor_and_essence_by_half_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Wonder, false, false);
 }
 
 #[test]
-fn a_seal_raises_labor_and_essence_by_half_at_every_castle_level() {
+fn a_seal_raises_labor_and_essence_by_half_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Nothing, true, false);
 }
 
 #[test]
-fn the_welcome_days_raise_labor_and_essence_by_half_at_every_castle_level() {
+fn the_welcome_days_raise_labor_and_essence_by_half_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Nothing, false, true);
 }
 
 #[test]
-fn a_seal_over_a_held_realm_pays_the_seal_alone_at_every_castle_level() {
+fn a_seal_over_a_held_realm_pays_the_seal_alone_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Realm, true, false);
 }
 
 #[test]
-fn the_welcome_days_over_a_held_realm_pay_their_own_bonus_at_every_castle_level() {
+fn the_welcome_days_over_a_held_realm_pay_their_own_bonus_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Realm, false, true);
 }
 
 #[test]
-fn every_source_together_pays_the_highest_once_at_every_castle_level() {
+fn every_source_together_pays_the_highest_once_and_doubles_at_every_castle_level() {
     assert_rewards(HIGHEST, Held::Wonder, true, true);
 }
 
@@ -325,7 +333,7 @@ fn a_realm_attached_before_this_release_leaves_the_home_playing_and_pays_no_bonu
         let (home, realm_id) = found_free(d, game_id);
         write_traits(d, realm_id, held);
         attached_before_this_release(d, game_id, home, realm_id);
-        assert_eq!(collect_at(d, home, 2), paid(PLAIN));
+        assert_eq!(collect_at(d, home, 2), paid(at_castle(PLAIN, 2)));
         register(
             d,
             game_id,
@@ -463,6 +471,7 @@ fn found(d: Deployment, game_id: u32) -> ResourceKey {
 }
 
 fn upgrade(d: Deployment, home: ResourceKey, level: u8) {
+    world_test_support::tests::building_commands::build_labor_stores(d, home, FIXTURE_START);
     let costs = interact_with_state(d.games, || crate::logic::upgrades::recipe(level).costs);
     for cost in costs {
         fund(d, home, *cost.resource_type, *cost.amount);
@@ -506,7 +515,7 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                granted(d.actor, PLAIN),
+                granted(d.actor, at_castle(PLAIN, 2)),
             );
         },
     );

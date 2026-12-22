@@ -64,7 +64,7 @@
   "live /games/:id/snapshot?models": "864 a7c07daaca1a4deece49d12b3d9b4c59",
   "live /games/:id/snapshot?models&owner": "45 52b9d5770d9a239b8d39d5cfaa1c4184",
   "live /games/:id/stats": "18 be635f0775a66224c35470c0eda3fc6b",
-  "live /games?player": "1177 72b116a6b5616e9474e5cbebb275720c",
+  "live /games?player": "1177 2137f147bb63a766237ee62812d1492e",
   "live /health": "9 e06d69e15d7a2b549ba253cb25728103",
   "live /history/story-events": "9 b70e3ed6f585537f17054afe63d05823",
   "live /history/story-events?after": "36 a30fc9b92440fba80e2808d1f2a8fab3",
@@ -125,6 +125,6 @@
   "rules release 49": "177 4a8c238f2bd978db078adfcf01aaf318",
   "rules release 50": "888 8b0f1e838b6986c61fc016052ffd4c8f",
   "rules release 51": "176 d5af7e88be9876faf1a25d1d54ec97c7",
-  "rules release 52": "968 0b4636503070e613c08ddae51ef9206b",
+  "rules release 52": "968 280d72d6e328732948a6888480aa25ff",
   "rules release 53": "185 6323baaa4328774edc0eb63e4f8c610e"
 }

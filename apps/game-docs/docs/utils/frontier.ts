@@ -78,7 +78,6 @@ import {
   beastOf,
   buildingName,
   castleLaborScale,
-  catchUpLevel,
   CONTRACT,
   dailyQuests,
   deepSites,
@@ -274,11 +273,15 @@ if (workshopBaseLabor + barracksBaseLabor + farmBaseLabor > startingLabor) {
     `Starter buildings (${workshopBaseLabor + barracksBaseLabor + farmBaseLabor}) exceed starting labor (${startingLabor})`,
   );
 }
-for (let level = 0; level < config.realmMaxLevel - 1; level += 1) {
-  const upgradeCost = config.realmUpgradeCosts[level + 1][0].amount;
-  const cap = frontierPreset.board.laborStoreCaps![level];
-  if (cap < upgradeCost) throw new Error(`Level ${level + 1} labor cap (${cap}) cannot hold upgrade (${upgradeCost})`);
-}
+const baseStore = frontierPreset.board.resourceStoreCaps;
+const storeCopiesFor = (level: number): number =>
+  Math.max(
+    0,
+    Math.ceil(
+      (config.realmUpgradeCosts[level + 1][0].amount / baseStore[level]! - 1) /
+        (frontierPreset.board.storageStepBps / 10_000),
+    ),
+  );
 const copyCostGroups = new Map<number, string[]>();
 for (const id of FRONTIER_BUILDING_TYPES) {
   const base = config.buildings.simpleBuildingCost[id][0].amount;
@@ -646,7 +649,6 @@ export const FRONTIER = {
     firstMinuteSummary: `${buildingName(research.WORKSHOP, true)} (${n(workshopBaseLabor)}) + ${buildingName(research.BARRACKS, true)} (${n(barracksBaseLabor)}) + ${buildingName(research.FARM, true)} (${n(farmBaseLabor)}) = ${n(workshopBaseLabor + barracksBaseLabor + farmBaseLabor)} labor`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
-    catchUpLevel: castleLevelInline(rule.CATCH_UP_LIMIT),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
     maxLevel: n(config.realmMaxLevel),
     plots: Array.from({ length: config.realmMaxLevel }, (_, level) => n(buildablePlotCount(level))),
@@ -660,12 +662,9 @@ export const FRONTIER = {
     castleLabor: [1, 2, 3].map((level) => n(config.realmUpgradeCosts[level][0].amount)),
     demolitionRefund: pct(frontierPreset.board.demolitionRefundBps),
     deployWheat: n(config.resources.productionBySimpleRecipe[KNIGHT][0].amount),
-    storage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      n(frontierPreset.board.resourceStoreCaps[catchUpLevel(level)]!),
-    ),
-    laborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      n(frontierPreset.board.laborStoreCaps![catchUpLevel(level)]!),
-    ),
+    storage: baseStore.map(n),
+    storeStep: pct(frontierPreset.board.storageStepBps),
+    laborStoresFor: Array.from({ length: config.realmMaxLevel - 1 }, (_, level) => n(storeCopiesFor(level))),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
       perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
@@ -790,6 +789,9 @@ export const FRONTIER = {
     range: buildingName(research.RANGE, true),
     scoutsLodge: buildingName(research.SCOUTS_LODGE, true),
     workshop: buildingName(research.WORKSHOP, true),
+    laborStore: buildingName(research.LABOR_STORE, true),
+    wheatStore: buildingName(research.WHEAT_STORE, true),
+    troopStore: buildingName(research.TROOP_STORE, true),
     deep: sharedWords.layerNames[3],
   },
   rangeOpens: castleLevelInline(buildingOpensAtLevel(research.RANGE)),
@@ -823,7 +825,6 @@ export const FRONTIER = {
     count: n(dailyQuests.length),
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
     realmBonusExtra: `+${n(questRules.REALM_BONUS_PERCENT - 100)}%`,
-    catchUpPay: `${n(Math.floor((questPreset.labor * questRewardPercent(0, 0)) / 100))} labor and ${n(Math.floor((questPreset.essence * questRewardPercent(0, 0)) / 100))} Essence`,
     sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),

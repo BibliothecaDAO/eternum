@@ -9,7 +9,6 @@ import {
   BEASTS,
   BuildingType,
   castleLaborScale,
-  catchUpLevel,
   formatRate,
   FRIEND_FRAGMENTS,
   rankName,
@@ -77,7 +76,6 @@ import { buildingIcon, buildingName } from "@/ui/features/frontier/build/buildin
 import {
   nativeFragmentConstants,
   nativeResearchConstants as research,
-  nativeStructureConstants,
   REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
 } from "@bibliothecadao/eternum/game-client";
@@ -182,42 +180,26 @@ const CITY_CASTLE_LABOR_PER_HOUR =
   RESOURCE_PRECISION;
 
 const BOARD = release.definition.structures.board.Some;
-const TROOP_LIMITS = release.definition.rules.troop_limit_config;
-const castleStores = (level: number) => {
-  const at = catchUpLevel(level);
-  return {
-    labor: nativeStructureConstants.LABOR_STORES[at]!,
-    wheat: [
-      BOARD.settlement_resource_cap,
-      BOARD.city_resource_cap,
-      BOARD.kingdom_resource_cap,
-      BOARD.empire_resource_cap,
-    ][at]!,
-    troops:
-      [
-        TROOP_LIMITS.settlement_deployment_cap,
-        TROOP_LIMITS.city_deployment_cap,
-        TROOP_LIMITS.kingdom_deployment_cap,
-        TROOP_LIMITS.empire_deployment_cap,
-      ][at]! * BOARD.troop_store_deploys,
-  };
-};
-const CITY_STORES = castleStores(RealmLevels.City);
+const castleStore = (level: number) =>
+  [BOARD.settlement_resource_cap, BOARD.city_resource_cap, BOARD.kingdom_resource_cap, BOARD.empire_resource_cap][
+    level
+  ]!;
+const CITY_STORE = castleStore(RealmLevels.City);
 
 const STORES = [
   store("essence", 18_250),
-  store("labor", 9_640, CITY_STORES.labor, "calm", CITY_CASTLE_LABOR_PER_HOUR),
-  store("wheat", 4_410, CITY_STORES.wheat, "calm", 1_200),
-  store("troops", 1_200, CITY_STORES.troops, "calm", 180),
+  store("labor", 9_640, CITY_STORE, "calm", CITY_CASTLE_LABOR_PER_HOUR),
+  store("wheat", 4_410, CITY_STORE, "calm", 1_200),
+  store("troops", 1_200, CITY_STORE, "calm", 180),
 ];
 /** The realm's Essence short of its Workshops' next tier (8,000), as the top bar and the Workshop's card both read it. */
 const SHORT_ESSENCE = 6_800;
 const SHORT_ESSENCE_STORES = [store("essence", SHORT_ESSENCE), ...STORES.slice(1)];
 const FULL_STORES = [
   store("essence", 18_250),
-  store("labor", CITY_STORES.labor, CITY_STORES.labor, "ember"),
-  store("wheat", CITY_STORES.wheat - 420, CITY_STORES.wheat, "amber"),
-  store("troops", 1_200, CITY_STORES.troops),
+  store("labor", CITY_STORE, CITY_STORE, "ember"),
+  store("wheat", CITY_STORE - 420, CITY_STORE, "amber"),
+  store("troops", 1_200, CITY_STORE),
 ];
 const UNKNOWN_STORES = [
   store("essence", undefined),
@@ -440,8 +422,8 @@ const CASTLE_SIDE = (level: number) => ({
   art: realmMeaning(level),
   plots: [6, 18, 36, 60][level],
   slots: [3, 4, 5, 6][level],
-  wheatStore: castleStores(level).wheat,
-  laborStore: castleStores(level).labor,
+  wheatStore: castleStore(level),
+  laborStore: castleStore(level),
   maxArmySize: [3_000, 9_000, 25_000, 50_000][level],
 });
 
@@ -456,9 +438,9 @@ const WHEAT_LINE: StoreLine = {
   perHour: 1_500,
   tier: 5,
   held: 4_410,
-  limit: CITY_STORES.wheat,
+  limit: CITY_STORE,
   tone: "calm",
-  fullIn: Math.round(((CITY_STORES.wheat - 4_410) / 1_500) * HOUR),
+  fullIn: Math.round(((CITY_STORE - 4_410) / 1_500) * HOUR),
   noBuilding: false,
   makers: ["9 Farms · +25/min"],
 };
@@ -738,9 +720,9 @@ const STATES = {
     clock: NIGHT,
     stores: [
       store("essence", 24_650),
-      store("labor", 10_790, CITY_STORES.labor),
-      store("wheat", 15_560, CITY_STORES.wheat),
-      store("troops", 7_400, CITY_STORES.troops),
+      store("labor", 10_790, CITY_STORE),
+      store("wheat", 15_560, CITY_STORE),
+      store("troops", 7_400, CITY_STORE),
     ],
     armies: [],
   },

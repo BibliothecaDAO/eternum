@@ -1,25 +1,36 @@
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
-import {
-  nativeResearchConstants as research,
-  nativeStructureConstants,
-} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { NativeFactStore } from "../client/native-fact-store";
 import type { GameSyncFact } from "../sync/game-sync-types";
 import { setBuildingCount } from "../utils/packed-data";
 import { ResourceManager } from "./resource-manager";
 
-const storerooms = (count: number) => ({
-  StructureBuildings: {
-    game_id: 1,
-    entity_id: 7,
-    packed_counts_1: setBuildingCount(research.STOREROOM, [0n, 0n, 0n], count)[0]!,
-    packed_counts_2: 0n,
-    packed_counts_3: 0n,
-    population: { current: 0, max: 0 },
-  },
-});
+const { Some: BOARD } = release.definition.structures.board;
+const BASE_STORES = [
+  BOARD.settlement_resource_cap,
+  BOARD.city_resource_cap,
+  BOARD.kingdom_resource_cap,
+  BOARD.empire_resource_cap,
+].map((cap) => BigInt(cap) * RESOURCE_PRECISION_BIGINT);
+const { Wheat, Labor, Knight, Archer, Paladin } = ResourcesIds;
+const TROOPS = [Knight, Archer, Paladin];
+
+const standing = (copies: Partial<Record<number, number>>) => {
+  let counts = [0n, 0n, 0n];
+  for (const [category, count] of Object.entries(copies)) counts = setBuildingCount(Number(category), counts, count!);
+  return {
+    StructureBuildings: {
+      game_id: 1,
+      entity_id: 7,
+      packed_counts_1: counts[0]!,
+      packed_counts_2: counts[1]!,
+      packed_counts_3: counts[2]!,
+      population: { current: 0, max: 0 },
+    },
+  };
+};
 const upsert = (key: string, models: Record<string, Record<string, unknown>>): GameSyncFact[] =>
   Object.entries(models).map(([model, value]) => ({ model, key, value }));
 const realm = (level: number) => ({
@@ -38,96 +49,96 @@ const realm = (level: number) => ({
   metadata: { realm_id: 1, village_realm: 0, mine_kind: 0, deepest_depth: 0, has_wonder: false, order: 0 },
 });
 
-const boardRealm = (wheat: bigint) => {
+const boardRealm = () => {
   const store = new NativeFactStore();
   store.setSnapshot({ gameId: 1, complete: true, actor: null, timestamp: 100 });
   store.applyFacts([
     ...upsert("0x1", { SliceRules: { ...release.definition.rules, game_id: 1, mode_rules: 0, day_unit_seconds: 0 } }),
-    ...upsert("0x2", {
-      BoardRules: {
-        game_id: 1,
-        demolition_refund_bps: 0,
-        workshop_rate: 0n,
-        output_step_bps: 2500,
-        troop_store_deploys: 2,
-        settlement_resource_cap: 6000,
-        city_resource_cap: 18000,
-        kingdom_resource_cap: 40000,
-        empire_resource_cap: 80000,
-        storage_step_bps: 5000,
-        ration_step: RESOURCE_PRECISION_BIGINT / 4n,
-      },
-    }),
+    ...upsert("0x2", { BoardRules: { ...BOARD, game_id: 1 } }),
     ...upsert("0x3", { Structure: realm(0) }),
-    ...upsert("0x6", storerooms(0)),
+    ...upsert("0x6", standing({})),
     ...upsert("0x4", { ResourceWeight: { game_id: 1, entity_id: 7, capacity: (1n << 128n) - 1n, weight: 0n } }),
-    ...upsert("0x5", { ResourceBalance: { game_id: 1, entity_id: 7, resource_type: 35, balance: wheat } }),
   ]);
   return { store, manager: new ResourceManager(store, 7, 1) };
 };
 
-describe("a board realm's store limits", () => {
-  const empireTroops =
-    2n * BigInt(release.definition.rules.troop_limit_config.empire_deployment_cap) * RESOURCE_PRECISION_BIGINT;
-  const empireWheat = 80_000n * RESOURCE_PRECISION_BIGINT;
-  const empireLabor = 100_000n * RESOURCE_PRECISION_BIGINT;
+const hold = (store: NativeFactStore, resource: ResourcesIds, balance: bigint, perSecond = 0n) =>
+  store.applyFacts([
+    ...upsert(`0xa${resource}`, {
+      ResourceBalance: { game_id: 1, entity_id: 7, resource_type: resource, balance },
+    }),
+    ...upsert(`0xb${resource}`, {
+      ResourceProduction: {
+        game_id: 1,
+        entity_id: 7,
+        resource_type: resource,
+        building_count: perSecond > 0n ? 1 : 0,
+        production_rate: perSecond,
+        output_amount_left: (1n << 128n) - 1n,
+        last_settled_at: 100,
+        remainder: 0,
+      },
+    }),
+  ]);
 
-  it("gives a Settlement Empire's wheat, labor and troop stores, and Essence none", () => {
-    const { manager } = boardRealm(0n);
-    expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(empireWheat);
-    expect(manager.storeLimit(ResourcesIds.Labor)).toBe(empireLabor);
-    expect(manager.storeLimit(ResourcesIds.Knight)).toBe(empireTroops);
+describe("a board realm's store limits", () => {
+  it("gives wheat, labor and every troop kind the castle's base store, and Essence none", () => {
+    const { store, manager } = boardRealm();
+    BASE_STORES.forEach((base, level) => {
+      store.applyFacts(upsert("0x3", { Structure: realm(level) }));
+      for (const resource of [Wheat, Labor, ...TROOPS]) expect(manager.storeLimit(resource)).toBe(base);
+    });
     expect(manager.storeLimit(ResourcesIds.Essence)).toBeUndefined();
     expect(manager.storeLimit(ResourcesIds.Lords)).toBeUndefined();
+    expect(() => manager.storeLimitAt(4, Wheat)).toThrow("Unknown castle level 4");
   });
 
-  it("adds half the castle base for a Storeroom, independently of troop storage", () => {
-    const { store, manager } = boardRealm(0n);
-    store.applyFacts(upsert("0x6", storerooms(1)));
-    expect(manager.storeLimit(ResourcesIds.Wheat)).toBe((empireWheat * 3n) / 2n);
-    expect(manager.storeLimit(ResourcesIds.Labor)).toBe((empireLabor * 3n) / 2n);
-    expect(manager.storeLimit(ResourcesIds.Knight)).toBe(empireTroops);
+  it("raises each store by half its base for a copy of its own building, and no other store", () => {
+    const { store, manager } = boardRealm();
+    const base = BASE_STORES[0]!;
+    const limits = () => [Labor, Wheat, ...TROOPS].map((resource) => manager.storeLimit(resource));
+    store.applyFacts(upsert("0x6", standing({ [research.LABOR_STORE]: 1 })));
+    expect(limits()).toEqual([(base * 3n) / 2n, base, base, base, base]);
+    store.applyFacts(upsert("0x6", standing({ [research.WHEAT_STORE]: 2, [research.TROOP_STORE]: 3 })));
+    const troops = (base * 5n) / 2n;
+    expect(limits()).toEqual([base, base * 2n, troops, troops, troops]);
+    store.applyFacts(upsert("0x6", standing({ [research.STOREROOM]: 1 })));
+    expect(limits()).toEqual([base, base, base, base, base]);
   });
 
-  it("counts no Storeroom on a realm whose buildings were never written, as the chain reads it", () => {
-    const { store, manager } = boardRealm(0n);
+  it("counts no store building on a realm whose buildings were never written, as the chain reads it", () => {
+    const { store, manager } = boardRealm();
     store.applyFacts([{ model: "StructureBuildings", key: "0x6", value: null }]);
-    expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(empireWheat);
-  });
-
-  it("keeps Empire's stores at every realm level, with and without a Storeroom", () => {
-    const { store, manager } = boardRealm(0n);
-    for (let level = 0; level < 4; level++) {
-      store.applyFacts(upsert("0x3", { Structure: realm(level) }));
-      for (const count of [0, 1]) {
-        store.applyFacts(upsert("0x6", storerooms(count)));
-        expect(manager.storeLimit(ResourcesIds.Wheat)).toBe((empireWheat * BigInt(2 + count)) / 2n);
-        expect(manager.storeLimit(ResourcesIds.Labor)).toBe((empireLabor * BigInt(2 + count)) / 2n);
-        expect(manager.storeLimit(ResourcesIds.Knight)).toBe(empireTroops);
-      }
-    }
+    expect(manager.storeLimit(Wheat)).toBe(BASE_STORES[0]);
   });
 
   it("keeps nothing more in a store at its limit, and shows it full", () => {
-    const { manager } = boardRealm(empireWheat);
-    const wheat = manager.balanceWithProduction(100, ResourcesIds.Wheat)!;
-    expect(wheat.balance).toBe(Number(empireWheat));
-    expect(wheat.hasReachedMaxCapacity).toBe(true);
+    const { store, manager } = boardRealm();
+    hold(store, Wheat, BASE_STORES[0]!, RESOURCE_PRECISION_BIGINT);
+    expect(manager.balanceWithProduction(200, Wheat)).toMatchObject({
+      balance: Number(BASE_STORES[0]),
+      hasReachedMaxCapacity: true,
+      amountProducedLimited: 0n,
+    });
   });
 
-  it("shows Empire's labor store, the release's last LABOR_STORES entry, at every castle level", () => {
-    const { store } = boardRealm(0n);
-    expect(nativeStructureConstants.LABOR_STORES).toEqual([5_000, 15_000, 50_000, 100_000]);
-    for (let level = 0; level < 4; level++) {
-      expect(ResourceManager.castleStoreLimit(store, 1, level, ResourcesIds.Labor)).toBe(empireLabor);
-      expect(ResourceManager.castleStoreLimit(store, 1, level, ResourcesIds.Wheat)).toBe(empireWheat);
-    }
-    expect(() => ResourceManager.castleStoreLimit(store, 1, 4, ResourcesIds.Labor)).toThrow("Unknown castle level 4");
+  it("shares the last room of the troop store by what each kind made, as the contract settles it", () => {
+    const { store, manager } = boardRealm();
+    const one = RESOURCE_PRECISION_BIGINT;
+    const held = BASE_STORES[0]! - 60n * one;
+    hold(store, Knight, 0n, 3n * one);
+    hold(store, Archer, held, 2n * one);
+    hold(store, Paladin, 0n, one);
+    const troopsAt = (tick: number) => TROOPS.map((kind) => manager.balanceWithProduction(tick, kind)!);
+    expect(troopsAt(105).map(({ balance }) => BigInt(balance))).toEqual([15n * one, held + 10n * one, 5n * one]);
+    expect(troopsAt(105).map(({ hasReachedMaxCapacity }) => hasReachedMaxCapacity)).toEqual([false, false, false]);
+    expect(troopsAt(205).map(({ balance }) => BigInt(balance))).toEqual([30n * one, held + 20n * one, 10n * one]);
+    expect(troopsAt(205).map(({ hasReachedMaxCapacity }) => hasReachedMaxCapacity)).toEqual([true, true, true]);
   });
 
   it("has no limit of its own off a board", () => {
-    const { store, manager } = boardRealm(0n);
+    const { store, manager } = boardRealm();
     store.applyFacts([{ model: "BoardRules", key: "0x2", value: null }]);
-    expect(manager.storeLimit(ResourcesIds.Wheat)).toBeUndefined();
+    expect(manager.storeLimit(Wheat)).toBeUndefined();
   });
 });

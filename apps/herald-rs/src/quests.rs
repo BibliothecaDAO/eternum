@@ -261,7 +261,7 @@ fn quest_target(store: &FactStore, game: u32, rules: &Fact, kind: i64, level: i6
 }
 
 fn quest_reward_percent(level: i64, bonus_percent: i64) -> i128 {
-    (100 + bonus_percent as i128) * (TABLES.quest_level_step as i128).pow(level.max(TABLES.catch_up_level) as u32)
+    (100 + bonus_percent as i128) * (TABLES.quest_level_step as i128).pow(level as u32)
 }
 
 pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: i64) -> Read<Option<QuestReading>> {

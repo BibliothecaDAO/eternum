@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { sharedWords, CATCH_UP_LEVEL, formatShort, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
+import { sharedWords, formatShort, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -224,21 +224,6 @@ describe("the status strip", () => {
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
-  });
-
-  it("marks a realm below the catch-up level Catch-up, naming the rank whose castle Labor, quest rewards and storage it gets", () => {
-    for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire]) {
-      act(() =>
-        root.render(<RealmCard name="Duskbite" kind="realm" level={level} fragments={0} lords={null} stores={[]} />),
-      );
-      const mark = host.querySelector("[data-catch-up]");
-      if (level < CATCH_UP_LEVEL) {
-        expect(mark?.textContent).toBe(wordTable.realmCard.catchUp);
-        expect(mark?.getAttribute("aria-label")).toBe(wordTable.realmCard.catchUpLine(rankName(CATCH_UP_LEVEL)));
-      } else {
-        expect(mark).toBeNull();
-      }
-    }
   });
 
   it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {

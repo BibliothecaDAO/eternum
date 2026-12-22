@@ -99,9 +99,14 @@ function generatedSeasonOne(): Design {
     },
     realm: {
       upgradeLabor: definition.structures.upgrades.map(({ costs }) => amountOf(costs, ResourcesIds.Labor)),
-      laborStore: [...structures.LABOR_STORES],
+      baseStore: [
+        board.settlement_resource_cap,
+        board.city_resource_cap,
+        board.kingdom_resource_cap,
+        board.empire_resource_cap,
+      ],
       castleLaborPerHour: realmRatePerHour(ResourcesIds.Labor),
-      storeroomStorePercent: percent(board.storage_step_bps),
+      storeBuildingPercent: percent(board.storage_step_bps),
       population: hasPopulation(),
     },
     start: {

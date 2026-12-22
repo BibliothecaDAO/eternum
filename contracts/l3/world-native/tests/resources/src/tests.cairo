@@ -6,4 +6,5 @@ mod mines;
 mod production;
 mod resource_commands;
 mod resources;
+mod shared_stores;
 mod unlimited_production;

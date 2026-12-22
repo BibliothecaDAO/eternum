@@ -48,8 +48,7 @@ const frontierFixturePreset: NativePreset = {
   labor: frontierPreset.labor,
 };
 
-/** Labor, wheat and troops a Settlement's castle stores: two full deploys of its level. A grant above it is lost. */
-const SETTLEMENT_STORE = 6_000;
+const [SETTLEMENT_STORE] = frontierSeasonOnePreset.board.resourceStoreCaps;
 /** Essence weighs nothing and has no store: enough for every research tier, Ethereal I to III included (~4.1M). */
 const PLAYGROUND_ESSENCE = 5_000_000;
 

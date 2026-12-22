@@ -86,10 +86,10 @@ export const seasonOneDesign = {
     speed: 1,
   },
   realm: {
-    upgradeLabor: [4000, 12000, 40000],
-    laborStore: [5000, 15000, 50000, 100000],
+    upgradeLabor: [4000, 25000, 90000],
+    baseStore: [10000, 20000, 40000, 80000] as [number, number, number, number],
     castleLaborPerHour: 120,
-    storeroomStorePercent: 100,
+    storeBuildingPercent: 50,
     population: false,
   },
   start: { knights: 2000, wheat: 5000, labor: 3000 },

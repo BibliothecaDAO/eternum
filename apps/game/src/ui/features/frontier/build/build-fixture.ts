@@ -12,6 +12,8 @@ import {
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
+const STORES = release.definition.structures.board.Some;
+
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 export const HOUR = 3600;
 
@@ -43,13 +45,13 @@ export const realmBoard = () => {
       demolition_refund_bps: 0,
       workshop_rate: String((50n * RESOURCE_PRECISION_BIGINT) / BigInt(HOUR)),
       output_step_bps: 2500,
-      storage_step_bps: 5000,
+      storage_step_bps: STORES.storage_step_bps,
       ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
-      troop_store_deploys: 2,
-      settlement_resource_cap: 6000,
-      city_resource_cap: 18000,
-      kingdom_resource_cap: 40000,
-      empire_resource_cap: 80000,
+      troop_store_deploys: STORES.troop_store_deploys,
+      settlement_resource_cap: STORES.settlement_resource_cap,
+      city_resource_cap: STORES.city_resource_cap,
+      kingdom_resource_cap: STORES.kingdom_resource_cap,
+      empire_resource_cap: STORES.empire_resource_cap,
     }),
     set("0x71", "ProductionRecipe", {
       game_id: 1,

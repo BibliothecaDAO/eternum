@@ -195,19 +195,9 @@ def shipped_releases():
     return json.loads(RELEASE_FACTS.read_text())["releases"]
 
 
-def catch_up_castles(config, game_id):
-    env = environment(config)
-    subprocess.run(catch_up_castles_command(env, game_id), cwd=ROOT, env=env, check=True)
-
-
-def catch_up_castles_command(env, game_id):
-    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", env["HERALD_URL"],
-            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id)]
-
-
 def game_id_of(arguments):
     if len(arguments) != 1 or not re.fullmatch(r"[1-9][0-9]*", arguments[0]):
-        raise ValueError("catch-up-castles takes one game id")
+        raise ValueError("open-blitz-season takes one game id")
     return int(arguments[0])
 
 
@@ -267,11 +257,9 @@ if __name__ == "__main__":
         bring_to_shipped_releases(config)
     elif action == "preflight":
         check_release_line()
-    elif action == "catch-up-castles":
-        catch_up_castles(config, game_id_of(sys.argv[2:]))
     elif action == "open-blitz-season":
         open_blitz_season(config, game_id_of(sys.argv[2:]))
     elif action == "replace-key":
         replace_key(config, sys.argv[2:])
     else:
-        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles, open-blitz-season or replace-key")
+        raise ValueError("Expected prepare, preflight, release, deploy, open-blitz-season or replace-key")

@@ -11,7 +11,6 @@ export const nativeRuleConstants = {
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 80,
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
   "LOGISTICS_STEP_STAMINA": 30,
-  "CATCH_UP_LIMIT": 3,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
   "ENTRY_ROSTER": 2,
@@ -178,12 +177,6 @@ export const nativeFamilyConstants = {
   "BLITZ": 2
 } as const;
 export const nativeStructureConstants = {
-  "LABOR_STORES": [
-    5000,
-    15000,
-    50000,
-    100000
-  ],
   "OPENS_AT_LEVELS": [
     4,
     4,
@@ -439,4 +432,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "75adfdeb732fccc3a02f30058e6f662625e06f2574606f134b3f87dc0384f347";
+export const nativeBalanceIdentity = "0a7aa9994576b30ce3dc87904dd6c5513aa81e2ef7bf8a9d8c477c2ec81b5d43";

@@ -868,13 +868,12 @@ pub mod StructuresLogic {
                 .create_producer(
                     key,
                     crate::resources::UNLIMITED_OUTPUT,
-                    crate::logic::resources::castle_labor_rate(crate::logic::structures::record(key).base.level),
+                    crate::logic::resources::level_labor_rate(crate::logic::structures::record(key).base.level),
                     crate::resources::LABOR,
                     crate::research::WORKSHOP,
                     timestamp,
                     game_context,
                 );
-            crate::logic::resources::mark_catch_up(key);
         }
 
         fn grant_non_troop_resources(
