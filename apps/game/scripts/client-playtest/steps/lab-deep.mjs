@@ -757,6 +757,13 @@ const BOARD_SITES = DEEP_SITE_NAMES.filter(({ id }) => BOARD_KINDS.has(id));
 
 export const EVERY_DEEP_SITE = [...BOARD_SITES.filter((each) => each !== HELD_SITE), HELD_SITE];
 
+const HEART_KEY = "deep:foundation";
+
+const platesFramed = ({ plates }) =>
+  onADesktop()
+    ? plates.length >= BOARD_SITES.length && plates.every(({ inView }) => inView)
+    : [HEART_KEY, HELD_SITE.key].every((key) => plates.some((plate) => plate.key === key && plate.inView));
+
 export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEEP_SITE) => [
   enterOnMap("Deep"),
   {
@@ -848,7 +855,7 @@ export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEE
     play: async ({ browser, extraScreenshot }) => {
       await parkThePointer(browser);
       const sites = browser.read("window.__eternumMapSelection?.siteHexes");
-      const heart = sites?.["deep:foundation"];
+      const heart = sites?.[HEART_KEY];
       const inner = sites?.[HELD_SITE.key];
       const center =
         !onADesktop() && heart && inner ? { col: Math.floor((heart.col + inner.col) / 2), row: heart.row } : heart;
@@ -856,22 +863,17 @@ export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEE
       await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
-        (state) =>
-          deepSiteKindsVisible(state, 1) &&
-          (!onADesktop() || state.plates.length >= BOARD_SITES.length) &&
-          state.plates.every((plate) => plate.inView),
+        (state) => deepSiteKindsVisible(state, 1) && platesFramed(state),
         PLAYABLE_WAIT_MS,
       );
       extraScreenshot("deep-sites");
       return { framed };
     },
     verify: ({ played }) =>
-      deepSiteKindsVisible(played.framed, 1) &&
-      (!onADesktop() || played.framed.plates.length >= BOARD_SITES.length) &&
-      played.framed.plates.every((plate) => plate.inView)
+      deepSiteKindsVisible(played.framed, 1) && platesFramed(played.framed)
         ? completed(played)
         : failed(
-            "The Heart and both rings must draw all thirteen sites, and the desktop must frame their plates",
+            "The Heart and both rings must draw all thirteen sites, a desktop must frame every plate, and a phone the Heart's and the held site's",
             played,
           ),
   },
