@@ -22,12 +22,12 @@ import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliot
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useBaneToday } from "./bane-face";
 import { QuestDock } from "./quest-dock";
-import { DailyQuestChip } from "../hud/daily-quest-chip";
+import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import { hudLook } from "@/three/ui/hud-look";
+import type { QuestView } from "../frame/top-bar";
+import { useQuestView } from "../frame/use-quest-view";
 import { dayQuestFace } from "./day-quest-face";
-import { QUEST_STANDINGS } from "./quest-standing";
-import { QUEST_TONES } from "@/ui/design-system/kit/quest-panel";
 import { words } from "@/ui/design-system/kit/words";
-import { HUD_QUERIES } from "@/tokens";
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
 
@@ -74,6 +74,13 @@ function fixture() {
   const draw = () => drawWith(<QuestDock realm={realm()} layout="desktop" />);
   return { store, draw, drawWith, realm, submit, finish: () => finish({ transaction_hash: "0x123" }), scenario };
 }
+
+const LOOK = hudLook("frontier", true);
+let orb: QuestView | null = null;
+const QuestOrb = ({ realm }: { realm: NativeRows["Structure"] }) => {
+  orb = useQuestView(realm, LOOK);
+  return null;
+};
 
 const collect = () =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claim);
@@ -296,14 +303,14 @@ describe("bane collection", () => {
 
   it("wears the bane's painting on the quest orb beside the day's task, its ring filled by the share of players who did their part, counting them once yours is done, and the day's quest once broken", () => {
     const game = worldDay();
-    const orb = () => host.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
-    const quorum = () => orb().querySelector("[data-quorum]")?.textContent;
-    game.drawWith(<DailyQuestChip realm={game.realm()} />);
+    game.drawWith(<QuestOrb realm={game.realm()} />);
     const quest = dayQuestFace(readDailyQuest(game.store, 1, 7, clock.now)!.reading.known!.quest.id);
-    expect(orb().querySelector(".frontier-quest-orb__name")?.textContent).toBe(quest.name);
-    expect(orb().querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("bane-world");
-    expect(quorum()).toBe(words.dayBanner.fraction(0, 2));
-    expect(orb().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
+    expect(orb).toMatchObject({
+      name: quest.name,
+      icon: "bane-world",
+      badge: { icon: "people", value: words.dayBanner.fraction(0, 2) },
+      ringShare: 0,
+    });
     act(() =>
       game.store.applyFacts([
         {
@@ -313,12 +320,10 @@ describe("bane collection", () => {
         },
       ]),
     );
-    expect(quorum()).toBe(words.dayBanner.fraction(1, 2));
-    expect(orb().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("50");
-    expect(host.querySelectorAll("[data-icon='bane-world']")).toHaveLength(1);
+    expect(orb).toMatchObject({ badge: { value: words.dayBanner.fraction(1, 2) }, ringShare: 0.5 });
     act(game.win);
-    expect(orb().querySelector("[data-icon]")?.getAttribute("data-icon")).not.toBe("bane-world");
-    expect(quorum()).toBeUndefined();
+    expect(orb!.icon).not.toBe("bane-world");
+    expect(orb!.badge?.value).toBeUndefined();
   });
 
   it("shows what a world bane cuts and how far the Aspect is from breaking it, with no time left", () => {
@@ -345,70 +350,47 @@ describe("bane collection", () => {
     expect(host.querySelector('[data-reward="Essence"]')?.textContent).toBe("<1");
   });
 
-  it("shows the quest's target in the orb, counts it while running, turns green once completed and gold once collected, on both phone and desktop", () => {
-    const readState = (desktop: boolean) => {
-      vi.stubGlobal("matchMedia", (query: string) => ({
-        matches: desktop && query === HUD_QUERIES.desktop,
-        media: query,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }));
-      try {
-        const game = fixture();
-        const chip = () => host.querySelector("[data-daily-quest-chip]");
-        const badges = () =>
-          [...host.querySelectorAll("[data-daily-quest-chip] [data-orb-badge]")].map((badge) =>
-            badge.hasAttribute("data-settled")
-              ? badge.querySelector("[data-icon]")?.getAttribute("data-icon")
-              : badge.textContent,
-          );
-        const today = () => readDailyQuest(game.store, 1, safeInteger(game.realm().entity_id), clock.now)!;
-        game.drawWith(<DailyQuestChip realm={game.realm()} />);
-        expect(today().reading.known!.state).toBe("done");
-        expect(host.querySelector("[data-daily-quest-chip] [data-icon]")?.getAttribute("data-icon")).toBe(
-          dayQuestFace(today().reading.known!.quest.id).icon,
-        );
-        expect(chip()?.getAttribute("data-standing")).toBe("completed");
-        expect(chip()?.hasAttribute("data-waits")).toBe(true);
-        expect(badges()).toEqual(["check"]);
+  it("shows the quest's target in the orb, counts it while running, turns green once completed and gold once collected", () => {
+    const game = fixture();
+    const today = () => readDailyQuest(game.store, 1, safeInteger(game.realm().entity_id), clock.now)!;
+    game.drawWith(<QuestOrb realm={game.realm()} />);
+    expect(today().reading.known!.state).toBe("done");
+    expect(orb).toMatchObject({
+      icon: dayQuestFace(today().reading.known!.quest.id).icon,
+      standing: "completed",
+      color: LOOK.tone.good,
+      waits: true,
+      badge: { icon: "check" },
+    });
 
-        const [key, progress] = [...game.store.entries("QuestProgress")].find(
-          ([, row]) => Number(row.day) === today().day,
-        )!;
-        act(() =>
-          game.store.applyFacts([
-            { model: "QuestProgress", key, value: { ...progress, progress: 0, completed_level: 0 } },
-          ] as never),
-        );
-        const running = today().reading.known!;
-        expect(running.state).toBe("running");
-        expect(chip()?.getAttribute("data-standing")).toBe("running");
-        expect(chip()?.hasAttribute("data-waits")).toBe(false);
-        expect(badges()).toEqual([words.dayBanner.fraction(0, safeInteger(running.target))]);
+    const [key, progress] = [...game.store.entries("QuestProgress")].find(
+      ([, row]) => Number(row.day) === today().day,
+    )!;
+    act(() =>
+      game.store.applyFacts([
+        { model: "QuestProgress", key, value: { ...progress, progress: 0, completed_level: 0 } },
+      ] as never),
+    );
+    const running = today().reading.known!;
+    expect(running.state).toBe("running");
+    expect(orb).toMatchObject({
+      standing: "running",
+      waits: false,
+      badge: { value: words.dayBanner.fraction(0, safeInteger(running.target)) },
+    });
 
-        act(() => game.store.applyFacts([{ model: "QuestProgress", key, value: progress }] as never));
-        act(() =>
-          game.store.applyFacts(
-            game.scenario.answer(
-              { kind: "ClaimDailyQuest", fields: { home: "7", day: String(today().day) }, span: [] },
-              game.store,
-              clock.now,
-            ) as never,
-          ),
-        );
-        expect(today().reading.known!.state).toBe("collected");
-        expect(chip()?.getAttribute("data-standing")).toBe("collected");
-        expect(chip()?.hasAttribute("data-waits")).toBe(false);
-        expect(badges()).toEqual(["check"]);
-        act(() => root?.unmount());
-        host.remove();
-      } finally {
-        vi.unstubAllGlobals();
-      }
-    };
-
-    readState(false);
-    readState(true);
+    act(() => game.store.applyFacts([{ model: "QuestProgress", key, value: progress }] as never));
+    act(() =>
+      game.store.applyFacts(
+        game.scenario.answer(
+          { kind: "ClaimDailyQuest", fields: { home: "7", day: String(today().day) }, span: [] },
+          game.store,
+          clock.now,
+        ) as never,
+      ),
+    );
+    expect(today().reading.known!.state).toBe("collected");
+    expect(orb).toMatchObject({ standing: "collected", color: LOOK.tone.gold, waits: false, badge: { icon: "check" } });
   });
 
   it.each([2, 3] as const)(
@@ -466,22 +448,13 @@ describe("bane collection", () => {
         `${words.dayBanner.quest}: ${reading.quest.name}`,
       );
       expect(host.querySelector("aside [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(String(aspect));
-      daily.drawWith(<DailyQuestChip realm={daily.realm()} />);
-      expect(host.querySelector("[data-daily-quest-chip] [data-icon]")?.getAttribute("data-icon")).toBe(
-        dayQuestFace(reading.quest.id).icon,
-      );
+      daily.drawWith(<QuestOrb realm={daily.realm()} />);
+      expect(orb!.icon).toBe(dayQuestFace(reading.quest.id).icon);
     },
   );
 
   it("colours the World Bane orb by where it stands: red while running, blue once your part is done, cyan while the lifted bane's reward waits, gold once collected", () => {
     const game = worldDay(3);
-    const chip = () => host.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
-    const badge = () => {
-      const count = host.querySelector("[data-orb-badge]");
-      return count?.hasAttribute("data-settled")
-        ? count.querySelector("[data-icon]")?.getAttribute("data-icon")
-        : count?.textContent;
-    };
     const progress = (amount: number, level: number) =>
       act(() =>
         game.store.applyFacts([
@@ -494,33 +467,31 @@ describe("bane collection", () => {
       );
 
     progress(1250, 0);
-    game.drawWith(<DailyQuestChip realm={game.realm()} />);
-    expect(chip().getAttribute("data-standing")).toBe("bane");
-    expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_TONES[QUEST_STANDINGS.bane.tone]);
-    expect(badge()).toBe(words.dayBanner.fraction(1250, 2500));
-    expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
+    game.drawWith(<QuestOrb realm={game.realm()} />);
+    const { tone } = LOOK;
+    expect(orb).toMatchObject({
+      standing: "bane",
+      color: tone.bane,
+      badge: { value: words.dayBanner.fraction(1250, 2500) },
+      ringShare: 0,
+    });
 
     progress(2500, 1);
-    expect(chip().getAttribute("data-standing")).toBe("bane-held");
-    expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_TONES[QUEST_STANDINGS["bane-held"].tone]);
-    expect(badge()).toBe(words.dayBanner.fraction(0, 2));
-    expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
-    expect(host.querySelector('[data-orb-badge] [data-icon="people"]')).not.toBeNull();
-    expect(host.querySelector("[data-daily-quest-chip] [data-aspect-mark]")).toBeNull();
+    expect(orb).toMatchObject({
+      standing: "bane-held",
+      color: tone.baneHeld,
+      badge: { icon: "people", value: words.dayBanner.fraction(0, 2) },
+      ringShare: 0,
+    });
 
     act(game.win);
-    expect(chip().getAttribute("data-standing")).toBe("bane-broken");
-    expect(chip().hasAttribute("data-waits")).toBe(true);
-    expect(badge()).toBe("chest");
-    expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("100");
+    expect(orb).toMatchObject({ standing: "bane-broken", waits: true, badge: { icon: "chest" }, ringShare: 1 });
 
     act(() => game.store.applyFacts([game.grant("LaborGrant"), game.grant("BaneGrant", 0, 0)]));
-    expect(chip().getAttribute("data-standing")).toBe("bane-collected");
-    expect(chip().hasAttribute("data-waits")).toBe(false);
-    expect(badge()).toBe("check");
+    expect(orb).toMatchObject({ standing: "bane-collected", waits: false, badge: { icon: "check" } });
 
     progress(1250, 0);
-    expect(chip().getAttribute("data-standing")).toBe("running");
+    expect(orb!.standing).toBe("running");
   });
 
   it("falls back to orderAspect when HomeAspect is absent", () => {

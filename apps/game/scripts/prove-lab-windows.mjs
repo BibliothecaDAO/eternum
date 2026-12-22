@@ -30,7 +30,6 @@ const FRONTIER_STATES = [
   "season-over",
   "season-over-payout",
   "season-over-payout-no-wallet",
-  "visiting",
 ];
 
 /** The surfaces the lab lists, by the name in their address; none when the lab never drew its list. */

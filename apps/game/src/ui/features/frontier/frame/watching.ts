@@ -35,7 +35,7 @@ export interface ViewerPanel {
 
 export interface VisitView {
   player: NamedPlayer;
-  crest?: { icon: IconMeaning; label: string };
+  crest?: { icon: IconMeaning; label: string; tip?: string };
   arriving: boolean;
   leave?: () => void;
 }
@@ -116,7 +116,7 @@ export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: Vis
     row(
       [
         kit.mark({ size: 24, iconUrl: iconUrl("explore"), label: words.visit }),
-        crest && kit.mark({ size: 24, iconUrl: iconUrl(crest.icon), label: crest.label }),
+        crest && kit.mark({ size: 24, iconUrl: iconUrl(crest.icon), label: crest.label, tip: crest.tip }),
         name,
         leave && kit.button(words.leave, leave, { kind: "primary", iconUrl: iconUrl("exit") }),
       ],

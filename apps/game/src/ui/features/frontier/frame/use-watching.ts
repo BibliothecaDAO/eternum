@@ -36,7 +36,9 @@ export const useVisitView = (
   const allegiance = visited && visited.metadata.order > 0 ? realmAllegiance(visited.metadata.order) : null;
   return {
     player,
-    crest: allegiance ? { icon: aspectMeaning(allegiance.aspect), label: aspectName(allegiance.aspect) } : undefined,
+    crest: allegiance
+      ? { icon: aspectMeaning(allegiance.aspect), label: aspectName(allegiance.aspect), tip: allegiance.order?.name }
+      : undefined,
     arriving: visited === null,
     leave: home ? leaveRealmVisit : undefined,
   };

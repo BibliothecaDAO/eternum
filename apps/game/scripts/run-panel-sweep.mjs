@@ -278,7 +278,7 @@ async function openShopSheet(browser, viewportKey, selector) {
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
-      `() => document.querySelector('[data-store="fragments"] button') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+      `() => document.querySelector('section[aria-label="Realm"] [data-store="fragments"]') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
         const text = (b.textContent || "").trim();
         const aria = (b.getAttribute("aria-label") || "").trim();
         return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));

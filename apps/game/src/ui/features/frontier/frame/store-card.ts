@@ -5,11 +5,24 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatAmount, formatDuration, formatPercent, formatRate } from "@bibliothecadao/types";
 
-import type { StoreLine } from "../production/store-card";
 import { nearFullShare } from "../realm-stores";
-import { FRONTIER_STORES, type SpentAt } from "../stores";
+import { FRONTIER_STORES, type MadeStore, type SpentAt } from "../stores";
+import type { Tone } from "@/ui/design-system/kit/tone";
 import { type BaneCut, cutFigure, cutLine } from "./bane-cut";
 import { art, toneColor } from "./frame-marks";
+
+export interface StoreLine {
+  kind: MadeStore;
+  perHour: number | undefined;
+  level?: number;
+  held: number | undefined;
+  limit: number | undefined;
+  filled?: number;
+  tone: Tone;
+  fullIn: number | undefined;
+  noBuilding: boolean;
+  makers?: readonly string[];
+}
 
 export interface StoreCardView {
   line: StoreLine;

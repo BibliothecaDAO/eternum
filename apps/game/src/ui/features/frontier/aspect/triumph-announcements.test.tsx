@@ -16,7 +16,7 @@ import { raceScenario } from "@/lab/game/race-scenario";
 import { dayClock } from "../hud/day-clock";
 import { buildAspectTriumphs, triumphTimingLine } from "./aspect-status-model";
 import { TriumphAnnouncements } from "./triumph-announcements";
-import { TriumphMedallion } from "./triumph-medallion";
+import { useTriumphView } from "../frame/use-triumph-view";
 
 const context = { store: null as unknown as NativeFactStore, now: 0 };
 const inGame = (ui: ReactNode) => <InGame store={context.store}>{ui}</InGame>;
@@ -54,8 +54,13 @@ describe("Triumph medallion and announcements", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(inGame(<TriumphMedallion realm={home} rules={rules} size="lg" />)));
-    expect(host.querySelector("[data-medallion]")).toBeNull();
+    let seen: ReturnType<typeof useTriumphView> = null;
+    const Read = () => {
+      seen = useTriumphView(home, rules, 32);
+      return null;
+    };
+    act(() => root.render(inGame(<Read />)));
+    expect(seen).toBeNull();
 
     store.applyFacts([
       {
@@ -64,7 +69,7 @@ describe("Triumph medallion and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphMedallion realm={home} rules={rules} size="lg" />)));
+    act(() => root.render(inGame(<Read />)));
     const expectedLeft = words.dayLeftCompact(dayClock(rules, context.now).secondsLeft);
     const expectedRule = words.dayBanner.triumphRule[2](store.require("RaceRules", { game_id: 1 }).second_wind_percent);
     const expectedTip = words.triumph.hudPillLabel(
@@ -72,16 +77,12 @@ describe("Triumph medallion and announcements", () => {
       expectedRule,
       words.triumph.activeLeft(expectedLeft),
     );
-    const pill = host.querySelector<HTMLElement>("[data-medallion]");
-    expect(pill).not.toBeNull();
-    expect(pill?.getAttribute("data-tone")).toBe("good");
-    expect(pill?.textContent).toBe(expectedLeft);
-    expect(pill?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
-      String(Math.round(dayClock(rules, context.now).shareLeft! * 100)),
-    );
-    expect(pill?.getAttribute("data-tip")).toBe(expectedTip);
-    expect(pill?.getAttribute("aria-label")).toBe(expectedTip);
-    expect(pill?.querySelector('[role="tooltip"]')).toBeNull();
+    expect(seen).toMatchObject({
+      label: expectedTip,
+      tint: "good",
+      ring: { share: dayClock(rules, context.now).shareLeft },
+      badge: { word: expectedLeft },
+    });
 
     act(() => root.unmount());
     host.remove();

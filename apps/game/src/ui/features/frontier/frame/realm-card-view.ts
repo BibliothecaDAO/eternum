@@ -11,12 +11,19 @@ import { words } from "@/ui/design-system/kit/words";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { type AspectId, aspectName, formatShort, rankName, sharedWords } from "@bibliothecadao/types";
 
-import type { RealmRankUp } from "../hud/realm-card";
 import type { StoreReading } from "../hud/status-strip";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
 import type { RealmBag } from "../value/shop-items";
 import { type CardCell, type RankUpView, type RealmCardView, storeCell } from "./realm-card";
 import { storeFigure, type StoreMarks } from "./use-store-figures";
+
+export interface RealmRankUp {
+  name: string;
+  need?: Price;
+  refusal?: string;
+  sending: boolean;
+  onUpgrade?: () => void;
+}
 
 export interface RealmCardFacts {
   name: string;

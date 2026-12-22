@@ -41,53 +41,6 @@ const PHONES = [
 /** A Frontier card or page as a laptop and the phones show it. */
 const CARDS = [[1440, 900], ...PHONES];
 
-/**
- * The Armies list or dock: how many entries it holds (armies and open slots), each stamina bar's start, top and width,
- * and each list row's words and figures: every text, whether it starts the row's words or stands after them, and the
- * height of its middle.
- */
-const READ_ARMY_LIST = `(() => {
-  const nav = document.querySelector('[aria-label="Armies"]');
-  const bars = nav ? [...nav.querySelectorAll('[role="meter"][aria-label="stamina"]')] : [];
-  const rows = nav ? [...nav.querySelectorAll(".ui-row__words")] : [];
-  return {
-    entries: nav ? [...nav.children].filter((entry) => !["open", "locked"].includes(entry.dataset.slotState)).length : 0,
-    bars: bars.map((bar) => {
-      const box = bar.getBoundingClientRect();
-      return { left: box.left, top: box.top, width: box.width };
-    }),
-    rows: rows.map((row) => {
-      const start = row.getBoundingClientRect().left;
-      const texts = [];
-      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        const at = range.getBoundingClientRect();
-        if (at.width === 0 || !text.textContent.trim()) continue;
-        const words = Math.abs(at.left - start) <= 1;
-        texts.push({ text: text.textContent.trim(), words, middle: (at.top + at.bottom) / 2 });
-      }
-      return texts;
-    }),
-  };
-})()`;
-
-const armyListProblems = ({ entries, bars, rows }) => {
-  if (bars.length < 2 || bars.length !== entries) return [`${bars.length} stamina bars on ${entries} armies and slots`];
-  const same = (key) => bars.every((bar) => Math.abs(bar[key] - bars[0][key]) <= 0.5);
-  const problems = [];
-  if (!same("width")) problems.push(`stamina bars' widths differ: ${bars.map(({ width }) => width.toFixed(1))}`);
-  if (!same("left") && !same("top")) problems.push(`stamina bars start at ${bars.map(({ left }) => left.toFixed(1))}`);
-  for (const texts of rows) {
-    const words = texts.filter((text) => text.words);
-    for (const figure of texts.filter((text) => !text.words))
-      if (!words.some((line) => Math.abs(line.middle - figure.middle) <= 1))
-        problems.push(`"${figure.text}" stands off the line of ${words.map(({ text }) => `"${text}"`).join(" and ")}`);
-  }
-  return problems;
-};
-
 /** The open sheet: how far its body scrolls, and where its verb stands against the page's height. */
 const READ_SHEET_FIT = `(() => {
   const sheet = document.querySelector("[data-kit-sheet]");
@@ -197,30 +150,10 @@ export const SURFACES = [
   { name: "blitz-realm-castle", path: "/lab/kit/panels?tile=castle", mark: "tile" },
   { name: "blitz-realm-building", path: "/lab/kit/panels?tile=building", mark: "tile" },
   { name: "blitz-realm-production", path: "/lab/kit/panels?tile=production", mark: "tile" },
-  { name: "frontier-hud", path: "/lab/kit/hud/idle", mark: "frontier" },
-  {
-    name: "frontier-armies",
-    path: "/lab/kit/hud/armies-open",
-    mark: "frontier",
-    sizes: CARDS,
-    read: READ_ARMY_LIST,
-    rule: armyListProblems,
-  },
-  // The day's last hour: each army's Homecoming beside its XP, on its name's line.
-  {
-    name: "frontier-armies-last-hour",
-    path: "/lab/kit/hud/last-hour",
-    mark: "frontier",
-    sizes: [[1440, 900]],
-    read: READ_ARMY_LIST,
-    rule: armyListProblems,
-  },
   // Transfer troops: 500 into 1,500, both total XP values, loss confirmation and a partial transfer.
   { name: "frontier-merge", path: "/lab/kit/hud/merge", mark: "frontier-merge", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-selected", path: "/lab/kit/hud/selected", mark: "frontier" },
   { name: "frontier-menu", path: "/lab/kit/hud/menu", mark: "frontier" },
-  { name: "frontier-explore", path: "/lab/kit/hud/explore", mark: "frontier" },
-  { name: "frontier-stores", path: "/lab/kit/hud/stores", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-quest-sealed", path: "/lab/kit/hud/quest-sealed", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-whats-new", path: "/lab/kit/hud/whats-new", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-site-camp", path: "/lab/kit/hud/site-camp", mark: "frontier" },
@@ -293,27 +226,17 @@ export const SURFACES = [
   { name: "frontier-invite-popup", path: "/lab/kit/hud/invite-popup", mark: "frontier", sizes: CARDS },
 ];
 
-/**
- * The lab pages the layout is held on: the one desktop HUD as each mode and viewer meets it (a Blitz player with the
- * Build order panel in the rail, the same as the game begins with news over it, a Blitz spectator while the game runs and once it has finished, a Frontier player), then Frontier's own moments on it (an
- * army picked, a camp's card, Deploy, Research, the purse, the owner's Kingdom with labor to claim, the last hour and
- * its last ten minutes, a sheet).
- */
 const HUD_LAYOUT_PAGES = [
   "unified/blitz",
   "unified/blitz-start",
   "unified/blitz-spectator",
   "unified/blitz-finished",
   "unified/frontier",
+  "unified/frontier-army",
   "hud/selected",
   "hud/site-camp",
   "hud/deploy",
   "hud/research",
-  "hud/value-hud",
-  "hud/realm-claim",
-  "hud/last-hour",
-  "hud/last-minutes",
-  "hud/stores",
 ];
 
 const settleTheLab = (run, shows = "true") => {

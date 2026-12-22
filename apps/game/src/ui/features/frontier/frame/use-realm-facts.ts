@@ -13,10 +13,9 @@ import { rankName } from "@bibliothecadao/types";
 import { useCallback } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
-import type { RealmRankUp } from "../hud/realm-card";
 import { castleUpgradeRefusal } from "../upgrade/castle-upgrade";
 import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "../value/shop-items";
-import type { RealmCardFacts } from "./realm-card-view";
+import type { RealmCardFacts, RealmRankUp } from "./realm-card-view";
 
 type RealmFacts = Omit<
   RealmCardFacts,

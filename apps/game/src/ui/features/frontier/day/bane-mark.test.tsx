@@ -7,13 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ArmyDetail } from "../army/army-panel";
 import { ArmyCard } from "../hud/army-row";
-import { RealmCard } from "../hud/realm-card";
-import { storeLine, type StoreReading } from "../hud/status-strip";
-import { StoreCard, type StoreLine } from "../production/store-card";
 import { FightArena } from "../sites/fight-side";
 import { FightForecast, SiteCardView } from "../sites/site-card-view";
 import type { BaneFigure } from "./bane-face";
-import { BaneDayProvider } from "./bane-mark";
+import { BaneDayProvider, BaneFigure as CutFigure, BaneLine } from "./bane-mark";
 
 const day = vi.hoisted(() => ({ today: null as null | { figure: string; mark: string; line: string; icon: string } }));
 vi.mock("./bane-face", async (original) => ({
@@ -60,31 +57,12 @@ const draw = (node: ReactNode) => {
   );
 };
 
-const wheat: StoreReading = {
-  kind: "wheat",
-  amount: 6_352,
-  limit: 18_000,
-  perHour: 300,
-  fullIn: 40_000,
-  tone: "calm",
-  flyTarget: "wheat",
-};
-
-const wheatLine: StoreLine = {
-  kind: "wheat",
-  perHour: 300,
-  held: 6_352,
-  limit: 18_000,
-  tone: "calm",
-  fullIn: 40_000,
-  noBuilding: false,
-  makers: ["2 Farms +5/min"],
-};
+const PRODUCTION = "production" satisfies BaneFigure;
 
 const everyFigure = (
   <>
-    <RealmCard name="Num" kind="realm" level={1} stores={[wheat]} fragments={0} lords={0n} />
-    <StoreCard line={wheatLine} onSpend={() => undefined} onBuild={() => undefined} />
+    <CutFigure figure={PRODUCTION}>+5/min</CutFigure>
+    <BaneLine figure={PRODUCTION} />
     <ArmyCard
       label="Knights"
       number={1}
@@ -119,9 +97,9 @@ const hover = (element: Element) => {
 
 describe("a bane day on the figures it cuts", () => {
   it("marks each production figure crimson with ▾ on Ash Fall, and no other figure", () => {
-    onBaneDay("production");
+    onBaneDay(PRODUCTION);
     draw(everyFigure);
-    expect(marked("production")).toEqual(["+5/min▾", "+5/min▾", "2 Farms +5/min▾"]);
+    expect(marked(PRODUCTION)).toEqual(["+5/min▾"]);
     expect(marked("stamina")).toEqual([]);
     expect(marked("guards")).toEqual([]);
     expect(host.querySelector('[data-bane-line="production"]')?.textContent).toBe(LINES.production.line);
@@ -131,7 +109,7 @@ describe("a bane day on the figures it cuts", () => {
     onBaneDay("stamina");
     draw(everyFigure);
     expect(marked("stamina")).toEqual(["42/180▾", "42/180▾", "Full in 6h 40m▾"]);
-    expect(marked("production")).toEqual([]);
+    expect(marked(PRODUCTION)).toEqual([]);
     expect(host.querySelector('[data-bane-line="stamina"]')?.textContent).toBe(LINES.stamina.line);
   });
 
@@ -167,14 +145,10 @@ describe("a bane day on the figures it cuts", () => {
     root = undefined;
   });
 
-  it("adds the bane's line under a cut figure's own tooltip, and says it alone where the figure had none", () => {
-    onBaneDay("production");
+  it("says the bane's line alone on a cut figure that had no tooltip of its own", () => {
+    onBaneDay(PRODUCTION);
     draw(everyFigure);
-    expect(hover(host.querySelector('[data-store="wheat"] [data-bane-figure]')!)).toEqual([
-      storeLine(wheat),
-      LINES.production.line,
-    ]);
-    expect(hover(host.querySelector('[data-store-card="wheat"] [data-bane-figure]')!)).toEqual([LINES.production.line]);
+    expect(hover(host.querySelector("[data-bane-figure={PRODUCTION}]")!)).toEqual([LINES.production.line]);
   });
 
   it("marks a site's guards on Blood Moon and names the bane on the guard's own tooltip, never an enemy army's", () => {

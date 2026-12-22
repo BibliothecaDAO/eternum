@@ -1,18 +1,13 @@
 import "./phone-hud.css";
 
 import { Icon } from "@/ui/design-system/icon";
-import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
-import type { ExpeditionRules } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { sharedWords, formatShort } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { FRONTIER_STORES, type StoreKind } from "../stores";
-import { FrontierDayClock } from "./day-pill";
-import { useStoreReadings } from "./frontier-strip";
 import { pickStores } from "./header-stores";
 import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
@@ -27,83 +22,34 @@ type Stocks = {
   onOpenRealm?: () => void;
 };
 
-export const FrontierTopBar = ({
-  rules,
-  realm,
-  stocks,
-  onOpenToday,
-  ...view
-}: Omit<TopBarViewProps, "clock" | "stocks"> & {
-  rules: ExpeditionRules;
-  realm: NativeRows["Structure"] | null;
-  stocks: Omit<Stocks, "stores">;
-  onOpenToday: () => void;
-}) => (
-  <TopBarView
-    {...view}
-    stocks={{ ...stocks, stores: useStoreReadings(realm, rules) }}
-    clock={<FrontierDayClock rules={rules} compact open={Boolean(view.todayCard)} onOpenToday={onOpenToday} />}
-  />
-);
-
 type TopBarMenu = {
   open?: boolean;
   dot?: string;
   onOpen: () => void;
 };
 
-type Fragments = {
-  held: number | null;
-  open: boolean;
-  onShop: () => void;
-};
-
 type TopBarViewProps = {
   stocks: Stocks;
-  fragments?: Fragments;
   clock: ReactNode;
   menu?: TopBarMenu;
   quest?: ReactNode;
-  questCard?: ReactNode;
-  notice?: ReactNode;
   spectatorChip?: ReactNode;
   realmCard?: ReactNode;
-  todayCard?: ReactNode;
 };
 
-export const TopBarView = ({
-  stocks,
-  fragments,
-  clock,
-  menu,
-  quest,
-  questCard,
-  notice,
-  spectatorChip,
-  realmCard,
-  todayCard,
-}: TopBarViewProps) => (
+export const TopBarView = ({ stocks, clock, menu, quest, spectatorChip, realmCard }: TopBarViewProps) => (
   <div className="frontier-phone-top">
     <div className="frontier-phone-top__row">
       <div className="ui-popover frontier-bar pointer-events-auto">
         <StockChips {...stocks} />
-        {fragments && <FragmentsChip {...fragments} />}
         <div className="frontier-bar__day">{clock}</div>
         {menu && <PhoneMenuButton {...menu} />}
       </div>
     </div>
-    {realmCard ?? (todayCard && <TodayUnderBar card={todayCard} />) ?? (
+    {realmCard ?? (
       <div data-map-cluster className="frontier-phone-float">
-        <div className="frontier-phone-float__lead">
-          {notice}
-          {spectatorChip}
-        </div>
-        {quest && (
-          <div className="frontier-phone-float__quest">
-            {questCard}
-            {quest}
-          </div>
-        )}
+        <div className="frontier-phone-float__lead">{spectatorChip}</div>
+        {quest && <div className="frontier-phone-float__quest">{quest}</div>}
       </div>
     )}
   </div>
@@ -123,32 +69,6 @@ const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
     <Icon name="menu" size={18} loading="eager" decoding="sync" />
     {dot && <span className="frontier-menu-btn__dot" data-dot="" aria-label={dot} />}
   </button>
-);
-
-const FragmentsChip = ({ held, open, onShop }: Fragments) => {
-  const line = held === null ? sharedWords.fragments.other : words.shop.fragments(held);
-  return (
-    <button
-      type="button"
-      aria-label={line}
-      aria-expanded={open}
-      data-tip={line}
-      data-store="fragments"
-      data-hud-part=""
-      className="frontier-fragments-chip"
-      onClick={onShop}
-    >
-      <Icon name="fragment" size={20} />
-      <span className="frontier-stock-chip__value">{held === null ? sharedWords.unknown : formatShort(held)}</span>
-      <span className="frontier-fragments-chip__plus" aria-hidden="true" />
-    </button>
-  );
-};
-
-const TodayUnderBar = ({ card }: { card: ReactNode }) => (
-  <div className="frontier-phone-today">
-    <SheetDock.Provider value={null}>{card}</SheetDock.Provider>
-  </div>
 );
 
 const StockChips = ({ stores, realmName, realmOwner, realmOpen = false, onOpenRealm }: Stocks) => {
