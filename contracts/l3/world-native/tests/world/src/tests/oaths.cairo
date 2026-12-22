@@ -188,12 +188,8 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let crate::troops::StaminaSource::Slot(slot) = army.troops.stamina else {
         panic!("expected expedition slot");
     };
-    let slot_key = crate::troops::RealmSlotKey {
-        game_id, structure_id: army.owner, slot,
-    };
-    let read_slot = || snforge_std::interact_with_state(
-        d.games, || crate::logic::slot_rows::read(slot_key).unwrap(),
-    );
+    let slot_key = crate::troops::RealmSlotKey { game_id, structure_id: army.owner, slot };
+    let read_slot = || snforge_std::interact_with_state(d.games, || crate::logic::slot_rows::read(slot_key).unwrap());
     let at_removal = snforge_std::interact_with_state(
         d.games,
         || {

@@ -1,7 +1,7 @@
 pub use crate::progression::ArmyProgress;
 pub use crate::rules::RESOURCE_PRECISION;
 pub use crate::tests::state::{GameState, TroopObservationTrait};
-pub use crate::troops::{ExplorerKey, StaminaSource, RealmSlotKey};
+pub use crate::troops::{ExplorerKey, RealmSlotKey, StaminaSource};
 pub use super::registrar::{day_start, expedition_armies, expedition_home, setup, transfer};
 pub use super::resource_commands::execute_in_game;
 pub fn progress(d: super::Deployment, key: ExplorerKey) -> Option<ArmyProgress> {
@@ -13,9 +13,7 @@ pub fn write_progress(d: super::Deployment, key: ExplorerKey, value: ArmyProgres
 pub fn slot_at_home(d: super::Deployment, key: ExplorerKey, home: u64, index: u8) -> crate::troops::RealmSlot {
     snforge_std::interact_with_state(
         d.games,
-        || crate::logic::slot_rows::read(
-            RealmSlotKey { game_id: key.game_id, structure_id: home, slot: index },
-        )
+        || crate::logic::slot_rows::read(RealmSlotKey { game_id: key.game_id, structure_id: home, slot: index })
             .unwrap(),
     )
 }

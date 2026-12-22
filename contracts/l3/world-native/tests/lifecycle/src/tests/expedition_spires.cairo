@@ -100,9 +100,7 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
     assert_eq!(
         interact_with_state(d.games, || crate::logic::resources::balance(realm, crate::resources::ESSENCE)), essence,
     );
-    let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }),
-    };
+    let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     let follower = ExplorerKey {
         game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 1 }),
     };

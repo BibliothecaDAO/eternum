@@ -5,7 +5,7 @@ use world_test_support::tests::resource_commands::size_army;
 use crate::army_relics::{ArmyRelicEffect, ArmyRelics, RelicKind, kind_id, set_rank};
 use crate::guards::{Guard, GuardKey};
 use crate::troop_management::{Army, GuardSlot, TransferTroopsCommand};
-use crate::troops::{ExplorerKey, TroopBoosts, RealmSlotKey, Troops};
+use crate::troops::{ExplorerKey, RealmSlotKey, TroopBoosts, Troops};
 use super::army_activity::{army, slot_army};
 use super::deep_sites::{deployed, site};
 

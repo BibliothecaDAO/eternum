@@ -130,9 +130,7 @@ fn archers_take_a_fallen_knight_place_at_zero_with_its_oaths_and_refills_but_no_
     let held = row(d, key);
     assert_eq!((held.stamina.amount, held.refills, held.oaths), (0, 1, 0));
     assert_eq!((progress(d, archers).oaths, progress(d, archers).oath_pick), (oaths, 0));
-    let blade = ArmyRelicEffectKey {
-        game_id: home.game_id, explorer_id: archers.explorer_id, kind: RelicKind::Blade,
-    };
+    let blade = ArmyRelicEffectKey { game_id: home.game_id, explorer_id: archers.explorer_id, kind: RelicKind::Blade };
     assert!(interact_with_state(d.games, || crate::logic::army_relics::effect(blade)).is_none());
 
     assert!(deploy(d, home, TroopType::Archer, 2, 2, FIXTURE_START));

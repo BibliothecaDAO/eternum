@@ -1527,8 +1527,7 @@ fn place_deep_armies(
                     .troops
                     .realm_slots
                     .write(
-                        (source.game_id, home, 0),
-                        Some(crate::troops::RealmSlot { explorer_id: id, ..template_slot }),
+                        (source.game_id, home, 0), Some(crate::troops::RealmSlot { explorer_id: id, ..template_slot }),
                     );
                 state.deep.army_ticks.write(key, Some(now / TICK));
                 state.troops.progress.write(key, progress);

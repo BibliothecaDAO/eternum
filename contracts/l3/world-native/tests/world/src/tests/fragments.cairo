@@ -687,9 +687,7 @@ fn muster_in_slot(
     super::resource_commands::assert_executes(
         d, home.game_id, super::registrar::muster_command(home, category.into(), 0, 0), at,
     );
-    let slot = crate::troops::RealmSlotKey {
-        game_id: home.game_id, structure_id: home.entity_id, slot: 0,
-    };
+    let slot = crate::troops::RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 0 };
     let explorer_id = snforge_std::interact_with_state(
         d.games, || crate::logic::slot_rows::read(slot).unwrap().explorer_id,
     );
