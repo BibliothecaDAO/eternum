@@ -9,7 +9,7 @@ export interface UiFaces {
   disc: Readonly<Record<DiscName, UiFace>>;
 }
 
-const FACE_RADIUS = 6;
+export const FACE_RADIUS = 6;
 type Lettered = Letters & { states?: Partial<Record<SkinState, Partial<Letters>>> };
 
 const facesOf = <Name extends string, Given>(

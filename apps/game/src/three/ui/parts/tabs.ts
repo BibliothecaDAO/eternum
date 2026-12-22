@@ -61,25 +61,19 @@ const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, press
 };
 
 export const tabsOf = (look: UiLook) => {
-  const { type, tone, radius } = look;
+  const { type, tone } = look;
   const badge = badgeOf(look);
 
   const faces = {
-    plain: { height: look.control, sidePad: 12, words: type.control, radius: radius.control },
+    plain: { height: look.control, sidePad: 12, words: type.control },
     boxed: {
       height: look.control - 2 * (BOX_PAD + 1),
       sidePad: 16,
       words: { ...type.control, size: type.label.size },
-      radius: radius.control - BOX_PAD,
     },
-    underlined: { height: look.control, sidePad: 12, words: type.control, radius: 0 },
-    column: { height: look.control, sidePad: 14, words: type.control, radius: radius.control },
+    underlined: { height: look.control, sidePad: 12, words: type.control },
+    column: { height: look.control, sidePad: 14, words: type.control },
   } as const;
-
-  const paintsOf = (lit: boolean): Pick<UiBox, "paint" | "hover"> =>
-    lit
-      ? { paint: look.surface.tab.rest }
-      : { paint: { fill: withAlpha(look.hover, 0), radius: radius.control }, hover: { fill: look.hover } };
 
   return <Key extends string | number>({ label, choices, chosen, choose, face = "plain" }: TabsOptions<Key>): UiBox => {
     const { height, sidePad, words } = faces[face];
@@ -116,7 +110,6 @@ export const tabsOf = (look: UiLook) => {
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
       const { key, tint, disabled = false, line, wordless, tip } = choice;
       const lit = key === chosen;
-      const { paint, hover } = paintsOf(lit);
       const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.ink : tone.muted;
       const inside: UiBox = row(faceOf(choice, ink), {
         gap: 6,
@@ -129,8 +122,8 @@ export const tabsOf = (look: UiLook) => {
       const outside: Pick<UiBox, "key" | "shrink" | "paint" | "hover" | "element"> = {
         key: `tab-${key}`,
         shrink: true,
-        paint,
-        hover: disabled ? undefined : hover,
+        paint: lit ? look.bare.chosen : look.bare.rest,
+        hover: disabled || lit ? undefined : look.bare.hover,
         element: {
           tag: "button",
           voice: "tab",

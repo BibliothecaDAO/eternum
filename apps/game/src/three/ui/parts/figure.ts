@@ -99,7 +99,8 @@ export const figureOf =
       ],
       { gap: sizes.captionGap, align: layout === "beside" ? "start" : align, shrink: true },
     );
-    const face = well ? look.surface.well : look.surface.quiet;
+    const face = well ? look.surface.well : look.bare;
+    const opened = well ? face.chosen : look.surface.quiet.chosen;
     const framed = well || press !== undefined;
     return (layout === "beside" ? row : column)([layout !== "inline" && picture, words], {
       ...placement,
@@ -107,7 +108,7 @@ export const figureOf =
       pad: framed ? sizes.pad : sizes.stillPad,
       align: layout === "beside" ? "center" : align,
       justify: layout === "beside" ? align : well ? "start" : "center",
-      paint: framed ? (expanded ? face.chosen : face.rest) : undefined,
+      paint: framed ? (expanded ? opened : face.rest) : undefined,
       hover: press && !expanded ? face.hover : undefined,
       element: elementOf({ label, tip, press, expanded, attributes }),
     });

@@ -10,9 +10,10 @@ export type SurfaceName =
   | "notice"
   | "tag"
   | "own"
+  | "ally"
   | "foe"
   | "tab";
-export type DiscName = "button" | "own" | "foe" | "portrait" | "add";
+export type DiscName = "button" | "own" | "ally" | "foe" | "portrait" | "add";
 export type SkinState = "rest" | "hover" | "pressed" | "chosen" | "off";
 type Pen = CanvasRenderingContext2D;
 
@@ -243,6 +244,7 @@ const GOLD: Metal = {
 const OAK: Metal = { face: ["#3a2719", "#1d120b"], rim: EDGE, lip: "#160c05" };
 const RED: Metal = { face: ["#b8402f", "#64190f"], rim: ["#ffc89a", "#d9713f", "#7a2f14"], lip: "#260806" };
 const TEAL: Metal = { face: ["#3fb99a", "#0f6a5c"], rim: EDGE, lip: "#3c2408" };
+const BLUE: Metal = { ...TEAL, face: ["#3f7fc4", "#1d4a86"] };
 const ASH: Metal = { face: ["#3a342f", "#231f1c"], rim: ["#a39888", "#7d7367", "#4d463d"], lip: "#12100e" };
 type Shape = (pen: Pen, inset: number, size: number) => void;
 const rounded =
@@ -401,6 +403,10 @@ export const UI_SKIN: UiSkin = {
       ...cream,
       tile: { size: 28, cut: 12, out: 24, draw: plated(TEAL, rounded(11), { rim: 2, lip: 2.5, gloss: 0.2 }) },
     },
+    ally: {
+      ...cream,
+      tile: { size: 28, cut: 12, out: 24, draw: plated(BLUE, rounded(11), { rim: 2, lip: 2.5, gloss: 0.2 }) },
+    },
     foe: {
       ...cream,
       tile: { size: 28, cut: 10, out: 24, draw: plated(RED, bitten(4), { rim: 1.6, lip: 2, gloss: 0.15 }) },
@@ -413,6 +419,7 @@ export const UI_SKIN: UiSkin = {
   disc: {
     button: { ...cream, out: 26, draw: goldRing(["#3a2719", "#170d07"]), states: ashen },
     own: { ...cream, out: 26, draw: goldRing(TEAL.face) },
+    ally: { ...cream, out: 26, draw: goldRing(BLUE.face) },
     foe: { ...cream, out: 26, draw: goldRing(RED.face, { rim: RED.rim }) },
     portrait: { ...cream, out: 26, draw: goldRing(["#3a2719", "#170d07"], { wide: 0.07, rim: GOLD.rim }) },
     add: { ...onGold, out: 26, draw: goldRing(GOLD.face, { wide: 0.08, rim: GOLD.rim }), states: ashenGold },

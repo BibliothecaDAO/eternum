@@ -43,6 +43,8 @@ interface UiCardGridOptions {
 const PICTURE_SIZE = { top: 56, behind: 220, side: 60 } as const;
 const FRAME = 6;
 const OWN_TICK = 18;
+const CLEAR_OF_CARVING = [4, 10, 0, 0] as const;
+const CARVED_ROUND = 14;
 const PAD = 10;
 const LEAST_SIDE_PAD = 0;
 const PAD_ON_PICTURE = 20;
@@ -149,7 +151,7 @@ export const cardsOf = (look: UiLook) => {
       },
     );
     const picture = pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true });
-    return row(
+    const inside = row(
       [
         row([picture], {
           width: pictureSize,
@@ -166,15 +168,21 @@ export const cardsOf = (look: UiLook) => {
           { grow: 1 },
         ),
       ],
-      { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] },
+      { align: "stretch", grow: 1, clipped: true, paint: { radius: CARVED_ROUND } },
     );
+    return row([inside], { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] });
   };
 
   const drawnAt = { top: underPicture, behind: overPicture, side: besidePicture };
 
   const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
-    row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], { height: HEAD_HEIGHT, align: "start", justify: "end" });
+    row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], {
+      height: HEAD_HEIGHT,
+      align: "start",
+      justify: "end",
+      pad: CLEAR_OF_CARVING,
+    });
 
   const pictureOf = ({ pictureUrl, pictureSize, state }: UiCardOptions, usual: number): UiNode | undefined => {
     if (pictureUrl === undefined) return undefined;

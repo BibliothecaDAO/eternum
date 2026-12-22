@@ -1,39 +1,49 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import type { UiFace } from "../ui-faces";
 import type { UiBox } from "../ui-node";
+import type { DiscName, SurfaceName } from "../ui-skin";
+
+const OF_THE_SKIN = {
+  panel: "sheet",
+  quiet: "quiet",
+  button: "secondary",
+  strip: "notice",
+  well: "well",
+  gold: "primary",
+} as const satisfies Record<string, SurfaceName>;
+const ROUND = { round: "button", add: "add" } as const satisfies Record<string, DiscName>;
 
 export interface PlateOptions {
-  face?: "panel" | "plain" | "well" | "gold";
-  corner?: "panel" | "control" | "round";
+  face?: "bare" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
+  corner?: "panel" | "control";
   chosen?: boolean;
   edge?: UiTint;
   edgeWidth?: 1 | 2;
 }
 
-export const plateOf = (look: UiLook) => {
-  const { radius, surface, disc } = look;
-  const faces = {
-    panel: surface.sheet,
-    plain: surface.quiet,
-    well: surface.well,
-    gold: surface.primary,
-  } satisfies Record<NonNullable<PlateOptions["face"]>, UiFace>;
+const isRound = (face: string): face is keyof typeof ROUND => face in ROUND;
 
-  const cornerOf = ({ width = Infinity, height = Infinity }: UiBox, corner: NonNullable<PlateOptions["corner"]>) => {
-    if (corner !== "round") return radius[corner];
-    const across = Math.min(width, height);
-    if (across === Infinity) throw new Error("A round plate needs a width or a height");
-    return across / 2;
+const halfAcross = ({ width = Infinity, height = Infinity }: UiBox): number => {
+  const across = Math.min(width, height);
+  if (across === Infinity) throw new Error("A round plate needs a width or a height");
+  return across / 2;
+};
+
+export const plateOf = (look: UiLook) => {
+  const drawingOf = (face: NonNullable<PlateOptions["face"]>): UiFace => {
+    if (face === "bare") return look.bare;
+    return isRound(face) ? look.disc[ROUND[face]] : look.surface[OF_THE_SKIN[face]];
   };
 
   return (box: UiBox, { face = "panel", corner, chosen = false, edge, edgeWidth = 1 }: PlateOptions = {}): UiBox => {
-    const { rest, hover, chosen: lit } = corner === "round" ? disc.button : faces[face];
+    const { rest, hover, chosen: lit } = drawingOf(face);
     const pressed = box.element?.press ?? box.element?.href;
     return {
       ...box,
       paint: {
         ...(chosen ? lit : rest),
-        ...(corner && { radius: cornerOf(box, corner) }),
+        ...(corner && { radius: look.radius[corner] }),
+        ...(isRound(face) && { radius: halfAcross(box) }),
         ...(edge && { border: tintOf(look, edge), borderWidth: edgeWidth }),
       },
       hover: pressed === undefined || chosen ? undefined : hover,

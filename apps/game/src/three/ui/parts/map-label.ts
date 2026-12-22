@@ -1,14 +1,14 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { blend, column, image, row, stack, text, type UiBox, type UiNode, type UiText } from "../ui-node";
 
-const DISC = 30;
-const DISC_ICON = 20;
+export const MAP_DISC_SIZE = 34;
+const DISC_ICON = 24;
 const RING = 2;
 const DASH = [4, 3] as const;
 const SIDE_BAR = 3;
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
-type MapSide = "own" | "foe";
+type MapSide = "own" | "ally" | "foe";
 
 export interface MapDiscOptions {
   iconUrl: string;
@@ -46,10 +46,10 @@ export const mapLabelOf = (look: UiLook) => {
   const disc = ({ iconUrl, side, tint, selected = false, dashed = false, corners = [] }: MapDiscOptions): UiBox =>
     stack(
       [
-        selected && around(DISC, DISC, DISC / 2),
+        selected && around(MAP_DISC_SIZE, MAP_DISC_SIZE, MAP_DISC_SIZE / 2),
         row([image(iconUrl, DISC_ICON)], {
-          width: DISC,
-          height: DISC,
+          width: MAP_DISC_SIZE,
+          height: MAP_DISC_SIZE,
           align: "center",
           justify: "center",
           paint: {
@@ -63,7 +63,7 @@ export const mapLabelOf = (look: UiLook) => {
         }),
         ...corners,
       ],
-      { width: DISC, height: DISC },
+      { width: MAP_DISC_SIZE, height: MAP_DISC_SIZE },
     );
 
   const tag = (

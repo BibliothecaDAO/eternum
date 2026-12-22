@@ -1,7 +1,7 @@
 import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { skinFacesOf, type UiFaces } from "./ui-faces";
+import { FACE_RADIUS, type UiFace, type UiFaces, skinFacesOf } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
 import { UI_SKIN } from "./ui-skin";
 
@@ -49,6 +49,7 @@ export interface UiLook extends UiFaces {
   rarity: Readonly<Record<UiRarity, UiColor>>;
   aspect: Readonly<Record<AspectId, UiColor>>;
   control: number;
+  bare: UiFace;
   hover: UiColor;
   chosen: UiColor;
   focus: UiColor;
@@ -145,9 +146,14 @@ export const SKIN_TONES = {
 
 const filled = ([top, foot]: readonly [string, string]) => [colorOf(top), colorOf(foot)] as const;
 
+const FACES = skinFacesOf(UI_SKIN);
+const HOVER = withAlpha(SKIN_TONES.accent, 0.1);
+const UNDRAWN = { radius: FACE_RADIUS };
+
 export const SKIN_LOOK = {
-  ...skinFacesOf(UI_SKIN),
-  hover: withAlpha(SKIN_TONES.accent, 0.1),
+  ...FACES,
+  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: FACES.surface.tab.rest, off: UNDRAWN },
+  hover: HOVER,
   chosen: withAlpha(SKIN_TONES.accent, 0.18),
   focus: colorOf(UI_SKIN.focus.color),
   count: {

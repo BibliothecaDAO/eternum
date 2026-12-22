@@ -49,6 +49,13 @@ it("answers a press and tells whether what it opens is open", () => {
   expect(surface.querySelector("button")!.getAttribute("aria-expanded")).toBe("true");
 });
 
+it("stands without a box until it is pointed at or opened", () => {
+  const still = figure({ value: "120", press: () => {} });
+  expect([still.paint!.tile, still.paint!.fill, still.hover!.fill]).toEqual([undefined, undefined, APP_LOOK.hover]);
+  const { tile } = figure({ value: "120", press: () => {}, expanded: true }).paint!;
+  expect(tile).toEqual(APP_LOOK.surface.quiet.chosen.tile);
+});
+
 it("runs to its new value from the one it showed", () => {
   vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
   const roll = new FigureRoll(() => false);

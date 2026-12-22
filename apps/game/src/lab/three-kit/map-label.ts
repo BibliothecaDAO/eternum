@@ -13,8 +13,10 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
   });
   return [
     kit.mapLabel.disc({ iconUrl, side: "own", tint: "good" }),
+    kit.mapLabel.disc({ iconUrl, side: "ally", tint: "good" }),
     kit.mapLabel.disc({ iconUrl, side: "foe", tint: "bad" }),
     kit.mapLabel.tag([count], { side: "own", tint: "good", height: 24, sidePad: 10 }),
+    kit.mapLabel.tag([count], { side: "ally", tint: "good", height: 24, sidePad: 10 }),
     kit.mapLabel.tag([count], { side: "foe", tint: "bad", height: 24, sidePad: 10 }),
     kit.mapLabel.disc({ iconUrl, tint: "good" }),
     kit.mapLabel.disc({ iconUrl, tint: "bad", dashed: true }),
@@ -23,7 +25,7 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
       iconUrl,
       tint: "good",
       corners: [
-        { ...kit.mapLabel.tag([], { tint: "good", height: 18, sidePad: 8 }), offset: [18, 16] },
+        { ...kit.mapLabel.tag([], { tint: "good", height: 18, sidePad: 8 }), offset: [22, 20] },
         { ...kit.mapLabel.seat("T", "good", "dark"), offset: [-4, -4] },
       ],
     }),
