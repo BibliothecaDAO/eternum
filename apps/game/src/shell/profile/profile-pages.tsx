@@ -1,7 +1,7 @@
 import "./profile-view.css";
 
 import { words } from "@/ui/design-system/kit/words";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
@@ -98,8 +98,12 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
   const waitingReward = reward?.status === "waiting";
   const payout = identity.status === "signed-in" ? payoutAddressOf(identity.session.user) : null;
   useReturnOnceLinked(nextOf(search), payout);
+  const tabTop = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    if (!hash) return;
+    const section = document.getElementById(hash.slice(1));
+    if (section) section.scrollIntoView({ block: "start" });
+    else tabTop.current?.scrollIntoView({ block: "nearest" });
   }, [hash, tab, desktop]);
   if (identity.status !== "signed-in") return null;
   const { session } = identity;
@@ -177,14 +181,17 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
     return (
       <div className="flex flex-col gap-4" data-you-hub>
         <PlayerCard account={account} own standing={standing} />
-        <AppTabs
-          label={words.profile.tabsLabel}
-          value={tab}
-          onChange={openTab}
-          tabs={HUB_TABS.map(({ key, short }) => ({ key, label: short, dot: key === "wallet" && waitingReward }))}
-        >
-          <div className="pt-4">{workspace}</div>
-        </AppTabs>
+        <div>
+          <div ref={tabTop} />
+          <AppTabs
+            label={words.profile.tabsLabel}
+            value={tab}
+            onChange={openTab}
+            tabs={HUB_TABS.map(({ key, short }) => ({ key, label: short, dot: key === "wallet" && waitingReward }))}
+          >
+            <div className="pt-4">{workspace}</div>
+          </AppTabs>
+        </div>
       </div>
     );
   }
@@ -209,7 +216,10 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
           ))}
         </nav>
       </aside>
-      <div className="min-w-0">{workspace}</div>
+      <div className="min-w-0">
+        <div ref={tabTop} />
+        {workspace}
+      </div>
     </div>
   );
 };

@@ -341,16 +341,14 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   rows (`AppPanel`, `AppSetting`, `ui/design-system/kit/app-elements.tsx`); the name is edited in its row, Portrait
   opens in the app's sheet, and a destructive step (sign out, remove a device) asks first in the sheet's dialog over the
   page (`AppDialog`), Keep or Escape its way out.
-- **Your wallet** (the Connect window, any page): a signed-in, named account with no payout wallet meets it, a new
-  account right after its name, an older one at its next visit: once for the account, on any device (the account's
-  answered prompts, `shell/standing-prompts.ts`, kept with its told lines at `/api/opening`). After that the wallet
-  opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
-  **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
-  wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens Bramble's site
-  in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of one table (Ready,
-  Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only where the browser
-  has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
+- **Your wallet** (You → **Wallet**, **Payout wallet**): the wallet prizes go to. It never opens by itself; what needs
+  one links to it (the Shop's **Link a wallet to pay**, the Realm step's **Link wallet**, the You card's realms panel,
+  the Starknet Bunker popup). **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the
+  account's Realms wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in
+  older than ten minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens
+  Bramble's site in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of
+  one table (Ready, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only
+  where the browser has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
 - **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
   one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
   LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
@@ -380,7 +378,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   The identity Worker's minute cron finishes it after 7 days, and the account's email and every device are told
   (`shell/profile/realms-wallet-recovery.tsx`; `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored:
   starts and finishes up to `SPONSORED_PER_DAY.recovery` a day per account, past which a start says to try again
-  tomorrow; a cancel has no daily limit. **Delete account** is refused while a recovery stands.
+  tomorrow; a cancel has no daily limit. **Delete account** shows what the Realms wallet still holds, with **Send**, and
+  is refused while a recovery stands; the wallet's record stays.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
   rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded
