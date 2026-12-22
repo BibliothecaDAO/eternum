@@ -2,8 +2,8 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::events::{RowDeleted, RowSet};
 use crate::stamina::StaminaTrait;
 use crate::troops::{
-    ArmySlot, ArmySlotAllocation, ArmySlotKey, ArmySlotRecord, ExplorerKey, ExplorerRecord, Stamina, StaminaSource,
-    TroopSlotKey, Troops,
+    ArmySlot, ArmySlotAllocation, ArmySlotKey, ArmySlotRecord, ExplorerKey, ExplorerRecord, Stamina, TroopSlotKey,
+    Troops,
 };
 
 pub fn read(key: TroopSlotKey) -> Option<ArmySlot> {
@@ -120,20 +120,6 @@ pub fn oaths_held_elsewhere(_key: ExplorerKey, _home: u64) -> u16 {
     0
 }
 
-pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
-    let slot = match previous.troops.stamina {
-        StaminaSource::Slot(slot) => slot,
-        StaminaSource::Inline(_) => panic!("army has no slot"),
-    };
-    let slot_key = key_for(key, previous.owner, previous.troops, slot);
-    let stored = (
-        slot_key.game_id,
-        slot_key.structure_id,
-        slot_key.category,
-        slot_key.slot,
-        crate::logic::army_days::require(key),
-    );
-    let used = crate::state::read().troops.troop_slot_refills.read(stored);
-    assert!(used < crate::fragments::STAMINA_REFILL_DAILY_LIMIT, "no refill left today");
-    crate::state::write().troops.troop_slot_refills.write(stored, used + 1);
+pub fn take_refill(_key: ExplorerKey, _previous: ExplorerRecord) -> u8 {
+    panic!("Blitz has no stamina refill")
 }

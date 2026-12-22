@@ -112,6 +112,7 @@ export type Troops = Omit<NativeRows["ExplorerTroops"]["troops"], "stamina"> & {
   readonly stamina: NativeRows["RealmSlot"]["stamina"];
   /** Derived from the slot army's current attributes; never a stored fact. */
   readonly staminaMax?: number;
+  readonly refillsToday?: number;
   readonly staminaEffects?: StaminaEffects;
 };
 export type TroopTier = Troops["tier"];

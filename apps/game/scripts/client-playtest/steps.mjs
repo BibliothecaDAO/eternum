@@ -26,6 +26,7 @@ import {
   LAB_DOUBLE_CLICK_STEPS,
   RESEARCH_ACTION_STEPS,
   SETTLE_ACTION_STEPS,
+  REPEATED_REFILL_STEPS,
   SHOP_ACTION_STEPS,
   SPIRE_ACTION_STEPS,
   mergeActionSteps,
@@ -310,6 +311,7 @@ export const STEP_SETS = {
   "lab-actions-deploy": { game: labSpireGame("actions"), steps: DEPLOY_ACTION_STEPS },
   "lab-actions-research": { game: labSpireGame("research"), steps: RESEARCH_ACTION_STEPS },
   "lab-actions-shop": { game: labSpireGame("shop"), steps: SHOP_ACTION_STEPS },
+  "lab-actions-refills": { game: labSpireGame("refills"), steps: REPEATED_REFILL_STEPS },
   "lab-daily-quest": { game: labSpireGame("quest"), steps: DAILY_QUEST_STEPS },
   ...Object.fromEntries(
     Object.entries(BANE_COLLECTIONS).map(([stage, expected]) => [

@@ -1092,10 +1092,12 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 Select an army to read its stamina and relics. Each relic kind has room for one relic, carried or active. Activating a
 carried relic moves it into use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS
 refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the
-Deep, a held **Stamina Refill** item refills an army straight to full stamina in one tap from **Refill** on the army's
-panel, the phone's picked army's stamina, or the order bar when an order is short; a held **Fill Relics** item fills
-every empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
-Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
+Deep, a held **Stamina Refill** item refills an army in one tap from **Refill** on the army's panel, the phone's picked
+army's stamina, or the order bar when an order is short. Each one gives 20% less than the last on that army that day;
+the panel says what the next one adds, and the other two buttons carry the figure (`/lab/game?scenario=refills` holds
+five). A held **Fill Relics** item fills every empty non-active relic slot with Tier I relics from the relic slots
+strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered Oath in the Oath pick. Kit lab:
+`army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
 moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the

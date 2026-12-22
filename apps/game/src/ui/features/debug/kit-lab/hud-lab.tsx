@@ -114,6 +114,7 @@ import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
+import { RefillGain } from "@/ui/features/frontier/army/army-refill";
 import { HeldItemButton } from "@/ui/features/frontier/shop/held-item";
 import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
@@ -944,9 +945,21 @@ export const HUD_LAB_STATES = Object.keys(STATES);
 const SLOTS = 4;
 const noop = () => undefined;
 
+const LAB_REFILL_GAIN = 120;
+
 const LabRefill = ({ held }: { held: number }) => {
   const press = heldItemPress(held, { useItem: true, shop: true });
-  return press && <HeldItemButton item="StaminaRefill" press={press} onUse={noop} onShop={noop} />;
+  return (
+    press && (
+      <HeldItemButton
+        item="StaminaRefill"
+        press={press}
+        gives={<RefillGain gain={LAB_REFILL_GAIN} />}
+        onUse={noop}
+        onShop={noop}
+      />
+    )
+  );
 };
 
 export const HudLab = () => {

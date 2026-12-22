@@ -30,7 +30,12 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
+import {
+  armyNumber,
+  nextStaminaRefill,
+  resolveExplorerTroops,
+  STAMINA_MODELS,
+} from "@bibliothecadao/eternum/troop-stamina";
 import {
   type AspectId,
   type ContractAddress,
@@ -63,6 +68,7 @@ export type DockArmy = {
 
   /** Its tier in each attribute, 0 to 5, by its field on the progress; unknown while its progress is. */
   stamina: StaminaBar | undefined;
+  nextRefill?: number;
   secondsToFull: number | undefined;
   troops: number;
 
@@ -90,7 +96,7 @@ const readArmySummary = (
   options?: { number?: number; label?: string },
 ): DockArmy => {
   const explorerId = safeInteger(army.explorer_id);
-  const { stamina, secondsToFull } = armyBar(store, army, timestamp);
+  const { stamina, nextRefill, secondsToFull } = armyBar(store, army, timestamp);
   const troops = troopCount(army.troops);
   return {
     explorerId,
@@ -99,6 +105,7 @@ const readArmySummary = (
     label: options?.label ?? armyName(army.troops.category, troops),
     art: armyArt(army.troops),
     stamina,
+    nextRefill,
     secondsToFull,
     troops,
     ethereal: armyEtherealLayer(store, army.game_id, explorerId),
@@ -187,7 +194,7 @@ export const armyBar = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   timestamp: number,
-): Pick<DockArmy, "stamina" | "secondsToFull"> => {
+): Pick<DockArmy, "stamina" | "nextRefill" | "secondsToFull"> => {
   const snapshot = getExplorerStaminaSnapshot({ timestamp, liveTroops: resolveExplorerTroops(store, army, timestamp) });
   const stamina = snapshot
     ? buildStaminaDisplayModel({
@@ -205,6 +212,13 @@ export const armyBar = (
           perExplore: exploreStaminaOf(store, army.game_id, army.troops.category, armyOaths(store, army)),
         }
       : undefined,
+    nextRefill:
+      stamina && snapshot?.troops.refillsToday !== undefined
+        ? nextStaminaRefill(
+            { current: stamina.committedCurrent, max: stamina.committedMax },
+            snapshot.troops.refillsToday,
+          )
+        : undefined,
     secondsToFull: stamina?.secondsUntilFull,
   };
 };
