@@ -7,6 +7,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
+from urllib.request import Request, urlopen
 
 LOGS = Path("/opt/athanor/logs")
 COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
@@ -21,10 +23,11 @@ def facts(directory, backup):
         "writesClosed": bool(settings) and exists(volume_file(settings["SHARD_NAME"], "public-config", "writes-closed")),
         "copyPassed": (as_root_json(backup / "restore-test/result.json") or {}).get("passed") is True,
         "copyChain": env(beside).get("CHAIN_ID"),
-        "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]),
+        "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]) and makes_blocks(env(beside)["RPC_PORT"]),
         "copyEquals": (read_json(beside / "compared.json") or {}).get("backup") == str(backup),
         "removedAfter": sorted(path.stem.removeprefix("teardown-") for path in LOGS.glob("teardown-*.json")
                                if path.stem != f"teardown-{directory.name}" and (read_json(path) or {}).get("backup") == str(backup)),
+        "originalKept": directory.with_name(f"{directory.name}-kept").exists(),
         "cosignerChains": [shard["chainId"] for shard in (as_root_json(COSIGNER_CONFIG) or {}).get("shards", [])],
         "freeGigabytes": shutil.disk_usage("/opt/athanor").free // 10**9,
         "availableMemoryGigabytes": available_memory() // 10**9,
@@ -62,6 +65,26 @@ def running(project):
     listed = as_root("docker", "ps", "--quiet", "--filter", f"name={project}-madara-1")
     listed.check_returncode()
     return bool(listed.stdout.strip())
+
+
+def makes_blocks(port, seconds=60):
+    heads = set()
+    for _ in range(seconds):
+        try:
+            heads.add(block_number(port))
+        except (OSError, KeyError, ValueError):
+            pass
+        if len(heads) > 1:
+            return True
+        time.sleep(1)
+    return False
+
+
+def block_number(port):
+    question = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []}).encode()
+    request = Request(f"http://127.0.0.1:{port}/rpc/v0_10_2", question, {"Content-Type": "application/json"})
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)["result"]
 
 
 def available_memory():

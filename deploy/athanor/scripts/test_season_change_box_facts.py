@@ -17,11 +17,13 @@ class BoxFactsTest(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.run_directory, self.backup, self.logs = self.root / "production", self.root / "season-1-final", self.root / "logs"
         self.logs.mkdir()
-        self.containers = []
+        self.containers, self.head, self.makes = [], 0, 1
         self.enterContext(patch.object(box_facts, "LOGS", self.logs))
         self.enterContext(patch.object(box_facts, "COSIGNER_CONFIG", str(self.root / "cosigner.json")))
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
+        self.enterContext(patch.object(box_facts.time, "sleep"))
+        self.enterContext(patch.object(box_facts, "block_number", side_effect=self.block_number))
         self.enterContext(patch.object(box_facts, "as_root", side_effect=self.as_root))
 
     def as_root(self, *command):
@@ -30,10 +32,15 @@ class BoxFactsTest(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, "id\n" if asked in self.containers else "", "")
         return subprocess.run(command, capture_output=True, text=True)
 
+    def block_number(self, port):
+        self.assertEqual(port, "18080")
+        self.head += self.makes
+        return self.head
+
     def shard(self, name, chain):
         directory = self.root / name
         (directory / "data").mkdir(parents=True)
-        (directory / ".env").write_text(f"SHARD_NAME=realms-{name}\nCHAIN_ID={chain}\n")
+        (directory / ".env").write_text(f"SHARD_NAME=realms-{name}\nCHAIN_ID={chain}\nRPC_PORT=18080\n")
         self.containers.append(f"realms-{name}-madara-1")
         return directory
 
@@ -53,7 +60,7 @@ class BoxFactsTest(unittest.TestCase):
         self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
         self.assertEqual(self.facts(), {
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
-            "copyRuns": False, "copyEquals": False, "removedAfter": [], "cosignerChains": ["0x1"]})
+            "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"]})
 
     def test_the_original_is_removed_only_once_its_teardown_finished(self):
         copy = self.shard("production-beside", "SEASON_1")
@@ -67,6 +74,16 @@ class BoxFactsTest(unittest.TestCase):
                          (None, True, "SEASON_1", True, True))
         self.write(self.logs / "teardown-SEASON_1.json", {"backup": str(self.backup)})
         self.assertEqual(self.facts()["removedAfter"], ["SEASON_1"])
+
+    def test_a_copy_that_answers_but_makes_no_block_does_not_run(self):
+        self.shard("production-beside", "SEASON_1")
+        self.assertTrue(self.facts()["copyRuns"])
+        self.makes = 0
+        self.assertFalse(self.facts()["copyRuns"])
+
+    def test_the_original_s_kept_data_is_seen(self):
+        self.shard("production-kept", "SEASON_1")
+        self.assertTrue(self.facts()["originalKept"])
 
     def test_closed_writes_and_a_stopped_copy_are_seen(self):
         self.shard("production", "SEASON_1")

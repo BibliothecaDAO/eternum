@@ -105,6 +105,47 @@ class FinalCopyTest(unittest.TestCase):
         self.assertEqual(self.run_copy("remove", "production")[0], 0)
         self.assertEqual(self.commands, ["down --volumes --remove-orphans", f"delete {self.copy}"])
 
+    def kept(self):
+        kept = self.root / "production-kept"
+        self.original.rename(kept)
+        (kept / ".env").write_text("SHARD_NAME=realms-production-kept\nCHAIN_ID=SEASON_1\n")
+        return kept
+
+    def test_a_kept_shard_is_put_back_until_another_chain_stands_in_its_place(self):
+        kept = self.kept()
+        record = self.root / "teardown-SEASON_1.json"
+        record.write_text("{}")
+        with patch.object(final_copy, "LOGS", self.root), patch.object(final_copy.kept_shard, "volumes", return_value=[]):
+            for _ in range(2):
+                self.assertEqual(self.run_copy("put-back", "production"), (0, {"running": "realms-production", "chain": "SEASON_1"}))
+            self.assertFalse(kept.exists() or record.exists())
+            self.assertEqual(self.commands, ["run --rm --no-deps prepare", "up -d"] * 2)
+            self.kept()
+            self.original.mkdir()
+            self.commands.clear()
+            code, answer = self.run_copy("put-back", "production")
+        self.assertEqual((code, self.commands), (1, []))
+        self.assertIn("already holds a shard", answer["message"])
+
+    def test_a_kept_shard_is_deleted_only_once_a_chain_runs_in_its_place(self):
+        kept = self.kept()
+        with patch.object(final_copy.kept_shard, "docker", side_effect=self.docker):
+            self.assertIn("it was not deleted", self.run_copy("delete-kept", "production")[1]["message"])
+            self.original.mkdir()
+            (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
+            self.assertEqual(self.run_copy("delete-kept", "production")[0], 1)
+            self.assertEqual(self.commands, [])
+            self.node_runs = True
+            self.assertEqual(self.run_copy("delete-kept", "production")[0], 0)
+        self.assertEqual(self.commands, ["volume rm realms-production-kept_chain", f"delete {kept}"])
+
+    def docker(self, *arguments):
+        if arguments[:2] == ("volume", "ls"):
+            self.assertEqual(arguments[-1], "label=com.docker.compose.project=realms-production-kept")
+            return "realms-production-kept_chain\n"
+        self.commands.append(" ".join(arguments))
+        return ""
+
     def test_other_arguments_are_refused(self):
         for arguments in ([], ["start", "production"], ["start", "staging", COPY], ["compare", "dev", "/tmp/copy"],
                           ["remove", "production", COPY], ["close", "dev", COPY], ["take", "dev"], ["stop", "dev"]):

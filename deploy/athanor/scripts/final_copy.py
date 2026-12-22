@@ -1,12 +1,14 @@
 """An environment's chain, from its last write to a proven copy that runs on beside the chain that takes its place.
 
-    final_copy.py close|reopen|remove dev|production
+    final_copy.py close|reopen|remove|put-back|delete-kept dev|production
     final_copy.py take|start|compare dev|production /opt/athanor/backups/NAME
 
 Close refuses every write and keeps the reads, reopen lifts it. Take captures the closed shard, proves the copy
 restores, verifies it and, on production, sends it encrypted to the bucket. Start brings that copy into service as a
 second shard, on ports of its own and closed to writes. Compare holds it to the environment's own shard row by row
 and keeps the answer in the copy's run directory. Remove deletes the running copy and nothing else, never the backup.
+Put-back starts the shard a teardown stopped and kept, until another chain stands in its place. Delete-kept deletes
+those kept files, once the chain that took its place runs.
 Each is safe to run again; start continues a run that stopped, and still does once the environment's own shard is gone.
 """
 import json
@@ -16,16 +18,17 @@ import subprocess
 import sys
 
 import deploy
+import kept_shard
 import shard
 from restore import refusal
-from teardown import is_backup
+from teardown import LOGS, is_backup
 
-USAGE = ("Final copy takes close, reopen or remove with dev or production, or take, start or compare with dev or production "
+USAGE = ("Final copy takes close, reopen, remove, put-back or delete-kept with dev or production, or take, start or compare with dev or production "
          "and a backup under /opt/athanor/backups")
 PORTS = {"HERALD_PORT": 18081, "RPC_PORT": 18080}
 SETTINGS = ("compose.yml", ".env")
 BUCKET = ("/etc/shard-backup/bucket.json", "/etc/shard-backup/owner.pub")
-WITHOUT_BACKUP, WITH_BACKUP = ("close", "reopen", "remove"), ("take", "start", "compare")
+WITHOUT_BACKUP, WITH_BACKUP = ("close", "reopen", "remove", "put-back", "delete-kept"), ("take", "start", "compare")
 
 
 def parse_arguments(arguments):
@@ -97,6 +100,28 @@ def remove(_original, directory, _backup):
     return {"removed": str(directory)}
 
 
+def put_back(original, _directory, _backup):
+    kept = kept_shard.kept_directory(original)
+    with shard.isolated_stack_lock(f"put back {original.name}"):
+        if kept.exists():
+            kept_shard.put_back(original)
+        identity = shard.run_identity(original)
+        (LOGS / f"teardown-{identity['chain_id']}.json").unlink(missing_ok=True)
+        compose(original, "run", "--rm", "--no-deps", "prepare")
+        compose(original, "up", "-d")
+    return {"running": identity["project"], "chain": identity["chain_id"]}
+
+
+def delete_kept(original, _directory, _backup):
+    kept = kept_shard.kept_directory(original)
+    with shard.isolated_stack_lock(f"delete {kept.name}"):
+        if kept.exists():
+            if not original.exists() or not deploy.running(original, "madara"):
+                raise deploy.DeploymentRefused("No chain runs in the kept shard's place: it was not deleted")
+            kept_shard.delete(original)
+    return {"deleted": str(kept)}
+
+
 def compose(directory, *arguments):
     subprocess.run([*deploy.compose(directory), *arguments], check=True, stdout=sys.stderr, stderr=sys.stderr)
 
@@ -109,7 +134,8 @@ def backup_tool(command, *arguments):
     return json.loads(done.stdout)
 
 
-ACTIONS = {"close": close, "reopen": reopen, "take": take, "start": start, "compare": compare, "remove": remove}
+ACTIONS = {"close": close, "reopen": reopen, "take": take, "start": start, "compare": compare, "remove": remove,
+           "put-back": put_back, "delete-kept": delete_kept}
 
 
 def run(arguments):

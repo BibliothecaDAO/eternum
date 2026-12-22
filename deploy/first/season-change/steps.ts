@@ -21,6 +21,7 @@ export interface BoxFacts {
   copyRuns: boolean;
   copyEquals: boolean;
   removedAfter: string[];
+  originalKept: boolean;
   cosignerChains: string[];
   freeGigabytes: number;
   availableMemoryGigabytes: number;
@@ -76,6 +77,7 @@ export interface Change {
   directory: string;
   settings: ChangeSettings;
   revision: string;
+  today: string;
 }
 
 const NEXT_SEASON = 2;
@@ -129,7 +131,7 @@ const emptied = async (relay: ChangeFacts["relay"]) => {
 };
 
 export function changeSteps(change: Change): ChangeStep[] {
-  const { environment, target, directory, settings, revision } = change;
+  const { environment, target, directory, settings, revision, today } = change;
   const { backup } = settings;
   const nextChain = chainIdOf(target.chainName);
   const originalGone = ({ box }: ChangeFacts) => box.removedAfter.length > 0;
@@ -228,11 +230,19 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "remove",
-      does: "Season 1's own shard is removed; the site has no game until the chain step",
-      wayBack: `${NO_WAY_BACK}: the copy beside keeps answering, on the box only`,
-      look: (facts) => look(originalGone(facts), "removed after its copy verified", "still on the box"),
+      does: "Season 1's own shard stops and its data is kept aside; the site has no game until the chain step",
+      wayBack: `until the chain step: pnpm run final-copy put-back ${environment}`,
+      look: (facts) =>
+        look(
+          originalGone(facts),
+          "stopped after its copy verified",
+          `still runs, ${facts.box.freeGigabytes} GB free on the box`,
+        ),
       commands: [pnpm("teardown", environment, backup)],
-      approve: () => ({ of: `removing Season 1's own shard after ${backup}`, token: backup.split("/").at(-1)! }),
+      approve: () => ({
+        of: `stopping Season 1's own shard today, ${today} UTC, after ${backup}`,
+        token: `${backup.split("/").at(-1)!}-${today}`,
+      }),
     },
     {
       id: "guardian",
@@ -358,12 +368,12 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "remove-copy",
-      does: "Season 1's running copy is removed; its backups stay",
+      does: "Season 1's running copy and the data kept aside are deleted; the backups stay",
       wayBack: `pnpm run final-copy start ${environment} ${backup}`,
-      look: ({ copyRemoved }) => look(copyRemoved, "removed", "still beside"),
-      commands: [pnpm("final-copy", "remove", environment)],
+      look: ({ box, copyRemoved }) => look(copyRemoved && !box.originalKept, "deleted", "still on the box"),
+      commands: [pnpm("final-copy", "remove", environment), pnpm("final-copy", "delete-kept", environment)],
       approve: () => ({
-        of: "removing Season 1's running copy after the carry",
+        of: "deleting Season 1's running copy and kept data after the carry",
         token: `${backup.split("/").at(-1)!}-carried`,
       }),
       record: "copy-removed",

@@ -7,12 +7,12 @@ import { shell } from "./process";
 import { isBackup } from "./teardown";
 
 const USAGE =
-  "Usage: pnpm run final-copy close|reopen|remove dev|production | pnpm run final-copy take|start|compare dev|production /opt/athanor/backups/NAME";
+  "Usage: pnpm run final-copy close|reopen|remove|put-back|delete-kept dev|production | pnpm run final-copy take|start|compare dev|production /opt/athanor/backups/NAME";
 
 export function finalCopyArguments(args: string[]): { environment: Environment; invocation: string } {
   const [action, environment, backup, ...extra] = args;
   if ((environment === "dev" || environment === "production") && !extra.length) {
-    if (["close", "reopen", "remove"].includes(action!) && backup === undefined)
+    if (["close", "reopen", "remove", "put-back", "delete-kept"].includes(action!) && backup === undefined)
       return { environment, invocation: `final-copy ${action} ${environment}` };
     if (["take", "start", "compare"].includes(action!) && isBackup(backup))
       return { environment, invocation: `final-copy ${action} ${environment} ${shell(backup)}` };

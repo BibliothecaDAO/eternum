@@ -43,6 +43,7 @@ class Season {
       copyRuns: false,
       copyEquals: false,
       removedAfter: [],
+      originalKept: false,
       cosignerChains: [chainIdOf("SEASON_1")],
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
@@ -66,6 +67,7 @@ class Season {
       archives: { seasonOne: "/kept/one", seasonZero: "/kept/zero", devconHolders: "/kept/devcon.json" },
     },
     revision: "a".repeat(40),
+    today: "2026-12-31",
   };
   readonly steps = changeSteps(this.change);
 
@@ -77,7 +79,13 @@ class Season {
     [/final-copy remove/, () => (this.facts.box.copyRuns = false)],
     [
       /run teardown/,
-      () => Object.assign(this.facts.box, { removedAfter: ["SEASON_1"], chain: null, initialized: false }),
+      () =>
+        Object.assign(this.facts.box, {
+          removedAfter: ["SEASON_1"],
+          originalKept: true,
+          chain: null,
+          initialized: false,
+        }),
     ],
     [
       /unlist/,
@@ -86,6 +94,7 @@ class Season {
         this.relay = { ...PAID, shard: null };
       },
     ],
+    [/final-copy delete-kept/, () => (this.facts.box.originalKept = false)],
     [/device-guardian/, () => (this.facts.guardianKey = "0xdef")],
     [/deploy:cloudflare/, () => this.publish()],
     [/run deploy production/, () => Object.assign(this.facts.box, { chain: "REALMS", initialized: true })],
@@ -172,6 +181,7 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "fragments https",
     "send /kept/one",
     "final-copy remove",
+    "final-copy delete-kept",
   ];
   let from = 0;
   for (const expected of order) {
@@ -207,7 +217,8 @@ test("Season 1's shard stays until the copy beside it holds every row, and then 
   await expect(season.run("remove", "season-1-final")).rejects.toThrow("The next step is compare, not remove");
   season.facts.box.copyEquals = true;
   expect(await season.run("remove")).toBe(false);
-  await expect(season.run("remove", "yes")).rejects.toThrow("is not the approval");
+  for (const go of ["yes", "season-1-final", "season-1-final-2026-12-30"])
+    await expect(season.run("remove", go)).rejects.toThrow("is not the approval");
   expect(season.ran.some((line) => line.includes("teardown"))).toBe(false);
 });
 

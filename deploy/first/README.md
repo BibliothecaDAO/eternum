@@ -354,6 +354,9 @@ its name, so a named chain is made once and upgraded after that: once the direct
 again and teardown refuses to remove it. Until then both still work, to rehearse. Both only read the directory, and stop
 when they cannot. A run directory that holds a chain's restored `data/` is continued, not made: that reads no directory.
 
+A shard removed after a backup is stopped and kept as `SHARD-kept`, on dev as on production; dev's without one is
+deleted.
+
 ## Restore
 
 ```sh
@@ -394,9 +397,14 @@ Step `results` holds back the removal of the running copy until the site players
 It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
 whose client carries the board leaves players without those results only from `unlist` to `site`.
 
-Four steps need the owner's go: the removal of the season's own shard, Glory and skins, Fragments, and the removal of
-the running copy. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval names
-the exact plan that was checked, so a plan made again after the owner read it is not sent.
+Step `remove` stops the season's own shard and keeps its data on the box under the name `SHARD-kept`: nothing is copied,
+so it takes no more space. It waits until the copy beside makes blocks and equals the shard row by row. Its approval
+holds for the UTC day it was printed. Until step `chain`, `pnpm run final-copy put-back production` starts it again;
+step `remove-copy` deletes the kept data with the running copy.
+
+Four steps need the owner's go: stopping the season's own shard, Glory and skins, Fragments, and deleting the running
+copy with the kept data. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval
+names the exact plan that was checked, so a plan made again after the owner read it is not sent.
 
 `season-change.json` in the private directory names what the change uses:
 
@@ -419,6 +427,8 @@ pnpm run final-copy take production /opt/athanor/backups/NAME
 pnpm run final-copy start production /opt/athanor/backups/NAME
 pnpm run final-copy compare production /opt/athanor/backups/NAME
 pnpm run final-copy remove production
+pnpm run final-copy put-back production
+pnpm run final-copy delete-kept production
 ```
 
 `close` refuses every write and keeps the reads; `reopen` lifts it. `take` captures the closed shard, proves that the
@@ -427,7 +437,9 @@ second shard, `PROJECT-beside`, so its rows can still be read once the environme
 loopback only, Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and
 the first still at the copy's head: it counts every row their databases hold and every row their Heralds serve, names
 what either lacks, and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its
-run directory. `remove` deletes the running copy and its volumes, never the backup. Each is safe to run again.
+run directory. `remove` deletes the running copy and its volumes, never the backup. `put-back` starts the shard a
+teardown kept, and is refused once another chain stands in its place; `delete-kept` deletes it, and only once such a
+chain runs. Each is safe to run again.
 
 ## Private state and recovery
 

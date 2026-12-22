@@ -163,6 +163,7 @@ async function main() {
     directory: store.directory,
     settings: readSettings(store),
     revision: chosen ? await deploymentRevision(environment) : READ_ONLY,
+    today: new Date().toISOString().slice(0, 10),
   };
   const steps = changeSteps(change);
   const runner: Runner = {
