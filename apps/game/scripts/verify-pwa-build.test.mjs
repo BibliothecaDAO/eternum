@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PWA_PRECACHE_FILES } from "../build/pwa-assets.mjs";
+import { PWA_PRECACHE_BUDGET_BYTES, PWA_PRECACHE_FILES } from "../build/pwa-assets.mjs";
 import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 import { test } from "node:test";
 
@@ -88,6 +88,20 @@ test("actual worker manifest rejects asset expansion, missing files, stale bytes
     const failures = (await verifyPwaBuild(dist)).failures;
     assert.ok(failures.includes("Stale revision: offline.html"));
     assert.ok(failures.includes("Offline document requires uncached resource: /assets/main.js"));
+  } finally {
+    await rm(dist, { recursive: true, force: true });
+  }
+});
+
+test("offline files over the byte budget are refused, though every one is approved and current", async () => {
+  const dist = await mkdtemp(join(tmpdir(), "pwa-build-"));
+  try {
+    const entries = await writeFixture(dist);
+    const page = Buffer.alloc(PWA_PRECACHE_BUDGET_BYTES, " ");
+    await writeFile(join(dist, "offline.html"), page);
+    entries.find(({ url }) => url === "offline.html").revision = createHash("md5").update(page).digest("hex");
+    await writeFile(join(dist, "sw.js"), `precache(${JSON.stringify(entries)})`);
+    assert.deepEqual((await verifyPwaBuild(dist)).failures, ["Precache exceeds the byte budget"]);
   } finally {
     await rm(dist, { recursive: true, force: true });
   }
