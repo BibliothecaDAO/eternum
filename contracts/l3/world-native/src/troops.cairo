@@ -401,6 +401,14 @@ pub(crate) fn discovered_guard(
 }
 
 #[starknet::interface]
+pub trait IArmyDays<T> {
+    fn expire_explorer(
+        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
+    );
+    fn expire_home_armies(ref self: T, home: crate::resources::ResourceKey, context: crate::commands::ActionContext);
+}
+
+#[starknet::interface]
 pub trait IBattleResolution<T> {
     fn spend_claim(
         ref self: T,
@@ -409,10 +417,6 @@ pub trait IBattleResolution<T> {
         destination: Coord,
         context: crate::commands::ActionContext,
     ) -> ExplorerTroops;
-    fn expire_explorer(
-        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
-    );
-    fn expire_home_armies(ref self: T, home: crate::resources::ResourceKey, context: crate::commands::ActionContext);
     // The explorer a command acts with: active this day, and owned by the actor when one is given.
     fn command_explorer(
         self: @T,

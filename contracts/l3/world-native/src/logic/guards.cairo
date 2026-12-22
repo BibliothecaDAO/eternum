@@ -1,10 +1,51 @@
 use starknet::storage::StorageMapReadAccess;
 use crate::guards::{Guard, GuardKey};
+use crate::stamina::StaminaSourceTrait;
 
 pub fn guard(key: GuardKey) -> Guard {
     let state = crate::state::read();
     assert!(key.slot < 4, "invalid guard slot");
     state.guards.guards.read((key.game_id, key.structure_id, key.slot))
+}
+
+pub fn add_troops(
+    key: GuardKey,
+    ref guard: Guard,
+    incoming: crate::troops::Troops,
+    amount: u128,
+    home: crate::structures::Structure,
+    rules: crate::rules::SliceRules,
+    timestamp: u64,
+    reset_stamina: bool,
+) {
+    assert!(key.slot < home.base.troop_max_guard_count, "invalid guard slot");
+    let empty = guard.troops.count == 0;
+    let tick = timestamp / rules.tick_config.armies_tick_in_seconds;
+    if empty {
+        if guard.destroyed_tick != 0 {
+            let seconds: u64 = rules.troop_limit_config.guard_resurrection_delay.into();
+            let duration = rules.tick_config.armies_tick_in_seconds;
+            let delay = seconds / duration + if seconds % duration == 0 {
+                0
+            } else {
+                1
+            };
+            assert!(tick >= Into::<u32, u64>::into(guard.destroyed_tick) + delay, "guard resurrection delay");
+        }
+        guard.troops.category = incoming.category;
+        guard.troops.tier = incoming.tier;
+    } else {
+        crate::troop_management::assert_matching(incoming, guard.troops);
+    }
+    crate::troop_management::refill(ref guard.troops, rules, timestamp);
+    if empty {
+        guard.troops.stamina.set_amount(0);
+    }
+    if reset_stamina {
+        guard.troops.stamina.revert_initial_amount(rules.troop_stamina_config, timestamp);
+    }
+    guard.troops.count += amount;
+    crate::troop_management::assert_size(guard.troops, home.base.level, rules);
 }
 
 pub mod GuardState {

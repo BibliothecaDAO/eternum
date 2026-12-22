@@ -2,7 +2,7 @@ use crate::commands::ExecutionContext;
 use crate::deep;
 use crate::geometry::tile_key;
 use crate::logic::{deep_rules, deep_sites};
-use crate::troops::{Coord, ExplorerKey, IBattleResolutionDispatcherTrait};
+use crate::troops::{Coord, ExplorerKey};
 
 #[cfg(feature: "blitz")]
 pub fn contains(_game_id: u32, _coord: Coord) -> bool {
@@ -132,8 +132,7 @@ pub fn clear_expired_occupant(game_id: u32, coord: Coord, context: ExecutionCont
     )
         .index;
     if crate::logic::army_days::require(key) != today {
-        crate::logic::combat::combat_troops(game_id)
-            .expire_explorer(key, explorer, crate::commands::action_context(context));
+        crate::logic::army_days::end_army(key, explorer, context);
     } else if crate::logic::deep_armies::is_dead(key, explorer, context) {
         let _ = crate::logic::troops::command_explorer(key, None, context.timestamp, context);
     }
