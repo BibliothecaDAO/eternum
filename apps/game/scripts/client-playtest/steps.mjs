@@ -11,6 +11,7 @@ import {
   supplyBuyStep,
   walletScreensStep,
 } from "./player-screens.mjs";
+import { shopRequestStep } from "./shop-request.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
 import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
@@ -225,6 +226,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: [...seatThen(walletBalancesStep), ownWalletBalancesStep],
+  },
+  "shop-request": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(shopRequestStep),
   },
   "phone-wallets": { game: { home: true }, steps: [phoneWalletsStep] },
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
