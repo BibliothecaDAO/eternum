@@ -41,7 +41,7 @@ const publicText = (view: ReactNode) => {
 const plateText = (plate: StructurePlate) => {
   const { surface, clear } = drawPart(
     FRONTIER_LOOK,
-    mapLabelDrawing(GAME_FAMILIES.frontier).faceOf(plate, "open", false),
+    mapLabelDrawing(getGameModeConfig(GAME_FAMILIES.frontier).id).faceOf(plate, "open", false),
   );
   const text = surface.textContent!;
   clear();

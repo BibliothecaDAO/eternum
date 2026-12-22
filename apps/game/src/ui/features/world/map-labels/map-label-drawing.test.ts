@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { getGameModeConfig } from "@/config/game-modes";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import type { ArmyPlate, MapPlate, StructurePlate } from "@/three/map-plates/map-plate-model";
@@ -12,7 +13,7 @@ import { mapLabelDrawing } from "./map-label-drawing";
 import { tokenReading } from "./token-reading";
 
 const look = hudLook("frontier", false);
-const { faceOf } = mapLabelDrawing(GAME_FAMILIES.frontier);
+const { faceOf } = mapLabelDrawing(getGameModeConfig(GAME_FAMILIES.frontier).id);
 beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
