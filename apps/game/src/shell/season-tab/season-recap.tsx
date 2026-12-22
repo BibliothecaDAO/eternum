@@ -586,6 +586,7 @@ const entrySites = ({ sites_cleared }: Entry): SiteTotals => ({
   Rift: sites_cleared[SITE_COUNTS.Rift],
   Ruin: sites_cleared[SITE_COUNTS.Ruin],
   Beasts: sites_cleared[SITE_COUNTS.Beasts],
+  VeilBoss: sites_cleared[SITE_COUNTS.VeilBoss],
 });
 
 /** Your sites: how many you cleared, then each kind with its painting, and your depth once through the spire. */
