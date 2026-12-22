@@ -16,6 +16,7 @@ export interface NamedMark {
 export interface DrainView {
   line: string;
   short: string;
+  figure: string;
   share: number;
 }
 

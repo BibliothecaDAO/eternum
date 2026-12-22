@@ -86,7 +86,7 @@ const armySlot = (look: HudLook, army: ArmyView, width: number): UiBox => {
             { gap: 4, align: "center" },
           ),
           staminaBar(army.stamina, look),
-          army.drain && drainLine(look, army.drain, body),
+          army.drain && drainLine(look, army.drain, army.drain.short, body),
         ],
         { gap: 4, width: body },
       ),
@@ -187,11 +187,11 @@ const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
   offset: [left, -10],
 });
 
-const drainLine = (look: HudLook, { line, short, share }: DrainView, width: number): UiBox => {
+const drainLine = (look: HudLook, { line, share }: DrainView, reading: string, width: number): UiBox => {
   const poison = look.tone.poison;
   return column(
     [
-      row([art("poison", 16), text(short, look.type.label, poison, { lines: 1, shrink: true })], {
+      row([art("poison", 16), text(reading, look.type.label, poison, { lines: 1, shrink: true })], {
         gap: 4,
         align: "center",
       }),
@@ -244,7 +244,7 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
       }),
-      army.drain && drainLine(look, army.drain, TOKEN_BAR),
+      army.drain && drainLine(look, army.drain, army.drain.figure, TOKEN_BAR),
     ],
     {
       key: `army-${army.id}`,
@@ -342,7 +342,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
               ],
               { gap: 6, align: "center" },
             ),
-          army.drain && drainLine(look, army.drain, body),
+          army.drain && drainLine(look, army.drain, army.drain.short, body),
         ],
         { gap: 4, width: body },
       ),

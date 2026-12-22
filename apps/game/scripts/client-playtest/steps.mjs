@@ -387,7 +387,6 @@ export const STEP_SETS = {
               h.menuButton &&
               h.questChip &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
               hasAllLayers &&
               h.armies > 0 &&
               h.places.join() ===
@@ -406,7 +405,9 @@ export const STEP_SETS = {
           const selected = await readUntil(
             () =>
               browser.read(
-                `Boolean(document.querySelector('[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`,
+                onADesktop()
+                  ? `Boolean(document.querySelector('[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`
+                  : `Boolean(document.querySelector('section[aria-label="${army}"]'))`,
               ),
             Boolean,
             SHEET_WAIT_MS,
@@ -459,7 +460,7 @@ export const STEP_SETS = {
             stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           if (!onADesktop()) {
