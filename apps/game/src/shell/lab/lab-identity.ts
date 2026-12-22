@@ -48,7 +48,6 @@ const SIGNED_OUT = {
   shareTally: unauthorized,
   createInvite: unauthorized,
   invitedFriends: unauthorized,
-  giveFragments: unauthorized,
   priceFragments: unauthorized,
   payFragments: unauthorized,
   fragmentQuoteStatus: unauthorized,

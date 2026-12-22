@@ -1,16 +1,7 @@
 import "./referrals-page.css";
 
-import type { InvitedFriends, LeaderBank } from "@realms-world/identity";
-import {
-  aspectName,
-  LEADER_BAND_CENTS,
-  LEADER_BAND_FRIENDS,
-  LEADER_PAYOUT_CURRENCY,
-  LEADER_PLACES,
-  leaderGiftCents,
-  STORE_PRODUCTS,
-} from "@bibliothecadao/types";
-import { useState } from "react";
+import type { InvitedFriends } from "@realms-world/identity";
+import { aspectName } from "@bibliothecadao/types";
 
 import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/ui/design-system/icon";
@@ -23,14 +14,13 @@ import { openXPost } from "@/utils/x-post";
 import { PageFrame } from "../frame/page-frame";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SignedInOnly } from "../profile/profile-pages";
-import { useGiveFragments, useInvitedFriends, useOwnInvite, useShareTally } from "../share/own-shares";
+import { useInvitedFriends, useOwnInvite, useShareTally } from "../share/own-shares";
 import { ReferralCodes } from "./referral-codes";
 import { APP_GIFT_SURFACE } from "../shop/app-gift-surface";
 import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
 
 type Friend = InvitedFriends["friends"][number];
-
-const GIFT_BUNDLES = Object.values(STORE_PRODUCTS).map(({ fragments }) => fragments);
+type Leader = NonNullable<InvitedFriends["leader"]>;
 
 export const ReferralsPage = () => (
   <PageFrame title={words.referrals.title}>
@@ -49,7 +39,7 @@ const Referrals = ({ owner }: { owner: string }) => {
     <div className="referrals-host">
       <CardGrid as="div" className="referrals" data-referrals>
         <InviteCard />
-        {leader && <LeaderCard owner={owner} bank={leader} />}
+        {leader && <LeaderCard owner={owner} leader={leader} />}
         <AppPanel
           title={friends ? words.referrals.friendsCount(friends.length) : words.referrals.friends}
           icon="person"
@@ -59,7 +49,7 @@ const Referrals = ({ owner }: { owner: string }) => {
           {read.isError ? (
             <ServiceFailure service="friends" error={read.error} retry={() => void read.refetch()} />
           ) : friends ? (
-            <FriendsList friends={friends} bank={leader} />
+            <FriendsList friends={friends} />
           ) : (
             <AppSkeleton />
           )}
@@ -127,17 +117,13 @@ const InviteCard = () => {
   );
 };
 
-const LeaderCard = ({ owner, bank }: { owner: string; bank: LeaderBank }) => {
+const LeaderCard = ({ owner, leader }: { owner: string; leader: Leader }) => {
   const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
-  const codes = gifts.filter(({ eventId }) => bank.codes.includes(eventId));
+  const codes = gifts.filter(({ eventId }) => leader.codes.includes(eventId));
   return (
     <AppPanel title={words.referrals.leader} icon="crown">
       <div className="flex flex-col gap-4" data-referrals-leader>
-        <BandBar bands={bank.bands} />
-        <p className="text-app-strong text-app-ink" data-referrals-bank>
-          {words.referrals.bank(bank.earnedCents, bank.leftCents)}
-        </p>
-        <p className="text-app-label text-app-muted">{words.referrals.cashout(LEADER_PAYOUT_CURRENCY)}</p>
+        <p className="text-app-strong text-app-gold">{words.referrals.leaderReward}</p>
         {codes.length > 0 && (
           <section data-referrals-codes>
             <GiftedSealCodesList gifts={codes} surface={APP_GIFT_SURFACE} title={words.referrals.sealCodes} />
@@ -148,33 +134,7 @@ const LeaderCard = ({ owner, bank }: { owner: string; bank: LeaderBank }) => {
   );
 };
 
-const BandBar = ({ bands }: { bands: LeaderBank["bands"] }) => (
-  <div className="flex flex-col gap-2">
-    <ol className="referrals-bands" data-referrals-bands>
-      {LEADER_BAND_CENTS.map((cents, band) => {
-        const filled = bands[band] ?? 0;
-        return (
-          <li key={cents} className="referrals-band" data-band-filled={filled}>
-            <span className="referrals-band__track">
-              <span className="referrals-band__fill" style={{ width: `${(filled / LEADER_BAND_FRIENDS) * 100}%` }} />
-            </span>
-            <span className="referrals-band__friends">
-              {words.referrals.band(band * LEADER_BAND_FRIENDS + 1, (band + 1) * LEADER_BAND_FRIENDS, cents)}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-    <span className="text-app-label text-app-muted">
-      {words.referrals.counted(
-        bands.reduce((sum, band) => sum + band, 0),
-        LEADER_PLACES,
-      )}
-    </span>
-  </div>
-);
-
-const FriendsList = ({ friends, bank }: { friends: readonly Friend[]; bank: LeaderBank | null }) =>
+const FriendsList = ({ friends }: { friends: readonly Friend[] }) =>
   friends.length === 0 ? (
     <p className="referrals-friends__empty" data-invited-friends-empty>
       {words.referrals.noFriends}
@@ -182,7 +142,7 @@ const FriendsList = ({ friends, bank }: { friends: readonly Friend[]; bank: Lead
   ) : (
     <ul className="referrals-friends__list" data-invited-friends>
       {friends.map((friend) => (
-        <FriendRow key={friend.id} friend={friend} bank={bank} />
+        <FriendRow key={friend.id} friend={friend} />
       ))}
     </ul>
   );
@@ -192,79 +152,13 @@ const FRIEND_STATE_ICONS = { joined: "person", reached: "check", paid: "fragment
   "person" | "check" | "fragment"
 >;
 
-const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }) => {
-  const [giving, setGiving] = useState(false);
-  const { unanswered } = useGiveFragments();
-  const name = friend.name ?? words.referrals.unnamed;
-  return (
-    <li className="referrals-friend" data-friend-state={friend.state} data-giving={giving || undefined}>
-      <span className="referrals-friend__icon" aria-hidden="true">
-        <Icon name={FRIEND_STATE_ICONS[friend.state]} size={20} />
-      </span>
-      <span className="referrals-friend__name">{name}</span>
-      <span className="referrals-friend__pill">{words.referrals.states[friend.state]}</span>
-      {friend.glory !== null && <span className="referrals-friend__glory">{words.referrals.glory(friend.glory)}</span>}
-      {bank?.open && (
-        <span className="referrals-friend__give">
-          {giving ? (
-            <GivePicker friend={friend.id} name={name} bank={bank} onDone={() => setGiving(false)} />
-          ) : (
-            <AppButton
-              kind="secondary"
-              icon="fragment"
-              disabled={unanswered !== null && unanswered.friend !== friend.id}
-              onClick={() => setGiving(true)}
-            >
-              {words.referrals.give}
-            </AppButton>
-          )}
-        </span>
-      )}
-    </li>
-  );
-};
-
-const GivePicker = ({
-  friend,
-  name,
-  bank,
-  onDone,
-}: {
-  friend: number;
-  name: string;
-  bank: LeaderBank;
-  onDone: () => void;
-}) => {
-  const { give, unanswered, sending } = useGiveFragments();
-  const sent = give.data?.fragments;
-  const toAnswer = unanswered?.friend === friend ? unanswered : null;
-  const canGive = (fragments: number) =>
-    unanswered ? toAnswer?.fragments === fragments : leaderGiftCents(fragments) <= bank.leftCents;
-  return (
-    <div className="referrals-give" data-referrals-give>
-      <span className="text-app-strong text-app-ink">{words.referrals.giveTo(name)}</span>
-      {sent === undefined ? (
-        <div className="referrals-give__bundles">
-          {GIFT_BUNDLES.map((fragments) => (
-            <AppButton
-              key={fragments}
-              kind="secondary"
-              icon="fragment"
-              disabled={sending || !canGive(fragments)}
-              busy={sending && toAnswer?.fragments === fragments ? words.referrals.give : undefined}
-              onClick={() => give.mutate({ friend, fragments, after: bank.gifts })}
-            >
-              {words.referrals.bundle(fragments, leaderGiftCents(fragments))}
-            </AppButton>
-          ))}
-        </div>
-      ) : (
-        <AppNotice tone="good" line={words.referrals.given(sent, name)} />
-      )}
-      {(give.isError || (toAnswer && !sending)) && <AppNotice tone="bad" line={words.referrals.giveFailed} />}
-      <AppButton kind="quiet" onClick={onDone}>
-        {words.close}
-      </AppButton>
-    </div>
-  );
-};
+const FriendRow = ({ friend }: { friend: Friend }) => (
+  <li className="referrals-friend" data-friend-state={friend.state}>
+    <span className="referrals-friend__icon" aria-hidden="true">
+      <Icon name={FRIEND_STATE_ICONS[friend.state]} size={20} />
+    </span>
+    <span className="referrals-friend__name">{friend.name ?? words.referrals.unnamed}</span>
+    <span className="referrals-friend__pill">{words.referrals.states[friend.state]}</span>
+    {friend.glory !== null && <span className="referrals-friend__glory">{words.referrals.glory(friend.glory)}</span>}
+  </li>
+);

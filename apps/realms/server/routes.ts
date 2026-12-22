@@ -81,7 +81,6 @@ import {
   claimShareCode,
   shareWorldOf,
 } from "./shares";
-import { signedInRealmsId } from "./session";
 import { identityProvider } from "./l2";
 import { readWalletEscape } from "./wallet-recovery";
 import {
@@ -92,7 +91,7 @@ import {
   type PartnerWorld,
 } from "./partner-checks";
 import { walletSignaturesOnBase } from "./wallet-signatures";
-import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
+import { handleOperatorLeaders } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -235,14 +234,6 @@ export const routeIdentityRequest = async (
       mintAwardCode: awardCodeMinterOf(env),
       now: nowSeconds,
     });
-  }
-  if (pathname === "/api/operator/referral-cashouts") {
-    return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
-  }
-  if (pathname === "/api/referrals/gifts" && request.method === "POST") {
-    const leader = await signedInRealmsId(request, auth);
-    if (typeof leader !== "string") return leader;
-    return handleLeaderGift(leader, request, { ...shareWorldOf(env, platform.fetchShard), now: nowSeconds });
   }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));

@@ -6,10 +6,10 @@ no public signing operation. It also co-signs a default wallet's outside executi
 player's passkey, with this key as its guardian): it rebuilds the SNIP-12 message from the execution's fields. Of the
 calls to the wallet itself it signs only a lost passkey's recovery, each step alone in its execution: the owner escape's
 start and finish (the account holds them 7 days apart, and the identity Worker starts one only after an emailed code)
-and its cancel, which needs the owner's passkey too. It also co-signs its own replacement on a wallet, which the owner
-signs too. Its private keys are its only secrets: one approves devices, the others co-sign wallets. The config ships
-without routes or a workers.dev address; identity signs through the `GUARDIAN` service binding. Health is read through
-identity at `/api/guardian`.
+and its cancel, which needs the owner's passkey too. It also co-signs its own replacement on a wallet, and adding or
+removing the one Ethereum backup wallet the identity Worker names, which the owner signs too. Its private keys are its
+only secrets: one approves devices, the others co-sign wallets. The config ships without routes or a workers.dev
+address; identity signs through the `GUARDIAN` service binding. Health is read through identity at `/api/guardian`.
 
 The owner-operated deployment script creates and persists both keys once per environment and installs them as Worker
 secrets. `GUARDIAN_PRIVATE_KEY` is the first key that co-signs wallets: the address of every wallet made with it

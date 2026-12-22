@@ -18,15 +18,12 @@ type QueuedPush = PushSubscriptionRow & {
   queued_at: number;
 };
 
-export const recoveryNoticeId = (attempt: string, kind: WalletRecoveryNoticeKind) =>
+type AttemptNoticeKind = Exclude<WalletRecoveryNoticeKind, "backup-started">;
+
+export const recoveryNoticeId = (attempt: string, kind: AttemptNoticeKind) =>
   kind === "recovery" ? attempt : `${attempt}-finished`;
 
-export const queueRecoveryPushes = (
-  db: D1Database,
-  realmsId: string,
-  attempt: string,
-  kind: WalletRecoveryNoticeKind,
-) =>
+export const queueRecoveryPushes = (db: D1Database, realmsId: string, attempt: string, kind: AttemptNoticeKind) =>
   db
     .prepare(
       `INSERT OR IGNORE INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at, kind)
@@ -34,6 +31,14 @@ export const queueRecoveryPushes = (
          AND EXISTS (SELECT 1 FROM wallet_recoveries WHERE realms_id = ?2 AND attempt = ?5)`,
     )
     .bind(recoveryNoticeId(attempt, kind), realmsId, Date.now(), kind, attempt);
+
+export const queueBackupPushes = (db: D1Database, realmsId: string, id: string) =>
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at, kind)
+       SELECT ?1, "id", "owner", ?3, 'backup-started' FROM "notification_push_subscriptions" WHERE "owner" = ?2`,
+    )
+    .bind(id, realmsId, Date.now());
 
 export const deliverRecoveryPushes = async (env: IdentityEnv, now = Date.now()): Promise<void> => {
   await env.DB.prepare(

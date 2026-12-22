@@ -368,6 +368,8 @@ refused and kept, even when only its services are down: deploy again instead. Th
 box as `*.set-aside-*`, until the operator deletes them. A restore stopped halfway is run again; once its node runs,
 deploy finishes it.
 
+A chain whose node does not start is [repaired](./ON-CALL.md#a-node-that-does-not-start) first: a restore replaces it.
+
 Blocks made after the copy are lost, and with them what players did in those blocks. The value relay remembers how far
 it read: it then stops on `confirmed_head_regressed` or `confirmed_block_changed` and pays nothing until the operator
 resets it ([ON-CALL.md](./ON-CALL.md#relay--value-relay)).
