@@ -20,6 +20,9 @@ export async function gloryOn(
   }
 }
 
+/** One spelling per account address, whatever its padding or case. */
+export const accountKey = (address: string) => `0x${BigInt(address).toString(16)}`;
+
 export async function veilBossWinnersOn(
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
@@ -35,9 +38,6 @@ export async function veilBossWinnersOn(
     return null;
   }
 }
-
-/** One spelling per account address, whatever its padding or case. */
-export const accountKey = (address: string) => `0x${BigInt(address).toString(16)}`;
 
 const RACE_MODELS = ["RaceMember", "Structure"];
 const VEIL_BOSS_MODELS = ["VeilBoss", "Structure"];
