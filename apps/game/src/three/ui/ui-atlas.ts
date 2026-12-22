@@ -102,6 +102,9 @@ export class UiAtlas {
     for (const { sprite, draw } of batch) {
       pen.save();
       pen.translate(sprite.left - left, MARGIN_PX);
+      pen.beginPath();
+      pen.rect(0, 0, sprite.width, sprite.height);
+      pen.clip();
       draw(pen);
       pen.restore();
     }
