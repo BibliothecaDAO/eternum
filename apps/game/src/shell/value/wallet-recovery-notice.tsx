@@ -1,15 +1,12 @@
 import { formatDate } from "@bibliothecadao/types";
 import { isRecoveryStanding, WALLET_RECOVERY } from "@realms-world/identity/wallet";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 
 import { useOwnWallet } from "@/hooks/context/default-wallet";
 import { readWalletEscapeAgain, useWalletEscape } from "@/hooks/context/wallet-escape";
-import { Loading } from "@/shell/loading";
+import { PasskeyWindow } from "@/launcher/windows/passkey-window";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { lazyComponent } from "@/utils/lazy-component";
-
-const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
 
 export const WalletRecoveryNotice = () => {
   const address = useOwnWallet().wallet?.address ?? null;
@@ -35,18 +32,16 @@ export const WalletRecoveryNotice = () => {
         }
       />
       {cancelling && (
-        <div className="px-4 pb-3">
-          <Suspense fallback={<Loading />}>
-            <WalletSign
-              owner={address}
-              calls={[{ contractAddress: address, entrypoint: WALLET_RECOVERY.cancel, calldata: [] }]}
-              onLanded={() => {
-                setCancelling(false);
-                void readWalletEscapeAgain(address);
-              }}
-            />
-          </Suspense>
-        </div>
+        <PasskeyWindow
+          title={words.wallet.cancelRecovery}
+          body={[]}
+          calls={[{ contractAddress: address, entrypoint: WALLET_RECOVERY.cancel, calldata: [] }]}
+          onLanded={() => {
+            setCancelling(false);
+            void readWalletEscapeAgain(address);
+          }}
+          onClose={() => setCancelling(false)}
+        />
       )}
     </section>
   );

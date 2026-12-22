@@ -5,13 +5,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { useCurrentSeason, useDirectory } from "@/shell/herald";
-import { linkWalletHref } from "@/shell/profile/settings-route";
 import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useShopGameEntry } from "@/shell/shop/fragment-payment";
 import { namedShopGameOf, sellsNothingIn, type ShopOrder, shopGameOf } from "@/shell/shop/fragments-route";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
-import { useCheckoutWallet, useShopCheckout } from "@/shell/shop/shop-checkout-drawer";
+import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
+import { usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 import { SEAL_CALL_WORDS, sealSales } from "@/ui/features/frontier/shop/shop-confirm";
 
@@ -20,7 +20,7 @@ export type PackId = keyof typeof SHOP_PACK_PRICE_CENTS;
 export type ShopView = ReturnType<typeof useShopView>["view"];
 
 export const useShopView = (account: string, owner: string) => {
-  const { pathname, search } = useLocation();
+  const { search } = useLocation();
   const navigate = useNavigate();
   const [tab, chooseTab] = useState<ShopTab>("packs");
   const directory = useDirectory();
@@ -30,9 +30,9 @@ export const useShopView = (account: string, owner: string) => {
   const entry = useShopGameEntry(game);
   const season = useCurrentSeason(game);
   const spend = useSealFragments(game, owner);
-  const { wallet, passkey } = useCheckoutWallet(linkWalletHref(`${pathname}${search}`));
+  const payer = usePayer();
   const webCheckout = allowsWebCheckout();
-  const checkout = useShopCheckout({ account, game, payer: wallet.payer, webCheckout, initialSelection: null });
+  const checkout = useShopCheckout({ account, game, webCheckout, initialSelection: null });
   const owned = {
     seal: entry?.player_state?.ancient_seal === true,
     welcome: entry?.player_state?.welcome_pack === true,
@@ -61,10 +61,11 @@ export const useShopView = (account: string, owner: string) => {
       }),
       sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
       fragments: spend?.fragments ?? 0,
+      buyItem: game && entry?.player_state?.fragment_spends?.includes("BuyItem") ? { game, owner } : null,
       notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && game === null }),
       unread: isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null,
     },
-    payment: { checkout, game, questBonusPercent, wallet, passkey, onDone: next ? () => navigate(next) : undefined },
+    payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },
   };
 };
 

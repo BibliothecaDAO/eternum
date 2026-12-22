@@ -27,7 +27,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { payOnce, type SealCall, useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { payOnce, type SealCall, SHOP_ITEM_FLIGHT, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce, type SealPayment, useSealPayment } from "@/hooks/store/use-seal-payment";
 import { untilSettled } from "@/sync/action-outcome";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -112,7 +112,6 @@ const SHOP_MODELS = [
   "PackClaimed",
   "GiftSealPurchase",
 ] as const;
-const ITEM_ACTION_KEY = 3;
 
 const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
   kind: "hud",
@@ -627,7 +626,7 @@ function useShopReading(
   const canBuySeal = useFragmentCommandEnabled("BuySeal");
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
   const canBuyItem = useFragmentCommandEnabled("BuyItem");
-  const buyingItem = useInFlight("shopItem", ITEM_ACTION_KEY) ?? null;
+  const buyingItem = useInFlight("shopItem", SHOP_ITEM_FLIGHT) ?? null;
   const [boughtItem, setBoughtItem] = useState<ShopItemKind | null>(null);
   const gameId = configManager.getActiveGameId();
   const sealPayment = useSealPayment(gameId);
@@ -661,7 +660,7 @@ function useShopReading(
 
   const buyItem = (kind: ShopItemKind) => {
     setBoughtItem(null);
-    return payOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
+    return payOnce("shopItem", SHOP_ITEM_FLIGHT, kind, () =>
       setup.systemCalls.buy_item({
         signer: account.account as unknown as Account,
         itemKind: kind,
