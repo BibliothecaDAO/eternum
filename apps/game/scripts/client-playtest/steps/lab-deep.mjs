@@ -4,7 +4,7 @@ import { sharedWords, formatExact, formatShort, ResourcesIds, RESOURCE_PRECISION
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
-import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
+import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
   nativeResearchConstants as researchRules,

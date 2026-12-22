@@ -19,7 +19,6 @@ import {
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
-import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
 import { ArmyModel, armyGroundBiome } from "@/three/managers/army-model";

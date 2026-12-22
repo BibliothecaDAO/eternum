@@ -1,6 +1,6 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { safeInteger } from "../../../packages/core/src/utils/safe-integer";
-import { readHerald, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { readHerald } from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, type ReleaseCatalogue } from "./game-facts";
 import { isSharedGameSyncModel, type HeraldStoryHistoryPage } from "@bibliothecadao/eternum/game-sync";
 import { isCurrentExpeditionArmy, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
@@ -11,9 +11,8 @@ import {
   troopStaminaLimits,
   readTroopStaminaRules,
   resolveExplorerTroops,
-  type TroopStaminaRules,
 } from "@bibliothecadao/eternum/troop-stamina";
-import type { TroopTier, TroopType, Troops } from "@bibliothecadao/types";
+import type { TroopTier, TroopType } from "@bibliothecadao/types";
 
 /**
  * The earliest one army can be rested; confirmed again at that second, replaced by the player's next action.

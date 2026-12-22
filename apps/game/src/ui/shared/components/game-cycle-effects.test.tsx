@@ -31,9 +31,6 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
   configManager: { getActiveGameId: () => 1 },
   cameraLayer: (_rules: unknown, _store: unknown, _gameId: number, hex: { row: number; alt: boolean } | null) =>
     hex && !hex.alt && hex.row >= 100 ? 1 : 0,
-}));
-vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
-  ...(await original<object>()),
   underBane: day.baned,
 }));
 
