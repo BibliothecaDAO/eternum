@@ -31,7 +31,7 @@ export interface MapPlateOptions {
   selected?: boolean;
 }
 
-export const mapLabelsOf = (look: UiLook) => {
+export const mapLabelOf = (look: UiLook) => {
   const { tone, type, radius, panel } = look;
   const plate = plateOf(look);
   const around = (width: number, height: number, corner: number): UiBox =>
@@ -42,7 +42,7 @@ export const mapLabelsOf = (look: UiLook) => {
       paint: { border: tone.bright, borderWidth: RING, radius: corner + RING },
     });
 
-  const mapDisc = ({ iconUrl, tint, selected = false, dashed = false, corners = [] }: MapDiscOptions): UiBox =>
+  const disc = ({ iconUrl, tint, selected = false, dashed = false, corners = [] }: MapDiscOptions): UiBox =>
     stack(
       [
         selected && around(DISC, DISC, DISC / 2),
@@ -65,7 +65,7 @@ export const mapLabelsOf = (look: UiLook) => {
       { width: DISC, height: DISC },
     );
 
-  const mapTag = (
+  const tag = (
     children: readonly (UiNode | false | null)[],
     { tint, height, washed = false, sidePad = 0 }: MapTagOptions,
   ): UiBox => {
@@ -84,7 +84,7 @@ export const mapLabelsOf = (look: UiLook) => {
     });
   };
 
-  const mapSeat = (letter: string, tint: UiTint, ink: "dark" | "light"): UiBox =>
+  const seat = (letter: string, tint: UiTint, ink: "dark" | "light"): UiBox =>
     row([text(letter, { ...type.badge, size: 10, line: 15 }, ink === "dark" ? tone.dark : tone.ink)], {
       width: 15,
       height: 15,
@@ -93,7 +93,7 @@ export const mapLabelsOf = (look: UiLook) => {
       paint: { fill: tintOf(look, tint), radius: 7.5 },
     });
 
-  const mapPlate = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
+  const opened = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
     const inside = column(rows, { pad: [4, 9, 4, 9], height });
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
     const open = plate(stack([inside, bar], { height, clipped: true }), {
@@ -107,8 +107,8 @@ export const mapLabelsOf = (look: UiLook) => {
     });
   };
 
-  const mapName = (words: string, tint: UiTint): UiText =>
+  const name = (words: string, tint: UiTint): UiText =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { mapDisc, mapTag, mapSeat, mapPlate, mapName };
+  return { disc, tag, seat, opened, name };
 };
