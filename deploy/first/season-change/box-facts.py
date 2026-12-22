@@ -2,6 +2,7 @@
 
     python3 - RUN_DIRECTORY BACKUP < box-facts.py
 """
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -12,6 +13,7 @@ from urllib.request import Request, urlopen
 
 LOGS = Path("/opt/athanor/logs")
 COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
+OPERATOR_TOKEN = "/opt/athanor/operator-token"
 
 
 def facts(directory, backup):
@@ -29,6 +31,8 @@ def facts(directory, backup):
                                if path.stem != f"teardown-{directory.name}" and (read_json(path) or {}).get("backup") == str(backup)),
         "originalKept": directory.with_name(f"{directory.name}-kept").exists(),
         "cosignerChains": [shard["chainId"] for shard in (as_root_json(COSIGNER_CONFIG) or {}).get("shards", [])],
+        "missing": [path for path in (OPERATOR_TOKEN, COSIGNER_CONFIG) if not exists(path)],
+        "operatorTokenHash": operator_token_hash(),
         "freeGigabytes": shutil.disk_usage("/opt/athanor").free // 10**9,
         "availableMemoryGigabytes": available_memory() // 10**9,
     }
@@ -55,6 +59,12 @@ def exists(path):
 
 def as_root_json(path):
     return json.loads(as_root("cat", str(path)).stdout) if exists(str(path)) else None
+
+
+def operator_token_hash():
+    if not exists(OPERATOR_TOKEN):
+        return None
+    return hashlib.sha256(as_root("cat", OPERATOR_TOKEN).stdout.rstrip("\n").encode()).hexdigest()
 
 
 def volume_file(project, volume, name):

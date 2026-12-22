@@ -23,6 +23,8 @@ export interface BoxFacts {
   removedAfter: string[];
   originalKept: boolean;
   cosignerChains: string[];
+  missing: string[];
+  operatorTokenHash: string | null;
   freeGigabytes: number;
   availableMemoryGigabytes: number;
 }
@@ -35,6 +37,8 @@ export interface RelayHealth {
 
 export interface ChangeFacts {
   box: BoxFacts;
+  missing: () => Promise<string[]>;
+  operatorTokenHash: string;
   nodeFlushes: boolean;
   boardSaved: boolean;
   boardShown: () => Promise<boolean>;
@@ -161,6 +165,22 @@ export function changeSteps(change: Change): ChangeStep[] {
   });
 
   return [
+    {
+      id: "ready",
+      does: "Everything a later step needs is in place, before anything is closed or stopped",
+      wayBack: "not needed",
+      look: beforeRemoval(async ({ missing, box, operatorTokenHash }) => {
+        const lacking = [
+          ...(await missing()),
+          ...box.missing.map((path) => `the box lacks ${path}`),
+          ...(box.operatorTokenHash === operatorTokenHash
+            ? []
+            : ["the box's operator token is not the one in secrets.json"]),
+        ];
+        return lacking.length ? waiting(lacking.join("; ")) : done("nothing is missing");
+      }),
+      commands: [],
+    },
     {
       id: "node",
       does: "This commit starts the next chain's node so that it reopens after a crash",

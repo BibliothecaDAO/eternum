@@ -13,6 +13,7 @@ import { deploymentRevision } from "../revision";
 import { environments, root, type Target } from "../settings";
 import { isBackup } from "../teardown";
 import { boardMarks, clientCarries } from "./live-client";
+import { missing, needsOf, operatorTokenHash } from "./ready";
 import { runStep, showSteps, type Chosen, type Runner } from "./run";
 import {
   BOARD_FILE,
@@ -66,7 +67,11 @@ function readSettings(store: PrivateStore): ChangeSettings {
   return settings!;
 }
 
-async function readFacts({ target, ...change }: Change, store: PrivateStore): Promise<ChangeFacts> {
+async function readFacts(
+  { target, ...change }: Change,
+  store: PrivateStore,
+  missingNow: ChangeFacts["missing"],
+): Promise<ChangeFacts> {
   const progress = store.read<Progress>(PROGRESS_FILE) ?? {};
   const deviceGuardian = store.read<Secrets>("secrets.json")?.deviceGuardian;
   const [box, directory, calendar] = await Promise.all([
@@ -76,6 +81,8 @@ async function readFacts({ target, ...change }: Change, store: PrivateStore): Pr
   ]);
   return {
     box,
+    missing: missingNow,
+    operatorTokenHash: operatorTokenHash(store),
     nodeFlushes: nodeFlushes(),
     boardSaved: boardIsSaved(),
     boardShown: () => clientCarries(boardMarks(BOARD_FILE), (path) => siteText(target, path)),
@@ -167,9 +174,11 @@ async function main() {
     today: new Date().toISOString().slice(0, 10),
   };
   const steps = changeSteps(change);
+  let checked: Promise<string[]> | undefined;
+  const missingNow = () => (checked ??= missing(needsOf(change, store)));
   const runner: Runner = {
     execute: executeWith(store),
-    read: () => readFacts(change, store),
+    read: () => readFacts(change, store, missingNow),
     record: (what) =>
       store.write(PROGRESS_FILE, { ...store.read<Progress>(PROGRESS_FILE), [what]: new Date().toISOString() }),
     output: console.log,

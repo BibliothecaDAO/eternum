@@ -17,8 +17,8 @@ EOF
 }
 show() { box <<EOF
 set -e
-if [ -f $RUN/data/harness.env.hidden ]; then mv $RUN/data/harness.env.hidden $RUN/data/harness.env; fi
-test -f $RUN/data/harness.env && echo "harness.env is in place"
+if [ -f $RUN/data/init-configuration.json.hidden ]; then mv $RUN/data/init-configuration.json.hidden $RUN/data/init-configuration.json; fi
+test -f $RUN/data/init-configuration.json && echo "init-configuration.json is in place"
 EOF
 }
 
@@ -26,13 +26,13 @@ read_listed='import json,sys; print(hex(int((json.load(sys.stdin)["shard"] or {"
 listed=$(echo "curl -fsS $ORIGIN/api/directory" | box | python3 -c "$read_listed")
 [ "$listed" = "$CHAIN" ] || { echo "STOP: seen from the box, the directory lists $listed, not $NAME. Nothing was touched."; exit 1; }
 box <<EOF || { echo "STOP: the box does not run a finished $NAME. Nothing was touched."; exit 1; }
-grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/harness.env
+grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/init-configuration.json
 EOF
 
 before=$(state)
 [ -n "$before" ] || { echo "STOP: no volume or container found. Nothing was touched."; exit 1; }
 trap show EXIT
-echo "mv $RUN/data/harness.env $RUN/data/harness.env.hidden" | box
+echo "mv $RUN/data/init-configuration.json $RUN/data/init-configuration.json.hidden" | box
 
 code=0
 output=$(pnpm run deploy $1 2>&1) || code=$?

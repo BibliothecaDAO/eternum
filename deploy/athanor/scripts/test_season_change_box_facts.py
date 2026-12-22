@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -20,6 +21,9 @@ class BoxFactsTest(unittest.TestCase):
         self.containers, self.head, self.makes = [], 0, 1
         self.enterContext(patch.object(box_facts, "LOGS", self.logs))
         self.enterContext(patch.object(box_facts, "COSIGNER_CONFIG", str(self.root / "cosigner.json")))
+        self.token = self.root / "operator-token"
+        self.token.write_text("secret\n")
+        self.enterContext(patch.object(box_facts, "OPERATOR_TOKEN", str(self.token)))
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
         self.enterContext(patch.object(box_facts.time, "sleep"))
@@ -60,7 +64,13 @@ class BoxFactsTest(unittest.TestCase):
         self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
         self.assertEqual(self.facts(), {
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
-            "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"]})
+            "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
+            "missing": [], "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
+
+    def test_what_a_later_step_reads_on_the_box_is_missed_before_the_change(self):
+        self.token.unlink()
+        found = self.facts()
+        self.assertEqual((found["missing"], found["operatorTokenHash"]), ([str(self.token), str(self.root / "cosigner.json")], None))
 
     def test_the_original_is_removed_only_once_its_teardown_finished(self):
         copy = self.shard("production-beside", "SEASON_1")

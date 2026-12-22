@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
 import { changeArguments, refuseBackupHours } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";
+import { missing, requireDatesAhead, requireReleaseRecord, requireStorageRecord } from "./season-change/ready";
 import { runStep, showSteps } from "./season-change/run";
 import {
   BOARD_FILE,
@@ -16,7 +17,8 @@ import {
   type ChangeFacts,
   type Command,
 } from "./season-change/steps";
-import { environments } from "./settings";
+import { PublicError } from "./errors";
+import { environments, root } from "./settings";
 
 const BACKUP = "/opt/athanor/backups/season-1-final";
 const OLD_KEY = "0xabc";
@@ -33,7 +35,8 @@ class Season {
   relay: Awaited<ReturnType<ChangeFacts["relay"]>> = PAID;
   guardian = false;
   boardShown = true;
-  facts: Omit<ChangeFacts, "relay" | "guardianServes" | "carried" | "boardShown"> = {
+  missing: string[] = [];
+  facts: Omit<ChangeFacts, "missing" | "relay" | "guardianServes" | "carried" | "boardShown"> = {
     box: {
       chain: "SEASON_1",
       initialized: true,
@@ -45,9 +48,12 @@ class Season {
       removedAfter: [],
       originalKept: false,
       cosignerChains: [chainIdOf("SEASON_1")],
+      missing: [],
+      operatorTokenHash: "same",
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
     },
+    operatorTokenHash: "same",
     nodeFlushes: true,
     boardSaved: true,
     listed: { chainId: chainIdOf("SEASON_1"), games: ["frontier-1796212800"] },
@@ -124,6 +130,7 @@ class Season {
     },
     read: async (): Promise<ChangeFacts> => ({
       ...structuredClone(this.facts),
+      missing: async () => this.missing,
       relay: async () => this.relay,
       guardianServes: async () => this.guardian,
       boardShown: async () => this.boardShown,
@@ -151,7 +158,7 @@ class Season {
     for (const { id } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push("frontier-1799308800");
-      if (["node", "board", "paid", "results", "opening"].includes(id)) continue;
+      if (["ready", "node", "board", "paid", "results", "opening"].includes(id)) continue;
       if (gated.includes(id)) await this.runApproved(id);
       else await this.run(id);
     }
@@ -191,6 +198,54 @@ test("the whole change runs in its order, one step a command, and ends with noth
     expect([expected, at >= from]).toEqual([expected, true]);
     from = at + 1;
   }
+});
+
+test("whatever a later step needs is asked for at once, before anything is closed", async () => {
+  const season = new Season();
+  season.missing = ["service keys: not recorded"];
+  season.facts.box.missing = ["/opt/athanor/operator-token"];
+  season.facts.box.operatorTokenHash = null;
+  await expect(season.run("close")).rejects.toThrow("The next step is ready, not close");
+  await expect(season.run("ready")).rejects.toThrow(
+    "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
+  );
+  expect(season.ran).toEqual([]);
+});
+
+test("something lost after Season 1's shard stopped does not block the steps that bring a chain back", async () => {
+  const season = new Season();
+  await season.runUntil("guardian");
+  season.missing = ["season dates and inputs: ended"];
+  expect(await season.run("guardian")).toBe(true);
+});
+
+test("each need that fails is named with its reason, and a private value is never quoted", async () => {
+  expect(
+    await missing([
+      ["kept", () => "a value"],
+      ["service keys", () => Promise.reject(new PublicError("not recorded"))],
+      ["inputs", () => JSON.parse("0xsecret")],
+    ]),
+  ).toEqual(["service keys: not recorded", "inputs: missing or unreadable"]);
+});
+
+test("a season already begun is never announced as the next one, even while its last day is ahead", () => {
+  const dates = { frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
+  expect(() => requireDatesAhead(dates, Date.parse("2026-12-31T12:00:00Z"))).toThrow("holds a season that has begun");
+  expect(() => requireDatesAhead(dates, Date.parse("2026-12-01T12:00:00Z"))).not.toThrow();
+});
+
+test("a chain is ready only with the records its own deploy asks for", async () => {
+  await requireStorageRecord("REALMS_DEV");
+  await expect(requireReleaseRecord("UNRECORDED")).rejects.toThrow("UNRECORDED.json records None");
+});
+
+test("the proof hides a file without which the deploy takes the chain for an unfinished one", () => {
+  const proof = readFileSync(join(root, "deploy/first/season-change/genesis-proof.sh"), "utf8");
+  const deploy = readFileSync(join(root, "deploy/athanor/scripts/deploy.py"), "utf8");
+  const required = /required = \(([^)]*)\)/.exec(deploy)![1]!;
+  const hidden = /mv \$RUN\/data\/(\S+) \$RUN\/data\/\S+\.hidden"/.exec(proof)![1]!;
+  expect(required).toContain(`"${hidden}"`);
 });
 
 test("nothing starts while this commit's node could fail to reopen after a crash", async () => {
@@ -301,7 +356,7 @@ test("the list names the next step, every way back, and runs nothing", async () 
   await showSteps(season.steps, season.runner);
   expect(season.said.filter((line) => line.includes("way back: "))).toHaveLength(season.steps.length);
   expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
-  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 4);
+  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 5);
   expect(season.ran).toEqual([]);
 });
 
