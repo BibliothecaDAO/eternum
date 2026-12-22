@@ -6,9 +6,7 @@ use world_test_support::tests::registrar::{CreateGameParams, day_start};
 use world_test_support::tests::resource_commands::grant;
 use crate::balance::boons::BOON_RULES;
 use crate::balance::deep::DEEP_SETTINGS;
-use crate::boons::{
-    AltarMinutes, BOON_KINDS, BoonDay, BoonDayKey, BoonKind, BoonWindow, SentBane, percent_on, step_of,
-};
+use crate::boons::{AltarMinutes, BOON_KINDS, BoonDay, BoonDayKey, BoonKind, BoonWindow, SentBane, percent_on, step_of};
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::logic::altars::AltarBarsTrait;
@@ -290,9 +288,7 @@ fn each_kind_moves_its_own_rate_for_the_aspect_and_its_rival_and_no_other() {
             };
             for place in 0_u32..4 {
                 let home = *homes.at(place);
-                let read = interact_with_state(
-                    d.games, || crate::logic::boon_effects::home_percent(home, day, *other),
-                );
+                let read = interact_with_state(d.games, || crate::logic::boon_effects::home_percent(home, day, *other));
                 assert_eq!(read, *expected.at(place));
             }
         }
@@ -482,9 +478,7 @@ fn clear_in_the_third_ring(kind: BoonKind, blessed: bool) -> Cleared {
     applied(
         d,
         game_id,
-        Command::BattleGuard(
-            crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site.entity_id },
-        ),
+        Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site.entity_id }),
         now + 60,
     );
     interact_with_state(
@@ -552,8 +546,7 @@ fn no_boon_changes_the_deep(kind: BoonKind) {
         || {
             let productions = crate::state::write().resources.productions;
             let labor = (game_id, home.entity_id, crate::resources::LABOR);
-            productions
-                .write(labor, crate::resources::Production { production_rate: 0, ..productions.read(labor) });
+            productions.write(labor, crate::resources::Production { production_rate: 0, ..productions.read(labor) });
         },
     );
     let labor = |now: u64| -> u128 {

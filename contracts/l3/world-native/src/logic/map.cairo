@@ -306,8 +306,7 @@ pub mod MapLogic {
                 guard.count,
             );
             crate::logic::guards::GuardState::save(
-                slot,
-                crate::guards::Guard { troops: crate::troops::Troops { count, ..guard }, ..Default::default() },
+                slot, crate::guards::Guard { troops: crate::troops::Troops { count, ..guard }, ..Default::default() },
             );
             crate::logic::expeditions::create_site(key, guard.count);
         }

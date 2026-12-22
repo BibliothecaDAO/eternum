@@ -140,7 +140,8 @@ fn on_workers_day(d: super::Deployment, home: ResourceKey, resource: u8, blessed
             let aspect = crate::logic::aspects::home_aspect(home);
             let key = crate::boons::BoonDayKey { game_id: home.game_id, aspect, day: today.index };
             let kind = crate::boons::BoonKind::Worker;
-            if crate::logic::boons::on_day(key) == crate::boons::BoonDay { boon: None, banes: array![].span() } {
+            let written = crate::logic::boons::on_day(key);
+            if written.boon.is_none() && written.banes.is_empty() {
                 if blessed {
                     crate::logic::boons::bless(key, kind);
                 } else {

@@ -93,9 +93,7 @@ pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::Frontie
     rules
 }
 
-pub fn frontier(
-    rules: crate::expeditions::FrontierDiscoveryRules, empty_reveals: u8, seed: u256,
-) -> Discovery {
+pub fn frontier(rules: crate::expeditions::FrontierDiscoveryRules, empty_reveals: u8, seed: u256) -> Discovery {
     let kinds = frontier_weights(rules);
     let mut total: u128 = 0;
     for (_, weight) in kinds.span() {

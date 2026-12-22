@@ -16,10 +16,7 @@ pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discove
                 crate::logic::expeditions::ring_at(tile),
                 crate::logic::research::level(home, crate::research::LORE_RESEARCH),
             );
-            (
-                rules,
-                crate::logic::army_discovery::read(key).unwrap(),
-            )
+            (rules, crate::logic::army_discovery::read(key).unwrap())
         },
     );
     let root = world_test_support::tests::registrar::discovery_root(key.game_id, rules, empty, expected);

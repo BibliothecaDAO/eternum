@@ -387,7 +387,11 @@ pub fn settle_windows(
 }
 
 pub fn settle_together(
-    kinds: Span<u8>, stored: Span<SettledResource>, limit: u128, now: u32, windows: Span<Span<crate::boons::RateWindow>>,
+    kinds: Span<u8>,
+    stored: Span<SettledResource>,
+    limit: u128,
+    now: u32,
+    windows: Span<Span<crate::boons::RateWindow>>,
 ) -> Span<SettledResource> {
     let mut made = array![];
     let (mut held, mut total) = (0, 0);

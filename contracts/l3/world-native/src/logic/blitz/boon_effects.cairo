@@ -34,8 +34,6 @@ pub fn read_windows(_home: ResourceKey, _kind: BoonKind, _from: u64, _until: u64
     array![].span()
 }
 
-pub fn read_worker_rates(
-    home: ResourceKey, resource_types: Span<u8>, from: u64, until: u64,
-) -> Span<Span<RateWindow>> {
+pub fn read_worker_rates(home: ResourceKey, resource_types: Span<u8>, from: u64, until: u64) -> Span<Span<RateWindow>> {
     worker_rates(home, resource_types, from, until)
 }

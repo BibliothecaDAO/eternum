@@ -115,9 +115,7 @@ fn assert_draw(rules: FrontierDiscoveryRules, row: FrontierDiscoveryRules, lore:
         let weight = (*bps).into();
         if weight != 0 {
             assert_eq!(crate::logic::discovery::frontier_at_roll(kinds.span(), offset), *kind);
-            assert_eq!(
-                crate::logic::discovery::frontier_at_roll(kinds.span(), offset + weight - 1), *kind,
-            );
+            assert_eq!(crate::logic::discovery::frontier_at_roll(kinds.span(), offset + weight - 1), *kind);
             offset += weight;
         }
     }

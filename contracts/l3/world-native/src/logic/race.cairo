@@ -94,9 +94,7 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         }
     }
 
-    fn build_archive(
-        ref self: DeepRace, aspect: u8, shares: Span<crate::deep::DeepShare>, amount: u32,
-    ) -> Span<u128> {
+    fn build_archive(ref self: DeepRace, aspect: u8, shares: Span<crate::deep::DeepShare>, amount: u32) -> Span<u128> {
         let height: u128 = self.build(aspect, amount).into();
         crate::race::split_payment(height * crate::rules::RESOURCE_PRECISION, shares)
     }

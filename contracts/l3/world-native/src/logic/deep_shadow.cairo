@@ -84,9 +84,7 @@ fn leave(key: DeepShadowKey, troops: u128) {
 
 fn leave_standing(site: ResourceKey, troops: u128, sent: u128) {
     let standing = expeditions::site_troops(site);
-    let left = core::cmp::max(
-        standing - core::cmp::min(standing, sent), core::cmp::min(standing, RESOURCE_PRECISION),
-    );
+    let left = core::cmp::max(standing - core::cmp::min(standing, sent), core::cmp::min(standing, RESOURCE_PRECISION));
     let row = expeditions::expedition_site(site).expect('missing Deep Shadow site');
     let taken = standing - left;
     let counted = if taken == sent {

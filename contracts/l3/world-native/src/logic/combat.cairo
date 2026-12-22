@@ -23,7 +23,7 @@ pub struct GuardTarget {
 
 #[derive(Copy, Drop)]
 pub enum GuardSource {
-    Guard: (crate::guards::GuardKey, u32),
+    Guard: crate::guards::GuardKey,
     Empty,
 }
 
@@ -364,9 +364,7 @@ pub fn guard_attack(
         defender_oaths: crate::logic::progression::held_oaths(defender_key, context),
         ..combat_context(game_id, attacker, defender, context),
     };
-    let fighters = (
-        family::guard_fighter(GuardSource::Guard(guard_key)), family::army_fighter(defender_key, defender),
-    );
+    let fighters = (family::guard_fighter(GuardSource::Guard(guard_key)), family::army_fighter(defender_key, defender));
     let (attacker_after, defender_after) = resolve_battle(
         game_id, fighters, guard.troops, defender.troops, combat, context,
     );
