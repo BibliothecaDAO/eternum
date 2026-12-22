@@ -81,7 +81,6 @@ describe("the site-cleared moment", () => {
         // Herald delivers the credited balance and clear receipt before the transaction's events.
         store.applyFacts([
           { model: "Structure", key: "0x71", value: null },
-          { model: "Guard", key: "0x73", value: null },
           {
             model: "ExpeditionSite",
             key: "0x72",

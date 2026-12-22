@@ -359,7 +359,19 @@ impl World {
     pub fn expedition_site(&self, registry: &Registry, game: u32, entity: &str) -> Option<String> {
         let model = registry.model("ExpeditionSite")?;
         let key = row_key(&[Felt::from_u64(game as u64), Felt::parse(entity)?]).ok()?;
-        self.fold.current(model, game, &key).map(|row| row.json.to_string())
+        let mut site = self.fold.current(model, game, &key)?.value();
+        site.insert("guard_category".into(), self.site_guard_category(registry, game, entity));
+        Some(Value::Object(site).to_string())
+    }
+
+    fn site_guard_category(&self, registry: &Registry, game: u32, entity: &str) -> Value {
+        let row = || {
+            let model = registry.model("Guard")?;
+            let slot = Felt::from_u64(0);
+            let key = row_key(&[Felt::from_u64(game as u64), Felt::parse(entity)?, slot]).ok()?;
+            self.fold.current(model, game, &key)
+        };
+        row().map_or(Value::Null, |guard| guard.member("troops")["category"].clone())
     }
 
     pub fn gift_seals(&self, registry: &Registry, game: u32, buyer: Option<Felt>) -> Value {

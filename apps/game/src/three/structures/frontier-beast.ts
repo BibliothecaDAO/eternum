@@ -4,7 +4,7 @@ import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
 import { RUIN_KIT_PATHS, RUIN_VARIANTS, ruinKitPath, type RuinVariant } from "./ruin-kit";
 import { modelPath } from "../utils/model-url";
-export { beastBand, frontierBeast, type FrontierSpecies, type FrontierBeast } from "@bibliothecadao/eternum";
+export { frontierBeast, type FrontierSpecies, type FrontierBeast } from "@bibliothecadao/eternum";
 
 export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
 export const FRONTIER_CAMP_MODEL_PATH = CAMP_KIT_PATHS.occupied;

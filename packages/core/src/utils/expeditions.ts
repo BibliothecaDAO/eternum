@@ -1,5 +1,5 @@
 import { Biome, type BiomeClimateConfig } from "./biome/biome";
-import { beastBand } from "./frontier-beast-band";
+import { siteBeastFamily } from "./frontier-beast";
 import { currentArmy } from "./deep";
 import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
@@ -72,31 +72,27 @@ export const siteKindOf = (category: number): SiteKind => {
 
 /** A standing site's reward from the generated Cairo formula; a clear's actual credit lives in its receipt. */
 export const siteReward = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "clear" | "game_id" | "col" | "row">,
-): { resourceType: ResourcesIds; amount: bigint } | null => {
+  store: Pick<NativeFactStore, "get" | "require">,
+  site: Pick<
+    NativeRows["ExpeditionSite"],
+    "category" | "initial_guard_count" | "clear" | "game_id" | "entity_id" | "col" | "row"
+  >,
+): { resourceType: ResourcesIds; amount: bigint } | null | undefined => {
   if (site.clear) return null;
+  const family = siteBeastFamily(store, site);
+  if (!family) return undefined;
   const { pay_percent } = store.require("RingRules", {
     game_id: site.game_id,
     layer: siteDepth(store, site),
     ring: siteRing(store, site),
   });
-  return previewSiteReward(site.category, site.initial_guard_count, siteIsWraith(store, site), pay_percent);
-};
-
-const siteIsWraith = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "game_id" | "row">,
-): boolean => {
-  if (site.category !== StructureType.Beasts) return false;
-  const bounds = store.require("DepthRules", { game_id: site.game_id, depth: siteDepth(store, site) });
-  return beastBand(site.initial_guard_count, bounds) === "stronger";
+  return previewSiteReward(site.category, site.initial_guard_count, family === "band", pay_percent);
 };
 
 export const siteHoldsOath = (
-  store: Pick<NativeFactStore, "require">,
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "clear" | "game_id" | "row">,
-): boolean => site.clear === null && siteIsWraith(store, site) && siteDepth(store, site) < 3;
+  store: Pick<NativeFactStore, "get" | "require">,
+  site: Pick<NativeRows["ExpeditionSite"], "category" | "clear" | "game_id" | "entity_id" | "row">,
+): boolean => site.clear === null && siteBeastFamily(store, site) === "band" && siteDepth(store, site) < 3;
 
 const siteSpacing = (store: Pick<NativeFactStore, "require">, gameId: number): number => {
   const { spacing } = store.require("SettlementRules", { game_id: gameId });

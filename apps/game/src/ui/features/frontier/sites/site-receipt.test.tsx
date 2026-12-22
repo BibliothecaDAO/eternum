@@ -2,9 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
-import { TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { beastOf, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
 import { readClearedSite, SiteReceipt } from "./site-receipt";
+import { attackTargetName } from "./site-marks";
+import { words } from "@/ui/design-system/kit/words";
 
 const clear = (store: NativeFactStore, amount: bigint | null, resourceType = 23) => {
   const site = store.require("ExpeditionSite", { game_id: 1, entity_id: SITE });
@@ -23,8 +26,8 @@ const clear = (store: NativeFactStore, amount: bigint | null, resourceType = 23)
     },
     { model: "TileOccupancy", key: "0x90", value: null },
     { model: "Structure", key: "0x71", value: null },
-    { model: "Guard", key: "0x73", value: null },
   ]);
+  guardSiteWith(store, { count: 0n });
 };
 
 it.each([0n, 1n, 10_000_000_000n, 550_000_000_000n])(
@@ -66,6 +69,18 @@ it.each([
   expect(markup).toContain(name);
 });
 
+it("names a cleared herd and band by their beaten guard, and by the kind of site alone without its row", () => {
+  const receiptOf = (store: NativeFactStore) =>
+    renderToStaticMarkup(<SiteReceipt selected={readClearedSite(store, 1, SITE_TILE)!} />);
+  const { store } = campBeside("Beasts");
+  clear(store, null);
+  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("herd", 1).name));
+  guardSiteWith(store, { category: "Archer" });
+  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("band", 1).name));
+  store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
+  expect(receiptOf(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
+});
+
 describe("the marker and receipt survive occupancy and snapshots", () => {
   it("replaces the camp atomically, stays beside an army, and rebuilds from facts alone", () => {
     const { store } = campBeside();
@@ -83,7 +98,7 @@ describe("the marker and receipt survive occupancy and snapshots", () => {
     expect(projection.getStructure(SITE)?.clearedSite).toBe(true);
     expect(store.entityOccupancy(1, SITE)).toBeUndefined();
     expect(store.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
-    expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })).toBeUndefined();
+    expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })?.troops.count).toBe(0n);
     store.applyFacts([
       { model: "TileOccupancy", key: "0x75", value: null },
       {

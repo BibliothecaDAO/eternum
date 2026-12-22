@@ -95,7 +95,7 @@ test("NaN and a u64 maximum in the export are forbidden values", () => {
   assert.equal(forbiddenValues(root, llm).length, 2);
 });
 
-test("the beasts page gives camps and rifts their own correct guard column at every depth", async () => {
+test("the beasts page gives every layer its guard size in each ring and the Dark", async () => {
   const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
   try {
     const { nativePresetForId, nativePresetIdFor } = await server.ssrLoadModule(
@@ -110,20 +110,20 @@ test("the beasts page gives camps and rifts their own correct guard column at ev
       !new RegExp(`^\\|\\s*${sharedWords.layerNames.at(-1)}\\s*\\|`, "m").test(llm),
       "the export has no Deep row",
     );
-    const combined = llm
+    const guardHeads = new Set(["Layer", ...sharedWords.layerNames]);
+    const missingRing = llm
       .split("\n")
       .map((line) => {
         if (!line.startsWith("|")) return line;
         const cells = line.split("|").map((cell) => cell.trim());
-        if (cells.length !== 8) return line;
-        if (cells[2] === "Camps") cells[2] = "Camps and rifts";
+        if (cells.length !== 8 || !guardHeads.has(cells[1])) return line;
         cells.splice(3, 1);
         return cells.join(" | ");
       })
       .join("\n");
     const guardRows = pages[0].phrases.slice(1).map((row) => row.split(" ")[0]);
     assert.deepEqual(guardRows, sharedWords.layerNames.slice(0, -1));
-    assert.equal(exportProblems(combined, pages).length, 1 + guardRows.length);
+    assert.equal(exportProblems(missingRing, pages).length, 1 + guardRows.length);
   } finally {
     await server.close();
   }
