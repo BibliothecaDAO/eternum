@@ -35,7 +35,7 @@ import {
   deliverDirectShopFulfillments,
   isOnceOnlyDirectTarget,
   parseDirectTargetBody,
-  queueDirectFulfillmentStatement,
+  queueDirectFulfillmentStatements,
   STRIPE_RESERVATION_SECONDS,
   targetOfRow,
   type DirectShopTargetKind,
@@ -493,7 +493,7 @@ async function settleSucceededIntent(
       .bind(receipt, now, stored.owner, outcome, stored.intentId, nextStatus),
     ...((outcome === "pack" || outcome === "seal") && stored.owner
       ? [
-          queueDirectFulfillmentStatement(world.db, {
+          ...queueDirectFulfillmentStatements(world.db, {
             receipt,
             owner: stored.owner,
             chainId: stored.chainId,

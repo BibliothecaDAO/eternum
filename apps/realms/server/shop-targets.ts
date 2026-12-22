@@ -8,6 +8,7 @@ import {
 import { giftCodeKindOf } from "@realms-world/identity";
 
 import { permanentRelayRefusalOutcome, type DirectSealGrant, type PackCredit } from "./fragment-credit";
+import { queueFirstPurchaseGiftStatement } from "./first-purchase-gift";
 import type { BoughtGift } from "./seal-codes";
 import type { NamedGame, ReadShopEntitlements } from "./shop-game";
 
@@ -204,7 +205,7 @@ interface DirectFulfillmentWorld {
   mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
 }
 
-export const queueDirectFulfillmentStatement = (
+export const queueDirectFulfillmentStatements = (
   db: D1Database,
   input: {
     receipt: string;
@@ -216,7 +217,7 @@ export const queueDirectFulfillmentStatement = (
     gift: boolean;
     now: number;
   },
-) =>
+) => [
   db
     .prepare(
       `INSERT INTO "direct_shop_fulfillments" ("receipt", "owner", "chain_id", "game_id", "target_kind", "pack_id", "gift", "created_at")
@@ -233,7 +234,9 @@ export const queueDirectFulfillmentStatement = (
       input.packId,
       input.gift ? 1 : 0,
       input.now,
-    );
+    ),
+  queueFirstPurchaseGiftStatement(db, input),
+];
 
 export async function deliverDirectShopFulfillments(world: DirectFulfillmentWorld, only?: string) {
   const pending = await world.db

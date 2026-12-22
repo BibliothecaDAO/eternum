@@ -94,6 +94,7 @@ export const DELETED_BY_REALMS_ID = [
   ["seal_grants", "owner"],
   ["fragment_credits", "owner"],
   ["direct_shop_fulfillments", "owner"],
+  ["first_purchase_gifts", "owner"],
   ["news_email_sends", "realmsId"],
   ["share_payouts", "sharer"],
   ["default_wallets", "realms_id"],
