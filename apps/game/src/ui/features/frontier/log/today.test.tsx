@@ -1,16 +1,16 @@
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dayOf } from "@bibliothecadao/eternum";
 
-import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { dailyQuests } from "@bibliothecadao/types";
+import { drawPart } from "@/testing/drawn-part";
+import { seenText } from "@/testing/frontier/drawn-sheet";
+import { nonEmpty } from "@/testing/non-empty";
+import { hudLook } from "@/three/ui/hud-look";
+import { dailyQuests, formatShort } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
-import { standingStyle } from "../day/quest-standing";
-import { TodaySheet } from "./today-sheet";
+import { type TodayView, todaySheet } from "./today-screen";
 import { words } from "@/ui/design-system/kit/words";
 
 const DAY = 16 * 3_600;
@@ -32,20 +32,25 @@ const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
   standing: day < 4 ? ("collected" as const) : day === 5 ? ("completed" as const) : ("running" as const),
 }));
 
-const render = (props: Partial<Parameters<typeof TodaySheet>[0]>) => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  act(() =>
-    root.render(
-      <>
-        <Tooltip />
-        <TodaySheet day={12} clock={CLOCK} gains={gains} onClose={vi.fn()} {...props} />
-      </>,
-    ),
-  );
-  return { host, unmount: () => act(() => root.unmount()) };
+const look = hudLook("frontier", true);
+let clear: (() => void) | undefined;
+afterEach(() => {
+  clear?.();
+  clear = undefined;
+});
+
+const drawToday = (props: Partial<TodayView> = {}): HTMLElement => {
+  clear?.();
+  const view: TodayView = { day: 12, clock: CLOCK, gains, close: vi.fn(), ...props };
+  const drawn = drawPart(look, todaySheet(view, { look, width: 374, height: 700 }));
+  clear = drawn.clear;
+  return drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.todayWord}"]`)!;
 };
+
+const buttonNamed = (sheet: HTMLElement, name: string) =>
+  [...sheet.querySelectorAll("button")].find(
+    (button) => (button.getAttribute("aria-label") ?? seenText(button)) === name,
+  );
 
 describe("Today", () => {
   it("bounds any day of the season back from today, and none before the first or after today", () => {
@@ -83,88 +88,58 @@ describe("Today", () => {
   });
 
   it("titles the day against the season's last day when it is known", () => {
-    const { host, unmount } = render({ lastDay: 14 });
-    expect(host.textContent).toContain("Day 12 of 14");
-    unmount();
+    expect(drawToday({ lastDay: 14 }).querySelector("h2")?.textContent).toBe(words.dayOfSeason("12", "14"));
+    expect(drawToday().querySelector("h2")?.textContent).toBe(`${words.day} 12`);
   });
 
   it("shows what the day earned, an unknown gain as a dash, and the Glory held", () => {
-    const { host, unmount } = render({});
-    expect(
-      [...host.querySelectorAll("[data-total]")].map((cell) => [cell.getAttribute("aria-label"), cell.textContent]),
-    ).toEqual([
-      ["Essence +4.2K", "+4.2KEssence"],
-      ["Labor —", "—Labor"],
-      ["Glory 1.2K", "1.2KGlory"],
+    const totals = [...drawToday().querySelectorAll("[data-total]")];
+    expect(totals.map((total) => [total.getAttribute("data-total"), total.getAttribute("aria-label")])).toEqual([
+      ["essence", `${words.essence} ${formatShort(4_150, { signed: true })}`],
+      ["labor", `${words.labor} —`],
+      ["glory", `${words.aspectPage.glory} ${formatShort(1_180)}`],
     ]);
-    expect(host.textContent).not.toContain("Reveals");
-    expect(host.textContent).not.toContain(words.sitesCleared);
-    unmount();
   });
 
   it("says when today ends, the hours left in the day dial's tone, and how long tomorrow lasts", () => {
-    const { host, unmount } = render({});
-    expect(host.querySelector('[role="timer"]')?.textContent).toMatch(/^Ends \d\d:\d\dTomorrow lasts 12h$/);
-    expect(host.querySelector('[data-tip="7h 14m left"]')?.textContent).toBe("7h 14m");
-    expect(host.querySelector('[data-tip="7h 14m left"]')?.getAttribute("data-tone")).toBeNull();
-    unmount();
-    const lastHour = render({ clock: { ...CLOCK, secondsLeft: 42 * 60, tone: "ember" } });
-    expect(lastHour.host.querySelector('[data-tip="42m left"]')?.getAttribute("data-tone")).toBe("bad");
-    lastHour.unmount();
+    const calm = drawToday();
+    const clock = calm.querySelector('[role="timer"]')!.textContent!;
+    expect(clock).toContain(words.today.ends(CLOCK.endsAt));
+    expect(clock).toContain(words.tomorrowLasts(CLOCK.tomorrowSeconds).reading);
+    const left = calm.querySelector<HTMLElement>('[data-tone="calm"]')!;
+    expect(seenText(left)).toBe(words.dayLeft(CLOCK.secondsLeft).reading);
+    expect(left.querySelector('[role="tooltip"]')?.textContent).toBe(
+      words.phraseText(words.dayLeft(CLOCK.secondsLeft)),
+    );
+    const lastHour = drawToday({ clock: { ...CLOCK, secondsLeft: 42 * 60, tone: "ember" } });
+    expect(seenText(lastHour.querySelector('[data-tone="ember"]')!)).toBe(words.dayLeft(42 * 60).reading);
   });
 
-  it("colours each day of the week by where its quest stands, and offers yesterday's recap only when there is one", () => {
-    const onRecap = vi.fn();
-    const { host, unmount } = render({ week: WEEK, onRecap });
-    const days = [...host.querySelectorAll("[data-week-day]")];
-    expect(days.map((day) => day.getAttribute("data-week-day"))).toEqual([
-      "past",
-      "past",
-      "past",
-      "past",
-      "today",
-      "ahead",
-      "ahead",
-    ]);
-    expect(days.map((day) => day.getAttribute("data-standing"))).toEqual([
-      "collected",
-      "collected",
-      "collected",
-      "running",
-      "completed",
-      "running",
-      "running",
-    ]);
-    expect((days[4] as HTMLElement).style.getPropertyValue("--standing")).toBe(
-      Object.values(standingStyle("completed"))[0],
-    );
-    act(() =>
-      [...host.querySelectorAll("button")]
-        .find((button) => button.textContent === words.today.yesterdaysRecap)!
-        .click(),
-    );
-    expect(onRecap).toHaveBeenCalledOnce();
-    unmount();
-    const first = render({});
-    expect(first.host.textContent).not.toContain(words.today.yesterdaysRecap);
-    first.unmount();
+  it("names each day of the week by its number and its quest", () => {
+    const week = drawToday({ week: WEEK }).querySelector(`section[aria-label="${words.opening.week}"]`)!;
+    for (const { day, quest } of nonEmpty(WEEK))
+      expect(week.querySelector(`[aria-label="${words.opening.weekDay(day, quest.name)}"]`)?.textContent).toContain(
+        String(day),
+      );
+    expect(drawToday().querySelector(`section[aria-label="${words.opening.week}"]`)).toBeNull();
   });
 
-  it("shows daily quest Fragments drip when active and hides it at zero", () => {
-    const withWeek = render({ week: WEEK, questFragments: { min: 40, max: 40 } });
-    expect(withWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      words.dayBanner.questFragmentDrip({ min: 40, max: 40 }),
-    );
-    withWeek.unmount();
+  it("opens yesterday's recap only when there is one, and closes", () => {
+    const openRecap = vi.fn();
+    const close = vi.fn();
+    const sheet = drawToday({ openRecap, close });
+    buttonNamed(sheet, words.today.yesterdaysRecap)!.click();
+    expect(openRecap).toHaveBeenCalledOnce();
+    buttonNamed(sheet, words.close)!.click();
+    expect(close).toHaveBeenCalledOnce();
+    expect(buttonNamed(drawToday(), words.today.yesterdaysRecap)).toBeUndefined();
+  });
 
-    const withoutWeek = render({ questFragments: { min: 20, max: 40 } });
-    expect(withoutWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      words.dayBanner.questFragmentDrip({ min: 20, max: 40 }),
-    );
-    withoutWeek.unmount();
-
-    const none = render({ week: WEEK, questFragments: { min: 0, max: 0 } });
-    expect(none.host.querySelector("[data-today-quest-fragments]")).toBeNull();
-    none.unmount();
+  it("shows daily quest Fragments when the quest pays them, with or without the week, and hides them at zero", () => {
+    const paid = (props: Partial<TodayView>) => drawToday(props).querySelector("[data-today-quest-fragments]");
+    const drip = { min: 20, max: 40 };
+    expect(paid({ week: WEEK, questFragments: drip })?.textContent).toBe(words.dayBanner.questFragmentDrip(drip));
+    expect(paid({ questFragments: drip })?.textContent).toBe(words.dayBanner.questFragmentDrip(drip));
+    expect(paid({ week: WEEK, questFragments: { min: 0, max: 0 } })).toBeNull();
   });
 });

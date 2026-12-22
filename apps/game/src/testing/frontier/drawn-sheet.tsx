@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
@@ -27,19 +27,19 @@ const tellAtOnce = (show: () => void): (() => void) => {
   };
 };
 
-export const DrawnSheet = () => {
+export const DrawnSheet = ({ place = "sheet" }: { place?: FramePlaceName }) => {
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     giveTestPageAnInterfaceSurface();
     const view = new UiView(surface.current!, kitOf(LOOK).viewStyle);
-    const show = () => view.show(() => column([framePlaces.partIn("sheet")?.build({ ...SIZE, look: LOOK })], SIZE));
+    const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...SIZE, look: LOOK })], SIZE));
     show();
     const stop = tellAtOnce(show);
     return () => {
       stop();
       view.dispose();
     };
-  }, []);
+  }, [place]);
   return <div ref={surface} />;
 };
 

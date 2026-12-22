@@ -195,3 +195,9 @@ it("a button is named by its word alone, and what it shows after it is its descr
     "Costs thirty",
   ]);
 });
+
+it("answers to another name than its title when it is given one", () => {
+  view.show(() => overPage(PAGE, frame({ title: "Day 12 of 14", label: "Today", maxHeight: 500, body: [] })));
+  expect(dialog("Today")!.querySelector("h2")!.textContent).toBe("Day 12 of 14");
+  expect(dialog("Day 12 of 14")).toBeNull();
+});

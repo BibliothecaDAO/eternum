@@ -32,6 +32,7 @@ const CLOCK_TINTS = { calm: undefined, amber: "warn", ember: "bad" } as const sa
 export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace): UiBox =>
   windowsOf(look).frame({
     title: titleOf(view),
+    label: words.todayWord,
     cue: [timeLeft(view.clock, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,

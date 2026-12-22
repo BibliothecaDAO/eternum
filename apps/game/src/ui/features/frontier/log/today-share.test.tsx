@@ -93,6 +93,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   fetchHeraldDayRanks: async () => ({ entries: [{ rank: 1, address: RECORDED_DAY.player }] }),
 }));
 
+const { DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { FrontierToday } = await import("./frontier-today");
 
 const RULES = RECORDED_DAY.calendar as never;
@@ -126,6 +127,7 @@ const openToday = async () => {
   await act(async () =>
     root.render(
       <InGame store={GAME_WITHOUT_RACE_RULES}>
+        <DrawnSheet place="underBar" />
         <QueryClientProvider client={client}>
           <FrontierToday rules={RULES} realm={REALM} onClose={() => undefined} />
         </QueryClientProvider>

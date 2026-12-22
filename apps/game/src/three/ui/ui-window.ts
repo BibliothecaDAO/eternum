@@ -114,6 +114,7 @@ export const windowsOf = (look: UiLook) => {
 
   const frame = ({
     title,
+    label = title,
     iconUrl,
     cue,
     closing,
@@ -127,6 +128,7 @@ export const windowsOf = (look: UiLook) => {
     attributes,
   }: {
     title: string;
+    label?: string;
     iconUrl?: string;
     cue?: UiChildren;
     closing?: UiClosing;
@@ -173,7 +175,7 @@ export const windowsOf = (look: UiLook) => {
         width,
         maxHeight,
         paint: look.surface.sheet.rest,
-        element: { ...dialogElement(title, { ...OPEN_SHEET_MARK, ...attributes }), layer },
+        element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );
   };

@@ -85,7 +85,6 @@ import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
 import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
-import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
@@ -235,7 +234,6 @@ const NIGHT: DayClock = {
   shareLeft: (7 * HOUR + 10 * 60) / (8 * HOUR),
   tone: "calm",
 };
-const LAST_HOUR: DayClock = { ...CLOCK, secondsLeft: 42 * 60, shareLeft: 42 / 960, tone: "ember" };
 const DAY_DONE = {
   endedDay: 12,
   clock: { ...NIGHT, secondsLeft: 7 * HOUR + 55 * 60 },
@@ -677,9 +675,6 @@ const STATES = {
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
   // A refused order's notice, through the game's own notice store: on a desktop it stands at the rail's top.
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },
-  today: { clock: CLOCK, stores: STORES, armies: ARMIES, results: "today" },
-  // Today in the day's last hour, opened from the day end's line.
-  "today-last-hour": { clock: LAST_HOUR, stores: STORES, armies: ARMIES, results: "today" },
   "season-over": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over" },
   "season-over-strong": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over-strong" },
   "season-over-payout": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over", seasonLords: true },
@@ -744,7 +739,7 @@ const STATES = {
 
 type LabState = {
   merge?: boolean;
-  results?: "today" | "over" | "over-strong";
+  results?: "over" | "over-strong";
   /** The realm's LORDS waiting for automatic payout. */
   seasonLords?: boolean;
   /** The account has no linked wallet to receive its LORDS: the purse marked, Withdraw and the season's card say so. */
@@ -952,9 +947,7 @@ export const HudLab = () => {
         }
       >
         {lab.deploy && <LabDeploySheet deploy={lab.deploy} stores={lab.stores} open={labOpenSlots(lab)} />}
-        {lab.results && (
-          <LabResults results={lab.results} clock={lab.clock} seasonLords={lab.seasonLords} noWallet={lab.noWallet} />
-        )}
+        {lab.results && <LabResults results={lab.results} seasonLords={lab.seasonLords} noWallet={lab.noWallet} />}
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.alertsPopup && (
@@ -1293,8 +1286,7 @@ const labPlaces = (lab: LabState) => ({
   chatUnread: lab.offline ? 0 : 3,
 });
 
-const labSurface = (lab: LabState): HudSurface | null =>
-  lab.season ? "season" : lab.research ? "research" : lab.results === "today" ? "today" : null;
+const labSurface = (lab: LabState): HudSurface | null => (lab.season ? "season" : lab.research ? "research" : null);
 
 const labOpenSlots = (lab: LabState): SlotStart[] =>
   Array.from({ length: (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {
@@ -1323,43 +1315,31 @@ const LAB_SEASON_BOARD = {
 
 const LabResults = ({
   results,
-  clock,
   seasonLords,
   noWallet,
 }: {
   results: NonNullable<LabState["results"]>;
-  clock: DayClock;
   seasonLords: LabState["seasonLords"];
   noWallet: LabState["noWallet"];
-}) =>
-  results === "over" || results === "over-strong" ? (
-    <SeasonOverRecap
-      gameRef={LAB_SEASON}
-      game={ARCHIVED_SEASONS[0]}
-      board={LAB_SEASON_BOARD}
-      viewer={LAB_SEASON_PLAYER}
-      ending={results === "over" ? "lifted" : "strong"}
-      withdraw={
-        seasonLords && (
-          <SeasonPayoutRow
-            lords={1_240}
-            linkWalletLine={noWallet ? linkWalletLine(LAB_CLAIM_DEADLINE, LAB_SEASON_END, NOW) : null}
-            onLinkWallet={noop}
-          />
-        )
-      }
-      onExit={noop}
-    />
-  ) : (
-    <TodaySheet
-      day={12}
-      lastDay={SEASON_LAST_DAY}
-      clock={clock}
-      gains={{ essence: 4_150, labor: 550, glory: 1_180 }}
-      onRecap={noop}
-      onClose={noop}
-    />
-  );
+}) => (
+  <SeasonOverRecap
+    gameRef={LAB_SEASON}
+    game={ARCHIVED_SEASONS[0]}
+    board={LAB_SEASON_BOARD}
+    viewer={LAB_SEASON_PLAYER}
+    ending={results === "over" ? "lifted" : "strong"}
+    withdraw={
+      seasonLords && (
+        <SeasonPayoutRow
+          lords={1_240}
+          linkWalletLine={noWallet ? linkWalletLine(LAB_CLAIM_DEADLINE, LAB_SEASON_END, NOW) : null}
+          onLinkWallet={noop}
+        />
+      )
+    }
+    onExit={noop}
+  />
+);
 
 /** Withdraw on the fiction: the amount moves with the slider and All. */
 const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
