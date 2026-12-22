@@ -106,6 +106,8 @@ const PROFILE_HUB_TAB_SWEEP = {
 
 const SHELL_ROUTE_SWEEP = {
   play: ["shell-play"],
+  islands: ["shell-islands"],
+  "next-season": ["shell-next-season"],
   "shared-link": ["shell-shared-link"],
   season: ["shell-season"],
   results: ["shell-results"],
@@ -300,7 +302,16 @@ describe("panel sweep registry", () => {
       .map((match) => match[1])
       .filter(
         (name) =>
-          !["BrowserRouter", "QueryClientProvider", "PwaUpdateRuntime", "PwaInstallRuntime", "Routes"].includes(name),
+          ![
+            "BrowserRouter",
+            "QueryClientProvider",
+            "PwaUpdateRuntime",
+            "PwaInstallRuntime",
+            "AppPages",
+            "AddressedWindow",
+            "WalletAlert",
+            "InstallCard",
+          ].includes(name),
       );
     expect(shellModals).toEqual(["ConnectFlow"]);
     expect(Object.keys(SHELL_MODAL_SWEEP)).toEqual(["sign-in"]);

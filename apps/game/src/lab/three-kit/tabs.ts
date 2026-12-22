@@ -1,7 +1,7 @@
 import { column } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
-const FACES = ["plain", "boxed", "underlined", "column"] as const;
+const FACES = ["plain", "boxed", "underlined", "column", "doors"] as const;
 
 export const tabsSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
   FACES.map((face) => {

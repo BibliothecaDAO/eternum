@@ -12,6 +12,9 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     seal?: { iconUrl: string; label: string };
     crest?: { iconUrl: string; name: string; wordless?: boolean };
     size?: "small" | "regular" | "large";
+    line?: string;
+    framed?: boolean;
+    href?: string;
     press?: () => void;
   };
 
@@ -22,18 +25,23 @@ const SIZES = {
   regular: { name: "strong", portrait: 28, icon: 16, gap: 8 },
   large: { name: "title", portrait: 40, icon: 20, gap: 10 },
 } as const;
+const FRAMED = { height: 44, pad: [0, 14, 0, 4] } as const;
 const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
   (options: NameOptions): UiBox => {
-    const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press } = options;
+    const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, framed } = options;
     const { portrait: face, icon, gap } = SIZES[size];
     const isKnown = options.state === undefined || options.state === "known";
     return row(
       [
         portraitUrl !== undefined && portrait(isKnown ? portraitUrl : null, own, face),
-        writtenName(look, options),
+        line === undefined
+          ? writtenName(look, options)
+          : column([writtenName(look, options), text(line, look.type.label, look.tone.gold, { lines: 1 })], {
+              shrink: true,
+            }),
         isKnown &&
           seal && {
             ...image(seal.iconUrl, icon),
@@ -47,16 +55,19 @@ export const nameOf =
         gap,
         align: "center",
         shrink: true,
-        paint: press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-        hover: press && { fill: look.hover },
-        element: press && { tag: "button", press },
+        ...(framed && { height: FRAMED.height, pad: FRAMED.pad }),
+        paint: framed
+          ? look.surface.secondary.rest
+          : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
+        hover: press && (framed ? look.surface.secondary.hover : { fill: look.hover }),
+        element: press && { tag: href === undefined ? "button" : "a", href, press },
       },
     );
   };
 
 const writtenName = (look: UiLook, options: NameOptions): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
-  const style = look.type[SIZES[size].name];
+  const style = look.type[options.line === undefined ? SIZES[size].name : SIZES.regular.name];
   const oneLine = { lines: 1, shrink: true, writtenByPlayer: true };
   if (options.state === "waiting") {
     const height = Math.round(style.size * WAITING_EMS.down);

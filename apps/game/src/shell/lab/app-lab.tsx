@@ -35,7 +35,6 @@ import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -145,8 +144,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlacePage name="home" />} />
-          <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
-          <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
+          <Route path={SHELL_ROUTE_PATHS.islands.slice(1)} element={<PlacePage name="islands" />} />
+          <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
           <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />

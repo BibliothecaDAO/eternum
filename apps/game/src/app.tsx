@@ -11,7 +11,6 @@ import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { MatchGate } from "./launcher/gate/match-gate";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
 import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
@@ -71,8 +70,8 @@ export const appRoutes = (
   <>
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
-      <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
-      <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
+      <Route path={SHELL_ROUTE_PATHS.islands.slice(1)} element={<PlacePage name="islands" />} />
+      <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}

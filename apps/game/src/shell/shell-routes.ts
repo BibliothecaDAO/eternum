@@ -9,6 +9,8 @@ import { FRAGMENTS_PATH } from "./shop/fragments-route";
 
 export const SHELL_ROUTE_PATHS = {
   play: "/",
+  islands: "/islands",
+  "next-season": "/next-season",
   "shared-link": `${SHARE_PATH}/:code`,
   season: "/season",
   results: "/results/:id",

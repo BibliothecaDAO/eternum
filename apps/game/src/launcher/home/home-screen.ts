@@ -2,8 +2,8 @@ import { formatOrdinal } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { badge, bigButton, button, plate, portrait, shade, TONE, TYPE, notice } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { bigButton, button, iconButton, name, notice, shade, tabs } from "@/three/ui/ui-kit";
+import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -36,49 +36,26 @@ export interface HomeFacts {
   follow: (href: string) => void;
 }
 
-const PLATE_HEIGHT = 44;
-const DOOR = { width: 116, height: 66 };
+const DOOR_WIDTH = 116;
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const INVITE_WIDTH = 380;
 const FOOT = 24;
 
-const linkTo = (href: string, follow: HomeFacts["follow"], label?: string): UiElement => ({
-  tag: "a",
-  href,
-  label,
-  voice: "click",
-  press: () => follow(href),
-});
-
 const nameplate = (
-  { name, portraitUrl, rank }: NonNullable<HomeFacts["player"]>,
-  facts: HomeFacts,
+  player: NonNullable<HomeFacts["player"]>,
+  { profileHref, follow }: HomeFacts,
   placeOf: ((rank: number) => string) | null,
 ): UiBox =>
-  plate(
-    row(
-      [
-        portrait(portraitUrl, false, 40),
-        column(
-          [
-            text(name, TYPE.strong, TONE.ink, { lines: 1, writtenByPlayer: true, shrink: true }),
-            rank !== null && placeOf && text(placeOf(rank), TYPE.label, TONE.gold, { lines: 1 }),
-          ],
-          { shrink: true },
-        ),
-      ],
-      {
-        height: PLATE_HEIGHT,
-        shrink: true,
-        gap: 8,
-        pad: [0, 14, 0, 4],
-        align: "center",
-        element: linkTo(facts.profileHref, facts.follow),
-      },
-    ),
-    { face: "button" },
-  );
+  name({
+    name: player.name,
+    portraitUrl: player.portraitUrl,
+    size: "large",
+    framed: true,
+    line: player.rank !== null && placeOf ? placeOf(player.rank) : undefined,
+    href: profileHref,
+    press: () => follow(profileHref),
+  });
 
 const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
   notice({
@@ -91,39 +68,24 @@ const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
     action: action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
   });
 
-const door = (
-  { icon, word, href, count }: Door,
-  follow: HomeFacts["follow"],
-  width: number,
-  size: number,
-  type = TYPE.tab,
-): UiBox => {
-  const picture: UiNode = image(iconUrl(icon), size);
-  const counted = count ? { ...badge({ word: String(count) }), offset: [size - 8, -4] as const } : null;
-  const named = column([stack([picture, counted]), text(word, type, TONE.ink, { lines: 1 })], {
-    gap: 2,
-    align: "center",
-  });
-  return stack([named], {
-    key: href,
-    width,
-    height: DOOR.height,
-    align: "center",
-    justify: "center",
-    element: linkTo(href, follow, count ? `${word}, ${count}` : word),
-  });
-};
-
 const doorBar = ({ doors, settings, follow }: HomeFacts, { width, phone }: PlaceScreen): UiBox => {
   const shown = phone ? doors : [...doors, settings];
-  const wide = phone ? width - BAR_MARGIN * 2 : shown.length * DOOR.width;
-  const each = (wide - BAR_MARGIN) / shown.length;
-  return plate(
-    row(
-      shown.map((one) => door(one, follow, each, 32)),
-      { width: wide, height: DOOR.height, justify: "center", element: { tag: "section", label: words.app.play } },
-    ),
-  );
+  return {
+    ...tabs({
+      face: "doors",
+      label: words.app.play,
+      chosen: null,
+      choose: follow,
+      choices: shown.map(({ icon, word, href, count }) => ({
+        key: href,
+        label: word,
+        href,
+        iconUrl: iconUrl(icon),
+        badge: count ? { word: String(count) } : undefined,
+      })),
+    }),
+    width: phone ? width - BAR_MARGIN * 2 : shown.length * DOOR_WIDTH,
+  };
 };
 
 const PLACE_LINES: readonly (((rank: number) => string) | null)[] = [words.launcherHome.place, formatOrdinal, null];
@@ -153,8 +115,8 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { play } = facts;
   const edge = phone ? 12 : 20;
   const inside = width - edge * 2;
-  const settings =
-    phone && plate({ ...door(facts.settings, facts.follow, 68, 28, TYPE.label), height: 56 }, { face: "button" });
+  const { settings: way, follow } = facts;
+  const settings = phone && iconButton(way.word, iconUrl(way.icon), () => follow(way.href));
   const visitorSettings = !facts.player && settings;
   const head = headRow(facts, visitorSettings, inside);
   const news = facts.news && { ...newsNotice(facts.news), ...(phone ? { grow: 1, shrink: true } : { width: 340 }) };
