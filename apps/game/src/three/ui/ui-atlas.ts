@@ -27,19 +27,39 @@ interface PendingSprite {
   draw: Draw;
 }
 
-export const UI_ATLAS_PX = 2048;
+const UI_ATLAS_PX = 2048;
+const TALLEST_PX = UI_ATLAS_PX * 2;
 const MARGIN_PX = 1;
 export const UI_SPRITE_MAX_PX = UI_ATLAS_PX - MARGIN_PX * 2;
 const SHELF_STEP_PX = 8;
 
 export class UiAtlas {
-  readonly texture = paintedSheet(UI_ATLAS_PX, UI_ATLAS_PX, "interface atlas").texture;
+  private sheet = paintedSheet(UI_ATLAS_PX, UI_ATLAS_PX, "interface atlas").texture;
+  private height = UI_ATLAS_PX;
   private sprites = new Map<string, UiSprite>();
   private shelves: Shelf[] = [];
   private pending: PendingSprite[] = [];
 
   constructor(private readonly renderer: UiAtlasRenderer) {
-    renderer.initTexture(this.texture);
+    renderer.initTexture(this.sheet);
+  }
+
+  get texture(): Texture {
+    return this.sheet;
+  }
+
+  grow(): boolean {
+    if (this.height === TALLEST_PX) return false;
+    this.sheet.dispose();
+    this.height = TALLEST_PX;
+    this.sheet = paintedSheet(UI_ATLAS_PX, this.height, "interface atlas").texture;
+    this.renderer.initTexture(this.sheet);
+    this.empty();
+    return true;
+  }
+
+  sourceOf({ left, top, width, height }: UiSprite): readonly [number, number, number, number] {
+    return [left / UI_ATLAS_PX, top / this.height, width / UI_ATLAS_PX, height / this.height];
   }
 
   sprite(key: string, width: number, height: number, draw: Draw): UiSprite | null {
@@ -65,7 +85,7 @@ export class UiAtlas {
   }
 
   dispose(): void {
-    this.texture.dispose();
+    this.sheet.dispose();
   }
 
   private reserve(width: number, height: number): { left: number; top: number } | null {
@@ -77,7 +97,7 @@ export class UiAtlas {
     }
     const last = this.shelves.at(-1);
     const top = last ? last.top + last.height : 0;
-    if (top + tall > UI_ATLAS_PX || width > UI_ATLAS_PX) return null;
+    if (top + tall > this.height || width > UI_ATLAS_PX) return null;
     this.shelves.push({ top, height: tall, right: width });
     return { left: 0, top };
   }
@@ -110,7 +130,7 @@ export class UiAtlas {
     }
     this.renderer.copyTextureToTexture(
       strip,
-      this.texture,
+      this.sheet,
       new Box2(new Vector2(0, 0), new Vector2(width, height)),
       new Vector2(left, top),
     );

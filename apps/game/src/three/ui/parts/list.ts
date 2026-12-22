@@ -55,6 +55,7 @@ interface ListOptions<Entry> {
 
 const EDGE = 3;
 const RULE = 4;
+const CONTROLS_EDGE = 6;
 const PICTURE = 40;
 const FIGURE_ICON = 18;
 const BOX_HEIGHT = 28;
@@ -141,7 +142,7 @@ export const listOf = (look: UiLook) => {
       },
     );
     if (!controls) return pressed;
-    return row([pressed, row(controls, { gap: 8, align: "center", pad: [0, right, 0, 0] })], {
+    return row([pressed, row(controls, { gap: 8, align: "center", pad: [CONTROLS_EDGE, right, CONTROLS_EDGE, 0] })], {
       align: "center",
       paint: ground,
     });

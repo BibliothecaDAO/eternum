@@ -58,7 +58,7 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
           controls: [kit.button("Do it", press, { size: "small" })],
         }),
       ],
-      { width },
+      { width, gap: 4 },
     ),
   ];
 };

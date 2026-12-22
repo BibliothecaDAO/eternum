@@ -72,7 +72,7 @@ export const tabsOf = (look: UiLook) => {
       words: { ...type.control, size: type.label.size },
       radius: radius.control - BOX_PAD,
     },
-    underlined: { height: look.control, sidePad: 12, words: type.title, radius: 0 },
+    underlined: { height: look.control, sidePad: 12, words: type.control, radius: 0 },
     column: { height: look.control, sidePad: 14, words: type.control, radius: radius.control },
   } as const;
 

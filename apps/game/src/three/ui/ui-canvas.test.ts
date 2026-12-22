@@ -1,3 +1,4 @@
+import type { InstancedBufferGeometry } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { UiAtlas } from "./ui-atlas";
@@ -56,4 +57,36 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
     ...["save", "from 1,1", "box 0,0,30,20", "clip", "wood", "restore"],
     ...["save", "from 33,1", "box 0,0,40,20", "clip", "stone", "restore"],
   ]);
+});
+
+const paintDrawings = (count: number) => {
+  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
+  const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
+  const sheets: number[] = [];
+  const canvas = new UiCanvas(
+    {
+      initTexture: ({ image }) => void sheets.push((image as HTMLCanvasElement).height),
+      copyTextureToTexture: () => {},
+    },
+    () => {},
+  );
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  canvas.paint((painter) => {
+    for (let index = 0; index < count; index += 1) {
+      const disc = { key: `disc ${index}`, out: 0, draw: () => {} };
+      painter.plate(0, 0, 510, 510, { disc }, PAGE);
+    }
+  });
+  const drawn = (canvas.mesh.geometry as InstancedBufferGeometry).instanceCount;
+  return { drawn, sheets, complaints: complaints.mock.calls.length };
+};
+
+it("draws everything a view shows on a larger picture when its first one is too small", () => {
+  expect(paintDrawings(12)).toEqual({ drawn: 12, sheets: [2048], complaints: 0 });
+  expect(paintDrawings(24)).toEqual({ drawn: 24, sheets: [2048, 4096], complaints: 0 });
+});
+
+it("says so when even its largest picture cannot hold what a view shows", () => {
+  expect(paintDrawings(40)).toEqual({ drawn: 32, sheets: [2048, 4096], complaints: 1 });
 });

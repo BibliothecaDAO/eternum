@@ -25,9 +25,9 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu";
 
-import { UI_ATLAS_PX, UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
+import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import type { UiColor, UiImage, UiMove, UiPaint, UiRing, UiText } from "./ui-node";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutInNine, tileFor, type TilePiece, tileSidePx, type UiDisc, type UiTile } from "./ui-tile";
@@ -81,6 +81,7 @@ export class UiCanvas implements UiPainter {
   private readonly origin = uniform(new Vector2(0, 0));
   private readonly ratioNode = uniform(1);
   private readonly atlas: UiAtlas;
+  private readonly sheet: TextureNode;
   private readonly pictures = new Map<string, HTMLImageElement>();
   private data = new Float32Array(FIRST_CAPACITY * STRIDE);
   private geometry = instancesOf(this.data);
@@ -95,6 +96,7 @@ export class UiCanvas implements UiPainter {
     private readonly onPicture: () => void,
   ) {
     this.atlas = new UiAtlas(renderer);
+    this.sheet = texture(this.atlas.texture);
     this.mesh = new Mesh(this.geometry, this.createMaterial());
     this.mesh.frustumCulled = false;
   }
@@ -113,6 +115,7 @@ export class UiCanvas implements UiPainter {
       this.atlas.empty();
       this.fill(draw);
     }
+    if (this.full) this.fillLarger(draw);
     this.atlas.flush();
     this.geometry.instanceCount = this.count;
     this.markWritten();
@@ -286,14 +289,14 @@ export class UiCanvas implements UiPainter {
   private pieces(pieces: readonly TilePiece[], sprite: UiSprite, clip: UiClip): void {
     const shown = this.onScreen(clip);
     for (const { x, y, width, height, source } of pieces) {
-      const from = [sprite.left + source.left, sprite.top + source.top, source.width, source.height];
+      const from = { ...source, left: sprite.left + source.left, top: sprite.top + source.top };
       this.put(
         {
           x: x / this.ratio,
           y: y / this.ratio,
           width: width / this.ratio,
           height: height / this.ratio,
-          source: from.map((value) => value / UI_ATLAS_PX) as [number, number, number, number],
+          source: this.atlas.sourceOf(from),
           fill: WHOLE,
           kind: KIND.sprite,
         },
@@ -306,6 +309,14 @@ export class UiCanvas implements UiPainter {
     this.atlas.dispose();
     this.geometry.dispose();
     (this.mesh.material as MeshBasicNodeMaterial).dispose();
+  }
+
+  private fillLarger(draw: (painter: UiPainter) => void): void {
+    if (this.atlas.grow()) {
+      this.sheet.value = this.atlas.texture;
+      this.fill(draw);
+    }
+    if (this.full) console.error("The interface shows more drawings than its picture holds; some are missing");
   }
 
   private fill(draw: (painter: UiPainter) => void): void {
@@ -351,9 +362,10 @@ export class UiCanvas implements UiPainter {
     const { move } = this;
     const [left, top] = [this.snap(move.x + x * move.scale), this.snap(move.y + y * move.scale)];
     const box = { x: left, y: top, width: width / this.ratio, height: height / this.ratio };
-    const source = [sprite.left, sprite.top, sprite.width, sprite.height].map((value) => value / UI_ATLAS_PX);
-    const from = source as [number, number, number, number];
-    this.put({ ...box, source: from, fill: tint, kind: KIND.sprite, edge: grey ? 1 : 0 }, this.onScreen(clip));
+    this.put(
+      { ...box, source: this.atlas.sourceOf(sprite), fill: tint, kind: KIND.sprite, edge: grey ? 1 : 0 },
+      this.onScreen(clip),
+    );
   }
 
   private snap(value: number): number {
@@ -503,7 +515,7 @@ export class UiCanvas implements UiPainter {
       const arc = mix(fillTo!, fill!, step(turn, soft).mul(step(0.0001, soft)));
       const ring = vec4(arc.rgb, arc.a.mul(band));
 
-      const seen = texture(this.atlas.texture, source!.xy.add(across.mul(source!.zw)));
+      const seen = this.sheet.sample(source!.xy.add(across.mul(source!.zw)));
       const grey = seen.rgb.dot(vec3(...LUMINANCE));
       const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
 
