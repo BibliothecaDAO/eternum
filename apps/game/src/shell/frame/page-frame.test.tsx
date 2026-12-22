@@ -11,9 +11,11 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
+import { ResultsPage } from "@/launcher/results-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { SettingsRedirect } from "@/shell/profile/settings-redirect";
 import { windowAt } from "@/launcher/windows/window-address";
+import { standWithNoLand } from "@/testing/launcher-page";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
@@ -40,7 +42,14 @@ const CONTROLS = "a[href], button, input, select, textarea";
 /** The pages still drawn by the old frame: every other address of the shell is a place or a window of the launcher. */
 const framedPaths = (): string[] => {
   const shell = createRoutesFromChildren(appRoutes).find((route) => route.path === undefined) as RouteObject;
-  const byLauncher: readonly unknown[] = [PlacePage, LinkPlace, LostPage, RetiredRedirect, SettingsRedirect];
+  const byLauncher: readonly unknown[] = [
+    PlacePage,
+    LinkPlace,
+    ResultsPage,
+    LostPage,
+    RetiredRedirect,
+    SettingsRedirect,
+  ];
   return nonEmpty(shell.children ?? [])
     .filter(({ element }) => !byLauncher.includes((element as ReactElement).type))
     .map((route) => `/${route.path}`.replace(/:\w+/, "0x111"))
@@ -50,6 +59,7 @@ const framedPaths = (): string[] => {
 let root: Root | null = null;
 beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
+  standWithNoLand();
   vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
 });
