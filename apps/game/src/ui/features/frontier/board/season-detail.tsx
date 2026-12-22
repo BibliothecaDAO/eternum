@@ -28,7 +28,7 @@ export type SeasonDetail = {
 };
 
 /** Herald's count for each kind of site: every kind has one, or this does not compile. */
-export const SITE_COUNTS = {
+const SITE_COUNTS = {
   Camp: "camps",
   Rift: "rifts",
   Ruin: "ruins",

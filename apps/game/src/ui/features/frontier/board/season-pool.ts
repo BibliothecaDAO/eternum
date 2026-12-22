@@ -11,7 +11,7 @@ import { isSameStarknetAddress } from "@realms-world/identity";
  * Who holds a prize place: a player; "open" while no player who cleared a site does; "awarding" once the ledger fixed the
  * place's winner but has not paid it yet, so no receipt names them.
  */
-export type PodiumHolder = { address: string } | "open" | "awarding";
+type PodiumHolder = { address: string } | "open" | "awarding";
 
 /** A prize place on the season's podium: its place, its LORDS, and who holds it. */
 type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };

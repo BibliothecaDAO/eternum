@@ -6,7 +6,7 @@ import { column, image, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-export interface SeasonEndingFacts {
+interface SeasonEndingFacts {
   winner: AspectId;
   name: string;
   mistLifted: boolean;

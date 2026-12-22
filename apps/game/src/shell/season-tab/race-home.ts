@@ -169,7 +169,7 @@ export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): num
   return shown < 1 ? 0 : shown;
 };
 
-export type Deed = { icon: IconMeaning; value: string; label: string };
+type Deed = { icon: IconMeaning; value: string; label: string };
 
 const tallyText = ({ count, more }: Tally): string =>
   more ? words.recap.atLeast(formatExact(count)) : formatExact(count);

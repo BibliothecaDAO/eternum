@@ -31,7 +31,7 @@ const REFRESH_MS = 30_000;
 export const useSeasonBoard = (enabled = true) => useFrontierBoard((board) => board.entries, enabled);
 
 /** Herald's Frontier board for the active game, its entries and prizes, read through `select`. */
-export const useFrontierBoard = <T,>(select: (board: HeraldFrontierLeaderboard) => T, enabled = true) => {
+const useFrontierBoard = <T,>(select: (board: HeraldFrontierLeaderboard) => T, enabled = true) => {
   // A Season 1 game races Aspects: Herald serves no player ranking for it, so nothing asks.
   const races = useRacesAspects();
   const shard = requireShard();
@@ -74,7 +74,7 @@ const useSeasonPodium = (own: string | undefined): SeasonPodiumPlace[] | null | 
   );
 };
 
-export const useSeasonViewer = () => useAccountStore((state) => state.account?.address ?? null);
+const useSeasonViewer = () => useAccountStore((state) => state.account?.address ?? null);
 
 /** The player's season rank as the Menu's Season row shows it: "—" while unknown, none for a viewer without a realm. */
 export const useSeasonRank = (): string | null => {
