@@ -46,7 +46,7 @@ type Deeds = Pick<SeasonOneRealm, "quests" | "battles" | "tiles" | "sites">;
 export type StoredRow = { model: string; row: { value: Record<string, unknown> } };
 export type StoredEvent = { model: string; value: Record<string, unknown> };
 
-export interface KeptSeason {
+interface KeptSeason {
   realms: readonly KeptRealm[];
   sealed: ReadonlySet<bigint>;
   rows: AsyncIterable<StoredRow>;
@@ -62,7 +62,7 @@ const noDeeds = (): Deeds => ({
 
 const felt = (value: unknown): bigint => BigInt(String(value));
 
-export const inBoardOrder = (realms: readonly KeptRealm[]): KeptRealm[] =>
+const inBoardOrder = (realms: readonly KeptRealm[]): KeptRealm[] =>
   realms.toSorted((a, b) =>
     compareAspectMembers(
       { glory: BigInt(a.glory_raw), home: BigInt(a.home) },
@@ -157,7 +157,7 @@ interface KeptBoard {
 
 const sum = (amounts: readonly bigint[]) => amounts.reduce((total, amount) => total + amount, 0n);
 
-export const boardProblems = (
+const boardProblems = (
   { game, totals, realms }: SeasonOneArchive,
   kept: KeptBoard,
   places: readonly (number | null)[],
