@@ -12,11 +12,13 @@ import {
   type GameModeName,
 } from "@bibliothecadao/types";
 import {
+  ARMY_RELIC_KINDS,
   frontierBeast,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
   type ArchivedStoryVariant,
+  type ArmyRelicKind,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
 import {
@@ -25,11 +27,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  nativeFactModels,
-  type NativeRows,
-  type NativeStoryVariant,
-} from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
@@ -193,9 +191,9 @@ export function buildingMeaning(building: BuildingType, frontier = false): IconM
   return resourceMeaning(made);
 }
 
-export type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+export type RelicKind = ArmyRelicKind;
 
-export const RELIC_KINDS = nativeFactModels.ArmyRelicEffect.fields.kind.enum as readonly RelicKind[];
+export const RELIC_KINDS = ARMY_RELIC_KINDS;
 
 const RELIC_MEANINGS = relicMeanings satisfies Record<RelicKind, string>;
 

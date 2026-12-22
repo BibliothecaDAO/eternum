@@ -1,5 +1,4 @@
 import { nativeRaceConstants } from "@bibliothecadao/eternum/game-client";
-import { StructureType } from "@bibliothecadao/types";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { siteAt } from "./after-battle-scenario";
@@ -34,7 +33,7 @@ export const homeCampBesideArmy = (store: NativeFactStore): LabFact[] => {
     count: 1_000_000_000_000n,
     stamina: { Inline: { amount: 0n, settled_at: 0, remainder: 0 } },
   };
-  return siteAt(store, tile, guard, StructureType.Camp).map((fact): LabFact => {
+  return siteAt(store, tile, guard).map((fact): LabFact => {
     const value = fact.value as Record<string, unknown>;
     return {
       ...fact,

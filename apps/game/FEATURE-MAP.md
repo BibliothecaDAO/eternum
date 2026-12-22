@@ -18,8 +18,6 @@ opens Deploy on its slot and picks another troop.
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 
-The ruin card (`/lab/kit/hud/site-ruin`) previews the relic outcome or the Glory cache awarded on victory.
-
 Frontier fight cards and Events share **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a
 site by its one name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84,
 guard 154 to 0", "Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154
@@ -1042,9 +1040,7 @@ panel; the clear's row in the Feed, with the resource reward recorded by the rec
 the receipt. The tile carries no model, token or plate; a camp that becomes a supply post shows the post. The receipt
 (in another army's card too) and the clear's line in Events both name the site by its map name. The normal Move order
 enters the cleared tile. The receipt remains after a snapshot reload. Yesterday’s sites leave the current region with
-the new day. A ruin’s reward preview names what will happen to the selected army’s relic. A matching active relic gains
-time, a higher find ends the effect and is carried, and a lower find is lost. The army’s relic tray and Feed report the
-actual clear. The **All** alert feed includes the relic result. Lab: `/lab/game?scenario=ruin-fight`.
+the new day. Lab: `/lab/game?scenario=camp-fight`.
 
 ## Frontier beast guards
 
@@ -1082,13 +1078,12 @@ build sheet. Research and building gems run from Common I to Legendary V; the mo
 ## Army stamina and relics
 
 Select an army to read its stamina and relics. Each relic kind has room for one relic, carried or active. Activating a
-carried relic moves it into use. The ruin reward applies automatically according to its kind, tier and the army's
-current relic. Open `/lab/game?scenario=relics` to exercise activation and replacement. Season 1 removes LORDS refills,
-the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the Deep, a held
-**Stamina Refill** item refills an army straight to full stamina in one tap from **Refill** on the army's panel, the
-phone's picked army's stamina, or the order bar when an order is short; a held **Fill Relics** item fills every empty
-non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40 Fragments)
-swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
+carried relic moves it into use. Open `/lab/game?scenario=relics` to exercise activation. Season 1 removes LORDS
+refills, the LORDS purse, deposits and manual withdrawals. Existing balances retain the season-end sweep. Above the
+Deep, a held **Stamina Refill** item refills an army straight to full stamina in one tap from **Refill** on the army's
+panel, the phone's picked army's stamina, or the order bar when an order is short; a held **Fill Relics** item fills
+every empty non-active relic slot with Tier I relics from the relic slots strip; and a held **Oath Reroll** item (or 40
+Fragments) swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
 moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
@@ -1159,8 +1154,8 @@ It checks that the Spire offers the Veil alone, the signed command, army positio
 clears selection overlays for the still. Each layer's look is proved by `--steps lab-layer-looks`.
 
 Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/lab/game?scenario=relics`, opens the
-ruin card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
-also cover Ward, Plunder, expiry and incomplete snapshots in the site-card regressions.
+camp card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
+also cover Ward, expiry and incomplete snapshots in the site-card regressions.
 
 Map signs: an army's running relics ring it in each kind's colour (all five at once), and a Team Bane puts a crimson
 barbed ring under each of its armies and around its realm. While the viewer's own team is under a Team Bane the mist

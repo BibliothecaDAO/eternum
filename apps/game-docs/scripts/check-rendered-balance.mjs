@@ -37,7 +37,6 @@ import {
   TroopType,
   aspects,
   baneQuests,
-  beastOf,
   buildingName,
   buildingOpensAtLevel,
   dailyQuests,
@@ -129,8 +128,6 @@ export const frontierPhrases = (
     oathDeepLossPerTick,
     oathFuryRefund,
     oathSitePay,
-    relicsPerLayer,
-    previewRuinGuardBounds,
     researchStamina,
     researchRow,
     mainnetTokens,
@@ -320,8 +317,6 @@ export const frontierPhrases = (
         ...frontierFindPhrases(preset),
         `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
         `Stands on the tile until an adjacent army presses Use, opening an Oath pick of ${n(contract.oathDrawCount)} Oaths and removing the shrine.`,
-        `Each ruin holds either a relic or a Glory cache, never both.`,
-        `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
       ],
     },
     {
@@ -330,11 +325,6 @@ export const frontierPhrases = (
         `Labor (${surfacePays[0]}% to ${surfacePays.at(-1)}% of starting guard, ${sharedWords.layerNames[0]} only) + supply post`,
         `rings are ${preset.rings.width} tiles wide, with the Dark outside them), ${preset.rings.layers[0].spreadPercent}% more or less`,
         ...frontierGuardPhrases(preset),
-        ...[0, 1, 2].map((depth) => {
-          const low = previewRuinGuardBounds(depth + 1, depth);
-          const high = previewRuinGuardBounds(depth + relicsPerLayer, depth);
-          return `${beastOf("ruin", depth).name} (${n(low[0])}–${n(low[1])} to ${n(high[0])}–${n(high[1])})`;
-        }),
       ],
     },
     {
@@ -462,24 +452,12 @@ export const frontierPhrases = (
     {
       page: "frontier/relics",
       phrases: [
-        `Relics come in ${sharedWords.tier.length} tiers`,
         `All ${relicKinds.length} relic kinds`,
         `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
         ),
-        ...preset.depths.map((depth, index) => {
-          const odds = Object.entries(depth.chest)
-            .filter(([, bps]) => bps > 0)
-            .map(([key, bps]) => {
-              const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
-              if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
-              return `${name} (${n(bps / 100)}%)`;
-            })
-            .join(", ");
-          return `${sharedWords.layerNames[index]}: ${odds}`;
-        }),
       ],
     },
     {
@@ -720,9 +698,6 @@ export const loadBalanceSources = async () => {
     const { nativeCommandBits: commandBits } = await server.ssrLoadModule(
       join(here, "../../../contracts/l3/world-native/schema/commands.gen.ts"),
     );
-    const { RELICS_PER_LAYER: relicsPerLayer, previewRuinGuardBounds } = await server.ssrLoadModule(
-      join(here, "../../../contracts/l3/world-native/schema/site-previews.gen.ts"),
-    );
     const {
       words: {
         aspectPage: aspectWords,
@@ -852,8 +827,6 @@ export const loadBalanceSources = async () => {
       oathDeepLossPerTick,
       oathFuryRefund,
       oathSitePay,
-      relicsPerLayer,
-      previewRuinGuardBounds,
       researchStamina,
       researchRow,
       mainnetTokens,

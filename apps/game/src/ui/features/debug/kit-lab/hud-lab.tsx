@@ -267,8 +267,8 @@ const CAMP_CARD: LabSite = {
   opensPost: true,
   verb: ATTACK_30,
 };
-const RUIN_CARD: LabSite = {
-  site: "Ruin",
+const TROLL_CARD: LabSite = {
+  site: "Camp",
   beast: { name: BEASTS.troll.name, beast: "troll", combatClass: TroopType.Knight },
   army: ARMY_CHIP,
   guard: 3_400,
@@ -303,18 +303,14 @@ const DAY_DONE = {
   onContinue: () => undefined,
 };
 
-/**
- * The same day 12 as its share card tells it: the day's fights and finds in order (a ruin, two rifts, an army lost, a
- * guard that held, the beasts, a troll camp and a wild chest), its totals and its rank, on the lab's own game.
- */
 const DAY_SHARE: SharedDay = {
   player: WALLET_ADDRESS,
   game: { chainId: "0x1", gameId: 1 },
   day: DAY_DONE.endedDay,
   totals: { reveals: 31, cleared: 3, essence: DAY_DONE.gains.essence, labor: DAY_DONE.gains.labor },
   rank: { from: 14, to: 12 },
-  trail: ["Ruin", "Rift", "Rift", "army-lost", "guard-holds", "Beasts", "Camp"],
-  best: { kind: "clear", site: "Ruin", guard: 3_400, paid: null },
+  trail: ["Camp", "Rift", "Rift", "army-lost", "guard-holds", "Beasts", "Camp"],
+  best: { kind: "clear", site: "Camp", guard: 3_400, paid: null },
   realm: { name: "Temtinos", order: 5 },
 };
 /**
@@ -640,7 +636,6 @@ const STATES = {
   "site-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, site: CAMP_CARD },
   "spire-tile": { clock: CLOCK, stores: STORES, armies: ARMIES, spireTile: true },
   feed: { clock: CLOCK, stores: STORES, armies: ARMIES, feed: true },
-  "site-ruin": { clock: CLOCK, stores: STORES, armies: ARMIES, site: RUIN_CARD },
   "site-far": {
     clock: CLOCK,
     stores: STORES,
@@ -807,7 +802,7 @@ const STATES = {
     stores: STORES,
     armies: ARMIES,
     site: {
-      ...RUIN_CARD,
+      ...TROLL_CARD,
       army: { ...ARMY_CHIP, troops: 4_291 },
       guard: 3_500,
       fight: FIGHT(816, 1_650),
@@ -820,7 +815,7 @@ const STATES = {
     stores: STORES,
     armies: ARMIES,
     site: {
-      ...RUIN_CARD,
+      ...TROLL_CARD,
       army: { ...ARMY_CHIP, troops: 1_284_500 },
       guard: 987_650,
       fight: FIGHT(216_400, 612_300),
@@ -833,7 +828,7 @@ const STATES = {
     stores: STORES,
     armies: ARMIES,
     site: {
-      ...RUIN_CARD,
+      ...TROLL_CARD,
       army: { ...ARMY_CHIP, troops: 123_456_789_123 },
       guard: 98_765_432_100,
       fight: FIGHT(1, 98_765_432_099),

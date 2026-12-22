@@ -2,7 +2,6 @@
 export const nativeRuleConstants = {
   "RELIC_BLADE_BPS": 1000,
   "RELIC_WARD_BPS": 500,
-  "RELIC_PLUNDER_BPS": 2000,
   "RELIC_ANTIDOTE_TROOPS_PER_RANK": 20,
   "STAMINA_REGEN_RELIC_STEP_PERCENT": 20,
   "ATTRIBUTE_CAP": 5,
@@ -157,10 +156,6 @@ export const nativeFragmentConstants = {
   "STARKNET_WALLET_FRAGMENTS": 100,
   "SEAL_DAILY_QUEST_FRAGMENTS": 20,
   "WELCOME_PACK_DAILY_QUEST_FRAGMENTS": 20,
-  "CACHE_TROOPS_PER_GLORY": 100,
-  "SURFACE_CACHE_PERCENT": 19,
-  "VEIL_CACHE_PERCENT": 10,
-  "HOLLOW_CACHE_PERCENT": 5,
   "ITEM_PRICE_STAMINA_REFILL": 100,
   "ITEM_PRICE_OATH_REROLL": 25,
   "ITEM_PRICE_FILL_RELICS": 75,
@@ -446,4 +441,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "24018f0ebdce043550a10a59dda27eb1a590ae6b61b196839b6fc01f81af85a7";
+export const nativeBalanceIdentity = "50ee6e8f38c1d3d4502d887c199822324f12e074eed62286bf665f80d2045c42";

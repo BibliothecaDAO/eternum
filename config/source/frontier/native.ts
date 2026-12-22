@@ -136,17 +136,14 @@ export const frontierPreset = {
     {
       ...ringOneGuards(0),
       revealSiteNeighbors: false,
-      chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
     {
       ...ringOneGuards(1),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
     {
       ...ringOneGuards(2),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },
     {
       siteGuardLower: 9300,
@@ -159,7 +156,6 @@ export const frontierPreset = {
       beastStrongLower: 3440,
       beastStrongUpper: 3760,
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 0, epic: 6400, legendary: 3600 },
     },
   ],
 } satisfies NativePreset;

@@ -10,6 +10,9 @@ pub enum RelicKind {
 }
 
 pub const RELIC_KIND_COUNT: u8 = 5;
+pub const RELIC_KINDS: [RelicKind; 4] = [
+    RelicKind::Blade, RelicKind::Ward, RelicKind::StaminaRegen, RelicKind::Antidote,
+];
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ArmyRelic {
@@ -76,7 +79,6 @@ pub impl ArmyRelicEffectPacking of starknet::storage_access::StorePacking<ArmyRe
 pub trait IArmyRelics<T> {
     fn army_relics(self: @T, key: ExplorerKey) -> ArmyRelics;
     fn army_relic_effect(self: @T, key: ArmyRelicEffectKey) -> Option<ArmyRelicEffect>;
-    fn ruin_relic(self: @T, key: crate::resources::ResourceKey) -> Option<ArmyRelic>;
 }
 
 pub fn kind_id(kind: RelicKind) -> u8 {
@@ -100,18 +102,6 @@ pub fn kind_at(id: u8) -> RelicKind {
     }
 }
 
-pub fn encode(relic: ArmyRelic) -> u8 {
-    let cap = crate::rules::ATTRIBUTE_CAP;
-    assert!(relic.rank > 0 && relic.rank <= cap, "invalid relic rank");
-    kind_id(relic.kind) * cap + relic.rank
-}
-
-pub fn decode(value: u8) -> ArmyRelic {
-    let cap = crate::rules::ATTRIBUTE_CAP;
-    assert!(value > 0 && value <= RELIC_KIND_COUNT * cap, "invalid army relic");
-    ArmyRelic { kind: kind_at((value - 1) / cap), rank: (value - 1) % cap + 1 }
-}
-
 pub fn rank_of(loadout: ArmyRelics, kind: RelicKind) -> u8 {
     match kind {
         RelicKind::Blade => loadout.blade,
@@ -127,7 +117,7 @@ pub fn set_rank(ref loadout: ArmyRelics, kind: RelicKind, rank: u8) {
     match kind {
         RelicKind::Blade => loadout.blade = rank,
         RelicKind::Ward => loadout.ward = rank,
-        RelicKind::Plunder => loadout.plunder = rank,
+        RelicKind::Plunder => panic!("invalid army relic"),
         RelicKind::StaminaRegen => loadout.stamina_regen = rank,
         RelicKind::Antidote => loadout.antidote = rank,
     }
@@ -136,7 +126,8 @@ pub fn set_rank(ref loadout: ArmyRelics, kind: RelicKind, rank: u8) {
 pub fn pickup(
     ref loadout: ArmyRelics, ref effect: Option<ArmyRelicEffect>, relic: ArmyRelic, now: u64, seconds_per_rank: u32,
 ) -> (u8, u8, RelicCollectOutcome) {
-    encode(relic);
+    assert!(relic.rank > 0 && relic.rank <= crate::rules::ATTRIBUTE_CAP, "invalid relic rank");
+    assert!(relic.kind != RelicKind::Plunder, "invalid army relic");
     if let Some(active) = effect {
         if now < active.expires_at {
             if relic.rank == active.rank {
@@ -178,7 +169,7 @@ pub fn bonus_bps(kind: RelicKind, rank: u8) -> u32 {
     let per_rank = match kind {
         RelicKind::Blade => crate::rules::RELIC_BLADE_BPS,
         RelicKind::Ward => crate::rules::RELIC_WARD_BPS,
-        RelicKind::Plunder => crate::rules::RELIC_PLUNDER_BPS,
+        RelicKind::Plunder => panic!("invalid army relic"),
         RelicKind::StaminaRegen => crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
         RelicKind::Antidote => panic!("Antidote uses a flat troop reduction"),
     };
@@ -209,26 +200,4 @@ pub fn deep_troops_after_ticks(
     } else {
         crate::deep::troops_after_ticks(count, last_tick, tick, oath_loss)
     }
-}
-
-pub fn draw(odds: crate::relics::ChestTiers, seed: u256) -> ArmyRelic {
-    ArmyRelic {
-        kind: kind_at(crate::random::range(seed, 0x52454c4943, RELIC_KIND_COUNT.into()).try_into().unwrap()),
-        rank: crate::relics::roll_tier(odds, seed) + 1,
-    }
-}
-
-pub const RUIN_GUARD_SPREAD_PERCENT: u128 = 10;
-pub const RUIN_GUARD_STEP: u128 = 50;
-
-pub const RELICS_PER_LAYER: u8 = 3;
-
-pub fn ruin_strength(rank: u8, depth: u8) -> u128 {
-    assert!(rank > depth && rank <= depth + RELICS_PER_LAYER, "relic outside its layer");
-    let base: u128 = match rank - 1 - depth {
-        0 => 1000,
-        1 => 1500,
-        _ => 2500,
-    };
-    base * core::num::traits::Pow::pow(2_u128, depth.into())
 }

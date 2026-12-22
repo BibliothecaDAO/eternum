@@ -293,13 +293,9 @@ pub mod MapLogic {
             assert!(crate::expeditions::is_site_category(category), "invalid guarded structure category");
             let guards = {
                 let coord = crate::structures::structure_coord(key);
-                let guard = if category == crate::taxonomy::RUIN_CATEGORY {
-                    let relic = crate::logic::army_relics::ruin(key).expect('missing ruin relic');
-                    let layer = crate::logic::expeditions::depth_at(key.game_id, coord);
-                    crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
-                } else {
-                    crate::logic::expeditions::site_guard(key.game_id, coord, category, band, seed, rules, timestamp)
-                };
+                let guard = crate::logic::expeditions::site_guard(
+                    key.game_id, coord, category, band, seed, rules, timestamp,
+                );
                 array![guard].span()
             };
             assert!(base.troop_max_guard_count <= 4, "invalid guard slot limit");

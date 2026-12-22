@@ -82,7 +82,6 @@ pub mod ResourcesLogic {
                     crate::logic::progression::held_oaths(explorer, context), reward.amount * spoils / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let reward = crate::logic::army_relics::site_reward(explorer, reward, context.timestamp);
                 let amount = self
                     .grant_resource(
                         home,

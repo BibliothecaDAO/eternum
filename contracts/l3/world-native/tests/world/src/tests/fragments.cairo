@@ -751,7 +751,7 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
             relics
                 .army_relic_effects
                 .write(
-                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::Plunder)),
+                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::StaminaRegen)),
                     Some((2, FIXTURE_START + 10)),
                 );
         },
@@ -760,7 +760,6 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
     let loadout = snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key));
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Blade), 3);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Ward), 0);
-    assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Plunder), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::StaminaRegen), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Antidote), 1);
     assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), 0);
@@ -768,11 +767,15 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
 
 #[test]
 #[should_panic(expected: "no empty relic slots")]
-fn fill_relics_item_refuses_when_no_slot_is_fillable() {
+fn fill_relics_gives_an_empty_army_the_four_kinds_at_rank_one_and_refuses_a_second_fill() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into() * 2);
     buy_item(d, game_id, ShopItemKind::FillRelics, 2);
     use_item(d, key, ShopItemKind::FillRelics);
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key)),
+        crate::army_relics::ArmyRelics { blade: 1, ward: 1, plunder: 0, stamina_regen: 1, antidote: 1 },
+    );
     use_item(d, key, ShopItemKind::FillRelics);
 }
 

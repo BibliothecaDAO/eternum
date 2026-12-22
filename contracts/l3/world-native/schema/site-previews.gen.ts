@@ -1,15 +1,4 @@
-// @generated from the site reward and ruin guard formulas in Cairo. Run scripts/generate-site-previews.mjs.
-export const RELICS_PER_LAYER = 3;
-
-export function previewRuinGuardBounds(rank: number, depth: number): [number, number] {
-  const place = rank - 1 - depth;
-  const base = [1000, 1500, 2500][place];
-  if (base === undefined || place < 0) throw new Error("Relic outside its layer");
-  const strength = base * 2 ** depth;
-  const spread = (strength * 10) / 100;
-  return [strength - spread, strength + spread];
-}
-
+// @generated from the site reward formula in Cairo. Run scripts/generate-site-previews.mjs.
 export function previewSiteReward(
   category: number,
   initialGuardCount: bigint,

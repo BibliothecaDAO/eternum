@@ -387,16 +387,6 @@ pub fn spend_stamina(
         );
 }
 
-pub fn ruin_guard(
-    relic: crate::army_relics::ArmyRelic, depth: u8, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
-) -> Troops {
-    let base = crate::army_relics::ruin_strength(relic.rank, depth);
-    let spread = base * crate::army_relics::RUIN_GUARD_SPREAD_PERCENT / 100;
-    let step = crate::army_relics::RUIN_GUARD_STEP;
-    let count = base - spread + step * crate::random::range(seed, 1, 2 * spread / step + 1);
-    discovered_guard(TroopType::Knight, TroopTier::T1, count, rules, timestamp)
-}
-
 pub(crate) fn discovered_guard(
     category: TroopType, tier: TroopTier, count: u128, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> Troops {

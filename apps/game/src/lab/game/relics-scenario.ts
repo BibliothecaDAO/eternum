@@ -1,9 +1,9 @@
-import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicSeconds, type ArmyRelic } from "@/ui/features/frontier/relics/relic-catalog";
 import { armyRelicRank, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
-import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { nativeFactModels } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -13,7 +13,6 @@ const ARMY = BigInt(SPIRE_ARMY);
 const CARRIED: ArmyRelicLoadout = {
   blade: 2,
   ward: 1,
-  plunder: 3,
   stamina_regen: 0,
   antidote: 2,
 };
@@ -21,7 +20,6 @@ const CARRIED: ArmyRelicLoadout = {
 const FIELD_BY_KIND: Record<RelicKind, keyof ArmyRelicLoadout> = {
   Blade: "blade",
   Ward: "ward",
-  Plunder: "plunder",
   StaminaRegen: "stamina_regen",
   Antidote: "antidote",
 };
@@ -35,10 +33,9 @@ export const relicsScenario = (): LabScenario => {
   const spire = spireScenario();
   const { store, startsAt } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
-  const ruinTile = besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!);
+  const campTile = besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!);
   store.applyFacts([
-    ...siteAt(store, ruinTile, { ...army.troops, count: 10_000n * RESOURCE_PRECISION_BIGINT }, StructureType.Ruin),
-    { model: "RuinRelic", key: "0x1abf0", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 2 } },
+    ...siteAt(store, campTile, { ...army.troops, count: 10_000n * RESOURCE_PRECISION_BIGINT }),
     ...seedArmyRelics(startsAt),
   ] as never);
   return {
@@ -51,7 +48,7 @@ export const relicsScenario = (): LabScenario => {
 const armyRelics = (loadout: ArmyRelicLoadout): LabFact => ({
   model: "ArmyRelics",
   key: "0x1abf1",
-  value: wire({ game_id: 1, explorer_id: ARMY, ...loadout }),
+  value: wire({ game_id: 1, explorer_id: ARMY, ...loadout, plunder: 0 }),
 });
 
 const effect = (relic: ArmyRelic, expiresAt: number): LabFact => ({
@@ -62,7 +59,8 @@ const effect = (relic: ArmyRelic, expiresAt: number): LabFact => ({
 
 const switchOn = (command: LabCommand, chain: LabScenario["store"], now: number): LabFact[] => {
   const [, , kindIndex, expectedRank] = command.span.map(Number);
-  const kind = RELIC_KINDS[kindIndex];
+  const served = nativeFactModels.ArmyRelicEffect.fields.kind.enum[kindIndex!];
+  const kind = RELIC_KINDS.find((relic) => relic === served);
   if (!kind) return [];
   const carried = chain.require("ArmyRelics", { game_id: 1, explorer_id: ARMY });
   const rank = armyRelicRank(carried, kind);
@@ -70,7 +68,6 @@ const switchOn = (command: LabCommand, chain: LabScenario["store"], now: number)
   const next: ArmyRelicLoadout = {
     blade: carried.blade,
     ward: carried.ward,
-    plunder: carried.plunder,
     stamina_regen: carried.stamina_regen,
     antidote: carried.antidote,
     [FIELD_BY_KIND[kind]]: 0,

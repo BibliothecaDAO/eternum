@@ -14,7 +14,7 @@ export interface ChestTiers {
   legendary: number;
 }
 
-export type FindKind = "herd" | "band" | "camp" | "rift" | "ruin" | "shrine" | "well";
+export type FindKind = "herd" | "band" | "camp" | "rift" | "shrine" | "well";
 
 export interface NativePreset {
   id: number;
@@ -67,7 +67,6 @@ export interface NativePreset {
   };
   glory: null | {
     dailyLine: number;
-    ruinsADay: number;
     siteTake: number;
     siteHeldSeconds: number;
     altarFire: number;
@@ -122,7 +121,6 @@ export interface NativePreset {
     beastStrongLower: number;
     beastStrongUpper: number;
     revealSiteNeighbors: boolean;
-    chest: ChestTiers;
   }>;
   rings?: {
     width: number;

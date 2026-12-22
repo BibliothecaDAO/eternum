@@ -44,7 +44,7 @@ import { supplyPostScenario } from "./supply-post-scenario";
 import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
 import { bagScenario, gloryShopScenario, shopScenario } from "./shop-scenario";
-import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
+import { campFarScenario, campFightOathScenario, campFightScenario } from "./camp-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
@@ -162,11 +162,11 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,
   "point-spent": pointSpentScenario,
-  "ruin-fight": () => ruinFightScenario(),
-  "ruin-fight-archers": () => ruinFightScenario(TroopType.Archer),
-  "ruin-fight-paladins": () => ruinFightScenario(TroopType.Paladin),
-  "ruin-fight-oath": ruinFightOathScenario,
-  "ruin-far": ruinFarScenario,
+  "camp-fight": () => campFightScenario(),
+  "camp-fight-archers": () => campFightScenario(TroopType.Archer),
+  "camp-fight-paladins": () => campFightScenario(TroopType.Paladin),
+  "camp-fight-oath": campFightOathScenario,
+  "camp-far": campFarScenario,
   camp: campScenario,
   "cleared-camp": clearedCampScenario,
   fight: fightScenario,

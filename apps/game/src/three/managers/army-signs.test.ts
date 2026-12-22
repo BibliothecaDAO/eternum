@@ -75,7 +75,7 @@ describe("an army's running relics", () => {
 
   it("follows the army as it moves", () => {
     const { model, glows } = armyOnTheMap();
-    model.setEntityRelics(ARMY, ["Plunder"]);
+    model.setEntityRelics(ARMY, ["StaminaRegen"]);
 
     model.updateInstance(ARMY, SLOT, new Vector3(6, 0.5, 1), new Vector3(1, 1, 1), new Euler());
 

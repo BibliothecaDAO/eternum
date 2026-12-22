@@ -1,6 +1,5 @@
 pub const RELIC_BLADE_BPS: u32 = 1000;
 pub const RELIC_WARD_BPS: u32 = 500;
-pub const RELIC_PLUNDER_BPS: u32 = 2000;
 pub const RELIC_ANTIDOTE_TROOPS_PER_RANK: u32 = 20;
 pub const STAMINA_REGEN_RELIC_STEP_PERCENT: u32 = 20;
 pub const ATTRIBUTE_CAP: u8 = 5;

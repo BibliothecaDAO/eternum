@@ -1,9 +1,7 @@
-pub const RUIN_SOURCE: felt252 = 'ruin';
 pub const BAND_SOURCE: felt252 = 'band';
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum GloryWin {
-    Ruin: u128,
     Band: u8,
     Site: (u64, u8),
 }
@@ -22,7 +20,6 @@ pub trait IGloryWins<T> {
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct GloryRules {
     pub daily_line: u32,
-    pub ruins_a_day: u16,
     pub site_take: u32,
     pub site_held_seconds: u64,
     pub altar_fire: u32,
@@ -35,7 +32,6 @@ pub struct GloryRules {
 
 pub const NO_GLORY: GloryRules = GloryRules {
     daily_line: 0,
-    ruins_a_day: 0,
     site_take: 0,
     site_held_seconds: 0,
     altar_fire: 0,

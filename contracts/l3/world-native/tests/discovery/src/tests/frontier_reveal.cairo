@@ -47,7 +47,7 @@ fn a_herd_a_camp_and_a_rift_pay_the_same_share_of_their_guard_in_each_ring() {
 }
 
 #[test]
-fn a_sites_pay_keeps_the_initial_guards_precision_and_an_oathsworn_or_a_ruin_pays_nothing() {
+fn a_sites_pay_keeps_the_initial_guards_precision_and_an_oathsworn_pays_nothing() {
     let site = guarded_site(BEASTS_CATEGORY, 1001 * RESOURCE_PRECISION + 1);
     assert_eq!(site_reward(BEASTS_CATEGORY, site, false, 75).unwrap().amount, 750_750_000_000);
     let cleared = ExpeditionSite {
@@ -55,7 +55,14 @@ fn a_sites_pay_keeps_the_initial_guards_precision_and_an_oathsworn_or_a_ruin_pay
     };
     assert_eq!(site_reward(BEASTS_CATEGORY, cleared, false, 75), site_reward(BEASTS_CATEGORY, site, false, 75));
     assert!(site_reward(BEASTS_CATEGORY, site, true, 75).is_none());
-    assert!(site_reward(RUIN_CATEGORY, site, false, 75).is_none());
+}
+
+#[test]
+fn no_guarded_site_can_be_a_ruin() {
+    assert!(!crate::expeditions::is_site_category(RUIN_CATEGORY));
+    for category in array![crate::taxonomy::CAMP_CATEGORY, RIFT_CATEGORY, BEASTS_CATEGORY] {
+        assert!(crate::expeditions::is_site_category(category));
+    }
 }
 
 #[test]
@@ -109,7 +116,6 @@ fn every_guarded_site_keeps_terrain_receipt_and_beaten_guards_and_removes_its_st
             for (x, category, occupier) in array![
                 (1_u32, crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER),
                 (2_u32, crate::taxonomy::RIFT_CATEGORY, crate::taxonomy::RIFT_OCCUPIER),
-                (3_u32, crate::taxonomy::RUIN_CATEGORY, crate::taxonomy::RUIN_OCCUPIER),
                 (4_u32, crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER),
             ] {
                 let entity_id = unallocated + x.into();

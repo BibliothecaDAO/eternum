@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd";
+export const nativeFactSchemaIdentity = "88193f38f4dc3e65dd538085a8f0f4d892d495141b9f66cb1618b69cdaac88e2";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -144,7 +144,6 @@ export const nativeIdentifiers = {
   }
 } as const;
 export const nativeReleaseConstants = {
-  "RUIN_DEPTH_LIMIT_RELEASE": 9,
   "SEAL_RELEASE": 10,
   "ALLIED_GARRISONS_RELEASE": 40
 } as const;

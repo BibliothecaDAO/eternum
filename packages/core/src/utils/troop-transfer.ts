@@ -1,9 +1,8 @@
-import { sharedWords } from "@bibliothecadao/types";
-import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeFactModels } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { ARMY_RELIC_KINDS, type ArmyRelicKind } from "./army-relics";
 import { poseidonOf } from "./hashing";
 
-type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
-type Relic = { kind: RelicKind; rank: number };
+type Relic = { kind: ArmyRelicKind; rank: number };
 export type TransferRelicEffect = Relic & { secondsLeft: number; expiresAt: number };
 
 export type TransferLoadout = {
@@ -27,13 +26,13 @@ export function hasTransferLoadout(loadout: TransferLoadout): boolean {
   );
 }
 
-const relicKinds = Object.keys(sharedWords.armyRelicKindNames) as RelicKind[];
-const slotRelicKinds = relicKinds.filter((kind) => canGuardWithRelic({ kind }));
+const servedRelicKinds = nativeFactModels.ArmyRelicEffect.fields.kind.enum;
+const slotRelicKinds = ARMY_RELIC_KINDS.filter((kind) => canGuardWithRelic({ kind }));
 
 function loadoutWords(body: TransferBody): number[] {
   const { oaths, active, unused } = body.loadout;
   const words = [oaths];
-  for (const kind of body.kind === "army" ? relicKinds : slotRelicKinds) {
+  for (const kind of body.kind === "army" ? servedRelicKinds : slotRelicKinds) {
     const effect = active.find((relic) => relic.kind === kind);
     if (body.kind === "army") words.push(unused.find((relic) => relic.kind === kind)?.rank ?? 0);
     words.push(effect?.rank ?? 0, effect?.expiresAt ?? 0);

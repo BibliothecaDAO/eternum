@@ -29,7 +29,6 @@ const seasonRace = definition.economy.race.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
-const layers = definition.settlement.depths;
 const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
@@ -179,14 +178,10 @@ function generatedSeasonOne(): Design {
     relics: {
       bladePercentPerTier: percent(rules.RELIC_BLADE_BPS),
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
-      plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
       antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
-      oddsPercentByLayer: layers.map(({ chest }) =>
-        [chest.common, chest.uncommon, chest.rare, chest.epic, chest.legendary].map(percent),
-      ),
     },
     exploration: {
       siteOddsPercentByLayerAndRing: rings.rules.map((layer) =>
@@ -195,7 +190,6 @@ function generatedSeasonOne(): Design {
           band: percent(discovery.band_bps),
           camp: percent(discovery.camp_bps),
           rift: percent(discovery.rift_bps),
-          ruin: percent(discovery.ruin_bps),
           shrine: percent(discovery.shrine_bps),
           well: percent(discovery.well_bps),
         })),
@@ -214,12 +208,6 @@ function generatedSeasonOne(): Design {
       darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
     },
     fragments: {
-      troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
-      cachePercentByLayer: [
-        fragments.SURFACE_CACHE_PERCENT,
-        fragments.VEIL_CACHE_PERCENT,
-        fragments.HOLLOW_CACHE_PERCENT,
-      ],
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
       welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
       oathReroll: fragments.ITEM_PRICE_OATH_REROLL,

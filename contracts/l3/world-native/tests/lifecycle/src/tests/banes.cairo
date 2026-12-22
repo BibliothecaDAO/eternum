@@ -76,12 +76,7 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
     let discovery = crate::logic::discovery::lore_rules(0, 1, 0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
-            game_id,
-            discovery,
-            100,
-            step.try_into().unwrap(),
-            Some(crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }),
-            crate::discovery::Discovery::None,
+            game_id, discovery, 100, step.try_into().unwrap(), crate::discovery::Discovery::None,
         );
         assert!(
             world_test_support::tests::registrar::explore_with_root(
@@ -650,12 +645,7 @@ fn mist_tide_counts_each_real_reveal_once_and_keeps_the_rolled_day() {
     );
     let rules = crate::logic::discovery::lore_rules(0, 1, 0);
     let root = world_test_support::tests::registrar::discovery_root(
-        game_id,
-        rules,
-        100,
-        0,
-        Some(crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }),
-        crate::discovery::Discovery::None,
+        game_id, rules, 100, 0, crate::discovery::Discovery::None,
     );
     assert!(world_test_support::tests::registrar::explore_with_root(d, game_id, explorer_id, root, tomorrow));
     interact_with_state(

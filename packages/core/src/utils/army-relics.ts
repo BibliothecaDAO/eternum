@@ -1,5 +1,5 @@
-import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { nativeFactModels, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { oathDeepLossPerTick } from "./oaths";
@@ -10,95 +10,40 @@ export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: n
 }
 
 type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
-type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
-type PercentRelicKind = Exclude<RelicKind, "Antidote">;
+type ServedRelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+export type ArmyRelicKind = Exclude<ServedRelicKind, "Plunder">;
+type PercentRelicKind = Exclude<ArmyRelicKind, "Antidote">;
 
-const RELIC_KIND_NAMES: Record<RelicKind, string> = sharedWords.armyRelicKindNames;
+const isArmyRelicKind = (kind: string): kind is ArmyRelicKind => kind !== "Plunder";
+
+export const ARMY_RELIC_KINDS: readonly ArmyRelicKind[] =
+  nativeFactModels.ArmyRelicEffect.fields.kind.enum.filter(isArmyRelicKind);
+
+const RELIC_KIND_NAMES: Record<ServedRelicKind, string> = sharedWords.armyRelicKindNames;
 
 export function armyRelicKindName(kind: string): string | undefined {
-  return Object.hasOwn(RELIC_KIND_NAMES, kind) ? RELIC_KIND_NAMES[kind as RelicKind] : undefined;
+  return Object.hasOwn(RELIC_KIND_NAMES, kind) ? RELIC_KIND_NAMES[kind as ServedRelicKind] : undefined;
 }
 
 const BONUS_PER_RANK = {
   Blade: nativeRuleConstants.RELIC_BLADE_BPS,
   Ward: nativeRuleConstants.RELIC_WARD_BPS,
-  Plunder: nativeRuleConstants.RELIC_PLUNDER_BPS,
   StaminaRegen: nativeRuleConstants.STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
 } satisfies Record<PercentRelicKind, number>;
 
 const SLOT_FIELDS = {
   Blade: "blade",
   Ward: "ward",
-  Plunder: "plunder",
   StaminaRegen: "stamina_regen",
   Antidote: "antidote",
-} as const satisfies Record<RelicKind, keyof Omit<NativeRows["ArmyRelics"], "game_id" | "explorer_id">>;
+} as const satisfies Record<ArmyRelicKind, keyof Omit<NativeRows["ArmyRelics"], "game_id" | "explorer_id">>;
 
-export type ArmyRelicLoadout = Pick<
-  NativeRows["ArmyRelics"],
-  "blade" | "ward" | "plunder" | "stamina_regen" | "antidote"
->;
-
-export type RelicCollectOutcome =
-  | "Collected"
-  | "Replaced"
-  | "Merged"
-  | "Discarded"
-  | "ExtendedActive"
-  | "ReplacedActive"
-  | "DiscardedActive";
+export type ArmyRelicLoadout = Pick<NativeRows["ArmyRelics"], "blade" | "ward" | "stamina_regen" | "antidote">;
 
 export type ArmyRelicEffect = Pick<NativeRows["ArmyRelicEffect"], "rank" | "expires_at">;
 
-export function armyRelicRank(loadout: ArmyRelicLoadout | null | undefined, kind: RelicKind): number {
+export function armyRelicRank(loadout: ArmyRelicLoadout | null | undefined, kind: ArmyRelicKind): number {
   return loadout ? loadout[SLOT_FIELDS[kind]] : 0;
-}
-
-export function collectArmyRelic(
-  carriedRank: number,
-  foundRank: number,
-  effect: ArmyRelicEffect | null,
-  now: bigint,
-  secondsPerRank: number,
-): {
-  carriedRank: number;
-  effect: ArmyRelicEffect | null;
-  previousRank: number;
-  resultRank: number;
-  outcome: RelicCollectOutcome;
-} {
-  if (effect && now < effect.expires_at) {
-    const previousRank = effect.rank;
-    if (foundRank === previousRank) {
-      return {
-        carriedRank,
-        effect: { ...effect, expires_at: effect.expires_at + BigInt(secondsPerRank) * BigInt(foundRank) },
-        previousRank,
-        resultRank: previousRank,
-        outcome: "ExtendedActive",
-      };
-    }
-    if (foundRank > previousRank) {
-      return { carriedRank: foundRank, effect: null, previousRank, resultRank: foundRank, outcome: "ReplacedActive" };
-    }
-    return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "DiscardedActive" };
-  }
-
-  const previousRank = carriedRank;
-  if (previousRank === 0 || foundRank > previousRank) {
-    return {
-      carriedRank: foundRank,
-      effect,
-      previousRank,
-      resultRank: foundRank,
-      outcome: previousRank === 0 ? "Collected" : "Replaced",
-    };
-  }
-  if (foundRank === previousRank && previousRank < nativeRuleConstants.ATTRIBUTE_CAP) {
-    const resultRank = previousRank + 1;
-    return { carriedRank: resultRank, effect, previousRank, resultRank, outcome: "Merged" };
-  }
-  return { carriedRank, effect, previousRank, resultRank: previousRank, outcome: "Discarded" };
 }
 
 export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: number): bigint {
@@ -173,16 +118,4 @@ export function staminaRegenBoost(
     incr_stamina_regen_percent_num: BONUS_PER_RANK.StaminaRegen * effect.rank,
     incr_stamina_regen_seconds_left: Math.min(Number(effect.expires_at) - settledAt, 65535),
   };
-}
-
-/** Plunder multiplies only labor and Essence, before the home's capacity clips the payout. */
-export function armyRelicReward(
-  store: Pick<NativeFactStore, "requireOrAbsent">,
-  army: ArmyKey,
-  reward: { resourceType: ResourcesIds; amount: bigint },
-  timestamp: number,
-): typeof reward | undefined {
-  if (reward.resourceType !== ResourcesIds.Labor && reward.resourceType !== ResourcesIds.Essence) return reward;
-  const bonus = armyRelicBonus(store, army, "Plunder", timestamp);
-  return bonus === undefined ? undefined : { ...reward, amount: (reward.amount * BigInt(10_000 + bonus)) / 10_000n };
 }

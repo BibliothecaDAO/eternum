@@ -16,8 +16,8 @@ pub fn reveal(
     let home = crate::state::read().troops.explorers.entry((key.game_id, explorer_id)).owner.read();
     let result = roll(key, explorer_id, seed, context);
     let guarded = match result {
-        crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift | crate::discovery::Discovery::Ruin(_) |
-        crate::discovery::Discovery::Beasts | crate::discovery::Discovery::BeastBand => true,
+        crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift | crate::discovery::Discovery::Beasts |
+        crate::discovery::Discovery::BeastBand => true,
         _ => false,
     };
     if guarded {
@@ -52,16 +52,10 @@ pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::Frontie
     rules
 }
 
-// One categorical draw per reveal. After `empty_reveal_limit` empty reveals in a row the draw covers only the kinds
-// still allowed. Each ruin carries its relic from discovery until the winning army clears it.
 pub fn frontier(
-    rules: crate::expeditions::FrontierDiscoveryRules,
-    find_percent: u16,
-    empty_reveals: u8,
-    ruin: Option<crate::army_relics::ArmyRelic>,
-    seed: u256,
+    rules: crate::expeditions::FrontierDiscoveryRules, find_percent: u16, empty_reveals: u8, seed: u256,
 ) -> Discovery {
-    let kinds = frontier_weights(rules, ruin);
+    let kinds = frontier_weights(rules);
     let mut total: u128 = 0;
     for (_, weight) in kinds.span() {
         total += *weight * find_percent.into() / 100;
@@ -75,21 +69,14 @@ pub fn frontier(
     frontier_at_roll(kinds.span(), find_percent, draw)
 }
 
-pub fn frontier_weights(
-    rules: crate::expeditions::FrontierDiscoveryRules, ruin: Option<crate::army_relics::ArmyRelic>,
-) -> Array<(Discovery, u128)> {
+pub fn frontier_weights(rules: crate::expeditions::FrontierDiscoveryRules) -> Array<(Discovery, u128)> {
     let camp: u128 = rules.camp_bps.into();
     let rift: u128 = rules.rift_bps.into();
     let shrine: u128 = rules.shrine_bps.into();
     let well: u128 = rules.well_bps.into();
-    let (ruin_kind, ruin_weight): (Discovery, u128) = match ruin {
-        Some(reward) => (Discovery::Ruin(reward), rules.ruin_bps.into()),
-        None => (Discovery::None, 0),
-    };
     array![
         (Discovery::Beasts, rules.herd_bps.into()), (Discovery::BeastBand, rules.band_bps.into()),
-        (Discovery::Camp, camp), (Discovery::Rift, rift), (ruin_kind, ruin_weight), (Discovery::Shrine, shrine),
-        (Discovery::Well, well),
+        (Discovery::Camp, camp), (Discovery::Rift, rift), (Discovery::Shrine, shrine), (Discovery::Well, well),
     ]
 }
 
@@ -125,7 +112,6 @@ fn roll(
             crate::oaths::empty_reveal_limit(crate::logic::progression::require(army).oaths, rules.empty_reveal_limit);
     let find_percent = crate::logic::triumphs::effects(home_key, context.timestamp).find_percent;
     let empty_reveals = crate::logic::army_discovery::read(army).expect('missing army discovery');
-    let ruin = Some(crate::army_relics::draw(crate::logic::expedition_rules::depth_rules(depth).chest, seed));
     let result = if crate::logic::expeditions::holds_spire(coord)
         && crate::logic::spires::discover_on_reveal(
             crate::spires::ExpeditionSpireKey {
@@ -137,7 +123,7 @@ fn roll(
         ) {
         crate::discovery::Discovery::Spire
     } else {
-        frontier(rules, find_percent, empty_reveals, ruin, seed)
+        frontier(rules, find_percent, empty_reveals, seed)
     };
     let next_count = if result == crate::discovery::Discovery::None {
         empty_reveals + 1

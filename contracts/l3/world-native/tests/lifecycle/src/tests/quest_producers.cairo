@@ -44,7 +44,7 @@ fn home(d: Deployment, key: ExplorerKey) -> ResourceKey {
 
 fn discover(d: Deployment, key: ExplorerKey, expected: Discovery) -> ResourceKey {
     let destination = crate::geometry::neighbor(army(d, key).coord, 0);
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), expected);
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, expected);
     let mut events = spy_events();
     if !explore_with_root(d, key.game_id, key.explorer_id, root, FIXTURE_START) {
         panic!("{}", world_test_support::tests::play_fixture::rejection(ref events, d.games).reason);
@@ -69,7 +69,7 @@ fn reveals_count_new_tiles_and_neither_refused_nor_repeated_moves() {
         ),
     );
     assert_eq!(progress(d, home), 0);
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), Discovery::None);
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Discovery::None);
     assert!(explore_with_root(d, key.game_id, key.explorer_id, root, FIXTURE_START));
     assert_eq!(progress(d, home), 1);
     apply(d, key.game_id, Command::Explore(crate::commands::Explore { explorer_id: key.explorer_id, direction: 3 }));
@@ -179,7 +179,7 @@ fn veterans_counts_each_oath_taken_and_neither_a_pass_nor_a_refused_repeat() {
         || crate::logic::research::write(home, crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into()),
     );
     stand_in_ring(d, key, 0, 2);
-    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), Discovery::Shrine);
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Discovery::Shrine);
     let pass = crate::oaths::ChooseOath {
         explorer_id: key.explorer_id, expected_pick: shrine_pick(d, key, root), oath: None, replace: None,
     };
@@ -210,6 +210,3 @@ fn shrine_pick(d: Deployment, key: ExplorerKey, root: u256) -> u16 {
     panic!("no shrine found")
 }
 
-fn ruin_relic() -> crate::army_relics::ArmyRelic {
-    crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 1 }
-}

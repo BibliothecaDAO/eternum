@@ -1,6 +1,6 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { deepSites, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { deepSites, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
@@ -23,7 +23,7 @@ export function battleTargetScenario(withOaths = false): LabScenario {
   if (withOaths) holdDamageOaths(game.store, BigInt(SPIRE_ARMY));
   const tile = besideOnOpenLand(game.store, game.store.entityOccupancy(1, SPIRE_ARMY)!);
   game.store.applyFacts(
-    siteAt(game.store, tile, { ...troops, category: "Knight" }, StructureType.Camp).map((fact) => ({
+    siteAt(game.store, tile, { ...troops, category: "Knight" }).map((fact) => ({
       ...fact,
       value: wire(fact.value),
     })),

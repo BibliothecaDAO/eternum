@@ -162,26 +162,6 @@ describe("native presets", () => {
     },
   );
 
-  test.each([FRONTIER_PRESET_ID, FRONTIER_ACCELERATED_PRESET_ID])(
-    "Frontier preset %i removes one chest rarity at each depth and preserves the remaining proportions",
-    (id) => {
-      const preset = buildNativePreset(loadNativePresetConfiguration("madara.frontier", id), id);
-      const tables = preset.settlement.depths.map(({ chest }) => chest);
-      expect(tables).toEqual([
-        { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
-        { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
-        { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
-        { common: 0, uncommon: 0, rare: 0, epic: 6400, legendary: 3600 },
-      ]);
-      for (const [depth, table] of tables.entries()) {
-        const weights = [table.common, table.uncommon, table.rare, table.epic, table.legendary];
-        expect(weights.every(Number.isInteger)).toBe(true);
-        expect(weights.reduce((sum, weight) => sum + weight, 0)).toBe(10000);
-        expect(weights.slice(0, depth)).toEqual(Array(depth).fill(0));
-      }
-    },
-  );
-
   test("every preset supplies its cooldown explicitly, independent of the stamina clock", () => {
     for (const [network, id, expected] of [
       ["madara.frontier", 5, 0],
@@ -302,7 +282,7 @@ describe("native presets", () => {
     expect(buildNativePreset(configuration(2), 2).structures.camps.labor_rate).toBe(1_000_000_000n);
   });
 
-  test("Frontier owns discovery odds in each ring and ruin beasts in each depth", () => {
+  test("Frontier owns discovery odds in each ring, finds no ruin and serves no chest odds", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
@@ -333,12 +313,13 @@ describe("native presets", () => {
         [1200, 0, 0, 0, 0, 0, 0],
       ],
       [
-        [300, 300, 300, 700, 0, 0, 400],
-        [300, 300, 300, 700, 0, 0, 400],
-        [300, 300, 300, 700, 0, 0, 400],
-        [300, 300, 300, 0, 0, 0, 400],
+        [300, 300, 300, 700, 0, 0, 0],
+        [300, 300, 300, 700, 0, 0, 0],
+        [300, 300, 300, 700, 0, 0, 0],
+        [300, 300, 300, 0, 0, 0, 0],
       ],
     ]);
+    expect(preset.settlement.depths.flatMap(({ chest }) => Object.values(chest))).toEqual(Array(20).fill(0));
     for (const { discovery } of preset.settlement.rings!.rules.flat()) expect(discovery.empty_reveal_limit).toBe(7);
     expect(preset.rules.map_config.camp_win_probability).toBe(0);
     expect(preset.rules.map_config.shards_mines_win_probability).toBe(0);
@@ -1186,19 +1167,6 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
       [900, 1100],
       [1800, 2200],
       [1800, 2200],
-    ]);
-    expect(
-      built.settlement.depths.map(({ chest }) => [
-        chest.common,
-        chest.uncommon,
-        chest.rare,
-        chest.epic,
-        chest.legendary,
-      ]),
-    ).toEqual([
-      [6000, 3000, 1000, 0, 0],
-      [0, 6000, 3000, 1000, 0],
-      [0, 0, 6000, 3000, 1000],
     ]);
   }
 });

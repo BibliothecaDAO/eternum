@@ -129,14 +129,7 @@ fn a_scout_reveals_for_ten_stamina() {
     place_army_at_depth(d, key, 0);
     set_bar(d, key, 10, FIXTURE_START + 10);
     let target = exploration_destination(d, key);
-    let root = super::registrar::discovery_root(
-        game_id,
-        discovery,
-        100,
-        0,
-        Some(world_test_support::tests::registrar::any_relic()),
-        crate::discovery::Discovery::Camp,
-    );
+    let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Camp);
     explore(d, key, root, FIXTURE_START + 10);
     assert_eq!(bar(d, key, game_id), 0);
     let map = crate::map::IMapLogicDispatcher { contract_address: d.games };

@@ -23,6 +23,7 @@ import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
 import { realmSlotKey } from "../managers/troop-stamina";
+import { ARMY_RELIC_KINDS } from "./army-relics";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
@@ -205,7 +206,7 @@ function match(family: number) {
     });
     if (staminaLevel > 0) write("ArmyStamina", { game_id: GAME_ID, explorer_id, level: staminaLevel });
     write("ArmyDay", { game_id: GAME_ID, explorer_id, day: BigInt(day) });
-    for (const kind of ["Blade", "Ward", "Plunder", "StaminaRegen"]) {
+    for (const kind of ARMY_RELIC_KINDS) {
       const rank = kind === "Blade" ? bladeRank : 0;
       write("ArmyRelicEffect", { game_id: GAME_ID, explorer_id, kind, rank, expires_at: rank ? BigInt(NOW + 60) : 0n });
     }

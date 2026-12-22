@@ -1,10 +1,6 @@
 import { nativePresetForId, nativePresetIdFor } from "../../../../config/source/native";
 import { seasonDayUnitSeconds } from "../../../../config/source/common/season-clock";
 import {
-  RELICS_PER_LAYER,
-  previewRuinGuardBounds,
-} from "../../../../contracts/l3/world-native/schema/site-previews.gen";
-import {
   nativeBaneConstants as baneConstants,
   nativeFamilyConstants,
   nativeFragmentConstants as fragments,
@@ -160,16 +156,6 @@ const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
 const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
 const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
 const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
-const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
-  Object.entries(chest)
-    .filter(([, bps]) => bps > 0)
-    .map(([key, bps]) => {
-      const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
-      if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
-      return `${name} (${pct(bps)})`;
-    })
-    .join(", ");
-
 const hoursOf = (units: number) => (units * seasonDayUnitSeconds(frontierPreset)) / 3600;
 
 const SHORT_DAY_UNITS = 2;
@@ -528,8 +514,7 @@ const surfacePays = surfaceRings!.guardPayPercents.map((percent) => `${percent}%
 const surfaceGuardPay = `${surfacePays[0]} to ${surfacePays.at(-1)} of starting guard, ${sharedWords.layerNames[0]} only`;
 const EMPTY_TILE_EXAMPLE_TROOPS = 10_000;
 const siteOdds = [0, 1].flatMap((layer) =>
-  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, ruin, shrine, well }, ring) => {
-    if (ruin) throw new Error("The Surface or the Veil holds ruins; update the find odds");
+  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, shrine, well }, ring) => {
     const nothing = 100 - herd - band - camp - rift - shrine - well;
     const odds = { herd, camp, rift, band, shrine, well, nothing };
     return {
@@ -612,9 +597,6 @@ const guardMark = (bow: boolean) => ({
     : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
-const ruinFamilyRange = (depth: number) =>
-  `${beastOf("ruin", depth).name} (${range(...previewRuinGuardBounds(depth + 1, depth))} to ${range(...previewRuinGuardBounds(depth + RELICS_PER_LAYER, depth))})`;
-
 const beastFamilies = [
   {
     name: "Herd",
@@ -651,15 +633,6 @@ const beastFamilies = [
     surface: beastOf("rift", 0).name,
     veil: beastOf("rift", 1).name,
     hollow: beastOf("rift", 2).name,
-  },
-  {
-    name: "Ruin",
-    icon: beastMeaning(beastOf("ruin", 0).model),
-    ...guardMark(false),
-    pays: "1 relic or 1 Glory cache",
-    surface: ruinFamilyRange(0),
-    veil: ruinFamilyRange(1),
-    hollow: ruinFamilyRange(2),
   },
 ] as const;
 
@@ -790,18 +763,6 @@ export const FRONTIER = {
       guards: guards.map(n),
       darkGrowth: `+${darkGrowthPercent}%`,
     })),
-  },
-  ruinGuardTable: sharedWords.layerNames.slice(0, 3).map((layer, depth) => {
-    const cells = sharedWords.tier
-      .slice(depth, depth + RELICS_PER_LAYER)
-      .map((name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`);
-    return { layer, low: cells[0], mid: cells[1], high: cells[2] };
-  }),
-  caches: {
-    surface: `${fragments.SURFACE_CACHE_PERCENT}%`,
-    veil: `${fragments.VEIL_CACHE_PERCENT}%`,
-    hollow: `${fragments.HOLLOW_CACHE_PERCENT}%`,
-    troopsPerGlory: n(fragments.CACHE_TROOPS_PER_GLORY),
   },
   troops: {
     knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
@@ -946,7 +907,6 @@ export const FRONTIER = {
   },
   glory: {
     dailyLine: n(gloryPreset.dailyLine),
-    ruinsADay: n(gloryPreset.ruinsADay),
     siteTake: n(gloryPreset.siteTake),
     siteHeldHours: n(gloryPreset.siteHeldSeconds / 3600),
     altarFire: n(gloryPreset.altarFire),
@@ -1025,7 +985,6 @@ export const FRONTIER = {
   },
   relics: {
     count: n(RELIC_KINDS.length),
-    tiersCount: n(sharedWords.tier.length),
     firstTier: sharedWords.tier[0],
     lastTier: sharedWords.tier[sharedWords.tier.length - 1],
     slots: n(CONTRACT.armyRelicSlots),
@@ -1036,10 +995,6 @@ export const FRONTIER = {
       icon: relicMeaning(kind),
       common: relicEffect({ kind, rank: 1 }, oathEffectBase),
       legendary: relicEffect({ kind, rank: rule.ATTRIBUTE_CAP }, oathEffectBase),
-    })),
-    layerOdds: frontierPreset.depths.map((depth, index) => ({
-      layer: sharedWords.layerNames[index],
-      odds: chestOdds(depth.chest),
     })),
   },
   shop: {

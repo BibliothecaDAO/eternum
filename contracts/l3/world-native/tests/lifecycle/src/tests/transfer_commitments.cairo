@@ -18,7 +18,6 @@ struct Loadouts {
     army_oaths: u16,
     blade: ArmyRelicVector,
     ward: ArmyRelicVector,
-    plunder: ArmyRelicVector,
     stamina: ArmyRelicVector,
     antidote: ArmyRelicVector,
     guard_oaths: u16,
@@ -46,7 +45,7 @@ fn seed_armies(loadouts: @Loadouts, source: ExplorerKey, target: ExplorerKey) {
     }
     let mut relics: ArmyRelics = Default::default();
     for (kind, (carried, rank, expiry)) in array![
-        (RelicKind::Blade, *loadouts.blade), (RelicKind::Ward, *loadouts.ward), (RelicKind::Plunder, *loadouts.plunder),
+        (RelicKind::Blade, *loadouts.blade), (RelicKind::Ward, *loadouts.ward),
         (RelicKind::StaminaRegen, *loadouts.stamina), (RelicKind::Antidote, *loadouts.antidote),
     ] {
         set_rank(ref relics, kind, carried);

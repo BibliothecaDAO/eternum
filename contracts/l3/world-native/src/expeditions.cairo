@@ -6,7 +6,6 @@ use crate::troops::Coord;
 pub fn is_site_category(category: u8) -> bool {
     category == crate::taxonomy::CAMP_CATEGORY
         || category == crate::taxonomy::RIFT_CATEGORY
-        || category == crate::taxonomy::RUIN_CATEGORY
         || category == crate::taxonomy::BEASTS_CATEGORY
 }
 
@@ -196,7 +195,6 @@ pub struct DepthRules {
     pub rift_guard_lower: u16,
     pub rift_guard_upper: u16,
     pub reveal_site_neighbors: bool,
-    // Each chest tier's odds, in basis points, for a ruin found at this depth.
     pub chest: crate::relics::ChestTiers,
     pub guard_step: u32,
     pub beast_weak_lower: u16,
@@ -256,7 +254,6 @@ pub struct ExpeditionDiscoveryKey {
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExpeditionDiscovery {
-    // Aggregate daily history; per-depth eligibility comes from the clear receipts.
     pub ruin_cleared: bool,
 }
 #[starknet::interface]
