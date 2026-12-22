@@ -9,12 +9,13 @@ import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 
 interface FrameSheet {
   label: string;
+  place?: "sheet" | "underBar";
   close: () => void;
   build: (space: FrameSpace) => UiNode;
 }
 
-export const useFrameSheet = ({ label, close, build }: FrameSheet): void => {
-  useFramePart("sheet", { build });
+export const useFrameSheet = ({ label, place = "sheet", close, build }: FrameSheet): void => {
+  useFramePart(place, { build });
   useMarkFrameOpen(label);
   useSheetCloses(close);
   useEffect(() => {
