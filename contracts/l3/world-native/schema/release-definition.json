@@ -1914,6 +1914,15 @@
           "troops_per_point": 1000,
           "first_ring_percent": 50
         },
+        "boss_powers": {
+          "venom_troops": 1,
+          "drain_stamina": 1,
+          "charm_bps": 50,
+          "execution_bps": 100,
+          "inferno_bps": 50,
+          "inferno_steps": 3,
+          "thick_hide_bps": 100
+        },
         "deep_shadow": {
           "guards_percent": 100,
           "dead_percent": 100,

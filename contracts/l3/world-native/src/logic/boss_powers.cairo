@@ -154,13 +154,9 @@ fn end_exchange(
     }
     let rules = boss_power_rules();
     let key = effects_key(game_id, fighter);
-    let mut effects = PowerEffects { shield: struck.shield, ..read(key) };
-    if foe_struck.hit {
-        effects = crate::boss_powers::count_hit(effects, power, foe.entity_id, foe_struck.lives, rules);
-    }
-    if struck.hit {
-        effects = crate::boss_powers::suffer(effects, foe_power, tick);
-    }
+    let effects = crate::boss_powers::after_exchange(
+        read(key), power, struck, foe.entity_id, foe_power, foe_struck, tick, rules,
+    );
     write(key, effects);
     if struck.hit && fighter.home != 0 {
         crate::boss_powers::drained(foe_power, rules)

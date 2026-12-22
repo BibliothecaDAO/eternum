@@ -2254,7 +2254,7 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
-  VeilBoss: { realms: ["structure_id"], epoch: "epoch" },
+  VeilBoss: { entities: ["structure_id"], epoch: "epoch" },
   ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },

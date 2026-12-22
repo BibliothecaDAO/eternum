@@ -66,6 +66,20 @@ pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = 1000;
 
 pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = 50;
 
+pub const VENOM_TROOPS_PER_POINT: u32 = 1;
+
+pub const DRAIN_STAMINA_PER_POINT: u32 = 1;
+
+pub const CHARM_BPS_PER_POINT: u32 = 50;
+
+pub const EXECUTION_BPS_PER_POINT: u32 = 100;
+
+pub const INFERNO_BPS_PER_POINT: u32 = 50;
+
+pub const INFERNO_STEPS: u8 = 3;
+
+pub const THICK_HIDE_BPS_PER_POINT: u32 = 100;
+
 pub const DEEP_SHADOW_GUARDS_PERCENT: u8 = 100;
 
 pub const DEEP_SHADOW_DEAD_PERCENT: u8 = 100;

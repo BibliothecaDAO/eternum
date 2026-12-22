@@ -137,7 +137,7 @@ pub fn troops_lost(count: u128, shield: u128, dealt: u128, execution_bps: u32) -
     }
 }
 
-pub fn suffer(effects: PowerEffects, by: Option<Power>, tick: u64) -> PowerEffects {
+fn suffer(effects: PowerEffects, by: Option<Power>, tick: u64) -> PowerEffects {
     let venom = core::cmp::max(effects.venom, points_of(by, VeilBossKind::Hydra));
     PowerEffects {
         venom,
@@ -151,7 +151,7 @@ pub fn suffer(effects: PowerEffects, by: Option<Power>, tick: u64) -> PowerEffec
     }
 }
 
-pub fn count_hit(
+fn count_hit(
     effects: PowerEffects, power: Option<Power>, foe: u64, foe_lives: bool, rules: BossPowerRules,
 ) -> PowerEffects {
     if points_of(power, VeilBossKind::Wyvern) == 0 {
@@ -166,6 +166,26 @@ pub fn count_hit(
         0
     };
     PowerEffects { inferno_foe: foe, inferno_hits: core::cmp::min(before + 1, rules.inferno_steps), ..effects }
+}
+
+pub fn after_exchange(
+    before: PowerEffects,
+    power: Option<Power>,
+    struck: Struck,
+    foe: u64,
+    foe_power: Option<Power>,
+    foe_struck: Struck,
+    tick: u64,
+    rules: BossPowerRules,
+) -> PowerEffects {
+    let mut effects = PowerEffects { shield: struck.shield, ..before };
+    if foe_struck.hit {
+        effects = count_hit(effects, power, foe, foe_struck.lives, rules);
+    }
+    if struck.hit {
+        effects = suffer(effects, foe_power, tick);
+    }
+    effects
 }
 
 pub fn drained(by: Option<Power>, rules: BossPowerRules) -> u64 {
