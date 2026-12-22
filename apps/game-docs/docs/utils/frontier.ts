@@ -608,7 +608,8 @@ const beastFamilies = [
   {
     name: "Herd",
     icon: beastMeaning(beastOf("herd", 0).model),
-    ...guardMark(false),
+    weapon: `${guardMark(false).weapon} (matches boss in ${sharedWords.layerNames[1]})`,
+    bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
     pays: `Wheat (${surfaceGuardPay})`,
     surface: beastOf("herd", 0).name,
     veil: beastOf("herd", 1).name,
