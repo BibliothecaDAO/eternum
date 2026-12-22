@@ -11,6 +11,7 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   BiomeType,
+  type BuildingType,
   BUILDINGS_CENTER,
   getNeighborOffsets,
   ResourcesIds,
@@ -31,7 +32,7 @@ import {
 
 import { standTheArmyAtTheEdge } from "./explore-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { realmScenario } from "./realm-scenario";
+import { laterBuildingCounts, packedCounts, realmScenario } from "./realm-scenario";
 import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 
@@ -150,11 +151,21 @@ const revealPaid = (chain: NativeFactStore, explorerId: bigint, home: bigint, to
 };
 
 /** CreateBuilding: the building on the plot its path leads to from the castle. */
-export const placeBuilding: Answer = (command) => {
+export const placeBuilding: Answer = (command, chain) => {
   const [structureId, length, ...rest] = spanOf(command);
   const directions = rest.slice(0, Number(length)).map(Number);
   const category = Number(rest[Number(length)]);
   const plot = walk({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, directions);
+  const realm = { game_id: 1, entity_id: structureId };
+  const standing: BuildingType[] = [...chain.inGame("Building", 1)]
+    .filter((building) => building.structure_id === structureId)
+    .map((building) => building.category);
+  const counted = [...standing, category as BuildingType];
+  const later = laterBuildingCounts(
+    chain.wireKeyOf("StructureBuildingsMore", realm) ?? "0x1af0",
+    Number(structureId),
+    counted,
+  );
   return [
     {
       model: "Building",
@@ -169,6 +180,12 @@ export const placeBuilding: Answer = (command) => {
         labor_paid: "0",
       },
     },
+    {
+      model: "StructureBuildings",
+      key: chain.wireKeyOf("StructureBuildings", realm)!,
+      value: wire({ ...chain.require("StructureBuildings", realm), ...packedCounts(counted) }),
+    },
+    later,
   ];
 };
 

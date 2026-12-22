@@ -7,6 +7,7 @@ import { oathSlotsScenario } from "./oath-slots-scenario";
 import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "./battle-target-scenario";
 import { deepTakeScenario } from "./deep-take-scenario";
 import { townScenario } from "./town-scenario";
+import { natureScenario } from "./nature-scenario";
 import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
 import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
@@ -136,6 +137,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   actions: actionsScenario,
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,
+  nature: natureScenario,
   town: townScenario,
   "oath-slots": oathSlotsScenario,
   "oath-vitriol": () => oathPickScenario(false, deepScenario(), oaths.VITRIOL),

@@ -15,6 +15,7 @@ export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
   "lab-supply-post",
   "lab-scouts",
+  "lab-nature",
   "lab-town",
   "lab-oath-slots",
   "lab-actions-oath-pick",

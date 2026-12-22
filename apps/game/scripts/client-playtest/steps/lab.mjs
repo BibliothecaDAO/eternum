@@ -1,5 +1,9 @@
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  BUILDINGS_CENTER,
+  BuildingType,
+  formatRate,
+  getNeighborHexes,
   sharedWords,
   aspects,
   BEASTS,
@@ -58,6 +62,7 @@ import {
   arrives,
   attackFromTheSiteCard,
   battleTargetSteps,
+  buildOnAnOpenPlot,
   buttonLabelled,
   buttonNamed,
   chooseFirstOrder,
@@ -171,6 +176,76 @@ export const RELIC_FORECAST_STEPS = [
 ];
 
 export const BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheSiteCard, "Map");
+
+const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
+const ORCHARD = sharedWords.frontierBuildingNames[BuildingType.Orchard].one;
+const FARM_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
+const FARM_CANDIDATES = [60, 80, 100, 120, 40].flatMap((away) => [
+  [away, 0],
+  [-away, 0],
+  [away / 2, away],
+  [-away / 2, away],
+]);
+
+const buildingIn = (answered) => answered?.find(({ model }) => model === "Building")?.value;
+const BUILT = `JSON.stringify((window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "CreateBuilding").at(-1)?.answered ?? null)`;
+
+const farmsRate = (orchard) => {
+  const ring = getNeighborHexes(...BUILDINGS_CENTER);
+  const touched = orchard
+    ? getNeighborHexes(orchard.inner_col, orchard.inner_row).filter(({ col, row }) =>
+        ring.some((farm) => farm.col === col && farm.row === row),
+      ).length
+    : 0;
+  const { realm_rate } = release.definition.resources.resources.find(
+    ({ resource_type }) => resource_type === ResourcesIds.Wheat,
+  );
+  const { gain_bps } = release.definition.structures.nature_rules.Some.gains.find(
+    ({ place, building }) => place === BuildingType.Orchard && building === BuildingType.ResourceWheat,
+  );
+  const base = Number(realm_rate) / RESOURCE_PRECISION;
+  return { touched, rate: formatRate(base * ring.length + (base * touched * gain_bps) / 10_000) };
+};
+
+async function readTheFarmCard({ browser }) {
+  browser.press("Escape");
+  const orchard = buildingIn(browser.read(BUILT));
+  for (const offset of FARM_CANDIDATES) {
+    browser.tap(offset);
+    const sheet = await readUntil(
+      () => browser.read(SHEET_NAME),
+      (name) => name !== null,
+      SHEET_WAIT_MS,
+    );
+    if (sheet === FARM) return { offset, orchard, card: browser.read(FARM_CARD) };
+    if (sheet !== null) browser.press("Escape");
+  }
+  return { orchard, card: null };
+}
+
+const farmCardReads = ({ played }) => {
+  const read = { ...played, ...farmsRate(played.orchard) };
+  if (played.orchard && read.touched === 0) return failed("the Orchard touches no Farm", read);
+  return played.card?.includes(read.rate)
+    ? completed(read)
+    : failed(`the Farm's card does not read ${read.rate}`, read);
+};
+
+export const NATURE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  { name: "farms-alone", play: readTheFarmCard, watchMs: 0, verify: farmCardReads },
+  clickToResultStep(
+    "build-orchard",
+    "CreateBuilding",
+    (context) => buildOnAnOpenPlot(context, ORCHARD),
+    ({ actionLatency }) => {
+      const built = buildingIn((actionLatency.chainAnswers ?? []).at(-1)?.answered);
+      return built && { presented: `building:${built.inner_col},${built.inner_row}:${built.category}` };
+    },
+  ),
+  { name: "farms-beside-the-orchard", play: readTheFarmCard, watchMs: 0, verify: farmCardReads },
+];
 
 export const SCOUT_DEPLOY_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
