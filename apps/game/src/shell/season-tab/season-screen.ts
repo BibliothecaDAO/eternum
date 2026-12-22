@@ -37,7 +37,7 @@ import {
   type TriumphStatus,
 } from "@/ui/features/frontier/aspect/aspect-status-model";
 
-import { LEGAL_PAGES } from "../frame/legal-pages";
+import { FOOTER_COLUMNS } from "../frame/footer-links";
 import type { GloryRow } from "./glory-rows";
 
 export interface PlayerFace {
@@ -128,7 +128,7 @@ export function seasonScreen(
   size: ScreenSize,
 ): UiNode {
   const side = Math.max(size.phone ? 16 : 40, (size.width - PAGE_MAX_WIDTH) / 2);
-  const page = column([...pageParts(view, actions, size), legalLinks(actions)], {
+  const page = column([...pageParts(view, actions, size), footerLinks(actions)], {
     key: "page",
     width: size.width,
     height: size.height,
@@ -192,10 +192,15 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
   ];
 }
 
-const legalLinks = ({ open }: SeasonActions): UiBox =>
-  row(
-    LEGAL_PAGES.map(({ word, to }) => textLink(word, () => open(to))),
-    { key: "legal", gap: 8, wrap: true, justify: "center", element: { tag: "section", label: words.footer.legal } },
+const footerLinks = ({ open }: SeasonActions): UiBox =>
+  column(
+    FOOTER_COLUMNS.map(({ title, links }) =>
+      row(
+        links.map(({ word, to }) => textLink(word, () => open(to))),
+        { key: title, gap: 8, wrap: true, justify: "center", element: { tag: "section", label: title } },
+      ),
+    ),
+    { key: "footer" },
   );
 
 const playButton = ({ play }: SeasonActions): UiBox =>

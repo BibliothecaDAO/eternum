@@ -4,7 +4,6 @@ import {
   createRaceWorld,
   disposeRaceWorld,
   fitRaceWorld,
-  settleRaceWorld,
   type RaceWorld,
   standTowers,
 } from "./aspect-race-scene";
@@ -47,16 +46,13 @@ export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInpu
     input.onAnchors?.(projectRacePlateAnchors(runtime.camera, runtime.entries, runtime.towerHeights));
   };
   const renderOnce = () => {
-    if (runtime.disposed) return;
-    if (!runtime.display.movesAtRest) settleRaceWorld(runtime);
-    renderRace(runtime);
+    if (!runtime.disposed) renderRace(runtime);
   };
-  const standsStill = () => runtime.paused || !runtime.display.movesAtRest;
   let stopLoop = () => {};
   const syncLoop = () => {
     stopLoop();
     stopLoop =
-      standsStill() || runtime.disposed
+      runtime.paused || runtime.disposed
         ? () => {}
         : runRaceLoop(
             runtime.display.maxFps,
@@ -73,7 +69,7 @@ export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInpu
     if (!canvas.isConnected) return;
     resizeRaceView(canvas, runtime);
     publishAnchors();
-    if (standsStill()) renderOnce();
+    if (runtime.paused) renderOnce();
   });
 
   publishAnchors();
@@ -86,13 +82,12 @@ export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInpu
       runtime.finishHeight = finishHeight;
       standTowers(runtime, entries, finishHeight);
       publishAnchors();
-      if (standsStill()) renderOnce();
+      if (runtime.paused) renderOnce();
     },
     setPaused: (paused) => {
       if (runtime.disposed || runtime.paused === paused) return;
       runtime.paused = paused;
       syncLoop();
-      if (!paused && standsStill()) renderOnce();
     },
     dispose: () => {
       if (runtime.disposed) return;

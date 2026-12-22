@@ -108,14 +108,14 @@ export async function mountSeasonStage(input: SeasonStageInput): Promise<SeasonS
   const draw = (seconds: number) => {
     sceneIsStale = false;
     if (!world || !sceneShown) return stage.render(sky, camera, SCENE_NAME);
-    if (display.movesAtRest) advanceRaceWorld(world, seconds);
+    if (display.seasonMovesAtRest) advanceRaceWorld(world, seconds);
     else settleRaceWorld(world);
     stage.render(world.scene, world.camera, SCENE_NAME);
   };
   const advance = (seconds: number) => {
     view.advance(seconds);
     stillFor = view.atRest ? stillFor + seconds : 0;
-    if (sceneIsStale || (display.movesAtRest && stillFor >= SCENE_RESTS_FOR_SECONDS)) draw(seconds);
+    if (sceneIsStale || (display.seasonMovesAtRest && stillFor >= SCENE_RESTS_FOR_SECONDS)) draw(seconds);
     else if (!view.atRest) stage.present(SCENE_NAME);
   };
   const fit = () => {

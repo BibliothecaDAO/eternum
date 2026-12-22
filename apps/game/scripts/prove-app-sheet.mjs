@@ -713,7 +713,6 @@ const QA1_CASES = [
   },
 ];
 
-/** The phone's: the card says what the desktop's says (a board's rows are measured by `boards`). */
 const QA1_PHONE_CASES = [
   {
     name: "phone-you",

@@ -26,7 +26,7 @@ export const SeasonPage = () => {
       {
         play: () => navigate("/"),
         invite: () => navigate(REFERRALS_PATH),
-        open: navigate,
+        open: (to) => (to.startsWith("/") ? navigate(to) : window.open(to, "_blank", "noopener")),
         readNews: news.show,
         chooseBoard,
       },

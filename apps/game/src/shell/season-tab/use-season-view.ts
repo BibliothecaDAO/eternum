@@ -121,13 +121,16 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
   const rosters = useAllAspectRosters(season && gameRefOf(season));
   const names = usePlayerNames();
   const playerLink = usePlayerLink();
-  const failed = rosters.filter((roster) => roster.isError);
+  const shown = aspects
+    .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
+    .filter(({ aspect }) => board === 0 || aspect === board);
+  const failed = shown.flatMap(({ roster }) => (roster?.isError ? [roster] : []));
   useReportedFailure(failed[0]?.error);
   if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((roster) => void roster.refetch()) };
-  if (!season || rosters.some((roster) => !roster.data)) return { state: "loading" };
+  const served = shown.flatMap(({ aspect, roster }) => (roster?.data ? [{ aspect, roster: roster.data }] : []));
+  if (!season || served.length < shown.length) return { state: "loading" };
   const ownHome = seasonRealm(season)?.entity_id.toString() ?? null;
-  const served = aspects.map(({ id }, index) => ({ aspect: id, roster: rosters[index]!.data! }));
-  const { total, rows } = mergeAspectRosters(board === 0 ? served : served.filter(({ aspect }) => aspect === board));
+  const { total, rows } = mergeAspectRosters(served);
   return {
     state: "ready",
     ...boardWords(board, total, seasonPlayerAspect(season)),

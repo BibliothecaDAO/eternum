@@ -37,7 +37,8 @@ vi.hoisted(() =>
       "0x45d6bd2bb5415e3fca5edd5dc00035510d165af218a92ed4cc44e58126d48d7": "Kestrel",
     };
     if (url.pathname.includes("/aspects/")) {
-      if (roster.fail) return Promise.resolve(new Response("down", { status: 503 }));
+      const asksFailing = url.pathname.includes(`/aspects/${roster.failingAspect}/`);
+      if (roster.fail || asksFailing) return Promise.resolve(new Response("down", { status: 503 }));
       return Promise.resolve(Response.json(rosterAnswer(url)));
     }
     const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
@@ -55,6 +56,7 @@ vi.hoisted(() =>
 const roster = vi.hoisted(() => ({
   asked: [] as string[],
   fail: false,
+  failingAspect: null as number | null,
   byAspect: {} as Record<
     number,
     { total: number; members: { rank: number; owner: string; realm: number; home?: number; glory: number }[] }
@@ -118,6 +120,7 @@ afterEach(() => {
   reads.player = null;
   roster.asked = [];
   roster.fail = false;
+  roster.failingAspect = null;
   roster.byAspect = {};
   shards.open.mockClear();
 });
@@ -128,13 +131,14 @@ vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
+import { FOOTER_COLUMNS } from "../frame/footer-links";
 import { LEGAL_PAGES } from "../frame/legal-pages";
 import { setViewportWidth } from "../frame/test-viewport";
 import { archivedSeason } from "./archive/archive";
 import { mergeAspectRosters } from "./glory-rows";
 import { SeasonPage } from "./season-page";
 import { words } from "@/ui/design-system/kit/words";
-import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 beforeAll(giveTestPageAnInterfaceSurface);
 
@@ -283,6 +287,23 @@ it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a 
     await act(async () => link!.click());
     expect(container.querySelector("[data-opened]")?.textContent).toBe(to);
   } finally {
+    await unmount();
+  }
+});
+
+it("holds every link of the other pages' footer, another site's in a new tab", async () => {
+  reads.directory = answered({ games: [] });
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  const { container, unmount } = await mount(390);
+  try {
+    const twins = [...container.querySelectorAll<HTMLElement>('[role="link"]')];
+    const links = FOOTER_COLUMNS.flatMap((column) => column.links);
+    expect(twins.map((twin) => twin.textContent)).toEqual(links.map(({ word }) => word));
+    const sites = links.filter(({ to }) => !to.startsWith("/"));
+    for (const { word } of sites) await act(async () => twins.find((twin) => twin.textContent === word)!.click());
+    expect(opened.mock.calls.map(([address]) => address)).toEqual(sites.map(({ to }) => to));
+  } finally {
+    opened.mockRestore();
     await unmount();
   }
 });
@@ -851,6 +872,26 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
     shards.open.mockImplementation(async () => {
       throw new Error("unexpected shard read");
     });
+    await unmount();
+  }
+});
+
+it("shows an Aspect's own roster while another Aspect's read fails", async () => {
+  openShard();
+  roster.failingAspect = 4;
+  reads.directory = answered({ games: [FRONTIER] });
+  const { container, unmount } = await mount(1440);
+  try {
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.seasonError),
+    );
+    const tab = (label: string) =>
+      [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find(({ textContent }) => textContent === label)!;
+    await act(async () => tab(aspectName(2)).click());
+    await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain("Volcanic"));
+    await act(async () => tab(aspectName(4)).click());
+    expect(container.querySelector('[data-roster="4"]')?.textContent).toContain(words.seasonError);
+  } finally {
     await unmount();
   }
 });

@@ -4,7 +4,7 @@ import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtim
 
 export interface RaceDisplay {
   maxFps: number;
-  movesAtRest: boolean;
+  seasonMovesAtRest: boolean;
   pixelRatio: number;
   shadowMapSize: number;
   shadows: boolean;
@@ -19,7 +19,7 @@ export function raceDisplay(
   const cap = (quality === "high" && device.look.highRacePixelRatio) || visuals.pixelRatio;
   return {
     maxFps,
-    movesAtRest: device.look.raceMovesAtRest,
+    seasonMovesAtRest: device.look.seasonMovesAtRest,
     pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio, cap }),
     shadowMapSize: visuals.shadowMapSize,
     shadows,

@@ -83,36 +83,30 @@ export const read = (value: string, options: Partial<UiText> = {}): UiText =>
 export const panel = ({
   title,
   iconUrl,
-  cue,
   body,
   flush = false,
-  clear = false,
   attributes,
 }: {
   title?: string;
   iconUrl?: string;
-  cue?: UiChildren;
   body: UiChildren;
   flush?: boolean;
-  clear?: boolean;
   attributes?: UiElement["attributes"];
 }): UiBox =>
   column(
     [
       title !== undefined &&
-        row(
-          [
-            iconUrl && icon(iconUrl, 26),
-            text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 1 }),
-            cue && row(cue, { gap: 8, wrap: true, align: "center" }),
-          ],
-          { gap: 10, pad: clear ? [0, 0, 8, 0] : [16, 20, 16, 20], align: "center", wrap: true },
-        ),
-      title !== undefined && !clear && rule(),
-      column(body, { pad: clear ? [0, 0, 0, 0] : flush ? [4, 0, 4, 0] : [20, 20, 20, 20] }),
+        row([iconUrl && icon(iconUrl, 26), text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 1 })], {
+          gap: 10,
+          pad: [16, 20, 16, 20],
+          align: "center",
+          wrap: true,
+        }),
+      title !== undefined && rule(),
+      column(body, { pad: flush ? [4, 0, 4, 0] : [20, 20, 20, 20] }),
     ],
     {
-      paint: clear ? undefined : PANEL_FACE,
+      paint: PANEL_FACE,
       element: { tag: "section", label: title, attributes: { ...HUD_PART_MARK, ...attributes } },
     },
   );

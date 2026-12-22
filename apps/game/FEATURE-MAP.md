@@ -65,27 +65,27 @@ a Blitz to watch, one ended), and every element of the sheet.
 
 `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
 Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
-(`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), the phone's own card and a Results board (see
-`boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season
-Race) beside the 4-Aspect Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season
-results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1
-4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (every member of the player's
-Aspect by Glory, paged from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
-season's Results), or the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs
-(`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal code redemption, in-game
-Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You (`/profile`, `/profile/settings`) is
-a single-page hub with an anchored identity rail switching Profile (Realms, recent games), Wallet (the payout wallet
-beside what the player bought, what was credited and their gift codes), Referral program (opens `/referrals`) and
-Settings (the gear: account, sign-in marks, devices, notifications, music, What's new, then Sign out and Delete account
-last) inline, Cosmetics a tab on a phone; Referral program (`/referrals`, from **Invite friends** on Play, Season, the
-pre-season card, You's card and the in-game Season board, or You's **Referral program**) is the same page for everyone:
-the account's one invite link (**Copy link**, **Post on X**, ready before any Aspect), the reward per friend, and the
-friends the player brought, counted in the head ("Your friends (12)"), each with their state and Glory; a referral
-leader also sees their three bands of 40 friends in dollars, their bank ("$12.00 earned · $7.50 left") with **Give
-Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end in USDC, and their 5
-Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at `/lab/app/shared-days/referrals`); Results
-(`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1 Aspect race or archived Playtest overview);
-What's new (`/scroll`) writes out every release's patch notes, newest first.
+(`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), and the phone's own card. The pages: Play (`/`)
+leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season Race) beside the 4-Aspect
+Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season results (Blitz and retired
+Eternum games are not offered on Play); Season (`/season`) shows the Season 1 4-Hyperstructure Aspect race stage, Aspect
+standings, Triumph milestones, Your Standing (every member of the player's Aspect by Glory, paged from Herald's
+`/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that season's Results), drawn whole by
+three.js with the shared interface kit (`src/three/ui/`); while no Aspect season is live or ended it shows an empty
+line, Play and the past seasons (`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal
+code redemption, in-game Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You
+(`/profile`, `/profile/settings`) is a single-page hub with an anchored identity rail switching Profile (Realms, recent
+games), Wallet (the payout wallet beside what the player bought, what was credited and their gift codes), Referral
+program (opens `/referrals`) and Settings (the gear: account, sign-in marks, devices, notifications, music, What's new,
+then Sign out and Delete account last) inline, Cosmetics a tab on a phone; Referral program (`/referrals`, from **Invite
+friends** on Play, Season, the pre-season card, You's card and the in-game Season board, or You's **Referral program**)
+is the same page for everyone: the account's one invite link (**Copy link**, **Post on X**, ready before any Aspect),
+the reward per friend, and the friends the player brought, counted in the head ("Your friends (12)"), each with their
+state and Glory; a referral leader also sees their three bands of 40 friends in dollars, their bank ("$12.00 earned ·
+$7.50 left") with **Give Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end
+in USDC, and their 5 Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at
+`/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1
+Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
@@ -115,21 +115,17 @@ text; the client's phrases in `src/ui/design-system/kit/words.ts`) on sample inp
 number, time or name written outside it where a player reads it, and on any string that breaks a voice rule;
 `node scripts/words/check.mjs` counts them by kind.
 
-`prove:app <base-url> <out-dir> boards` measures every board (`AppBoard`) row by row, Season's Frontier and Blitz, at
-1920 and 390 px: each column at one x down the board, each value ending on one line, no name run into its figures and a
-long one cut with an ellipsis; and its scroll: every place in an area its rows tall, your own row waiting at its foot
-while your place is below, else standing in it.
-
-`prove:app <base-url> <out-dir> own-row` presses every board's own row as a player does, Season's Frontier and the
-game's Season sheet, at 1920 and 390 px: at rest it waits at the foot while your place is below; scrolled to the board's
-end, past your place, it waits at the top (under the sheet's column names); pressed there, your place comes to the
-middle of the scroll; pressed again in its place, it does what its row does (opens your page, your realm's detail).
+`prove:app <base-url> <out-dir> own-row` presses the own row of the game's Season sheet as a player does, at 1920 and
+390 px: at rest it waits at the foot while your place is below; scrolled to the board's end, past your place, it waits
+at the top (under the sheet's column names); pressed there, your place comes to the middle of the scroll; pressed again
+in its place, it does what its row does (opens your realm's detail).
 
 `prove:app <base-url> <out-dir> board-load` measures a board of many players through its real path, the app lab's
 `?field=<players>` (Frontier's board read at Herald's route on its 30 s refresh): for 87, 1,000 and 3,000 players, on
 the desktop and a phone's viewport, both as this machine runs them (a phone's own figures come from the A20e), three
-runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
-frames, with the machine's load beside each and a summary of each field and device (median and range).
+runs each, the time from a click on Season to its whole list standing (only the rows near the view are drawn), the frame
+Herald's refresh lands in, and a scroll's frames, with the machine's load beside each and a summary of each field and
+device (median and range).
 
 `prove:app <base-url> <out-dir> landing` shoots Play and the Season tab on a Galaxy S22+ (384×832) and a 1440×900
 desktop, best (`season-running`) and worst (`season-crowded` with 1,000 players: a Bane on every Aspect), each once the
@@ -247,12 +243,12 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ### Season, You and Results
 
-- **Season** shows Frontier's board (every realm, in a scroll ten rows tall, twelve on a phone; yours lit and held in
-  sight at the scroll's foot or top until you reach it, and pressed there it brings your place to the middle of the
-  scroll; each row one line at any width) under the podium of its top prizes (each place's medal, its LORDS and who
-  holds it among players with a site cleared, else Open; a finished season's Results show the winners the ledger fixed,
-  each named by its award receipt, else Pending; `/lab/app/home/season`, `/lab/app/season-unpublished/season`,
-  `/lab/app/season-over/results/0x5245414c4d53-3`). A row opens that player.
+- **Season** (`src/shell/season-tab/season-screen.ts`) is one three.js picture: the four towers of the Aspect race, a
+  card for each Aspect, the Glory leaderboard (**All players** or one Aspect, in a scroll ten rows tall, twelve on a
+  phone; yours lit and held in sight at the scroll's foot or top until you reach it), **Your standing**, **Past
+  seasons** and, at the end of the page, the same links as the other pages' footer. A row opens that player; a past
+  season, one without Aspects included, opens its Results. A device with no 3D shows a notice instead
+  (`/lab/app/season-running/season`).
 - **You** opens on your own card, your name and portrait from the session (a player not yet known shows a muted bar and
   an empty ring, never a stand-in name), and lists your last 8 finished games in every mode; with none yet, the
   desktop's games plate says they will show there. A row opens its Results, with **You** lit as the way back to the list

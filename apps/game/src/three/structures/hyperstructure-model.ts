@@ -146,8 +146,8 @@ export class HyperstructureModel extends InstancedModel {
     super.setCount(count);
   }
 
-  override updateAnimations(delta: number): void {
-    if (delta <= 0 || !this.group.visible) return;
+  override updateAnimations(delta: number): boolean {
+    if (delta <= 0 || !this.group.visible) return false;
     this.seconds += delta;
     this.power.time.value = this.seconds;
     let boundsChanged = false;
@@ -161,6 +161,7 @@ export class HyperstructureModel extends InstancedModel {
       }
     }
     if (boundsChanged) this.needsUpdate();
+    return boundsChanged;
   }
 
   override dispose(): void {

@@ -93,6 +93,7 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
 export function standTowers(world: RaceWorld, entries: readonly RaceTowerEntry[], finishHeight: number): void {
   world.entries = entries;
   applyTowers(world.hyperstructures, world.towerHeights, entries, finishHeight);
+  world.sun.shadow.needsUpdate = true;
 }
 
 export function fitRaceWorld({ scene, camera }: RaceWorld, look: RaceLook, aspect: number): void {
@@ -104,7 +105,7 @@ export function fitRaceWorld({ scene, camera }: RaceWorld, look: RaceLook, aspec
 
 export function advanceRaceWorld(world: RaceWorld, seconds: number): void {
   world.terrain.update(seconds);
-  world.hyperstructures.updateAnimations(seconds);
+  if (world.hyperstructures.updateAnimations(seconds)) world.sun.shadow.needsUpdate = true;
 }
 
 export function settleRaceWorld(world: RaceWorld): void {
