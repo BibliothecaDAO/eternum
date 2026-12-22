@@ -11,7 +11,7 @@ import { unitDetailsTrigger } from "../troops/unit-details-screen";
 import { beastMarkOf, combatMarkOf } from "./combat-mark";
 import { fightFigures } from "./fight-figures";
 
-export interface FightSideView {
+interface FightSideView {
   label: string;
   art: IconMeaning;
   before: number | undefined;
