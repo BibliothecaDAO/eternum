@@ -35,9 +35,9 @@ the army's troop count, capped per tile by layer:
 
 ## What a reveal can find
 
-A fresh reveal rolls for the realm's Spire first once you know Spire lore. If no Spire appears, the layer sets the site
-chances. These are the base odds with the required lore and without Clear Mist or a guaranteed find. See
-[Beasts](/frontier/beasts) for guard sizes by layer.
+In ring 3 of the {FRONTIER.depths[0].name}, a fresh reveal checks for your Spire first once you know Spire lore. If no
+Spire appears, the layer sets the site chances. These are the base odds with the required lore and without Clear Mist or
+a guaranteed find. See [Beasts](/frontier/beasts) for guard sizes by layer.
 
 | Find                                                    | {FRONTIER.depths[0].name}              | {FRONTIER.depths[1].name}              | {FRONTIER.depths[2].name}              | What happens                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,15 +85,19 @@ ends. Clearing a camp in the {FRONTIER.depths[2].name} lets you top up an army r
 
 ## The Spire and deeper layers
 
-Spire lore (unlocks at {FRONTIER.research.lore[2].opensAt}; [Realm and research](/frontier/realm#castle-lore)) lets you
-find one Spire per personal layer each day, starting at {FRONTIER.discovery.spireStep} on your realm’s first reveal of
-that layer and rising by {FRONTIER.discovery.spireStep} each reveal until guaranteed on reveal
-{FRONTIER.discovery.spireRevealLimit}.
+Spire lore (opens at {FRONTIER.research.lore[2].opensAt}; [Realm and research](/frontier/realm#castle-lore)) lets you
+find one Spire each day in ring 3 of the {FRONTIER.depths[0].name}, in a new place every day. The chance starts at
+{FRONTIER.discovery.spireStep} on your realm’s first reveal in ring 3 that day and rises by
+{FRONTIER.discovery.spireStep} with each ring 3 reveal, until it is certain on reveal
+{FRONTIER.discovery.spireRevealLimit}. Reveals in rings 1 and 2 or in the Dark do not count.
 
 Each Spire leads one layer down ({FRONTIER.depths[0].name} to {FRONTIER.depths[1].name}, {FRONTIER.depths[1].name} to
 {FRONTIER.depths[2].name}, and {FRONTIER.depths[2].name} to [the {FRONTIER.names.deep}](/frontier/deep)). Move an army
 beside your Spire and tap **Enter**. Descending costs 0 stamina, and the army stays on that layer for the rest of the
-day. Send {FRONTIER.troops.scout} ahead to find each Spire cheaply, then move your fighting armies through it.
+day. In the {FRONTIER.depths[1].name}, the Spire stands where your army lands, so you can go down again at once without
+searching. In the {FRONTIER.depths[2].name}, the Spire stands at the centre of the map and leads to
+[the {FRONTIER.names.deep}](/frontier/deep). Send {FRONTIER.troops.scout} into ring 3 of the {FRONTIER.depths[0].name}
+to find today’s Spire cheaply, then move your fighting armies through it.
 
 <Shot
   name="frontier/places"
