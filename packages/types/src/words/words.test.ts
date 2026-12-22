@@ -303,6 +303,11 @@ describe("times", () => {
 });
 
 describe("nouns", () => {
+  it("gives each kind of structure a name of its own", () => {
+    const names = Object.values(sharedWords.structureNames).map(({ one }) => one);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it("says ranked words as plain text, each rank by its numeral and untrained as 0", () => {
     expect(rankedText(["Battle ", { rank: 2 }])).toBe("Battle II");
     expect(rankedText([{ rank: 0 }, " → ", { rank: 1 }])).toBe("0 → I");

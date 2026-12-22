@@ -248,7 +248,7 @@ const STRUCTURE_NAMES = {
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
   [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
-  [StructureType.DeepShadow]: { one: "Veil Boss", other: "Veil Bosses" },
+  [StructureType.DeepShadow]: { one: "Deep Shadow", other: "Deep Shadows" },
 } as const satisfies Record<StructureType, PluralForms>;
 
 const REVERT_WORDS = {
