@@ -116,6 +116,10 @@ pub fn held_oaths(_key: ExplorerKey, _context: crate::commands::ExecutionContext
     0
 }
 
+pub fn oaths_held_elsewhere(_key: ExplorerKey, _home: u64) -> u16 {
+    0
+}
+
 pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
     let slot = match previous.troops.stamina {
         StaminaSource::Slot(slot) => slot,

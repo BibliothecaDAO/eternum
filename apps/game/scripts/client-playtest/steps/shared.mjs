@@ -571,6 +571,10 @@ export function oathPickSteps(full, layer = "Map") {
           pick,
           locked,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
+          sworn:
+            browser.read(`JSON.stringify([...document.querySelectorAll('[data-sworn] [data-oath-id]')].map(card => ({
+            oath: Number(card.dataset.oathId), closed: card.disabled, says: card.innerText
+          })))`),
           visible: browser.read(`(() => {
             const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
             return nodes.length === 4 && nodes.every(node => {
@@ -583,7 +587,16 @@ export function oathPickSteps(full, layer = "Map") {
         };
       },
       verify: ({ played }) =>
-        played.pick && played.locked && played.cards === 3 && played.visible
+        played.pick &&
+        played.locked &&
+        played.cards === 3 &&
+        played.visible &&
+        (full
+          ? played.sworn.length === 1 &&
+            played.sworn[0].oath === oathRules.RAGE &&
+            played.sworn[0].closed &&
+            played.sworn[0].says.includes(wordAt("oathPick.swornInRealm"))
+          : played.sworn.length === 0)
           ? completed(played)
           : failed("Three Oath cards did not appear", played),
     },

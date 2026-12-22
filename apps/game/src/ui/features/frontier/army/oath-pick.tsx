@@ -6,7 +6,15 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
 import type { Account } from "starknet";
-import { DEEP_DEPTH, heldOaths, isOathCardSwapped, oathCards, oathRerollIndex } from "@bibliothecadao/eternum";
+import {
+  DEEP_DEPTH,
+  heldOaths,
+  holdsOath,
+  isOathCardSwapped,
+  oathCards,
+  oathRerollIndex,
+} from "@bibliothecadao/eternum";
+import { oathsHeldElsewhere } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeFragmentConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -43,6 +51,20 @@ const useWaitingPick = (explorerId: number) => {
   const { store } = useNativeFacts(["ArmyProgress"]);
   const progress = store.get("ArmyProgress", { game_id: configManager.getActiveGameId(), explorer_id: explorerId });
   return progress && progress.oath_pick !== 0 ? progress : undefined;
+};
+
+const useOathsHeldElsewhere = (army: NativeRows["ArmyProgress"]): number => {
+  const { store } = useNativeFacts([
+    "GameRegistry",
+    "SliceRules",
+    "ExplorerTroops",
+    "RealmSlot",
+    "ArmyProgress",
+    "GarrisonSlot",
+    "DeepSite",
+    "Guard",
+  ]);
+  return oathsHeldElsewhere(store, army);
 };
 
 export const useOathWaiting = (explorerId: number) => useWaitingPick(explorerId) !== undefined;
@@ -99,6 +121,7 @@ function OathChoice({
   pickBase,
   chosen,
   fresh,
+  sworn,
   disabled,
   onChoose,
   reroll,
@@ -107,6 +130,7 @@ function OathChoice({
   pickBase: PickEffectBase;
   chosen: boolean;
   fresh: boolean;
+  sworn: boolean;
   disabled: boolean;
   onChoose: () => void;
   reroll?: CardReroll;
@@ -117,6 +141,7 @@ function OathChoice({
       className="ui-pick oath-choice"
       data-selected={chosen || undefined}
       data-fresh={fresh || undefined}
+      data-sworn={sworn || undefined}
       style={aspectOf(id)}
     >
       <div className="oath-choice__bar">
@@ -138,11 +163,12 @@ function OathChoice({
         className="oath-choice__pick"
         data-oath-id={id}
         aria-label={chosen ? words.oathPick.chosen(name) : name}
-        disabled={disabled}
+        disabled={disabled || sworn}
         onClick={onChoose}
         title={oathRule(id)}
       >
         <OathFace id={id} pickBase={pickBase} />
+        {sworn && <span className="oath-choice__cue">{words.oathPick.swornInRealm}</span>}
       </button>
     </div>
   );
@@ -279,8 +305,12 @@ function ArmyOathPick({
   const held = heldOaths(progress.oaths);
   const full = held.length === progress.oath_slots;
   const cards = oathCards(progress.oath_pick);
-  const chosen = cards[Math.min(chosenAt, cards.length - 1)];
-  const anyRerollable = cards.some((id) => oathRerollIndex(progress.oath_pick, progress.oaths, id) !== null);
+  const heldElsewhere = useOathsHeldElsewhere(progress);
+  const isSworn = (id: number) => holdsOath(heldElsewhere, id);
+  const picked = cards[Math.min(chosenAt, cards.length - 1)];
+  const chosen = picked !== undefined && !isSworn(picked) ? picked : cards.find((id) => !isSworn(id));
+  const rerollIndexOf = (id: number) => oathRerollIndex(progress.oath_pick, progress.oaths | heldElsewhere, id);
+  const anyRerollable = cards.some((id) => rerollIndexOf(id) !== null);
   const canReroll = rerollsHeld > 0 || fragments !== null;
   const busy = !allowed || sending;
   const troopLabel = sharedWords.frontierTroopNames[army.troopsFact.category as TroopType].other;
@@ -373,7 +403,7 @@ function ArmyOathPick({
         ) : (
           <>
             {cards.map((id, index) => {
-              const rerollIndex = oathRerollIndex(progress.oath_pick, progress.oaths, id);
+              const rerollIndex = rerollIndexOf(id);
               return (
                 <OathChoice
                   key={id}
@@ -381,6 +411,7 @@ function ArmyOathPick({
                   pickBase={baseFor(id)}
                   chosen={id === chosen}
                   fresh={isOathCardSwapped(progress.oath_pick, index)}
+                  sworn={isSworn(id)}
                   disabled={busy}
                   onChoose={() => {
                     playSound("oath.choose");

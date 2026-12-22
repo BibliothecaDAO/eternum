@@ -65,6 +65,29 @@ pub fn held_oaths(key: ExplorerKey, _context: crate::commands::ExecutionContext)
     crate::logic::progression::require(key).oaths
 }
 
+pub fn oaths_held_elsewhere(key: ExplorerKey, home: u64) -> u16 {
+    let today = crate::logic::army_days::require(key);
+    let mut oaths = crate::logic::deep_garrisons::oaths_held(
+        crate::resources::ResourceKey { game_id: key.game_id, entity_id: home }, today,
+    );
+    for slot in 0..crate::troops::most_armies(crate::balance::rules::TROOP_LIMIT_CONFIG) {
+        if let Some(place) = used_today(RealmSlotKey { game_id: key.game_id, structure_id: home, slot }, today) {
+            oaths = oaths | place_oaths(key, place);
+        }
+    }
+    oaths
+}
+
+fn place_oaths(key: ExplorerKey, place: RealmSlot) -> u16 {
+    if place.explorer_id == 0 {
+        place.oaths
+    } else if place.explorer_id == key.explorer_id {
+        0
+    } else {
+        crate::logic::progression::require(ExplorerKey { explorer_id: place.explorer_id, ..key }).oaths
+    }
+}
+
 pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
     let slot = match previous.troops.stamina {
         StaminaSource::Slot(slot) => slot,

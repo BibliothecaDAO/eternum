@@ -92,6 +92,29 @@ pub fn count(site: ResourceKey) -> u64 {
     held
 }
 
+pub fn oaths_held(army_home: ResourceKey, today: u64) -> u16 {
+    let game_id = army_home.game_id;
+    if !crate::logic::deep_sites::is_ready(game_id, today) {
+        return 0;
+    }
+    let aspect = crate::logic::aspects::home_aspect(army_home);
+    let mut oaths = 0;
+    for index in 0..crate::logic::deep_sites::site_count(crate::logic::deep_sites::size_today(game_id)) {
+        let structure_id = crate::logic::deep_sites::site_id(game_id, index);
+        let site = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id: structure_id });
+        if site.expect('missing Deep site').aspect != aspect {
+            continue;
+        }
+        for slot in 0..crate::rules::DEEP_GUARD_SLOTS {
+            let key = GuardKey { game_id, structure_id, slot };
+            if home(key) == army_home.entity_id {
+                oaths = oaths | crate::logic::guards::guard(key).oaths;
+            }
+        }
+    }
+    oaths
+}
+
 fn same_type(a: Troops, b: Troops) -> bool {
     a.category == b.category && a.tier == b.tier
 }

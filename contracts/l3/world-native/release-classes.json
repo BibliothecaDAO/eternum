@@ -16,7 +16,7 @@
       "registry": "0x722fec47c8b57ab59f1ff5db5ab462bac598743e68ee579e1fbfc8c9b1a8b42",
       "combat": "0x612659fd3a8c55a81fca018ff1ae8f867625c8f0e72d069c1bda16a9fe4b820",
       "bridge": "0x2e074ddbf003aececbb11d3980a247b5252e35a941aa1ecfa74fd27d2d1085e",
-      "relics": "0x4f7a62862f28bff258a526d8741207898ef1bd00657bcd9f460b762ec206a4a",
+      "relics": "0x545e8cdf62e3a4cb14738ebb257c61e38eeecdadc1a4665a71009adb625719c",
       "movement": "0x182ed704f46c75b4d914ac04910f73e9748efabc467696f6953143516549a69"
     }
   },
@@ -37,7 +37,7 @@
       "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
       "combat": "0x515ee632fdc2b5ac492c5f76a62f68331f66ac033180321e52411b74e3a3f80",
       "bridge": "0x245dbd29f764257bc8107fb9953dde79e2e527dde2108ea0409d51c59d3cec7",
-      "relics": "0x28fd963d4f4458dde1fd3b51498e5fcf18f8f19422eeae1cb705c07a9660681",
+      "relics": "0x61db017ff3a429a05dbb5b0b2f3dd8def010a042b81acaee0c6db6847f3baa3",
       "movement": "0x2de1eb6e9bc0a1142d0276df31fa903ee97ea4db4b039bf0eda2f0f3fc7c84f"
     }
   }
