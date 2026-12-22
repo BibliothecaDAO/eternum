@@ -9,6 +9,7 @@ import {
 } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
+  nativeOffers,
   nativeQuestConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
@@ -316,7 +317,7 @@ export function readSeasonPass(
 }
 
 const SECONDS_PER_DAY = 86_400;
-const MAX_WELCOME_DRIP_CLAIMS = Math.floor(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / SECONDS_PER_DAY);
+const WELCOME_BOOST_DAYS = nativeOffers.Welcome.questBoostDays;
 
 function readClaimedQuestDays(
   store: NativeFactStore,
@@ -389,11 +390,11 @@ export function readDailyQuestFragmentDrip(
   let welcomeMax = 0;
   if (boostActive) {
     const boostEnd = Number(boost.known.expiresAt!);
-    const boostStart = boostEnd - nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    const boostStart = boostEnd - WELCOME_BOOST_DAYS * SECONDS_PER_DAY;
     const used = welcomeClaimBounds(calendar!, claimed.known.days, boostStart, boostEnd, day);
     const welcomeDrip = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
-    if (!claimedToday && used.max < MAX_WELCOME_DRIP_CLAIMS) welcomeMin = welcomeDrip;
-    if ((!claimedToday || boostStart > dayStart!) && used.min < MAX_WELCOME_DRIP_CLAIMS) welcomeMax = welcomeDrip;
+    if (!claimedToday && used.max < WELCOME_BOOST_DAYS) welcomeMin = welcomeDrip;
+    if ((!claimedToday || boostStart > dayStart!) && used.min < WELCOME_BOOST_DAYS) welcomeMax = welcomeDrip;
   }
   return { known: { min: sealMin + welcomeMin, max: sealMax + welcomeMax } };
 }

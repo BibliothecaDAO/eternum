@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
 import { formatDollars } from "@bibliothecadao/types";
-import { SHOP_PACK_IDS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { isShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import { type IconMeaning, Icon } from "@/ui/design-system/icon";
 import { AppChip, AppEmpty, AppPanel, AppRow, AppSkeleton } from "@/ui/design-system/kit/app-elements";
@@ -72,8 +72,6 @@ const HistoryList = ({
   const shown = rows(history.data);
   return shown.length > 0 ? <ul className="flex flex-col">{shown}</ul> : <AppEmpty icon="backpack" line={empty} />;
 };
-
-const isShopPackId = (packId: string): packId is ShopPackId => (SHOP_PACK_IDS as readonly string[]).includes(packId);
 
 const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
   if (target.kind === "fragments") return target.fragments;

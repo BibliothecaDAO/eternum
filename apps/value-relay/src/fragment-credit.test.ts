@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
 import { CallData } from "starknet";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { nativeOffers } from "../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import {
@@ -11,6 +12,7 @@ import {
   grantDirectSeal,
   grantSkin,
   grantStarknetWallet,
+  type PackCredit,
 } from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
@@ -206,6 +208,23 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
     status: 503,
     code: "pack_credit_unavailable",
   });
+});
+
+it("sends every offer of the table under the contract's own number, and a Boon's pack with its day", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const id = creditIdOf(packCredit.id).toString();
+  const offers = Object.entries(nativeOffers) as [PackCredit["packId"], { repeat: string }][];
+  for (const [packId, { repeat }] of offers)
+    await creditFriendPack(target("0x123"), { ...packCredit, packId, ...(repeat === "boon" ? { boonDay: 4 } : {}) });
+  expect(admin.mock.calls).toEqual(
+    offers.map(([, { repeat }], pack_id) => {
+      const credit = { id, account: "0x123", pack_id };
+      return repeat === "boon"
+        ? ["credit_boon_pack", { game_id: 7, credit, day: 4 }]
+        : ["credit_pack", { game_id: 7, credit }];
+    }),
+  );
 });
 
 it("credits a direct Seal idempotently via credit_seal, maps seal_already_held, already_credited, and game_ended from error.cause to 409, and rejects unknown accounts or mismatched chains", async () => {

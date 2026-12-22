@@ -12,6 +12,8 @@ import {
   deepGateRadius,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
+  SHOP_PACKS,
+  shopPacksOffered,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
@@ -90,6 +92,27 @@ export const frontierFindPhrases = (preset) => {
     `After ${n(preset.rings.emptyRevealLimit)} empty reveals in a row`,
   ];
 };
+
+function packPhrases(preset, nativeFragments, shopWords, listAnd) {
+  const items = (packId) =>
+    SHOP_PACKS[packId].items.map(({ kind, count }) => `${n(count)}× ${shopWords.items[kind].name}`);
+  const count = (packId) => n(SHOP_PACKS[packId].items[0].count);
+  const named = {
+    Welcome: [
+      "Welcome Pack",
+      `Once per account. Grants ${n(SHOP_PACKS.Welcome.fragments)} Fragments, ${items("Welcome").join(", ")}, ${n(SHOP_PACKS.Welcome.questBoostDays)} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
+    ],
+    Expedition: ["Expedition Pack", `${listAnd(items("Expedition"))}.`],
+    Refills10: [`${count("Refills10")}× Stamina Refills`],
+    Rerolls10: [`${count("Rerolls10")}× Oath Rerolls`],
+    FillRelics10: [`${count("FillRelics10")}× Fill Relics`],
+  };
+  return [...ONCE_ONLY_SHOP_PACKS, ...shopPacksOffered(null)].flatMap((packId) => {
+    if (!named[packId]) throw new Error(`The shop page has no row for the ${packId} pack`);
+    const [name, ...contents] = named[packId];
+    return [`${name} $${(SHOP_PACKS[packId].cents / 100).toFixed(2)}`, ...contents];
+  });
+}
 
 export const frontierPhrases = (
   config,
@@ -483,7 +506,7 @@ export const frontierPhrases = (
         `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
         shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
-        `+${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest for ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days`,
+        `+${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest for ${n(SHOP_PACKS.Welcome.questBoostDays)} days`,
       ],
     },
     {
@@ -541,13 +564,7 @@ export const frontierPhrases = (
         staminaRule,
         rerollRule,
         fillRelicsRule,
-        `Welcome Pack $${(nativeFragments.PACK_PRICE_WELCOME / 100).toFixed(2)}`,
-        `Once per account. Grants ${n(nativeFragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(nativeFragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
-        `Expedition Pack $${(nativeFragments.PACK_PRICE_EXPEDITION / 100).toFixed(2)}`,
-        `${n(nativeFragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(nativeFragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
-        `${n(nativeFragments.REFILL_PACK_QTY)}× Stamina Refills $${(nativeFragments.PACK_PRICE_REFILLS_10 / 100).toFixed(2)}`,
-        `${n(nativeFragments.REROLL_PACK_QTY)}× Oath Rerolls $${(nativeFragments.PACK_PRICE_REROLLS_10 / 100).toFixed(2)}`,
-        `${n(nativeFragments.FILL_RELICS_PACK_QTY)}× Fill Relics $${(nativeFragments.PACK_PRICE_FILL_RELICS_10 / 100).toFixed(2)}`,
+        ...packPhrases(preset, nativeFragments, shopWords, listAnd),
         `Nothing sold adds Glory:`,
         `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
       ],

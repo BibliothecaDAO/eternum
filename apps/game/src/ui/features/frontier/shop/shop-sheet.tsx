@@ -15,7 +15,7 @@ import {
   questBonusPercents,
   shopPacksOffered,
   SHOP_ITEM_PRICE,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
   type NativeRows,
   type QuestBonusPercents,
   type QuestBonusSource,
@@ -398,7 +398,7 @@ const PackCard = ({
     owned={owned}
     savings={packSavingsPercent(packId)}
     wasCents={packRetailCents(packId)}
-    prices={onBuy ? [{ dollars: SHOP_PACK_PRICE_CENTS[packId] }] : []}
+    prices={onBuy ? [{ dollars: SHOP_PACKS[packId].cents }] : []}
     note={note}
     buy={onBuy && { target: offerTarget.direct(target), onBuy }}
   />

@@ -38,7 +38,7 @@ import {
 import { WATCH_LINES } from "./watch-lines";
 import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
 import {
-  nativeFragmentConstants,
+  nativeOffers,
   nativeQuestConstants,
   nativeRaceConstants,
 } from "../../contracts/l3/world-native/schema/balance.gen";
@@ -78,7 +78,7 @@ const tables = {
     streams: STREAMS_PER_ADDRESS,
   },
   quest: nativeQuestConstants,
-  fragment: nativeFragmentConstants,
+  welcomeBoostDays: nativeOffers.Welcome.questBoostDays,
   race: nativeRaceConstants,
   release: nativeReleaseConstants,
   homeRingSelector: hash.getSelectorFromName(worldView(schema, "expedition_home_ring")),

@@ -47,9 +47,8 @@ import {
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
-  SHOP_PACK_CONTENTS,
+  SHOP_PACKS,
   SHOP_PACK_IDS,
-  SHOP_PACK_PRICE_CENTS,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
@@ -72,7 +71,7 @@ import { sharedWords, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibli
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 
-const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
+const WELCOME_DAYS = SHOP_PACKS.Welcome.questBoostDays;
 
 const PLAYER = "0x111";
 
@@ -251,11 +250,11 @@ describe("the shop", () => {
       expect(button.querySelector("button")).toBeNull();
       expect(button.querySelector("[data-offer-price]")).not.toBeNull();
     }
-    expect(priceOf("pack:Welcome")).toEqual([formatDollars(SHOP_PACK_PRICE_CENTS.Welcome)]);
+    expect(priceOf("pack:Welcome")).toEqual([formatDollars(SHOP_PACKS.Welcome.cents)]);
     expect(priceOf("seal")).toEqual([formatCharge(PASS_PRICE), formatDollars(SEAL_PRICE_CENTS)]);
     for (const kind of SHOP_ITEM_KINDS) expect(priceOf(`item:${kind}`)).toEqual([formatCharge(SHOP_ITEM_PRICE[kind])]);
     for (const packId of REPEATABLE_SHOP_PACKS)
-      expect(priceOf(`pack:${packId}`)).toEqual([formatDollars(SHOP_PACK_PRICE_CENTS[packId])]);
+      expect(priceOf(`pack:${packId}`)).toEqual([formatDollars(SHOP_PACKS[packId].cents)]);
     for (const product of Object.values(STORE_PRODUCTS))
       expect(priceOf(`fragments:${product.fragments}`)).toEqual([formatDollars(product.cents)]);
   });
@@ -450,12 +449,11 @@ describe("the shop", () => {
 
   it("counts the Welcome Pack's five days of quest Fragments in its value, and marks only the best pack Best value", () => {
     view({});
-    const welcome = nativeFragmentConstants;
+    const { fragments, items, questBoostDays } = SHOP_PACKS.Welcome;
     expect(packRetailCents("Welcome")).toBe(
-      welcome.WELCOME_PACK_FRAGMENTS +
-        welcome.WELCOME_PACK_REFILLS * SHOP_ITEM_PRICE.StaminaRefill +
-        welcome.WELCOME_PACK_REROLLS * SHOP_ITEM_PRICE.OathReroll +
-        welcome.WELCOME_PACK_DAILY_QUEST_FRAGMENTS * (welcome.WELCOME_PACK_BOOST_SECONDS / 86_400),
+      fragments +
+        items.reduce((sum, { kind, count }) => sum + count * SHOP_ITEM_PRICE[kind], 0) +
+        nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS * questBoostDays,
     );
     const best = [...host.querySelectorAll("[data-best]")];
     expect(best.map((el) => el.getAttribute("data-shop-pack"))).toEqual([BEST_VALUE_PACK]);
@@ -468,15 +466,14 @@ describe("the shop", () => {
   it("names every kind of item each pack holds, with its count, in the one list the cards and the checkout read", () => {
     for (const packId of SHOP_PACK_IDS) {
       const labels = purchaseItems({ kind: "pack", packId }, 50).map(({ label, figure }) => `${figure} ${label}`);
-      for (const { kind, count } of SHOP_PACK_CONTENTS[packId].items) {
+      for (const { kind, count } of SHOP_PACKS[packId].items) {
         expect(labels).toContain(`${wordTable.shop.packCount(count)} ${wordTable.shop.items[kind].name}`);
       }
     }
     const welcome = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ line }) => line);
     expect(welcome).toEqual([
-      wordTable.fragmentsPage.pack(nativeFragmentConstants.WELCOME_PACK_FRAGMENTS),
-      wordTable.shop.itemCount("StaminaRefill", nativeFragmentConstants.WELCOME_PACK_REFILLS),
-      wordTable.shop.itemCount("OathReroll", nativeFragmentConstants.WELCOME_PACK_REROLLS),
+      wordTable.fragmentsPage.pack(SHOP_PACKS.Welcome.fragments),
+      ...SHOP_PACKS.Welcome.items.map(({ kind, count }) => wordTable.shop.itemCount(kind, count)),
       wordTable.shop.benefit("+50%", wordTable.shop.questBonus(WELCOME_DAYS)),
       wordTable.shop.benefit(
         `+${nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS}`,
@@ -502,13 +499,12 @@ describe("the shop", () => {
         wordTable.shop.questFragments(WELCOME_DAYS),
       ),
     ]);
-    expect(WELCOME_DAYS * 86_400).toBe(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS);
   });
 
   it("lists a pack's contents only when it holds more than one kind of item, so a ×10 pack says ×10 once", () => {
     view({});
     const expedition = host.querySelector('[data-shop-pack="Expedition"]')?.textContent ?? "";
-    expect(expedition).toContain(wordTable.shop.packCount(nativeFragmentConstants.EXPEDITION_PACK_REFILLS));
+    expect(expedition).toContain(wordTable.shop.packCount(SHOP_PACKS.Expedition.items[0]!.count));
     for (const packId of ["Refills10", "Rerolls10", "FillRelics10"] as const) {
       const tile = host.querySelector(`[data-shop-pack="${packId}"]`)?.textContent ?? "";
       expect(tile.split(wordTable.shop.packCount(10)).length - 1).toBe(1);
@@ -748,7 +744,6 @@ describe("the shop", () => {
     act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(held.onDirectCheckout).toHaveBeenCalledWith({ kind: "seal", gift: true });
     expect(SHOP_ITEM_PRICE.StaminaRefill).toBe(nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL);
-    expect(SHOP_PACK_PRICE_CENTS.Refills10).toBe(nativeFragmentConstants.PACK_PRICE_REFILLS_10);
 
     const owned = view({
       fragments: 1_500,
@@ -777,10 +772,7 @@ describe("the shop", () => {
     expect(card("Welcome")?.hasAttribute("data-owned")).toBe(true);
     expect(card("Welcome")?.textContent).toContain(wordTable.shop.owned);
     expect(buyCard("pack:Welcome")).toBeUndefined();
-    expect(priceOf("gift:pack:Welcome")).toEqual([
-      wordTable.shop.giftShort,
-      formatDollars(SHOP_PACK_PRICE_CENTS.Welcome),
-    ]);
+    expect(priceOf("gift:pack:Welcome")).toEqual([wordTable.shop.giftShort, formatDollars(SHOP_PACKS.Welcome.cents)]);
     act(() => buyCard("gift:pack:Welcome")!.click());
     expect(owned.onDirectCheckout).toHaveBeenLastCalledWith({ kind: "pack", packId: "Welcome", gift: true });
     expect(host.querySelector('[data-gifted-code="GIFTABCD"]')?.textContent).toContain(wordTable.shop.giftCodeReady);

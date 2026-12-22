@@ -151,7 +151,7 @@ import {
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -1254,7 +1254,7 @@ it("reads the quest bonus of the shop's own game on the card, at checkout and on
   directoryGames.games = [LIVE_GAME, { ...LIVE_GAME, game_id: 99, quest_bonus_percent: 25 }];
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
     fragments: 0,
-    cents: SHOP_PACK_PRICE_CENTS.Welcome,
+    cents: SHOP_PACKS.Welcome.cents,
     target: { kind: "pack", packId: "Welcome" },
     quote: QUOTE,
   });
@@ -1272,7 +1272,7 @@ it("reads the quest bonus of the shop's own game on the card, at checkout and on
   for (const { line } of purchaseItems(welcome, 25)) expect(card?.textContent).toContain(line);
   await act(async () => page.querySelector<HTMLButtonElement>('[data-offer-buy="pack:Welcome"]')!.click());
   expect(rewardsShown(page.querySelector('[data-direct-checkout="pack:Welcome"]'))).toEqual(itemsOf(welcome, 25));
-  await press(page, words.fragmentsPage.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+  await press(page, words.fragmentsPage.pay(SHOP_PACKS.Welcome.cents));
   await payInChosenToken(page);
   await settled(() => expect(document.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());
   expect(rewardsShown(document.querySelector('[data-fragments-delivered="pack"]'))).toEqual(itemsOf(welcome, 25));
@@ -1286,7 +1286,7 @@ it("runs direct checkout for Packs and Seal and handles 409 conflicts", async ()
     .mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"))
     .mockResolvedValueOnce({
       fragments: 0,
-      cents: SHOP_PACK_PRICE_CENTS.FillRelics10,
+      cents: SHOP_PACKS.FillRelics10.cents,
       target: { kind: "pack", packId: "FillRelics10" },
       quote: QUOTE,
     });
@@ -1311,7 +1311,7 @@ it("runs direct checkout for Packs and Seal and handles 409 conflicts", async ()
   expect(rewardsShown(page.querySelector('[data-direct-checkout="pack:FillRelics10"]'))).toEqual(
     itemsOf({ kind: "pack", packId: "FillRelics10" }, null),
   );
-  await press(page, words.fragmentsPage.pay(SHOP_PACK_PRICE_CENTS.FillRelics10));
+  await press(page, words.fragmentsPage.pay(SHOP_PACKS.FillRelics10.cents));
   expect(price).toHaveBeenCalledWith(GAME, { kind: "pack", packId: "FillRelics10" });
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
@@ -1395,7 +1395,7 @@ it("lets a player leave DirectCheckout back to buying Fragments and resets direc
   const wallet = installWallet("argentX", { account: WALLET });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
     fragments: 0,
-    cents: SHOP_PACK_PRICE_CENTS.Welcome,
+    cents: SHOP_PACKS.Welcome.cents,
     target: { kind: "pack", packId: "Welcome" },
     quote: QUOTE,
   });
@@ -1418,7 +1418,7 @@ it("lets a player leave DirectCheckout back to buying Fragments and resets direc
 
   await act(async () => page.querySelector<HTMLButtonElement>('[data-offer-buy="pack:Welcome"]')!.click());
   expect(page.querySelector('[data-direct-checkout="pack:Welcome"]')).not.toBeNull();
-  await press(page, words.fragmentsPage.pay(SHOP_PACK_PRICE_CENTS.Welcome));
+  await press(page, words.fragmentsPage.pay(SHOP_PACKS.Welcome.cents));
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
   await settled(() => expect(document.querySelector('[data-fragments-delivered="pack"]')).not.toBeNull());

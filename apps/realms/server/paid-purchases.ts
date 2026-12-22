@@ -1,8 +1,7 @@
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
-import { directShopTargetCents, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { directShopTargetCents, isShopPackId, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import { isPurchaseRail, type PurchaseRail } from "@realms-world/identity";
-import { isShopPackId } from "./shop-targets";
 
 type PurchasedTarget =
   | { kind: "fragments"; fragments: number }

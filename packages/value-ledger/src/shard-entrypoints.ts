@@ -15,6 +15,7 @@ const ROUTES = {
   grant_seal: "refused",
   credit_fragments: "admin",
   credit_pack: "admin",
+  credit_boon_pack: "admin",
   credit_seal: "admin",
   carry_glory: "admin",
   grant_skin: "admin",

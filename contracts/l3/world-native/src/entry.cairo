@@ -22,6 +22,7 @@ pub trait IHomeGrants<T> {
     fn grant_seal(ref self: T, game_id: u32, account: ContractAddress);
     fn credit_fragments(ref self: T, game_id: u32, credit: crate::fragments::FragmentCredit);
     fn credit_pack(ref self: T, game_id: u32, credit: crate::fragments::PackCredit);
+    fn credit_boon_pack(ref self: T, game_id: u32, credit: crate::fragments::PackCredit, day: u64);
     fn credit_seal(ref self: T, game_id: u32, credit: crate::fragments::SealCredit);
     fn carry_glory(ref self: T, carry: crate::glory::GloryCarry);
     fn grant_skin(ref self: T, grant: crate::skins::SkinGrant);

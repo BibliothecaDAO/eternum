@@ -4,7 +4,6 @@ use crate::resources::ResourceKey;
 
 const SEAL_DRIP_BIT: u8 = 1;
 const WELCOME_DRIP_BIT: u8 = 2;
-const SECONDS_PER_DAY: u64 = 86400;
 
 pub fn read(home: ResourceKey, day: u64) -> QuestProgress {
     let (progress, completed_level) = crate::state::read().quests.progress.read((home.game_id, home.entity_id, day));
@@ -56,9 +55,7 @@ pub fn grant_daily_fragment_drip(game_id: u32, actor: starknet::ContractAddress,
         amount += crate::fragments::SEAL_DAILY_QUEST_FRAGMENTS.into();
     }
     let welcome_claims = state.entry.welcome_drip_claims.read((game_id, actor));
-    let max_welcome_claims: u8 = (crate::fragments::WELCOME_PACK_BOOST_SECONDS.into() / SECONDS_PER_DAY)
-        .try_into()
-        .unwrap();
+    let max_welcome_claims: u8 = crate::fragments::offer(crate::fragments::ShopPackId::Welcome).quest_boost_days;
     let mut claimed_welcome = false;
     if (paid & WELCOME_DRIP_BIT) == 0
         && timestamp < state.entry.quest_boosts.read((game_id, actor))
