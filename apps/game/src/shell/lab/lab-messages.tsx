@@ -36,6 +36,9 @@ const LAB_GIFTS = {
   referral: [
     { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.friendReached("Mira"), line: "gift-1-1" },
   ],
+  invited: [
+    { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.sharedWithInviter("Mira"), line: "gift-1-1" },
+  ],
   giveaway: [{ kind: "pack", packId: "Welcome", reason: "Gift from Clash of Coins", line: "gift-1-1" }],
   bunker: [
     {
@@ -62,6 +65,7 @@ const LAB_MESSAGES: Record<string, ReactNode> = {
   "gift-one": giftCard(LAB_GIFTS.one),
   "gift-grouped": giftCard(LAB_GIFTS.grouped),
   "gift-referral": giftCard(LAB_GIFTS.referral),
+  "gift-invited": giftCard(LAB_GIFTS.invited),
   "gift-giveaway": giftCard(LAB_GIFTS.giveaway),
   "gift-bunker": giftCard(LAB_GIFTS.bunker),
   "gift-season-one": giftCard(LAB_GIFTS.seasonOne),

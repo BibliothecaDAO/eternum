@@ -281,6 +281,7 @@ export type AccountCredit = typeof accountCreditSchema.Type;
 const giftReasonSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("label"), label: Schema.String }),
   Schema.Struct({ kind: Schema.Literal("friend"), friend: Schema.NullOr(Schema.String) }),
+  Schema.Struct({ kind: Schema.Literal("inviter"), inviter: Schema.NullOr(Schema.String) }),
 ]);
 const sentGiftSchema = Schema.Struct({
   credit: Schema.String,

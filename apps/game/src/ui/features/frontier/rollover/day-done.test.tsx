@@ -705,6 +705,14 @@ describe("the gift reveal, once for each credit into the account", () => {
     await vi.waitFor(() => expect(reasonShown()).toEqual([words.gifts.one, words.gifts.friendReached("Mira")]));
   });
 
+  it.each(["Mira", null])("tells an invited player whose first Veil Boss paid them both (%s)", async (inviter) => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([credit("invited:0xf00", 100)] as never);
+    listGifts(sent("invited:0xf00", { reason: { kind: "inviter", inviter } }));
+    await enter();
+    expect(reasonShown()).toEqual([words.gifts.one, words.gifts.sharedWithInviter(inviter)]);
+  });
+
   it("waits while a checkout is open, then opens only the purchase whose checkout closed before showing it", async () => {
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts([credit("stripe:pi_shown", 1_000), credit("stripe:pi_left", 500)] as never);

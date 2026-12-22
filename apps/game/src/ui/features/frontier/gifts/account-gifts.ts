@@ -66,5 +66,15 @@ const isSentHere = (gift: SentGift, at: GiftAccount) =>
   (gift.gameId === null || gift.gameId === at.gameId) &&
   (gift.chainId === null || BigInt(gift.chainId) === BigInt(at.chainId));
 
-const reasonOf = ({ reason }: SentGift): string | null =>
-  reason === null ? null : reason.kind === "label" ? reason.label : words.gifts.friendReached(reason.friend);
+const reasonOf = ({ reason }: SentGift): string | null => {
+  switch (reason?.kind) {
+    case undefined:
+      return null;
+    case "label":
+      return reason.label;
+    case "friend":
+      return words.gifts.friendReached(reason.friend);
+    case "inviter":
+      return words.gifts.sharedWithInviter(reason.inviter);
+  }
+};
