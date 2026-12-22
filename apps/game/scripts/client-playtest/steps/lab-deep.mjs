@@ -459,6 +459,8 @@ const mistBreaksStep = (ending) => ({
         ),
 });
 
+const LEADING_HEIGHT = 64_000;
+
 export function raceEndSteps(result) {
   const won = wordAt("recap.tookTheSeason");
   const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${won}`;

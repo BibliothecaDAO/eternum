@@ -455,6 +455,8 @@ const PICTURE_DRAWN = `(image) => {
   };
 }`;
 
+const LINED_UP = 2;
+
 const drawnWhole = (picture) =>
   Boolean(picture) &&
   picture.naturalWidth > 0 &&

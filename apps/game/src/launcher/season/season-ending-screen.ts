@@ -34,14 +34,17 @@ export const seasonEndingScreen = (
     {
       gap: 8,
       align: "center",
-      element: { tag: "div", attributes: { role: "status", "data-season-ending": "" } },
+      element: {
+        tag: "div",
+        attributes: { role: "status", "data-season-ending": "" },
+        layer: { modal: false, close: finish, closesOutside: true },
+      },
     },
   );
   return stack(
     [
-      column([], { width, height, element: { tag: "button", label: words.continue, press: finish } }),
       shade(width, SHADE, "top", 0.6),
-      stack([line], { width, pad: [Math.round(height * FROM_TOP), 0, 0, 0], justify: "center", silent: true }),
+      stack([line], { width, pad: [Math.round(height * FROM_TOP), 0, 0, 0], justify: "center" }),
     ],
     { width, height },
   );

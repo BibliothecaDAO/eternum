@@ -1641,7 +1641,6 @@ const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
 const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} or these LORDS return to the treasury`;
 const TRANSACTION = "Transaction";
 const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
-const AUTOMATIC_LORDS_PAYOUT = "LORDS are paid out automatically at season end";
 /** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
 const withdrawalUnknown = (amount: string) => `No answer yet for these ${amount}`;
 
