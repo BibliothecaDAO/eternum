@@ -20,22 +20,19 @@ export const labQuestRulesFact = (key = "0xa70") => ({
   },
 });
 
-/** The daily quests on the real HUD, each running (`quest-map`) and ready to claim (`quest-map-done`). */
 export const QUEST_SCENARIOS: Record<string, () => LabScenario> = Object.fromEntries(
   dailyQuests.flatMap(({ id, name }) => [
-    [`quest-${name.toLowerCase()}`, () => questScenario(questDay(id), false)],
-    [`quest-${name.toLowerCase()}-done`, () => questScenario(questDay(id))],
+    [`quest-${name.toLowerCase()}`, () => questScenario(seedDrawing(id), false)],
+    [`quest-${name.toLowerCase()}-done`, () => questScenario(seedDrawing(id))],
   ]),
 );
 
-/** The first game seed whose opening day draws the quest. */
-function questDay(id: QuestId): bigint {
+function seedDrawing(id: QuestId): bigint {
   let seed = 1n;
   while (dailyQuest(seed, 0) !== id) seed += 1n;
   return seed;
 }
 
-/** A quest on the real HUD, completed unless asked running; the lab supplies the contract's collection result. */
 export function questScenario(seed?: bigint, completed = true): LabScenario {
   const scenario = spireScenario();
   const { store, startsAt } = scenario;

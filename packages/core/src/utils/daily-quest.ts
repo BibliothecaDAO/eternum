@@ -2,7 +2,6 @@ import { shortString } from "starknet";
 import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { poseidonOf } from "./hashing";
 
-/** The contract's quest bag, including its boundary swap. Day indices start at zero. */
 export function dailyQuest(seed: bigint, day: number): number {
   if (!Number.isSafeInteger(day) || day < 0) throw new Error("Invalid quest day");
   const round = Math.floor(day / quest.QUEST_COUNT);
@@ -37,7 +36,6 @@ function shuffleBag(seed: bigint, round: number): number[] {
 
 const DAYS_PER_WEEK = 7;
 
-/** The quests of the seven days a day falls in, by day index: the week the Today page shows. */
 export function questWeek(seed: bigint, day: number): { day: number; quest: number }[] {
   const first = Math.floor(day / DAYS_PER_WEEK) * DAYS_PER_WEEK;
   return Array.from({ length: DAYS_PER_WEEK }, (_, index) => ({
