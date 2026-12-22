@@ -178,7 +178,7 @@ export const nativeFragmentConstants = {
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
   "SWORDS_SHIELDS_PACK_QTY": 5,
-  "STAMINA_REFILL_DAILY_LIMIT": 1,
+  "STAMINA_REFILL_DECAY_PERCENT": 20,
   "SEASON_ITEM_MASK": 24
 } as const;
 export const nativeFamilyConstants = {
@@ -441,4 +441,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "50ee6e8f38c1d3d4502d887c199822324f12e074eed62286bf665f80d2045c42";
+export const nativeBalanceIdentity = "9202a1394d5824181b80ab2987ede7811f0d3a071cff7e12cdeb666719ec0757";

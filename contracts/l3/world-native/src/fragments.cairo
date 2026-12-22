@@ -27,7 +27,7 @@ pub const REFILL_PACK_QTY: u8 = 10;
 pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
 pub const SWORDS_SHIELDS_PACK_QTY: u8 = 5;
-pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
+pub const STAMINA_REFILL_DECAY_PERCENT: u8 = 20;
 pub const SEASON_ITEM_MASK: u16 = 24;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -135,6 +135,20 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
 pub fn pack_of(pack_id: u8) -> ShopPackId {
     let mut fields = array![pack_id.into()].span();
     Serde::deserialize(ref fields).expect('unknown pack')
+}
+
+pub fn stamina_refill_gain(maximum: u64, used_today: u8) -> u64 {
+    let kept: u256 = (100 - STAMINA_REFILL_DECAY_PERCENT).into();
+    let mut gain: u256 = maximum.into();
+    let mut whole: u256 = 1;
+    for _ in 0..used_today {
+        gain = gain * kept;
+        whole = whole * 100;
+        if gain < whole {
+            return 0;
+        }
+    }
+    (gain / whole).try_into().unwrap()
 }
 
 pub fn item_price(kind: ShopItemKind) -> u128 {

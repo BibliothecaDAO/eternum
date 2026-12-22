@@ -124,8 +124,6 @@ const listOr = (items: readonly string[]) =>
       : (items[0] ?? "");
 const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
-const refillsADay =
-  fragments.STAMINA_REFILL_DAILY_LIMIT === 1 ? "once" : `${n(fragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
   sharedWords.layerNames.map((name, index) => (index === sharedWords.layerNames.length - 1 ? `the ${name}` : name)),
@@ -1016,7 +1014,7 @@ export const FRONTIER = {
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
     sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
-    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
+    staminaRule: `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(fragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     giftSealName: words.shop.giftPass,
     giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,

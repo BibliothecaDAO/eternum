@@ -201,11 +201,7 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const refillsADay =
-    nativeFragments.STAMINA_REFILL_DAILY_LIMIT === 1
-      ? "once"
-      : `${n(nativeFragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
-  const staminaRule = `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
+  const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
   const layerswapNetworkNames = {

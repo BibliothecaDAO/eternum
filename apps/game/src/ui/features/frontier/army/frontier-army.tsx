@@ -23,7 +23,7 @@ import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../
 import { useArmySpireStatus } from "../spire-card";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
 import { ArmyDetail } from "./army-panel";
-import { ArmyRefill, useArmyShowsRefill } from "./army-refill";
+import { ArmyRefill, NextRefillLine, useArmyShowsRefill } from "./army-refill";
 import { ArmyOathEffects, ArmyOathSockets } from "./oath-slots";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
@@ -198,7 +198,8 @@ const ArmyPanel = ({
         ownerAspect={isOwn ? null : ownerAspect}
         side={side}
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
-        refill={isOwn && canRefill ? <ArmyRefill army={army} /> : undefined}
+        refill={isOwn && canRefill ? <ArmyRefill army={army} spelled /> : undefined}
+        nextRefill={isOwn && canRefill ? <NextRefillLine army={army} /> : undefined}
       />
       <ArmyOathSockets explorerId={army.explorerId} readOnly={!isOwn} />
       <ArmyOathEffects explorerId={army.explorerId} />

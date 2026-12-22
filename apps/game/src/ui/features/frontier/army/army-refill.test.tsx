@@ -17,7 +17,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ShopOpener } from "../shop/shop-sheet";
-import { ArmyRefill, staminaRefillPress } from "./army-refill";
+import { ArmyRefill, NextRefillLine, staminaRefillPress } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 
 const PLAYER = "0x111";
@@ -37,7 +37,13 @@ afterEach(() => {
 });
 
 const army = (over: Partial<DockArmy> = {}): DockArmy =>
-  ({ explorerId: 201, stamina: { current: 20, max: 150, perExplore: 20 }, ethereal: undefined, ...over }) as DockArmy;
+  ({
+    explorerId: 201,
+    stamina: { current: 20, max: 150, perExplore: 20 },
+    nextRefill: 120,
+    ethereal: undefined,
+    ...over,
+  }) as DockArmy;
 
 const render = (
   heldRefills: number,
@@ -81,7 +87,7 @@ const render = (
 it("uses one held Stamina Refill in a single tap with a compact kit button", async () => {
   const { useItem } = render(3, army());
   const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-  expect(button?.textContent).toBe(words.shop.itemShort("StaminaRefill", 3));
+  expect(button?.textContent).toBe(`${words.shop.itemShort("StaminaRefill", 3)}${words.shop.refillGives(120)}`);
   expect(button?.disabled).toBe(false);
   await act(async () => button!.click());
   expect(useItem).toHaveBeenCalledOnce();
@@ -106,10 +112,9 @@ it("hides Refill in the Deep, when stamina is full, while the count is unknown, 
   expect(staminaRefillPress(army(), { useItem: true, shop: false }, 1)?.action).toBe("use");
   expect(staminaRefillPress(army(), sold, undefined)).toBeNull();
   expect(staminaRefillPress(army({ ethereal: 3 }), sold, 2)).toBeNull();
-  expect(staminaRefillPress(army({ stamina: { current: 150, max: 150, perExplore: 20 } }), sold, 2)).toBeNull();
-  expect(staminaRefillPress(army({ stamina: { current: 149, max: 150, perExplore: 20 } }), sold, 1)?.action).toBe(
-    "use",
-  );
+  expect(staminaRefillPress(army({ nextRefill: 0 }), sold, 2)).toBeNull();
+  expect(staminaRefillPress(army({ nextRefill: undefined }), sold, 2)).toBeNull();
+  expect(staminaRefillPress(army({ nextRefill: 1 }), sold, 1)?.action).toBe("use");
   render(3, army({ ethereal: 3 }));
   expect(host.querySelectorAll("button")).toHaveLength(0);
   render(0, army(), nativeReleaseConstants.SEAL_RELEASE, ["UseItem"]);
@@ -130,4 +135,16 @@ it("hides stamina refills when UseItem is disabled or before Seal release", () =
   expect(host.querySelectorAll("button")).toHaveLength(0);
   render(3, army(), nativeReleaseConstants.SEAL_RELEASE - 1);
   expect(host.querySelectorAll("button")).toHaveLength(0);
+});
+
+it("spells what the next refill adds to the bar, as a share of it, and nothing when it adds none", () => {
+  const line = (over: Partial<DockArmy>) => {
+    act(() => root.render(<NextRefillLine army={army(over)} />));
+    return host.textContent;
+  };
+  expect(line({ stamina: { current: 20, max: 240, perExplore: 20 }, nextRefill: 153 })).toBe(
+    words.shop.nextRefill(153, 240),
+  );
+  expect(host.querySelector<HTMLElement>("[data-next-refill]")?.dataset.nextRefill).toBe("153");
+  expect(line({ nextRefill: 0 })).toBe("");
 });

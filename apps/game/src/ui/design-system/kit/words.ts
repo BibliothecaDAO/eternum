@@ -355,12 +355,11 @@ const SITES = "Sites";
 const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
-const timesADay = (count: number) => (count === 1 ? "once" : `${formatExact(count)} times`);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Full bar, ${timesADay(nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT)} per army each game day · above the ${DEEP}`,
+    detail: `No daily limit · ${formatPercent(nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT / 100)} less each repeat on the same army today · resets each day · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -1542,6 +1541,9 @@ const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
+  nextRefill: (gain: number, max: number) =>
+    `Next ${SHOP_ITEM_WORDS.StaminaRefill.name}: +${formatExact(gain)} ${STAMINA} (${formatPercent(Math.round((gain * 100) / max) / 100)} of bar)`,
+  refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,

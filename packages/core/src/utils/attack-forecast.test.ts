@@ -22,7 +22,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
-import { realmSlotKey } from "../managers/troop-stamina";
+import { realmSlotKey, staminaRefillGain } from "../managers/troop-stamina";
 import { ARMY_RELIC_KINDS } from "./army-relics";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
@@ -171,6 +171,7 @@ function match(family: number) {
       stamina = 100n,
       settledAt = NOW,
       oaths = 0,
+      refills = 0,
     } = {},
   ) => {
     write("ExplorerTroops", {
@@ -190,7 +191,7 @@ function match(family: number) {
       write("RealmSlot", {
         ...realmSlotKey({ game_id: GAME_ID, owner }, 0),
         day: BigInt(day),
-        refills: 0,
+        refills,
         oaths: 0,
         explorer_id,
         stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
@@ -630,6 +631,16 @@ describe("one attack forecast for every combat surface", () => {
       expect(endingProjected!.exchange.defenderLoss).toBe(refilled.exchange.defenderLoss);
       expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
     }
+
+    const slotted = { slotted: true, settledAt: nearDayEnd, oaths: skill };
+    const fifthRefill = campWorld();
+    fifthRefill.army(10, 1, beside(site), { ...slotted, stamina: 2n, refills: 4 });
+    const partlyFull = campWorld();
+    partlyFull.army(10, 1, beside(site), { ...slotted, stamina: BigInt(2 + staminaRefillGain(maxKnight, 4)) });
+    const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
+    expect(fromPartBar?.outcome).toBe("fights");
+    if (fromPartBar?.outcome === "fights")
+      expect(projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd))?.fight).toEqual(fromPartBar.fight);
 
     const distantGame = campWorld();
     distantGame.army(10, 1, beside(site, 3), { stamina: 2n });

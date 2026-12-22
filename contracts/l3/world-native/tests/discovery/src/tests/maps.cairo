@@ -107,7 +107,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day() {
         * (100 - crate::oaths::FOX_REVEAL_DISCOUNT_PERCENT.into())
         / 100;
     let step = core::cmp::min(scout_step, (stamina.stamina_travel_stamina_cost - stamina.stamina_bonus_value).into());
-    let bought = Into::<u8, u128>::into(crate::fragments::STAMINA_REFILL_DAILY_LIMIT) * bar;
+    let bought = bar * 100 / crate::fragments::STAMINA_REFILL_DECAY_PERCENT.into();
     let tiles = (bar + regained + wells + bought) / step;
     assert!(reach + tiles < (spacing() / 2).into(), "an army can reach the border of its map in one day");
 }
