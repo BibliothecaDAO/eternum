@@ -238,7 +238,36 @@ const boxAround = (regions) => {
 export const DEPLOY_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep("deploy", "CreateExplorer", deployFromTheDock, armyDeployed),
+  {
+    name: "conscription-waits-for-the-city",
+    play: ({ browser }) => readResearchRow(browser, researchRules.CONSCRIPTION_RESEARCH),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.state === "locked" &&
+      played.reasons?.includes(wordTemplateAt("researchTree.needsLevel", [REALM_LEVELS[1]]))
+        ? completed(played)
+        : failed("Conscription must be locked at a Settlement and name the City", played),
+  },
 ];
+
+const researchNode = (row) => `[data-node="row-${row}"]`;
+
+async function readResearchRow(browser, row) {
+  await openPlace(browser, HUD_WORDS.research);
+  const node = await readUntil(() => browser.read(elementAt(researchNode(row))), Boolean, SHEET_WAIT_MS);
+  if (!node) return { node };
+  browser.read(`Boolean(document.querySelector('${researchNode(row)}').scrollIntoView({ block: "nearest" }) ?? true)`);
+  browser.tap(browser.read(elementAt(researchNode(row))).offset);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-research-footer] [data-lock-reason]"))`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  return browser.read(`JSON.stringify({
+    state: document.querySelector('${researchNode(row)}')?.dataset.state ?? null,
+    reasons: [...document.querySelectorAll("[data-research-footer] [data-lock-reason]")].map((reason) => reason.textContent.trim()),
+  })`);
+}
 
 export const SETTLE_ACTION_STEPS = [
   clickToResultStep("settle", "SettleSeason", playFromTheHomeCard, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
@@ -278,9 +307,21 @@ export const RESEARCH_ACTION_STEPS = [
       });
     return played.watching && { watch: "fields-raised" };
   }),
+  {
+    name: "last-levels-are-complete",
+    play: async ({ browser }) => ({
+      rations: browser.read(elementAt(researchNode(researchRules.RATIONS_RESEARCH)))?.state ?? null,
+      oathSlots: browser.read(elementAt(researchNode(researchRules.OATH_SLOTS_RESEARCH)))?.state ?? null,
+    }),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.rations === "done" && played.oathSlots === "done"
+        ? completed(played)
+        : failed("Rations 19 and Oath slots 2 must show as complete", played),
+  },
 ];
 
-const FIELDS_NODE = `[data-node="row-${researchRules.FIELDS_RESEARCH}"]`;
+const FIELDS_NODE = researchNode(researchRules.FIELDS_RESEARCH);
 
 async function raiseFields({ browser, extraScreenshot }) {
   const node = await readUntil(() => browser.read(elementAt(FIELDS_NODE)), Boolean, SHEET_WAIT_MS);
@@ -386,10 +427,13 @@ const passHeld = `(() => {
 
 const WELL_LORE_NODE = '[data-node="well"]';
 
+const SHRINE_LORE_NODE = '[data-node="shrine"]';
+
 async function researchWellLore({ browser }) {
   await openPlace(browser, HUD_WORDS.research);
   const node = await readUntil(() => browser.read(elementAt(WELL_LORE_NODE)), Boolean, SHEET_WAIT_MS);
-  if (!node || node.state !== "ready") return { node };
+  const shrine = browser.read(elementAt(SHRINE_LORE_NODE))?.state ?? null;
+  if (!node || node.state !== "ready" || shrine !== "locked") return { node, shrine };
   browser.tap(node.offset);
   const research = await readUntil(() => browser.read(buttonNamed("Upgrade Well lore")), Boolean, SHEET_WAIT_MS);
   if (!research) return { node, research };
@@ -401,7 +445,8 @@ async function researchWellLore({ browser }) {
 const wellLoreResearched = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
   return answer?.answered.some(({ model }) => model === "RealmResearch") === true &&
-    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done";
+    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done" &&
+    document.querySelector(${JSON.stringify(SHRINE_LORE_NODE)})?.dataset.state === "ready";
 })()`;
 
 export const DEMOLISH_ACTION_STEPS = [

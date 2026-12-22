@@ -9,7 +9,11 @@ import { balancesPaid } from "./spire-scenario";
 const RESEARCHED_REALM = {
   castle: RealmLevels.Empire,
   essence: 100_000,
-  levels: { [research.FIELDS_RESEARCH]: 6 } as Readonly<Record<number, number>>,
+  levels: {
+    [research.FIELDS_RESEARCH]: 6,
+    [research.RATIONS_RESEARCH]: 19,
+    [research.OATH_SLOTS_RESEARCH]: 2,
+  } as Readonly<Record<number, number>>,
 };
 
 export const researchScenario = ({
