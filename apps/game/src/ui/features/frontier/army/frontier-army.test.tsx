@@ -82,9 +82,16 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", () => {
+vi.mock("@/hooks/helpers/use-native-facts", async () => {
+  const { default: release } =
+    await import("../../../../../../../contracts/l3/world-native/schema/release-definition.json");
+  const held: Record<string, unknown> = {
+    ArmyProgress: game.progress,
+    ResearchRules: game.researchRules,
+    SliceRules: { ...release.definition.rules, game_id: 1 },
+  };
   const store = {
-    get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined),
+    get: (model: string) => held[model],
     requireOrAbsent: () => ({ known: { level: 0 } }),
   };
   return {
