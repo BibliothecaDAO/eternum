@@ -156,6 +156,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
           <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow opens="chat" />} />
+          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow opens="news" />} />
           <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />

@@ -23,7 +23,6 @@
   "apps/game/src/shell/news/patch-notes.test.tsx": 6,
   "apps/game/src/shell/not-found.test.ts": 2,
   "apps/game/src/shell/play/play-page.test.tsx": 26,
-  "apps/game/src/shell/play/seal-code-card.test.tsx": 4,
   "apps/game/src/shell/profile/account-card.test.tsx": 5,
   "apps/game/src/shell/profile/account-deletion.test.tsx": 1,
   "apps/game/src/shell/profile/holdings-strip.test.tsx": 4,

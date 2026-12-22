@@ -1,18 +1,18 @@
 import type { RedeemCodeKind } from "@realms-world/identity";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import { heldLineOf, useRedeemSealCode, useSealCode } from "@/shell/play/seal-code";
-import { prefilledCode } from "@/shell/play/seal-code-card";
+import { heldLineOf, prefilledCode, useRedeemSealCode, useSealCode } from "@/shell/play/seal-code";
 
 import { useReportedFailure } from "../windows/service-failure";
 
-export const useCodeEntry = (owner: string | null, onGranted?: (kind: RedeemCodeKind) => void) => {
+export const useCodeEntry = (owner: string | null) => {
+  const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   const linkedCode = prefilledCode(useLocation().search);
   const held = useSealCode(owner);
   const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, {
     initialCode: linkedCode,
-    onGranted,
+    onGranted: setGranted,
   });
   useEffect(() => {
     if (linkedCode !== "") typeCode(linkedCode);
@@ -20,6 +20,8 @@ export const useCodeEntry = (owner: string | null, onGranted?: (kind: RedeemCode
   useReportedFailure("season", held.error);
   useReportedFailure("season", refusalLine ? null : redeem.error);
   return {
+    granted,
+    collect: () => setGranted(null),
     unread: held.isError ? () => void held.refetch() : null,
     heldLine: held.data ? heldLineOf(held.data) : null,
     entry: held.data
@@ -36,4 +38,5 @@ export const useCodeEntry = (owner: string | null, onGranted?: (kind: RedeemCode
   };
 };
 
-export type CodeEntry = NonNullable<ReturnType<typeof useCodeEntry>["entry"]>;
+export type CodeReading = ReturnType<typeof useCodeEntry>;
+export type CodeEntry = NonNullable<CodeReading["entry"]>;
