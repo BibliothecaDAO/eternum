@@ -18,7 +18,6 @@ writeFileSync(
   [cases.length, ...cases.flat(), bareArmyIntoEmptySlot, ""].join("\n"),
 );
 
-// Relics are ordered Blade, Ward, Stamina, Antidote. Each has carried rank, active rank and expiry.
 const now = 1200;
 const armyOaths = 12;
 const armyRelics = [

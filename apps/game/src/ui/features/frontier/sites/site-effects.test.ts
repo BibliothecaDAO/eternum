@@ -16,7 +16,7 @@ import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { campBeside, relicEffectFact, SITE_TILE } from "./site-fixture";
+import { campBeside, SITE_TILE } from "./site-fixture";
 import { readSiteCard } from "./site-card-plan";
 import { readClearedSite } from "./site-receipt";
 

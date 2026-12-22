@@ -20,7 +20,6 @@ import { offeredPick } from "./oath-pick-scenario";
 
 /** The realm the army comes from, and whose player the lab signs as. */
 const HOME = 7;
-/** The owner's fight on prod (10-25): 4,015 knights against a camp's 999. */
 const ARMY_TROOPS = 4_015n;
 const GUARD_TROOPS = 999n;
 const TROOPS_LOST = 4n;
@@ -51,10 +50,6 @@ const earnedOathPick = (chain: NativeFactStore): LabFact => {
   };
 };
 
-/**
- * The owner's card of 31 October (/lab/game?scenario=camp-far): 1,626 knights two tiles from a camp guarded by 3,000,
- * out of an attack's reach. The card forecasts the attack all the same; only Attack waits for the army to arrive.
- */
 export const campFarScenario = (): LabScenario => campScenario(1_626n, 3_000n, twoTilesFrom);
 
 const campScenario = (

@@ -27,11 +27,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  nativeFactModels,
-  type NativeRows,
-  type NativeStoryVariant,
-} from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 

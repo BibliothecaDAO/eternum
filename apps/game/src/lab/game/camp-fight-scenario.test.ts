@@ -108,6 +108,5 @@ it("stands the far camp's army out of an attack's reach, and the card forecasts 
   expect(army.troops.count).toBe(1_626n * RESOURCE_PRECISION_BIGINT);
   expect(plan.guard?.count).toBe(3_000);
   expect(plan.inReach).toBe(false);
-  // Forecast the next attack from beside the camp; a possible second attack does not belong in this result.
   expect(plan.fight).toEqual({ troopsLost: 1_000, guardLeft: 2_458 });
 });

@@ -1073,8 +1073,6 @@ it.each([
     }
   };
 
-  // The file's original clock already expires the army's stamina relic. At the guard's Blade expiry,
-  // project the same raw vector independently because the file has no expired guard effect.
   await sign(timestamp, commitment);
   if (!loaded) return;
   const expiry = blade.expiresAt;

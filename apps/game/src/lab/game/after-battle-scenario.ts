@@ -12,14 +12,6 @@ const CLEARED_CAMP = 711;
 /** How long both stay on battle cooldown after the fight: longer than a session. */
 const COOLDOWN_SECONDS = 3_600;
 
-/**
- * The owner's army on prod just after its fight (/lab/game?scenario=after-battle): Frontier game 1, 25 October 2026 at
- * 20:53Z, army 0x1703b000000074 attacked the camp beside it, 4,716 knights against 3,000, and both were left standing,
- * 4,015 against 999, each on its battle cooldown (owner: "I hover the tile but no label ?"). It stood on the tile of
- * the camp it had cleared at 19:43Z (0x1703b000000076, beside the camp), where only the camp's cleared marker is left.
- * Here realm 7's army is those 4,015 knights on a cleared camp beside a camp guarded by 999, both on cooldown. The keys are the spire fixture's own for the
- * army's row and the camp it moves away (site-fixture.ts), so each row is rewritten in place.
- */
 export const afterBattleScenario = (): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
@@ -150,13 +142,6 @@ const fight = (
 /** The guard's losses and the attacker's, in the lab's fight: the guard falls, the attacker loses a third of its count. */
 const ATTACKER_LOSS_DIVISOR = 3n;
 
-/**
- * The same army beside the same camp, ready to fight (/lab/game?scenario=fight): its stamina full and no cooldown on
- * either side. The chain answers BattleGuard as a won fight writes it (guards.cairo's battle_guard): the guard's troops
- * gone and the guard destroyed at the fight's moment, the attacker's count less its losses, its attack stamina paid and
- * its battle cooldown set. The losses are the lab's own fixed outcome, not the combat formula: what is timed is the
- * client drawing the fight's facts.
- */
 export const fightScenario = (): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
@@ -174,11 +159,6 @@ export const fightScenario = (): LabScenario => {
   };
 };
 
-/**
- * The same camp and army (/lab/game?scenario=fight-lost), but the fight costs the army its life: the chain answers its
- * BattleGuard with the army gone and the guard standing, as the contract leaves a lost attacker, so the HUD's loss can
- * be played (the playtest's lab-actions-fight-lost).
- */
 export const fightLostScenario = (): LabScenario => {
   const fight = fightScenario();
   return {
@@ -259,10 +239,6 @@ export const clearedCampAt = (
   }),
 });
 
-/**
- * A standing camp on the tile, guarded by the troops given: its structure, its site, its
- * guard and its tile's blocker.
- */
 export const siteAt = (
   store: ReturnType<typeof spireScenario>["store"],
   tile: { col: number; row: number },

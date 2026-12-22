@@ -303,10 +303,6 @@ const DAY_DONE = {
   onContinue: () => undefined,
 };
 
-/**
- * The same day 12 as its share card tells it: the day's fights and finds in order (a camp, two rifts, an army lost, a
- * guard that held, the beasts, a troll camp and a wild chest), its totals and its rank, on the lab's own game.
- */
 const DAY_SHARE: SharedDay = {
   player: WALLET_ADDRESS,
   game: { chainId: "0x1", gameId: 1 },

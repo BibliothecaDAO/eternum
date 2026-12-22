@@ -1,5 +1,4 @@
 import { nativeRaceConstants } from "@bibliothecadao/eternum/game-client";
-import { StructureType } from "@bibliothecadao/types";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { siteAt } from "./after-battle-scenario";
