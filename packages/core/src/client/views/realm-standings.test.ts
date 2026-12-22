@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ResourcesIds, type VeilBossKind } from "@bibliothecadao/types";
+import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { dayAtIndex } from "../../utils/days";
@@ -148,11 +148,7 @@ describe("a Realm's Glory", () => {
   };
 
   it("places each achievement of the contract once, 108 steps and 32,100 Glory in all", () => {
-    const source = readFileSync(
-      new URL("../../../../../contracts/l3/world-native/src/achievements.cairo", import.meta.url),
-      "utf8",
-    );
-    const declared = [...source.matchAll(/^pub const ([A-Z_]+): u8/gm)].map(([, name]) => name);
+    const declared = Object.keys(nativeIdentifiers.achievement);
     expect(Object.values(ACHIEVEMENT_PLACES).flat().toSorted()).toEqual(declared.toSorted());
     const all = standingOf(realmWith()).places.flatMap(({ achievements }) => achievements);
     expect(all.reduce((sum, { steps }) => sum + steps.length, 0)).toBe(108);
