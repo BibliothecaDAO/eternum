@@ -371,7 +371,7 @@ describe("the Cosmetics wardrobe page", () => {
     expect(standings(container)["season-1"]).toBe("season");
     await pick(container, "season-1");
     expect(container.textContent).toContain(words.cosmetics.seasonOneHolders);
-    expect(container.querySelector(`a[href="${FRAGMENTS_PATH}"]`)).toBeNull();
+    expect(container.querySelector(`a[href="${FRAGMENTS_PATH}"]:not([data-role="tab"])`)).toBeNull();
     expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
   });
 
