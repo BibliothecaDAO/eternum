@@ -19,7 +19,7 @@ test("refuses a ledger whose stored treasury is not the book's", () => {
 });
 
 test("funds a race with one approval and one funding call for the same amount, to the last wei", () => {
-  const funded = plan("fund", { shard: "0x456", game: "7", dollars: "1" }, { ...addresses, raceRewards: "0x9" });
+  const funded = plan("fund", { shard: "0x456", game: "7" }, { ...addresses, raceRewards: "0x9" });
   const amount = 2n ** 128n + 1n;
   assert.deepEqual(fundingCalls(funded, amount), [
     { contractAddress: "0x2", entrypoint: "approve", calldata: ["0x9", "0x1", "0x1"] },
@@ -27,18 +27,11 @@ test("funds a race with one approval and one funding call for the same amount, t
   ]);
 });
 
-test("funds a race from a whole dollar pool, counted in cents", () => {
-  const deployed = { ...addresses, raceRewards: "0x9" };
-  assert.equal(plan("fund", { shard: "0x456", game: "7", dollars: "5000" }, deployed).poolCents, 500_000);
-  for (const dollars of [undefined, "0", "-1", "2.5"])
-    assert.throws(() => plan("fund", { shard: "0x456", game: "7", dollars }, deployed), /--dollars/);
-});
-
 test("refuses funding before the deploy step wrote the address, and a race without its game or shard", () => {
   const race = { shard: "0x456", game: "7" };
   assert.throws(() => plan("fund", race), /names no raceRewards/);
   const deployed = { ...addresses, raceRewards: "0x9" };
-  assert.throws(() => plan("fund", { ...race, game: "0", dollars: "1" }, deployed), /--game/);
+  assert.throws(() => plan("fund", { ...race, game: "0" }, deployed), /--game/);
   assert.throws(() => plan("status", { game: "7" }, deployed), /--shard is required/);
   assert.throws(() => plan("post"), /Unknown race step/);
 });
