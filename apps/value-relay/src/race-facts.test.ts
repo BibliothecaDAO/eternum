@@ -19,6 +19,7 @@ const rows = (model: string, values: Record<string, unknown>[]) => ({
 const finished = (overrides: Record<string, Record<string, unknown>[]> = {}) => {
   const models: Record<string, Record<string, unknown>[]> = {
     RaceResult: [{ winner: 2, ended_at: "900", scheduled_end_at: "5000" }],
+    GameRelease: [{ release_id: 52, created_release_id: 51 }],
     HomeAspect: [
       { home: "5", aspect: 1 },
       { home: "9", aspect: 2 },
@@ -61,16 +62,19 @@ beforeEach(() => {
   serving();
 });
 
-it("reads the Glory each home still holds, won less spent, once the race has a result", async () => {
+it("shares a Season 1 race's whole funding by the Glory each home still holds, won less spent, from 1 Glory", async () => {
   const holdings = await read();
-  expect(holdings!.members).toEqual([
-    { home: 5n, held: 100n * GLORY },
-    { home: 9n, held: 100n * GLORY },
-    { home: 11n, held: GLORY - 1n },
-    { home: 12n, held: 0n },
+  expect(holdings!.pools).toEqual([
+    {
+      lords: "funded",
+      holdings: [
+        { home: 5n, held: 100n * GLORY },
+        { home: 9n, held: 100n * GLORY },
+      ],
+    },
   ]);
   expect(network.mock.calls.map(([url]) => String(url))).toEqual([
-    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult",
+    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult%2CGameRelease",
     "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect%2CRaceMember%2CGlorySpent%2CStructure&aspect_members=true",
   ]);
 });
@@ -100,9 +104,83 @@ it("owes nothing from members read at a block older than the one the result was 
   serving(finished(), { [MEMBERS]: 9 });
   expect(await read()).toBeNull();
   serving(finished(), { [MEMBERS]: 11 });
-  expect((await read())!.members).toHaveLength(4);
+  expect((await read())!.pools).toHaveLength(1);
 });
 it("reads nothing from an unavailable Herald", async () => {
   network.mockResolvedValue(new Response(null, { status: 503 }));
   await expect(read()).rejects.toThrow("confirmed_herald_read_unavailable");
+});
+
+const PROGRESS = 10n ** 9n;
+const threePools = (winner: number | null, overrides: Record<string, Record<string, unknown>[]> = {}) =>
+  finished({
+    RaceResult: [{ winner, ended_at: "900", scheduled_end_at: "5000" }],
+    GameRelease: [{ release_id: 52, created_release_id: 52 }],
+    HomeAspect: [
+      { home: "5", aspect: 1 },
+      { home: "9", aspect: 2 },
+      { home: "11", aspect: 2 },
+      { home: "12", aspect: 3 },
+    ],
+    RaceMember: [
+      { entity_id: "5", glory: String(300n * GLORY), contribution: String(50n * PROGRESS) },
+      { entity_id: "9", glory: String(100n * GLORY), contribution: String(30n * PROGRESS) },
+      { entity_id: "11", glory: "0", contribution: String(20n * PROGRESS) },
+      { entity_id: "12", glory: String(10_000n * GLORY), contribution: "0" },
+    ],
+    Achievement: [
+      { entity_id: "5", achievement: 11, count: "1" },
+      { entity_id: "9", achievement: 11, count: "3" },
+      { entity_id: "12", achievement: 10, count: "9000" },
+    ],
+    ...overrides,
+  });
+const owedBy = async (world: ReturnType<typeof finished>, funded = 0n) => {
+  serving(world);
+  const { total, rewards } = owedRace((await read())!, funded);
+  return { total, amounts: Object.fromEntries(rewards.map(({ home, amount }) => [String(home), amount])) };
+};
+
+it("adds a home's Glory pool, Progress pool and winners' bonus into one exact amount", async () => {
+  expect(await owedBy(threePools(2))).toEqual({
+    total: 250_000n * LORDS,
+    amounts: {
+      5: 125_000n * LORDS,
+      9: (25_000n + 30_000n + 30_000n) * LORDS,
+      11: (20_000n + 20_000n) * LORDS,
+    },
+  });
+  expect(network.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("models"))).toEqual([
+    "RaceResult,GameRelease",
+    "HomeAspect,RaceMember,Achievement,Structure",
+  ]);
+});
+it("pays the Glory and Progress pools in full and no bonus when the Mist wins", async () => {
+  expect(await owedBy(threePools(null))).toEqual({
+    total: 200_000n * LORDS,
+    amounts: { 5: 125_000n * LORDS, 9: 55_000n * LORDS, 11: 20_000n * LORDS },
+  });
+});
+it("shares the Glory pool among the homes that beat a Veil boss, whatever Glory the others hold", async () => {
+  const boss = { entity_id: "12", achievement: 11, count: "1" };
+  const homes = threePools(null)
+    .models.find(({ model }) => model === "Achievement")!
+    .rows.map(({ value }) => value);
+  expect((await owedBy(threePools(null))).amounts["12"]).toBeUndefined();
+  const withBoss = await owedBy(threePools(null, { Achievement: [...homes, boss] }));
+  expect(withBoss.amounts["12"]).toBe((100_000n * LORDS * 10_000n) / 10_400n);
+});
+it("owes the same three pools whatever amount was funded", async () => {
+  expect(await owedBy(threePools(2), LORDS)).toEqual(await owedBy(threePools(2), 9_000_000n * LORDS));
+});
+it("leaves a pool nobody qualifies for unpaid, and the other pools as they are", async () => {
+  expect(await owedBy(threePools(null, { Achievement: [] }))).toEqual({
+    total: 100_000n * LORDS,
+    amounts: { 5: 50_000n * LORDS, 9: 30_000n * LORDS, 11: 20_000n * LORDS },
+  });
+  const noProgress = [{ entity_id: "5", glory: String(300n * GLORY), contribution: "0" }];
+  expect(await owedBy(threePools(null, { RaceMember: noProgress }))).toEqual({
+    total: 100_000n * LORDS,
+    amounts: { 5: 100_000n * LORDS },
+  });
 });

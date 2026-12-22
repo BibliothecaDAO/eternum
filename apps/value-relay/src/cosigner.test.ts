@@ -7,6 +7,7 @@ import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-
 import { createCosigner, handleCosignRequest, type CosignerConfig } from "./cosigner";
 import { CosignerWait } from "./cosigner-client";
 import { RelayFailure } from "./ports";
+import { owedRace, type RaceHoldings } from "./race-facts";
 
 const calls = vi.hoisted(() => ({
   chain: vi.fn(),
@@ -114,9 +115,14 @@ beforeEach(() => {
   );
   calls.rewards.mockReturnValue("0x30");
   calls.race.mockResolvedValue({
-    members: [
-      { home: 5n, held: 10n * 10n ** 9n },
-      { home: 9n, held: 20n * 10n ** 9n },
+    pools: [
+      {
+        lords: "funded",
+        holdings: [
+          { home: 5n, held: 10n * 10n ** 9n },
+          { home: 9n, held: 20n * 10n ** 9n },
+        ],
+      },
     ],
     owners: new Map([
       [5n, 0x456n],
@@ -327,6 +333,52 @@ it.each([
   [racePay, { shard: "0x999" }],
 ])("refuses race terms the relay chose %j %j", async (terms, change) => {
   await expect(run({ ...terms, ...change })).rejects.toThrow();
+});
+it("signs the exact sum of a home's three pools and refuses it changed by 1", async () => {
+  const LORDS = 10n ** 18n;
+  const byProgress = [
+    { home: 5n, held: 1n },
+    { home: 9n, held: 2n },
+  ];
+  const holdings: RaceHoldings = {
+    pools: [
+      { lords: 100_000n * LORDS, holdings: [{ home: 5n, held: 7n }] },
+      { lords: 100_000n * LORDS, holdings: byProgress },
+      { lords: 50_000n * LORDS, holdings: byProgress },
+    ],
+    owners: new Map([
+      [5n, 0x456n],
+      [9n, 0x456n],
+    ]),
+  };
+  calls.race.mockResolvedValue(holdings);
+  const owed = owedRace(holdings, 0n);
+  expect(owed.rewards.map(({ amount }) => amount)).toEqual([
+    149_999_999_999_999_999_999_999n,
+    99_999_999_999_999_999_999_999n,
+  ]);
+  const read = calls.read.getMockImplementation()!;
+  const wei = (amount: bigint) => ({ low: amount, high: 0 });
+  const season = response(raceRewardsAbi, "get_race", {
+    funded: true,
+    pool: wei(250_000n * LORDS),
+    posted: true,
+    posted_at: 1000,
+    total: wei(owed.total),
+    paid: wei(0n),
+    closed: false,
+  });
+  calls.read.mockImplementation((query) => (query.entrypoint === "get_race" ? season : read(query)));
+  const post = { ...racePost, total: String(owed.total) };
+  expect(signedBy(await run(post), raceCosigningHash(raceDomain, post))).toBe(true);
+  for (const { home, amount } of owed.rewards) {
+    const pay = { ...racePay, home: String(home), amount: String(amount) };
+    expect(signedBy(await run(pay), raceCosigningHash(raceDomain, pay))).toBe(true);
+    for (const changed of [amount - 1n, amount + 1n])
+      await expect(run({ ...pay, amount: String(changed) })).rejects.toThrow("cosigner_race_differs");
+  }
+  for (const changed of [owed.total - 1n, owed.total + 1n])
+    await expect(run({ ...post, total: String(changed) })).rejects.toThrow("cosigner_race_differs");
 });
 it("signs nothing for a race with no confirmed result or no rewards address", async () => {
   calls.race.mockResolvedValue(null);
