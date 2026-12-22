@@ -210,3 +210,25 @@ fn shrine_pick(d: Deployment, key: ExplorerKey, root: u256) -> u16 {
     panic!("no shrine found")
 }
 
+
+#[test]
+fn a_veil_boss_beaten_counts_one_for_the_hunt() {
+    let (d, key) = setup(crate::quests::HUNT);
+    let home = home(d, key);
+    stand_in_ring(d, key, 1, 3);
+    let mut standing = army(d, key);
+    let center = crate::expeditions::region_center(
+        standing.coord, crate::balance::settlement::SETTLEMENT_SPACING_STEPS,
+    );
+    standing.coord = crate::geometry::neighbor(center, 0);
+    world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, standing);
+    let site = world_test_support::tests::registrar::raise_veil_boss(d, home, center, FIXTURE_START);
+    world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
+    assert_eq!(progress(d, home), 0);
+    apply(
+        d,
+        key.game_id,
+        Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site }),
+    );
+    assert_eq!(progress(d, home), 1);
+}

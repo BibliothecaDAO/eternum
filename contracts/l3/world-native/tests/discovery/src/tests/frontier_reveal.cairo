@@ -92,14 +92,7 @@ fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
         crate::logic::expeditions::clear_site(key, receipt);
         let cleared = crate::logic::expeditions::expedition_site(key).unwrap();
         assert_eq!(cleared.clear, Some(receipt));
-        assert_eq!(
-            crate::logic::map::occupancy(tile),
-            Some(
-                crate::map::TileOccupancy {
-                    entity_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,
-                },
-            ),
-        );
+        assert!(crate::logic::map::occupancy(tile).is_none());
         assert_eq!(crate::logic::map::entity_coord(key), Some(coord));
         assert_eq!(cleared.initial_guard_count, site.initial_guard_count);
         assert_eq!(site_reward(RIFT_CATEGORY, cleared, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
@@ -153,24 +146,11 @@ fn every_guarded_site_keeps_terrain_receipt_and_beaten_guards_and_removes_its_st
                     );
                 }
                 assert_eq!((site.col, site.row, site.alt), (coord.x, coord.y, coord.alt));
-                if category == crate::taxonomy::CAMP_CATEGORY {
-                    assert_eq!(
-                        crate::logic::map::occupancy(tile),
-                        Some(
-                            crate::map::TileOccupancy {
-                                entity_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,
-                            },
-                        ),
-                    );
-                } else {
-                    assert!(crate::logic::map::occupancy(tile).is_none());
-                    let army = unallocated + 5;
-                    crate::logic::map::MapState::occupy(
-                        tile, army, crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER, false,
-                    );
-                    assert_eq!(crate::logic::expeditions::expedition_site(key), Some(site));
-                    crate::logic::map::MapState::vacate(tile, army);
-                }
+                assert!(crate::logic::map::occupancy(tile).is_none());
+                let army = unallocated + 5;
+                crate::logic::map::MapState::occupy(tile, army, crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER, false);
+                assert_eq!(crate::logic::expeditions::expedition_site(key), Some(site));
+                crate::logic::map::MapState::vacate(tile, army);
             }
         },
     );

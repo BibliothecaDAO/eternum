@@ -51,6 +51,11 @@ fn every_found_guard_holds_its_rings_troops_ten_percent_more_or_less_two_times_b
             let coord = ring_tile(layer, ring, 0);
             assert_eq!(crate::logic::expeditions::ring_at(coord), ring);
             let (lower, upper) = *surface.at((ring - 1).into());
+            if layer == crate::expeditions::VEIL {
+                let boss = crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(1, coord));
+                assert_guards_within(rules, coord, BEASTS_CATEGORY, false, boss, lower * times, upper * times);
+                continue;
+            }
             for (category, band, troop) in array![
                 (crate::taxonomy::CAMP_CATEGORY, false, TroopType::Knight), (RIFT_CATEGORY, false, TroopType::Archer),
                 (BEASTS_CATEGORY, false, TroopType::Knight), (BEASTS_CATEGORY, true, TroopType::Archer),
@@ -85,4 +90,26 @@ fn release_rules() -> crate::rules::SliceRules {
     crate::game::IGameDispatcherTrait::rules(
         crate::game::IGameDispatcher { contract_address: super::setup(true).games }, 1,
     )
+}
+
+#[test]
+fn every_beast_of_the_veil_is_of_the_days_boss_side_and_other_layers_keep_their_own() {
+    let rules = release_rules();
+    let mut melee = 0_u32;
+    for day in 0_u64..6 {
+        let boss = crate::veil_boss::troop_of(crate::veil_boss::kind_of_day(0, 7, day));
+        if boss == TroopType::Knight {
+            melee += 1;
+        }
+        for ring in 1_u8..5 {
+            let coord = ring_tile(1, ring, day);
+            let beast = crate::logic::expeditions::site_guard(1, coord, BEASTS_CATEGORY, false, 9, rules, 360);
+            assert_eq!(beast.category, boss);
+        }
+        let surface = crate::logic::expeditions::site_guard(
+            1, ring_tile(0, 2, day), BEASTS_CATEGORY, false, 9, rules, 360,
+        );
+        assert_eq!(surface.category, TroopType::Knight);
+    }
+    assert_eq!(melee, 3);
 }

@@ -115,15 +115,15 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
 }
 
 #[test]
-fn a_beast_found_on_the_veils_centre_holds_a_third_ring_guard() {
+fn a_beast_found_beside_the_veils_centre_holds_a_third_ring_guard() {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = found(d, game_id, 1);
     let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
     let surface = crate::expeditions::region_center(army(d, key).coord, spacing);
     let center = Coord { y: surface.y + spacing, ..surface };
-    stand(d, key, out(center, 0, 1));
+    stand(d, key, out(center, 0, 2));
     explore(d, key, 3, Discovery::Beasts, world_test_support::tests::play_fixture::FIXTURE_START + 600);
-    let count = found_guard(d, game_id, center);
+    let count = found_guard(d, game_id, out(center, 0, 1));
     assert!(count >= 7_200 && count <= 8_800, "the Veil's third ring holds 8,000, 10% more or less");
 }

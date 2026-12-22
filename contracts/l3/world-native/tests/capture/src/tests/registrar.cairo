@@ -262,6 +262,9 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     let site_key = ResourceKey { game_id, entity_id: id };
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let home = ResourceKey { game_id, entity_id: army.owner };
+    if layer == crate::expeditions::VEIL {
+        raise_veil_boss(d, home, crate::expeditions::region_center(coord, SETTLEMENT_SPACING_STEPS), NOW);
+    }
     let wheat = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::WHEAT };
     let cap = super::building_commands::store_limit(d, home, crate::resources::WHEAT);
     if full {
@@ -573,7 +576,11 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
             if category == crate::taxonomy::BEASTS_CATEGORY {
                 assert_eq!(
                     guard.troops.category,
-                    if discovery == crate::discovery::Discovery::BeastBand {
+                    if depth_index == crate::expeditions::VEIL.into() {
+                        snforge_std::interact_with_state(
+                            d.games, || crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(game_id, coord)),
+                        )
+                    } else if discovery == crate::discovery::Discovery::BeastBand {
                         crate::troops::TroopType::Archer
                     } else {
                         crate::troops::TroopType::Knight

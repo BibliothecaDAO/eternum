@@ -88,7 +88,7 @@ fn bar(scene: Scene) -> crate::troops::RealmSlot {
     interact_with_state(scene.d.games, || crate::logic::slot_rows::read(key).unwrap())
 }
 
-fn battles(ref events: snforge_std::EventSpy, d: Deployment) -> Array<BattleEvent> {
+pub fn battles(ref events: snforge_std::EventSpy, d: Deployment) -> Array<BattleEvent> {
     let mut battles = array![];
     for (_, event) in events.get_events().emitted_by(d.games).events {
         let keys = event.keys.span();
