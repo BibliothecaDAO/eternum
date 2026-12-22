@@ -6,24 +6,66 @@ export interface UiTextStyle {
   size: number;
   line: number;
   weight: string;
+  spacing?: number;
+  glow?: readonly UiGlow[];
+}
+
+export interface UiGlow {
+  color: UiColor;
+  radius: number;
+  x?: number;
+  y?: number;
 }
 
 export interface UiPaint {
   fill?: UiColor;
+  fillVia?: { color: UiColor; at: number };
   fillTo?: UiColor;
+  fillAcross?: boolean;
+  fillRound?: { color: UiColor; at: readonly [across: number, down: number]; reach: number };
   border?: UiColor;
   borderWidth?: number;
+  borderDash?: readonly [drawn: number, gap: number];
   radius?: number;
+  hexagon?: boolean;
   shadow?: number;
+  glow?: { color: UiColor; radius: number };
 }
 
+interface UiLayer {
+  modal: boolean;
+  close?: () => void;
+  closesOutside?: boolean;
+}
+
+export type UiVoice = "click" | "tab" | "on" | "off";
+
 export interface UiElement {
-  tag: "article" | "button" | "div" | "h1" | "h2" | "li" | "ol" | "p" | "section" | "span";
+  tag: "a" | "article" | "button" | "div" | "h1" | "h2" | "input" | "li" | "ol" | "p" | "section" | "span" | "ul";
   label?: string;
   attributes?: Readonly<Record<string, string>>;
-  press?: () => void;
+  press?: () => unknown;
+  voice?: UiVoice;
+  href?: string;
   steer?: (key: string) => string | null;
-  tip?: UiNode;
+  tip?: UiNode | string;
+  layer?: UiLayer;
+  dragDown?: () => void;
+  drag?: () => (across: number, down: number) => void;
+  wheel?: (down: number) => void;
+  swipe?: (toward: "next" | "previous") => void;
+}
+
+export interface UiClosing {
+  label: string;
+  iconUrl: string;
+  close: () => void;
+}
+
+export interface UiMove {
+  x: number;
+  y: number;
+  scale: number;
 }
 
 interface UiPlacement {
@@ -43,13 +85,19 @@ export interface UiBox extends UiPlacement {
   children: readonly UiNode[];
   gap?: number;
   pad?: UiInsets;
+  leastSidePad?: number;
   align?: "start" | "center" | "end" | "stretch";
   justify?: "start" | "center" | "end" | "between";
   wrap?: boolean;
   paint?: UiPaint;
   hover?: UiPaint;
+  maxHeight?: number;
   scroll?: { maxHeight?: number };
   pinned?: boolean;
+  view?: () => UiMove | null;
+  clipped?: boolean;
+  untouched?: boolean;
+  sent?: UiBox;
 }
 
 export interface UiText extends UiPlacement {
@@ -58,6 +106,8 @@ export interface UiText extends UiPlacement {
   style: UiTextStyle;
   color: UiColor;
   lines?: number;
+  align?: "start" | "center" | "end";
+  writtenByPlayer?: boolean;
 }
 
 export interface UiImage extends UiPlacement {
@@ -67,6 +117,10 @@ export interface UiImage extends UiPlacement {
   height: number;
   radius?: number;
   opacity?: number;
+  fill?: boolean;
+  focus?: readonly [across: number, down: number];
+  grey?: boolean;
+  fadesFrom?: number;
 }
 
 export interface UiRing extends UiPlacement {
@@ -88,7 +142,42 @@ export interface UiRows extends UiPlacement {
   rowAt: (index: number) => UiNode;
 }
 
-export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows;
+export interface UiInput extends UiPlacement {
+  kind: "input";
+  value: string;
+  style: UiTextStyle;
+  color: UiColor;
+  placeholder?: { text: string; color: UiColor };
+  align?: "start" | "center" | "end";
+  pad?: UiInsets;
+  paint?: UiPaint;
+  hover?: UiPaint;
+  focus?: UiPaint;
+  unseen?: boolean;
+  focusWhen?: string;
+  holds?: (typed: string) => boolean;
+  onType: (text: string, caret: number) => void;
+  onCaret?: (caret: number) => void;
+  onKey?: (key: string) => boolean;
+}
+
+export interface UiSlider extends UiPlacement {
+  kind: "slider";
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  stop?: number;
+  disabled: boolean;
+  thumb: number;
+  fill: UiColor;
+  rest: UiColor;
+  edge: UiColor;
+  stopMark: UiColor;
+  onSlide: (value: number) => void;
+}
+
+export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput | UiSlider;
 
 type BoxOptions = Omit<UiBox, "kind" | "axis" | "children">;
 export type UiChildren = readonly (UiNode | null | false | "" | undefined)[];
@@ -115,6 +204,9 @@ export const text = (
   options: Omit<UiText, "kind" | "text" | "style" | "color"> = {},
 ): UiText => ({ kind: "text", text: value, style, color, ...options });
 
+export const unseen = (words: string, style: UiTextStyle): UiText =>
+  text(words, style, [0, 0, 0, 0], { width: 0, lines: 1 });
+
 export const image = (url: string, size: number, options: Partial<Omit<UiImage, "kind" | "url">> = {}): UiImage => ({
   kind: "image",
   url,
@@ -122,6 +214,10 @@ export const image = (url: string, size: number, options: Partial<Omit<UiImage, 
   height: size,
   ...options,
 });
+
+export const input = (options: Omit<UiInput, "kind">): UiInput => ({ kind: "input", ...options });
+
+export const slider = (options: Omit<UiSlider, "kind">): UiSlider => ({ kind: "slider", ...options });
 
 export const rowsOf = (options: Omit<UiRows, "kind">): UiRows => ({ kind: "rows", ...options });
 
@@ -143,3 +239,8 @@ export const blend = (from: UiColor, to: UiColor, share: number): UiColor => [
   from[2] + (to[2] - from[2]) * share,
   from[3] + (to[3] - from[3]) * share,
 ];
+
+export const fainter = <Color extends UiColor | undefined>(color: Color, strength: number): Color =>
+  (color && withAlpha(color, color[3] * strength)) as Color;
+
+export const withAlpha = ([red, green, blue]: UiColor, alpha: number): UiColor => [red, green, blue, alpha];

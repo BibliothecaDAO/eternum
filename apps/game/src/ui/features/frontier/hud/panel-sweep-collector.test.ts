@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { TYPE, VIEW_STYLE } from "@/three/ui/ui-kit";
+import { column, text } from "@/three/ui/ui-node";
+import { UiView } from "@/three/ui/ui-view";
+
 import {
   buildPanelAuditExpression,
   judgePanelGeometry,
@@ -114,6 +119,35 @@ describe("panel sweep in-browser collector", () => {
 
     const verdict = judgePanelGeometry(collect("[data-kit-sheet]"));
     expect(verdict.failures.map((f: { kind: string }) => f.kind)).toEqual(kinds);
+  });
+
+  it("fails a word a page drawn as one scene shortens, though its unseen element holds all of it", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    giveTestPageAnInterfaceSurface();
+    const page = document.createElement("section");
+    page.dataset.kitSheet = "";
+    document.body.append(page);
+    setRect(page, 0, 0, 390, 300);
+    const view = new UiView(page, VIEW_STYLE);
+    const words = (word: string, options = {}) => text(word, TYPE.label, [1, 1, 1, 1], { lines: 1, ...options });
+    view.show(() =>
+      column(
+        [
+          column([words("Gems"), words("Gather gems"), words("Ada Lovelace", { writtenByPlayer: true })], {
+            width: 60,
+          }),
+        ],
+        {
+          align: "start",
+        },
+      ),
+    );
+    const { failures } = judgePanelGeometry(collect("[data-kit-sheet]"));
+    view.dispose();
+    expect(failures.map(({ kind, label }: { kind: string; label: string }) => [kind, label])).toEqual([
+      ["cut-words", "Gather gems"],
+    ]);
   });
 
   it("collects clipped buttons and container spillover while allowing intentional ellipsis", () => {

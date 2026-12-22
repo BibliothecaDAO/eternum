@@ -1,0 +1,66 @@
+import type { UiButtonKind } from "@/three/ui/ui-look";
+import { column, text } from "@/three/ui/ui-node";
+import type { PartSamples } from "./gallery";
+
+const KINDS = ["primary", "secondary", "quiet", "danger"] as const satisfies readonly UiButtonKind[];
+const SIZES = ["small", "regular", "large", "largeOnPhone"] as const;
+const LINE = "One line that says what this is, long enough to fold on a phone.";
+const press = () => {};
+
+export const readSamples: PartSamples = ({ kit, look, width }) => [
+  column([kit.read(LINE)], { width }),
+  ...Object.entries(look.type).map(([role, style]) => text(role, style, look.tone.ink)),
+];
+
+export const buttonSamples: PartSamples = ({ kit, iconUrl }) => [
+  ...KINDS.flatMap((kind) => [
+    kit.button(kind, press, { kind }),
+    kit.button(kind, press, { kind, iconUrl }),
+    kit.button("Refused", press, { kind, disabled: true }),
+    kit.button("Busy", press, { kind, busy: "Working" }),
+  ]),
+  ...SIZES.map((size) => kit.button(size, press, { size, kind: "primary" })),
+  kit.button("With an end", press, {
+    kind: "primary",
+    end: kit.chip("+20", { iconUrl }),
+  }),
+  kit.button("Sends", () => new Promise((settle) => setTimeout(settle, 1500))),
+  kit.button("An address", press, { href: "#gallery" }),
+];
+
+export const iconButtonSamples: PartSamples = ({ kit, iconUrl }) => [
+  kit.iconButton("Regular", iconUrl, press),
+  kit.iconButton("Lit", iconUrl, press, { lit: true }),
+  kit.iconButton("Small", iconUrl, press, { size: "small" }),
+  kit.iconButton("Quiet", iconUrl, press, { size: "small", kind: "quiet" }),
+];
+
+export const textLinkSamples: PartSamples = ({ kit }) => [kit.textLink("A quiet link", "#gallery", press)];
+
+export const ruleSamples: PartSamples = ({ kit, width }) => [
+  column([kit.rule()], { width }),
+  kit.rule({ height: 20 }),
+  kit.rule({ height: 20, width: 3, tint: "gold" }),
+];
+
+export const panelSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) => [
+  column([kit.panel({ body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ title: "A painted panel", paintingUrl: pictureUrl, body: [kit.read(LINE)] })], { width }),
+];
+
+export const tipSamples: PartSamples = ({ kit }) => [
+  kit.viewStyle.tip("Plain words"),
+  kit.tip({ title: "A tip" }),
+  kit.tip({ title: "A tip", aside: "+20%", rule: "What it does.", timing: "2 days left" }),
+];
+
+export const loadingRowsSamples: PartSamples = ({ kit, width }) => [column([kit.loadingRows("Loading")], { width })];
+
+export const emptyStateSamples: PartSamples = ({ kit, iconUrl, width }) => [
+  column([kit.emptyState(iconUrl, "Nothing here yet.", kit.button("Do it", press))], { width }),
+];
+
+export const failureSamples: PartSamples = ({ kit, width }) => [
+  column([kit.failure("It did not load.", "Again", press)], { width }),
+];

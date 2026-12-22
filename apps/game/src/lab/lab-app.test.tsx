@@ -20,6 +20,10 @@ function Tool({ name }: { name: string }) {
 vi.mock("./motion/motion-view", () => ({ MotionView: () => <Tool name="motion" /> }));
 vi.mock("./biomes/biomes-lab-view", () => ({ BiomesLabView: () => <Tool name="biomes" /> }));
 vi.mock("./day-end/view", () => ({ DayEndLabView: () => <Tool name="day-end" /> }));
+vi.mock("./three-kit/view", () => ({
+  AppKitView: () => <Tool name="three-kit-app" />,
+  MatchKitView: () => <Tool name="three-kit-match" />,
+}));
 vi.mock("./studio/view", () => ({ StudioLabView: () => <Tool name="studio" /> }));
 vi.mock("../shell/lab/app-lab", () => ({ AppLabView: () => <Tool name="app" /> }));
 vi.mock("./game/game-lab-view", () => ({ GameLabView: () => <Tool name="game" /> }));
@@ -144,7 +148,7 @@ it("lists the rooms, and each room its pages", async () => {
   await openLab("/lab/kit");
   await settle();
   expect(labels("Rooms")).toEqual(["Kit", "HUD", "Game", "Art", "Studio"]);
-  expect(labels("Pages")).toEqual(["HUD sheet", "App sheet", "Icons", "Words"]);
+  expect(labels("Pages")).toEqual(["HUD sheet", "App sheet", "Three.js kit", "Icons", "Words"]);
   expect(labels("Views")).toEqual(["Sheet", "Tokens"]);
   await press("Rooms", "Art");
   expect(labels("Pages")).toEqual(ROOMS.find((room) => room.title === "Art")!.pages.map((page) => page.title));

@@ -104,6 +104,9 @@ export const SHELL_COLORS: Palette = {
   shade: "#000000",
 };
 
+export const PRIMARY_RIM = "#ffd98a";
+export const PRIMARY_FACE = { from: "#ffc24a", middle: SHELL_COLORS.amber, at: 0.62, to: "#b76f00" } as const;
+
 /**
  * A surface's finish: the gradients, shadows and shapes its stylesheet classes and named utilities draw, built
  * from its own palette. Each value is a CSS variable `--<group>-<name>` (`--primary-face`); `textShadow`, `shadow` and
@@ -138,8 +141,8 @@ const finishOf = (c: Palette) => ({
   },
   /** The primary button (`.frontier-primary`, kit Button's primary): gold metal on a dark drop. */
   primary: {
-    face: `linear-gradient(180deg, #ffc24a, ${c.amber} 62%, #b76f00)`,
-    rim: "#ffd98a",
+    face: `linear-gradient(180deg, ${PRIMARY_FACE.from}, ${PRIMARY_FACE.middle} ${PRIMARY_FACE.at * 100}%, ${PRIMARY_FACE.to})`,
+    rim: PRIMARY_RIM,
     shadow: "0 5px 0 #6d4300, 0 10px 22px rgba(227, 144, 1, 0.35)",
     "shadow-disabled": "0 5px 0 #6d4300",
     radius: "18px",

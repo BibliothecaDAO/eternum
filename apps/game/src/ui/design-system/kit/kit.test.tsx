@@ -12,7 +12,7 @@ import { Pill } from "./pill";
 import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
-import { pushPage } from "./sheet-closes";
+import { pushPage } from "@/utils/page-layers";
 import { StoreBar } from "./store-bar";
 import { words, type OpeningRules } from "./words";
 

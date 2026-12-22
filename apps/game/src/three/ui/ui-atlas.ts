@@ -29,6 +29,7 @@ interface PendingSprite {
 
 export const UI_ATLAS_PX = 2048;
 const MARGIN_PX = 1;
+export const UI_SPRITE_MAX_PX = UI_ATLAS_PX - MARGIN_PX * 2;
 const SHELF_STEP_PX = 8;
 
 export class UiAtlas {

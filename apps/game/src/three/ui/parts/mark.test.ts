@@ -1,0 +1,66 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+
+import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
+import type { UiNode } from "../ui-node";
+import { UiView } from "../ui-view";
+import type { MarkOptions } from "./mark";
+
+const { mark } = kitOf(APP_LOOK);
+
+let view: UiView;
+let surface: HTMLElement;
+
+const show = (options: MarkOptions) => view.show(() => mark(options));
+
+beforeEach(() => {
+  giveTestPageAnInterfaceSurface();
+  surface = document.createElement("div");
+  document.body.append(surface);
+  view = new UiView(surface, VIEW_STYLE);
+});
+
+afterEach(() => {
+  view.dispose();
+  surface.remove();
+});
+
+it("is a picture with a name when it opens nothing", () => {
+  show({ size: 24, iconUrl: "/lock.png", state: "locked", label: "Locked slot" });
+  expect(surface.querySelector('[role="img"]')!.getAttribute("aria-label")).toBe("Locked slot");
+  expect(surface.querySelector("button")).toBeNull();
+});
+
+it("is a button that says whether what it opens is open, and is pressed", () => {
+  const press = vi.fn();
+  show({ size: 46, iconUrl: "/quest.png", label: "Quests", press, expanded: false });
+  const button = surface.querySelector("button")!;
+  expect(button.getAttribute("aria-label")).toBe("Quests");
+  expect(button.getAttribute("aria-expanded")).toBe("false");
+  button.click();
+  expect(press).toHaveBeenCalledOnce();
+  show({ size: 46, iconUrl: "/quest.png", label: "Quests", press, expanded: true });
+  expect(surface.querySelector("button")!.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("takes the size asked for, and leaves room for a badge past its foot", () => {
+  expect(mark({ size: 32, sign: "3", label: "Third" })).toMatchObject({ width: 32, height: 32 });
+  expect(mark({ size: 46, shape: "shield", iconUrl: "/crest.png", label: "Crest" })).toMatchObject({
+    width: 40,
+    height: 46,
+  });
+  expect(mark({ size: 32, sign: "3", label: "Third", badge: { word: "1" } })).toMatchObject({ width: 38, height: 35 });
+});
+
+it("wears a medal's own face and rim, a different one for each of the three places", () => {
+  const facesOf = (node: UiNode): string[] => {
+    if (node.kind !== "box") return [];
+    const own = node.paint ? [JSON.stringify([node.paint.fill, node.paint.border])] : [];
+    return [...own, ...node.children.flatMap((child) => (child ? facesOf(child) : []))];
+  };
+  const medals = ([1, 2, 3] as const).map((medal) => facesOf(mark({ size: 24, sign: "1", label: "Place", medal })));
+  expect(medals.map((faces) => faces.length)).toEqual([1, 1, 1]);
+  expect(new Set(medals.flat()).size).toBe(3);
+});

@@ -1,0 +1,89 @@
+import { readFileSync } from "node:fs";
+import tseslint from "typescript-eslint";
+
+export const INTERFACE_KIT_RULE = "interface-kit/composes-parts";
+
+const KIT = "apps/game/src/three/ui/**";
+const GALLERY = "apps/game/src/lab/three-kit/**";
+const FROM_KIT = /(^|\/)three\/ui\/|^\.\.?\/ui\//;
+const REM_PX = 16;
+const COLOUR_MAKERS = new Set(["blend", "colorOf", "fainter", "withAlpha"]);
+const LETTERS = new Set(["family", "line", "size", "spacing", "weight"]);
+const TEXT_ROLES = /^type$/i;
+const FACES = new Set(["hover", "paint"]);
+const ROOMS = new Set(["gap", "leastSidePad", "pad"]);
+const DRAWN = /(Mesh|Material)$/;
+
+const messages = {
+  face: "A screen paints no plate of its own: use a part of the interface kit (src/three/ui), or give the kit the part that is missing.",
+  colour: "A screen makes no colour of its own: name a tint or a tone of the interface kit's look.",
+  letters: "A screen sets no letters of its own: use a text role of the interface kit's look (type.body, type.label).",
+  room: "A screen's gaps and pads are steps of the spacing scale (SPACING in src/tokens.ts).",
+  mesh: "A screen of the interface draws no mesh of its own: the kit's parts are drawn by src/three/ui.",
+};
+
+const nameOf = ({ key }) => key?.name ?? key?.value;
+
+export const readSpacingSteps = (source = readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8")) => {
+  const { ast } = tseslint.parser.parseForESLint(source);
+  const scale = ast.body
+    .flatMap(({ declaration }) => declaration?.declarations ?? [])
+    .find(({ id }) => id.name === "SPACING")?.init;
+  const steps = (scale?.expression ?? scale)?.properties ?? [];
+  if (steps.length === 0) throw new Error("No spacing scale read from src/tokens.ts");
+  return new Set(
+    steps.map(({ value }) => parseFloat(value.value) * (String(value.value).endsWith("rem") ? REM_PX : 1)),
+  );
+};
+
+const SPACING_STEPS = readSpacingSteps();
+
+const isRoleTable = (node) => TEXT_ROLES.test(node.name ?? node.property?.name ?? "");
+const spreadsRole = ({ type, argument }) =>
+  type === "SpreadElement" && argument.type === "MemberExpression" && isRoleTable(argument.object);
+
+const numbersIn = (node) => {
+  if (node.type === "Literal") return typeof node.value === "number" ? [node] : [];
+  if (node.type === "ArrayExpression") return node.elements.flatMap((element) => (element ? numbersIn(element) : []));
+  if (node.type === "ConditionalExpression") return [...numbersIn(node.consequent), ...numbersIn(node.alternate)];
+  return [];
+};
+
+const composesParts = {
+  meta: { messages },
+  create: (context) => {
+    let readsKit = false;
+    const hits = [];
+    const hit = (node, messageId) => hits.push({ node, messageId });
+    return {
+      ImportDeclaration({ source }) {
+        readsKit ||= FROM_KIT.test(source.value);
+      },
+      Property(node) {
+        const name = nameOf(node);
+        if (FACES.has(name)) hit(node, "face");
+        if (LETTERS.has(name) && node.parent.properties.some(spreadsRole)) hit(node, "letters");
+        if (ROOMS.has(name))
+          for (const number of numbersIn(node.value)) if (!SPACING_STEPS.has(number.value)) hit(number, "room");
+      },
+      CallExpression(node) {
+        if (COLOUR_MAKERS.has(node.callee.name)) hit(node, "colour");
+      },
+      NewExpression(node) {
+        if (DRAWN.test(node.callee.name ?? "")) hit(node, "mesh");
+      },
+      "Program:exit"() {
+        if (readsKit) hits.forEach((found) => context.report(found));
+      },
+    };
+  },
+};
+
+export const interfaceKitGuardConfigs = [
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: [KIT, GALLERY, "apps/game/src/**/*.test.{ts,tsx}"],
+    plugins: { "interface-kit": { rules: { "composes-parts": composesParts } } },
+    rules: { [INTERFACE_KIT_RULE]: "error" },
+  },
+];

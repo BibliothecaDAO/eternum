@@ -1,7 +1,10 @@
 import { formatExact } from "@bibliothecadao/types";
 import { animate } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { EASE, tickDurationMs } from "./motion-scale";
+
+import { tickDurationMs } from "@/three/ui/figure-roll";
+
+import { EASE } from "./motion-scale";
 import { useReducedMotion } from "./motion-settings";
 
 /**

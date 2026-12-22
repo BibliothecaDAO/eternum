@@ -1,0 +1,9 @@
+.kit-gallery {
+  height: 100%;
+  margin: 0 auto;
+  transform: translateZ(0);
+}
+
+.kit-gallery[data-phone] {
+  max-width: 390px;
+}

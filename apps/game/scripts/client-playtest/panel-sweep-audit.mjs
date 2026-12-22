@@ -305,6 +305,15 @@ export function buildPanelAuditExpression(selector) {
       }
     }
 
+    for (const words of panel.querySelectorAll("[data-cut-words]"))
+      recordOverflow({
+        kind: "cut-words",
+        tag: words.tagName.toLowerCase(),
+        label: words.textContent.trim(),
+        detail: "the page draws it shortened",
+        rect: toBox(words.getBoundingClientRect()),
+      });
+
     const clippedControls = [];
     for (const element of panel.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
       if (!isDrawn(element)) continue;

@@ -1,27 +1,47 @@
-import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout } from "./ui-layout";
-import { pinnedIn, UiMirror } from "./ui-mirror";
-import type { UiColor, UiImage, UiNode, UiPaint, UiRing, UiText } from "./ui-node";
-import { fontOf, forgetTextMeasures } from "./ui-type";
+import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
+
+import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout, withSent } from "./ui-layout";
+import { pinnedIn, UiMirror, type UiTyped } from "./ui-mirror";
+import {
+  type UiColor,
+  type UiElement,
+  type UiImage,
+  type UiInput,
+  type UiMove,
+  type UiNode,
+  type UiPaint,
+  type UiRing,
+  type UiText,
+  type UiVoice,
+  withAlpha,
+} from "./ui-node";
+import { drawText } from "./ui-pen";
+import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
+import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
   left: number;
   top: number;
   right: number;
   bottom: number;
+  radius?: number;
 }
 
 export interface UiPainter {
+  moved(by: UiMove, draw: () => void): void;
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip): void;
 }
 
-export type UiScreen = (width: number, height: number) => UiNode;
+export type UiScreen = (width: number, height: number, footInset: number, headInset: number) => UiNode;
 
 export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
+  tip: (words: string) => UiNode;
+  onVoice?: (voice: UiVoice) => void;
 }
 
 interface Scroller {
@@ -30,10 +50,37 @@ interface Scroller {
   target: number;
 }
 
+interface PlacedInput extends UiPlaced {
+  node: UiInput;
+}
+
+interface OpenLayer {
+  placed: UiPlaced;
+  stop: () => void;
+}
+
+interface Haul {
+  pointer: number;
+  startX: number;
+  startY: number;
+  haul: (across: number, down: number) => void;
+  moved: boolean;
+}
+
+interface Swipe {
+  pointer: number;
+  startX: number;
+  startY: number;
+  swipe: NonNullable<UiElement["swipe"]>;
+}
+
 interface Drag {
   pointer: number;
   scrollers: string[];
+  slider: string | null;
+  startX: number;
   startY: number;
+  dragDown: (() => void) | null;
   lastY: number;
   lastTime: number;
   speed: number;
@@ -42,6 +89,7 @@ interface Drag {
 
 const TOP_ROWS: RowsInView = { first: 0, held: null };
 const DRAG_START_PX = 8;
+const SWIPE_PX = 40;
 const GLIDE_SECONDS = 0.3;
 const FOLLOW_RATE = 18;
 const LINE_PX = 40;
@@ -51,24 +99,41 @@ const CULL_MARGIN_PX = 48;
 const TIP_GAP_PX = 8;
 const TIP_EDGE_PX = 8;
 const FOCUS_WIDTH_PX = 2;
+const CARET_WIDTH_PX = 1;
+const CARET_BLINK_MS = 530;
+const SELECTION_STRENGTH = 0.35;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
+
+let layersOpened = 0;
 
 export class UiView {
   private root: UiPlaced | null = null;
   private build: UiScreen | null = null;
   private width = 0;
   private height = 0;
+  private footInset = 0;
+  private headInset = 0;
   private readonly mirror: UiMirror;
   private readonly scrollers = new Map<string, Scroller>();
   private readonly rowsInView = new Map<string, RowsInView>();
-  private readonly layout = () => new UiLayout((id) => this.rowsInView.get(id) ?? TOP_ROWS);
+  private readonly layout = () => new UiLayout((id) => this.rowsInView.get(id) ?? TOP_ROWS, this.style.tip);
+  private readonly sending = new Set<string>();
   private readonly fonts = new Map<string, boolean>();
+  private readonly layers = new Map<string, OpenLayer>();
+  private readonly focusedWhen = new Map<string, string | undefined>();
+  private modal: string | null = null;
   private hovered: string | null = null;
   private focused: string | null = null;
   private tipped: string | null = null;
   private drag: Drag | null = null;
+  private sliding: { pointer: number; id: string } | null = null;
+  private haul: Haul | null = null;
+  private swiping: Swipe | null = null;
   private swallowClick = false;
+  private pressBegan: EventTarget | null = null;
+  private caretShown = false;
+  private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
   private readonly listening = new AbortController();
 
@@ -78,9 +143,10 @@ export class UiView {
   ) {
     const twins = document.createElement("div");
     twins.dataset.uiTwins = "";
-    twins.style.cssText = "position:absolute;inset:0;overflow:clip;";
+    twins.style.cssText =
+      "position:absolute;inset:0;overflow:clip;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);";
     surface.append(twins);
-    this.mirror = new UiMirror(twins);
+    this.mirror = new UiMirror(twins, (placed) => this.press(placed));
     this.listen();
     this.fit();
     if (typeof ResizeObserver !== "undefined") {
@@ -97,10 +163,32 @@ export class UiView {
 
   private fit(): void {
     const { clientWidth: width, clientHeight: height } = this.surface;
-    if (width === this.width && height === this.height) return;
+    const { head, foot } = this.readInsets();
+    const isSame = width === this.width && height === this.height && head === this.headInset && foot === this.footInset;
+    if (isSame) return;
+    this.headInset = head;
+    this.footInset = foot;
     this.width = width;
     this.height = height;
     this.layOut();
+  }
+
+  private readInsets(): { head: number; foot: number } {
+    const { paddingTop, paddingBottom } = getComputedStyle(this.mirror.host);
+    const { top, bottom } = this.surface.getBoundingClientRect();
+    const covered = (inset: string, away: number) => Math.max(0, (parseFloat(inset) || 0) - Math.max(0, away));
+    return { head: covered(paddingTop, top), foot: covered(paddingBottom, window.innerHeight - bottom) };
+  }
+
+  bring(id: string): void {
+    const twin = [...this.surface.querySelectorAll("[id]")].find((each) => each.id === id);
+    const placed = twin && this.mirror.placedAt(twin);
+    const found = placed && this.find(placed.id);
+    const scroller = found && this.scrollers.get(found.scrollers[0] ?? "");
+    if (!scroller) return;
+    const view = this.find(scroller.placed.id)!;
+    const above = found.placed.y + found.shift - (view.placed.y + view.shift);
+    scroller.target = clamp(scroller.offset + above, 0, scrollRoom(scroller.placed));
   }
 
   invalidate(): void {
@@ -137,13 +225,16 @@ export class UiView {
 
   dispose(): void {
     this.listening.abort();
+    clearInterval(this.caretBlink);
     this.mirror.clear();
+    for (const { stop } of [...this.layers.values()].toReversed()) stop();
+    this.layers.clear();
     this.surface.querySelector("[data-ui-twins]")?.remove();
   }
 
   private loadFonts(node: UiNode): void {
     const wanted = new Set<string>();
-    collectFonts(node, wanted);
+    collectFonts(node, wanted, this.style.tip);
     const missing = [...wanted].filter((font) => !this.fonts.has(font));
     if (missing.length === 0) return;
     for (const font of missing) this.fonts.set(font, false);
@@ -159,7 +250,7 @@ export class UiView {
 
   private layOut(): void {
     if (!this.build || this.listening.signal.aborted) return;
-    const node = this.build(this.width, this.height);
+    const node = withSent(this.build(this.width, this.height, this.footInset, this.headInset), this.sending);
     this.loadFonts(node);
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
@@ -172,7 +263,64 @@ export class UiView {
       this.moveTo(placed.id, offset);
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
+    this.showLayers();
+    this.focusCalledInputs();
     this.stale = true;
+  }
+
+  private press({ id, node }: UiPlaced): void {
+    const { press, voice } = node.element!;
+    if (voice) this.style.onVoice?.(voice);
+    const sent = press?.();
+    if (!(sent instanceof Promise)) return;
+    this.sending.add(id);
+    this.layOut();
+    void sent.finally(() => {
+      this.sending.delete(id);
+      this.layOut();
+    });
+  }
+
+  private showLayers(): void {
+    const shown = layersIn(this.root!);
+    const kept = new Set(shown.map(({ id }) => id));
+    this.modal = shown.findLast(({ node }) => node.element!.layer!.modal)?.id ?? null;
+    for (const [id, { stop }] of [...this.layers].toReversed()) {
+      if (kept.has(id)) continue;
+      this.layers.delete(id);
+      stop();
+    }
+    for (const placed of shown) {
+      const open = this.layers.get(placed.id);
+      if (open) open.placed = placed;
+      else this.openLayer(placed);
+    }
+    if (this.modal) refreshInertOutside();
+  }
+
+  private openLayer(placed: UiPlaced): void {
+    const { id } = placed;
+    const opened: OpenLayer = { placed, stop: () => {} };
+    this.layers.set(id, opened);
+    this.setHovered(null);
+    this.setTip(null);
+    const name = `interface-layer-${(layersOpened += 1)}`;
+    const closeOf = () => opened.placed.node.element?.layer?.close;
+    opened.stop = placed.node.element!.layer!.modal
+      ? openModalLayer(this.mirror.elementOf(id)!, name, closeOf)
+      : openSheetLayer(name, closeOf);
+  }
+
+  private focusCalledInputs(): void {
+    const inputs = inputsIn(this.root!);
+    const kept = new Set(inputs.map(({ id }) => id));
+    for (const id of this.focusedWhen.keys()) if (!kept.has(id)) this.focusedWhen.delete(id);
+    const called = inputs.filter(({ id, node }) => {
+      const isCalled = node.focusWhen !== undefined && node.focusWhen !== this.focusedWhen.get(id);
+      this.focusedWhen.set(id, node.focusWhen);
+      return isCalled;
+    });
+    if (called.length > 0) this.mirror.focus(called.at(-1)!.id);
   }
 
   private eachScroller(placed: UiPlaced, visit: (placed: UiPlaced) => void): void {
@@ -224,20 +372,93 @@ export class UiView {
     if (isOutside(x, y, width, Math.max(height, placed.contentHeight), clip)) return;
     if (node.kind === "text") {
       if (!this.fonts.get(fontOf(node.style))) return;
-      placed.lines.forEach((line, index) => painter.line(x, y + index * node.style.line, line, node, clip));
-      return;
+      return drawText(painter, { ...placed, node }, y, clip);
     }
-    if (node.kind === "image") return painter.image(x, y, node, clip);
+    if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
     if (node.kind === "ring") return painter.ring(x, y, node, clip);
     if (node.kind === "rows") {
       for (const row of placed.children) this.drawPlaced(painter, row, shift, clip);
       return;
     }
+    if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
+    if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     const paint = placed.id === this.hovered && node.hover ? { ...node.paint, ...node.hover } : node.paint;
     if (paint) painter.plate(x, y, width, height, paint, clip);
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
-    else for (const child of placed.children) this.drawPlaced(painter, child, shift, clip);
+    else this.drawChildren(painter, placed, shift, node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip);
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+  }
+
+  private drawChildren(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
+    const drawIn = (inside: UiClip) => {
+      for (const child of placed.children) this.drawPlaced(painter, child, shift, inside);
+    };
+    if (placed.node.kind !== "box" || !placed.node.view) return drawIn(clip);
+    const view = placed.node.view();
+    this.mirror.move(placed.id, view);
+    if (!view) return;
+    const { scale } = view;
+    const by = {
+      x: placed.x * (1 - scale) + view.x,
+      y: (placed.y + shift) * (1 - scale) + view.y,
+      scale,
+    };
+    painter.moved(by, () => drawIn(seenFrom(by, clip)));
+  }
+
+  private drawInput(painter: UiPainter, placed: PlacedInput, y: number, clip: UiClip): void {
+    const { node, id, x, width, height } = placed;
+    if (node.unseen) return;
+    const focused = id === this.focused;
+    const paint = { ...node.paint, ...(id === this.hovered && node.hover), ...(focused && node.focus) };
+    painter.plate(x, y, width, height, paint, clip);
+    if (focused) this.drawFocus(painter, placed, y, paint.radius ?? 0, clip);
+    const typed = this.mirror.typedIn(id);
+    if (typed && this.fonts.get(fontOf(node.style))) this.drawTyped(painter, placed, typed, y, clip);
+  }
+
+  private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
+    drawSlider(painter, placed, y, clip, (track) => {
+      if (placed.id === this.focused) this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip);
+    });
+  }
+
+  private drawTyped(painter: UiPainter, placed: PlacedInput, typed: UiTyped, y: number, clip: UiClip): void {
+    const { node, id, height } = placed;
+    const { style, pad = [0, 0, 0, 0], align = "start", placeholder } = node;
+    const shown = typed.text === "" ? (placeholder?.text ?? "") : typed.text;
+    const color = typed.text === "" ? (placeholder?.color ?? node.color) : node.color;
+    const pieces = piecesAt(shown, style);
+    const textWide = pieces.reduce((total, piece) => total + piece.width, 0);
+    const left = placed.x + pad[3];
+    const right = placed.x + placed.width - pad[1];
+    const inside = overlap(clip, { left, right: right + CARET_WIDTH_PX, top: y, bottom: y + height });
+    const free = Math.max(0, right - left - textWide);
+    const start = left + { start: 0, center: free / 2, end: free }[align] - typed.scrolled;
+    const top = y + (height - style.line) / 2;
+    const placeOf = (index: number) => start + textWidth(typed.text.slice(0, index), style);
+    if (id === this.focused && typed.to > typed.from) {
+      const from = placeOf(typed.from);
+      const fill = withAlpha(this.style.focus, SELECTION_STRENGTH);
+      painter.plate(from, top, placeOf(typed.to) - from, style.line, { fill }, inside);
+    }
+    for (const piece of pieces) {
+      const line: UiText = { kind: "text", text: piece.text, style, color };
+      const isSeen = !isOutside(start + piece.x, top, piece.width, style.line, inside);
+      if (isSeen) painter.line(start + piece.x, top, piece.text, line, inside);
+    }
+    if (id === this.focused && typed.to === typed.from && this.caretShown)
+      painter.plate(placeOf(typed.to), top, CARET_WIDTH_PX, style.line, { fill: node.color }, inside);
+  }
+
+  private showCaret(): void {
+    clearInterval(this.caretBlink);
+    this.caretShown = true;
+    this.stale = true;
+    this.caretBlink = setInterval(() => {
+      this.caretShown = !this.caretShown;
+      this.stale = true;
+    }, CARET_BLINK_MS);
   }
 
   private drawScroller(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
@@ -325,14 +546,48 @@ export class UiView {
     on("click", (event) => this.onClick(event), { capture: true });
     on("keydown", (event) => this.onKeyDown(event));
     on("focusin", (event) => this.onFocus(event));
-    on("focusout", () => this.setFocused(null));
+    on("focusout", (event) => this.onBlur(event));
+    on("input", (event) => this.onTyped(event));
+    on("mousedown", (event) => {
+      this.holdSlider(event);
+      this.keepFieldFocus(event);
+    });
+    on("touchstart", (event) => this.holdSlider(event), { passive: false });
+    on("compositionstart", (event) => this.mirror.compose(event.target));
+    on("compositionend", (event) => this.onComposed(event));
+    on("scroll", () => this.invalidate(), { capture: true });
+    document.addEventListener("selectionchange", () => this.onCaretMoved(), { signal });
+    document.addEventListener("pointerdown", (event) => this.closeLayersOutside(event.target), {
+      signal,
+      capture: true,
+    });
+  }
+
+  private closeLayersOutside(pressed: EventTarget | null): void {
+    if (!(pressed instanceof Element) || pressed.closest('[aria-expanded="true"]')) return;
+    for (const [id, { placed }] of [...this.layers].toReversed()) {
+      const layer = placed.node.element?.layer;
+      if (layer?.closesOutside && !this.mirror.elementOf(id)?.contains(pressed)) layer.close?.();
+    }
+  }
+
+  private scrollersInReach(): string[] {
+    return [...this.scrollers.keys()].filter((id) => this.modal === null || isWithin(id, this.modal));
+  }
+
+  private drawnScale(): number {
+    return this.surface.getBoundingClientRect().width / this.width || 1;
+  }
+
+  private pointOn(event: { clientX: number; clientY: number }): { x: number; y: number } {
+    const { left, top } = this.surface.getBoundingClientRect();
+    const scale = this.drawnScale();
+    return { x: (event.clientX - left) / scale, y: (event.clientY - top) / scale };
   }
 
   private scrollersAt(event: { clientX: number; clientY: number }): string[] {
-    const bounds = this.surface.getBoundingClientRect();
-    const x = event.clientX - bounds.left;
-    const y = event.clientY - bounds.top;
-    return [...this.scrollers.keys()]
+    const { x, y } = this.pointOn(event);
+    return this.scrollersInReach()
       .map((id) => this.find(id)!)
       .filter(({ placed, shift }) => {
         const top = placed.y + shift;
@@ -346,12 +601,50 @@ export class UiView {
     if (event.ctrlKey) return;
     event.preventDefault();
     const unit = event.deltaMode === DELTA_LINE ? LINE_PX : event.deltaMode === DELTA_PAGE ? this.height : 1;
+    const wheeled = this.mirror.placedAt(event.target, hearsWheel)?.node.element?.wheel;
+    if (wheeled) return wheeled(event.deltaY * unit);
     this.scrollBy(this.scrollersAt(event), event.deltaY * unit, true);
+  }
+
+  private holdSlider(event: Event): void {
+    const placed = this.mirror.placedAt(event.target);
+    if (placed && isSlider(placed)) event.preventDefault();
+  }
+
+  private keepFieldFocus(event: Event): void {
+    if (this.mirror.placedAt(event.target, isOption)) event.preventDefault();
+  }
+
+  private slide({ id, node }: PlacedSlider, value: number): void {
+    node.onSlide(Math.min(value, node.stop ?? node.max, node.max));
+    queueMicrotask(() => this.mirror.syncTyped(id));
+  }
+
+  private slideTo(id: string, event: PointerEvent): void {
+    const placed = this.find(id)?.placed;
+    if (!placed || !isSlider(placed)) return;
+    this.slide(placed, slidTo(placed, this.pointOn(event).x));
+  }
+
+  private startSliding(id: string, event: PointerEvent): void {
+    this.drag = null;
+    this.sliding = { pointer: event.pointerId, id };
+    this.surface.setPointerCapture?.(event.pointerId);
+    this.mirror.focus(id);
+    this.slideTo(id, event);
   }
 
   private onPointerDown(event: PointerEvent): void {
     this.swallowClick = false;
-    if (event.pointerType === "mouse") return;
+    this.pressBegan = event.target;
+    const hauled = event.button === 0 && this.mirror.placedAt(event.target, hearsDrag)?.node.element?.drag;
+    if (hauled) return this.startHaul(event, hauled());
+    const swipe = this.mirror.placedAt(event.target, hearsSwipe)?.node.element?.swipe;
+    this.swiping = swipe ? { pointer: event.pointerId, startX: event.clientX, startY: event.clientY, swipe } : null;
+    const pressed = this.mirror.placedAt(event.target);
+    const slider = pressed && isSlider(pressed) && !pressed.node.disabled ? pressed.id : null;
+    if (event.pointerType === "mouse")
+      return slider && event.button === 0 ? this.startSliding(slider, event) : undefined;
     const scrollers = this.scrollersAt(event);
     for (const id of scrollers) {
       const scroller = this.scrollers.get(id)!;
@@ -360,7 +653,10 @@ export class UiView {
     this.drag = {
       pointer: event.pointerId,
       scrollers,
+      slider,
+      startX: event.clientX,
       startY: event.clientY,
+      dragDown: this.mirror.placedAt(event.target, dragsDown)?.node.element?.dragDown ?? null,
       lastY: event.clientY,
       lastTime: event.timeStamp,
       speed: 0,
@@ -368,13 +664,33 @@ export class UiView {
     };
   }
 
+  private startHaul({ pointerId: pointer, clientX: startX, clientY: startY }: PointerEvent, haul: Haul["haul"]): void {
+    this.haul = { pointer, startX, startY, haul, moved: false };
+  }
+
+  private haulTo(event: PointerEvent, hauled: Haul): void {
+    const across = event.clientX - hauled.startX;
+    const down = event.clientY - hauled.startY;
+    if (!hauled.moved && Math.hypot(across, down) < DRAG_START_PX) return;
+    if (!hauled.moved) this.surface.setPointerCapture?.(event.pointerId);
+    hauled.moved = true;
+    const scale = this.drawnScale();
+    hauled.haul(across / scale, down / scale);
+  }
+
   private onPointerMove(event: PointerEvent): void {
+    if (this.haul?.pointer === event.pointerId) return this.haulTo(event, this.haul);
+    if (this.sliding?.pointer === event.pointerId) return this.slideTo(this.sliding.id, event);
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) {
       if (event.pointerType === "mouse") this.setHovered(this.mirror.placedAt(event.target));
       return;
     }
-    if (!drag.moved && Math.abs(event.clientY - drag.startY) < DRAG_START_PX) return;
+    const across = Math.abs(event.clientX - drag.startX);
+    const down = Math.abs(event.clientY - drag.startY);
+    if (!drag.moved && drag.slider && across >= DRAG_START_PX && across > down)
+      return this.startSliding(drag.slider, event);
+    if (!drag.moved && down < DRAG_START_PX) return;
     if (!drag.moved) {
       drag.moved = true;
       drag.lastY = event.clientY;
@@ -382,7 +698,7 @@ export class UiView {
       this.surface.setPointerCapture?.(event.pointerId);
       return;
     }
-    const distance = drag.lastY - event.clientY;
+    const distance = (drag.lastY - event.clientY) / this.drawnScale();
     const elapsed = Math.max(1, event.timeStamp - drag.lastTime) / 1000;
     drag.speed = drag.speed * 0.4 + (distance / elapsed) * 0.6;
     drag.lastY = event.clientY;
@@ -390,17 +706,51 @@ export class UiView {
     this.scrollBy(drag.scrollers, distance, false);
   }
 
+  private endsSwipe(event: PointerEvent): boolean {
+    const { swiping } = this;
+    if (swiping?.pointer !== event.pointerId) return false;
+    this.swiping = null;
+    const across = event.clientX - swiping.startX;
+    const down = event.clientY - swiping.startY;
+    const isSwipe = Math.abs(across) > SWIPE_PX && Math.abs(across) > Math.abs(down);
+    if (event.type !== "pointerup" || this.drag?.moved || !isSwipe) return false;
+    this.drag = null;
+    this.swallowClick = true;
+    swiping.swipe(across < 0 ? "next" : "previous");
+    return true;
+  }
+
   private onPointerEnd(event: PointerEvent): void {
+    if (this.haul?.pointer === event.pointerId) {
+      this.swallowClick = this.haul.moved;
+      this.haul = null;
+      return;
+    }
+    if (this.sliding?.pointer === event.pointerId) {
+      this.sliding = null;
+      this.swallowClick = true;
+      return;
+    }
+    if (this.endsSwipe(event)) return;
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag = null;
+    if (event.type === "pointerup" && drag.slider && !drag.moved) return this.slideTo(drag.slider, event);
     this.swallowClick = drag.moved;
-    const held = event.timeStamp - drag.lastTime > 100;
-    if (drag.moved && !held) this.scrollBy(drag.scrollers, drag.speed * GLIDE_SECONDS, true);
+    if (event.type === "pointerup" && drag.dragDown && event.clientY - drag.startY >= DRAG_DOWN_CLOSES_PX)
+      return drag.dragDown();
+    const flung = event.type === "pointerup" && event.timeStamp - drag.lastTime <= 100;
+    if (drag.moved && flung) this.scrollBy(drag.scrollers, drag.speed * GLIDE_SECONDS, true);
+  }
+
+  private endsBesideWindow(event: MouseEvent): boolean {
+    const began = this.pressBegan;
+    this.pressBegan = null;
+    return began !== null && began !== event.target && this.mirror.placedAt(event.target)?.id === this.modal;
   }
 
   private onClick(event: MouseEvent): void {
-    if (this.swallowClick) {
+    if (this.endsBesideWindow(event) || this.swallowClick) {
       this.swallowClick = false;
       event.stopPropagation();
       event.preventDefault();
@@ -427,9 +777,38 @@ export class UiView {
     return false;
   }
 
+  private onTyped(event: Event): void {
+    const placed = this.mirror.placedAt(event.target);
+    if (placed && isSlider(placed)) return this.slide(placed, (event.target as HTMLInputElement).valueAsNumber);
+    const typed = placed && this.mirror.typedIn(placed.id);
+    if (!typed || !isInput(placed)) return;
+    this.showCaret();
+    placed.node.onType(typed.text, typed.to);
+    queueMicrotask(() => this.mirror.syncTyped(placed.id));
+  }
+
+  private onComposed(event: Event): void {
+    this.mirror.compose(null);
+    const placed = this.mirror.placedAt(event.target);
+    if (placed) queueMicrotask(() => this.mirror.syncTyped(placed.id));
+  }
+
+  private onCaretMoved(): void {
+    const placed = this.mirror.placedAt(document.activeElement);
+    if (!placed || !isInput(placed)) return;
+    this.showCaret();
+    placed.node.onCaret?.(this.mirror.typedIn(placed.id)!.to);
+  }
+
+  private onInputKey(event: KeyboardEvent, { node }: PlacedInput): void {
+    event.stopPropagation();
+    if (!event.isComposing && node.onKey?.(event.key)) event.preventDefault();
+  }
+
   private onKeyDown(event: KeyboardEvent): void {
     if (event.key === "Escape") this.setTip(null);
     const pressed = this.mirror.placedAt(event.target);
+    if (pressed && isInput(pressed)) return this.onInputKey(event, pressed);
     const next = pressed?.node.element?.steer?.(event.key);
     if (pressed && next) {
       event.preventDefault();
@@ -437,17 +816,25 @@ export class UiView {
       return;
     }
     const distance = pageKeyDistance(event.key, this.height);
-    if (distance === null || event.target instanceof HTMLButtonElement === false) return;
+    if (distance === null || !((event.target as Element).matches("button, a") || isDialog(pressed))) return;
     const focused = this.focused ? this.find(this.focused) : null;
-    if (this.scrollBy(focused?.scrollers ?? [...this.scrollers.keys()], distance, true)) event.preventDefault();
+    if (this.scrollBy(focused?.scrollers ?? this.scrollersInReach(), distance, true)) event.preventDefault();
   }
 
   private onFocus(event: FocusEvent): void {
     const placed = this.mirror.placedAt(event.target);
-    if (!placed || !(event.target as Element).matches(":focus-visible")) return;
+    if (!placed || isDialog(placed) || !(event.target as Element).matches(":focus-visible")) return;
     this.setFocused(placed.id);
+    if (isInput(placed)) this.showCaret();
     this.reveal(placed.id);
     this.setTip(placed.tip ? placed.id : null);
+  }
+
+  private onBlur(event: FocusEvent): void {
+    clearInterval(this.caretBlink);
+    this.setFocused(null);
+    const placed = this.mirror.placedAt(event.target);
+    if (placed) this.mirror.syncTyped(placed.id);
   }
 
   private reveal(id: string): void {
@@ -494,7 +881,37 @@ const clamp = (value: number, least: number, most: number): number =>
 
 const scrollRoom = (placed: UiPlaced): number => Math.max(0, placed.contentHeight - placed.height);
 
+const isInput = (placed: UiPlaced): placed is PlacedInput => placed.node.kind === "input";
+
+const inputsIn = (placed: UiPlaced): PlacedInput[] => (isInput(placed) ? [placed] : placed.children.flatMap(inputsIn));
+
+function piecesAt(value: string, style: UiInput["style"]): { text: string; x: number; width: number }[] {
+  let x = 0;
+  return typedPieces(value).map((text) => {
+    const width = textWidth(text, style);
+    x += width;
+    return { text, x: x - width, width };
+  });
+}
+
 const isRows = (placed: UiPlaced): placed is UiPlacedRows => placed.node.kind === "rows";
+
+const isDialog = (placed: UiPlaced | null): boolean => placed?.node.element?.attributes?.role === "dialog";
+
+const dragsDown = ({ node }: UiPlaced): boolean => node.element?.dragDown !== undefined;
+
+const hearsDrag = ({ node }: UiPlaced): boolean => node.element?.drag !== undefined;
+
+const hearsWheel = ({ node }: UiPlaced): boolean => node.element?.wheel !== undefined;
+
+const hearsSwipe = ({ node }: UiPlaced): boolean => node.element?.swipe !== undefined;
+
+const isOption = ({ node }: UiPlaced): boolean => node.element?.attributes?.role === "option";
+
+const layersIn = (placed: UiPlaced): UiPlaced[] => [
+  ...(placed.node.element?.layer ? [placed] : []),
+  ...placed.children.flatMap(layersIn),
+];
 
 const isWithin = (id: string, owner: string): boolean => id === owner || id.startsWith(`${owner}/`);
 
@@ -504,11 +921,34 @@ const isOutside = (x: number, y: number, width: number, height: number, clip: Ui
   y + height + CULL_MARGIN_PX < clip.top ||
   y - CULL_MARGIN_PX > clip.bottom;
 
-const overlap = (one: UiClip, other: UiClip): UiClip => ({
-  left: Math.max(one.left, other.left),
-  top: Math.max(one.top, other.top),
-  right: Math.min(one.right, other.right),
-  bottom: Math.min(one.bottom, other.bottom),
+const isWithinClip = (one: UiClip, other: UiClip): boolean =>
+  one.left >= other.left && one.top >= other.top && one.right <= other.right && one.bottom <= other.bottom;
+
+export const overlap = (one: UiClip, other: UiClip): UiClip => {
+  if (isWithinClip(other, one)) return other;
+  return {
+    left: Math.max(one.left, other.left),
+    top: Math.max(one.top, other.top),
+    right: Math.min(one.right, other.right),
+    bottom: Math.min(one.bottom, other.bottom),
+    radius: isWithinClip(one, other) ? one.radius : undefined,
+  };
+};
+
+const edgesOf = ({ x, width, height }: UiPlaced, y: number, paint: UiPaint | undefined): UiClip => ({
+  left: x,
+  top: y,
+  right: x + width,
+  bottom: y + height,
+  radius: paint?.radius,
+});
+
+const seenFrom = ({ x, y, scale }: UiMove, { left, top, right, bottom, radius }: UiClip): UiClip => ({
+  left: (left - x) / scale,
+  top: (top - y) / scale,
+  right: (right - x) / scale,
+  bottom: (bottom - y) / scale,
+  radius: radius && radius / scale,
 });
 
 const moved = (placed: UiPlaced, x: number, y: number): UiPlaced => ({
@@ -534,9 +974,10 @@ function pageKeyDistance(key: string, page: number): number | null {
   return key === "Home" ? -Infinity : null;
 }
 
-function collectFonts(node: UiNode, fonts: Set<string>): void {
-  if (node.kind === "text") fonts.add(fontOf(node.style));
-  if (node.kind === "box") for (const child of node.children) collectFonts(child, fonts);
-  if (node.kind === "rows" && node.count > 0) collectFonts(node.rowAt(0), fonts);
-  if (node.element?.tip) collectFonts(node.element.tip, fonts);
+function collectFonts(node: UiNode, fonts: Set<string>, tipOf: (words: string) => UiNode): void {
+  if (node.kind === "text" || node.kind === "input") fonts.add(fontOf(node.style));
+  if (node.kind === "box") for (const child of node.children) collectFonts(child, fonts, tipOf);
+  if (node.kind === "rows" && node.count > 0) collectFonts(node.rowAt(0), fonts, tipOf);
+  const tip = node.element?.tip;
+  if (tip) collectFonts(typeof tip === "string" ? tipOf(tip) : tip, fonts, tipOf);
 }

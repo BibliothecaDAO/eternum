@@ -19,13 +19,6 @@ export const EASE = {
   outQuart: [0.25, 1, 0.5, 1],
 } as const;
 
-/** A counter's roll: 300 + 150·log10(Δ) ms, clamped to 300–1,400, shortened by the repeat speed. */
-export const tickDurationMs = (delta: number, speed: number): number => {
-  const magnitude = Math.abs(delta);
-  const base = magnitude <= 1 ? 300 : 300 + 150 * Math.log10(magnitude);
-  return Math.min(1_400, Math.max(300, base)) * speed;
-};
-
 const REPEAT_WINDOW_MS = 5 * 60_000;
 const REPEAT_SPEED = 0.5;
 const recentPlays = new Map<string, number[]>();

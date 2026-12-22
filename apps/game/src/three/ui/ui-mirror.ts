@@ -1,5 +1,6 @@
 import type { UiPlaced } from "./ui-layout";
-import type { UiElement } from "./ui-node";
+import type { UiElement, UiInput, UiMove, UiNode, UiSlider } from "./ui-node";
+import { ELLIPSIS, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
   position: "absolute",
@@ -21,8 +22,24 @@ const TEXT_CSS = cssOf(TEXT_STYLE);
 const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
 const PINNED_CSS = cssOf({ ...PLACED_STYLE, "z-index": "1" });
+const SLIDER_CSS = cssOf({ ...PLACED_STYLE, cursor: "pointer" });
 const CONTENT_CSS = "position:absolute";
+const HIDDEN_CSS = cssOf({ display: "none" });
+const UNTOUCHED = { "pointer-events": "none" };
+const movedCssOf = ({ x, y, scale }: UiMove): string =>
+  cssOf({
+    position: "absolute",
+    "transform-origin": "0 0",
+    transform: `translate(${x}px,${y}px) scale(${scale})`,
+  });
 const NO_ATTRIBUTES: Readonly<Record<string, string>> = {};
+
+export interface UiTyped {
+  text: string;
+  from: number;
+  to: number;
+  scrolled: number;
+}
 
 interface Written {
   css: string;
@@ -33,21 +50,29 @@ interface Written {
 interface Frame {
   x: number;
   y: number;
+  untouched?: boolean;
 }
 
 export class UiMirror {
   private readonly placedOf = new WeakMap<Element, UiPlaced>();
   private readonly written = new WeakMap<Element, Written>();
   private readonly scrolled = new Map<string, { element: HTMLElement; pinned: HTMLElement | null }>();
+  private readonly moving = new Map<string, HTMLElement>();
   private readonly byId = new Map<string, HTMLElement>();
 
-  constructor(private readonly host: HTMLElement) {
+  private composing: EventTarget | null = null;
+
+  constructor(
+    readonly host: HTMLElement,
+    private readonly press: (placed: UiPlaced) => void,
+  ) {
     host.style.opacity = "0";
     host.style.pointerEvents = "none";
   }
 
   show(root: UiPlaced): void {
     this.scrolled.clear();
+    this.moving.clear();
     this.byId.clear();
     this.fill(this.host, [root], { x: 0, y: 0 });
   }
@@ -64,13 +89,41 @@ export class UiMirror {
     if (twin.pinned) this.shift(twin.pinned, pin);
   }
 
-  placedAt(target: EventTarget | null): UiPlaced | null {
+  move(id: string, to: UiMove | null): void {
+    const content = this.moving.get(id);
+    if (content) this.writeStyle(content, to ? movedCssOf(to) : HIDDEN_CSS);
+  }
+
+  placedAt(target: EventTarget | null, wanted: (placed: UiPlaced) => boolean = () => true): UiPlaced | null {
     for (let element = target instanceof Element ? target : null; element && element !== this.host; ) {
       const placed = this.placedOf.get(element);
-      if (placed) return placed;
+      if (placed && wanted(placed)) return placed;
       element = element.parentElement;
     }
     return null;
+  }
+
+  elementOf(id: string): HTMLElement | null {
+    return this.byId.get(id) ?? null;
+  }
+
+  typedIn(id: string): UiTyped | null {
+    const element = this.byId.get(id);
+    if (!(element instanceof HTMLInputElement)) return null;
+    const { value: text, selectionStart, selectionEnd, scrollLeft: scrolled } = element;
+    return { text, from: selectionStart ?? text.length, to: selectionEnd ?? text.length, scrolled };
+  }
+
+  compose(target: EventTarget | null): void {
+    this.composing = target;
+  }
+
+  syncTyped(id: string): void {
+    const element = this.byId.get(id);
+    const node = element && this.placedOf.get(element)?.node;
+    if (!(element instanceof HTMLInputElement)) return;
+    if (node?.kind === "input") this.writeTyped(element, node);
+    if (node?.kind === "slider") writeSlid(element, node);
   }
 
   focus(id: string): void {
@@ -114,16 +167,29 @@ export class UiMirror {
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px`,
+      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
-    this.writeAttributes(element, attributesOf(element, placed.node.element));
-    element.onclick = placed.node.element?.press ? () => placed.node.element?.press?.() : null;
-    const inside = { x: placed.x, y: placed.y };
+    this.writeAttributes(element, attributesOf(element, placed));
+    element.onclick = clickOf(placed.node.element, () => this.press(placed));
+    if (placed.node.kind === "input") return this.writeTyped(element as HTMLInputElement, placed.node);
+    if (placed.node.kind === "slider") return writeSlid(element as HTMLInputElement, placed.node);
+    const inside = { x: placed.x, y: placed.y, untouched: isUntouched(placed, frame) };
     if (placed.node.kind === "text") {
       return this.writeText(element, placed.node.text);
     }
     if (placed.node.kind === "box" && placed.node.scroll) return this.writeScroller(element, placed, inside);
+    if (placed.node.kind === "box" && placed.node.view) return this.writeMoving(element, placed, inside);
     this.fill(element, placed.tip ? [...placed.children, placed.tip] : placed.children, inside);
+  }
+
+  private writeTyped(element: HTMLInputElement, { value, holds }: UiInput): void {
+    if (element === this.composing || element.value === value) return;
+    const isFocused = document.activeElement === element;
+    if (isFocused && holds?.(element.value)) return;
+    const afterCaret = element.value.length - (element.selectionEnd ?? element.value.length);
+    element.value = value;
+    const caret = Math.max(0, value.length - afterCaret);
+    if (isFocused) element.setSelectionRange(caret, caret);
   }
 
   private writtenOn(element: HTMLElement): Written {
@@ -166,6 +232,12 @@ export class UiMirror {
     return content;
   }
 
+  private writeMoving(element: HTMLElement, placed: UiPlaced, inside: Frame): void {
+    const content = this.contentOf(element);
+    this.moving.set(placed.id, content);
+    this.fill(content, placed.children, inside);
+  }
+
   private writeScroller(element: HTMLElement, placed: UiPlaced, inside: Frame): void {
     const content = this.contentOf(element);
     this.writeStyle(content, CONTENT_CSS);
@@ -175,6 +247,9 @@ export class UiMirror {
     this.scrolled.get(placed.id)!.pinned = pinned ? (this.byId.get(pinned.id) ?? null) : null;
   }
 }
+
+const isUntouched = ({ node }: UiPlaced, frame: Frame): boolean =>
+  frame.untouched || (node.kind === "box" && node.untouched === true);
 
 export const pinnedIn = (scroller: UiPlaced): UiPlaced | null => {
   for (const child of scroller.children) {
@@ -189,17 +264,62 @@ export const pinnedIn = (scroller: UiPlaced): UiPlaced | null => {
 function twinsOf(placed: UiPlaced): UiPlaced[] {
   if (placed.node.silent) return [];
   const isTwin =
-    placed.node.element || placed.node.kind === "text" || (placed.node.kind === "box" && placed.node.scroll);
-  return isTwin ? [placed] : placed.children.flatMap(twinsOf);
+    placed.node.element ||
+    placed.node.kind === "text" ||
+    placed.node.kind === "input" ||
+    placed.node.kind === "slider" ||
+    (placed.node.kind === "box" && placed.node.scroll);
+  if (isTwin) return [placed];
+  const inside = placed.children.flatMap(twinsOf);
+  return placed.node.kind === "box" && placed.node.view && inside.length > 0 ? [placed] : inside;
 }
 
-const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? (node.kind === "text" ? "span" : "div");
+function clickOf(described: UiElement | undefined, press: () => void): ((event: MouseEvent) => void) | null {
+  if (described?.press) return (event) => pressed(event, described, press);
+  if (described?.layer?.modal)
+    return (event) => {
+      if (event.target === event.currentTarget) described.layer?.close?.();
+    };
+  return null;
+}
+
+const plainTagOf = (kind: UiNode["kind"]): string => {
+  if (kind === "input" || kind === "slider") return "input";
+  return kind === "text" ? "span" : "div";
+};
+
+const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(node.kind);
 
 const styleOf = ({ node }: UiPlaced): string => {
+  if (node.kind === "input") return inputCssOf(node);
+  if (node.kind === "slider") return SLIDER_CSS;
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   if (node.kind === "box" && node.pinned) return PINNED_CSS;
   return node.kind === "box" && node.scroll ? SCROLLER_CSS : PLACED_CSS;
 };
+
+const rangeAttributes = ({ min, max, step, disabled }: UiSlider): Readonly<Record<string, string>> => ({
+  type: "range",
+  min: String(min),
+  max: String(max),
+  step: String(step),
+  ...(disabled && { disabled: "" }),
+});
+
+function writeSlid(element: HTMLInputElement, { value }: UiSlider): void {
+  if (element.valueAsNumber !== value) element.value = String(value);
+}
+
+const inputCssOf = ({ style, pad = [0, 0, 0, 0], align = "start" }: UiInput): string =>
+  cssOf({
+    ...PLACED_STYLE,
+    "box-sizing": "border-box",
+    padding: `0 ${pad[1]}px 0 ${pad[3]}px`,
+    font: fontOf(style),
+    "letter-spacing": `${style.spacing ?? 0}px`,
+    "text-align": align,
+    "user-select": "text",
+  });
 
 function twinFor(twin: UiPlaced, standing: HTMLElement | undefined, spare: HTMLElement[]): HTMLElement {
   const tag = tagOf(twin);
@@ -208,9 +328,39 @@ function twinFor(twin: UiPlaced, standing: HTMLElement | undefined, spare: HTMLE
   return free < 0 ? document.createElement(tag) : spare.splice(free, 1)[0]!;
 }
 
-function attributesOf(element: HTMLElement, described: UiElement | undefined): Readonly<Record<string, string>> {
+const isOwnPath = (href: string): boolean => href.startsWith("/");
+
+const linkAttributes = (href: string): Readonly<Record<string, string>> => ({
+  href,
+  draggable: "false",
+  ...(!isOwnPath(href) && { target: "_blank", rel: "noopener noreferrer" }),
+});
+
+const opensElsewhere = ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent): boolean =>
+  ctrlKey || metaKey || shiftKey || altKey;
+
+function pressed(event: MouseEvent, { href }: UiElement, press: () => void): void {
+  if (href !== undefined && (!isOwnPath(href) || opensElsewhere(event))) return;
+  if (href !== undefined) event.preventDefault();
+  press();
+}
+
+const isCut = ({ node, lines }: UiPlaced): boolean =>
+  node.kind === "text" &&
+  !node.writtenByPlayer &&
+  node.color[3] > 0 &&
+  !node.text.endsWith(ELLIPSIS) &&
+  lines.at(-1)?.endsWith(ELLIPSIS) === true;
+
+function attributesOf(element: HTMLElement, placed: UiPlaced): Readonly<Record<string, string>> {
+  const { node } = placed;
+  const described = node.element;
   const wanted: Record<string, string> = { ...described?.attributes };
   if (described?.label !== undefined) wanted["aria-label"] = described.label;
+  if (isCut(placed)) wanted["data-cut-words"] = "";
   if (element.localName === "button") wanted.type = "button";
+  if (node.kind === "input") wanted.type = "text";
+  if (node.kind === "slider") Object.assign(wanted, rangeAttributes(node));
+  if (described?.href !== undefined) Object.assign(wanted, linkAttributes(described.href));
   return wanted;
 }

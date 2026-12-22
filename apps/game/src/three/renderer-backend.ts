@@ -57,10 +57,17 @@ export interface RendererOverlayPass {
   scene: Scene;
 }
 
+export interface RendererPresentation {
+  picture: RenderTarget;
+  scene: Scene;
+  camera: Camera;
+}
+
 export interface RendererFramePipeline {
   mainCamera: Camera;
   mainScene: Scene;
   overlayPasses?: RendererOverlayPass[];
+  presents?: RendererPresentation;
   sceneName?: string;
 }
 

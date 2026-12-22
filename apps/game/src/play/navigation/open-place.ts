@@ -2,7 +2,7 @@ import type { MapSelectionIntent } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { traceFlightMark } from "@/three/flight-trace";
 import { getActiveGameStore } from "@/sync/active-game-client";
-import { pushPage } from "@/ui/design-system/kit/sheet-closes";
+import { pushPage } from "@/utils/page-layers";
 import { configManager, getBlockTimestamp, readExpeditionRules, mapDay, type Position } from "@bibliothecadao/eternum";
 
 import { buildPlayHref, mapRouteHex, parsePlayRoute, type PlayScene } from "./play-route";
