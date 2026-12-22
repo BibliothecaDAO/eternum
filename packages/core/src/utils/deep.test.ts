@@ -680,7 +680,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
         ring_spacing: 6,
         growth: [12, 24],
         edge_rings: 1,
-        beasts: [{ count: 0n, bow: false }],
+        beasts: [0, 1, 2, 3].map((kind) => ({ count: 0n, bow: kind % 2 === 1 })),
       },
     ];
     rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
@@ -725,7 +725,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
     const { store, rows } = fixture();
     const amount = 300n * RESOURCE_PRECISION_BIGINT;
     const vitriol = oathBit(nativeOathConstants.VITRIOL);
-    rows.DeepRules = [{ game_id: 7, loss_per_tick: 200n * RESOURCE_PRECISION_BIGINT, core_per_tick: amount }];
+    Object.assign(rows.DeepRules![0]!, { loss_per_tick: 200n * RESOURCE_PRECISION_BIGINT, core_per_tick: amount });
     rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
     rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
     rows.GarrisonSlot = [
