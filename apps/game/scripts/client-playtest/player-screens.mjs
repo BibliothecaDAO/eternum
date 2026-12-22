@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
+import { PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
 import { readHoldings } from "./wallet-holdings.mjs";
 
@@ -176,7 +177,9 @@ export const aspectPreselectedStep = {
 };
 
 async function openTheAspectStep({ browser, extraScreenshot }) {
-  const entered = await until(() => clickSelector(browser, 'main button[data-kind="primary"]'));
+  const entered =
+    (await until(() => clickSelector(browser, PLAY_LINK))) &&
+    (await until(() => clickSelector(browser, 'a[href^="/g/"]')));
   if (!entered) return { failed: "the home page offers no way into the game" };
   const drawn = await until(
     () => browser.read(ASPECT_STEP) ?? (browser.read(HOLDS_A_REALM) ? { holdsRealm: true } : null),
@@ -192,15 +195,17 @@ const HOLDS_A_REALM = `JSON.stringify(Boolean(document.querySelector(${JSON.stri
 
 const preselectedOf = (step) => (step?.pressed.length > 0 ? step : null);
 
+const ASPECT_MARKS = `section[aria-label=${JSON.stringify(wordAt("aspectStep.title"))}] button`;
+
 const ASPECT_STEP = `JSON.stringify((() => {
-  const cards = [...document.querySelectorAll('[aria-label] button[data-aspect]')];
-  if (cards.length !== 4) return null;
+  const marks = [...document.querySelectorAll(${JSON.stringify(ASPECT_MARKS)})];
+  if (marks.length !== 4) return null;
+  const nameOf = (mark) => mark.getAttribute("aria-label").split(",")[0];
   return {
     t: performance.now(),
-    shown: cards.map((card) => card.dataset.aspect),
-    open: cards.every((card) => !card.disabled),
-    pressed: cards.filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.dataset.aspect),
-    orders: document.querySelectorAll("button[data-order]").length,
+    shown: marks.map(nameOf),
+    open: marks.every((mark) => !mark.disabled),
+    pressed: marks.filter((mark) => mark.getAttribute("aria-pressed") === "true").map(nameOf),
   };
 })())`;
 

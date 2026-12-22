@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
-import { answerStandingPrompts, ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { SENT_ACTIONS } from "../chain-receipts.mjs";
 import {
-  ASPECT_CARDS,
+  ASPECT_CHOICES,
+  askedForAnAspect,
   BARRACKS,
   BUILD_BARRACKS_STEP,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
-  FRONTIER,
   FRONTIER_MAP,
   HUD_WORDS,
   OATH_PICK,
@@ -224,34 +224,26 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
   return { lines, aspect: shared.aspect, link: shared.link };
 }
 
-const SHARED_LINK_TITLE = `JSON.stringify(document.querySelector("h1")?.textContent ?? null)`;
-
-const INVITED_LINE = `JSON.stringify(document.querySelector(".aspect-picker__invited")?.textContent ?? null)`;
+const LAUNCHER_STANDS = `JSON.stringify(document.documentElement.dataset.screenHolder === "place" && location.pathname)`;
 
 async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   if (!shared.link || !shared.game) return { blocked: "the host made no invite link" };
   browser.run(["open", shared.link]);
-  const landing = await readUntil(() => browser.read(SHARED_LINK_TITLE), Boolean, PLAYABLE_WAIT_MS);
+  const landing = await readUntil(() => browser.read(LAUNCHER_STANDS), Boolean, PLAYABLE_WAIT_MS);
   extraScreenshot("invite-landing");
   await answerStandingPrompts(browser, owner);
-  browser.click(REHEARSAL_WORDS.startAdventure);
   const game = { chainId: shared.game.chainId, gameId: shared.game.gameId };
-  await findHomeCardEntry(browser, owner, PLAYABLE_WAIT_MS, { card: FRONTIER.card, game });
+  await findGameEntry(browser, owner, PLAYABLE_WAIT_MS, game);
   browser.run(["click", ENTRY_BUTTON]);
-  const cards = await readUntil(
-    () => browser.read(ASPECT_CARDS),
-    (shown) => shown.length === 4 && shown.every(({ open }) => open),
-    PLAYABLE_WAIT_MS,
-  );
-  const invited = browser.read(INVITED_LINE);
+  const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
   extraScreenshot("invited-aspect-step");
-  if (cards.length !== 4) return { landing, already: "the friend founded in this game earlier" };
-  const hosts = cards.find(({ label }) => label === REHEARSAL_WORDS.join(shared.aspect));
-  if (!hosts) return { landing, cards, invited, failed: `the friend was not offered ${shared.aspect}` };
-  const tagged = cards[0] === hosts && hosts.invite === REHEARSAL_WORDS.invited;
-  const orders = await chooseAspect(browser, hosts.label);
+  if (!askedForAnAspect(choices)) return { landing, already: "the friend founded in this game earlier" };
+  if (!choices.some(({ name }) => name === shared.aspect))
+    return { landing, choices, failed: `the friend was not offered ${shared.aspect}` };
+  const tagged = choices[0].name === shared.aspect;
+  const order = await chooseAspect(browser, shared.aspect);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-  return { landing, cards, invited, tagged, orders, ...(await knightsAtHome(browser)) };
+  return { landing, choices, tagged, order, ...(await knightsAtHome(browser)) };
 }
 
 const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-own] .season-board__aspect-name")?.textContent ?? null)`;

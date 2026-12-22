@@ -20,6 +20,7 @@ export interface IslandSign {
 interface IslandEntry {
   word: string;
   note: string;
+  href?: string;
   press: () => void;
 }
 

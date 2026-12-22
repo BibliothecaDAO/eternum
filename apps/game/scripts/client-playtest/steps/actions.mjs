@@ -56,7 +56,7 @@ import {
   orderBesideArmy,
   panTheMapForTheSession,
   pickTheSpireArmy,
-  playFromTheHomeCard,
+  playFromHome,
   pressSpire,
   reportTheFirstFrame,
   selectTheReadiestArmy,
@@ -283,7 +283,7 @@ async function readResearchRow(browser, row) {
 }
 
 export const SETTLE_ACTION_STEPS = [
-  clickToResultStep("settle", "SettleSeason", playFromTheHomeCard, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
+  clickToResultStep("settle", "SettleSeason", playFromHome, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
 ];
 
 function enteredOnTheRealm({ played }) {
