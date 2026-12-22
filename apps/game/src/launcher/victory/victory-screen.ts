@@ -29,7 +29,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
     [
       bigTitle(title, { phone, tint: "gold" }),
       line !== null &&
-        text(line, outlined(TYPE.heading), TONE.ink, {
+        text(line, outlined(TYPE.body), TONE.ink, {
           align: "center",
           element: { tag: "p", attributes: { role: "status" } },
         }),

@@ -58,7 +58,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         { gap: 6, align: "center" },
       ),
-      goldPlate({ word: words.referrals.invite, note: words.referrals.reward, ...invite }, screen),
+      goldPlate({ word: words.referrals.invite, wide: true, ...invite }, screen),
       row(
         [
           rehearsal &&

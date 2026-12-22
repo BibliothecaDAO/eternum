@@ -156,7 +156,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
     home: home && {
       name: home.name,
       line: choosesAspect
-        ? words.aspectStep.realmsAspect(catalogOrder(home.order).orderName, aspectName(aspectOfOrder(home.order)))
+        ? `${catalogOrder(home.order).orderName} · ${aspectName(aspectOfOrder(home.order))}`
         : registered
           ? words.homeStep.registered
           : (home.wonder ?? words.homeStep.realm(home.realmId)),

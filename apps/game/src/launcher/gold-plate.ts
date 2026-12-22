@@ -2,7 +2,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { plate, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 
-const PLATE = { phone: 262, desktop: 320, height: 72 };
+const PLATE = { phone: 262, desktop: 320, wide: 336, height: 72 };
 
 interface GoldPlate {
   word: string;
@@ -10,6 +10,7 @@ interface GoldPlate {
   press: () => void;
   href?: string;
   busy?: boolean;
+  wide?: boolean;
 }
 
 const elementOf = ({ word, note, press, href, busy }: GoldPlate): UiElement => ({
@@ -21,7 +22,7 @@ const elementOf = ({ word, note, press, href, busy }: GoldPlate): UiElement => (
 });
 
 export const goldPlate = (options: GoldPlate, { phone }: PlaceScreen): UiBox => {
-  const { word, note } = options;
+  const { word, note, wide } = options;
   return plate(
     stack(
       [
@@ -34,7 +35,7 @@ export const goldPlate = (options: GoldPlate, { phone }: PlaceScreen): UiBox => 
         ),
       ],
       {
-        width: phone ? PLATE.phone : PLATE.desktop,
+        width: wide ? PLATE.wide : phone ? PLATE.phone : PLATE.desktop,
         height: PLATE.height,
         align: "center",
         justify: "center",

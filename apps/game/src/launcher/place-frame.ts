@@ -22,6 +22,11 @@ interface PlaceFrame {
   body: UiNode;
 }
 
+const NARROW = 380;
+
+const titleIn = ({ width }: PlaceScreen) =>
+  width < NARROW ? { ...TYPE.title, size: TYPE.title.size - 4 } : TYPE.title;
+
 export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
@@ -30,7 +35,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
-      row([text(title, outlined(TYPE.title), TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
+      row([text(title, outlined(titleIn(screen)), TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
         grow: 1,
         shrink: true,
         justify: phone ? "start" : "center",
