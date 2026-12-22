@@ -992,7 +992,7 @@ const isOutside = (x: number, y: number, width: number, height: number, clip: Ui
 const isWithinClip = (one: UiClip, other: UiClip): boolean =>
   one.left >= other.left && one.top >= other.top && one.right <= other.right && one.bottom <= other.bottom;
 
-export const overlap = (one: UiClip, other: UiClip): UiClip => {
+const overlap = (one: UiClip, other: UiClip): UiClip => {
   if (isWithinClip(other, one)) return other;
   return {
     left: Math.max(one.left, other.left),

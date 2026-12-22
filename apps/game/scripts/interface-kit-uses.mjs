@@ -33,7 +33,7 @@ const pairsOf = (pattern) =>
     .filter(({ type }) => type === "Property")
     .map(({ key, value }) => ({ name: nameOf(key), as: value.name }));
 
-export const kitElementsIn = (gallery) => {
+const kitElementsIn = (gallery) => {
   const table = parsed(gallery, "gallery.ts").find(
     ({ type, id }) => type === "VariableDeclarator" && id.name === "GALLERY",
   );
@@ -42,7 +42,7 @@ export const kitElementsIn = (gallery) => {
   return names;
 };
 
-export const kitExportsIn = (kit) => {
+const kitExportsIn = (kit) => {
   const drawn = parsed(kit, "ui-kit.ts").find(
     ({ type, id, init }) =>
       type === "VariableDeclarator" && id.type === "ObjectPattern" && init?.callee?.name === "kitOf",

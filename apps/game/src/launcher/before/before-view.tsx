@@ -8,7 +8,7 @@ import { OrderWindow } from "../aspects/order-window";
 import { CodeWindow } from "../codes/code-window";
 import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
-import { type BeforeFacts, beforeScreen } from "./before-screen";
+import { type BeforeFacts, beforeScreen, waitingScreen } from "./before-screen";
 import { PrizesWindow } from "./prizes-window";
 import { useBeforeFacts } from "./use-before-facts";
 
@@ -17,16 +17,21 @@ const Drawn = ({ facts }: { facts: BeforeFacts }) => {
   return null;
 };
 
+const Waiting = ({ way }: { way: BeforeFacts["back"] }) => {
+  usePlaceView((screen) => waitingScreen(way, screen));
+  return null;
+};
+
 export const BeforeView = () => {
   const { search } = useLocation();
   const identity = useIdentitySession();
   const [askingCode, setAskingCode] = useState(() => new URLSearchParams(search).has("code"));
   const [showingPrizes, setShowingPrizes] = useState(false);
-  const { known, screen, window } = useBeforeFacts({
+  const { known, back, screen, window } = useBeforeFacts({
     askCode: () => setAskingCode(true),
     askPrizes: () => setShowingPrizes(true),
   });
-  if (!screen) return known ? <Navigate to={ISLANDS_PATH} replace /> : null;
+  if (!screen) return known ? <Navigate to={ISLANDS_PATH} replace /> : <Waiting way={back} />;
   const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   return (
     <>

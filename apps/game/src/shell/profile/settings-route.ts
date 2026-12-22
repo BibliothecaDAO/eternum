@@ -10,7 +10,7 @@ export const DEVICES_PATH = `${PROFILE_PATH}#devices`;
 const PURCHASES_ID = "purchases";
 export const PURCHASES_HASH = `${PROFILE_PATH}#${PURCHASES_ID}`.slice(PROFILE_PATH.length);
 const DEVICES_HASH = DEVICES_PATH.slice(PROFILE_PATH.length);
-export const DELETE_ACCOUNT_ID = "delete-account";
+const DELETE_ACCOUNT_ID = "delete-account";
 export const DELETE_ACCOUNT_PATH = `${PROFILE_PATH}#${DELETE_ACCOUNT_ID}`;
 const DELETE_ACCOUNT_HASH = DELETE_ACCOUNT_PATH.slice(PROFILE_PATH.length);
 export const ACCOUNT_DELETION_PAGE = "/account/delete";
@@ -29,7 +29,7 @@ const PROFILE_TAB_BY_HASH = new Map<string, ProfileHubTab>([
   [DELETE_ACCOUNT_HASH, "settings"],
 ]);
 
-export const hubTabFromLocation = (hash: string, search: string): ProfileHubTab =>
+const hubTabFromLocation = (hash: string, search: string): ProfileHubTab =>
   PROFILE_TAB_BY_HASH.get(hash) ?? (nextOf(search) !== null ? "wallet" : "overview");
 
 export const isWalletTabLocation = (pathname: string, hash: string, search: string): boolean =>

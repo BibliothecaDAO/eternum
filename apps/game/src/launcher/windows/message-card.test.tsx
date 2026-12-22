@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useInstallState } from "@/pwa/install-state";
 import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
 import { frontierNotes } from "@/shell/news/newest-note";
-import { leaveLauncherPages } from "@/testing/launcher-page";
+import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { releaseWaiting, withdrawRelease, workerServing } from "@/testing/waiting-release";
 import { words } from "@/ui/design-system/kit/words";
@@ -30,7 +30,10 @@ const escape = () =>
     );
   });
 
-beforeEach(() => useStandingPlace.setState({ drawn: true }));
+beforeEach(() => {
+  standWithNoLand();
+  useStandingPlace.setState({ drawn: true });
+});
 afterEach(async () => {
   await leaveLauncherPages();
   useInstallState.setState({ steps: false });

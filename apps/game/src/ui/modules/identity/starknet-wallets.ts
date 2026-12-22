@@ -37,5 +37,3 @@ export const BROWSER_EXTENSIONS = STARKNET_WALLETS.flatMap((wallet) =>
 ) satisfies BrowserExtensionId[];
 
 export const STARKNET_WALLET_NAME_LIST = [...new Set(STARKNET_WALLETS.map(({ name }) => name))];
-
-export const STARKNET_WALLET_NAMES = STARKNET_WALLET_NAME_LIST.join(" · ");

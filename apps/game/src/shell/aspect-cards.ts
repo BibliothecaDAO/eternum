@@ -6,7 +6,7 @@ import { facesInForce } from "@/ui/features/frontier/day/boon-face";
 
 import type { AspectRaceStanding } from "./season";
 
-export interface AspectCardsInput {
+interface AspectCardsInput {
   byAspect: Readonly<Record<AspectId, AspectRaceStanding>>;
   finishHeight: number;
   ownAspect: AspectId | null;

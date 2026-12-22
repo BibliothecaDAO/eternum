@@ -19,7 +19,7 @@ interface GateFacts {
   percent: number;
 }
 
-export const gateScreen = ({ title, day, percent }: GateFacts, { width, height, phone }: PlaceScreen): UiBox =>
+const gateScreen = ({ title, day, percent }: GateFacts, { width, height, phone }: PlaceScreen): UiBox =>
   stack(
     [
       stack([shade(width, 230, "foot", 0.7)], { width, height, align: "end", silent: true }),

@@ -6,7 +6,7 @@ import { openLauncherPage } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ConnectionNotice } from "./connection-notice";
-import { useStandingPlace } from "./standing";
+import { type StandingPlace, useStandingPlace } from "./standing";
 
 const told = () => [...document.querySelectorAll('[role="status"]')].map((notice) => notice.textContent);
 const connection = (onLine: boolean) =>
@@ -22,7 +22,7 @@ afterEach(() => {
 
 it("says it reconnects over a place while the connection is gone, then leaves and reads the open page again", async () => {
   const read = vi.spyOn(appQueryClient, "refetchQueries").mockResolvedValue();
-  const place = {} as NonNullable<ReturnType<typeof useStandingPlace.getState>["standing"]>["place"];
+  const place = {} as StandingPlace["place"];
   useStandingPlace.setState({ standing: { name: "hall", place } });
   const { leave } = await openLauncherPage({ "*": <ConnectionNotice /> }, { at: "/", width: 390 });
   expect(told()).toEqual([]);

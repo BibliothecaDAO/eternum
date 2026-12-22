@@ -147,13 +147,13 @@ families share (`shared.mjs`). The build needs no RPC key.
   its Log, put away again if the story leaves it open; the map on its place, that tile selected, the page never loaded
   again), visits to the board's second and third realms in turn (each by Visit, its realm, then the map on it, in the
   same page, that realm selected and the camera on it), then a minute of watching.
-- **As a player** (`--player <email>`), entering through the Frontier card's Resume or Play on the home page with the
-  browser's own click, and past a new day's summary (Continue): enter on the map (a realm with no Barracks yet must open
-  on the Realm first, then the map is pressed), select the army with the most stamina, open and close production, the
-  next order's life (below), explore twice (tap a tile beside the army, then tap it again; on a desktop, right-click the
-  tile whose hover offers Explore), then the next order dropped by leaving the map. Orders use the map's default zoom;
-  the army must be deployed. The next order is a phone's: on a desktop an order goes from the map at once, so its steps
-  are blocked there; play them with `--viewport 390x844`.
+- **As a player** (`--player <email>`), entering through home's **Play** and the islands' **Enter**, a link to its own
+  game, with the browser's own clicks, and past a new day's summary (Continue): enter on the map (a realm with no
+  Barracks yet must open on the Realm first, then the map is pressed), select the army with the most stamina, open and
+  close production, the next order's life (below), explore twice (tap a tile beside the army, then tap it again; on a
+  desktop, right-click the tile whose hover offers Explore), then the next order dropped by leaving the map. Orders use
+  the map's default zoom; the army must be deployed. The next order is a phone's: on a desktop an order goes from the
+  map at once, so its steps are blocked there; play them with `--viewport 390x844`.
 - **Saved player state.** Pass `--storage-state /private/player-storage.json` with `--player` to restore and renew an
   existing dev identity. If that state is signed out, the run refuses before sending an email code. Without `--player`
   the file only seeds the page's storage, a returning player's settings for one.
@@ -187,12 +187,12 @@ families share (`shared.mjs`). The build needs no RPC key.
   then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its Aspect and
   keep its Order, crest and name, to the hover, which it opens. `--steps s1-supply-buy` enters the game on whichever
   view it opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's
-  held count, in words, rise by one. `--steps s1-aspect-step` opens the home page's game for an account with no realm in
-  it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how long after
-  the cards were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game opens:
-  before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run it
-  three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted open
-  counts none and is blocked.
+  held count, in words, rise by one. `--steps s1-aspect-step` enters the islands' game with an account that has no realm
+  in it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how long
+  after the Aspects were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game
+  opens: before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run
+  it three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted
+  open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
@@ -229,8 +229,8 @@ families share (`shared.mjs`). The build needs no RPC key.
   and a rerun in the same game passes the foundings already made.
 - **Signing in.** Each player keeps a profile under `.context/playtest-profiles/<email>`; agent-browser is handed it on
   every command (it relaunches on a temporary profile for a command that omits it). Each run opens the home page first:
-  a signed-in player's bar shows them and the run goes on at once; a signed-out one presses Connect and signs in as a
-  player does: the email, Send code, then the code. The runner reads no mail: it prints
+  a signed-in player's nameplate shows them and the run goes on at once; a signed-out one presses **Sign in** and signs
+  in as a player does: the email, Send code, then the code. The runner reads no mail: it prints
   `{"signInCode": {"email", "writeTo"}}` on stderr and waits up to 10 minutes for the code from the sign-in mail in that
   file, which it deletes once read. An account that asks to claim a name is refused: a run never sets up an account.
 - **The next order's life**, each step with the army's first order held in flight at the network (DevTools pauses its
@@ -372,59 +372,59 @@ another realm drawn, a building laid out without its model attached, shown and l
 edge; each board swept point by point, each hovered then tapped, a visit failing on a building's card that names another
 building than its hover or offers more than its close, an open plot's card, or any command signed, and home failing on
 such a card or on no open plot opening Build), `--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game
-opened on the home page: entered by its card's Resume, left by Back and then by the HUD's way out (a phone's Menu, Exit;
-a desktop Back again, as its Leave game loads the page afresh), and entered by Resume each time: each leave failing
-short of the home page or with the game's label layer still mounted, each return on the map's labels or plates read on
-entry missing; play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder
-realm entered through Resume: leave the map, equip the base skin from Cosmetics, resume and see the base realm model and
-mark, then press Auto to clear the pin back to automatic selection and resume to see the Wonder model and mark again;
-`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`,
-the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu (a
-desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press
-reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each device's size
-with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before
-its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first panned under
-where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
-camera where it was, the chain's BattleGuard answered, the camp gone, the army at 4,011; then the Feed, opened from its
-place, must tell the attack and the clear it won as one row, the clear's; play it at `--viewport 390x844` too),
-`--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev overlays on, at each wheel step
-from the closest zoom to the farthest: each army's token must stand over its own model, and the pointer on its model at
-its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair` the same with the realm's two armies side by
-side, the merge game's), `--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare
-rock and tundra, its army at the edge of the revealed land, with the dev overlays on: the army picked, every tile it is
-lit on, the ones it may explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it,
-and the army must stand on its own ground, never under it nor 0.06 over it), `--steps lab-day-turn`,
-`--steps lab-day-later`, `--steps lab-day-turn-slow` and `--steps lab-day-later-short` (the same game on Frontier's day
-2 ending, `/lab/game?scenario=day-turn` in the session or `scenario=day-later` before it opened, over prod's recorded
-history of that day, the map opened where the realm stood on day 2: the summary's totals must be the recorded player's
-own day 2 (slow: history answers only after the moment went on, and the summary opens then; short: a page of stories
-late in day 2 leaves its start unread, and the card shows dashes and says why), and Continue must bring the camera onto
-the realm's day-3 site), `--steps lab-day-later-quiet` and `--steps lab-day-later-played-on` (day 2 not played, or the
-player already played on in day 3 on another device: no summary, and the day's end still brings the camera onto the
-day-3 site), `--steps lab-season-opens` (a player in the season 30 s before its first day, their realm founded but on no
-site yet: the map must draw with no error, then day 1's turn must play, with no summary, and leave the camera on the
-realm's first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 390x844`: a minute before day 2
-ends the tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its
-socket open, then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more
-than half black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps,
-the silent stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the
-lab's built Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first
-press of Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step
-reports its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders
-compiled, bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks
-`scene:<name>:requested` and `scene:<name>:presentable`; the boot reports the same as `bootWindow`),
-`--steps blitz-realm-load` (the same on the newest live Blitz game, the realm's address loaded again), `--steps entry`
-(the game entered from a fresh profile, then the same address loaded again from the HTTP cache, each followed by 10 s
-still on the map read for what keeps running: frame callbacks, repeating timers and timers of 100 ms or more by the code
-that scheduled them, elements restyled by script, running CSS animations, canvases, full-screen layers a player cannot
-see, the boot shell and the GPU memory held, and the first seconds of play from one continuous frame record from the
-drop of the doorway (frames over 33 ms and the worst frame in the 5 s after it, the time to the first second of frames
-at or under 20 ms, each counting the frame that crosses its end; a record whose frames do not reach from the drop
-through the window is refused as incomplete, and the record is kept in the transcript beside its judgment,
-`doorwayFrames`); the reload's entry milestones are kept), `--steps lab-entry` (the same on the lab's built Kingdom,
-needing no live game), `--steps map-frames` (the spectator's map only: entered, idle, pan, zoom),
-`--model-override <dir>` (the models under `<dir>`, at their path below `public/models`, served in place of the deployed
-ones whatever their content hash, a spectator's or a lab game's only;
+opened on the home page: entered by Play then Enter, left by Back and then by the HUD's way out (a phone's Menu, Exit; a
+desktop Back again, as its Leave game loads the page afresh), and entered again each time: each leave failing short of
+the launcher (home or the islands) or with the game's label layer still mounted, each return on the map's labels or
+plates read on entry missing; play it at `--viewport 390x844` too), `--steps lab-cosmetics`
+(`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip the base skin from home's
+Skins, enter again and see the base realm model and mark, then press Auto to clear the pin back to automatic selection
+and enter again to see the Wonder model and mark again; `build.sh playtest-cosmetics` plays both desktop and phone),
+`--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army
+picked, its panel, a site's card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart
+for where the map's canvas is the first thing a press reaches and which HUD part takes each other point, with the share
+above a phone's keyboard; run it at each device's size with `--viewport`), `--steps lab-camp-fight`
+(`/lab/game?scenario=camp-fight`, the owner's army beside the camp before its fight: the army picked from the HUD must
+bring the camera onto it; then, on a phone with the camp first panned under where its card opens, the camp's card opened
+from the map (a right-click, a tap) and **Attack** pressed must leave the camera where it was, the chain's BattleGuard
+answered, the camp gone, the army at 4,011; then the Feed, opened from its place, must tell the attack and the clear it
+won as one row, the clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight,
+with nothing selected and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's
+token must stand over its own model, and the pointer on its model at its feet, middle and top must open its plate;
+`--steps lab-hover-zoom-pair` the same with the realm's two armies side by side, the merge game's),
+`--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at
+the edge of the revealed land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may
+explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand
+on its own ground, never under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`,
+`--steps lab-day-turn-slow` and `--steps lab-day-later-short` (the same game on Frontier's day 2 ending,
+`/lab/game?scenario=day-turn` in the session or `scenario=day-later` before it opened, over prod's recorded history of
+that day, the map opened where the realm stood on day 2: the summary's totals must be the recorded player's own day 2
+(slow: history answers only after the moment went on, and the summary opens then; short: a page of stories late in day 2
+leaves its start unread, and the card shows dashes and says why), and Continue must bring the camera onto the realm's
+day-3 site), `--steps lab-day-later-quiet` and `--steps lab-day-later-played-on` (day 2 not played, or the player
+already played on in day 3 on another device: no summary, and the day's end still brings the camera onto the day-3
+site), `--steps lab-season-opens` (a player in the season 30 s before its first day, their realm founded but on no site
+yet: the map must draw with no error, then day 1's turn must play, with no summary, and leave the camera on the realm's
+first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 390x844`: a minute before day 2 ends the
+tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its socket open,
+then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more than half
+black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps, the silent
+stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the lab's built
+Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of
+Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports
+its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled,
+bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
+`scene:<name>:presentable`; the boot reports the same as `bootWindow`), `--steps blitz-realm-load` (the same on the
+newest live Blitz game, the realm's address loaded again), `--steps entry` (the game entered from a fresh profile, then
+the same address loaded again from the HTTP cache, each followed by 10 s still on the map read for what keeps running:
+frame callbacks, repeating timers and timers of 100 ms or more by the code that scheduled them, elements restyled by
+script, running CSS animations, canvases, full-screen layers a player cannot see, the boot shell and the GPU memory
+held, and the first seconds of play from one continuous frame record from the drop of the doorway (frames over 33 ms and
+the worst frame in the 5 s after it, the time to the first second of frames at or under 20 ms, each counting the frame
+that crosses its end; a record whose frames do not reach from the drop through the window is refused as incomplete, and
+the record is kept in the transcript beside its judgment, `doorwayFrames`); the reload's entry milestones are kept),
+`--steps lab-entry` (the same on the lab's built Kingdom, needing no live game), `--steps map-frames` (the spectator's
+map only: entered, idle, pan, zoom), `--model-override <dir>` (the models under `<dir>`, at their path below
+`public/models`, served in place of the deployed ones whatever their content hash, a spectator's or a lab game's only;
 `node scripts/client-playtest/heavier-models.mjs --triangles 4|16 --textures 2 --out <dir> <model>…` writes such copies
 with each triangle split into four and each KTX2 texture at twice its size), `--profile-steps <step,…>` (a `.cpuprofile`
 of each named step, and of the boot for `boot`; profiled steps' timings are not comparable with unprofiled ones),
@@ -448,10 +448,10 @@ first-ring building's Delete then Confirm delete, `--steps lab-stores` (`scenari
 filling one store, the Kingdom refused, a Labor store built, the Kingdom paid and the Labor store deleted, each store's
 card read (tap a store on the Realm card), and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn (Maximum,
 then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a season
-entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
-Frontier card's Play, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is waited
-for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent another;
-`src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
+entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is home's
+Play then the islands' Enter, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is
+waited for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent
+another; `src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
 `UNMEASURED_COMMANDS` does not name with its reason. Each names its exact result: the renderer's mark once the frame
 drawing it was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's ground, once half
 its fog has swept away, the army's walk, the deployed army drawn, the merged army leaving the map, that building on that

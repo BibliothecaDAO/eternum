@@ -22,7 +22,7 @@ const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 const between = (from: number, to: number, share: number): number => from + (to - from) * share;
 const eased = (share: number): number => (share < 0.5 ? 4 * share ** 3 : 1 - (-2 * share + 2) ** 3 / 2);
 
-export const poseBetween = (from: Pose, to: Pose, share: number): Pose => ({
+const poseBetween = (from: Pose, to: Pose, share: number): Pose => ({
   target: [
     between(from.target[0], to.target[0], share),
     between(from.target[1], to.target[1], share),

@@ -46,9 +46,9 @@ let root: Root | undefined;
 let container: HTMLDivElement;
 beforeEach(standWithNoLand);
 afterEach(async () => {
+  await act(async () => root?.unmount());
   await leaveLauncherPages();
   vi.restoreAllMocks();
-  await act(async () => root?.unmount());
   container?.remove();
   vi.unstubAllGlobals();
 });

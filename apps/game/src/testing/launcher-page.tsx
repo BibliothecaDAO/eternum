@@ -5,8 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { lateLoads } from "@/utils/late-loads";
-import { useStandingPlace } from "@/launcher/standing";
+import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 
@@ -15,7 +14,7 @@ const Where = () => {
   return <output data-where>{`${pathname}${search}${hash}`}</output>;
 };
 
-export const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
+const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) => {
   giveTestPageAnInterfaceSurface();
   const leave = launcherLayers.standIn(page);
   launcherLayers.resize({ width, height: window.innerHeight });
@@ -29,15 +28,11 @@ export const standInLauncherLayers = (page: HTMLElement, width: number): (() => 
 const leavings: (() => Promise<void>)[] = [];
 
 export const standWithNoLand = () => {
-  vi.spyOn(lateLoads, "load").mockReturnValue(new Promise(() => {}));
-  const stand = () => {
-    const { wanted, standing } = useStandingPlace.getState();
-    if (wanted === null || standing?.name === wanted) return;
-    const place = { signAt: () => [180, 300] } as unknown as NonNullable<typeof standing>["place"];
-    useStandingPlace.setState({ standing: { name: wanted, place }, drawn: true });
-  };
-  leavings.push(async () => unfollow());
-  const unfollow = useStandingPlace.subscribe(stand);
+  vi.spyOn(launcherStanding, "preparePlace").mockReturnValue();
+  vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
+    const place = { signAt: () => [180, 300] } as unknown as launcherStanding.StandingPlace["place"];
+    launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true });
+  });
 };
 
 export interface LauncherPage {

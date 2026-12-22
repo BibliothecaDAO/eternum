@@ -31,7 +31,7 @@ interface DirectEvmRail {
   readonly chainId: AllowedEvmPaymentChainId;
 }
 
-export interface WalletPayAsk {
+interface WalletPayAsk {
   readonly wallet: OtherWallet;
   readonly game: ShopGameRef;
   readonly checkout: CheckoutStage;

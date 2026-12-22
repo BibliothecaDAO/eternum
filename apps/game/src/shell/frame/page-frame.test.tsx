@@ -15,6 +15,7 @@ import { ResultsPage } from "@/launcher/results-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { SettingsRedirect } from "@/shell/profile/settings-redirect";
 import { windowAt } from "@/launcher/windows/window-address";
+import { standWithNoLand } from "@/testing/launcher-page";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
@@ -44,8 +45,8 @@ const framedPaths = (): string[] => {
   const byLauncher: readonly unknown[] = [
     PlacePage,
     LinkPlace,
-    LostPage,
     ResultsPage,
+    LostPage,
     RetiredRedirect,
     SettingsRedirect,
   ];
@@ -58,6 +59,7 @@ const framedPaths = (): string[] => {
 let root: Root | null = null;
 beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
+  standWithNoLand();
   vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
 });

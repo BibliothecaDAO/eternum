@@ -71,7 +71,7 @@ export interface TerrainLook {
   water: WaterAir | null;
 }
 
-export const MAP_TERRAIN_LOOK: TerrainLook = { tuftRelief: 0.022, water: null };
+const MAP_TERRAIN_LOOK: TerrainLook = { tuftRelief: 0.022, water: null };
 
 export function createTerrainMaterials(
   biomeMap: Texture,

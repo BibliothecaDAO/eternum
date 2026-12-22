@@ -23,7 +23,7 @@ export type PlaceName =
   | "hall"
   | "season";
 
-export const PLACE_FILES = {
+const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
@@ -36,11 +36,16 @@ export const PLACE_FILES = {
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
-export type PlaceTrouble = "blocked" | "failed";
+type PlaceTrouble = "blocked" | "failed";
+
+export interface StandingPlace {
+  name: PlaceName;
+  place: Place;
+}
 
 interface StandingState {
   wanted: PlaceName | null;
-  standing: { name: PlaceName; place: Place } | null;
+  standing: StandingPlace | null;
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;
