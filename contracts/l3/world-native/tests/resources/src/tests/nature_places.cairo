@@ -2,7 +2,7 @@ use core::dict::Felt252Dict;
 use snforge_std::fs::{FileTrait, read_txt};
 use world_test_support::tests::building_commands::*;
 use crate::balance::structures::{BOARD, NATURE_GAINS};
-use crate::logic::building_output::{CASTLE_PLOT, output};
+use crate::logic::construction::building_output::{CASTLE_PLOT, output};
 use crate::research::{BARRACKS, FARM, GARDEN, GROVE, MEADOW, ORCHARD, PASTURE, POND, RANGE, SCOUTS_LODGE, WORKSHOP};
 use crate::resources::{LABOR, WHEAT};
 use super::play_fixture::FIXTURE_START;
