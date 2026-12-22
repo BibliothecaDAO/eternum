@@ -93,5 +93,35 @@
     "model": "procedural:realm-support:troop-store",
     "imageSha256": "7d4f0ae06c8fb7a737acfe3ef4f2d1d14855ea8873ca940e29d94bd23e768126",
     "modelSha256": "33978ccbfb1a9bf111deec9f6069f8f7b4dc918aaf8164bb28ed5fc649c83a72"
+  },
+  "/images/buildings/construction/garden.png": {
+    "model": "procedural:nature:garden",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "cda6fd5e808bfdc8f2e7bedfbce5b7d88003f97ef619914d6f8e5a64540e0ad0"
+  },
+  "/images/buildings/construction/grove.png": {
+    "model": "procedural:nature:grove",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "bccc41526b97ff6c57beed5aea54f6fc005b69d942b70db43f68740a43680fb9"
+  },
+  "/images/buildings/construction/meadow.png": {
+    "model": "procedural:nature:meadow",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "81e4d6619bfc42d18645258bc20cd8d3f989042f717fb1ebe71321046834294e"
+  },
+  "/images/buildings/construction/orchard.png": {
+    "model": "procedural:nature:orchard",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "0a556a812ca7495779503f1c927c90c173b972b4cd44831b080c219c50ac295a"
+  },
+  "/images/buildings/construction/pasture.png": {
+    "model": "procedural:nature:pasture",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "d3bae71505e215e2a0a0fad2695edae6371a3bf1414215e55a8d9d5c2beaa669"
+  },
+  "/images/buildings/construction/pond.png": {
+    "model": "procedural:nature:pond",
+    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
+    "imageSha256": "dabffad8f58af5cc2a568f471ae041b09dead8a7fb50fbfce5ca43e088448555"
   }
 }

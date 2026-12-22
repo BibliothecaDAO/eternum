@@ -172,12 +172,12 @@ const BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {
   [BuildingType.LaborStore]: "labor-store",
   [BuildingType.WheatStore]: "wheat-store",
   [BuildingType.TroopStore]: "troop-store",
-  [BuildingType.Pond]: "fishing-village",
-  [BuildingType.Garden]: "farm",
-  [BuildingType.Meadow]: "farm",
-  [BuildingType.Orchard]: "farm",
-  [BuildingType.Grove]: "lumber-mill",
-  [BuildingType.Pasture]: "stable",
+  [BuildingType.Pond]: "pond",
+  [BuildingType.Garden]: "garden",
+  [BuildingType.Meadow]: "meadow",
+  [BuildingType.Orchard]: "orchard",
+  [BuildingType.Grove]: "grove",
+  [BuildingType.Pasture]: "pasture",
 };
 
 const FRONTIER_BUILDING_PAINTINGS: Partial<Record<BuildingType, IconMeaning>> = {

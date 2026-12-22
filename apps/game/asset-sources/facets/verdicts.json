@@ -1466,5 +1466,29 @@
   "faceted/troop-store": {
     "verdict": "equal",
     "reason": "Crimson war pavilion with its pennant and weapons, from the Realm board's own model."
+  },
+  "faceted/pond": {
+    "verdict": "beats shipped",
+    "reason": "Blue pond with its jetty, reeds and lilies, from the current model, replacing a stand-in building."
+  },
+  "faceted/garden": {
+    "verdict": "beats shipped",
+    "reason": "Hedged flowerbeds and stone paths round a fountain, from the current model, replacing a stand-in building."
+  },
+  "faceted/meadow": {
+    "verdict": "beats shipped",
+    "reason": "Wildflower meadow with its straw hives, from the current model, replacing a stand-in building."
+  },
+  "faceted/orchard": {
+    "verdict": "beats shipped",
+    "reason": "Ring of fruit trees hung with apples, from the current model, replacing a stand-in building."
+  },
+  "faceted/grove": {
+    "verdict": "beats shipped",
+    "reason": "Mixed grove of oaks, pines and birches with felled logs, from the current model, replacing a stand-in building."
+  },
+  "faceted/pasture": {
+    "verdict": "beats shipped",
+    "reason": "Sheep and horses grazing by their trough, from the current model, replacing a stand-in building."
   }
 }

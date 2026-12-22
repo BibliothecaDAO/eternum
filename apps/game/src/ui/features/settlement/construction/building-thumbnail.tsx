@@ -51,12 +51,12 @@ const BUILDING_IMAGES_PATH = {
   [BuildingType.LaborStore]: `${BUILD_IMAGES_PREFIX}labor-store.png`,
   [BuildingType.WheatStore]: `${BUILD_IMAGES_PREFIX}wheat-store.png`,
   [BuildingType.TroopStore]: `${BUILD_IMAGES_PREFIX}troop-store.png`,
-  [BuildingType.Pond]: `${BUILD_IMAGES_PREFIX}fishing_village.png`,
-  [BuildingType.Garden]: `${BUILD_IMAGES_PREFIX}farm.png`,
-  [BuildingType.Meadow]: `${BUILD_IMAGES_PREFIX}farm.png`,
-  [BuildingType.Orchard]: `${BUILD_IMAGES_PREFIX}farm.png`,
-  [BuildingType.Grove]: `${BUILD_IMAGES_PREFIX}lumber_mill.png`,
-  [BuildingType.Pasture]: `${BUILD_IMAGES_PREFIX}stable.png`,
+  [BuildingType.Pond]: `${BUILD_IMAGES_PREFIX}pond.png`,
+  [BuildingType.Garden]: `${BUILD_IMAGES_PREFIX}garden.png`,
+  [BuildingType.Meadow]: `${BUILD_IMAGES_PREFIX}meadow.png`,
+  [BuildingType.Orchard]: `${BUILD_IMAGES_PREFIX}orchard.png`,
+  [BuildingType.Grove]: `${BUILD_IMAGES_PREFIX}grove.png`,
+  [BuildingType.Pasture]: `${BUILD_IMAGES_PREFIX}pasture.png`,
 } satisfies Record<BuildingType, string>;
 
 /** Construction cards show the model a player places; action and resource symbols use the semantic icon renderer. */

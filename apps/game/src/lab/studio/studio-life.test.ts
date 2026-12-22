@@ -379,6 +379,7 @@ it("stands each building Frontier draws once, a tiered one at its last tier, eac
   expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 5));
   expect(STUDIO_BUILDING_PATHS).not.toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 1));
   expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ScoutsLodge));
+  expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.Garden));
   expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(STUDIO_BUILDING_PATHS.length);
   expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(
     STUDIO_BUILDING_PATHS.length,

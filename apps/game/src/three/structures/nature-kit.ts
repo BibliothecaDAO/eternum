@@ -21,6 +21,15 @@ import { piece } from "./realm-kit-primitives";
 const NATURE_PLACES = ["pond", "garden", "meadow", "orchard", "grove", "pasture"] as const;
 type NaturePlace = (typeof NATURE_PLACES)[number];
 
+export const NATURE_PATHS = {
+  pond: "procedural:nature:pond",
+  garden: "procedural:nature:garden",
+  meadow: "procedural:nature:meadow",
+  orchard: "procedural:nature:orchard",
+  grove: "procedural:nature:grove",
+  pasture: "procedural:nature:pasture",
+} as const satisfies Record<NaturePlace, string>;
+
 const NATURE_KIT_PATH = /^procedural:nature:([a-z]+)(?:@(\d+))?$/;
 const HEX_EDGES = 6;
 const JOINS_DRAWN_HERE = 3;

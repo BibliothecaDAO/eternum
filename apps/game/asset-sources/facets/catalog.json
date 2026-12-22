@@ -4230,6 +4230,108 @@
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
         }
       }
+    },
+    {
+      "id": "pond",
+      "label": "Pond",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:pond",
+        "sha256": "d44e655350272c2d0101311079c7f62378760f1453384c57f6e836a94e382986",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "garden",
+      "label": "Garden",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:garden",
+        "sha256": "d1a87d9174a2b1981209a2e45762b17cb9e6c4c19265e7a7e164d4a59f810c7a",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "meadow",
+      "label": "Meadow",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:meadow",
+        "sha256": "e9b5826966461228daa050b615a8e78964bdf67b3d2816b39c95b36973202994",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "orchard",
+      "label": "Orchard",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:orchard",
+        "sha256": "5a2a7704e7e11b963f2856268ebe36f121b612cfdf5e0522aea3284262710098",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "grove",
+      "label": "Grove",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:grove",
+        "sha256": "6c81442d8466e33ba9093916c3263a4cda3cd3187afd9c27c1ecadaf23041822",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "pasture",
+      "label": "Pasture",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:nature:pasture",
+        "sha256": "92432e1310d70b4503a287a378d222e3b38e33dfae866532a69531ba42341d47",
+        "inputs": {
+          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
     }
   ]
 }
