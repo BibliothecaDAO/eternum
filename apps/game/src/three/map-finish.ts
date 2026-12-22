@@ -1,7 +1,8 @@
-import { FloatType, type Camera, type Object3D, type Scene } from "three";
+import { FloatType, Vector3, type Camera, type Object3D, type Scene } from "three";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import type Node from "three/src/nodes/core/Node.js";
-import { pass, uniform } from "three/tsl";
+import { dot, mix, pass, screenUV, smoothstep, uniform, vec3, vec4 } from "three/tsl";
 import { RenderPipeline } from "three/webgpu";
 import type { RendererSurfaceLike } from "./renderer-backend";
 
@@ -9,13 +10,38 @@ export interface Lens {
   focus: number;
   depth: number;
   bokeh: number;
+  grade?: Grade;
 }
+
+export interface Grade {
+  bloom: number;
+  threshold: number;
+  contrast: number;
+  saturation: number;
+  shadows: readonly [number, number, number];
+  lights: readonly [number, number, number];
+  vignette: number;
+}
+
+const gradeUniforms = (grade: Grade) => ({
+  bloom: uniform(grade.bloom),
+  threshold: uniform(grade.threshold),
+  contrast: uniform(grade.contrast),
+  saturation: uniform(grade.saturation),
+  shadows: uniform(new Vector3(...grade.shadows)),
+  lights: uniform(new Vector3(...grade.lights)),
+  vignette: uniform(grade.vignette),
+});
+type GradeUniforms = ReturnType<typeof gradeUniforms>;
 
 const lensUniforms = (lens: Lens) => ({
   focus: uniform(lens.focus),
   depth: uniform(lens.depth),
   bokeh: uniform(lens.bokeh),
+  grade: lens.grade ? gradeUniforms(lens.grade) : null,
+  blurs: blursThrough(lens),
 });
+const blursThrough = (lens: Lens) => !lens.grade || lens.bokeh > 0;
 type LensUniforms = ReturnType<typeof lensUniforms>;
 
 export class MapFinish {
@@ -25,7 +51,7 @@ export class MapFinish {
   constructor(private readonly renderer: RendererSurfaceLike) {}
 
   setLens(lens: Lens | null): void {
-    if (Boolean(lens) !== Boolean(this.lens)) {
+    if (!sameLensParts(lens, this.lens)) {
       this.throughLens?.dispose();
       this.throughLens = undefined;
       this.lens = lens ? lensUniforms(lens) : null;
@@ -34,6 +60,7 @@ export class MapFinish {
     this.lens.focus.value = lens.focus;
     this.lens.depth.value = lens.depth;
     this.lens.bokeh.value = lens.bokeh;
+    if (lens.grade && this.lens.grade) setGrade(this.lens.grade, lens.grade);
   }
 
   render(scene: Object3D, camera: Camera): void {
@@ -55,6 +82,17 @@ export class MapFinish {
   }
 }
 
+const sameLensParts = (lens: Lens | null, held: LensUniforms | null): boolean =>
+  lens === null || held === null
+    ? lens === held
+    : Boolean(lens.grade) === Boolean(held.grade) && blursThrough(lens) === held.blurs;
+
+const setGrade = (held: GradeUniforms, grade: Grade): void => {
+  for (const key of ["bloom", "threshold", "contrast", "saturation", "vignette"] as const) held[key].value = grade[key];
+  held.shadows.value.set(...grade.shadows);
+  held.lights.value.set(...grade.lights);
+};
+
 interface ThroughLens {
   render(scene: Object3D, camera: Camera): void;
   dispose(): void;
@@ -74,17 +112,36 @@ function createThroughLens(
 ): ThroughLens {
   const scenePass = pass(scene, camera);
   matchRendererTarget(renderer as unknown as LensDrawingRenderer, scenePass);
-  const focused = dof(scenePass.getTextureNode(), scenePass.getViewZNode(), lens.focus, lens.depth, lens.bokeh);
+  const focused = lens.blurs
+    ? dof(scenePass.getTextureNode(), scenePass.getViewZNode(), lens.focus, lens.depth, lens.bokeh)
+    : null;
+  const sharp = (focused ?? scenePass.getTextureNode()) as unknown as Node<"vec4">;
+  const graded = lens.grade && gradePicture(sharp, lens.grade);
   const pipeline = new RenderPipeline(renderer as unknown as ConstructorParameters<typeof RenderPipeline>[0]);
-  pipeline.outputNode = focused as unknown as Node<"vec4">;
+  pipeline.outputNode = graded?.shown ?? sharp;
   return {
     render: (shown, viewer) => {
       scenePass.scene = shown;
       scenePass.camera = viewer;
       pipeline.render();
     },
-    dispose: () => [pipeline, scenePass, focused].forEach((owned) => releasable(owned).dispose()),
+    dispose: () =>
+      [pipeline, scenePass, focused, graded?.glow].forEach((owned) => owned && releasable(owned).dispose()),
   };
+}
+
+function gradePicture(picture: Node<"vec4">, grade: GradeUniforms): { shown: Node<"vec4">; glow: object } {
+  const glow = bloom(picture as never, 1, 0.55, 0);
+  glow.threshold = grade.threshold as never;
+  glow.strength = grade.bloom as never;
+  const lit = picture.rgb.add((glow as unknown as Node<"vec4">).rgb);
+  const luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
+  const tinted = lit.mul(mix(grade.shadows, grade.lights, smoothstep(0.02, 0.7, luma)));
+  const rich = mix(vec3(luma), tinted, grade.saturation);
+  const crisp = rich.max(0).div(0.35).pow(vec3(grade.contrast)).mul(0.35);
+  const edge = smoothstep(0.35, 0.95, screenUV.sub(0.5).length().mul(1.25));
+  const shown = vec4(crisp.mul(edge.mul(grade.vignette).oneMinus()), 1) as unknown as Node<"vec4">;
+  return { shown, glow };
 }
 
 function matchRendererTarget(renderer: LensDrawingRenderer, scenePass: ReturnType<typeof pass>): void {

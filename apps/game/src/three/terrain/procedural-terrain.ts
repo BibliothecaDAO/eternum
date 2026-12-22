@@ -39,7 +39,12 @@ import { TerrainVillageMap } from "./terrain-village-map";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
 import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
-import { createTerrainMaterials, TERRAIN_GRID_NO_FOCUS, type TerrainMaterials } from "./terrain-material";
+import {
+  createTerrainMaterials,
+  TERRAIN_GRID_NO_FOCUS,
+  type TerrainLook,
+  type TerrainMaterials,
+} from "./terrain-material";
 import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
@@ -173,12 +178,14 @@ export class ProceduralTerrain {
     blitzEdge,
     compilePipelines,
     scene,
+    look,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
     blitzEdge?: BlitzEdgeUniforms;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
+    look?: TerrainLook;
   } = {}) {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
@@ -198,7 +205,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.presentationGroup);
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
-    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights);
+    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
