@@ -184,7 +184,7 @@ const BASILISK = {
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
-export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
+const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
 
 type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
