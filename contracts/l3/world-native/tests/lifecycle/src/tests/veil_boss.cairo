@@ -20,12 +20,16 @@ use crate::veil_boss::{VEIL_BOSS_KINDS, VeilBoss, VeilBossKind};
 use super::ambush::{battles, swell};
 use super::army_activity::{army, muster, slot_army};
 use super::deep_sites::fill_stamina;
+use super::deep_ticks::waiting_oath;
 use super::expedition_spires::{Expedition, applied, enter, expedition, find_spire, occupier, refused, stand};
 use super::the_dark::{explore, out};
 
 const RING_ONE: u32 = 12;
 pub const RING_TWO: u32 = 7;
 const STRONG: u128 = 200_000;
+pub const SMALL_ARMY: u128 = 30;
+const LARGE_TWIN: u128 = 2_000;
+const WOUNDED_BOSS: u128 = 150;
 
 #[derive(Copy, Drop)]
 pub struct Veil {
@@ -166,17 +170,26 @@ pub fn kill_boss(veil: Veil) {
     fight(veil, boss(veil).site_id, out(veil.center, 0, 1), STRONG);
 }
 
-pub fn fall_with_the_boss(d: Deployment, home: ResourceKey, site_id: u64) {
-    let slot = GuardKey { game_id: home.game_id, structure_id: site_id, slot: 0 };
+pub fn wound_the_boss_beside_a_twin(d: Deployment, key: ExplorerKey, home: ResourceKey, center: Coord, now: u64) {
+    let boss = occupier(d, key.game_id, center).unwrap().entity_id;
+    let slot = GuardKey { game_id: key.game_id, structure_id: boss, slot: 0 };
     interact_with_state(
         d.games,
         || {
             let mut guard = crate::logic::guards::guard(slot);
-            guard.troops.count = RESOURCE_PRECISION;
-            guard.troops.boosts.incr_damage_dealt_percent_num = 40000;
+            guard.troops.count = WOUNDED_BOSS * RESOURCE_PRECISION;
             crate::logic::guards::GuardState::save(slot, guard);
         },
     );
+    let twin = second_army(d, home);
+    stand(d, twin, out(center, 0, 2));
+    swell(d, twin, crate::troops::TroopType::Knight, LARGE_TWIN);
+    applied(d, key.game_id, Command::ChooseOath(waiting_oath(d, key, crate::oaths::TWINS)), now);
+}
+
+fn second_army(d: Deployment, home: ResourceKey) -> ExplorerKey {
+    let slot = RealmSlotKey { game_id: home.game_id, structure_id: home.entity_id, slot: 1 };
+    ExplorerKey { game_id: home.game_id, explorer_id: slot_army(d, slot) }
 }
 
 pub fn recruit(veil: Veil, key: ExplorerKey, post: u64) -> Command {
@@ -336,8 +349,8 @@ fn a_boss_that_falls_with_the_last_army_is_won_by_its_realm() {
     let game_id = veil.home.game_id;
     let raised = boss(veil);
     let fragments = interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor));
-    fall_with_the_boss(d, veil.home, raised.site_id);
-    fight(veil, raised.site_id, out(veil.center, 0, 1), 2);
+    wound_the_boss_beside_a_twin(d, veil.expedition.key, veil.home, veil.center, veil.now);
+    fight(veil, raised.site_id, out(veil.center, 0, 1), SMALL_ARMY);
 
     assert!(interact_with_state(d.games, || crate::logic::troops::explorer(veil.expedition.key)).is_none());
     assert_eq!(boss(veil), VeilBoss { beaten: true, ..raised });
@@ -352,9 +365,7 @@ fn a_boss_that_falls_with_the_last_army_is_won_by_its_realm() {
         ),
     );
 
-    let next = ExplorerKey {
-        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 1 }),
-    };
+    let next = second_army(d, veil.home);
     stand(d, next, out(veil.center, 0, 1));
     let before = army(d, next).troops;
     grant(d, veil.home, crate::troops::troop_resource(before.category, 0), 10 * RESOURCE_PRECISION);

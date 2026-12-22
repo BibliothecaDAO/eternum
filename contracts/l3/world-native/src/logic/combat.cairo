@@ -79,6 +79,7 @@ pub fn end_guard_fight(fight: GuardFight, army_after: Troops, guard_after: Troop
     }
     combat_troops(key.game_id).finish_battle(key, army, army_before, crate::commands::action_context(context));
     save_guard_defender(guard, context);
+    family::guard_struck(fight, guard_after);
     let clean = crate::oaths::clean_win(army_before, army.troops.count);
     complete_guard_capture(key, army, target, guard, guard_before, clean, context);
     emit_guard_battle(GuardFight { army, guard, ..fight }, army_before, guard_before, context);

@@ -197,6 +197,7 @@
   "invalid game identity",
   "invalid game schedule",
   "invalid game times",
+  "invalid glory amount",
   "invalid guard slot",
   "invalid guard slot limit",
   "invalid guarded structure category",
