@@ -14,13 +14,13 @@ a **Bane** to a rival, both for the whole next game day.
 
 <Shot
   name="frontier/bane"
-  caption="On a day with a Bane, the numbers it lowers turn crimson and say what changed and until when."
+  caption="On a day with a Bane, the affected numbers turn crimson and show what changed and until when."
 />
 
 ## The Boon bar
 
-- Each Altar your Aspect holds adds 1 minute to the bar for every minute you hold it. The bar is full at
-  {FRONTIER.deep.altarThreshold} minutes.
+- Each Altar your Aspect holds adds 1 minute to the bar for every minute held (2 Altars fill it twice as fast). The bar
+  is full at {FRONTIER.deep.altarThreshold} minutes.
 - There are four kinds of Altar: Traveller, Hunter, Worker, and Warrior. The kind that gave the most minutes decides the
   Boon. On a tie, the first in that order wins.
 - When the bar is full, all four counts go back to 0. Minutes past full are lost.
@@ -29,13 +29,14 @@ a **Bane** to a rival, both for the whole next game day.
 
 ## The four Boons and Banes
 
-<PipeTable headers={["Altars", "Boon for your Aspect", "Bane for the rival"]}>{FRONTIER.boons.table}</PipeTable>
+<PipeTable headers={["Altar", "Boon for your Aspect", "Bane for the rival"]}>{FRONTIER.boons.table}</PipeTable>
 
 - The Bane is the same kind as the Boon. It goes to the rival Aspect with the highest hyperstructure, even if that
   Aspect already has a Bane.
 - Two Banes of the same kind count once. A Boon and a Bane of the same kind cancel each other.
-- Boons and Banes start at dawn and end at nightfall. They do not change fights, troop loss, or pay in the Deep.
-- The Worker's percent and your Doctrine's percent are added together. The labor your castle makes does not change.
+- Boons and Banes run for one full game day, from day start to day end. They do not change fights, troop loss, or pay in
+  the Deep.
+- The Worker Boon or Bane percent and your Doctrine percent add together. Your castle's own labor does not change.
 
 While a Bane is active, every army and realm of that Aspect shows a crimson barbed ring on the ground. For players in
 that Aspect, the map light and mist turn red.

@@ -697,6 +697,7 @@ const ATTACK_REFUSAL_WORDS = {
   "insufficient-stamina": "Not enough stamina",
 } as const satisfies Record<AttackRefusal, string>;
 
+const BOON_BAR = "Boon bar";
 const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
@@ -738,11 +739,11 @@ const DEEP_WORDS = {
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
-  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: "Boon bar" },
+  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: BOON_BAR },
   /** A Deep site's plate on the map: nobody holds it, and what a tick held pays. */
   shared: "Every Aspect fights for it",
   foundationPlate: (height: number) => `+${formatExact(height)} height a tick when guarded`,
-  altarPlate: "Charges Aspect Boon bar when guarded",
+  altarPlate: "Fills Aspect Boon bar when guarded",
   glory: (amount: number) => `${formatExact(amount)} Glory`,
   bar: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
   guardCount: (filled: number, total: number) => `Guards · ${formatExact(filled)} / ${formatExact(total)}`,
@@ -819,10 +820,10 @@ const DAY_BANNER_WORDS = {
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
   fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
   boonFigures: {
-    Traveller: "stamina regen",
-    Hunter: `${layerName(0)} site rewards`,
+    Traveller: "stamina recovery",
+    Hunter: `${layerName(0)} pay`,
     Worker: "production",
-    Warrior: "guard strength",
+    Warrior: "foe troops",
   } satisfies Record<BoonKind, string>,
   boonLine: (name: string, figure: string, percent: number, end: string) =>
     `${name}: ${figure} ${formatExact(percent)}% until ${end}`,
@@ -989,16 +990,15 @@ const ASPECT_PAGE_WORDS = {
   noFinisher: "The season ended. No Aspect finished its hyperstructure.",
   glory: "Glory",
 } as const;
-const ALTAR_CHARGE = `${DEEP} Altar charge`;
-const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
+const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)} min`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
   place: (rank: number) => formatOrdinal(rank),
-  altar: ALTAR_CHARGE,
+  altar: BOON_BAR,
   altarCharge,
-  altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
+  altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
   goal: (height: number) => `Goal: ${formatExact(height)}`,
   player: PLAYER,
 } as const;
