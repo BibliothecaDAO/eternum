@@ -58,7 +58,13 @@ fn army_in(realm: Realm, slot: u8) -> ExplorerKey {
     ExplorerKey { game_id: realm.home.game_id, explorer_id: slot_army(realm.d, key) }
 }
 
+fn give_a_knight(realm: Realm) {
+    let [knights, _, _] = TROOP_STORE_KINDS;
+    world_test_support::tests::resource_commands::grant(realm.d, realm.home, knights, whole(1));
+}
+
 fn mustered(realm: Realm, now: u64) -> ExplorerKey {
+    give_a_knight(realm);
     applied(realm.d, realm.home.game_id, muster(realm.home.entity_id, 0, 0, 1), now);
     army_in(realm, 0)
 }
@@ -223,13 +229,13 @@ fn a_night_in_the_deep(scale: u8, homecoming: u16, realm_acts_first: bool) -> (u
 
     let act = || applied(d, game_id, muster(owner.home.entity_id, 1, 1, 1), tomorrow);
     if realm_acts_first {
-        world_test_support::tests::resource_commands::grant(d, owner.home, knights, whole(1));
+        give_a_knight(owner);
         act();
     }
     land_in_hollow(ally.d, mustered(ally, tomorrow), tomorrow);
     if !realm_acts_first {
         assert_eq!(at_dawn(ally, 1), whole(FIRST_SHADOW + 7_000));
-        world_test_support::tests::resource_commands::grant(d, owner.home, knights, whole(1));
+        give_a_knight(owner);
         act();
     }
     assert!(interact_with_state(d.games, || crate::logic::troops::explorer(key)).is_none());

@@ -989,6 +989,7 @@ fn beating_a_garrison_counts_its_size_for_the_cull_and_the_cleared_site_for_the_
         let guard = deployed(holder_player, game_id, 1, 100);
         let held = seize(holder_player, guard, target, 0);
         let rival = player(d, 8702);
+        deployed(player(d, 8703), game_id, 2, 100);
         let attacker = deployed(rival, game_id, 2, 1500);
         beside(d, attacker, target, 1);
         let home = ResourceKey { game_id, entity_id: army(d, attacker).owner };
@@ -1012,6 +1013,7 @@ fn beating_a_rivals_deep_guard_counts_one_for_the_hunt_whatever_its_size() {
     let guard = deployed(holder_player, game_id, 1, 100);
     seize(holder_player, guard, target, 0);
     let rival = player(d, 9002);
+    deployed(player(d, 9003), game_id, 2, 100);
     let attacker = deployed(rival, game_id, 2, 1500);
     beside(d, attacker, target, 1);
     let home = ResourceKey { game_id, entity_id: army(d, attacker).owner };
