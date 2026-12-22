@@ -532,6 +532,32 @@ const siteOdds = [0, 1].flatMap((layer) =>
   }),
 );
 
+const hollowRings = frontierRings.layers[2]!;
+if (hollowRings.findPercents.some(({ herd, ...others }) => !herd || Object.values(others).some(Boolean)))
+  throw new Error("The Hollow holds more than stragglers; update what a Hollow reveal can find");
+if (frontierRings.deepShadow.stragglerPercent !== 50)
+  throw new Error("A straggler no longer takes half its troops from the Deep Shadow; update The Deep Shadow");
+if (rule.FRONTIER_ARCHER_DAMAGE_PERCENT !== rule.FRONTIER_SCOUT_DAMAGE_PERCENT)
+  throw new Error("Scouts and Archers deal different damage; update the Hollow's stragglers");
+const stragglers = [TroopType.Paladin, TroopType.Knight, TroopType.Archer].map(
+  (troop) => sharedWords.stragglerNames[troop].other,
+);
+const stragglersInRing = [...stragglers, listOr(stragglers)];
+const darkGrowth = `+${hollowRings.darkGrowthPercent}% per Dark tile`;
+const hollow = {
+  scouts: sharedWords.stragglerNames[TroopType.Paladin].other,
+  archers: sharedWords.stragglerNames[TroopType.Archer].other,
+  damage: `${rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
+  dropEvery: n(frontierRings.stragglersPerRelic),
+  rows: hollowRings.findPercents.map(({ herd }, ring) => ({
+    where: `${sharedWords.layerNames[2]}, ${RING_NAMES[ring]}`,
+    stragglers: stragglersInRing[ring]!,
+    chance: `${herd}%`,
+    troops: ring === 3 ? `${n(hollowRings.guards[ring]!)} (${darkGrowth})` : n(hollowRings.guards[ring]!),
+    relicTier: sharedWords.tier[ring + 1]!,
+  })),
+};
+
 type DeepRing = (typeof deepPreset.sizes)[number][number];
 type DeepSiteKey = (typeof deepSites)[number]["key"];
 const deepSitesIn = (ring: DeepRing, key: DeepSiteKey) =>
@@ -549,6 +575,10 @@ const deepSiteCounts = Object.fromEntries(
 const deepStartAltars = deepSites
   .filter(({ family }) => family === "altar")
   .reduce((total, { key }) => total + deepPreset.sizes[0]!.reduce((sum, ring) => sum + deepSitesIn(ring, key), 0), 0);
+const firstDeepGuards = deepPreset.sizes[0]!.reduce(
+  (total, ring) => total + ring.guard * Object.values(ring.sites).reduce((sum, count) => sum + (count ?? 0), 0),
+  0,
+);
 const deepSizes = deepPreset.sizes.map((rings, index) => {
   const gate = deepGateRadius(
     { ring_spacing: deepPreset.ringSpacing, growth: deepPreset.growth, edge_rings: deepPreset.drawnDarkRings },
@@ -648,7 +678,6 @@ const beastFamilies = [
     pays: `Wheat (${surfaceGuardPay})`,
     surface: beastOf("herd", 0).name,
     veil: beastOf("herd", 1).name,
-    hollow: beastOf("herd", 2).name,
   },
   {
     name: "Oathsworn",
@@ -657,7 +686,6 @@ const beastFamilies = [
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
     surface: beastOf("band", 0).name,
     veil: beastOf("band", 1).name,
-    hollow: beastOf("band", 2).name,
   },
   {
     name: "Camp",
@@ -666,7 +694,6 @@ const beastFamilies = [
     pays: `Labor (${surfaceGuardPay})`,
     surface: beastOf("camp", 0).name,
     veil: beastOf("camp", 1).name,
-    hollow: beastOf("camp", 2).name,
   },
   {
     name: "Rift",
@@ -675,7 +702,6 @@ const beastFamilies = [
     pays: `Essence (${surfaceGuardPay})`,
     surface: beastOf("rift", 0).name,
     veil: beastOf("rift", 1).name,
-    hollow: beastOf("rift", 2).name,
   },
 ] as const;
 
@@ -764,6 +790,7 @@ export const FRONTIER = {
   },
   discovery: {
     odds: siteOdds,
+    hollow,
     emptyRevealLimit: n(frontierRings.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,
@@ -921,6 +948,7 @@ export const FRONTIER = {
   },
   deep: {
     sizes: deepSizes,
+    firstGuards: n((firstDeepGuards * frontierRings.deepShadow.deepGuardsPercent) / 100),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
     darkPoison: n(deepPreset.darkPoison),
     counts: deepSiteCounts,
