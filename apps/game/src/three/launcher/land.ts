@@ -1,0 +1,241 @@
+import { TroopTier } from "@bibliothecadao/types";
+import {
+  AmbientLight,
+  DirectionalLight,
+  Euler,
+  type Group,
+  HemisphereLight,
+  type Material,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Scene,
+  Texture,
+  Vector3,
+} from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+
+import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
+import type { Lens } from "@/three/map-finish";
+import { prepareBuildingModel } from "@/three/scenes/hexception-models";
+import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
+import { SettlementModel } from "@/three/structures/settlement-model";
+import { createSpireKit } from "@/three/structures/spire-kit";
+import { SpireModel } from "@/three/structures/spire-model";
+import { createStructureModel } from "@/three/structures/structure-model-factory";
+import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { gltfLoader } from "@/three/utils/gltf-loader";
+import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
+
+import type { Pose } from "./camera-walk";
+import { landTerrain, type LandSet, type Piece } from "./land-set";
+import { MoodSky, sunWay } from "./mood-sky";
+import { MOODS } from "./moods";
+import { raisePeaks } from "./peaks";
+import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
+
+const SHADOW_HALF = { least: 6, most: 20 };
+const SHADOW_MAP = 2048;
+const TUFT_RELIEF = 0.007;
+
+type LandModels = ReadonlyMap<string, GLTF>;
+
+export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles => {
+  let loading: Promise<LandModels> | null = null;
+  const load = () => (loading ??= loadModels(set).catch(forgetFailure));
+  const forgetFailure = (error: unknown): never => {
+    loading = null;
+    throw error;
+  };
+  return {
+    load: async () => void (await load()),
+    async build(building) {
+      const models = await load();
+      loading = null;
+      return buildLand(building, set, models, stand);
+    },
+  };
+};
+
+const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {
+  const paths = [...new Set(pieces.filter(({ building }) => !building).map(({ path }) => path))];
+  return new Map(await Promise.all(paths.map(async (path) => [path, await gltfLoader.loadAsync(path)] as const)));
+};
+
+type StandingModel = {
+  group: Group;
+  setCount(count: number): void;
+  setMatrixAt(index: number, matrix: Matrix4): void;
+  updateAnimations(delta: number): void;
+  dispose(): void;
+};
+
+async function buildLand(
+  { compile, screen, breathe, isWanted }: PlaceBuilding,
+  set: LandSet,
+  models: LandModels,
+  stand: (screen: PlaceScreen) => Pose,
+): Promise<Place> {
+  const mood = MOODS[set.mood];
+  const scene = new Scene();
+  const terrain = new ProceduralTerrain({
+    look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null },
+  });
+  const lights = {
+    sun: new DirectionalLight(),
+    ambient: new AmbientLight(),
+    hemisphere: new HemisphereLight(),
+  };
+  const sky = new MoodSky(scene, mood);
+  const updates: ((delta: number) => void)[] = [];
+  const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
+
+  const dispose = () => {
+    for (const giveBack of releases) giveBack();
+    releaseMeshes(scene);
+    terrain.dispose();
+    lights.sun.shadow.dispose();
+    sky.dispose();
+    scene.clear();
+  };
+
+  const surfaceAt = (x: number, z: number) => terrain.sampleHeight(x, z);
+  const spotOf = ({
+    hex: [col, row],
+    nudge: [right, near] = [0, 0],
+    lift = 0,
+  }: Pick<Piece, "hex" | "nudge" | "lift">) => {
+    const { x, z } = terrainHexToWorld(col, row);
+    return new Vector3(x + right, surfaceAt(x + right, z + near) + 0.02 + lift, z + near);
+  };
+  const placeOf = ({ yaw = 0, scale = 1, ...at }: Omit<Piece, "path">) =>
+    new Matrix4()
+      .makeRotationY(yaw)
+      .scale(new Vector3(scale, scale, scale))
+      .setPosition(spotOf(at));
+
+  const standModel = async (model: StandingModel, at: Omit<Piece, "path">) => {
+    releases.push(() => model.dispose());
+    model.setCount(1);
+    model.setMatrixAt(0, placeOf(at));
+    await compile(model.group, scene);
+    scene.add(model.group);
+    updates.push((delta) => model.updateAnimations(delta));
+  };
+  const standBuilding = async (source: Group, at: Piece) => {
+    const model = prepareBuildingModel(source);
+    model.traverse((part) => {
+      if (part instanceof Mesh) part.castShadow = part.receiveShadow = true;
+    });
+    model.applyMatrix4(placeOf(at));
+    await compile(model, scene);
+    scene.add(model);
+  };
+  const standPiece = async (piece: Piece) => {
+    if (piece.building) return standBuilding((await gltfLoader.loadAsync(piece.path)).scene, piece);
+    const gltf = models.get(piece.path);
+    if (!gltf) throw new Error(`The land was built before ${piece.path} was loaded`);
+    const model = createStructureModel(gltf, piece.path, 1, piece.path);
+    if (model instanceof SettlementModel) {
+      if (piece.order) model.setOrderAt(0, piece.order);
+      await model.prepare();
+    }
+    await standModel(model, piece);
+  };
+  const standTower = ({ progress, ...at }: LandSet["towers"][number]) => {
+    const model = new HyperstructureModel(1);
+    model.setConstructionAt(0, { entityId: 17, progress, completed: progress === 100 });
+    return standModel(model, at);
+  };
+  const standSpire = ({ layer, ...at }: LandSet["spires"][number]) =>
+    standModel(new SpireModel(createSpireKit(layer), 1), at);
+
+  const troops = new ClipTroopArmyLayer(scene, compile);
+  releases.push(() => troops.dispose());
+  const standTroops = async () => {
+    troops.setShadowsEnabled(true);
+    await troops.prewarmTemplates(new Set(set.troops.map(({ category }) => category)));
+    const standing = set.troops.map((troop) => ({
+      entityId: troop.id,
+      category: troop.category,
+      tier: TroopTier.T1,
+      motion: "idle" as const,
+      groundSpeed: 0,
+      position: spotOf(troop),
+      rotation: new Euler(0, troop.yaw ?? 0, 0),
+      color: troop.color,
+    }));
+    updates.push((delta) => {
+      troops.sync(standing);
+      troops.update(delta);
+    });
+  };
+
+  try {
+    terrain.setQuality("high");
+    terrain.setGridAtRest(0);
+    await terrain.loadProps();
+    const page = await terrain.preparePageAsync(landTerrain(set));
+    terrain.present([page], await terrain.prepareFogMaskAsync([page]));
+    configureWorldSunShadows(lights.sun, true, SHADOW_MAP);
+    scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
+    if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
+    const pieces: readonly (() => Promise<void>)[] = [
+      ...set.pieces.map((piece) => () => standPiece(piece)),
+      ...set.towers.map((tower) => () => standTower(tower)),
+      ...set.spires.map((spire) => () => standSpire(spire)),
+      standTroops,
+      () =>
+        set.dress({
+          add: (object) => void scene.add(object),
+          each: (update) => void updates.push(update),
+          heightAt: surfaceAt,
+          toSun: sunWay(mood),
+          phone: screen().phone,
+        }),
+    ];
+    for (const standOne of pieces) {
+      if (!isWanted()) break;
+      await standOne();
+      await breathe();
+    }
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+
+  return {
+    scene,
+    stand,
+    advance(delta, { target, distance }) {
+      for (const update of updates) update(delta);
+      terrain.update(delta);
+      lights.sun.target.position.set(...target);
+      spreadShadow(lights.sun, distance);
+      sky.dress(lights, delta);
+    },
+    lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
+    dispose,
+  };
+}
+
+function spreadShadow({ shadow }: DirectionalLight, distance: number): void {
+  const half = Math.min(SHADOW_HALF.most, Math.max(SHADOW_HALF.least, distance));
+  if (shadow.camera.right === half) return;
+  Object.assign(shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1 });
+  shadow.camera.updateProjectionMatrix();
+}
+
+function releaseMeshes(root: Object3D): void {
+  root.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    part.geometry.dispose();
+    for (const material of [part.material].flat() as Material[]) {
+      for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
+      material.dispose();
+    }
+  });
+  releaseDrawnObject(root);
+}

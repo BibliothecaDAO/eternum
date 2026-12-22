@@ -53,6 +53,7 @@ export interface GroundSurfaceInput {
   top: Node<"float">;
   climate: Node<"vec3">;
   time: Node<"float">;
+  tuftRelief: number;
 }
 
 const GROUND_WIND = { x: 0.8, z: 0.6 } as const;
@@ -202,7 +203,7 @@ export function groundSurface(input: GroundSurfaceInput) {
         () => paintPlates(brush, kind.equal(G("ash")).select(1, 0)),
       )
       .ElseIf(kind.equal(G("snow")), () => paintSnow(brush))
-      .Else(() => paintTufts(brush, biome, kind));
+      .Else(() => paintTufts(brush, biome, kind, input.tuftRelief));
 
     const contest = (ground.get("contest") as Node<"float">).mul(0.5);
     albedo.assign(mix(albedo, ground.get("other") as Node<"vec3">, contest));
@@ -395,7 +396,7 @@ const drifts = (point: Node<"vec2">): Node<"float"> =>
     .mul(0.5)
     .add(0.5);
 
-function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">): void {
+function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number): void {
   const { at, drift, seen, tones, albedo } = brush;
   const shape = relief(at, tufts);
   const height = mix(0.6, shape.height, seen).mul(0.5).add(drift.mul(0.2)).add(0.22);
@@ -417,7 +418,7 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">): vo
     lies.assign(smoothstep(0.12, 0.4, patches).mul(snowy));
     albedo.assign(mix(albedo, SNOW.mul(shape.height.mul(0.12).add(0.9)), lies));
   });
-  brush.slope.assign(shape.slope.mul(0.022).mul(seen).mul(lies.mul(0.7).oneMinus()));
+  brush.slope.assign(shape.slope.mul(tuftRelief).mul(seen).mul(lies.mul(0.7).oneMinus()));
 }
 
 function paintDunes(brush: Brush, strength: Node<"float">): void {

@@ -376,6 +376,8 @@ export const {
   failure,
   loadingRows,
   tip,
+  plate,
+  price,
   posterAt,
   posterSheet,
   litIcon,
