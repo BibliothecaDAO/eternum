@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 const WIDEST = 620;
 const PICTURE = { phone: 56, desktop: 88 } as const;
-const BODY_SIDES = 24;
+const BODY_SIDES = 36;
 
 export interface QuestPanel {
   tint: UiTint;

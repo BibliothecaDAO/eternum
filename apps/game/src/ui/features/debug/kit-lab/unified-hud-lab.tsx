@@ -137,8 +137,10 @@ const PlainGround = () => (
 const DrawnGround = () => {
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const mounting = mountInterfaceOn(page.current!, HUD_COLORS.ground);
-    return () => void mounting.then((unmount) => unmount());
+    const mounting = mountInterfaceOn(page.current!, HUD_COLORS.ground).catch((cause: unknown) =>
+      console.error("interface_page_failed", { cause }),
+    );
+    return () => void mounting.then((unmount) => unmount?.());
   }, []);
   return <div ref={page} data-lab="unified" className="fixed inset-0" />;
 };

@@ -7,7 +7,7 @@ import type { Account } from "starknet";
 import { playOnApplied } from "@/audio/sound-cues";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { words, type Rank } from "@/ui/design-system/kit/words";
@@ -66,14 +66,15 @@ const tierLadder = (kind: RelicKind, rules: RelicRules): SelectedRelic["ladder"]
 export const useRelicDock = (explorerId: number, readOnly: boolean): RelicDockView | undefined => {
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
-  useNativeRevision(ARMY_RELIC_MODELS);
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
   const [picked, setPicked] = useState<RelicKind | null>(null);
   const [pressing, setPressing] = useState<RelicKind | null>(null);
   const gameId = configManager.getActiveGameId();
-  const relics = readArmyRelics(setup.store, gameId, explorerId, now);
-  const rules: RelicRules = setup.store.get("SliceRules", { game_id: gameId });
+  const relics = useNativeSelection(ARMY_RELIC_MODELS, (store) => readArmyRelics(store, gameId, explorerId, now));
+  const rules: RelicRules = useNativeSelection(ARMY_RELIC_MODELS, (store) =>
+    store.get("SliceRules", { game_id: gameId }),
+  );
   if (!relics) return undefined;
   const holdsAny = hasArmyRelics(relics);
   if (readOnly && !holdsAny) return undefined;

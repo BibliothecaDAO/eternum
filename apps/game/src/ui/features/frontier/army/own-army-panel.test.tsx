@@ -2,15 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/sync/action-outcome", async (original) => ({
-  ...(await original<typeof import("@/sync/action-outcome")>()),
-  untilApplied: async (sent: Promise<unknown>) => {
-    await sent;
-    return "0x1";
-  },
-}));
-
-import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
+import type { FragmentSpendCommand, GameClient } from "@bibliothecadao/eternum";
 import {
   type GameClientSetup,
   type NativeFactStore,
@@ -21,8 +13,11 @@ import { formatShortDuration, sharedWords, TroopType } from "@bibliothecadao/typ
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { nonEmpty } from "@/testing/non-empty";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
+import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { readPickEffectBase } from "../pick-effect-text";
@@ -44,6 +39,12 @@ beforeEach(() => {
   document.body.append(page);
   root = createRoot(page);
   drawn = drawFramePlaceInTestPage("sheet", { phone: true });
+  installActiveGameClient({
+    waitForAction: async () => ({ status: "SUCCEEDED" }),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    dispose: vi.fn(),
+  } as unknown as GameClient);
   useUIStore.setState((ui) => ({
     isSpectating: false,
     entityActions: { ...ui.entityActions, selectedEntityId: ARMY },
@@ -54,6 +55,7 @@ afterEach(() => {
   act(() => root.unmount());
   drawn.close();
   page.remove();
+  disposeGameSyncSession();
   useUIStore.setState((ui) => ({ entityActions: { ...ui.entityActions, selectedEntityId: null } }));
 });
 
@@ -161,7 +163,7 @@ describe("the player's own army panel", () => {
   it("offers no delete to a spectator", () => {
     useUIStore.setState({ isSpectating: true });
     open(transferArmies());
-    expect(find("[data-kit-sheet]")).not.toBeNull();
+    expect(find("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("600 Knights");
     expect(button(words.armyManagement.remove)).toBeUndefined();
   });
 });
@@ -243,12 +245,7 @@ describe("the panel's relics", () => {
     open(store);
     const rules = store.require("SliceRules", { game_id: 1 });
     expect(find("[data-relics-summary]")?.textContent).toBe(words.relic.activeCount(1, 4));
-    expect(all("[data-relic-slot]").map((each) => each.dataset.relicSlot)).toEqual([
-      "Blade",
-      "Ward",
-      "StaminaRegen",
-      "Antidote",
-    ]);
+    expect(all("[data-relic-slot]").map((each) => each.dataset.relicSlot)).toEqual(RELIC_KINDS);
     expect(find("[data-relic-slot=Ward]")?.dataset.active).toBe("true");
     expect(find("[data-relic-slot=StaminaRegen]")?.dataset.empty).toBe("true");
     expect(find("[data-relic-slot=Blade]")?.textContent).toContain(
@@ -268,7 +265,8 @@ describe("the panel's relics", () => {
     const ladder = find("[data-relic-ladder=StaminaRegen]")!;
     const rules = store.require("SliceRules", { game_id: 1 });
     expect(ladder.textContent).toContain(words.relic.mergeHint);
-    for (let rank = 1; rank <= nativeRuleConstants.ATTRIBUTE_CAP; rank++)
+    const ranks = Array.from({ length: nativeRuleConstants.ATTRIBUTE_CAP }, (_, index) => index + 1);
+    for (const rank of nonEmpty(ranks))
       expect(ladder.textContent).toContain(relicDuration({ kind: "StaminaRegen", rank }, rules));
     await press(button(`${words.relic.switchOn} ${relicName({ kind: "StaminaRegen", rank: 1 })}`));
     expect(apply_relic).toHaveBeenCalledOnce();

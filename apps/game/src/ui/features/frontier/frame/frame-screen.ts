@@ -273,7 +273,6 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
         height: height - 20,
         justify: "center",
         align: "end",
-        silent: true,
       }),
     ],
     { width, height },

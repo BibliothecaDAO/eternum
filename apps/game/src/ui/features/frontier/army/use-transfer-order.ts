@@ -1,4 +1,4 @@
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useGame } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -35,6 +35,20 @@ export type TransferPair = {
   tappedAt: { col: number; row: number };
 };
 
+const TRANSFER_MODELS = [
+  "ExplorerTroops",
+  "ArmyProgress",
+  "ArmyRelics",
+  "ArmyRelicEffect",
+  "DeepArmy",
+  "PowerEffects",
+  ...SLOT_MODELS,
+  "TileOccupancy",
+  "Structure",
+  "SliceRules",
+  "GameRegistry",
+] as const;
+
 export const useTransferOrder = (
   realm: NativeRows["Structure"],
   { picked, tapped }: TransferPair,
@@ -44,18 +58,6 @@ export const useTransferOrder = (
     setup: { systemCalls, store },
   } = useGame();
   const now = useCurrentDefaultTick();
-  useNativeRevision([
-    "ExplorerTroops",
-    "ArmyProgress",
-    "ArmyRelics",
-    "ArmyRelicEffect",
-    "DeepArmy",
-    ...SLOT_MODELS,
-    "TileOccupancy",
-    "Structure",
-    "SliceRules",
-    "GameRegistry",
-  ]);
   const game_id = configManager.getActiveGameId();
   const account = useAccountStore((state) => state.account);
   const sending = useInFlight("army", picked.explorerId) !== undefined;
@@ -75,7 +77,7 @@ export const useTransferOrder = (
     const most = Math.min(source.count, Math.max(0, cap - target.count));
     return { source, target, most, armyLabel: tapped.label };
   };
-  const state = read();
+  const state = useNativeSelection(TRANSFER_MODELS, () => read());
   const { source, target, most } = state;
   const [amount, setAmount] = useState(most);
   const [confirmed, setConfirmed] = useState<TransferReview | null>(null);

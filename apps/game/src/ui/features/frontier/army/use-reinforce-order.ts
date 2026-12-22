@@ -1,6 +1,6 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -25,10 +25,10 @@ export const REINFORCE_MODELS = [
 ] as const;
 
 export const useReinforceRange = (realm: NativeRows["Structure"], army: DockArmy) => {
-  const { setup } = useGame();
   const defaultTick = useCurrentDefaultTick();
-  useNativeRevision(REINFORCE_MODELS);
-  const plan = readReinforcePlan(setup.store, realm, army.explorerId, defaultTick);
+  const plan = useNativeSelection(REINFORCE_MODELS, (store) =>
+    readReinforcePlan(store, realm, army.explorerId, defaultTick),
+  );
   const march = plan && army.stamina && marchOn(army.stamina, plan.current);
   const range = plan && march ? reinforceRange(plan, march) : { troopsMax: 0, wheatMax: 0, max: 0 };
   return { plan, march, range };
@@ -40,7 +40,9 @@ export const useReinforceOrder = (realm: NativeRows["Structure"], army: DockArmy
   const { plan, march, range } = useReinforceRange(realm, army);
   const { count: shown, choose } = useTroopCount(range);
   const wheatStop = wheatStopsAt(range, shown);
-  const wheat = realmStock(setup.store, safeInteger(realm.entity_id), ResourcesIds.Wheat, defaultTick);
+  const wheat = useNativeSelection(REINFORCE_MODELS, (store) =>
+    realmStock(store, safeInteger(realm.entity_id), ResourcesIds.Wheat, defaultTick),
+  );
   const sending = useInFlight("army", army.explorerId) !== undefined;
 
   const reinforce = async () => {

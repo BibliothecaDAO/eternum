@@ -102,8 +102,6 @@ import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen"
 import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { HeldItemButton } from "@/ui/features/frontier/shop/held-item";
-import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
@@ -826,23 +824,6 @@ export const HUD_LAB_STATES = Object.keys(STATES);
 
 const SLOTS = 4;
 const noop = () => undefined;
-
-const LAB_REFILL_GAIN = 120;
-
-const LabRefill = ({ held }: { held: number }) => {
-  const press = heldItemPress(held, { useItem: true, shop: true });
-  return (
-    press && (
-      <HeldItemButton
-        item="StaminaRefill"
-        press={press}
-        gives={words.shop.refillGives(LAB_REFILL_GAIN)}
-        onUse={noop}
-        onShop={noop}
-      />
-    )
-  );
-};
 
 const LAB_BAR = 64;
 const LAB_SHEET = 384;

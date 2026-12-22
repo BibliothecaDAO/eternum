@@ -22,6 +22,10 @@ afterEach(() => {
   frame.close();
 });
 
+const reopen = () => {
+  frame.close();
+  frame = drawFramePlaceInTestPage("quest", { phone: false });
+};
 const draw = (props: QuestDockProps) => act(() => root.render(<QuestDockView {...props} />));
 const panel = () => frame.surface.querySelector("[data-daily-quest]");
 const standing = () => panel()?.getAttribute("data-standing");
@@ -74,11 +78,13 @@ describe("the quest dock", () => {
 
   it("reads the rewards short (1K) only while the row does not fit them in full", () => {
     vi.stubGlobal("innerWidth", 280);
+    reopen();
     const done = QUEST_DOCK_CASES["Quest done, Claim waits"];
     draw(done);
     expect(frame.surface.querySelector('[data-reward="Labor"]')?.textContent).toBe("1K");
     expect(reward("Labor")).toBe("1,000 Labor");
     vi.unstubAllGlobals();
+    reopen();
     draw({ ...done, reading: { ...done.reading, reward: { labor: 9_000, essence: 9_000 } } });
     expect(frame.surface.querySelector('[data-reward="Labor"]')?.textContent).toBe("9,000");
   });
@@ -138,7 +144,7 @@ describe("the quest dock", () => {
       `${words.dayBanner.productionBane(50)} · ${words.dayBanner.baneProgressSpoken(4, 12)}`,
     );
     expect(draws("people")).toBe(true);
-    expect(ribbon.textContent).toBe(`${words.dayBanner.productionChip(50)}·${words.dayBanner.baneProgress(4, 12)}`);
+    expect(ribbon.textContent).toBe(`${words.dayBanner.productionChip(50)}${words.dayBanner.baneProgress(4, 12)}`);
     expect(frame.surface.querySelector("[data-bane-twice] [aria-label]")?.getAttribute("aria-label")).toBe(
       words.dayBanner.twiceIfBroken,
     );

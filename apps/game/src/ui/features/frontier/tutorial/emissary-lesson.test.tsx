@@ -7,6 +7,7 @@ import { aspectName, aspects } from "@bibliothecadao/types";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
@@ -63,7 +64,7 @@ describe("the tutorial's lesson", () => {
   it("gives every Aspect its own shipped emissary portrait at each size it is drawn", () => {
     const portraits = aspects.map(({ id }) => ASPECT_EMISSARY_PORTRAITS[id]);
     expect(new Set(portraits).size).toBe(aspects.length);
-    for (const portrait of portraits)
+    for (const portrait of nonEmpty(portraits))
       for (const pixels of [64, 256] as const)
         expect(existsSync(resolve("public", iconUrl(portrait, pixels).slice(1)))).toBe(true);
   });
@@ -176,7 +177,7 @@ describe("the tutorial's lesson", () => {
   it.each(COMPLETING)("closes the done %s lesson with its × on a phone and a desktop, over every sheet", (moment) => {
     const done = words.opening.completed[moment];
     for (const phone of [true, false])
-      for (const sheet of sheetsOver(moment)) {
+      for (const sheet of nonEmpty(sheetsOver(moment))) {
         const { dismiss } = teach({ moment, phone, status: "completed" }, sheet);
         const where = `${phone ? "phone" : "desktop"} over ${sheet ?? "no sheet"}`;
         expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");

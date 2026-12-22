@@ -81,7 +81,7 @@ import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds, siteName } from "@bibliothecadao/types";
+import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
