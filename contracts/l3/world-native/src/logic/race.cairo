@@ -74,6 +74,7 @@ pub struct DeepRace {
     contribution: Felt252Dict<u128>,
     homes: Array<u64>,
     finishers: Array<u8>,
+    past_goal: Felt252Dict<u32>,
 }
 
 #[generate_trait]
@@ -91,6 +92,7 @@ pub impl DeepRaceImpl of DeepRaceTrait {
             contribution: Default::default(),
             homes: array![],
             finishers: array![],
+            past_goal: Default::default(),
         }
     }
 
@@ -119,12 +121,25 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         heights.span()
     }
 
-    fn finish_tick(self: @DeepRace, boundary: u64) -> bool {
+    fn finish_tick(ref self: DeepRace, heart_holder: u8, boundary: u64) -> bool {
         if self.finishers.is_empty() {
             return false;
         }
-        finish(*self.game_id, Some(tie_winner(self.finishers.span())), boundary);
+        finish(self.game_id, Some(self.winner(heart_holder)), boundary);
         true
+    }
+
+    fn winner(ref self: DeepRace, heart_holder: u8) -> u8 {
+        let mut winner = *self.finishers.at(0);
+        let mut best = self.past_goal.get(winner.into());
+        for finisher in self.finishers.span() {
+            let past = self.past_goal.get((*finisher).into());
+            if past > best || (past == best && *finisher == heart_holder) {
+                winner = *finisher;
+                best = past;
+            }
+        }
+        winner
     }
 
     fn flush(ref self: DeepRace) {
@@ -145,6 +160,8 @@ pub impl DeepRaceImpl of DeepRaceTrait {
     fn build(ref self: DeepRace, aspect: u8, amount: u32) -> u32 {
         let before = self.heights.get(aspect.into());
         let height = before + core::cmp::min(amount, self.finish_height - before);
+        let past = self.past_goal.get(aspect.into()) + before + amount - height;
+        self.past_goal.insert(aspect.into(), past);
         if height == before {
             return 0;
         }
@@ -163,10 +180,6 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         }
         height - before
     }
-}
-
-fn tie_winner(finishers: Span<u8>) -> u8 {
-    *finishers.at(0)
 }
 
 #[cfg(feature: "blitz")]

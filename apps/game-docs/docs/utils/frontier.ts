@@ -63,6 +63,7 @@ import {
   leaderGiftCents,
   LEADER_PAYOUT_CURRENCY,
   LEADER_SEAL_CODES,
+  RACE_POOL_LORDS,
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
   TroopType,
@@ -212,6 +213,8 @@ const oathSlotResearch = researchFigures(research.OATH_SLOTS_RESEARCH).levels.ma
 }));
 const essenceLadder = listAnd(fieldsFigures.levels.map(({ essence }) => essence));
 
+const wholeLords = (wei: bigint) => n(Number(wei / 10n ** 18n));
+const racePoolLords = Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n);
 const finishHeight = racePreset.height;
 const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const oathEffectBase = {
@@ -933,6 +936,12 @@ export const FRONTIER = {
   })),
   race: {
     finishHeight: n(finishHeight),
+    pools: {
+      total: wholeLords(racePoolLords),
+      glory: wholeLords(RACE_POOL_LORDS.glory),
+      progress: wholeLords(RACE_POOL_LORDS.progress),
+      winnersBonus: wholeLords(RACE_POOL_LORDS.winnersBonus),
+    },
   },
   glory: {
     steps: listAnd(gloryPreset.byStep.map(n)),

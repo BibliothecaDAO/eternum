@@ -62,6 +62,16 @@ afterEach(async () => {
   localStorage.clear();
 });
 
+it("sends from this browser's own Realms wallet with its passkey, though no one is signed in", async () => {
+  const wallet = { address: LINKED, credentialId: "c", publicKeyX: "0x1", origin: "https://realms.test", rpId: "r" };
+  localStorage.setItem("realms.default-wallet", JSON.stringify(wallet));
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const build = vi.spyOn(identityClient, "buildDefaultWalletCall").mockRejectedValue(new Error("offline"));
+  await openSend();
+  const asked = [{ ...CALLS[0], calldata: [LINKED.replace("0x0", "0x"), "0x3e8", "0x0"] }];
+  await settled(() => expect(build).toHaveBeenCalledWith(asked));
+});
+
 it("prompts the wallet that holds the linked address at once, with one transaction and no wallet to pick", async () => {
   const ready = installWallet("argentX", { account: OTHER });
   const braavos = installWallet("braavos", { account: LINKED });

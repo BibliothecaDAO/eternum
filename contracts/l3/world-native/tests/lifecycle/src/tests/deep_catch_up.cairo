@@ -2060,7 +2060,6 @@ struct FinishVector {
     before: (u32, u32, u32, u32),
     sites: Span<FinishSite>,
     winner: u8,
-    finishers: Span<u8>,
     after: (u32, u32, u32, u32),
     payouts: Span<(u64, u128)>,
 }
@@ -2124,7 +2123,6 @@ fn finishing_state(row: @FinishVector) {
         || {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!(result.winner, Some(*row.winner));
-            assert_eq!(*(*row.finishers).at(0), *row.winner);
             assert_eq!(result.ended_at, boundary);
             assert_eq!(crate::logic::game::game(game_id).end_at, boundary);
             let (one, two, three, four) = *row.after;
@@ -2155,33 +2153,53 @@ fn finish_from_vector(index: u32) {
     let mut fields = vectors.span();
     let rows: Span<FinishVector> = Serde::deserialize(ref fields).unwrap();
     assert!(fields.is_empty());
-    assert_eq!(rows.len(), 5);
+    assert_eq!(rows.len(), 9);
     finishing_state(rows.at(index));
 }
 
 #[test]
-fn two_aspects_finishing_on_one_tick_record_one_winner_and_pay_once() {
+fn the_heart_and_an_archive_from_99998_beat_one_archive_from_99999() {
     finish_from_vector(0);
 }
 
 #[test]
-fn a_finishing_tie_between_ring_archives_follows_slot_order() {
+fn a_higher_total_on_the_last_minute_beats_the_map_order() {
     finish_from_vector(1);
 }
 
 #[test]
-fn a_finishing_tie_uses_the_same_slot_after_swapping_aspects() {
+fn a_higher_total_on_the_last_minute_beats_the_holder_of_the_heart() {
     finish_from_vector(2);
 }
 
 #[test]
-fn a_finishing_aspect_builds_nothing_more_on_its_second_archive() {
+fn equal_totals_on_the_last_minute_go_to_the_holder_of_the_heart() {
     finish_from_vector(3);
 }
 
 #[test]
-fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+fn equal_totals_without_the_heart_go_to_the_first_archive_of_the_map() {
     finish_from_vector(4);
+}
+
+#[test]
+fn equal_totals_go_to_the_same_archive_after_swapping_aspects_while_a_third_aspect_holds_the_heart() {
+    finish_from_vector(5);
+}
+
+#[test]
+fn the_highest_of_three_aspects_finishing_at_once_wins() {
+    finish_from_vector(6);
+}
+
+#[test]
+fn a_finishing_aspect_builds_nothing_more_on_its_second_archive() {
+    finish_from_vector(7);
+}
+
+#[test]
+fn a_finishing_archive_credits_three_homes_by_their_surviving_troops() {
+    finish_from_vector(8);
 }
 
 #[test]

@@ -958,6 +958,16 @@ button.app-board__row:is(:hover, [data-state="hover"]) {
   min-width: 0;
   flex: 1;
 }
+@media (max-width: 1023px) {
+  .app-notice[data-stacks] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: theme(spacing.2);
+  }
+  .app-notice[data-stacks] > .app-notice__words {
+    flex-basis: 100%;
+  }
+}
 
 /* ── Switch: on or off. ── */
 .app-switch {

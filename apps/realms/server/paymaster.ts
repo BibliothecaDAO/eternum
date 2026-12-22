@@ -211,7 +211,7 @@ export const walletExecutionOf = (typedData: BuiltExecution, chainId: string): W
     feltOf(domain.chainId) === BigInt(chainId) &&
     Array.isArray(message?.Calls);
   if (!isExecution) return null;
-  return {
+  const execution = {
     caller: String(message.Caller),
     nonce: String(message.Nonce),
     executeAfter: String(message["Execute After"]),
@@ -219,10 +219,18 @@ export const walletExecutionOf = (typedData: BuiltExecution, chainId: string): W
     calls: (message.Calls as Record<string, unknown>[]).map((call) => ({
       to: String(call.To),
       selector: String(call.Selector),
-      calldata: (call.Calldata as unknown[]).map(String),
+      calldata: Array.isArray(call.Calldata) ? call.Calldata.map(String) : [""],
     })),
   };
+  return isAllFelts(execution) ? { ...execution, nonce: `0x${BigInt(execution.nonce).toString(16)}` } : null;
 };
+
+const FELT = /^(?:0x[0-9a-f]{1,64}|\d{1,76})$/i;
+
+const isAllFelts = ({ calls, ...window }: WalletExecution) =>
+  [...Object.values(window), ...calls.flatMap((call) => [call.to, call.selector, ...call.calldata])].every((felt) =>
+    FELT.test(felt),
+  );
 
 /** A domain chain id, which SNIP-12 allows as a short string ("SN_MAIN") or its felt. */
 const feltOf = (value: unknown): bigint | null => {

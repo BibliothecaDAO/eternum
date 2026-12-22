@@ -14,6 +14,10 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: async () => ({ url: "https://herald.test/" }),
+}));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,12 +27,12 @@ import { markResultsSeen } from "../play/seen-results";
 import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
 import {
   deriveSeasonRewardState,
-  heldGloryKey,
   isTerminalLedgerRead,
   readRewardPopupDismissal,
   seasonEndLine,
   seasonRewardLedgerKey,
   seasonRewardRosterKey,
+  sharedPoolsKey,
   shouldShowRewardPopup,
   URGENT_REWARD_WINDOW_SECONDS,
   type SeasonRewardLedgerRead,
@@ -137,7 +141,7 @@ const mountProvider = async (
   ledger: SeasonRewardLedgerRead,
   path = "/",
   settled = false,
-  { session = SESSION, roster = ROSTER, season = ENDED_SEASON, held = 3_000n * RESOURCE_PRECISION_BIGINT } = {},
+  { session = SESSION, roster = ROSTER, season = ENDED_SEASON, shared = ["funded"] as string[] | null } = {},
 ) => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
@@ -149,7 +153,7 @@ const mountProvider = async (
   else client.setQueryData(["shell", "history", "all"], []);
   client.setQueryData(seasonRewardRosterKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), roster);
   client.setQueryData(seasonRewardLedgerKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), ledger);
-  client.setQueryData(heldGloryKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), held);
+  if (shared) client.setQueryData(sharedPoolsKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), shared);
 
   const container = document.createElement("div");
   document.body.append(container);
@@ -227,7 +231,7 @@ describe("deriveSeasonRewardState", () => {
     ).toEqual({ status: "unposted", seasonTitle: "Season 1", wallet: null });
   });
 
-  it("tells no reward to a player who holds no Glory to share", () => {
+  it("tells no reward to a player who shares in no pool", () => {
     expect(deriveSeasonRewardState({ ...base, owed: false, now: postedAt + 3600 })).toBeNull();
   });
 
@@ -353,6 +357,50 @@ describe("the season end popup", () => {
     expect([...account.seen]).toEqual([]);
   });
 
+  const answerRace = (
+    createdRelease: number,
+    realm: { glory: bigint; spent?: bigint; progress: bigint; bosses: number },
+  ) => {
+    const rows: Record<string, Record<string, unknown>[]> = {
+      GameRelease: [{ release_id: 52, created_release_id: createdRelease }],
+      RaceResult: [{ winner: 2, ended_at: "1", scheduled_end_at: "1" }],
+      HomeAspect: [{ home: "1", aspect: 1 }],
+      RaceMember: [{ entity_id: "1", glory: String(realm.glory), contribution: String(realm.progress) }],
+      GlorySpent: [{ entity_id: "1", spent: String(realm.spent ?? 0n) }],
+      Achievement: [{ entity_id: "1", achievement: 11, count: String(realm.bosses) }],
+    };
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      const url = new URL(String(input), window.location.origin);
+      if (url.host !== "herald.test") return new Response(null, { status: 401 });
+      const models = url.searchParams.get("models")!.split(",");
+      asked.push(...models);
+      const served = models.map((model) => ({
+        model,
+        rows: rows[model]!.map((value) => ({ key: "0x1", value: { game_id: 3, ...value } })),
+      }));
+      return Response.json({ game_id: "3", confirmed_block: 9, models: served });
+    });
+    return asked;
+  };
+  const GLORY = RESOURCE_PRECISION_BIGINT;
+
+  it.each([
+    ["Season 2, Glory and no Veil boss", 52, { glory: 500n * GLORY, progress: 0n, bosses: 0 }, false],
+    ["Season 2, Progress only", 52, { glory: 0n, progress: GLORY, bosses: 0 }, true],
+    ["Season 2, a Veil boss and Progress", 52, { glory: 500n * GLORY, progress: GLORY, bosses: 1 }, true],
+    ["Season 2, neither", 52, { glory: 0n, progress: 0n, bosses: 0 }, false],
+    ["Season 1, 1 Glory still held", 51, { glory: 3n * GLORY, spent: 2n * GLORY, progress: 0n, bosses: 0 }, true],
+    ["Season 1, less than 1 Glory held", 51, { glory: GLORY - 1n, progress: 9n * GLORY, bosses: 0 }, false],
+  ])("says whether a reward is coming from the Realm's own rows: %s", async (_, release, realm, coming) => {
+    const asked = answerRace(release, realm);
+    await mountProvider({ ...OPEN_LEDGER(), postedAt: null }, "/", false, { shared: null });
+    await vi.waitFor(() => expect(popup()).not.toBeNull());
+    expect(popup()!.textContent!.includes(words.seasonReward.waitingBadge)).toBe(coming);
+    expect(steps()[0]).toEqual(["primary", coming ? words.linkWallet : words.seasonReward.seeSeason]);
+    expect(asked.includes("Achievement")).toBe(release === 52);
+  });
+
   it("records the season as told by a line the account's service already keeps, with no season asked for", () => {
     const line = seasonEndLine(ENDED_SEASON.clock.start_main_at);
     expect([OPENING_MOMENT_KEY_PATTERN.test(line), isAccountOpeningMoment(line)]).toEqual([true, true]);
@@ -365,7 +413,7 @@ describe("the season end popup", () => {
     await mounted.pop()!();
 
     const noGlory = ROSTER.map((member) => ({ ...member, glory: "0" }));
-    await mountProvider(OPEN_LEDGER(), "/", false, { roster: noGlory, held: 0n });
+    await mountProvider(OPEN_LEDGER(), "/", false, { roster: noGlory, shared: [] });
     expect(popup()?.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(1)));
     expect(steps()).toEqual([["primary", words.seasonReward.seeSeason]]);
   });

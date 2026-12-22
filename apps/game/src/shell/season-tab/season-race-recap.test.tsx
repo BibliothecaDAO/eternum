@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { aspectName, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
 import type { AspectId } from "@bibliothecadao/types";
 
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
@@ -287,9 +287,17 @@ it("gives a player the same four cards once the season is settled and Herald hol
   ]);
 });
 
-it("gives a player who earned no Glory their Aspect and who won, with no number and no prize", async () => {
+it("names the LORDS paid to a player who earned Progress and no Glory, with no place", async () => {
   signIn();
   herald.ownGlory = 0;
+  const place = card(await mount(OWN_RACE), "place");
+  expect(place.textContent).toContain(`${words.recap.prize} · 50,000 ${sharedWords.lords}`);
+  expect(place.textContent).not.toContain("#");
+});
+
+it("gives a player who earned no Glory and was paid nothing their Aspect and who won, with no number and no prize", async () => {
+  signIn();
+  Object.assign(herald, { ownGlory: 0, paid: 0n });
   const place = card(await mount(OWN_RACE), "place");
   expect(place.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(3)));
   expect(place.querySelector("[data-race-winner]")?.textContent).toBe(words.aspectPage.won(aspectName(3)));

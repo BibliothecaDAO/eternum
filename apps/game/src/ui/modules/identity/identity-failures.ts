@@ -45,6 +45,9 @@ const NAMED_REFUSALS: Record<string, string> = {
   SEND_TOO_COSTLY: "This costs too much to send right now. Try fewer tokens, or later.",
   PAYMASTER_REFUSED: "Transaction rejected. Check you have enough LORDS for the amount and fee.",
   RECOVERY_UNDER_WAY: "Recovery is already in progress on this wallet.",
+  CANCEL_REFUSED: "Could not cancel recovery. Try again with the passkey for this wallet.",
+  DELETE_DURING_RECOVERY:
+    "Wait for wallet recovery to finish, or cancel it with your passkey, before deleting your account.",
   // Never "not sent": the paymaster's answer was lost, and it may have gone through.
   SEND_UNCERTAIN: "No network reply. Your transfer may still succeed. Check back in a minute.",
 };

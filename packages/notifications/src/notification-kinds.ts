@@ -36,6 +36,14 @@ export const DAILY_ALERT_CAP = 8;
 
 export const NOTICE_LIFETIME_MS = 2 * MINUTE;
 
+export const WALLET_RECOVERY_KIND = "wallet-recovery";
+export const WALLET_RECOVERY_NOTICE_MS = 7 * 24 * HOUR;
+
+export type AlertKind = NotificationKind | typeof WALLET_RECOVERY_KIND;
+
+export const isPlayersChoice = (kind: AlertKind | undefined): kind is NotificationKind =>
+  kind !== undefined && kind !== WALLET_RECOVERY_KIND;
+
 const rule = (kind: NotificationKind): KindRule => NOTIFICATION_CATALOG[kind];
 
 export const listedKinds = (): NotificationKind[] =>
@@ -46,8 +54,10 @@ export const pushedInMode = (kind: NotificationKind, mode: StoryGameMode): boole
 
 export const countsTowardDailyCap = (kind: NotificationKind): boolean => rule(kind).group !== "chat";
 
-export const lifetimeOf = (kind: NotificationKind | undefined): number =>
-  kind === undefined ? NOTICE_LIFETIME_MS : rule(kind).lifetimeMs;
+export const lifetimeOf = (kind: AlertKind | undefined): number => {
+  if (kind === undefined) return NOTICE_LIFETIME_MS;
+  return kind === WALLET_RECOVERY_KIND ? WALLET_RECOVERY_NOTICE_MS : rule(kind).lifetimeMs;
+};
 
 export const mergeWindowOf = (kind: NotificationKind): number | undefined => rule(kind).mergeMs;
 export const dailyCapOf = (kind: NotificationKind): number | undefined => rule(kind).dailyCap;

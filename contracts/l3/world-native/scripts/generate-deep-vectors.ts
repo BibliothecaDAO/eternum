@@ -341,7 +341,12 @@ function jumpVector() {
 
 interface FinishCase {
   before: number[];
-  sites: { place: "heart" | "first" | "second" | "altar"; aspect: number; guards: [home: number, troops: number][] }[];
+  sites: {
+    place: "heart" | "first" | "second" | "third" | "altar";
+    aspect: number;
+    guards: [home: number, troops: number][];
+  }[];
+  winner: number;
 }
 
 function finishVectors() {
@@ -349,25 +354,67 @@ function finishVectors() {
   const near = (...left: number[]) => left.map((height) => goal - height);
   const cases: FinishCase[] = [
     {
-      before: near(1, 2, 1, 1),
+      before: near(2, 1, 5, 5),
+      sites: [
+        { place: "heart", aspect: 1, guards: [[11, 500]] },
+        { place: "first", aspect: 1, guards: [[12, 700]] },
+        { place: "second", aspect: 2, guards: [[21, 700]] },
+      ],
+      winner: 1,
+    },
+    {
+      before: near(5, 5, 1, 1),
+      sites: [
+        { place: "first", aspect: 3, guards: [[31, 400]] },
+        { place: "second", aspect: 4, guards: [[41, 400]] },
+        { place: "third", aspect: 4, guards: [[42, 400]] },
+      ],
+      winner: 4,
+    },
+    {
+      before: near(5, 3, 5, 1),
+      sites: [
+        { place: "heart", aspect: 2, guards: [[21, 500]] },
+        { place: "first", aspect: 4, guards: [[41, 400]] },
+        { place: "second", aspect: 4, guards: [[42, 400]] },
+      ],
+      winner: 4,
+    },
+    {
+      before: near(1, 4, 5, 5),
       sites: [
         { place: "heart", aspect: 2, guards: [[21, 500]] },
         { place: "first", aspect: 1, guards: [[11, 700]] },
+        { place: "second", aspect: 2, guards: [[22, 500]] },
       ],
+      winner: 2,
     },
     {
-      before: near(1, 2, 1, 1),
+      before: near(5, 5, 1, 1),
       sites: [
         { place: "first", aspect: 3, guards: [[31, 400]] },
         { place: "second", aspect: 4, guards: [[41, 400]] },
       ],
+      winner: 3,
     },
     {
-      before: near(1, 2, 1, 1),
+      before: near(5, 50, 1, 1),
       sites: [
+        { place: "heart", aspect: 2, guards: [[21, 500]] },
         { place: "first", aspect: 4, guards: [[41, 400]] },
         { place: "second", aspect: 3, guards: [[31, 400]] },
       ],
+      winner: 4,
+    },
+    {
+      before: near(3, 5, 1, 1),
+      sites: [
+        { place: "heart", aspect: 1, guards: [[11, 500]] },
+        { place: "first", aspect: 3, guards: [[31, 400]] },
+        { place: "second", aspect: 4, guards: [[41, 400]] },
+        { place: "third", aspect: 4, guards: [[42, 400]] },
+      ],
+      winner: 4,
     },
     {
       before: near(1, 2, 1, 1),
@@ -375,6 +422,7 @@ function finishVectors() {
         { place: "first", aspect: 1, guards: [[11, 300]] },
         { place: "second", aspect: 1, guards: [[12, 300]] },
       ],
+      winner: 1,
     },
     {
       before: near(1, 2, 1, 1),
@@ -390,28 +438,29 @@ function finishVectors() {
         },
         { place: "altar", aspect: 2, guards: [[21, 10]] },
       ],
+      winner: 3,
     },
   ];
   return [cases.length, ...cases.flatMap((each, index) => finishRow(BigInt(index + 1), each, goal))];
 }
 
-function finishRow(root: bigint, { before, sites }: FinishCase, goal: number) {
+function finishRow(root: bigint, { before, sites, winner }: FinishCase, goal: number) {
   const kinds = kindsOf(root, 1, 1, largestSize);
   const archive = idOf("foundation");
   const ringArchives = kinds.flatMap((kind, index) => (kind === archive && index > 0 ? [index] : []));
   const altar = kinds.findIndex((kind) => kind === idOf("warriorAltar"));
   const placed = sites.map((site) => {
-    const index = { heart: 0, first: ringArchives[0]!, second: ringArchives[1]!, altar }[site.place];
+    const index = { heart: 0, first: ringArchives[0]!, second: ringArchives[1]!, third: ringArchives[2]!, altar }[
+      site.place
+    ];
     return { ...site, index, kind: kinds[index]! };
   });
   const after = [...before];
-  const finishers: number[] = [];
   const paid = new Map<number, bigint>();
   for (const { index, kind, aspect, guards } of placed) {
     const amount = buildingPay(index);
     const height = kind === archive ? Math.min(amount, goal - after[aspect - 1]!) : 0;
     after[aspect - 1]! += height;
-    if (height > 0 && after[aspect - 1] === goal) finishers.push(aspect);
     const contribution = split(whole(height), guards);
     guards.forEach(([home], place) => paid.set(home, contribution[place]!));
   }
@@ -428,9 +477,7 @@ function finishRow(root: bigint, { before, sites }: FinishCase, goal: number) {
       guards.length,
       ...guards.flat(),
     ]),
-    finishers[0]!,
-    finishers.length,
-    ...finishers,
+    winner,
     ...after,
     payouts.length,
     ...payouts.flat(),
