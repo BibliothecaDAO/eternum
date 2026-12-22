@@ -64,15 +64,15 @@ export const useKeptOrder = (signIn: (() => void) | null, linked: AspectOffer | 
     close: () => setAsked(null),
   };
   const failed = intent.isError ? intent : null;
-  const readAgain = failed && (() => void failed.refetch());
-  const openSuggested = suggested === null || members === null ? readAgain : () => open(suggested);
+  const failure = failed && { error: failed.error, retry: () => void failed.refetch() };
+  const openSuggested = suggested === null || members === null ? (failure?.retry ?? null) : () => open(suggested);
   return {
     choice,
     window,
     registered: members && registeredPlayers(members),
     ask: signIn ?? openSuggested,
     isKept: kept !== null,
-    failure: failed && { error: failed.error, retry: readAgain },
+    failure,
     inviteRetry: joined.status === "failed" ? joined.retry : null,
   };
 };
