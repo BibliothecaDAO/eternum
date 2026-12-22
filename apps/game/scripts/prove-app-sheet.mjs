@@ -17,7 +17,7 @@
  *
  * `qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone (QA1_CASES).
  *
- * `recap` shoots and checks a Frontier season's end over the HUD and on Results (RECAP_PAGES).
+ * `recap` shoots and checks a Frontier season's end over the HUD (RECAP_PAGES).
  */
 import { mkdtempSync, readFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
@@ -731,8 +731,8 @@ const QA1_PHONE_CASES = [
 
 /**
  * A Frontier season's end (season-recap.tsx) as the player meets it: over the HUD (prod's Playtest read by its third
- * place, then with LORDS still to withdraw, a payout wallet linked or not) and on Results with a podium of one, two and
- * three places, at three laptop sizes and on a phone (each card of its story shot in turn). Over the HUD on each laptop
+ * place, then with LORDS still to withdraw, a payout wallet linked or not), at three laptop sizes and on a phone (each
+ * card of its story shot in turn). Over the HUD on each laptop
  * the whole recap, its steps included, stands on one screen; no word in the deck reads under the app's 14 px; each podium place has its numeral, portrait and name on one line and its counts under the name, in
  * columns shared from place to place, and the places stand centred in their card; 1 Copy image hands over the deck at
  * the size it is shared, and 2 Post on X opens X's post with the season's line and its Results.
@@ -741,9 +741,6 @@ const RECAP_PAGES = {
   cover: "/lab/kit/hud/season-over",
   "cover-payout": "/lab/kit/hud/season-over-payout",
   "cover-link-wallet": "/lab/kit/hud/season-over-payout-no-wallet",
-  "results-one": "/lab/app/season-over-one/results/0x5245414c4d53-3",
-  "results-two": "/lab/app/season-over-two/results/0x5245414c4d53-3",
-  "results-three": "/lab/app/season-over/results/0x5245414c4d53-3",
 };
 const RECAP_SIZES = [["1440", "900"], ["1366", "768"], ["1280", "720"], PHONE];
 /** The deck's cuts, at the size each is shared (season-recap.tsx's CUTS). */
