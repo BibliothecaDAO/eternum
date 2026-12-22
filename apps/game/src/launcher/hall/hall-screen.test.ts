@@ -34,7 +34,11 @@ const winsOf = (count: number): HallPage => ({
   own: true,
   wins: { state: "played", wins: Array.from({ length: count }, (_, at) => ({ ...WIN, key: String(at) })) },
 });
-const PAGES: HallPage[] = [winsOf(1), winsOf(20), { tab: "friends", friends: { state: "loading" } }];
+const PAGES: HallPage[] = [
+  winsOf(1),
+  winsOf(20),
+  { tab: "friends", friends: { friends: null, online: 0, earned: null, retry: null } },
+];
 
 const panelHeights = (size: { width: number; height: number; phone: boolean }) =>
   PAGES.map((page) => {
