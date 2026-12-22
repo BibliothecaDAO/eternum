@@ -81,7 +81,7 @@ pub fn troop(d: super::Deployment, id: u64) -> Option<ExplorerTroops> {
     GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: 3, explorer_id: id })
 }
 pub fn move_fixture(d: super::Deployment, id: u64, x: u32) {
-    move_to(d, id, Coord { alt: false, x, y: 2000000 });
+    move_to(d, id, Coord { alt: false, x, y: 1600000 });
 }
 pub fn move_to(d: super::Deployment, id: u64, coord: Coord) {
     let mut explorer = troop(d, id).unwrap();
