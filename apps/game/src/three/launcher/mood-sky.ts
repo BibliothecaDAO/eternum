@@ -58,7 +58,7 @@ export class MoodSky {
   private readonly seconds = uniform(0);
 
   constructor(
-    scene: Scene,
+    private readonly scene: Scene,
     private readonly mood: Mood,
   ) {
     const { sky, clouds, haze } = mood;
@@ -88,10 +88,7 @@ export class MoodSky {
     scene.fogNode = fog(air.add(this.glow.mul(warm.mul(0.35))) as never, max(thick, low).clamp(0, 0.985) as never);
   }
 
-  dress(
-    parts: { scene: Scene; sun: DirectionalLight; ambient: AmbientLight; hemisphere: HemisphereLight },
-    delta: number,
-  ) {
+  dress(parts: { sun: DirectionalLight; ambient: AmbientLight; hemisphere: HemisphereLight }, delta: number) {
     const { sun, fill } = this.mood;
     this.seconds.value += delta;
     parts.sun.color.set(sun.color);
@@ -102,10 +99,12 @@ export class MoodSky {
     parts.hemisphere.intensity = fill.power;
     parts.ambient.color.set(fill.ambient);
     parts.ambient.intensity = fill.ambientPower;
-    parts.scene.traverse((part) => {
-      if (part.name === "" && (part as DirectionalLight).isDirectionalLight && part !== parts.sun)
-        (part as DirectionalLight).intensity = 0;
-    });
+  }
+
+  dispose(): void {
+    (this.scene.backgroundNode as Node | null)?.dispose();
+    this.scene.backgroundNode = null;
+    this.scene.fogNode = null;
   }
 
   private skyAlong(ray: Node<"vec3">): Node<"vec3"> {
