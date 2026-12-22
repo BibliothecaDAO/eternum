@@ -75,7 +75,7 @@ function achievementCount(
   return row.known ? { known: { raw: row.known.count } } : row;
 }
 
-export function achievementStanding(name: AchievementName, raw: bigint): AchievementStanding {
+function achievementStanding(name: AchievementName, raw: bigint): AchievementStanding {
   const targets = achievementTargets(name);
   const unit = targets[0]! >= RESOURCE_PRECISION ? RESOURCE_PRECISION : 1;
   const stepsDone = targets.filter((target) => raw >= BigInt(target)).length;
