@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createWorldmapChunkTransitionRuntimeState,
   resolveWorldmapChunkTransitionTimeoutRecovery,
   runWorldmapChunkTransition,
 } from "./worldmap-chunk-transition-runtime";
+
+afterEach(() => vi.useRealTimers());
 
 describe("runWorldmapChunkTransition", () => {
   it("tracks the active promise while the transition runs and clears ownership afterward", async () => {
@@ -45,101 +47,18 @@ describe("runWorldmapChunkTransition", () => {
     expect(state.activePromise).toBeNull();
   });
 
-  it("invokes onHardTimeout and releases ownership when the transition exceeds hardTimeoutMs", async () => {
+  it("commits a map whose shaders take 45 s to compile", async () => {
     vi.useFakeTimers();
-    try {
-      const state = createWorldmapChunkTransitionRuntimeState();
-      // Never resolves during the test.
-      const transitionPromise = new Promise<boolean>(() => {});
-      const onHardTimeout = vi.fn(() => false);
+    const state = createWorldmapChunkTransitionRuntimeState();
+    const compiled = new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 45_000));
 
-      const runPromise = runWorldmapChunkTransition({
-        hardTimeoutMs: 1_000,
-        onHardTimeout,
-        state,
-        transitionPromise,
-        yieldFrame: () => Promise.resolve(),
-      });
+    const committed = runWorldmapChunkTransition({ state, transitionPromise: compiled });
+    await vi.advanceTimersByTimeAsync(44_000);
+    expect(state.isTransitioning).toBe(true);
+    await vi.advanceTimersByTimeAsync(1_000);
 
-      // Let onTransitionStart + yieldFrame microtasks run.
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(state.isTransitioning).toBe(true);
-      expect(state.activePromise).not.toBeNull();
-      expect(state.activePromise).not.toBe(transitionPromise);
-
-      vi.advanceTimersByTime(1_000);
-
-      await expect(runPromise).resolves.toBe(false);
-      expect(onHardTimeout).toHaveBeenCalledWith({ timeoutMs: 1_000 });
-      expect(state.isTransitioning).toBe(false);
-      expect(state.activePromise).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("exposes timeout-bounded ownership to callers waiting on the active transition", async () => {
-    vi.useFakeTimers();
-    try {
-      const state = createWorldmapChunkTransitionRuntimeState();
-      const transitionPromise = new Promise<boolean>(() => {});
-
-      const runPromise = runWorldmapChunkTransition({
-        hardTimeoutMs: 1_000,
-        onHardTimeout: vi.fn(() => false),
-        state,
-        transitionPromise,
-        yieldFrame: () => Promise.resolve(),
-      });
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      let waiterSettled = false;
-      const activeTransition = state.activePromise;
-      void activeTransition?.then(() => {
-        waiterSettled = true;
-      });
-
-      vi.advanceTimersByTime(1_000);
-
-      await expect(runPromise).resolves.toBe(false);
-      await Promise.resolve();
-      expect(waiterSettled).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("prefers the transition result when it resolves before hardTimeoutMs elapses", async () => {
-    vi.useFakeTimers();
-    try {
-      const state = createWorldmapChunkTransitionRuntimeState();
-      let resolveTransition!: (committed: boolean) => void;
-      const transitionPromise = new Promise<boolean>((resolve) => {
-        resolveTransition = resolve;
-      });
-      const onHardTimeout = vi.fn(() => false);
-
-      const runPromise = runWorldmapChunkTransition({
-        hardTimeoutMs: 60_000,
-        onHardTimeout,
-        state,
-        transitionPromise,
-        yieldFrame: () => Promise.resolve(),
-      });
-
-      resolveTransition(true);
-
-      await expect(runPromise).resolves.toBe(true);
-      expect(onHardTimeout).not.toHaveBeenCalled();
-      expect(state.isTransitioning).toBe(false);
-      expect(state.activePromise).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    await expect(committed).resolves.toBe(true);
+    expect(state.isTransitioning).toBe(false);
   });
 
   it("answers with the transition's own commit result", async () => {
@@ -154,46 +73,7 @@ describe("runWorldmapChunkTransition", () => {
     expect(result).toBe(false);
   });
 
-  it("swallows a transition rejection that lands after the hard timeout without unhandled rejection", async () => {
-    vi.useFakeTimers();
-    const rejection = new Error("late rejection");
-    const unhandled = vi.fn();
-    process.on("unhandledRejection", unhandled);
-
-    try {
-      const state = createWorldmapChunkTransitionRuntimeState();
-      let rejectTransition!: (error: unknown) => void;
-      const transitionPromise = new Promise<boolean>((_, reject) => {
-        rejectTransition = reject;
-      });
-      const onHardTimeout = vi.fn(() => false);
-
-      const runPromise = runWorldmapChunkTransition({
-        hardTimeoutMs: 1_000,
-        onHardTimeout,
-        state,
-        transitionPromise,
-        yieldFrame: () => Promise.resolve(),
-      });
-
-      await Promise.resolve();
-      await Promise.resolve();
-
-      vi.advanceTimersByTime(1_000);
-      await expect(runPromise).resolves.toBe(false);
-
-      rejectTransition(rejection);
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(unhandled).not.toHaveBeenCalled();
-    } finally {
-      process.off("unhandledRejection", unhandled);
-      vi.useRealTimers();
-    }
-  });
-
-  it("advances the transition token when the active transition hard-times out", () => {
+  it("advances the transition token when the active transition times out", () => {
     expect(
       resolveWorldmapChunkTransitionTimeoutRecovery({
         currentTransitionToken: 7,

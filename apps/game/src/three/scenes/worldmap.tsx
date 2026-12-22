@@ -255,7 +255,6 @@ import {
   createWorldmapChunkTransitionRuntimeState,
   resolveWorldmapChunkTransitionTimeoutRecovery,
   runWorldmapChunkTransition,
-  type WorldmapChunkTransitionHardTimeoutInfo,
 } from "./worldmap-chunk-transition-runtime";
 import {
   settleWorldmapShortcutSelectionProtection,
@@ -532,11 +531,6 @@ const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // without adding visible latency before the terrain shell fallback starts.
 const WORLDMAP_EXACT_TERRAIN_JOIN_BUDGET_MS = 16;
 const WORLDMAP_CHUNK_RECOVERY_COOLDOWN_MS = 2_000;
-// Hard timeout wrapping the entire chunk transition (phase timeouts + post-phase work).
-// Catches cases where post-phase awaits (e.g. manager catch-up, finalize rollback)
-// hang past all per-phase timeouts and would otherwise lock isChunkTransitioning.
-// Kept tight so a wedged transition recovers inside ~20s instead of 45s+.
-const WORLDMAP_CHUNK_TRANSITION_HARD_TIMEOUT_MS = Math.max(WORLDMAP_CHUNK_PHASE_TIMEOUT_MS + 8_000, 20_000);
 function isSameWorldSpatialHex(hex: WorldSpatialHex | undefined, contract: { x: number; y: number }): boolean {
   return hex !== undefined && hex.col === contract.x && hex.row === contract.y;
 }
@@ -6312,47 +6306,6 @@ export default class WorldmapScene extends WarpTravel {
     return `${chunkKey}|${reason}|${phase}|${failingManagers}`;
   }
 
-  private handleChunkTransitionHardTimeout(
-    reason: "switch_chunk" | "refresh_current_chunk",
-    chunkKey: string,
-    info: WorldmapChunkTransitionHardTimeoutInfo,
-    transitionToken: number,
-  ): void {
-    const recoveryDecision = this.invalidateChunkTransitionAuthorityAfterStall(transitionToken);
-    const recoveryDetails = {
-      timedOutTransitionToken: transitionToken,
-      recoveryTransitionToken: recoveryDecision.recoveryTransitionToken,
-      invalidatedTimedOutTransition: recoveryDecision.shouldInvalidateTimedOutTransition,
-    };
-
-    console.warn("[WorldmapScene] Chunk transition hard timeout: forcing recovery", {
-      reason,
-      chunkKey,
-      timeoutMs: info.timeoutMs,
-      ...recoveryDetails,
-    });
-    this.traceChunk("chunk_transition_hard_timeout", {
-      reason,
-      chunkKey,
-      timeoutMs: info.timeoutMs,
-      ...recoveryDetails,
-    });
-    if (!recoveryDecision.shouldInvalidateTimedOutTransition) {
-      return;
-    }
-
-    this.recoverChunkManagersAfterStall(chunkKey, recoveryDecision.recoveryTransitionToken);
-    this.recoverChunkStreamingAfterStall({
-      reason: "chunk_transition_hard_timeout",
-      chunkKey,
-      details: {
-        reason,
-        timeoutMs: info.timeoutMs,
-        ...recoveryDetails,
-      },
-    });
-  }
-
   private invalidateChunkTransitionAuthorityAfterStall(staleTransitionToken: number): {
     recoveryTransitionToken: number;
     shouldInvalidateTimedOutTransition: boolean;
@@ -6372,12 +6325,6 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     return decision;
-  }
-
-  private recoverChunkManagersAfterStall(chunkKey: string, transitionToken: number): void {
-    const recoveryInput = { chunkKey, transitionToken };
-    this.armyManager.recoverChunkUpdateAfterStall(recoveryInput);
-    this.structureManager.recoverChunkUpdateAfterStall(recoveryInput);
   }
 
   private handleChunkPresentationTimeout(info: WorldmapChunkPresentationTimeoutInfo): void {
@@ -6877,11 +6824,6 @@ export default class WorldmapScene extends WarpTravel {
       }
       const transitionToken = this.claimNextChunkTransitionToken();
       const committed = await runWorldmapChunkTransition({
-        hardTimeoutMs: WORLDMAP_CHUNK_TRANSITION_HARD_TIMEOUT_MS,
-        onHardTimeout: (info) => {
-          this.handleChunkTransitionHardTimeout("switch_chunk", chunkKey, info, transitionToken);
-          return false;
-        },
         state: this.chunkTransitionRuntimeState,
         transitionPromise: this.performChunkSwitch(
           chunkKey,
@@ -6913,11 +6855,6 @@ export default class WorldmapScene extends WarpTravel {
         previousTransitionToken: this.actionPathsTransitionToken,
       });
       return runWorldmapChunkTransition({
-        hardTimeoutMs: WORLDMAP_CHUNK_TRANSITION_HARD_TIMEOUT_MS,
-        onHardTimeout: (info) => {
-          this.handleChunkTransitionHardTimeout("refresh_current_chunk", chunkKey, info, transitionToken);
-          return false;
-        },
         state: this.chunkTransitionRuntimeState,
         transitionPromise: this.refreshCurrentChunk(chunkKey, startCol, startRow, transitionToken, triggerReason),
       });
