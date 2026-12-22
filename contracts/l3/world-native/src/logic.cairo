@@ -12,8 +12,6 @@ pub mod banes;
 #[cfg(feature: "blitz")]
 pub mod blitz;
 pub mod bridge_domain;
-#[cfg(not(feature: "blitz"))]
-pub mod building_output;
 pub mod buildings;
 pub mod combat;
 pub mod combat_domain;

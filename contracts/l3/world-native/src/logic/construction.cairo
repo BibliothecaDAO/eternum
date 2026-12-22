@@ -1,3 +1,5 @@
+pub mod building_output;
+
 fn opens_at(category: u8) -> u8 {
     assert!(category > 0 && category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category");
     *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
@@ -10,10 +12,10 @@ pub mod ConstructionLogic {
     use crate::buildings::{Building, BuildingKey};
     use crate::events::RowSet;
     use crate::game::assert_playing;
-    use crate::logic::building_output::{
+    use crate::logic::buildings::BuildingState;
+    use crate::logic::construction::building_output::{
         CASTLE_PLOT, category_at, holds, is_nature_place, nature_gain, output, output_level, places_touching,
     };
-    use crate::logic::buildings::BuildingState;
     use crate::logic::release::ReleaseState;
     use crate::logic::structures::StructureState;
     use crate::map::TileKey;
