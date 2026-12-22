@@ -2,6 +2,7 @@ import { aspects } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 
@@ -45,7 +46,7 @@ it.each([360, 390, 1440])("shows a season's three figures whole at %s wide", (wi
       { width, height, phone: width < 1024 },
     ),
   );
-  for (const { value, caption } of FIGURES) {
+  for (const { value, caption } of nonEmpty(FIGURES)) {
     expect(surface.textContent).toContain(value);
     expect(surface.textContent).toContain(caption);
   }

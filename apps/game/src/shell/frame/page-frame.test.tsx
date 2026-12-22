@@ -11,7 +11,6 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
-import { LinkPlace } from "@/launcher/invite/link-place";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { SettingsRedirect } from "@/shell/profile/settings-redirect";
 import { windowAt } from "@/launcher/windows/window-address";
@@ -21,7 +20,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
-import { SettingsRedirect } from "../profile/settings-redirect";
 import { PageFrame } from "./page-frame";
 import { TABS } from "./tabs";
 import { setViewportWidth } from "./test-viewport";
