@@ -1,9 +1,5 @@
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
+import { formatOrdinal, sharedWords, VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -14,7 +10,10 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { ResultsPage } from "./results-page";
+import { dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+
+import { ISLANDS_PATH } from "../places-route";
+import { VictoryView } from "./victory-view";
 
 const CHAIN = "0x5245414c4d53";
 const REALMS_ID = "0x2";
@@ -58,8 +57,6 @@ const snapshot = () => ({
   ],
 });
 
-let unmount: (() => Promise<void>) | null = null;
-
 beforeEach(() => {
   shown.status = "Settled";
   useIdentitySessionStore.setState({
@@ -82,63 +79,62 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await unmount?.();
+  await leaveLauncherPages();
   vi.unstubAllGlobals();
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
-const open = async () => {
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={[`/results/${CHAIN}-10`]}>
-          <Routes>
-            <Route path="/results/:id" element={<ResultsPage />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    ),
-  );
-  unmount = () => act(async () => root.unmount());
-  return container;
+const VICTORY = words.fightResult.victory.toUpperCase();
+const BLITZ = sharedWords.gameModeNames.blitz.toUpperCase();
+const unit = BigInt(VICTORY_POINTS_MULTIPLIER);
+
+const open = async (width?: number) => {
+  const { page } = await openLauncherPage({ "/results/:id": <VictoryView /> }, { at: `/results/${CHAIN}-10`, width });
+  const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
+  return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };
 
-const board = (container: HTMLElement) =>
-  [...container.querySelectorAll("li")].map((row) => ({
-    own: row.hasAttribute("data-own"),
-    points: row.querySelector(`[title="${words.result.points}"]`)?.textContent,
-    rank: row.textContent?.match(/^\d+/)?.[0],
-  }));
+it.each([1440, 390])(
+  "cheers the winner with their place and points, and leads back to the islands, at %s wide",
+  async (width) => {
+    shown.points = { "0xa1": 250n * unit, [OWN]: 1_255n * unit };
+    const { page, says, address } = await open(width);
+    await says(VICTORY);
+    await says(formatOrdinal(1));
+    await says("1,255");
+    expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+    await press(page, words.launcherVictory.playAgain);
+    expect(address()).toBe(ISLANDS_PATH);
+  },
+);
 
-it("ranks every seated player of a settled match by points, equal points on one rank, the player's own row lit", async () => {
-  const unit = BigInt(VICTORY_POINTS_MULTIPLIER);
-  shown.points = { "0xa1": 250n * unit, [OWN]: 1_255n * unit };
-  const container = await open();
-  await vi.waitFor(() =>
-    expect(board(container)).toEqual([
-      { rank: "1", points: `1,255 ${words.result.points}`, own: true },
-      { rank: "2", points: `250 ${words.result.points}`, own: false },
-      { rank: "3", points: `0 ${words.result.points}`, own: false },
-    ]),
-  );
-  await unmount?.();
-  shown.points = { "0xa1": 5n * unit, [OWN]: 5n * unit };
-  const tied = await open();
-  await vi.waitFor(() => expect(board(tied).map(({ rank }) => rank)).toEqual(["1", "1", "3"]));
+it("names the game, never a victory, to a player who came second", async () => {
+  shown.points = { "0xa1": 250n * unit, [OWN]: 5n * unit };
+  const { page, says } = await open();
+  await says(formatOrdinal(2));
+  expect(page.textContent).toContain(BLITZ);
+  expect(page.textContent).not.toContain(VICTORY);
 });
 
-it("gives no medal to a player who scored nothing, though all share the first rank", async () => {
+it("gives no victory to a player who scored nothing, though all share the first place", async () => {
   shown.points = {};
-  const container = await open();
-  await vi.waitFor(() => expect(board(container).map(({ rank }) => rank)).toEqual(["1", "1", "1"]));
-  expect(container.querySelectorAll("[data-medal]")).toHaveLength(0);
+  const { page, says } = await open();
+  await says(formatOrdinal(1));
+  expect(page.textContent).not.toContain(VICTORY);
+});
+
+it("lists every seated player by points, equal points on one place", async () => {
+  shown.points = { "0xa1": 5n * unit, [OWN]: 5n * unit };
+  const { page, says } = await open();
+  await says(formatOrdinal(1));
+  await press(page, words.app.results);
+  const places = [...dialogIn(page)!.querySelectorAll("li, [role=listitem]")].map((row) => row.textContent);
+  expect(places.map((line) => line?.match(/\d+(?:st|nd|rd|th)/)?.[0])).toEqual([1, 1, 3].map(formatOrdinal));
 });
 
 it("waits for an ended match to settle, as its last points are paid then", async () => {
   shown.status = "Ended";
-  const container = await open();
-  await vi.waitFor(() => expect(container.textContent).toContain(words.result.counting));
-  expect(board(container)).toEqual([]);
+  const { page, says } = await open();
+  await says(words.result.counting);
+  expect(page.textContent).not.toContain(formatOrdinal(1));
 });

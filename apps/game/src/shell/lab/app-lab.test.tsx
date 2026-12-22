@@ -121,6 +121,7 @@ it.each([
   ["doorway/no-seat", wordTable.doorway.noSeat],
   ["doorway/waiting", "Starts"],
   ["doorway/devices", wordTable.doorway.deviceLimit],
+  ["pre-registration", wordTable.preseason.rulesTitle(2)],
   ["terms", wordTable.footer.terms],
   ["no-such-page", wordTable.appState.nothingHere],
 ])("draws the fixture page %s", async (page, words) => {
@@ -144,6 +145,7 @@ it("draws a new account's refused name as refused", async () => {
 // The pages this file draws for real: a reading page and an unknown path, neither one any place holds (qa-app-1 P3-3:
 // the legal pages lit What's new).
 it.each([
+  ["pre-registration", []],
   ["terms", []],
   ["no-such-page", []],
 ])("lights the place of the page it draws at %s, as the app does", async (page, lit) => {

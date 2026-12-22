@@ -14,10 +14,11 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
+import { seasonRealm } from "@/shell/season-pick";
 import { useWallClockSeconds } from "@/shell/use-now";
 import { GateHold } from "@/launcher/gate/gate-hold";
 import { entryOpensAt, entryTime } from "../game-entry-phase";
-import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
+import { toPaddedFeltAddress } from "../player-felt";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
 
@@ -51,7 +52,7 @@ export const PlayRouteDoorway = ({
   const requestSignIn = useRequestSignIn();
   const entry = useRouteGame(route);
   const now = useWallClockSeconds();
-  const realm = useOwnRealm(audience, entry);
+  const realmCanOpen = useOwnsRealm(audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
   const stalled = useEntryStalled(`${phase}:${Math.floor(modelShare * 100)}`);
@@ -61,7 +62,7 @@ export const PlayRouteDoorway = ({
     audience,
     accountError,
     failedScene,
-    realmCanOpen: realm !== null,
+    realmCanOpen,
     ended,
     refused,
     waiting: entry !== null && !ended && entryTime(entry, now) === "before",
@@ -95,8 +96,7 @@ const useRouteGame = (route: ReturnType<typeof parsePlayRoute>) => {
   );
 };
 
-const useOwnRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "mode" | "player_state"> | null) => {
+const useOwnsRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "mode" | "player_state"> | null) => {
   const viewer = useAccountAddress();
-  if (audience === "spectator" || viewer === null) return null;
-  return doorwayFoundedHome(entry);
+  return audience !== "spectator" && viewer !== null && entry !== null && seasonRealm(entry) !== null;
 };

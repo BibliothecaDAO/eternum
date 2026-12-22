@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { BlitzQueue } from "./blitz-queue";
 import { D1BlitzStore } from "./blitz-store";
+import type { IsSeasonOver } from "./season-game";
 
 export async function createLaunchTestDatabase(): Promise<D1Database> {
   const db = createTestD1();
@@ -32,6 +33,8 @@ export const testChain =
   (chainId = TEST_CHAIN) =>
   async () =>
     chainId;
+
+export const seasonStillRuns: IsSeasonOver = async () => false;
 
 /** Save and complete a game fixture through the same durable summary path. */
 export const completeFreeFixture = async (

@@ -1,6 +1,3 @@
-import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -25,12 +22,16 @@ vi.mock("@/hooks/store/use-account-store", () => ({
 }));
 vi.mock("@/ui/debug/boot-debug-panel", () => ({ BootDebugPanel: () => null }));
 
-import { aspectName, aspects, StructureType } from "@bibliothecadao/types";
+import { StructureType } from "@bibliothecadao/types";
+import { ISLANDS_PATH } from "@/launcher/places-route";
+import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { PlayRouteDoorway } from "./play-route-doorway";
 import { words } from "@/ui/design-system/kit/words";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 
-afterEach(() => {
+afterEach(async () => {
+  await leaveLauncherPages();
   state.entry = null;
   state.viewer = null;
 });
@@ -38,160 +39,92 @@ afterEach(() => {
 const PLAYER = 0x456n;
 const OWN_HOME = { entity_id: 7, category: StructureType.Realm, realm_id: 3098, name: "orh Kulh" };
 
-const renderLiveDoorway = async (
-  mode: "frontier" | "blitz" = "frontier",
-  phase: "initial_sync" | "error" = "initial_sync",
-  onStanding = () => {},
-  startedAgo = 3600,
-) => {
-  const startedAt = Math.floor(Date.now() / 1000) - startedAgo;
-  state.entry = {
-    mode,
-    dev_mode_on: false,
-    status: startedAgo > 0 ? "Live" : "Registration",
-    clock: {
-      start_settling_at: startedAt,
-      start_main_at: startedAt,
-      scheduled_end_at: startedAt + 86_400,
-      end_at: startedAt + 86_400,
-    },
-    player_state: { structures: [OWN_HOME] },
-  };
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
-        <Routes>
-          <Route
-            path="/g/:chain/:game/map"
-            element={
-              <PlayRouteDoorway
-                phase={phase}
-                audience="player"
-                accountError={null}
-                ended={false}
-                refused={undefined}
-                retry={() => {}}
-                currentTaskLabel=""
-              />
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  );
-  onStanding();
-  const heading = container.querySelector("h1, h2")?.textContent ?? null;
-  const loading = container.querySelector('[role="progressbar"]') !== null;
-  const notStarted = container.textContent?.includes(words.doorway.notStarted) ?? false;
-  const shown = [container.textContent, ...[...container.querySelectorAll("img")].map(({ alt }) => alt)].join(" ");
-  await act(async () => root.unmount());
-  return { heading, loading, notStarted, namesAnAspect: aspects.some(({ id }) => shown.includes(aspectName(id))) };
-};
+const GAME = "/g/0xa/4/map";
+const HOUR = 3600;
+const now = () => Math.floor(Date.now() / 1000);
 
-it("names the player's home as the game directory names it, a held Realm by its own name", async () => {
-  state.viewer = PLAYER;
-  expect((await renderLiveDoorway()).heading).toBe(words.doorway.enteringRealm(OWN_HOME.name));
+const gameStarting = (mode: "frontier" | "blitz", startsAt: number): NonNullable<typeof state.entry> => ({
+  mode,
+  dev_mode_on: false,
+  status: startsAt <= now() ? "Live" : "Registration",
+  clock: {
+    start_settling_at: startsAt,
+    start_main_at: startsAt,
+    scheduled_end_at: startsAt + 86_400,
+    end_at: startsAt + 86_400,
+  },
+  player_state: { structures: [OWN_HOME] },
 });
 
-it.each(["initial_sync", "error"] as const)(
-  "names the home's Aspect in Frontier and none in Blitz, which has no Aspects, while it is in %s",
-  async (phase) => {
-    state.viewer = PLAYER;
-    expect((await renderLiveDoorway("frontier", phase)).namesAnAspect).toBe(true);
-    const blitz = await renderLiveDoorway("blitz", phase);
-    expect(blitz.heading).toContain(OWN_HOME.name);
-    expect(blitz.namesAnAspect).toBe(false);
-  },
-);
+const stand = (props: Partial<Parameters<typeof PlayRouteDoorway>[0]> = {}) =>
+  openLauncherPage(
+    {
+      [GAME]: (
+        <PlayRouteDoorway
+          phase="initial_sync"
+          audience="player"
+          accountError={null}
+          ended={false}
+          refused={undefined}
+          retry={() => {}}
+          currentTaskLabel=""
+          {...props}
+        />
+      ),
+    },
+    { at: GAME },
+  );
+
+it("offers a player with a realm to open it when the map cannot be drawn, and nobody else", async () => {
+  state.entry = gameStarting("frontier", now() - HOUR);
+  usePlayRouteReadinessStore.setState({ sceneFailure: { scene: "map" } as never });
+  const offers = async () => {
+    const { page } = await stand({ phase: "error" });
+    const offered = buttonSaying(page, words.doorway.openRealm) !== undefined;
+    await leaveLauncherPages();
+    return offered;
+  };
+  expect(await offers()).toBe(false);
+  state.viewer = PLAYER;
+  expect(await offers()).toBe(true);
+  usePlayRouteReadinessStore.setState({ sceneFailure: null });
+});
 
 it("loads a Blitz match for its seated player before its start, which waits for its players to enter", async () => {
   state.viewer = PLAYER;
-  const seated = await renderLiveDoorway("blitz", "initial_sync", () => {}, -60);
-  expect(seated.notStarted).toBe(false);
-  expect(seated.loading).toBe(true);
-  expect((await renderLiveDoorway("frontier", "initial_sync", () => {}, -60)).notStarted).toBe(true);
+  state.entry = gameStarting("blitz", now() + 60);
+  expect(dialogIn((await stand()).page)).toBeNull();
+  await leaveLauncherPages();
+  state.entry = gameStarting("frontier", now() + 60);
+  expect(dialogIn((await stand()).page)!.textContent).toContain(words.doorway.notStarted);
 });
 
 it("keeps the game's keys off until it leaves, so none moves the game being loaded behind it", async () => {
   const changeRealm = vi.fn();
   const pressTab = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
   getShortcutManager().registerShortcut({ id: "test.tab", key: "Tab", description: "", action: changeRealm });
-  await renderLiveDoorway("blitz", "initial_sync", pressTab);
+  state.entry = gameStarting("blitz", now() - HOUR);
+  await stand();
+  pressTab();
   expect(changeRealm).not.toHaveBeenCalled();
+  await leaveLauncherPages();
   pressTab();
   expect(changeRealm).toHaveBeenCalledOnce();
   getShortcutManager().destroy();
 });
 
-it("names no realm to a viewer with no account", async () => {
-  expect((await renderLiveDoorway()).heading).toBeNull();
+it("says a game opened too early has not started, and lets it load once its start passes, its row not read again", async () => {
+  state.entry = { ...gameStarting("frontier", now() + 3 * HOUR), player_state: null };
+  const { page, draw } = await stand({ phase: "select_world" });
+  expect(dialogIn(page)!.textContent).toContain(words.doorway.notStarted);
+  state.entry = { ...gameStarting("frontier", now() - HOUR), player_state: null };
+  await draw();
+  expect(dialogIn(page)).toBeNull();
 });
 
-it("shows the waiting screen with Back to Play when /g/... opens a not-started game, and shows loading once its start passes, its row not read again", async () => {
-  const startsAt = Math.floor(Date.now() / 1000) + 3 * 3600;
-  const upcoming: NonNullable<typeof state.entry> = {
-    mode: "frontier",
-    dev_mode_on: false,
-    status: "Registration",
-    clock: {
-      start_settling_at: startsAt,
-      start_main_at: startsAt,
-      scheduled_end_at: startsAt + 86_400,
-      end_at: startsAt + 86_400,
-    },
-    player_state: null,
-  };
-  state.entry = upcoming;
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const renderDoorway = () =>
-    act(async () =>
-      root.render(
-        <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
-          <Routes>
-            <Route
-              path="/g/:chain/:game/map"
-              element={
-                <PlayRouteDoorway
-                  phase="select_world"
-                  audience="player"
-                  accountError={null}
-                  ended={false}
-                  refused={undefined}
-                  retry={() => {}}
-                  currentTaskLabel=""
-                />
-              }
-            />
-            <Route path="/" element={<p data-play-home>Play home</p>} />
-          </Routes>
-        </MemoryRouter>,
-      ),
-    );
-  try {
-    await renderDoorway();
-    expect(container.textContent).toContain(words.doorway.notStarted);
-    expect(container.textContent).toContain("Starts ");
-    expect(container.textContent).not.toContain(words.doorway.realm);
-    expect(container.textContent).not.toContain("Step 2 of 4");
-    expect(container.querySelector('[role="progressbar"]')).toBeNull();
-
-    const opened = startsAt - 4 * 3600;
-    state.entry = { ...upcoming, clock: { ...upcoming.clock, start_settling_at: opened, start_main_at: opened } };
-    await renderDoorway();
-    expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
-    expect(container.textContent).not.toContain(words.doorway.notStarted);
-
-    state.entry = upcoming;
-    await renderDoorway();
-    const back = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
-      (button) => button.textContent === words.doorway.backToPlay,
-    )!;
-    await act(async () => back.click());
-    expect(container.querySelector("[data-play-home]")?.textContent).toBe("Play home");
-  } finally {
-    await act(async () => root.unmount());
-  }
+it("leads back to the islands from a game that has not started", async () => {
+  state.entry = gameStarting("frontier", now() + 3 * HOUR);
+  const { page } = await stand();
+  await press(dialogIn(page)!, words.back);
+  expect(page.querySelector("[data-where]")?.textContent).toBe(ISLANDS_PATH);
 });

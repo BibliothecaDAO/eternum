@@ -13,6 +13,7 @@ import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
+import { readSeason, type ReadSeason } from "./launch-calendar";
 import { isSealCode, sealCodeKeysOf } from "./seal-codes";
 import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
@@ -24,19 +25,21 @@ export interface ShareWorld {
   isSealCode: (code: string) => Promise<boolean>;
   glory: (game: ShareGame) => Promise<Map<string, number> | null>;
   seasonGames: () => Promise<ShareGame[]>;
+  season: ReadSeason;
   aspectOf: (game: ShareGame, account: string) => Promise<AspectId | null>;
   accountOf: (realmsId: string) => Promise<string>;
   creditFragments: (payout: SharePayout) => Promise<Response>;
 }
 
 export const shareWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN" | "BETTER_AUTH_SECRET" | "LAUNCH">,
   fetchShard: typeof fetch,
 ): ShareWorld => ({
   db: env.DB,
   isSealCode: (code) => isSealCode(env.DB, code, sealCodeKeysOf(env).hashKey),
   glory: (game) => gloryOn(env, fetchShard, game),
   seasonGames: () => openSeasonGames(env, fetchShard, Math.floor(Date.now() / 1000)),
+  season: () => readSeason(env.LAUNCH),
   aspectOf: (game, account) => aspectOn(env, fetchShard, game, account),
   accountOf: playerAccounts(env),
   creditFragments: (payout) => creditFragmentsOf(env)(payout),
@@ -69,16 +72,18 @@ export async function handleCreateInvite(request: Request, auth: IdentityAuth, w
 
 interface InviteSide {
   aspect: AspectId | null;
+  season: number | null;
   chainId: string | null;
   gameId: number | null;
 }
 
 const sharerSide = async (world: ShareWorld, sharer: string): Promise<InviteSide> => {
   const [game] = await world.seasonGames();
-  if (!game) return { aspect: await intendedAspect(world.db, sharer), chainId: null, gameId: null };
-  const aspect =
-    (await world.aspectOf(game, await world.accountOf(sharer))) ?? (await intendedAspect(world.db, sharer));
-  return { aspect, chainId: game.chainId, gameId: game.gameId };
+  const season = (await world.season())?.number ?? null;
+  const pledged = async () => (season === null ? null : intendedAspect(world.db, sharer, season));
+  if (!game) return { aspect: await pledged(), season, chainId: null, gameId: null };
+  const aspect = (await world.aspectOf(game, await world.accountOf(sharer))) ?? (await pledged());
+  return { aspect, season, chainId: game.chainId, gameId: game.gameId };
 };
 
 const sideOf = (world: ShareWorld, sharer: string) => sharerSide(world, sharer).catch(() => null);
@@ -140,9 +145,9 @@ const visitAnswer = async (world: ShareWorld, { kind, moment, name, sharer }: Sh
   if (kind !== "aspect") return { kind, moment, name };
   const side = await sideOf(world, sharer);
   if (!side) return { kind, name, order: null, members: null };
-  if (side.aspect === null || side.chainId !== null)
+  if (side.aspect === null || side.season === null || side.chainId !== null)
     return { kind, moment: side.aspect, name, order: null, members: null };
-  return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect)) };
+  return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect, side.season)) };
 };
 
 export async function handleShareTally(request: Request, auth: IdentityAuth, db: D1Database) {

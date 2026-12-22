@@ -1,4 +1,5 @@
 import { PHASE_END_ERROR, type SeasonPhase } from "../../apps/launch-service/src/calendar";
+import { FRONTIER_SEASON } from "../../config/source/frontier/season";
 import { seconds } from "./dates";
 import { PublicError } from "./errors";
 import type { Deployment } from "./main";
@@ -34,6 +35,8 @@ async function currentCalendar(context: Season) {
   const phases = calendar.phases.filter((phase) => Date.parse(phase.endsAt) > now);
   return phases;
 }
+const holdsThisSeason = (phases: readonly SeasonPhase[]) =>
+  phases.some(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
 export function seasonSteps(context: Season): Step[] {
   const wait = (detail: string) => ({ done: false, waiting: detail, detail });
   return [
@@ -45,15 +48,17 @@ export function seasonSteps(context: Season): Step[] {
         if (!context.assets) return wait("Deployed services needed");
         const phases = await currentCalendar(context);
         return {
-          done: phases.some((phase) => phase.phase === "frontier"),
+          done: holdsThisSeason(phases),
           detail: phases.length
-            ? phases.map((phase) => `${phase.phase} ${phase.startsAt} to ${phase.endsAt}`).join("; ")
-            : "set missing phases from saved dates",
+            ? phases
+                .map((phase) => `${phase.phase} season ${phase.season} ${phase.startsAt} to ${phase.endsAt}`)
+                .join("; ")
+            : `set season ${FRONTIER_SEASON} from saved dates`,
         };
       },
       apply: async () => {
         const phases = await currentCalendar(context);
-        if (phases.some((existing) => existing.phase === "frontier")) return;
+        if (holdsThisSeason(phases)) return;
         const begins = seconds(context.inputs!.frontierStart);
         const ends = seconds(context.inputs!.frontierEnd);
         if (!(ends > Date.now() / 1000)) throw new PublicError(PHASE_END_ERROR);
@@ -61,6 +66,7 @@ export function seasonSteps(context: Season): Step[] {
           `Setting frontier calendar: ${new Date(begins * 1000).toISOString()} to ${new Date(ends * 1000).toISOString()}.`,
         );
         await service(context, "/api/factory/calendar/frontier", "PUT", {
+          season: FRONTIER_SEASON,
           startsAt: new Date(begins * 1000).toISOString(),
           endsAt: new Date(ends * 1000).toISOString(),
         });

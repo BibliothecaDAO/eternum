@@ -9,6 +9,7 @@ import { CodeWindow } from "../codes/code-window";
 import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
 import { type BeforeFacts, beforeScreen } from "./before-screen";
+import { PrizesWindow } from "./prizes-window";
 import { useBeforeFacts } from "./use-before-facts";
 
 const Drawn = ({ facts }: { facts: BeforeFacts }) => {
@@ -20,13 +21,18 @@ export const BeforeView = () => {
   const { search } = useLocation();
   const identity = useIdentitySession();
   const [askingCode, setAskingCode] = useState(() => new URLSearchParams(search).has("code"));
-  const { known, screen, window } = useBeforeFacts(() => setAskingCode(true));
+  const [showingPrizes, setShowingPrizes] = useState(false);
+  const { known, screen, window } = useBeforeFacts({
+    askCode: () => setAskingCode(true),
+    askPrizes: () => setShowingPrizes(true),
+  });
   if (!screen) return known ? <Navigate to={ISLANDS_PATH} replace /> : null;
   const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   return (
     <>
       <Drawn facts={screen} />
       {window && <OrderWindow {...window} />}
+      {showingPrizes && <PrizesWindow onClose={() => setShowingPrizes(false)} />}
       {askingCode && owner !== null && <CodeWindow owner={owner} onClose={() => setAskingCode(false)} />}
     </>
   );

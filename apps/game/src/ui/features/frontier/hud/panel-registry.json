@@ -386,6 +386,15 @@
     "local": { "kind": "route", "path": "/lab/app/home/connect/start" },
     "dev": { "action": "lab-only" }
   },
+  "shell-preregistration-rules": {
+    "label": "Pre-registration rules",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-surface='shell']",
+    "waitFor": "main[data-band='body']",
+    "local": { "kind": "route", "path": "/lab/app/preseason/pre-registration" },
+    "dev": { "kind": "route", "path": "/pre-registration" }
+  },
   "shell-terms": {
     "label": "Terms",
     "category": "shell-page",

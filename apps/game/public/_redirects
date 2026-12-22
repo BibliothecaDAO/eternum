@@ -19,6 +19,7 @@
 /scroll / 200
 /chat / 200
 /scroll/:post https://realms.world/scroll/:post 301
+/pre-registration / 200
 /terms / 200
 /privacy / 200
 /account/delete / 200

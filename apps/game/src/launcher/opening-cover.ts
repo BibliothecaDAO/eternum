@@ -7,9 +7,7 @@ import { type PlaceName, useStandingPlace } from "./standing";
 const COVER_MARK = "bootCover";
 const SHARE_VARIABLE = "--boot-share";
 
-export const useOpeningCover = (name: PlaceName): void => {
-  const cover = useStandingPlace(({ trouble, drawn }) => trouble ?? (drawn ? null : "opening"));
-  const share = useStandingPlace((state) => state.share);
+export const useCover = (cover: string | null): void =>
   useLayoutEffect(() => {
     if (!cover) return;
     const { dataset } = document.documentElement;
@@ -18,6 +16,11 @@ export const useOpeningCover = (name: PlaceName): void => {
       delete dataset[COVER_MARK];
     };
   }, [cover]);
+
+export const useOpeningCover = (name: PlaceName): void => {
+  const cover = useStandingPlace(({ trouble, drawn }) => trouble ?? (drawn ? null : "opening"));
+  const share = useStandingPlace((state) => state.share);
+  useCover(cover);
   useEffect(() => {
     document.documentElement.style.setProperty(SHARE_VARIABLE, String(share));
   }, [share]);
