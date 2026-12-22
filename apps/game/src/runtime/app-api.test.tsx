@@ -13,7 +13,7 @@ vi.spyOn(console, "error").mockImplementation(() => undefined);
 import { identityClient } from "@/hooks/context/identity-session";
 import { GUARDIAN_QUERY } from "@/shell/herald";
 import { useSeasonCalendar } from "@/shell/season-calendar";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 
 import { API_READ_TIMEOUT_MS, fetchApi, retryTransientRead } from "./app-api";
 import { appQueryClient } from "./query-client";
@@ -29,7 +29,7 @@ const hangingFetch = vi.fn(
 
 const SeasonCalendarRead = () => {
   const calendar = useSeasonCalendar();
-  return calendar.isError ? <ServiceFailure service="season" error={calendar.error} /> : null;
+  return calendar.isError ? <p>{failureLine("season")}</p> : null;
 };
 
 afterEach(() => {

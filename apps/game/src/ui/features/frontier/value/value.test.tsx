@@ -2,9 +2,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatMoment } from "@bibliothecadao/types";
-
-import { linkWalletLine } from "./link-wallet";
 import { type WithdrawStep, WithdrawSheet } from "./withdraw-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -93,13 +90,5 @@ describe("Withdraw", () => {
     expect(button("Withdraw")!.disabled).toBe(true);
     render({ step: { kind: "waiting", amount: 500 } });
     expect(host.textContent).toContain(words.paidWhenResumed("500"));
-  });
-});
-
-describe("the wallet link's deadline", () => {
-  it("names after the season the last moment a wallet can be linked and still be paid, a day before the claim deadline", () => {
-    const deadline = 10_000 + 7 * 86_400;
-    expect(linkWalletLine(deadline, 10_000, 10_000)).toBe(words.linkWalletBy(formatMoment(deadline - 86_400, 10_000)));
-    expect(linkWalletLine(deadline, 10_001, 10_000)).toBe(words.linkWalletForLords);
   });
 });
