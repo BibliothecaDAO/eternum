@@ -15,7 +15,7 @@ const signOf = ({ open, opensAt }: BlitzQueue["window"], now: number): IslandSig
 };
 
 const VISITOR: IslandSign = { line: words.app.signIn, open: true };
-const UNREAD: IslandSign = { line: words.homeStep.loading, open: false };
+const UNREAD: IslandSign = { line: words.chat.loading, open: false };
 
 export const useBlitzIsland = (signedIn: boolean, now: number) => {
   const { data: queue } = useBlitzQueue(signedIn);

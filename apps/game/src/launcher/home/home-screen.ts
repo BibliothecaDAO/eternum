@@ -57,6 +57,8 @@ const nameplate = (
     press: () => follow(profileHref),
   });
 
+const NEWS_WIDTH = 340;
+
 const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
   notice({
     tint: danger ? "bad" : "gold",
@@ -119,9 +121,12 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const settings = phone && iconButton(way.word, iconUrl(way.icon), () => follow(way.href));
   const visitorSettings = !facts.player && settings;
   const head = headRow(facts, visitorSettings, inside);
-  const news = facts.news && { ...newsNotice(facts.news), ...(phone ? { grow: 1, shrink: true } : { width: 340 }) };
+  const news = facts.news && {
+    ...newsNotice(facts.news),
+    ...(phone ? { grow: 1, shrink: true } : { width: NEWS_WIDTH }),
+  };
   const link = facts.isLinkUnknown
-    ? unknownLinkNotice()
+    ? { ...unknownLinkNotice(), width: phone ? inside : NEWS_WIDTH }
     : facts.invite && row([inviteCard(facts.invite, phone ? inside : INVITE_WIDTH)]);
   const under = row([news ?? column([], { grow: 1 }), facts.player && settings], { width: inside, gap: 8 });
   return stack(

@@ -11,7 +11,7 @@ import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/
 import { words } from "@/ui/design-system/kit/words";
 
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
-import { IslandsView } from "./islands-view";
+import { PlacePage } from "../place-page";
 
 const { blitz, frontier } = sharedWords.gameModeNames;
 const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
@@ -56,7 +56,7 @@ afterEach(async () => {
 
 const stand = async (width?: number) => {
   const { page } = await openLauncherPage(
-    { [ISLANDS_PATH]: <IslandsView /> },
+    { [ISLANDS_PATH]: <PlacePage name="islands" /> },
     { at: ISLANDS_PATH, width, land: false },
   );
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));

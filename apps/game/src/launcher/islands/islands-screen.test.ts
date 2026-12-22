@@ -40,9 +40,13 @@ const FACTS: IslandsFacts = {
   purse: { lords: "320", fragments: "1.2K" },
   open: vi.fn(),
 };
-const stand = (facts: Partial<IslandsFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
+const stand = (
+  facts: Partial<IslandsFacts>,
+  screen: (typeof SIZES)[number] = SIZES[1],
+  at: [number, number] = [180, 300],
+) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
-  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, () => [180, 300]));
+  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, () => at));
 };
 const buttons = () => [...surface.querySelectorAll("button")];
 const pressLabelled = (start: string) =>
@@ -65,6 +69,23 @@ afterEach(() => {
 it.each(SIZES)("shows every word whole at $width wide", (screen) => {
   stand({}, screen);
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
+it("keeps an island's sign above the seasons to choose from, and whole on the page", () => {
+  const seasons = [
+    { key: "1", label: words.seasonNamed(1) },
+    { key: "2", label: words.seasonNamed(2) },
+  ];
+  const at: [number, number] = [385, SIZES[0].height - 90];
+  stand({ games: { choices: seasons, chosen: "1", choose: vi.fn() } }, SIZES[0], at);
+  const edges = ({ style }: HTMLElement) => ({
+    foot: parseFloat(style.top) + parseFloat(style.height),
+    right: parseFloat(style.left) + parseFloat(style.width),
+  });
+  const sign = edges(buttons().find((each) => each.getAttribute("aria-label")?.startsWith(frontier))!);
+  const season = buttons().find((each) => each.textContent === seasons[0]!.label)!;
+  expect(sign.foot).toBeLessThanOrEqual(parseFloat(season.style.top));
+  expect(sign.right).toBeLessThanOrEqual(SIZES[0].width);
 });
 
 it("chooses an open island by its sign, and offers no press on one that is not open", () => {
