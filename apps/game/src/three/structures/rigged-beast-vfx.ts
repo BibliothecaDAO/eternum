@@ -2,15 +2,16 @@ import type Node from "three/src/nodes/core/Node.js";
 import {
   AdditiveBlending,
   BufferGeometry,
-  Color,
+  CustomBlending,
   CylinderGeometry,
   DoubleSide,
+  DstColorFactor,
   Float32BufferAttribute,
   Group,
   Mesh,
   NormalBlending,
+  OneFactor,
   PlaneGeometry,
-  PointLight,
   SphereGeometry,
   Vector3,
   type Blending,
@@ -32,6 +33,8 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
+
+import type { SceneLight } from "../scene-light";
 
 const AIM_TMP = new Vector3();
 
@@ -516,42 +519,63 @@ export class GroundGlow {
   }
 }
 
-export interface EffectGlow {
-  readonly colour: Color;
+export interface EffectLightLook {
+  readonly colour: string;
   readonly intensity: number;
   readonly flicker: number;
+  readonly poolStrength: number;
 }
 
 export class EffectLight {
-  public readonly light = new PointLight("#ffffff", 0, 6, 1.6);
+  public readonly pool: Mesh;
   private readonly power = new FedPower(0.06, 0.25);
-  private glow: EffectGlow | null = null;
-  private owner: number | null = null;
 
-  public shine(owner: number, glow: EffectGlow, position: Readonly<Vector3>): void {
-    if (this.owner !== null && this.owner !== owner) return;
-    this.owner = owner;
-    this.glow = glow;
-    this.light.color.copy(glow.colour);
-    this.light.position.copy(position);
+  constructor(
+    private readonly look: EffectLightLook,
+    private readonly sceneLight: SceneLight | null,
+  ) {
+    const geometry = new PlaneGeometry(2, 2);
+    geometry.rotateX(-Math.PI / 2);
+    const material = createEffectMaterial("rigged-ground-light", CustomBlending);
+    material.blendSrc = DstColorFactor;
+    material.blendDst = OneFactor;
+    const falloff = uv().sub(0.5).mul(2).length().oneMinus().clamp(0, 1).pow(3);
+    material.colorNode = color(look.colour).mul(falloff).mul(look.poolStrength).mul(this.power.node);
+    this.pool = new Mesh(geometry, material);
+    this.pool.frustumCulled = false;
+    this.pool.renderOrder = 30;
+    this.pool.visible = false;
+  }
+
+  public shine(position: Readonly<Vector3>, groundY: number, radius: number): void {
     this.power.feed();
+    this.pool.position.set(position.x, groundY + 0.03, position.z);
+    this.pool.scale.setScalar(radius);
+    if (!this.sceneLight?.claim(this)) return;
+    this.sceneLight.light.color.set(this.look.colour);
+    this.sceneLight.light.position.copy(position);
   }
 
   public update(deltaSeconds: number): void {
     const active = this.power.advance(deltaSeconds);
-    if (!active) this.owner = null;
-    this.light.intensity =
-      active && this.glow ? this.glow.intensity * this.power.value * (1 - this.glow.flicker * Math.random()) : 0;
+    const lit = active && this.sceneLight?.isHeldBy(this) === true;
+    this.pool.visible = active && !lit;
+    if (lit) {
+      this.sceneLight!.light.intensity =
+        this.look.intensity * this.power.value * (1 - this.look.flicker * Math.random());
+    } else this.sceneLight?.release(this);
   }
 
   public stop(): void {
     this.power.reset();
-    this.owner = null;
-    this.light.intensity = 0;
+    this.pool.visible = false;
+    this.sceneLight?.release(this);
   }
 
   public dispose(): void {
-    this.light.removeFromParent();
-    this.light.dispose();
+    this.stop();
+    this.pool.removeFromParent();
+    this.pool.geometry.dispose();
+    (this.pool.material as MeshBasicNodeMaterial).dispose();
   }
 }

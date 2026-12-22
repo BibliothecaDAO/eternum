@@ -11,16 +11,15 @@ import {
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
+import { BACKEND_LOOKS } from "../../backend-looks";
+import { settleGraphics } from "../../render-profile";
+import type { RendererActiveMode } from "../../renderer-backend";
 import { HexceptionAmbienceSystem } from "../hexception-ambience-system";
 
 function createFixture() {
   const scene = new Scene();
   const system = new HexceptionAmbienceSystem(scene);
   return { scene, system };
-}
-
-function findPointLight(scene: Scene): PointLight | undefined {
-  return scene.children.find((c) => c instanceof PointLight) as PointLight | undefined;
 }
 
 function findMeshWithPlane(scene: Scene): Mesh | undefined {
@@ -50,59 +49,30 @@ function findEdgeMist(scene: Scene): Points | undefined {
   return findPointsByColor(scene, 0x8866aa);
 }
 
-// ───────── Feature 1: Central Settlement Light ─────────
+describe("centre light", () => {
+  const settleOn = (backend: RendererActiveMode) =>
+    settleGraphics({ look: BACKEND_LOOKS[backend], compilesShadersSynchronously: false, isPhone: false });
+  const centreLight = (scene: Scene) =>
+    scene.children.find((child): child is PointLight => child instanceof PointLight);
 
-describe("CentralSettlementLight", () => {
-  it("light has warm color (r > g > b)", () => {
-    const { scene } = createFixture();
-    const light = findPointLight(scene)!;
-    const c = light.color;
-    expect(c.r).toBeGreaterThan(c.g);
-    expect(c.g).toBeGreaterThan(c.b);
-  });
-
-  it("intensity is higher when timeProgress is in night range (80-20) than day range (30-70)", () => {
+  it("is warm, brighter at night, and goes dark while the ambience is off", () => {
+    settleOn("webgpu");
     const { system, scene } = createFixture();
-    const light = findPointLight(scene)!;
-
-    system.setTimeProgress(50); // day
-    const dayIntensity = light.intensity;
-
-    system.setTimeProgress(0); // night
-    const nightIntensity = light.intensity;
-
-    expect(nightIntensity).toBeGreaterThan(dayIntensity);
-  });
-
-  it("setEnabled(false) dims the light to 0 and keeps it in the scene's lights", () => {
-    const { system, scene } = createFixture();
-    const light = findPointLight(scene)!;
-
+    const light = centreLight(scene)!;
+    expect(light.color.getHex()).toBe(0xffaa66);
+    system.setTimeProgress(50);
+    expect(light.intensity).toBeCloseTo(0.3);
+    system.setTimeProgress(0);
+    expect(light.intensity).toBeCloseTo(1.2);
     system.setEnabled(false);
     expect(light.intensity).toBe(0);
-    expect(light.visible).toBe(true);
-  });
-
-  it("setEnabled(true) restores intensity", () => {
-    const { system, scene } = createFixture();
-    const light = findPointLight(scene)!;
-
-    system.setTimeProgress(50);
-    const beforeIntensity = light.intensity;
-
-    system.setEnabled(false);
     system.setEnabled(true);
-
-    expect(light.intensity).toBeCloseTo(beforeIntensity);
-    expect(light.visible).toBe(true);
+    expect(light.intensity).toBeCloseTo(1.2);
   });
 
-  it("dispose() removes light from scene", () => {
-    const { system, scene } = createFixture();
-    expect(findPointLight(scene)).toBeDefined();
-
-    system.dispose();
-    expect(findPointLight(scene)).toBeUndefined();
+  it("is left out where the backend affords no light", () => {
+    settleOn("webgl2-fallback");
+    expect(centreLight(createFixture().scene)).toBeUndefined();
   });
 });
 

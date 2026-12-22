@@ -1,3 +1,4 @@
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { PCFShadowMap } from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { snapshotRendererDiagnostics, syncRendererBackendDiagnostics } from "./renderer-diagnostics";
@@ -831,9 +832,9 @@ it("settles the graphics with the device the chosen backend draws with: core Web
   await startedOn("webgl2-fallback", { COMPLETION_STATUS_KHR: 0x91b1 }, 8);
 
   expect(devices).toEqual([
-    { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true },
-    { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true },
-    { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: true },
+    { look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: true },
+    { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true },
+    { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: true },
   ]);
   warnings.mockRestore();
 });

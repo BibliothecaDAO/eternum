@@ -1,20 +1,15 @@
 import {
   InstancedMesh,
-  Light,
   Line,
   Mesh,
-  NoBlending,
   Points,
-  Scene,
+  type Scene,
   SkinnedMesh,
   type Camera,
   type Material,
   type Object3D,
-  type RenderTarget,
   type Texture,
 } from "three";
-import { vec4 } from "three/tsl";
-import { MeshBasicNodeMaterial } from "three/webgpu";
 import { beginModelPreparation } from "./model-preparation";
 
 export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promise<void>) & {
@@ -24,20 +19,12 @@ export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promis
 export interface PipelineCompilingRenderer {
   compileAsync?(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
   initTexture?(texture: Texture): void;
-  getRenderTarget?(): RenderTarget | null;
-  setRenderTarget?(target: RenderTarget | null): void;
-  getMRT?(): unknown;
-  setMRT?(mrt: unknown): void;
-  shadowMap?: { enabled: boolean };
   backend?: { isWebGPUBackend?: boolean; parallel?: unknown; [property: string]: unknown };
 }
 
 type CompileObjectAsync = (object: Object3D, camera: Camera, targetScene: Scene) => Promise<void>;
-type ReadyShadowLight = Light & { shadow: { map: RenderTarget; camera: Camera } };
 
 const pendingRendererCompiles = new WeakMap<PipelineCompilingRenderer, Promise<void>>();
-let sharedShadowPassMaterial: MeshBasicNodeMaterial | null = null;
-let sharedShadowCompileScene: Scene | null = null;
 
 export function createPipelineCompiler(input: {
   getRenderer: () => PipelineCompilingRenderer | undefined;
@@ -62,7 +49,6 @@ export function createPipelineCompiler(input: {
         initializeObjectTextures(renderer, object);
         await withFrustumCullingDisabled(object, async () => {
           await compileMainPass(renderer, input.compileObjectAsync, object, camera, targetScene);
-          await compileShadowPasses(renderer, object, targetScene);
         });
       });
     } finally {
@@ -89,101 +75,11 @@ async function compileMainPass(
   await renderer?.compileAsync?.(object, camera, targetScene);
 }
 
-async function compileShadowPasses(
-  renderer: PipelineCompilingRenderer | undefined,
-  object: Object3D,
-  targetScene: Scene,
-): Promise<void> {
-  if (
-    !renderer?.shadowMap?.enabled ||
-    !renderer.compileAsync ||
-    !renderer.getRenderTarget ||
-    !renderer.setRenderTarget
-  ) {
-    return;
-  }
-  const shadowLights = collectReadyShadowLights(targetScene);
-  if (shadowLights.length === 0 || !hasShadowCaster(object)) return;
-
-  const hiddenMeshes = hideNonShadowCasters(object);
-  const previousTarget = renderer.getRenderTarget();
-  const previousMRT = renderer.getMRT?.();
-  const shadowScene = getShadowCompileScene();
-  try {
-    renderer.setMRT?.(null);
-    for (const light of shadowLights) {
-      renderer.setRenderTarget(light.shadow.map);
-      await renderer.compileAsync(object, light.shadow.camera, shadowScene);
-    }
-  } finally {
-    renderer.setRenderTarget(previousTarget);
-    if (renderer.setMRT) renderer.setMRT(previousMRT ?? null);
-    for (const [mesh, visible] of hiddenMeshes) mesh.visible = visible;
-  }
-}
-
-function collectReadyShadowLights(scene: Scene): ReadyShadowLight[] {
-  const lights: ReadyShadowLight[] = [];
-  scene.traverse((child) => {
-    if (isReadyShadowLight(child)) {
-      lights.push(child);
-    }
-  });
-  return lights;
-}
-
-function isReadyShadowLight(child: Object3D): child is ReadyShadowLight {
-  if (!(child instanceof Light) || !child.castShadow) return false;
-  const shadow = (child as Light & { shadow?: { map?: RenderTarget | null; camera?: Camera } }).shadow;
-  return Boolean(shadow?.map && shadow?.camera);
-}
-
 const hasCompilableGeometry = (object: Object3D): boolean => {
   if (!(object instanceof Mesh || object instanceof Line || object instanceof Points)) return true;
   const position = object.geometry?.getAttribute("position");
   return position !== undefined && position.count > 0;
 };
-
-function hasShadowCaster(object: Object3D): boolean {
-  let found = false;
-  object.traverse((child) => {
-    if (child instanceof Mesh && child.castShadow && hasCompilableGeometry(child)) found = true;
-  });
-  return found;
-}
-
-function hideNonShadowCasters(object: Object3D): Array<[Mesh, boolean]> {
-  const hidden: Array<[Mesh, boolean]> = [];
-  object.traverse((child) => {
-    if (child instanceof Mesh && !child.castShadow && child.visible) {
-      hidden.push([child, child.visible]);
-      child.visible = false;
-    }
-  });
-  return hidden;
-}
-
-function getShadowCompileScene(): Scene {
-  if (!sharedShadowCompileScene) {
-    const scene = new Scene();
-    scene.overrideMaterial = getShadowPassMaterial();
-    sharedShadowCompileScene = scene;
-  }
-  return sharedShadowCompileScene;
-}
-
-function getShadowPassMaterial(): MeshBasicNodeMaterial {
-  if (!sharedShadowPassMaterial) {
-    const material = new MeshBasicNodeMaterial();
-    material.colorNode = vec4(0, 0, 0, 1);
-    (material as MeshBasicNodeMaterial & { isShadowPassMaterial: boolean }).isShadowPassMaterial = true;
-    material.name = "ShadowMaterial";
-    material.blending = NoBlending;
-    material.fog = false;
-    sharedShadowPassMaterial = material;
-  }
-  return sharedShadowPassMaterial;
-}
 
 async function withFrustumCullingDisabled(object: Object3D, run: () => Promise<void>): Promise<void> {
   const savedCulling: Array<[Object3D, boolean]> = [];

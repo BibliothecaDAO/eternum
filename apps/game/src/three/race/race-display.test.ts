@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { readGraphicsPreferences } from "@/three/graphics-preferences";
 import { raceDisplay } from "./race-display";
 
-const FULL_WEBGPU = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: false };
-const WEAK_PHONE = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
+const FULL_WEBGPU = { look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: false };
+const WEAK_PHONE = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true };
 
 describe("raceDisplay", () => {
   it("draws at the screen's sharpness up to two on a device with full WebGPU", () => {

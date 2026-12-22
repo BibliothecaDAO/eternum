@@ -1,16 +1,17 @@
-import { Color, Group, Object3D, Vector3, type Camera, type Scene } from "three";
+import { Group, Object3D, Vector3, type Camera, type Scene } from "three";
 import type { WorldFxPalette } from "@/three/fx/world-fx-materials";
 import { WorldFxParticlePool, type WorldFxParticleSpawn } from "@/three/fx/world-fx-pools";
 import { createWorldFxRuntime, type WorldFxRuntime, type WorldFxTone } from "@/three/fx/world-fx-runtime";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
+import { sceneLightOf, type SceneLight } from "@/three/scene-light";
 import {
   EffectLight,
-  type EffectGlow,
   FireJet,
   GlowOrb,
   GroundGlow,
   LightningArc,
   NovaBeam,
+  type EffectLightLook,
   type SpellColours,
 } from "./rigged-beast-vfx";
 
@@ -23,11 +24,12 @@ const SPELL_COLOURS: Record<SpellSchool, SpellColours> = {
 
 const FIRE_COLOURS: SpellColours = { halo: "#ff3d08", body: "#ff7a1a", core: "#ffe9a8" };
 
-const BREATH_GLOW: EffectGlow = { colour: new Color(FIRE_COLOURS.body), intensity: 14, flicker: 0.35 };
-const SPELL_GLOWS: Record<SpellSchool, EffectGlow> = {
-  fey: { colour: new Color(SPELL_COLOURS.fey.body), intensity: 12, flicker: 0.15 },
-  shade: { colour: new Color(SPELL_COLOURS.shade.halo), intensity: 16, flicker: 0.7 },
+const BREATH_LIGHT: EffectLightLook = { colour: FIRE_COLOURS.body, intensity: 14, flicker: 0.35, poolStrength: 16 };
+const SPELL_LIGHTS: Record<SpellSchool, EffectLightLook> = {
+  fey: { colour: SPELL_COLOURS.fey.body, intensity: 12, flicker: 0.15, poolStrength: 6 },
+  shade: { colour: SPELL_COLOURS.shade.halo, intensity: 16, flicker: 0.7, poolStrength: 6 },
 };
+const POOL_REACH = 2.5;
 
 const spellPalette = (school: SpellSchool): WorldFxPalette => ({
   dim: SPELL_COLOURS[school].body,
@@ -77,6 +79,7 @@ function glow(position: Readonly<Vector3>, velocity: Readonly<Vector3>): WorldFx
 interface BreathChannel {
   readonly jet: FireJet;
   readonly scorch: GroundGlow;
+  readonly light: EffectLight;
   owner: number | null;
 }
 
@@ -84,6 +87,7 @@ interface SpellChannel {
   readonly handOrb: GlowOrb;
   readonly landingOrb: GlowOrb;
   readonly burn: GroundGlow;
+  readonly light: EffectLight;
   readonly beam: NovaBeam | null;
   readonly arc: LightningArc | null;
   owner: number | null;
@@ -103,39 +107,36 @@ function claimChannel<T extends { owner: number | null }>(channels: readonly T[]
   return channels[0];
 }
 
+const eachChannel = <T>(make: () => T): T[] => Array.from({ length: CONCURRENT_CHANNEL_CAPACITY }, make);
+
+const breathChannel = (sceneLight: SceneLight | null): BreathChannel => ({
+  jet: new FireJet(),
+  scorch: new GroundGlow(FIRE_COLOURS),
+  light: new EffectLight(BREATH_LIGHT, sceneLight),
+  owner: null,
+});
+
+const spellChannel = (school: SpellSchool, sceneLight: SceneLight | null): SpellChannel => ({
+  handOrb: new GlowOrb(SPELL_COLOURS[school]),
+  landingOrb: new GlowOrb(SPELL_COLOURS[school]),
+  burn: new GroundGlow(SPELL_COLOURS[school]),
+  light: new EffectLight(SPELL_LIGHTS[school], sceneLight),
+  beam: school === "fey" ? new NovaBeam(SPELL_COLOURS.fey) : null,
+  arc: school === "shade" ? new LightningArc(SPELL_COLOURS.shade) : null,
+  owner: null,
+});
+
 export class RiggedBeastEffects {
   public readonly root = new Group();
   private readonly fx: WorldFxRuntime;
-  private readonly light = new EffectLight();
   private readonly fire = new WorldFxParticlePool("additive", FIRE_CAPACITY);
   private readonly smoke = new WorldFxParticlePool("smoke", SMOKE_CAPACITY);
   private readonly spells: Record<SpellSchool, WorldFxParticlePool> = {
     fey: new WorldFxParticlePool("additive", SPELL_CAPACITY, spellPalette("fey")),
     shade: new WorldFxParticlePool("additive", SPELL_CAPACITY, spellPalette("shade")),
   };
-  private readonly breathChannels: BreathChannel[] = Array.from({ length: CONCURRENT_CHANNEL_CAPACITY }, () => ({
-    jet: new FireJet(),
-    scorch: new GroundGlow(FIRE_COLOURS),
-    owner: null,
-  }));
-  private readonly spellChannels: Record<SpellSchool, SpellChannel[]> = {
-    fey: Array.from({ length: CONCURRENT_CHANNEL_CAPACITY }, () => ({
-      handOrb: new GlowOrb(SPELL_COLOURS.fey),
-      landingOrb: new GlowOrb(SPELL_COLOURS.fey),
-      burn: new GroundGlow(SPELL_COLOURS.fey),
-      beam: new NovaBeam(SPELL_COLOURS.fey),
-      arc: null,
-      owner: null,
-    })),
-    shade: Array.from({ length: CONCURRENT_CHANNEL_CAPACITY }, () => ({
-      handOrb: new GlowOrb(SPELL_COLOURS.shade),
-      landingOrb: new GlowOrb(SPELL_COLOURS.shade),
-      burn: new GroundGlow(SPELL_COLOURS.shade),
-      beam: null,
-      arc: new LightningArc(SPELL_COLOURS.shade),
-      owner: null,
-    })),
-  };
+  private readonly breathChannels: readonly BreathChannel[];
+  private readonly spellChannels: Readonly<Record<SpellSchool, readonly SpellChannel[]>>;
   private seed = 1;
 
   constructor(
@@ -144,16 +145,22 @@ export class RiggedBeastEffects {
   ) {
     this.root.name = "rigged-beast-effects";
     this.fx = createWorldFxRuntime({ scene, camera });
+    const sceneLight = sceneLightOf(scene);
+    this.breathChannels = eachChannel(() => breathChannel(sceneLight));
+    this.spellChannels = {
+      fey: eachChannel(() => spellChannel("fey", sceneLight)),
+      shade: eachChannel(() => spellChannel("shade", sceneLight)),
+    };
     this.root.add(this.fire.mesh, this.smoke.mesh, this.spells.fey.mesh, this.spells.shade.mesh);
     for (const channel of this.breathChannels) {
-      this.root.add(channel.jet.group, channel.scorch.mesh);
+      this.root.add(channel.jet.group, channel.scorch.mesh, channel.light.pool);
     }
     for (const channel of this.allSpellChannels()) {
-      this.root.add(channel.handOrb.group, channel.landingOrb.group, channel.burn.mesh);
+      this.root.add(channel.handOrb.group, channel.landingOrb.group, channel.burn.mesh, channel.light.pool);
       if (channel.beam) this.root.add(channel.beam.group);
       if (channel.arc) this.root.add(channel.arc.mesh);
     }
-    scene.add(this.root, this.light.light);
+    scene.add(this.root);
   }
 
   public async compile(compilePipelines?: PipelineCompiler): Promise<void> {
@@ -194,12 +201,13 @@ export class RiggedBeastEffects {
     const channel = claimChannel(this.breathChannels, casterId);
     const length = scale * FIRE_JET_LENGTH;
     channel.jet.burn(mouth, direction, length);
-    this.light.shine(casterId, BREATH_GLOW, DIRECTION_TMP.copy(mouth).addScaledVector(direction, length * 0.5));
     const toGround = direction.y < -1e-4 ? (mouth.y - groundY) / -direction.y : -1;
     if (toGround > 0 && toGround < length * 1.15) {
       DIRECTION_TMP.copy(mouth).addScaledVector(direction, toGround);
       channel.scorch.burn(DIRECTION_TMP.setY(groundY), scale * 0.6);
     }
+    DIRECTION_TMP.copy(mouth).addScaledVector(direction, length * 0.5);
+    channel.light.shine(DIRECTION_TMP, groundY, scale * POOL_REACH);
     for (let i = emissionCount(36, deltaSeconds); i > 0; i--) {
       const speed = scale * between(2.6, 4.2);
       const velocity = randomDirection(OFFSET_TMP)
@@ -267,7 +275,7 @@ export class RiggedBeastEffects {
     channel.handOrb.shine(hand, scale * 0.17);
     channel.landingOrb.shine(target, scale * 0.3);
     channel.burn.burn(target, scale * 0.85);
-    this.light.shine(casterId, SPELL_GLOWS[school], DIRECTION_TMP.copy(target).setY(target.y + scale * 0.35));
+    channel.light.shine(DIRECTION_TMP.copy(target).setY(target.y + scale * 0.35), target.y, scale * POOL_REACH);
     const back = DIRECTION_TMP.copy(hand).sub(target).normalize();
     if (landing) this.impact(target, back, scale, "arcane");
     const pool = this.spells[school];
@@ -298,10 +306,10 @@ export class RiggedBeastEffects {
 
   public update(deltaSeconds: number): void {
     this.fx.update(deltaSeconds);
-    this.light.update(deltaSeconds);
     for (const channel of this.breathChannels) {
       channel.jet.update(deltaSeconds);
       channel.scorch.update(deltaSeconds);
+      channel.light.update(deltaSeconds);
       if (!channel.jet.group.visible && !channel.scorch.mesh.visible) {
         channel.owner = null;
       }
@@ -312,6 +320,7 @@ export class RiggedBeastEffects {
       channel.handOrb.update(deltaSeconds);
       channel.landingOrb.update(deltaSeconds);
       channel.burn.update(deltaSeconds);
+      channel.light.update(deltaSeconds);
       const beamActive = channel.beam?.group.visible ?? false;
       const arcActive = channel.arc?.mesh.visible ?? false;
       if (
@@ -331,10 +340,10 @@ export class RiggedBeastEffects {
   }
 
   public clear(): void {
-    this.light.stop();
     for (const channel of this.breathChannels) {
       channel.jet.stop();
       channel.scorch.stop();
+      channel.light.stop();
       channel.owner = null;
     }
     for (const channel of this.allSpellChannels()) {
@@ -343,16 +352,17 @@ export class RiggedBeastEffects {
       channel.handOrb.stop();
       channel.landingOrb.stop();
       channel.burn.stop();
+      channel.light.stop();
       channel.owner = null;
     }
   }
 
   public dispose(): void {
     this.fx.dispose();
-    this.light.dispose();
     for (const channel of this.breathChannels) {
       channel.jet.dispose();
       channel.scorch.dispose();
+      channel.light.dispose();
     }
     for (const channel of this.allSpellChannels()) {
       channel.beam?.dispose();
@@ -360,6 +370,7 @@ export class RiggedBeastEffects {
       channel.handOrb.dispose();
       channel.landingOrb.dispose();
       channel.burn.dispose();
+      channel.light.dispose();
     }
     this.fire.dispose();
     this.smoke.dispose();
