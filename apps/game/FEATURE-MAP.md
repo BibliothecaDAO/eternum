@@ -617,15 +617,15 @@ atmosphere, at noon, dusk or night, with the storm. Live game selection comes on
 ## Facets icons
 
 `/lab/kit/icons` shows every production icon at 24, 32 or 64 px. Filter by family, search a meaning, hide labels, press
-Production or Transfer, and open a grouped minimap sector. The nine troop portraits distinguish type and tier; hex
-badges repeat ownership with colour and shape and retain level or strength values.
+Build or Move, and open a grouped minimap sector. The nine troop portraits distinguish type and tier; hex badges repeat
+ownership with colour and shape and retain level or strength values.
 
-`pnpm icons:prove <evidence-dir> https://127.0.0.1:<port>` drives the catalog, HUD and legal page at desktop and phone
-sizes against the running client. It uses the same proof recorder as Play and Shell, saves screenshots and requested
-icon URLs, and exits nonzero on missing paintings, overflow or failed interactions. HTML images decode in place; each
-SVG image URL is resolved and decoded through an image loader, with decoded dimensions or the failure kept in the
-record. Append `--missing-svg` for the negative control: it replaces one minimap artwork URL with a missing file and
-must exit nonzero with that SVG marked unloaded. Live game proof still requires the shared free Blitz.
+`pnpm icons:prove <evidence-dir> https://127.0.0.1:<port>` drives the catalog, HUD windows and legal page at desktop and
+phone sizes against the running client. It uses the same proof recorder as Play and Shell, saves screenshots and
+requested icon URLs, and exits nonzero on missing paintings, overflow or failed interactions. HTML images decode in
+place; each SVG image URL is resolved and decoded through an image loader, with decoded dimensions or the failure kept
+in the record. Append `--missing-svg` for the negative control: it replaces one minimap artwork URL with a missing file
+and must exit nonzero with that SVG marked unloaded. Live game proof still requires the shared free Blitz.
 `pnpm icons:check` validates all meanings, 58 resources, reviewed masters and exports; `pnpm icons:build` exports the
 paintings (optional painting IDs export only those masters). `pnpm icons:measure <new-dir>` records individual-image and
 comparison-atlas byte counts after the client build. `pnpm icons:review <new-dir> <baseline-evidence-dir>` makes contact
@@ -693,7 +693,7 @@ Its source commit is pinned in the SVG. The former 44 px PNG is deleted.
 
 In `/lab/kit/icons`, search **lords** to inspect the mark at 24/32/64 px. `/lab/kit/unified/frontier` and
 `/lab/kit/hud/withdraw` show the purse and withdrawal with production components.
-`pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --lords` checks them at desktop and phone widths, requiring
+`pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --lords` checks the catalog and the withdrawal, requiring
 every LORDS image to decode from the official token path.
 
 ### Resource icon comparison
@@ -771,8 +771,8 @@ Resources, soldiers, world objects, reward tiers and brand marks retain their co
 
 See `/lab/kit/icons` (Controls, Actions, Statuses, HUD or Shell) and the UI glyphs on `/lab/kit`. The existing HUD and
 app fixtures show the production components. `pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --glyphs`
-captures the selected-army HUD, HUD menu and a legal page at desktop and phone sizes and decodes their artwork.
-`pnpm icons:check` requires the approved utility style and checks master hashes, regenerated delivery bytes and fill.
+captures the HUD menu and a legal page at desktop and phone sizes and decodes their artwork. `pnpm icons:check` requires
+the approved utility style and checks master hashes, regenerated delivery bytes and fill.
 
 Every rendered utility image must decode and match the committed Ivory delivery SHA-256, independently of the served
 manifest. The incoming app sheet uses the same `Icon` / `IconMeaning` contract; its page migration needs no icon

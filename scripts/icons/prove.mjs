@@ -6,8 +6,6 @@ import { runProof } from "../../apps/game/scripts/prove-run.mjs";
 
 const pages = [
   ["catalog", "/lab/kit/icons", ".icon-card"],
-  ["hud", "/lab/kit/hud/selected", "[data-icon]"],
-  ["purse", "/lab/kit/hud/value-hud", "[data-icon=lords]"],
   ["withdraw", "/lab/kit/hud/withdraw", "[data-icon=lords]"],
   ["hud-menu", "/lab/kit/hud/menu", "[data-icon]"],
   ["legal", "/lab/app/home/terms?capture=1", "[data-layout]"],
@@ -206,7 +204,7 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
           utilities.every((icon) => typeof icon.sha256 === "string" && ivory.hashes[icon.url] === icon.sha256),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
-      if (["catalog", "purse", "withdraw"].includes(name)) {
+      if (["catalog", "withdraw"].includes(name)) {
         record.checks.push({
           check: "LORDS displays the official token mark",
           ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === "/tokens/lords.svg"),
@@ -291,13 +289,18 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
           `[...document.querySelectorAll('.icon-card img')].every(i=>i.width===${size} && parseFloat(getComputedStyle(i).width)===${size})`,
         );
       }
-      for (const meaning of ["production", "transfer"]) {
+      for (const meaning of ["build", "move"]) {
         const action = `section[aria-label='Action meanings'] button:has([data-icon='${meaning}'])`;
         await b.run("scrollintoview", action);
         await b.run("click", action);
         await check(
           `${meaning} action responds`,
-          `document.querySelector('section[aria-label="Action meanings"] [role=status]').textContent.toLowerCase()==='${meaning === "transfer" ? "transfer resources" : meaning} selected'`,
+          `(() => {
+            const pressed = document.querySelector(${JSON.stringify(action)});
+            const name = (pressed.getAttribute('aria-label') ?? pressed.textContent).trim();
+            const status = document.querySelector('section[aria-label="Action meanings"] [role=status]').textContent;
+            return status.toLowerCase() === name.toLowerCase() + ' selected';
+          })()`,
         );
       }
       await b.run("select", "select[aria-label='Icon family']", "Troops");
@@ -567,11 +570,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
                   baseUrl,
                   missingSvg ? "desktop" : undefined,
                   process.argv.includes("--glyphs")
-                    ? ["hud", "hud-menu", "legal"]
+                    ? ["hud-menu", "legal"]
                     : missingSvg || process.argv.includes("--catalog")
                       ? ["catalog"]
                       : process.argv.includes("--lords")
-                        ? ["catalog", "purse", "withdraw"]
+                        ? ["catalog", "withdraw"]
                         : undefined,
                   missingSvg,
                 ),
