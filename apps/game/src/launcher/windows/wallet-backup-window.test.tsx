@@ -6,7 +6,7 @@ import { create } from "zustand";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
-import { LAB_BACKUP_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
+import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { settled } from "@/testing/launcher-page";
 import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -22,7 +22,12 @@ import { WalletBackupWindow } from "./wallet-backup-window";
 
 const privy = vi.hoisted(() => ({ sign: vi.fn<(message: string) => Promise<string>>(), opened: 0 }));
 const useConnected = create<{ wallet: object | null }>(() => ({ wallet: null }));
-const MASK = () => ({ type: "ethereum", address: LAB_BACKUP_WALLET, meta: { name: "MetaMask" }, sign: privy.sign });
+const MASK = () => ({
+  type: "ethereum",
+  address: LAB_WALLET_STANDINGS.held.backup,
+  meta: { name: "MetaMask" },
+  sign: privy.sign,
+});
 
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
@@ -39,7 +44,7 @@ vi.mock("@privy-io/react-auth", () => ({
 vi.mock("@privy-io/react-auth/solana", () => ({ toSolanaWalletConnectors: () => ({}) }));
 
 const said = words.wallet.backup;
-const BACKUP = shortAddress(LAB_BACKUP_WALLET);
+const BACKUP = shortAddress(LAB_WALLET_STANDINGS.held.backup);
 const PROOF = "0x5160";
 const PAID = {
   quoteId: "123e4567-e89b-12d3-a456-426614174000",
@@ -116,7 +121,9 @@ it("adds the connected Ethereum wallet once it signed for this Realms wallet and
   await settled(() => expect(page.title()).toBe(said.confirmTitle(BACKUP)));
   await confirm(words.wallet.confirmPasskey);
   await settled(() => expect(page.text()).toContain(said.added));
-  expect(player.identity.build.mock.lastCall![0]).toEqual([backupAddCall(REALMS_WALLET_ADDRESS, LAB_BACKUP_WALLET)]);
+  expect(player.identity.build.mock.lastCall![0]).toEqual([
+    backupAddCall(REALMS_WALLET_ADDRESS, LAB_WALLET_STANDINGS.held.backup),
+  ]);
   expect(player.identity.execute.mock.lastCall![2]).toBe(PROOF);
 });
 
@@ -139,7 +146,9 @@ it("removes the backup with the passkey alone", async () => {
   await settled(() => expect(page.title()).toBe(said.removeTitle(BACKUP)));
   await confirm(said.remove);
   await settled(() => expect(page.text()).toContain(said.removed(BACKUP)));
-  expect(player.identity.build.mock.lastCall![0]).toEqual([backupRemoveCall(REALMS_WALLET_ADDRESS, LAB_BACKUP_WALLET)]);
+  expect(player.identity.build.mock.lastCall![0]).toEqual([
+    backupRemoveCall(REALMS_WALLET_ADDRESS, LAB_WALLET_STANDINGS.held.backup),
+  ]);
 });
 
 it("offers no adding while no backup page is published", async () => {
@@ -180,7 +189,9 @@ it("warns of a backup taking control, and removing it is the way to stop it", as
   page = await openWindowInTestPage(<WalletAlert />);
   await confirm(said.removeNow);
   await settled(() => expect(player.identity.execute).toHaveBeenCalledOnce());
-  expect(player.identity.build.mock.lastCall![0]).toEqual([backupRemoveCall(REALMS_WALLET_ADDRESS, LAB_BACKUP_WALLET)]);
+  expect(player.identity.build.mock.lastCall![0]).toEqual([
+    backupRemoveCall(REALMS_WALLET_ADDRESS, LAB_WALLET_STANDINGS.held.backup),
+  ]);
 });
 
 it("asks to update the wallet only when a new co-signer waits", async () => {

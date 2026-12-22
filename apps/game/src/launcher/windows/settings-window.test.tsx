@@ -13,7 +13,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => chain,
 }));
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
+import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { patchNotes } from "@/shell/generated/patch-notes";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { settled } from "@/testing/launcher-page";

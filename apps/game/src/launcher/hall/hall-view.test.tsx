@@ -31,8 +31,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { appQueryClient } from "@/runtime/query-client";
-import { LAB_REALMS_WALLET } from "@/shell/lab/app-lab-fixtures";
-import { LAB_BACKUP_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
+import { LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
@@ -478,7 +477,7 @@ it("puts the Shop before sending LORDS out, and names the backup wallet with the
   noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
   vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.held);
   const { page } = await openHall(WALLET_PATH);
-  await settled(() => expect(page.textContent).toContain(shortAddress(LAB_BACKUP_WALLET)));
+  await settled(() => expect(page.textContent).toContain(shortAddress(LAB_WALLET_STANDINGS.held.backup)));
   expect(page.textContent).toContain(words.wallet.backup.title);
   const said = page.textContent!;
   expect(said.indexOf(words.wallet.spendLords)).toBeLessThan(said.indexOf(words.hall.sendLords));
@@ -491,11 +490,22 @@ it("shows no way to a backup in the Wallet while no backup page is published", a
   const readStanding = vi
     .spyOn(identityClient, "readWalletStanding")
     .mockResolvedValue({ ...LAB_WALLET_STANDINGS.open, backupPage: null });
+  await signedIn(playerNamed("Maelis", LAB_REALMS_WALLET.address));
   const { page } = await openHall(WALLET_PATH);
   await settled(() => expect(page.textContent).toContain(shortAddress(LAB_REALMS_WALLET.address)));
   await settled(() => expect(readStanding).toHaveBeenCalledOnce());
   await act(async () => {});
   expect(page.textContent).not.toMatch(/backup/i);
+});
+
+it("says nothing pays out once the wallet is unlinked, though it still holds the player's LORDS", async () => {
+  noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
+  const { page } = await openHall(WALLET_PATH);
+  await settled(() => expect(page.textContent).toContain(words.wallet.nothingPaysOut));
+  expect(page.textContent).not.toContain(shortAddress(LAB_REALMS_WALLET.address));
+  expect(buttonSaying(page, words.hall.sendLords)?.disabled).toBe(false);
+  await press(page, words.profile.noWallet);
+  await settled(() => expect(buttonSaying(document.body, words.wallet.createWallet)?.disabled).toBe(false));
 });
 
 it("lets a player with a linked wallet replace it, unlink it or recover it", async () => {
