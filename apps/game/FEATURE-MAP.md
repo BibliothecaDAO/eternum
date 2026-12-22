@@ -245,9 +245,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   season, one without Aspects included, opens its Results. A device with no 3D shows a notice instead
   (`/lab/app/season-running/season`).
 - **Results** (`/results/<chain>-<game>`, `src/launcher/season/`) is the same place for one ended season: who won, your
-  own result with **Share** and, where a prize can still be taken out, **Withdraw**, the four Aspects and each one's
-  board. Season 1 and the Playtest are read from saved boards, with no chain. A finished Blitz opens the victory place;
-  an address that names no finished game opens the card that leads home.
+  own result with **Share**, the four Aspects and each one's board. Season 1 and the Playtest are read from saved
+  boards, with no chain. A finished Blitz, and a season at `?end` (where its match leads), open the victory place, with
+  Results behind its button; an address that names no finished game opens the card that leads home.
 - **The Shop before it opens** shows one line, "The Shop opens on" and the calendar's opening day, and sells nothing; an
   order already paid is still followed to its delivery. On dev it is always open (`/lab/app/preseason/shop`).
 - **The Great Hall** (`src/launcher/hall/`) opens on **You**: your name and portrait from the session, never a stand-in
@@ -315,10 +315,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
       of one place (the player alone, paid) and of two.
     - `/lab/app/home/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1`: the Playtest from its archive,
       for a reader with no realm in it.
-    - `pnpm --dir apps/game prove:app <base-url> <new-dir> recap` shoots the cover and the Results at 1440 × 900, 1366 ×
-      768, 1280 × 720 and on a phone (each card of its story), presses 1 Copy image and 2 Post on X, and checks the
-      one-screen fit, the deck's smallest words, nothing cut by a card, the podium's lines and columns, the copied
-      image's size and the post's address.
+    - `pnpm --dir apps/game prove:app <base-url> <new-dir> recap` shoots the cover at 1440 × 900, 1366 × 768, 1280 × 720
+      and on a phone (each card of its story), presses 1 Copy image and 2 Post on X, and checks the one-screen fit, the
+      deck's smallest words, nothing cut by a card, the podium's lines and columns, the copied image's size and the
+      post's address.
 
 - **Realms** (the Great Hall's **You**): how many your linked wallet holds, opening their list (each by number and name,
   **Market**; the failed read says so with **Try again**). With no linked wallet the row offers **Link wallet**.

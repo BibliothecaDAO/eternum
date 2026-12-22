@@ -1,6 +1,7 @@
 import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
+import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const shard = vi.hoisted(() => ({ isListed: false }));
@@ -19,6 +20,7 @@ import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/
 import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
+import { VictoryView } from "../victory/victory-view";
 import { SeasonView } from "./season-view";
 
 const SEASON_ONE = "/results/0x50524f44554354494f4e5f31386564363065633966633533656334-1";
@@ -155,20 +157,34 @@ it("shows a player of a listed ended season their place and what they did", asyn
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
 
-it("ends a season's match on the victory place, with the player's figures, and shows its Results behind the button", async () => {
+const SEASON_ONE_END = gameEndHref(gameOfResults(SEASON_ONE.split("/").at(-1))!);
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <output data-address>{`${pathname}${search}`}</output>;
+};
+
+it("opens the victory place at the address a season's match ends on", async () => {
+  const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: SEASON_ONE_END, land: false });
+  await settled(() => expect(page.textContent).toContain(words.aspectPage.won("Havoc")));
+  expect(page.querySelector("h1")?.textContent).toBe(words.seasonNamed(1));
+  expect(page.querySelector("[data-roster]")).toBeNull();
+});
+
+it("tells a player whose Aspect won their place, Glory and LORDS, and leads to the season's Results", async () => {
   names.row = 37;
   signIn();
-  const { page } = await openLauncherPage(
-    { "/results/:id": <ResultsPage /> },
-    { at: gameEndHref(gameOfResults(SEASON_ONE.split("/").at(-1))!), land: false },
+  const ended = (
+    <>
+      <VictoryView />
+      <Address />
+    </>
   );
+  const { page } = await openLauncherPage({ "/results/:id": ended }, { at: SEASON_ONE_END });
   await settled(() => expect(page.querySelector("h1")?.textContent).toBe(words.fightResult.victory));
-  expect(page.textContent).toContain(words.aspectPage.won("Havoc"));
   expect(page.textContent).toContain(`${formatOrdinal(18)}${words.recap.ofAspectRealms("264", "Havoc")}`);
   expect(page.textContent).toContain(`5,228${sharedWords.lords}`);
-  expect(page.querySelector("[data-roster]")).toBeNull();
   await press(page, words.app.results);
-  await settled(() => expect(boardIn(page)).toContain("Volcanic"));
+  expect(page.querySelector("[data-address]")?.textContent).toBe(SEASON_ONE);
 });
 
 it("says there is nothing at an address that names no finished season, and leads home", async () => {
