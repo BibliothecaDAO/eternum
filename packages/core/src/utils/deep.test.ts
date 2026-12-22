@@ -227,10 +227,8 @@ describe("the ring table of a sized Deep", () => {
       ];
       const { rows, store } = ringed(Number(size));
       const tile = deepAxialToTile(1024, [signed(q), signed(r)]);
-      Object.assign(rows.ExplorerTroops![0]!, {
-        coord: { alt: false, x: tile.col, y: tile.row },
-        troops: { count: troops },
-      });
+      Object.assign(rows.ExplorerTroops![0]!, { troops: { count: troops } });
+      Object.assign(rows.TileOccupancy![0]!, tile);
       const army = store.require("ExplorerTroops", { game_id: 7, explorer_id: 11n });
       expect(deepArmyPoison(store, army)).toBe(poison);
       expect(currentArmy(store, army, 360 + Number(minutes) * 60).troops.count).toBe(left);

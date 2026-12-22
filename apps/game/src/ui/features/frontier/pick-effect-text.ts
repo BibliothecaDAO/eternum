@@ -28,6 +28,7 @@ const PICK_EFFECT_MODELS = [
   "DeepArmy",
   "ArmyDay",
   "ExplorerTroops",
+  "TileOccupancy",
   "ArmyProgress",
   "ArmyStamina",
 ] as const;
@@ -38,13 +39,17 @@ const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, tier: TroopTier.T1, 
 
 type PickRules = { slice: NativeRows["SliceRules"] | undefined; poison: bigint | undefined };
 
-const readPickRules = (store: Pick<NativeFactStore, "get">, gameId: number, explorerId: number | null): PickRules => ({
+const readPickRules = (
+  store: Pick<NativeFactStore, "get" | "entityOccupancy">,
+  gameId: number,
+  explorerId: number | null,
+): PickRules => ({
   slice: store.get("SliceRules", { game_id: gameId }),
   poison: readPoison(store, gameId, explorerId),
 });
 
 function readPoison(
-  store: Pick<NativeFactStore, "get">,
+  store: Pick<NativeFactStore, "get" | "entityOccupancy">,
   game_id: number,
   explorer_id: number | null,
 ): bigint | undefined {
@@ -55,7 +60,7 @@ function readPoison(
 }
 
 export function readPickEffectBase(
-  store: Pick<NativeFactStore, "get">,
+  store: Pick<NativeFactStore, "get" | "entityOccupancy">,
   gameId: number,
   army: ArmyBasis = RULES_ARMY,
 ): PickEffectBase {

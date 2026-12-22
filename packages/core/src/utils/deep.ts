@@ -53,6 +53,8 @@ export interface DeepRates {
   pay: bigint;
 }
 
+export type ArmyFacts = Pick<NativeFactStore, "get" | "entityOccupancy">;
+
 export function deepSiteRates(
   store: Pick<NativeFactStore, "get">,
   site: Pick<NativeRows["DeepSite"], "game_id" | "kind" | "ring" | "day">,
@@ -97,18 +99,17 @@ export function deepOuterPoison(store: Pick<NativeFactStore, "get">, game_id: nu
 }
 
 export function deepArmyPoison(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   key: Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">,
 ): bigint {
   const { game_id, explorer_id } = key;
   const rules = requireDeepRules(store, game_id);
   if (rules.loss_per_tick > 0n) return rules.loss_per_tick;
-  const army = store.get("ExplorerTroops", { game_id, explorer_id });
+  const tile = store.entityOccupancy(game_id, explorer_id);
   const birth = store.get("ArmyDay", { game_id, explorer_id });
   const settlement = store.get("SettlementRules", { game_id });
-  if (!army || !birth || !settlement) throw new Error("Deep poison requires the army's tile and day");
+  if (!tile || !birth || !settlement) throw new Error("Deep poison requires the army's tile and day");
   const day = BigInt(birth.day);
-  const tile = { col: army.coord.x, row: army.coord.y };
   const ring = deepRingAt(settlement.spacing, rules, deepSizeOn(store, game_id, day), tile);
   return deepRing(store, game_id, day, ring).poison;
 }
@@ -147,7 +148,7 @@ export function* deepTiles(
 
 /** Derived count only: persisted troops and the last charged tick remain the sole native facts. */
 export function currentArmy(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   army: NativeRows["ExplorerTroops"],
   timestamp?: number,
 ): NativeRows["ExplorerTroops"] {
@@ -186,7 +187,7 @@ export function currentArmy(
 
 /** The same lost troops remove their carrying capacity when the native command settles them. */
 export function currentResourceWeight(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   weight: NativeRows["ResourceWeight"],
   timestamp?: number,
 ): NativeRows["ResourceWeight"] {
@@ -214,7 +215,7 @@ export interface DeepPoisonBreakdown {
 }
 
 export function armyDeepPoisonBreakdown(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   key: Pick<NativeRows["ArmyProgress"], "game_id" | "explorer_id">,
   timestamp?: number,
 ): DeepPoisonBreakdown {
