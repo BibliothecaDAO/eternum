@@ -1136,7 +1136,7 @@ fn a_fully_held_size_two_day_rolls_under_the_ceiling() {
     roll_full_grown_board(2, "size two");
 }
 
-fn garrison_every_place_with_oaths(board: @GrownBoard) -> u16 {
+fn garrison_every_place_with_oaths(board: @GrownBoard, kinds: u32) -> u16 {
     interact_with_state(
         *board.d.games,
         || {
@@ -1145,7 +1145,7 @@ fn garrison_every_place_with_oaths(board: @GrownBoard) -> u16 {
             let mut ordinal = 0_u32;
             for key in *board.guards {
                 let place = (*key.game_id, *key.structure_id, *key.slot);
-                let oath = crate::oaths::bit((ordinal % 13 + 1).try_into().unwrap());
+                let oath = crate::oaths::bit((ordinal % kinds + 1).try_into().unwrap());
                 let guard = state.guards.guards.read(place);
                 state.guards.guards.write(place, crate::guards::Guard { oaths: oath, ..guard });
                 state.deep.slots.write(place, *board.home);
@@ -1162,7 +1162,7 @@ fn an_oath_draw_with_every_guard_of_twenty_five_sites_ours_fits_one_play() {
     let board = full_grown_board(14, 2, 0);
     assert_eq!(board.guards.len(), 100);
     let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
-    let sworn = garrison_every_place_with_oaths(@board);
+    let sworn = garrison_every_place_with_oaths(@board, 13);
     let descended = super::army_activity::army(board.d, army).coord;
     let (scan, draw) = interact_with_state(
         board.d.games,
@@ -1186,6 +1186,57 @@ fn an_oath_draw_with_every_guard_of_twenty_five_sites_ours_fits_one_play() {
     );
     println!("oath draw, 100 guards ours: {} Sierra gas, {} of it the Realm's held Oaths", draw, scan);
     budget_headroom(draw, 0);
+}
+
+fn oath_play(board: @GrownBoard, label: ByteArray, command: Command) {
+    let cost = measured(*board.d, *board.game_id, command, *board.day_start);
+    println!("{}, 100 guards ours: {} Sierra gas, {} events", label, cost.gas, cost.events);
+    assert_eq!(cost.refusal, "");
+    assert_under_the_ceiling(cost);
+}
+
+#[test]
+fn an_oath_reroll_and_choice_with_every_guard_of_twenty_five_sites_ours_fit_one_play_each() {
+    let board = full_grown_board(14, 2, 0);
+    let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
+    let descended = super::army_activity::army(board.d, army).coord;
+    let surface = crate::troops::Coord { y: descended.y - 2 * crate::logic::settlement::spacing(), ..descended };
+    battlefield_position(board.d, army, surface);
+    let sworn = garrison_every_place_with_oaths(@board, 12);
+    let pick = || interact_with_state(board.d.games, || crate::logic::progression::require(army).oath_pick);
+    interact_with_state(
+        board.d.games,
+        || {
+            crate::logic::oaths::offer(army, surface, 987654321);
+            let reroll = crate::fragments::item_kind_id(crate::fragments::ShopItemKind::OathReroll);
+            crate::state::write().entry.account_items.write((board.game_id, board.d.actor, reroll), 1);
+        },
+    );
+    oath_play(@board, "a plain play", nudge(board.home));
+    let offered = pick();
+    oath_play(
+        @board,
+        "oath reroll",
+        Command::RerollOath(
+            crate::oaths::RerollOath { explorer_id: army.explorer_id, expected_pick: offered, index: 0 },
+        ),
+    );
+    let rerolled = pick();
+    let oath = crate::oaths::card(rerolled, 0);
+    assert_ne!(oath, crate::oaths::card(offered, 0));
+    assert_eq!(crate::oaths::bit(oath) & sworn, 0);
+    oath_play(
+        @board,
+        "oath choice",
+        Command::ChooseOath(
+            crate::oaths::ChooseOath {
+                explorer_id: army.explorer_id, expected_pick: rerolled, oath: Some(oath), replace: None,
+            },
+        ),
+    );
+    assert_eq!(
+        interact_with_state(board.d.games, || crate::logic::progression::require(army).oaths), crate::oaths::bit(oath),
+    );
 }
 
 #[test]
