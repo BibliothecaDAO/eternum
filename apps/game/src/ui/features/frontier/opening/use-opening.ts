@@ -15,6 +15,7 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   isDeepTile,
+  nativeAchievementConstants,
   nativeFragmentConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
@@ -185,7 +186,6 @@ function readOpeningRules(
   if (surfaceTroops === undefined || veilTroops === undefined) return null;
   const knightsPerSecond = buildingRate(store, realm, ResourcesIds.Knight, now);
   if (knightsPerSecond === undefined) return null;
-  const tickSeconds = Number(slice.tick_config.armies_tick_in_seconds);
   const rawAspect = store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
   const ownAspect = rawAspect !== undefined ? catalogAspectId(rawAspect) : undefined;
   const clock = dayClock(rules, now);
@@ -193,9 +193,8 @@ function readOpeningRules(
     ownAspect,
     knightsPerSecond,
     troopsAtHome: stores.troops.amount ?? 0,
-    deepTickSeconds: tickSeconds,
-    deepLossPerTick: pickBase.deepLossPerTick,
     spireDepthFactor: veilTroops / surfaceTroops,
+    questRenownPercent: nativeAchievementConstants.QUEST_RENOWN_PERCENT,
     staminaPerSecond: pickBase.staminaPerSecond,
     staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,

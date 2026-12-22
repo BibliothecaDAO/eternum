@@ -858,9 +858,8 @@ export interface OpeningRules {
   ownAspect: AspectId | undefined;
   knightsPerSecond: number;
   troopsAtHome: number;
-  deepTickSeconds: number;
-  deepLossPerTick?: number;
   spireDepthFactor: number;
+  questRenownPercent: number;
   staminaPerSecond: number;
   staminaRefillFragments: number;
   relicMinutesPerTier: number;
@@ -895,15 +894,15 @@ const OPENING_WORDS = {
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
-    oath: () => `Your Orders grant power today. Swear one Oath, or ${OATH_PICK.discard.toLowerCase()} the pick.`,
-    "day-end": () => "Today's map and armies go at day end.",
-    deep: (rules: OpeningRules) =>
-      `Every ${formatDuration(rules.deepTickSeconds)} here, armies lose ${formatAmount(rules.deepLossPerTick)} troops. Hold sites to earn.`,
+    oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until day end.",
+    "day-end": () => "Today's map, armies, and cart go at day end.",
+    deep: () => `${DEEP} poison kills troops every minute, faster near the Heart. Hold sites to earn.`,
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
     spire: (rules: OpeningRules) =>
-      `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger. Beating the boss opens an Outpost.`,
-    quest: () => "Each day brings one quest. Finish it for Labor and Essence.",
+      `Guards are ${formatExact(rules.spireDepthFactor)}x stronger here. Hunt beasts to grow the boss and its power.`,
+    quest: (rules: OpeningRules) =>
+      `Each day brings one quest. Finish it for Labor, Essence, and +${formatExact(rules.questRenownPercent)}% Renown.`,
     "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
@@ -922,10 +921,10 @@ const OPENING_WORDS = {
   actions: {
     "season0-welcome": "Open Season to check the race.",
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
-    "day-end": "Your realm, research and Glory stay",
+    "day-end": "Your Realm, research, and Glory stay.",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
-    spire: "Beat the boss to reinforce here.",
+    spire: "Beat the boss for its power.",
     quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
     "daily-quest": "Press the quest chip to claim.",
     essence: "Open Research to learn a node.",
@@ -939,7 +938,7 @@ const OPENING_WORDS = {
     explore: "Pick an army, tap the mist",
   },
   completed: {
-    "season0-welcome": { title: "Standings opened", line: "Welcome back to Season 1." },
+    "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
     barracks: { title: "Barracks built", line: "Knights are training now." },
     deploy: { title: "Army deployed", line: `It stands on the ${layerName(0)}.` },
     explore: { title: "Mist revealed", line: "Sites and Essence await." },

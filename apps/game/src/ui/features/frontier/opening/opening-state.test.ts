@@ -142,7 +142,7 @@ it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextu
   expect(activeOpeningMoment(ctx, OPENING_RULES, new Set(["barracks", "oath"]))).toBe("daily-quest");
 });
 
-it("hides shop on testnet when fragments are not sold, and waits on deep rule data", () => {
+it("hides shop on testnet when fragments are not sold", () => {
   const testnetLowStamina = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
@@ -154,11 +154,6 @@ it("hides shop on testnet when fragments are not sold, and waits on deep rule da
   };
   expect(activeOpeningMoment(testnetLowStamina, OPENING_RULES, new Set())).toBeNull();
   expect(activeOpeningMoment({ ...testnetLowStamina, fragmentsSold: true }, OPENING_RULES, new Set())).toBe("shop");
-
-  const inDeep = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, inDeep: true };
-  expect(
-    activeOpeningMoment(inDeep, { ...OPENING_RULES, deepLossPerTick: undefined }, new Set(["aspects"])),
-  ).toBeNull();
 });
 
 it("holds own-Aspect lessons while HomeAspect is not yet synced, never defaulting to another Aspect", () => {

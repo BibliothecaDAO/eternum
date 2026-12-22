@@ -135,7 +135,7 @@ export const OPENING = {
     parts: [],
     reachedWhen: (ctx) => ctx.inDeep,
     showsWhen: (ctx) => ctx.inDeep,
-    readyWhen: (rules) => rules.ownAspect !== undefined && rules.deepLossPerTick !== undefined,
+    readyWhen: (rules) => rules.ownAspect !== undefined,
   },
   quest: {
     icon: "crown",

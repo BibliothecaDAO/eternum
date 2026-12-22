@@ -17,6 +17,7 @@ export type {
   NativeStoryVariant,
 } from "../../../../contracts/l3/world-native/schema/client.gen";
 export {
+  nativeAchievementConstants,
   nativeResearchConstants,
   nativeOathConstants,
   nativeRingConstants,

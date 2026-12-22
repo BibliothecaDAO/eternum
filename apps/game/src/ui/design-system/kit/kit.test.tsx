@@ -1,4 +1,3 @@
-import { formatDuration } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,7 +13,7 @@ import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
 import { pushPage } from "@/utils/page-layers";
 import { StoreBar } from "./store-bar";
-import { words, type OpeningRules } from "./words";
+import { words } from "./words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -77,26 +76,6 @@ describe("a shortfall's line", () => {
     expect(staminaShortfall(13, 50, 47)).toBe("Needs 50 stamina, have 13 · in 47s");
     expect(staminaShortfall(2, 30, 28 * 120)).toBe("Needs 30 stamina, have 2 · in 56m");
     expect(staminaShortfall(5, 20)).toBe("Needs 20 stamina, have 5");
-  });
-
-  it("formats Deep tutorial tick duration with formatDuration instead of raw seconds", () => {
-    const rules: OpeningRules = {
-      ownAspect: 1,
-      knightsPerSecond: 1,
-      troopsAtHome: 500,
-      deepTickSeconds: 3_600,
-      deepLossPerTick: 200,
-      spireDepthFactor: 2,
-      staminaPerSecond: 1 / 120,
-      staminaRefillFragments: 10,
-      relicMinutesPerTier: 15,
-      scoutExploreStamina: 15,
-      exploreStamina: 30,
-    };
-    const deepLine = words.opening.lines.deep(rules);
-    expect(deepLine).toContain(formatDuration(3_600));
-    expect(deepLine).not.toContain("3,600");
-    expect(deepLine).not.toContain("seconds");
   });
 
   it("counts a store's own limit in the same line", () => {
