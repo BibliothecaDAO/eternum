@@ -184,3 +184,8 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
   expect(Math.max(...rights)).toBeLessThanOrEqual(pageLeft(dialog("Army")!) + 330);
   expect(new Set(names.map((name) => buttonNamed(name).style.top)).size).toBeGreaterThan(1);
 });
+
+it("a button is named by its word alone, whatever it shows after it", () => {
+  view.show(() => stack([button("Attack", () => {}, { end: text("30", TYPE.label, INK) })], PAGE));
+  expect(surface.querySelector("button")!.getAttribute("aria-label")).toBe("Attack");
+});

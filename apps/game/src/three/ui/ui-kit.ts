@@ -213,6 +213,7 @@ export const kitOf = (look: UiLook) => {
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
+          label: end && busy === undefined ? label : undefined,
           href: pressable ? href : undefined,
           press: pressable ? press : undefined,
           voice: "click",
