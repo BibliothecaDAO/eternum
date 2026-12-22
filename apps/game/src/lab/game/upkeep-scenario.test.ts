@@ -1,6 +1,8 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { getBuildingQuantity } from "@bibliothecadao/eternum";
+import { BUILDINGS_CENTER, BuildingType, getNeighborHexes } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
-import { chainOf } from "@/testing/frontier/facts";
+import { chainOf, type LabCommand } from "@/testing/frontier/facts";
 import { upkeepScenario } from "./upkeep-scenario";
 
 const ARMY = { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) };
@@ -13,4 +15,27 @@ it("keeps the army's bar in its slot, as an army with progress always is on chai
   const chain = chainOf(upkeepScenario());
   expect(chain.require("ExplorerTroops", ARMY).troops.stamina).toEqual({ Slot: 0 });
   expect(slotBar(chain)).toBe(40n);
+});
+
+it("counts one building less for each one demolished, a nature place as a Farm", () => {
+  const scenario = upkeepScenario();
+  const chain = chainOf(scenario);
+  const [col, row] = BUILDINGS_CENTER as [number, number];
+  const isFree = (plot: { col: number; row: number }) =>
+    ![...chain.inGame("Building", 1)].some((held) => held.inner_col === plot.col && held.inner_row === plot.row);
+  const send = (kind: string, felts: readonly number[]) => {
+    const command: LabCommand = { kind, fields: {}, span: ["0", "7", ...felts.map(String)] };
+    chain.applyFacts(scenario.answer(command, chain, scenario.startsAt) as never);
+  };
+  const open = getNeighborHexes(col, row)
+    .map((plot) => getNeighborHexes(plot.col, plot.row).find(({ direction }) => direction === plot.direction)!)
+    .find(isFree)!;
+  for (const category of [BuildingType.ResourceWheat, BuildingType.Pond]) {
+    const before = getBuildingQuantity(7, category, chain);
+    send("CreateBuilding", [2, open.direction, open.direction, category, 1]);
+    expect(getBuildingQuantity(7, category, chain)).toBe(before + 1);
+    send("DestroyBuilding", [0, open.col, open.row]);
+    expect(getBuildingQuantity(7, category, chain)).toBe(before);
+    expect(isFree(open)).toBe(true);
+  }
 });
