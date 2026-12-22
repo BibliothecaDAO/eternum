@@ -131,14 +131,10 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
 
   const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;
 
-  const actionRow = (actions: UiChildren, wholeFoot: boolean): UiBox =>
-    row(wholeFoot && isAlone(actions) ? [column(actions, { grow: 1 })] : actions, {
-      gap: 8,
-      align: "center",
-      justify: "end",
-      wrap: wholeFoot,
-      grow: wholeFoot ? 1 : undefined,
-    });
+  const actionRow = (actions: UiChildren, wholeFoot: boolean): UiBox => {
+    if (wholeFoot && isAlone(actions)) return column(actions, { grow: 1 });
+    return row(actions, { gap: 8, align: "center", justify: "end", wrap: wholeFoot, grow: wholeFoot ? 1 : undefined });
+  };
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
 

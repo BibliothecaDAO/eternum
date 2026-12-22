@@ -79,7 +79,6 @@ const AREAS = {
     "ui/shared/error-boundary.tsx",
     "ui/shared/components/world-loading.tsx",
     "ui/features/news-headlines",
-    "ui/features/game-entry/realm-number-picker.tsx",
     "ui/motion",
     "ui/design-system/hex-marker.tsx",
     "ui/design-system/molecules/popover.tsx",
