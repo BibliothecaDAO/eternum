@@ -321,6 +321,7 @@ async function deepAlertReads(postgres: Postgres) {
   const ownArmies = async (scope = "") => (await rows("ExplorerTroops", scope)).map((army) => Number(army.explorer_id));
   deepStrictEqual(await ownArmies(`&owner=${PLAYER_ACCOUNT}`), [7]);
 
+  const [heldSite] = await rows("GarrisonSlot");
   const player = { gameId: GAME_ID, actor: PLAYER_ACCOUNT, owner: "player" };
   const watches = await readDeepAlerts(herald.base, player, now * 1000, releaseLine(schema.identity, [RELEASE]));
   deepStrictEqual(
@@ -328,7 +329,7 @@ async function deepAlertReads(postgres: Postgres) {
     [
       {
         home: "5",
-        siteId: "803",
+        siteId: String(heldSite!.structure_id),
         siteName: "Ethereal mine",
         dueAt: (Math.floor(now / ARMIES_TICK_SECONDS) + 1) * ARMIES_TICK_SECONDS * 1000,
         attempts: 0,
