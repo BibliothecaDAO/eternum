@@ -534,9 +534,10 @@ describe("Pay from your wallet", () => {
     const { host } = await openWalletPay(privyEthereumWallet(switchingProvider({}).provider), [BASE_USDC, usdt]);
 
     await act(async () => walletPay(host)!.click());
-    await settled(() => expect(walletPay(host)!.disabled).toBe(true));
+    const waiting = () => buttonSaying(host, words.wallet.checkWallet)!;
+    await settled(() => expect(waiting().disabled).toBe(true));
     expect(walletRow(host, "layerswap:BSC_MAINNET:USDT")!.disabled).toBe(true);
-    await act(async () => walletPay(host)!.click());
+    await act(async () => waiting().click());
     expect(quoteSpy).toHaveBeenCalledOnce();
   });
 
