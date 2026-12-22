@@ -2579,6 +2579,76 @@
       }
     },
     {
+      "name": "PowerEffects",
+      "identity": "0x506f77657245666665637473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8",
+          "id": "0x76656e6f6d",
+          "feltLength": 1
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64",
+          "id": "0x76656e6f6d5f7469636b",
+          "feltLength": 1
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8",
+          "id": "0x636861726d",
+          "feltLength": 1
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128",
+          "id": "0x736869656c64",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64",
+          "id": "0x696e6665726e6f5f666f65",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8",
+          "id": "0x696e6665726e6f5f68697473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 6,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This army or guard carries no effect of a Veil boss's power.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
       "name": "DeepShadow",
       "identity": "0x44656570536861646f77",
       "scope": "game",
@@ -8291,6 +8361,54 @@
         }
       ]
     },
+    "world_native::boss_powers::PowerEffects": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffects",
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boss_powers::PowerEffectsKey": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffectsKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::buildings::BoardRules": {
       "type": "struct",
       "name": "world_native::buildings::BoardRules",
@@ -12721,5 +12839,5 @@
       ]
     }
   },
-  "identity": "325fed6e6c33ad235b3f759f32f25c2c3307f97758b598e88d847eba87d21e75"
+  "identity": "5547213428cea8989f72e7431cf5d6009344a92b4b8066cd538f57d2b7fbc45b"
 }

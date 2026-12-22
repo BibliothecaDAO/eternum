@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "325fed6e6c33ad235b3f759f32f25c2c3307f97758b598e88d847eba87d21e75";
+export const nativeFactSchemaIdentity = "5547213428cea8989f72e7431cf5d6009344a92b4b8066cd538f57d2b7fbc45b";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -248,6 +248,7 @@ export interface NativeRows {
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
   VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly kind: "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk"; readonly points: number; readonly troops_counted: bigint; readonly site_id: bigint; readonly beaten: boolean };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number; readonly venom: number; readonly venom_tick: bigint; readonly charm: number; readonly shield: bigint; readonly inferno_foe: bigint; readonly inferno_hits: number };
   DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly site_id: bigint; readonly beaten: boolean; readonly joining: bigint };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
@@ -372,6 +373,7 @@ export interface NativeKeys {
   DepositSource: { readonly game_id: number };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
   VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number };
   DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
@@ -609,6 +611,33 @@ export const nativeFactModels = {
       },
       "value": "unused",
       "meaning": "No army of this home has landed in the Veil on this day."
+    }
+  },
+  "PowerEffects": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "slot": "u8",
+      "venom": "u8",
+      "venom_tick": "u64",
+      "charm": "u8",
+      "shield": "u128",
+      "inferno_foe": "u64",
+      "inferno_hits": "u8"
+    },
+    "absence": {
+      "parent": "GameRegistry",
+      "value": "zero",
+      "meaning": "This army or guard carries no effect of a Veil boss's power.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
     }
   },
   "DeepShadow": {
@@ -3164,7 +3193,7 @@ export const nativeSyncScopes = {
     "epoch": "epoch"
   },
   "VeilBoss": {
-    "realms": [
+    "entities": [
       "structure_id"
     ],
     "epoch": "epoch"
@@ -3186,6 +3215,11 @@ export const nativeSyncScopes = {
   "ArmyDay": {
     "entities": [
       "explorer_id"
+    ]
+  },
+  "PowerEffects": {
+    "entities": [
+      "entity_id"
     ]
   },
   "AspectActivity": "shared",
