@@ -330,7 +330,8 @@ export function createShareStore(db: D1Database) {
                            JOIN "account_browsers" o ON o."browser" = f."browser" AND o."realmsId" <> f."realmsId"
                            WHERE f."realmsId" = ?3
                              AND (o."realmsId" = ?2
-                                  OR EXISTS (SELECT 1 FROM "share_payouts" p WHERE p."friend" = o."realmsId")))
+                                  OR EXISTS (SELECT 1 FROM "share_payouts" p
+                                             WHERE p."friend" = o."realmsId" AND p."refused_at" IS NULL)))
          ON CONFLICT ("id") DO UPDATE
            SET "chain_id" = excluded."chain_id", "game_id" = excluded."game_id", "amount" = excluded."amount",
                "refused_at" = NULL
@@ -357,7 +358,7 @@ export function createShareStore(db: D1Database) {
       .prepare(
         `SELECT "email" FROM "user" WHERE "realmsId" = ?1
          UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."friend" <> ?2`,
+         WHERE p."friend" <> ?2 AND p."refused_at" IS NULL`,
       )
       .bind(sharer, friend)
       .all<{ email: string }>();
@@ -393,11 +394,12 @@ export function createShareStore(db: D1Database) {
       await db
         .prepare(
           `SELECT j."rowid" AS "join", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
-                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt",
+                  p."created_at" AS "owedAt", p."paid_at" AS "paidAt",
                   (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            JOIN "user" u ON u."realmsId" = j."friend"
-           LEFT JOIN "share_payouts" p ON p."sharer" = l."sharer" AND p."friend" = j."friend"
+           LEFT JOIN "share_payouts" p
+             ON p."sharer" = l."sharer" AND p."friend" = j."friend" AND p."refused_at" IS NULL
            WHERE l."sharer" = ?1
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = j."friend")
            ORDER BY j."joined_at" DESC, j."rowid" DESC`,
@@ -410,7 +412,7 @@ export function createShareStore(db: D1Database) {
           name: string;
           image: string | null;
           joinedAt: number;
-          activatedAt: number | null;
+          owedAt: number | null;
           paidAt: number | null;
         }>()
     ).results.map((row) => ({
@@ -418,7 +420,7 @@ export function createShareStore(db: D1Database) {
       accounts: row.accounts?.split(",") ?? [],
       name: profileOfIdentityUser(row).name,
       joinedAt: row.joinedAt,
-      state: row.paidAt !== null ? "paid" : row.activatedAt !== null ? "reached" : "joined",
+      state: row.paidAt !== null ? "paid" : row.owedAt !== null ? "reached" : "joined",
     }));
 
   /** What one account's links brought, every kind and moment together: one row, all zeros before its first link. */
