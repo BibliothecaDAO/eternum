@@ -3394,6 +3394,12 @@ describe("default wallet", () => {
         await env.DB.prepare("SELECT realms_id FROM default_wallets WHERE address = ?").bind(wallet.address).first(),
       ).toEqual({ realms_id: realmsId });
       expect((await browser.request("/api/auth/wallet/default")).status).toBe(401);
+      const next = createBrowser();
+      expect((await signInWithCode(next, email)).status).toBe(200);
+      const { user: newcomer } = (await next.session())!;
+      expect(newcomer.email).toBe(email);
+      expect(newcomer.realmsId).not.toBe(realmsId);
+      expect(await (await next.request("/api/auth/wallet/default")).json()).toEqual({ wallet: null });
     });
 
     it("queues one push for each device of the account and one notice when a recovery starts, and none when it is refused", async () => {
