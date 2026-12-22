@@ -1,8 +1,12 @@
 import { Schema } from "effect";
-import { STARKNET_REALM_SKIN, starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { creditIdOf } from "@realms-world/identity/account";
-import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
+import {
+  nativeFactModels,
+  nativeIdentifiers,
+  type NativeRows,
+} from "../../../contracts/l3/world-native/schema/client.gen";
 import { sameFelt, type ShardConnection } from "./shard-rpc";
 import { mapOperatorChainError } from "./chain-refusal";
 import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
@@ -156,7 +160,7 @@ export async function grantSkin(target: FragmentCreditTarget, grant: SkinGrant) 
 
 export async function grantStarknetWallet(target: FragmentCreditTarget, grant: StarknetWalletGrant) {
   const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
-  await sendSkin(operator, account, STARKNET_REALM_SKIN);
+  await sendSkin(operator, account, nativeIdentifiers.realmSkin.STARKNET_REALM_SKIN);
   const credit = starknetWalletCredit(BigInt(account));
   const onChain = { id: credit.id.toString(), account, amount: credit.amount };
   try {

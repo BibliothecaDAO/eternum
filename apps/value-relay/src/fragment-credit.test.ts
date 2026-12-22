@@ -1,7 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
 import { CallData } from "starknet";
-import { STARKNET_REALM_SKIN, starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import {
   carryGlory,
@@ -103,7 +104,7 @@ it("gives a Starknet wallet's account the Starknet Bunker, then its 100 Fragment
   const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
   const id = starknetWalletCredit(0x123n).id.toString();
   expect(await grantStarknetWallet(target("0x123"), grant)).toEqual({ id, account: "0x123", amount: 100 });
-  const skin = ["grant_skin", { grant: { account: "0x123", skin: STARKNET_REALM_SKIN } }];
+  const skin = ["grant_skin", { grant: { account: "0x123", skin: nativeIdentifiers.realmSkin.STARKNET_REALM_SKIN } }];
   const fragments = ["credit_fragments", { game_id: 7, credit: { id, account: "0x123", amount: 100 } }];
   expect(admin.mock.calls).toEqual([skin, fragments]);
 
