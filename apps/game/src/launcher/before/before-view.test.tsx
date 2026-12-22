@@ -15,10 +15,11 @@ import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { BeforeView } from "./before-view";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-const served = { phases: [] as object[] };
+const served = { phases: [] as object[], answer: null as Promise<Response> | null };
 const [first, second] = ordersOfAspect(2);
 
 beforeEach(() => {
+  served.answer = null;
   served.phases = [{ phase: "frontier", season: PREREGISTRATION.season, startsAt: inDays(3), endsAt: inDays(53) }];
   useIdentitySessionStore.setState({
     status: "signed-in",
@@ -31,7 +32,7 @@ beforeEach(() => {
   vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-    if (pathname === "/api/factory/calendar") return Response.json({ phases: served.phases });
+    if (pathname === "/api/factory/calendar") return served.answer ?? Response.json({ phases: served.phases });
     if (pathname === "/api/directory")
       return Response.json({ shard: { url: "https://herald.test", chainId: "0x1", manifest: null, games: [] } });
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
@@ -162,4 +163,12 @@ it("leads back to the islands when no season is ahead", async () => {
   const { page, address } = await stand();
   await settled(() => expect(address()).toBe(ISLANDS_PATH));
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.eternum);
+});
+
+it("lets a player leave while the season is still being read", async () => {
+  served.answer = new Promise<Response>(() => {});
+  const { page, says, address } = await stand();
+  await says(words.chat.loading);
+  await press(page, words.back);
+  expect(address()).toBe(ISLANDS_PATH);
 });

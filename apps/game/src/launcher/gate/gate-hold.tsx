@@ -15,7 +15,7 @@ import { ISLANDS_PATH } from "../places-route";
 import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
-export interface GateWays {
+interface GateWays {
   retry: () => void;
   openRealm?: () => void;
   signIn: () => void;
@@ -33,7 +33,7 @@ const big = (
   kind: "primary" | "secondary",
 ): UiBox => button(word, press, { kind, iconUrl: iconUrl(icon) });
 
-export const gateHold = (
+const gateHold = (
   { blocker, spectating }: Pick<DoorwayView, "blocker" | "spectating">,
   opensLine: string | null,
   ways: GateWays,

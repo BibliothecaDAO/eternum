@@ -34,7 +34,8 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
     shared && offerOf(shared),
   );
   const known = !gaps.some(({ service, kind }) => service === "season" && kind === "pending");
-  if (!opening) return { known, screen: null, window };
+  const back = { href: ISLANDS_PATH, press: () => navigate(ISLANDS_PATH) };
+  if (!opening) return { known, back, screen: null, window };
 
   const hasPrizes = opening.season === PREREGISTRATION.season;
   const item = board && firstRehearsal(board.rehearsals);
@@ -65,7 +66,7 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
     prizes: hasPrizes ? askPrizes : null,
     rehearsal: item ? { word: seasonTitle(item.game), press: isGameLive(item.game) ? () => enter(item) : null } : null,
     askCode: signIn ?? askCode,
-    back: { href: ISLANDS_PATH, press: () => navigate(ISLANDS_PATH) },
+    back,
   };
-  return { known, screen, window };
+  return { known, back, screen, window };
 };

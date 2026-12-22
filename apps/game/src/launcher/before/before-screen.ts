@@ -60,6 +60,18 @@ const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
     { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
   );
 
+const wayBack = ({ href, press }: BeforeFacts["back"], edge: number): UiBox =>
+  row([button(words.back, press, { href })], { pad: [edge, edge, edge, edge] });
+
+export const waitingScreen = (back: BeforeFacts["back"], { width, height, phone }: PlaceScreen): UiBox =>
+  stack(
+    [
+      stack([overScene(words.chat.loading, TONE.ink)], { width, height, align: "center", justify: "center" }),
+      wayBack(back, EDGE[phone ? "phone" : "desktop"]),
+    ],
+    { width, height },
+  );
+
 export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { aspects, line, failure, lead, prizes, rehearsal, askCode, back } = facts;
@@ -126,7 +138,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         },
       ),
       stack([foot], { width, height, pad: [0, 0, edge, 0], align: "end", justify: "center" }),
-      row([button(words.back, back.press, { href: back.href })], { pad: [edge, edge, edge, edge] }),
+      wayBack(back, edge),
     ],
     { width, height },
   );
