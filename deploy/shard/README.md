@@ -200,8 +200,12 @@ cadence during qualification rather than inferring it from block time.
 
 Block caps are 10,000 transactions, 1,000,000 state-diff entries, 1,000,000 events and 10^13 for each of Sierra, proving
 and receipt L2 gas. A block also closes before it outputs more than 49,000 SNOS cells (`max_snos_full_output_cells`, the
-node's default, written out so no measurement rests on a silent one); the largest dev block held 1,688. Database, Merkle
-and executor settings use the pinned node’s defaults.
+node's default, written out so no measurement rests on a silent one); the largest dev block held 1,688. Merkle and
+executor settings use the pinned node’s defaults.
+
+The database keeps no snapshots (`--db-max-kept-snapshots=0`) and is written to disk every 1,000 blocks
+(`--flush-every-n-blocks=1000`), about every 17 minutes. Without that, the deletes of the pre-confirmed table stay in
+memory and in the logs for days, and a node that starts again needs more memory than the box has to read them back.
 
 The node keeps its own response-size default. The response size of a full 2,000-action block remains unmeasured; ops
 must measure it before adding an override. Compose supplies no execution-batch override.
