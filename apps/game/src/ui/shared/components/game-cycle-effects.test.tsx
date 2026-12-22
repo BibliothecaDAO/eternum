@@ -31,7 +31,10 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
   configManager: { getActiveGameId: () => 1 },
   cameraLayer: (_rules: unknown, _store: unknown, _gameId: number, hex: { row: number; alt: boolean } | null) =>
     hex && !hex.alt && hex.row >= 100 ? 1 : 0,
-  underTeamBane: day.baned,
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
+  ...(await original<object>()),
+  underBane: day.baned,
 }));
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -116,8 +119,8 @@ describe("the moment the map is lit at", () => {
   });
 });
 
-describe("the day a Team Bane falls on the viewer's team", () => {
-  it("is baned while the viewer's realm is under a Team Bane at the day's time", () => {
+describe("the day a Bane falls on the viewer's Aspect", () => {
+  it("is baned while the viewer's realm is under a Bane at the day's time", () => {
     frontierDay(1);
     day.realm = { game_id: 1, entity_id: 7n };
     day.baned.mockReturnValue(true);

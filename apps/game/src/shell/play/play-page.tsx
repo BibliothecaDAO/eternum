@@ -1,7 +1,7 @@
 import "./play-page.css";
 
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
-import { questCatalog, questObjective, type AspectId, type QuestId } from "@bibliothecadao/types";
+import { dailyQuests, questObjective, type AspectId, type QuestId } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
@@ -14,7 +14,7 @@ import { BlitzPlay } from "../blitz-queue/blitz-play";
 import { PageFrame } from "../frame/page-frame";
 import { type DirectoryGame, gameRefOf } from "../herald";
 import { Loading } from "../loading";
-import { aspectRaceStandings, directoryDay, seasonEnded, seasonPlayerAspect, stageTriumphsOf } from "../season";
+import { aspectRaceStandings, directoryDay, seasonEnded, seasonPlayerAspect } from "../season";
 import { hasSeasonRealm } from "../season-pick";
 import { resultsHref } from "../season-tab/results-link";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
@@ -153,8 +153,6 @@ const AspectRacePreview = ({
   now: number;
 }) => {
   const { finishHeight, byAspect } = aspectRaceStandings(race, members);
-  const triumphs = stageTriumphsOf(race);
-  const day = directoryDay(game, now);
   return (
     <AppPanel
       title={words.aspectPage.race}
@@ -169,17 +167,14 @@ const AspectRacePreview = ({
         byAspect={byAspect}
         finishHeight={finishHeight}
         ownAspect={ownAspect}
-        triumphs={triumphs}
         race={race}
-        dayIndex={day.day !== undefined ? day.day - 1 : null}
-        secondsLeft={day.secondsLeft}
         compact
       />
     </AppPanel>
   );
 };
 
-const questIdOf = (id: number): QuestId | null => questCatalog.find((quest) => quest.id === id)?.id ?? null;
+const questIdOf = (id: number): QuestId | null => dailyQuests.find((quest) => quest.id === id)?.id ?? null;
 
 const TodayQuestPanel = ({ game, now }: { game: DirectoryGame; now: number }) => {
   const day = directoryDay(game, now);

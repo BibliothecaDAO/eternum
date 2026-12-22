@@ -25,13 +25,24 @@ export const BOON_KINDS = Object.keys(STEP) as readonly BoonKind[];
 
 type BoonWindow = { percent: number; start: number; end: number };
 
+export function boonsInForce({ boon, banes }: { boon: BoonKind | null; banes: readonly { kind: BoonKind }[] }) {
+  const cursed = new Set(banes.map(({ kind }) => kind));
+  return {
+    boon: boon !== null && !cursed.has(boon) ? boon : null,
+    banes: BOON_KINDS.filter((kind) => cursed.has(kind) && kind !== boon),
+  };
+}
+
 export function boonPercent(rules: NativeRows["BoonRules"], day: BoonDay, kind: BoonKind): number {
-  const blessed = day.boon === kind;
-  const cursed = day.banes.some((bane) => bane.kind === kind);
-  if (blessed === cursed) return 100;
+  const { boon, banes } = boonsInForce(day);
+  const blessed = boon === kind;
+  if (!blessed && !banes.includes(kind)) return 100;
   const step = rules[STEP[kind]];
   return blessed === (kind !== "Warrior") ? 100 + step : 100 - step;
 }
+
+export const isBanePercent = (kind: BoonKind, percent: number): boolean =>
+  kind === "Warrior" ? percent > 100 : percent < 100;
 
 export const foesSent = (troops: bigint, warriorPercent: number, precision: bigint): bigint =>
   warriorPercent === 100 ? troops : ((troops * BigInt(warriorPercent)) / 100n / precision) * precision;
@@ -74,10 +85,7 @@ export function readBoonPercentAt(
 }
 
 export const underBane = (store: NativeFactStore, gameId: number, home: number | bigint, timestamp: number): boolean =>
-  BOON_KINDS.some((kind) => {
-    const percent = readBoonPercentAt(store, gameId, home, timestamp, kind) ?? 100;
-    return kind === "Warrior" ? percent > 100 : percent < 100;
-  });
+  BOON_KINDS.some((kind) => isBanePercent(kind, readBoonPercentAt(store, gameId, home, timestamp, kind) ?? 100));
 
 export function readBoonWindows(
   store: NativeFactStore,

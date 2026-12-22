@@ -402,7 +402,6 @@ it("marks a finished Season 1's Seal holders on its Glory board", async () => {
       finish_height: 7_500,
       season_days: 30,
       heights: { 1: 7_500, 2: 4_100, 3: 100, 4: 0 },
-      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
       winner: 1,
     },
   };
@@ -570,7 +569,6 @@ it("shows every member of a roster longer than one page of Herald's, down to the
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 6_400, 2: 0, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
         },
       ],
@@ -599,9 +597,12 @@ it("shows every member of a roster longer than one page of Herald's, down to the
   }
 });
 
-it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and Stage Triumph rules shown", async () => {
+const NO_MINUTES = { Traveller: 0, Hunter: 0, Worker: 0, Warrior: 0 };
+const NO_BOON = { boon: null, banes: [] };
+
+it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and each Aspect's altar bar, Boon and Bane shown", async () => {
   const { canonicalRealm } = await import("@bibliothecadao/eternum");
-  const { aspectName, catalogOrder } = await import("@bibliothecadao/types");
+  const { aspectName, catalogOrder, sharedWords } = await import("@bibliothecadao/types");
   const ownRealm = canonicalRealm(1);
   const ownAspect = catalogOrder(ownRealm.order).aspect!;
   shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
@@ -629,7 +630,19 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 6_400, 2: 4_100, 3: 100, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+            altar_threshold: 3_000,
+            altars: {
+              1: { Traveller: 900, Hunter: 0, Worker: 500, Warrior: 0 },
+              2: NO_MINUTES,
+              3: NO_MINUTES,
+              4: NO_MINUTES,
+            },
+            boons: {
+              1: { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] },
+              2: NO_BOON,
+              3: NO_BOON,
+              4: NO_BOON,
+            },
           },
           player_state: {
             structures: [
@@ -663,19 +676,14 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(container.querySelector("[data-aspect-summary]")).toBeNull();
     expect(container.textContent).toContain("Day 4 of 30");
     expect(container.textContent).not.toContain("LORDS");
-    expect(container.querySelector(".season-triumphs__grid")).toBeNull();
-    const triumphTracks = [...container.querySelectorAll(".hyper-tile [data-stage-triumphs]")];
-    expect(triumphTracks).toHaveLength(4);
-    expect(triumphTracks.map((track) => track.querySelectorAll(".aspect-card__marker[data-reached]").length)).toEqual([
-      4, 2, 0, 0,
-    ]);
-    const triumphs = triumphTracks[0]!;
-    expect(triumphs.textContent).toContain("Clear Mist");
-    expect(triumphs.textContent).toContain("1,500 height");
-    expect(triumphs.textContent).toContain(words.dayBanner.triumphRule[1](150));
-    expect(triumphs.textContent).toContain("Second Wind");
-    expect(triumphs.textContent).toContain("Pale Moon");
-    expect(triumphs.textContent).toContain("Spoils");
+    const cardOf = (aspect: number) => container.querySelector(`.hyper-tile[data-aspect-id="${aspect}"]`)!;
+    const chipsOf = (aspect: number) =>
+      [...cardOf(aspect).querySelectorAll("[data-badge-kind]")].map((chip) => chip.getAttribute("aria-label"));
+    expect(chipsOf(1)).toEqual([sharedWords.boons.Worker.boon, sharedWords.boons.Warrior.bane]);
+    expect(chipsOf(2)).toEqual([]);
+    expect(cardOf(1).querySelector("[data-aspect-altar-bar]")?.getAttribute("aria-label")).toBe(
+      words.seasonBoard.altarLine(1_400, 3_000),
+    );
     await vi.waitFor(() => expect(container.querySelector("[data-global-roster]")?.textContent).toContain("Canzi"));
     expect(container.querySelector("[data-global-roster]")?.textContent).toContain(words.season.globalRoster(35));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
@@ -735,7 +743,6 @@ it.each([1440, 390])(
               finish_height: 7_500,
               season_days: 30,
               heights: { 1: 6_400, 2: 4_100, 3: 0, 4: 0 },
-              triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
             },
           },
         ],
@@ -815,7 +822,6 @@ it.each([
               finish_height: 7_500,
               season_days: 30,
               heights: { 1: 100, 2: 200, 3: 50, 4: 0 },
-              triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
             },
             player_state: signedIn
               ? {
@@ -890,7 +896,6 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 100, 2: 80, 3: 50, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
           player_state: {
             structures: [
@@ -959,7 +964,6 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
             finish_height: 7_500,
             season_days: 30,
             heights: { 1: 100, 2: 0, 3: 0, 4: 0 },
-            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
           },
           player_state: {
             structures: [

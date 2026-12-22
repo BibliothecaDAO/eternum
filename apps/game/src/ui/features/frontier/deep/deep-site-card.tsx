@@ -88,9 +88,8 @@ const MODELS = [
   "GarrisonSlot",
   "ArmyRelicEffect",
   "ArmyRelics",
-  "AltarBar",
-  "RaceRules",
-  "BaneRules",
+  "RaceGoal",
+  "BoonRules",
   "RaceMember",
 ] as const;
 

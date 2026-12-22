@@ -175,11 +175,10 @@ const QUEST_PANEL_IS_THE_KIT = [
   },
   {
     selector: ":matches(Literal[value=/(^|\\s)ui-quest/], TemplateElement[value.raw=/(^|\\s)ui-quest/])",
-    message: "A quest, bane, lesson or Triumph card is HudQuestPanel and its parts, never the kit's classes by hand.",
+    message: "A quest or lesson card is HudQuestPanel and its parts, never the kit's classes by hand.",
   },
   {
-    selector:
-      "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed|claimTwice)$/]",
+    selector: "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed)$/]",
     message: "Claim and Claimed are said by HudQuestClaim and HudQuestDone alone.",
   },
 ];

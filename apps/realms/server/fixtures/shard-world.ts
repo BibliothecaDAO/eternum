@@ -3,7 +3,6 @@ import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import {
   deepLayout,
-  nativeBaneConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
 } from "@bibliothecadao/eternum/game-client";
@@ -37,7 +36,7 @@ export const REST_TICKS = 3;
 const STAMINA_GAIN_PER_TICK = release.definition.rules.troop_stamina_config.stamina_knight_max / REST_TICKS;
 export const DAY_UNIT_SECONDS = 14_400;
 const REGION_SPACING = 200;
-export const TODAY = frontierSeasonOnePreset.banes.quietDays;
+export const TODAY = 3;
 const TODAY_OPENS_AFTER = dayAtIndex(
   {
     seed: 1n,
@@ -64,46 +63,38 @@ const STRUCTURE_OWNERS = new Map([
   [NEIGHBOUR_HOME, "0x7e1"],
 ]);
 
-export function mistFacts(endedAt: number | undefined, rolled: number | null = nativeBaneConstants.MIST_TIDE) {
-  if (endedAt === undefined) return [];
+export const boonFacts = (bane: BoonKind | null) => {
+  const { boons } = frontierSeasonOnePreset;
   return [
     {
-      model: "BaneRules",
+      model: "BoonRules",
       rows: [
         {
           key: "0xb01",
           value: {
             game_id: GAME_ID,
-            chance_step: frontierSeasonOnePreset.banes.chanceStep,
-            quorum_percent: 25,
-            beast_percent: 150,
-            stamina_percent: 50,
-            production_percent: 50,
-            quest_counts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
+            traveller_percent: boons.travellerPercent,
+            hunter_percent: boons.hunterPercent,
+            worker_percent: boons.workerPercent,
+            warrior_percent: boons.warriorPercent,
           },
         },
       ],
     },
     { model: "HomeAspect", rows: [{ key: "0xb02", value: { game_id: GAME_ID, home: HOME, aspect: 1 } }] },
     {
-      model: "AspectActivity",
-      rows: [{ key: "0xb03", value: { game_id: GAME_ID, aspect: 1, day: TODAY - 1, active: 4 } }],
-    },
-    {
-      model: "WorldBane",
-      rows: rolled === null ? [] : [{ key: "0xb04", value: { game_id: GAME_ID, day: TODAY, kind: rolled } }],
-    },
-    {
-      model: "BaneProgress",
-      rows: [
-        {
-          key: "0xb05",
-          value: { game_id: GAME_ID, aspect: 1, day: TODAY, completed: endedAt === 0 ? 0 : 1, ended_at: endedAt },
-        },
-      ],
+      model: "BoonDay",
+      rows: bane
+        ? [
+            {
+              key: "0xb04",
+              value: { game_id: GAME_ID, aspect: 1, day: TODAY, boon: null, banes: [{ kind: bane, sender: 2 }] },
+            },
+          ]
+        : [],
     },
   ];
-}
+};
 
 export const snapshot = (
   army: ArmyState | null,

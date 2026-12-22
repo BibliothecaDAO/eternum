@@ -7,7 +7,6 @@ import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
-  nativeRaceConstants,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
@@ -87,56 +86,6 @@ function diveToOwnArmy(place) {
     return dive;
   };
 }
-
-const BANE_LIFT_WAIT_MS = 90_000;
-
-const BANE_LIFT_FRAMES = [
-  ["burst", 0],
-  ["clearing", 700],
-  ["lifted", 1_500],
-  ["clear", 3_000],
-];
-
-const SCENE_LIGHT = `(() => {
-  const manager = window.__gameRenderer.sceneManager;
-  const scene = manager.getSceneByName(manager.getCurrentScene()).getScene();
-  let sun = 0;
-  scene.traverse((node) => { if (node.isDirectionalLight) sun = Math.max(sun, node.intensity); });
-  const sky = scene.background;
-  return JSON.stringify({ sun, red: sky.r, blue: sky.b });
-})()`;
-
-const HIDE_DEV_OVERLAYS = `(() => {
-  const style = document.createElement("style");
-  style.textContent = ".lil-gui, [data-testid='dev-sync-overlay'] { display: none !important; }";
-  document.head.appendChild(style);
-  return true;
-})()`;
-
-export const baneLiftSteps = (place) => [
-  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
-  { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
-];
-
-async function filmTheBaneLift({ browser, extraScreenshot }) {
-  browser.read(HIDE_DEV_OVERLAYS);
-  extraScreenshot("baned");
-  const light = () => browser.read(SCENE_LIGHT);
-  const baned = light();
-  const burst = await readUntil(light, (now) => now.sun > baned.sun + 1, BANE_LIFT_WAIT_MS, { everyMs: 100 });
-  let filmedAt = 0;
-  for (const [name, at] of BANE_LIFT_FRAMES) {
-    await watchFor(at - filmedAt);
-    filmedAt = at;
-    extraScreenshot(name);
-  }
-  return { baned, burst, clear: light() };
-}
-
-const baneLifted = ({ played }) =>
-  played.burst.sun > played.baned.sun + 1 && played.clear.blue > played.baned.blue
-    ? completed(played)
-    : failed("the red day did not lift with a burst of light", played);
 
 export const DEEP_BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheDeepCard, "Deep");
 
@@ -508,7 +457,7 @@ const mistBreaksStep = (ending) => ({
 });
 
 const LEADING_HEIGHT = 64_000;
-const FINISH_HEIGHT = release.definition.economy.race.Some.stage_height * nativeRaceConstants.STAGE_COUNT;
+const FINISH_HEIGHT = release.definition.economy.race_goal.height;
 
 export function raceEndSteps(result) {
   const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;

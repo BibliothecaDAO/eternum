@@ -1,5 +1,5 @@
 import { hudCrowdedScenario, hudDeployScenario } from "./hud-crowded-scenario";
-import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { oathPickScenario, withRageKeptElsewhere } from "./oath-pick-scenario";
@@ -9,7 +9,7 @@ import { deepTakeScenario } from "./deep-take-scenario";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
-import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
+import { warriorBaneScenario, workerBaneScenario } from "./boon-scenario";
 import { staminaScenario } from "./stamina-scenario";
 import { QUEST_SCENARIOS, questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
@@ -61,7 +61,6 @@ import {
   starknetSkinScenario,
 } from "./held-skin-scenario";
 
-const BANE_LIFTS_AFTER_SECONDS = 45;
 const OATH_REROLLS_HELD = 3;
 
 const WHEAT_LEFT = 10n * RESOURCE_PRECISION_BIGINT;
@@ -118,12 +117,10 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   relics: relicsScenario,
   "map-signs": () => mapSignsScenario(BiomeType.Grassland),
   "map-signs-snow": () => mapSignsScenario(BiomeType.Snow),
-  "map-signs-dawn": () => mapSignsScenario(BiomeType.Grassland, { daySpent: 0.05 }),
-  "map-signs-dusk": () => mapSignsScenario(BiomeType.Grassland, { daySpent: 0.95 }),
-  "map-signs-lifting": () => mapSignsScenario(BiomeType.Grassland, { liftsAfter: BANE_LIFTS_AFTER_SECONDS }),
+  "map-signs-dawn": () => mapSignsScenario(BiomeType.Grassland, 0.05),
+  "map-signs-dusk": () => mapSignsScenario(BiomeType.Grassland, 0.95),
   "map-signs-deep": () => mapSignsDeepScenario(),
-  "map-signs-deep-baned": () => mapSignsDeepScenario({}),
-  "map-signs-deep-lifting": () => mapSignsDeepScenario({ liftsAfter: BANE_LIFTS_AFTER_SECONDS }),
+  "map-signs-deep-baned": () => mapSignsDeepScenario(true),
   "ethereal-depths": etherealDepthsScenario,
   "layer-sites": () => layerSitesScenario(0.05),
   "layer-sites-midday": () => layerSitesScenario(0.5),
@@ -185,17 +182,12 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   bag: bagScenario,
   quest: () => questScenario(),
   ...QUEST_SCENARIOS,
-  "bane-world": () => baneScenario("world"),
-  "bane-economy": baneEconomyScenario,
-  "bane-again": () => baneScenario("again"),
-  "bane-late": () => baneScenario("late"),
-  "bane-team": () => baneScenario("team"),
-  "bane-blood-moon": bloodMoonScenario,
-  "bane-mist-tide": () => withWorldBane(staminaScenario(false), nativeBaneConstants.MIST_TIDE),
+  "bane-worker": workerBaneScenario,
+  "bane-warrior": warriorBaneScenario,
   upkeep: upkeepScenario,
   stores: storesScenario,
-  "stamina-mist": () => staminaScenario(false),
-  "stamina-wind": () => staminaScenario(true),
+  "stamina-mist": () => staminaScenario({ bane: { kind: "Traveller", sender: 2 } }),
+  "stamina-wind": () => staminaScenario({ boon: "Traveller" }),
   settle: settleScenario,
   "aspect-settle-held": () => ({
     ...aspectSettleScenario(),

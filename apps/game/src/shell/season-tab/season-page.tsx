@@ -56,7 +56,6 @@ import { ageOf } from "../play/ages";
 import { HyperstructureRaceStage } from "../play/hyperstructure-stage";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import {
-  RACE_STAGE_COUNT,
   type AspectRaceStanding,
   aspectRaceStandings,
   directoryDay,
@@ -67,7 +66,6 @@ import {
   seasonPlayerAspect,
   seasonPlayerHome,
   seasonTitle,
-  stageTriumphsOf,
 } from "../season";
 import { chooseSeason, seasonRealm } from "../season-pick";
 import { useWallClockSeconds } from "../use-now";
@@ -118,7 +116,6 @@ const AspectSeasonView = ({
   const now = useWallClockSeconds();
   const day = directoryDay(season, now);
   const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  const triumphs = stageTriumphsOf(season.aspect_race);
   const dayText = seasonDayLabel(day.day, seasonDaysOf(season));
   const ownAspect = seasonPlayerAspect(season);
   const ownHome = seasonRealm(season)?.entity_id.toString() ?? null;
@@ -146,10 +143,7 @@ const AspectSeasonView = ({
           byAspect={byAspect}
           finishHeight={finishHeight}
           ownAspect={ownAspect}
-          triumphs={triumphs}
           race={season.aspect_race}
-          dayIndex={day.day !== undefined ? day.day - 1 : null}
-          secondsLeft={day.secondsLeft}
         />
       </AppPanel>
       <div className="season-grid">
@@ -232,15 +226,9 @@ const AspectPlayerStanding = ({
             </span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="season-stat">
-            <span className="season-stat__value">{formatExact(ownStanding.height)}</span>
-            <span className="season-stat__label">{words.aspectPage.height(ownStanding.height, finishHeight)}</span>
-          </div>
-          <div className="season-stat">
-            <span className="season-stat__value text-app-gold">{`${ownStanding.stage}/${RACE_STAGE_COUNT}`}</span>
-            <span className="season-stat__label">{words.aspectPage.stage(ownStanding.stage, RACE_STAGE_COUNT)}</span>
-          </div>
+        <div className="season-stat">
+          <span className="season-stat__value">{formatExact(ownStanding.height)}</span>
+          <span className="season-stat__label">{words.aspectPage.height(ownStanding.height, finishHeight)}</span>
         </div>
         <AspectStandingActions season={season} />
       </div>

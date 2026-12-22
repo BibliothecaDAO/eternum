@@ -5,72 +5,29 @@ import {
   readExpeditionRules,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import {
-  nativeBaneConstants,
-  nativeRaceConstants,
-  readSiteEffects,
-  readSiteReward,
-} from "@bibliothecadao/eternum/game-client";
-import { raceRules } from "@/lab/game/race-scenario";
+import { readSiteEffects, readSiteReward } from "@bibliothecadao/eternum/game-client";
+import { boonDayFacts, type LabBoonDay } from "@/lab/game/boon-scenario";
 import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
-import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { campBeside, SITE_TILE } from "./site-fixture";
 import { readSiteCard } from "./site-card-plan";
 import { readClearedSite } from "./site-receipt";
 
 const ENTITY = (7n << 32n) + 710n;
-const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
+const BOON_DAY = 3;
 afterEach(() => setBlockTimestampSource(null));
 
-function effectSite(blood: boolean, pale: boolean, spoils = false) {
+function effectSite(today: LabBoonDay) {
   const fixture = campBeside("Camp", true, 100n, ENTITY);
   const { store } = fixture;
   store.applyFacts([
     { model: "GameRegistry", key: "0x3", value: gameRegistryRow({ end_at: "10000", scheduled_end_at: "10000" }) },
   ] as never);
-  const at = dayAtIndex(readExpeditionRules(store, 1)!, BANE_DAY).start + 50;
+  const at = dayAtIndex(readExpeditionRules(store, 1)!, BOON_DAY).start + 50;
   store.applyFacts([
-    { model: "RaceRules", key: "0xa001", value: raceRules() },
     { model: "HomeAspect", key: "0xa002", value: { game_id: 1, home: 7n, aspect: 1 } },
-    {
-      model: "BaneRules",
-      key: "0xa003",
-      value: {
-        game_id: 1,
-        chance_step: frontierSeasonOnePreset.banes.chanceStep,
-        quorum_percent: 25,
-        beast_percent: 150,
-        stamina_percent: 50,
-        production_percent: 50,
-        quest_counts: [1, 2, 3, 4, 2, 4, 6, 8, 1, 2, 3, 4],
-      },
-    },
-    {
-      model: "WorldBane",
-      key: "0xa004",
-      value: { game_id: 1, day: BigInt(BANE_DAY), kind: blood ? nativeBaneConstants.BLOOD_MOON : 0 },
-    },
-    { model: "AspectActivity", key: "0xa005", value: { game_id: 1, aspect: 1, day: BigInt(BANE_DAY - 1), active: 4 } },
-    ...(pale
-      ? [
-          {
-            model: "TriumphDay",
-            key: "0xa006",
-            value: { game_id: 1, aspect: 1, stage: nativeRaceConstants.PALE_MOON_STAGE, day: BigInt(BANE_DAY) },
-          },
-        ]
-      : []),
-    ...(spoils
-      ? [
-          {
-            model: "TriumphDay",
-            key: "0xa007",
-            value: { game_id: 1, aspect: 1, stage: nativeRaceConstants.SPOILS_STAGE, day: BigInt(BANE_DAY) },
-          },
-        ]
-      : []),
+    ...boonDayFacts(store, 1, BOON_DAY, today),
   ] as never);
   setBlockTimestampSource(() => at);
   return {
@@ -81,19 +38,24 @@ function effectSite(blood: boolean, pale: boolean, spoils = false) {
   };
 }
 
+const swarming = { kind: "Warrior", sender: 2 } as const;
+
 it.each([
-  [true, false, 1650],
-  [false, true, 550],
-  [true, true, 825],
-] as const)("shares Blood Moon %s and Pale Moon %s strength between guards and the card", (blood, pale, count) => {
-  const { store, site, structure } = effectSite(blood, pale);
-  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(BigInt(count) * RESOURCE_PRECISION_BIGINT);
-  expect(readSiteCard(store, site, structure, null).guard?.count).toBe(count);
-  expect(store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 }).troops.count).toBe(1_100_000_000_000n);
-});
+  [{ bane: swarming }, 1265],
+  [{ boon: "Warrior" }, 935],
+  [{ boon: "Warrior", bane: swarming }, 1100],
+] as readonly [LabBoonDay, number][])(
+  "counts the guards of a day of %o alike on the map and the card",
+  (today, count) => {
+    const { store, site, structure } = effectSite(today);
+    expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(BigInt(count) * RESOURCE_PRECISION_BIGINT);
+    expect(readSiteCard(store, site, structure, null).guard?.count).toBe(count);
+    expect(store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 }).troops.count).toBe(1_100_000_000_000n);
+  },
+);
 
 it("resolves effects through the actual realm ID inside a home namespace", () => {
-  const { store, site, structure } = effectSite(true, true, true);
+  const { store, site, structure } = effectSite({ boon: "Hunter", bane: swarming });
   const home = store.require("Structure", { game_id: 1, entity_id: 7n });
   const homeKey = store.wireKeyOf("Structure", { game_id: 1, entity_id: 7n })!;
   const actualHome = (7n << 32n) + 1n;
@@ -103,33 +65,17 @@ it("resolves effects through the actual realm ID inside a home namespace", () =>
     { model: "Structure", key: "0xb001", value: { ...home, entity_id: actualHome } },
     { model: "HomeAspect", key: "0xb002", value: { game_id: 1, home: actualHome, aspect: 1 } },
   ]);
-  expect(readSiteEffects(store, site)).toEqual({ known: { beastBps: 7500, spoilsPercent: 200 } });
-  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(825_000_000_000n);
-  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 1_650_000_000_000n } });
+  expect(readSiteEffects(store, site)).toEqual({ known: { foePercent: 115, payPercent: 125 } });
+  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_265_000_000_000n);
+  expect(readSiteReward(store, site).known).toMatchObject({ reward: { amount: 1_031_250_000_000n } });
 });
 
-it("stops Blood Moon at the recorded quorum while preserving Pale Moon and base losses", () => {
-  const { store, site, structure, at } = effectSite(true, true);
-  const guard = store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 });
-  store.applyFacts([
-    { model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, count: 800_000_000_000n } } },
-    {
-      model: "BaneProgress",
-      key: "0xa008",
-      value: { game_id: 1, aspect: 1, day: BigInt(BANE_DAY), completed: 1, ended_at: BigInt(at + 10) },
-    },
-  ]);
-  expect(readSiteCard(store, site, structure, null).guard?.count).toBe(600);
-  setBlockTimestampSource(() => at + 10);
-  expect(readSiteCard(store, site, structure, null).guard?.count).toBe(400);
-});
-
-it("uses Spoils for the preview while receipts retain the exact credited reward", () => {
-  const { store, site, structure } = effectSite(false, false, true);
+it("uses the Hunter's Boon for the preview while receipts retain the exact credited reward", () => {
+  const { store, site, structure } = effectSite({ boon: "Hunter" });
   expect(readSiteCard(store, site, structure, null)).toMatchObject({
-    payout: { resourceId: ResourcesIds.Labor, amount: 1650, fits: 1650 },
+    payout: { resourceId: ResourcesIds.Labor, amount: 1031.25, fits: 1031.25 },
   });
-  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 1650, unit: "Labor" });
+  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 1031.25, unit: "Labor" });
   store.applyFacts([
     {
       model: "ExpeditionSite",
@@ -152,11 +98,11 @@ it("uses Spoils for the preview while receipts retain the exact credited reward"
 });
 
 it("leaves the Deep unchanged and refuses unknown effect facts", () => {
-  const { store, site, structure } = effectSite(true, true, true);
+  const { store, site, structure } = effectSite({ boon: "Hunter", bane: swarming });
   const deep = { ...site, row: 32 };
   store.applyFacts([{ model: "ExpeditionSite", key: "0x72", value: deep }]);
   expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(1_100_000_000_000n);
-  expect(readSiteEffects(store, deep)).toEqual({ known: { beastBps: 10_000, spoilsPercent: 100 } });
+  expect(readSiteEffects(store, deep)).toEqual({ known: { foePercent: 100, payPercent: 100 } });
   expect(readSiteReward(store, deep).known).toBeUndefined();
   store.applyFacts([
     { model: "ExpeditionSite", key: "0x72", value: site },

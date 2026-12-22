@@ -171,7 +171,7 @@ export interface DashboardSnapshot {
   expeditionArmies: number | null;
   deepArmies: number | null;
   deepSites: number | null;
-  activeWorldBanes: number | null;
+  activeBanes: number | null;
   aspectStandings: AspectStandingRow[];
   activityByDay: ChartPoint[] | null;
   realmsByUtcDay: ChartPoint[] | null;
@@ -307,11 +307,9 @@ export function summarizeSnapshot(models: readonly HeraldSnapshotModel[], curren
   const welcomePacksClaimed = rowsOf("PackClaimed").filter(
     (row) => row.value.claimed === true && row.value.pack_id === WELCOME_PACK,
   ).length;
-  const worldBaneRows = rowsOf("WorldBane");
-  const activeWorldBanes =
-    currentDayIndex === null
-      ? 0
-      : worldBaneRows.filter((row) => toInt(row.value.day) === currentDayIndex && toInt(row.value.kind) > 0).length;
+  const activeBanes = rowsOf("BoonDay")
+    .filter((row) => toInt(row.value.day) === currentDayIndex)
+    .reduce((sum, row) => sum + (Array.isArray(row.value.banes) ? row.value.banes.length : 0), 0);
   const activeToday =
     currentDayIndex === null
       ? (activityByDay.at(-1)?.value ?? 0)
@@ -325,7 +323,7 @@ export function summarizeSnapshot(models: readonly HeraldSnapshotModel[], curren
     deepSites,
     seals,
     welcomePacksClaimed,
-    activeWorldBanes,
+    activeBanes,
   };
 }
 
@@ -392,7 +390,7 @@ export async function loadDashboardData(
   now = Date.now(),
 ): Promise<DashboardSnapshot> {
   const gameId = game.game_id;
-  const models = ["AspectActivity", "ExplorerTroops", "DeepArmy", "DeepSite", "Seal", "PackClaimed", "WorldBane"];
+  const models = ["AspectActivity", "ExplorerTroops", "DeepArmy", "DeepSite", "Seal", "PackClaimed", "BoonDay"];
 
   const [stats, accounts, revenue, snapshot, realmsHistory, rpcBlock, ...rosters] = await Promise.all([
     heraldOrNull(fetcher, "stats", { id: gameId }),
@@ -507,7 +505,7 @@ export async function loadDashboardData(
     expeditionArmies: snapSummary ? snapSummary.expeditionArmies : null,
     deepArmies: snapSummary ? snapSummary.deepArmies : null,
     deepSites: snapSummary ? snapSummary.deepSites : null,
-    activeWorldBanes: snapSummary ? snapSummary.activeWorldBanes : null,
+    activeBanes: snapSummary ? snapSummary.activeBanes : null,
     aspectStandings,
     activityByDay: snapSummary ? snapSummary.activityByDay : null,
     realmsByUtcDay: realmsHistory ? aggregateRealmsByUtcDay(realmsHistory) : null,

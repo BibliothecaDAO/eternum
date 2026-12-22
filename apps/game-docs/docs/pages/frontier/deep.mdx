@@ -1,7 +1,7 @@
 ---
 title: The Deep
 description:
-  The shared fourth layer, gates, rings, Deep sites and their beasts, guard slots, troop drain, Glory, and Bane altars
+  The shared fourth layer, gates, rings, Deep sites and their beasts, guard slots, troop drain, Glory, and Altars
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -123,9 +123,7 @@ pool, shared among its surviving guards by troop count.
   relic effects, and poison rate.
 - **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
 - **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} hyperstructure height per tick, and a ring Archive adds
-  {FRONTIER.deep.payRing} (the whole Aspect gains it). A Bane altar fills the Bane bar by {FRONTIER.deep.payRing} per
-  tick while guarded.
-- **Bane altar trigger:** when your Aspect's bane bar reaches {FRONTIER.deep.altarThreshold}, it resets to 0 and sends a
-  Team Bane onto the rival Aspect with the tallest hyperstructure for the next game day, skipping any rival already
-  blocked or already targeted for tomorrow. No Team Bane is issued on the last day of the season
-  ([Banes and Triumphs](/frontier/banes#rival-team-banes)).
+  {FRONTIER.deep.payRing} (the whole Aspect gains it).
+- **Altars:** each Altar your Aspect holds adds 1 minute to its Boon bar for every minute held. A full bar
+  ({FRONTIER.deep.altarThreshold} minutes) gives a Boon to your Aspect and a Bane to a rival for the next game day
+  ([Boons and Banes](/frontier/banes)).

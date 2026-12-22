@@ -44,8 +44,7 @@ import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
-import { TriumphAnnouncements } from "./aspect/triumph-announcements";
-import { TriumphMedallion } from "./aspect/triumph-medallion";
+import { BoonMedallions } from "./aspect/boon-medallion";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -307,7 +306,7 @@ function FrontierHudBodyView({
   const widePage =
     surface === "research" ||
     (surface === "season" &&
-      headerFacts.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) !== undefined);
+      headerFacts.store.get("RaceGoal", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && <QuestDock realm={own} layout={desktop ? "desktop" : "phone"} />;
   const footQuest = noticeAtFoot && questDock;
@@ -374,7 +373,7 @@ function FrontierHudBodyView({
       quest={
         own ? (
           <>
-            <TriumphMedallion realm={own} rules={rules} size="lg" />
+            <BoonMedallions realm={own} rules={rules} size="lg" />
             <DailyQuestChip realm={own} />
           </>
         ) : undefined
@@ -427,7 +426,7 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <AnnouncementLane banner={<TriumphAnnouncements realm={own} rules={rules} />} />
+      <AnnouncementLane />
       <DeepAttackHeadlines />
     </>
   );
@@ -445,7 +444,7 @@ function FrontierHudBodyView({
         own ? (
           <>
             <DailyQuestChip realm={own} />
-            <TriumphMedallion realm={own} rules={rules} size="sm" />
+            <BoonMedallions realm={own} rules={rules} size="sm" />
           </>
         ) : undefined
       }
@@ -501,7 +500,7 @@ function FrontierHudBodyView({
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
 
-const REALM_HEADER_MODELS = ["RaceRules", ...REALM_SKIN_MODELS] as const;
+const REALM_HEADER_MODELS = ["RaceGoal", ...REALM_SKIN_MODELS] as const;
 
 /**
  * A phone's action row, the one row over the place bar that says what the pick lets the player do now (owner, 22 October

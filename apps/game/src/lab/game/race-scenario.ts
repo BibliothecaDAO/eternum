@@ -1,7 +1,8 @@
 import { DAYS_PER_BAG, seasonSeconds } from "@bibliothecadao/eternum";
-import { deepCenter, type NativeRows, raceFinishHeight } from "@bibliothecadao/eternum/game-client";
+import { deepCenter, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspects, ordersOfAspect, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { deepScenario } from "./deep-scenario";
+import { boonDayFacts } from "./boon-scenario";
 import { spireScenario } from "./spire-scenario";
 import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
@@ -15,20 +16,22 @@ export function raceScenario(finished = false): LabScenario {
   const game = store.require("GameRegistry", { game_id: 1 });
   const homes = [...store.inGame("HomeAspect", 1)].filter((row) => row.aspect === 1);
   const center = deepCenter(store.require("SettlementRules", { game_id: 1 }).spacing);
-  const rules = raceRules();
-  const heights = [52_000, finished ? raceFinishHeight(rules.stage_height) : 64_000, 28_000, 9_000];
+  const rules = raceGoal();
+  const heights = [52_000, finished ? rules.height : 64_000, 28_000, 9_000];
   const facts: GameSyncFact[] = [
-    { model: "RaceRules", key: "0xa500", value: wire(rules) },
+    { model: "RaceGoal", key: "0xa500", value: wire(rules) },
     {
       model: "AspectMembers",
       key: store.wireKeyOf("AspectMembers", { game_id: 1, aspect: 1 }) ?? "0xa501",
       value: { game_id: 1, aspect: 1, members: homes.length },
     },
-    // A daily quest on the day banner, which carries the Aspect's bane bar.
     labQuestRulesFact("0xa505"),
-    { model: "AltarBar", key: "0xa502", value: { game_id: 1, aspect: 1, charge: 300 } },
-    { model: "TriumphDay", key: "0xa503", value: { game_id: 1, aspect: 1, stage: 1, day: 1 } },
-    { model: "TriumphDay", key: "0xa504", value: { game_id: 1, aspect: 1, stage: 2, day: 1 } },
+    {
+      model: "AltarMinutes",
+      key: "0xa502",
+      value: { game_id: 1, aspect: 1, traveller: 300, hunter: 600, worker: 0, warrior: 0 },
+    },
+    ...boonDayFacts(store, 1, 1, { boon: "Traveller" }),
   ];
   aspects.forEach((aspect, index) => {
     facts.push({
@@ -92,7 +95,7 @@ export function finishingRaceScenario(aspect: AspectId): LabScenario {
       {
         model: "AspectHyperstructure",
         key: store.wireKeyOf("AspectHyperstructure", winner)!,
-        value: wire({ ...winner, height: raceFinishHeight(raceRules().stage_height) }),
+        value: wire({ ...winner, height: raceGoal().height }),
       },
       {
         model: "GameRegistry",
@@ -112,18 +115,11 @@ export function finishingRaceScenario(aspect: AspectId): LabScenario {
   };
 }
 
-export function raceRules(): NativeRows["RaceRules"] {
-  const { race } = frontierSeasonOnePreset;
-  return {
-    game_id: 1,
-    season_days: BigInt(race.seasonDays),
-    stage_height: race.stageHeight,
-    clear_mist_percent: race.clearMistPercent,
-    second_wind_percent: race.secondWindPercent,
-    pale_moon_percent: race.paleMoonPercent,
-    spoils_percent: race.spoilsPercent,
-  };
-}
+export const raceGoal = (): NativeRows["RaceGoal"] => ({
+  game_id: 1,
+  season_days: BigInt(frontierSeasonOnePreset.race.seasonDays),
+  height: frontierSeasonOnePreset.race.height,
+});
 
 /** The fiftieth day ends with all four monuments unfinished; the recorded result has no winner. */
 export function expiredRaceScenario(): LabScenario {

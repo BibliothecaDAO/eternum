@@ -478,7 +478,6 @@ export const HUD_SHEET = {
   bad: "#ff7b6b",
   bane: "#ff7b6b",
   "standing-claimed": HUD_COLORS.gold,
-  "standing-bane-held": "#ff9a3c",
   poison: "#9be64c",
   warn: "#f0b35a",
   /** Troop tiers, as channels: T1 blue, T2 green, T3 purple. */

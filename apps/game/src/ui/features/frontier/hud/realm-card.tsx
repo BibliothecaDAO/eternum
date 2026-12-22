@@ -191,11 +191,7 @@ const StoreCell = ({
         }
         value={<StoreValue store={store} />}
         caption={
-          rate ? (
-            <BaneFigure figure="production">{rate}</BaneFigure>
-          ) : troop ? undefined : (
-            FRONTIER_STORES[store.kind].word
-          )
+          rate ? <BaneFigure figure="Worker">{rate}</BaneFigure> : troop ? undefined : FRONTIER_STORES[store.kind].word
         }
         tone={rate ? "good" : undefined}
         label={storeLine(store)}

@@ -1,9 +1,9 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { nativeBaneConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { withWorldBane } from "@/lab/game/bane-scenario";
+import { withBoonToday } from "@/lab/game/boon-scenario";
 import { spireScenario } from "@/lab/game/spire-scenario";
 import { staminaScenario } from "@/lab/game/stamina-scenario";
 import { asEmpire } from "./reinforce-scenario";
@@ -42,13 +42,13 @@ const withoutDeployCap = (store: NativeFactStore): LabFact => {
 };
 
 export const hudCrowdedScenario = (): LabScenario => {
-  const scenario = asEmpire(staminaScenario(true));
+  const scenario = asEmpire(staminaScenario({}));
   const { store } = scenario;
   CROWDED_ARMIES.forEach((explorerId, index) =>
     store.applyFacts(armyLike(store, explorerId, index + 1, CROWDED_TROOPS[index]) as never),
   );
   store.applyFacts(CROWDED_STOCKS.map(([resource, amount]) => stock(store, resource, amount)) as never);
-  return withWorldBane(scenario, nativeBaneConstants.MIST_TIDE);
+  return withBoonToday(scenario, { boon: "Hunter", bane: { kind: "Traveller", sender: 3 } });
 };
 
 const armyLike = (store: NativeFactStore, explorerId: number, slot: number, troops: bigint): LabFact[] => {

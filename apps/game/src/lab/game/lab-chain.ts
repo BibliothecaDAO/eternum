@@ -30,8 +30,6 @@ import {
   NativeFactStore,
   ordinaryHash,
   questBonusPercent,
-  raceFinishHeight,
-  triumphPercentsOf,
   type PlayFrame,
 } from "@bibliothecadao/eternum/game-client";
 import {
@@ -310,7 +308,7 @@ const answerDirectory = (
       );
     },
     get aspect_race(): HeraldAspectRace | null {
-      const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
+      const race = chain.get("RaceGoal", { game_id: LAB_GAME.gameId });
       if (!race) return null;
       const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
       const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
@@ -320,7 +318,7 @@ const answerDirectory = (
         scheduledEndAt: Number(current.scheduled_end_at),
       }));
       return {
-        finish_height: raceFinishHeight(race.stage_height),
+        finish_height: race.height,
         season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),
         heights: Object.fromEntries(
           aspects.map(({ id }) => [
@@ -328,7 +326,6 @@ const answerDirectory = (
             chain.get("AspectHyperstructure", { game_id: LAB_GAME.gameId, aspect: id })?.height ?? 0,
           ]),
         ) as Record<AspectId, number>,
-        triumph_percents: triumphPercentsOf(race),
         winner: (chain.get("RaceResult", { game_id: LAB_GAME.gameId })?.winner ?? null) as AspectId | null,
       };
     },

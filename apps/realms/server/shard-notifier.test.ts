@@ -4,7 +4,7 @@ import {
   siteSnapshot,
   siteGuardTroops,
   type DeepSiteFixture,
-  mistFacts,
+  boonFacts,
   GAME_ID,
   RELEASE,
   PLAYER_ACCOUNT,
@@ -18,12 +18,13 @@ import {
 } from "./fixtures/shard-world";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import { sharedWords } from "@bibliothecadao/types";
-import { nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
+import type { BoonKind } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { EVERY_KIND_OFF, type PushEnvelope } from "@bibliothecadao/notifications";
 import { Response as SocketResponse, WebSocketPair } from "miniflare";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { frontierSeasonOnePreset } from "../../../config/source/frontier/season-one";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import recordedPages from "./fixtures/staging-story-pages.json";
 import { realmsIdOf } from "./realms-id";
@@ -102,8 +103,7 @@ const createHerald = (now: () => number) => {
     reads: [] as string[],
     gamesReads: 0,
     manifestFailures: 0,
-    mistEndedAt: undefined as number | undefined,
-    todayBane: nativeBaneConstants.MIST_TIDE as number | null,
+    bane: null as BoonKind | null,
     requestedModels: [] as string[],
     seasonStart: SEASON_START,
     /** The season's end, when a test ends it early; else 420 day units after its start. */
@@ -178,7 +178,7 @@ const createHerald = (now: () => number) => {
         state.secondArmy,
       );
       const scoped = siteSnapshot(
-        { ...read, models: [...read.models, ...mistFacts(state.mistEndedAt, state.todayBane)] },
+        { ...read, models: [...read.models, ...boonFacts(state.bane)] },
         state.site,
         Math.floor(now() / 1000),
         url.searchParams.get("owner"),
@@ -740,46 +740,22 @@ describe.concurrent("shard notifications", () => {
     }
   });
 
-  it("rechecks Mist Tide when teammates can end it and alerts only after the actual bar is full", async () => {
+  it("alerts an army slowed by the Traveller's Bane only once its own slower bar is full", async () => {
     const { clock, herald, push, worker } = await createHarness("important");
     try {
       await worker.runCron();
       await clock.advance(polls(5));
-      herald.state.mistEndedAt = 0;
+      herald.state.bane = "Traveller";
       herald.act(0);
       const spentAt = herald.state.army!.settledAt;
-      await clock.advance(ticks(1));
-      herald.state.mistEndedAt = Math.floor(clock.now() / 1000);
-      const slowedSeconds = herald.state.mistEndedAt - spentAt;
-      const fullAt = spentAt + Math.ceil(REST_TICKS * ARMIES_TICK_SECONDS + slowedSeconds / 2);
+      const slowed = 1 - frontierSeasonOnePreset.boons.travellerPercent / 100;
+      const fullAt = spentAt + Math.ceil((REST_TICKS * ARMIES_TICK_SECONDS) / slowed);
       await clock.advance((fullAt - 3) * 1000 - clock.now());
+      expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length > 0, 15_000);
       expect(push.times[0]).toBeGreaterThanOrEqual(fullAt * 1000);
-      expect(push.times[0]).toBeLessThan((spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS) * 1000);
       expect(await push.words()).toEqual([restedWords(1)]);
-      expect(
-        herald.state.requestedModels.some((models) => models.includes("BaneProgress") && models.includes("TriumphDay")),
-      ).toBe(true);
-    } finally {
-      await worker.dispose();
-    }
-  });
-
-  it("rechecks a day no command has rolled yet at its earliest and alerts once the rate the roll gave fills the bar", async () => {
-    const { clock, herald, push, worker } = await createHarness("important");
-    try {
-      await worker.runCron();
-      await clock.advance(polls(5));
-      herald.state.todayBane = null;
-      herald.state.mistEndedAt = 0;
-      herald.act(0);
-      const spentAt = herald.state.army!.settledAt;
-      await clock.advance(ticks(1));
-      herald.state.todayBane = 0;
-      await clock.waitFor(() => push.received.length > 0, 45_000);
-      expect(clock.now() / 1000).toBeGreaterThanOrEqual(spentAt + REST_TICKS * ARMIES_TICK_SECONDS);
-      expect(clock.now() / 1000).toBeLessThan(spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS);
-      expect(await push.words()).toEqual([restedWords(1)]);
+      expect(herald.state.requestedModels.some((models) => models.includes("BoonDay"))).toBe(true);
     } finally {
       await worker.dispose();
     }

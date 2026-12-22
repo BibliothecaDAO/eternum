@@ -1,4 +1,4 @@
-import { formatExact } from "@bibliothecadao/types";
+import { formatExact, sharedWords } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
@@ -6,30 +6,19 @@ import { afterEach, expect, it } from "vitest";
 import { words } from "@/ui/design-system/kit/words";
 
 import { AspectStatusCard } from "./aspect-status-card";
-import { heraldBaneBadge, TRIUMPH_ICONS, type AspectCardData, type AspectStatusBadge } from "./aspect-status-model";
+import { facesInForce } from "../day/boon-face";
+import type { AspectCardData } from "./aspect-status-model";
 
-const BADGES: readonly AspectStatusBadge[] = [
-  {
-    kind: "boon",
-    label: words.triumph.activeChip("Second Wind", "7h"),
-    detail: "Stamina +50% · 7h left",
-    icon: TRIUMPH_ICONS[2],
-  },
-  { kind: "scheduled", label: words.triumph.scheduledChip("Pale Moon"), detail: "Tomorrow", icon: TRIUMPH_ICONS[3] },
-  heraldBaneBadge({ kind: "team", source: 3, lifted: false }, "7h")!,
-];
+const EFFECTS = facesInForce({ boon: "Traveller", banes: [{ kind: "Hunter" }, { kind: "Warrior" }] });
 
 const CARD: AspectCardData = {
   aspectId: 1,
   height: 6_400,
   finishHeight: 10_000,
-  stage: 4,
-  stages: 5,
   members: 389,
   own: true,
   altar: { charge: 680, threshold: 1_000 },
-  badges: BADGES,
-  triumphs: [],
+  effects: EFFECTS,
 };
 
 const hosts: HTMLElement[] = [];
@@ -51,19 +40,18 @@ const press = async (button: Element) => {
   await act(async () => (button as HTMLButtonElement).click());
 };
 
-it("shows each Triumph and Bane as a chip that names itself and opens its line on a tap", async () => {
+it("shows the Boon and each Bane as a chip that names itself on a tap", async () => {
   const host = await mount(CARD);
   const chips = [...host.querySelectorAll("[data-aspect-badges] button")];
+  const { Traveller, Hunter, Warrior } = sharedWords.boons;
 
-  expect(chips.map((chip) => chip.getAttribute("aria-label"))).toEqual(BADGES.map((badge) => badge.label));
-  expect(chips.map((chip) => chip.getAttribute("data-badge-kind"))).toEqual(["boon", "scheduled", "bane"]);
+  expect(chips.map((chip) => chip.getAttribute("aria-label"))).toEqual([Traveller.boon, Hunter.bane, Warrior.bane]);
+  expect(chips.map((chip) => chip.getAttribute("data-badge-kind"))).toEqual(["boon", "bane", "bane"]);
 
   const bane = chips[2]!;
   await press(bane);
   expect(bane.getAttribute("aria-expanded")).toBe("true");
-  expect(bane.parentElement?.querySelector('[role="tooltip"]')?.textContent).toBe(
-    `${BADGES[2]!.label}${BADGES[2]!.detail}`,
-  );
+  expect(bane.parentElement?.querySelector('[role="tooltip"]')?.textContent).toBe(Warrior.bane);
 
   await press(bane);
   expect(bane.getAttribute("aria-expanded")).toBe("false");
@@ -71,7 +59,7 @@ it("shows each Triumph and Bane as a chip that names itself and opens its line o
 
 it("rings the Aspect's mark with its altar charge and says the charge on a tap", async () => {
   const host = await mount(CARD);
-  const ring = host.querySelector("[data-aspect-bane-bar]")!;
+  const ring = host.querySelector("[data-aspect-altar-bar]")!;
 
   expect(ring.getAttribute("aria-label")).toBe(words.seasonBoard.altarLine(680, 1_000));
   expect((ring as HTMLElement).style.getPropertyValue("--charge")).toBe("68%");
@@ -84,16 +72,16 @@ it("rings the Aspect's mark with its altar charge and says the charge on a tap",
 });
 
 it("draws no ring and no chips when the Aspect has no altar and nothing acts on it", async () => {
-  const host = await mount({ ...CARD, altar: null, badges: [] });
+  const host = await mount({ ...CARD, altar: null, effects: [] });
 
-  expect(host.querySelector("[data-aspect-bane-bar]")).toBeNull();
+  expect(host.querySelector("[data-aspect-altar-bar]")).toBeNull();
   expect(host.querySelector("[data-aspect-badges]")).toBeNull();
 });
 
-it("leaves the goal and the stage to the race, not to each card's words", async () => {
+it("lights the bar to the height and leaves the goal to the race, not to each card's words", async () => {
   const host = await mount(CARD);
 
   expect(host.textContent).toContain(formatExact(6_400));
   expect(host.textContent).not.toContain(`${words.of} ${formatExact(10_000)}`);
-  expect(host.textContent).not.toContain(words.aspectPage.stage(4, 5));
+  expect(host.querySelector<HTMLElement>(".aspect-card__rise")?.style.getPropertyValue("--rise")).toBe("64%");
 });

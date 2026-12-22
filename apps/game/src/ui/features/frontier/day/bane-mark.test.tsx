@@ -1,3 +1,4 @@
+import { sharedWords } from "@bibliothecadao/types";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,13 +13,13 @@ import { storeLine, type StoreReading } from "../hud/status-strip";
 import { StoreCard, type StoreLine } from "../production/store-card";
 import { FightArena } from "../sites/fight-side";
 import { FightForecast, SiteCardView } from "../sites/site-card-view";
-import type { BaneFigure } from "./bane-face";
+import type { BoonKind, BoonToday } from "./boon-face";
 import { BaneDayProvider } from "./bane-mark";
 
-const day = vi.hoisted(() => ({ today: null as null | { figure: string; mark: string; line: string; icon: string } }));
-vi.mock("./bane-face", async (original) => ({
-  ...(await original<typeof import("./bane-face")>()),
-  useBaneToday: () => day.today,
+const day = vi.hoisted(() => ({ today: [] as readonly BoonToday[] }));
+vi.mock("./boon-face", async (original) => ({
+  ...(await original<typeof import("./boon-face")>()),
+  useBoonsToday: () => day.today,
 }));
 
 let root: Root | undefined;
@@ -26,19 +27,24 @@ let host: HTMLDivElement;
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
-  day.today = null;
+  day.today = [];
   useTooltipStore.getState().setTooltip(null);
 });
 
-const LINES: Record<BaneFigure, { mark: string; line: string }> = {
-  production: { mark: "▾", line: "Ash Fall: production 50% until broken or 02:13" },
-  stamina: { mark: "▾", line: "Mist Tide: stamina regen 50% until broken or 02:13" },
-  guards: { mark: "▲", line: "Blood Moon: guard strength 150% until broken or 02:13" },
-  height: { mark: "▾", line: "Prowess bane: Deep height paused until broken or 02:13" },
+const lineOf = (kind: BoonKind, effect: "boon" | "bane", percent: number) =>
+  words.dayBanner.boonLine(sharedWords.boons[kind][effect], words.dayBanner.boonFigures[kind], percent, "02:13");
+
+const LINES: Record<BoonKind, { mark: "▾" | "▲"; line: string }> = {
+  Worker: { mark: "▾", line: lineOf("Worker", "bane", 75) },
+  Traveller: { mark: "▾", line: lineOf("Traveller", "bane", 75) },
+  Warrior: { mark: "▲", line: lineOf("Warrior", "bane", 115) },
+  Hunter: { mark: "▾", line: lineOf("Hunter", "bane", 75) },
 };
 
-const onBaneDay = (figure: BaneFigure | null) => {
-  day.today = figure && { figure, ...LINES[figure], icon: "bane-world" };
+const onBaneDay = (kind: BoonKind | null) => {
+  day.today = kind
+    ? [{ effect: "bane", kind, ...LINES[kind], icon: "bane-ash-fall", name: sharedWords.boons[kind].bane }]
+    : [];
 };
 
 const NamedTips = () => {
@@ -97,12 +103,12 @@ const everyFigure = (
     />
     <FightArena
       ours={{ label: "Army", mark: null, before: 500, kept: 458 }}
-      theirs={{ label: "Cyclops", mark: null, before: 180, kept: 0, bane: "guards" }}
+      theirs={{ label: "Cyclops", mark: null, before: 180, kept: 0, bane: "Warrior" }}
     />
   </>
 );
 
-const marked = (figure: BaneFigure) =>
+const marked = (figure: BoonKind) =>
   [...host.querySelectorAll(`[data-bane-figure="${figure}"]`)].map((node) => node.textContent);
 
 const hover = (element: Element) => {
@@ -118,25 +124,25 @@ const hover = (element: Element) => {
 };
 
 describe("a bane day on the figures it cuts", () => {
-  it("marks each production figure crimson with ▾ on Ash Fall, and no other figure", () => {
-    onBaneDay("production");
+  it("marks each production figure crimson with ▾ under the Worker's Bane, and no other figure", () => {
+    onBaneDay("Worker");
     draw(everyFigure);
-    expect(marked("production")).toEqual(["+5/min▾", "+5/min▾", "2 Farms +5/min▾"]);
-    expect(marked("stamina")).toEqual([]);
-    expect(marked("guards")).toEqual([]);
-    expect(host.querySelector('[data-bane-line="production"]')?.textContent).toBe(LINES.production.line);
+    expect(marked("Worker")).toEqual(["+5/min▾", "+5/min▾", "2 Farms +5/min▾"]);
+    expect(marked("Traveller")).toEqual([]);
+    expect(marked("Warrior")).toEqual([]);
+    expect(host.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(LINES.Worker.line);
   });
 
-  it("marks the stamina figures on Mist Tide: the row, the panel's bar and its Full in, with the line in the panel", () => {
-    onBaneDay("stamina");
+  it("marks the stamina figures under the Traveller's Bane: the row, the panel's bar and its Full in, with the line in the panel", () => {
+    onBaneDay("Traveller");
     draw(everyFigure);
-    expect(marked("stamina")).toEqual(["42/180▾", "42/180▾", "Full in 6h 40m▾"]);
-    expect(marked("production")).toEqual([]);
-    expect(host.querySelector('[data-bane-line="stamina"]')?.textContent).toBe(LINES.stamina.line);
+    expect(marked("Traveller")).toEqual(["42/180▾", "42/180▾", "Full in 6h 40m▾"]);
+    expect(marked("Worker")).toEqual([]);
+    expect(host.querySelector('[data-bane-line="Traveller"]')?.textContent).toBe(LINES.Traveller.line);
   });
 
   it("marks a full bar's figure nowhere, since the bane slows only what is still filling", () => {
-    onBaneDay("stamina");
+    onBaneDay("Traveller");
     draw(
       <ArmyCard
         label="Knights"
@@ -146,18 +152,18 @@ describe("a bane day on the figures it cuts", () => {
         selected={false}
       />,
     );
-    expect(marked("stamina")).toEqual([]);
+    expect(marked("Traveller")).toEqual([]);
   });
 
-  it("marks the beast's strength ▲ on Blood Moon, never the army's own figures", () => {
-    onBaneDay("guards");
+  it("marks the beast's strength ▲ under the Warrior's Bane, never the army's own figures", () => {
+    onBaneDay("Warrior");
     draw(everyFigure);
-    expect(marked("guards")).toEqual(["180▲"]);
+    expect(marked("Warrior")).toEqual(["180▲"]);
     expect(host.querySelector('[data-fight-side="ours"] [data-bane-figure]')).toBeNull();
   });
 
   it("marks nothing on a calm day or a bane that cuts no HUD figure", () => {
-    for (const figure of [null, "height"] as const) {
+    for (const figure of [null, "Hunter"] as const) {
       onBaneDay(figure);
       draw(everyFigure);
       expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
@@ -167,18 +173,33 @@ describe("a bane day on the figures it cuts", () => {
     root = undefined;
   });
 
+  it("marks no figure crimson when the day's effect is a Boon", () => {
+    day.today = [
+      {
+        effect: "boon",
+        kind: "Worker",
+        icon: "wheat",
+        name: sharedWords.boons.Worker.boon,
+        line: lineOf("Worker", "boon", 125),
+        mark: "▲",
+      },
+    ];
+    draw(everyFigure);
+    expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
+  });
+
   it("adds the bane's line under a cut figure's own tooltip, and says it alone where the figure had none", () => {
-    onBaneDay("production");
+    onBaneDay("Worker");
     draw(everyFigure);
     expect(hover(host.querySelector('[data-store="wheat"] [data-bane-figure]')!)).toEqual([
       storeLine(wheat),
-      LINES.production.line,
+      LINES.Worker.line,
     ]);
-    expect(hover(host.querySelector('[data-store-card="wheat"] [data-bane-figure]')!)).toEqual([LINES.production.line]);
+    expect(hover(host.querySelector('[data-store-card="wheat"] [data-bane-figure]')!)).toEqual([LINES.Worker.line]);
   });
 
-  it("marks a site's guards on Blood Moon and names the bane on the guard's own tooltip, never an enemy army's", () => {
-    onBaneDay("guards");
+  it("marks a site's guards under the Warrior's Bane and names the bane on the guard's own tooltip, never an enemy army's", () => {
+    onBaneDay("Warrior");
     draw(
       <SiteCardView
         site="Camp"
@@ -191,10 +212,10 @@ describe("a bane day on the figures it cuts", () => {
         onClose={() => undefined}
       />,
     );
-    expect(marked("guards")).toEqual(["180▲"]);
-    expect(hover(host.querySelector('[data-bane-figure="guards"] [role="img"]')!)).toEqual([
+    expect(marked("Warrior")).toEqual(["180▲"]);
+    expect(hover(host.querySelector('[data-bane-figure="Warrior"] [role="img"]')!)).toEqual([
       `${words.troops} 180`,
-      LINES.guards.line,
+      LINES.Warrior.line,
     ]);
     act(() =>
       root!.render(

@@ -31,82 +31,15 @@
   color: rgb(var(--hud-aspect, var(--app-aspect)));
 }
 
-.aspect-card__bars {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.aspect-card__race {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.22rem;
-}
-
-.aspect-card__pips {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: end;
-  gap: 0.22rem;
-}
-
-.aspect-card__stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.22rem;
-}
-
-.aspect-card__marker {
-  display: inline-flex;
-  align-self: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--hud-line-strong, var(--app-line-strong));
+.aspect-card__rise {
+  display: block;
+  height: 0.25rem;
   border-radius: var(--hud-radius-round, var(--app-radius-round));
-  background: var(--hud-well, var(--app-well));
-  color: var(--hud-muted, var(--app-muted));
-  cursor: pointer;
-  opacity: 0.65;
-  transition:
-    opacity 120ms ease,
-    border-color 120ms ease,
-    background 120ms ease;
-}
-
-.aspect-card__marker[data-reached],
-.aspect-card__marker[data-triumph-status="past"] {
-  border-color: rgb(var(--hud-aspect, var(--app-aspect)) / 0.72);
-  background: rgb(var(--hud-aspect, var(--app-aspect)) / 0.18);
-  color: rgb(var(--hud-aspect, var(--app-aspect)));
-  opacity: 1;
-}
-
-.aspect-card__marker[data-triumph-status="active"] {
-  border-color: color-mix(in srgb, var(--hud-good, var(--app-good)) 85%, transparent);
-  background: color-mix(in srgb, var(--hud-good, var(--app-good)) 22%, transparent);
-  color: var(--hud-good, var(--app-good));
-  opacity: 1;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--hud-good, var(--app-good)) 45%, transparent);
-}
-
-.aspect-card__marker[data-triumph-status="scheduled"] {
-  border-color: rgb(var(--hud-gold, var(--app-gold)) / 0.82);
-  background: rgb(var(--hud-gold, var(--app-gold)) / 0.2);
-  color: rgb(var(--hud-gold, var(--app-gold)));
-  opacity: 1;
-}
-
-.aspect-card__marker:is(:hover, :focus-visible),
-.aspect-card__stage[data-open] .aspect-card__marker {
-  border-color: rgb(var(--hud-gold, var(--app-gold)));
-  opacity: 1;
-  outline: none;
+  background: linear-gradient(
+    to right,
+    rgb(var(--hud-aspect, var(--app-aspect))) var(--rise),
+    var(--hud-divider, color-mix(in srgb, var(--app-line-strong) 55%, transparent)) 0
+  );
 }
 
 .aspect-card__tip {
@@ -146,17 +79,14 @@
   transform: translate(0, 4px);
 }
 
-.aspect-card__stage:is(:hover, :focus-within, [data-open]) .aspect-card__tip,
 .aspect-card__tipped:is(:hover, :focus-within, [data-open]) .aspect-card__tip {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
 }
 
-:is(.aspect-card__stage, .aspect-card__tipped):is(:hover, :focus-within, [data-open])
-  .aspect-card__tip[data-edge="start"],
-:is(.aspect-card__stage, .aspect-card__tipped):is(:hover, :focus-within, [data-open])
-  .aspect-card__tip[data-edge="end"] {
+.aspect-card__tipped:is(:hover, :focus-within, [data-open]) .aspect-card__tip[data-edge="start"],
+.aspect-card__tipped:is(:hover, :focus-within, [data-open]) .aspect-card__tip[data-edge="end"] {
   transform: translate(0, 0);
 }
 
@@ -174,42 +104,11 @@
   white-space: nowrap;
 }
 
-.aspect-card__tip-height {
+.aspect-card__tip-figure {
   font-size: var(--hud-text-badge, var(--app-text-label));
   font-variant-numeric: tabular-nums;
   color: rgb(var(--hud-gold, var(--app-gold)));
   white-space: nowrap;
-}
-
-.aspect-card__tip-rule {
-  font-size: var(--hud-text-label, var(--app-text-label));
-  line-height: 1.35;
-  color: var(--hud-muted, var(--app-muted));
-}
-
-.aspect-card__tip-timing {
-  font-size: var(--hud-text-badge, var(--app-text-label));
-  font-weight: var(--hud-weight-strong, var(--app-weight-strong));
-  color: rgb(var(--hud-gold, var(--app-gold)));
-}
-
-.aspect-card__tip-timing[data-triumph-status="active"] {
-  color: var(--hud-good, var(--app-good));
-}
-
-.aspect-card__pip {
-  display: block;
-  height: 0.25rem;
-  border-radius: var(--hud-radius-round, var(--app-radius-round));
-  background: var(--hud-divider, color-mix(in srgb, var(--app-line-strong) 55%, transparent));
-}
-
-.aspect-card__pip[data-done] {
-  background: rgb(var(--hud-aspect, var(--app-aspect)));
-}
-
-.aspect-card__pip[data-now] {
-  background: rgb(var(--hud-aspect, var(--app-aspect)) / 0.48);
 }
 
 .aspect-card__bar-meta {
@@ -240,11 +139,6 @@
   .aspect-card--shell:not(.aspect-card--compact) {
     gap: 0.45rem;
     padding: 0.7rem 0.85rem;
-  }
-
-  .aspect-card--shell:not(.aspect-card--compact) .aspect-card__marker {
-    width: 1.25rem;
-    height: 1.25rem;
   }
 }
 
@@ -292,17 +186,6 @@
   border-radius: 999px;
   background: rgb(var(--hud-gold, var(--app-gold)) / 0.18);
   place-items: center;
-}
-
-.aspect-card__chip[data-badge-kind="scheduled"] {
-  border-style: dashed;
-  opacity: 0.75;
-}
-
-.aspect-card__chip[data-state="unknown"] {
-  border-color: var(--hud-line, var(--app-line));
-  background: var(--hud-divider, var(--app-line));
-  opacity: 0.65;
 }
 
 .aspect-card__chip[data-badge-kind="bane"] {

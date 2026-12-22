@@ -635,10 +635,10 @@
     "frame": "desktop",
     "setup": [
       {
-        "open": "/lab/game?scenario=bane-economy"
+        "open": "/lab/game?scenario=bane-worker"
       },
       {
-        "waitFor": "[data-daily-quest-chip][data-tone=\"bane\"]",
+        "waitFor": "[data-medallion][data-tone=\"bad\"]",
         "ms": 60000
       },
       {
@@ -657,13 +657,6 @@
       },
       {
         "wait": 500
-      },
-      {
-        "click": "[data-daily-quest-chip]"
-      },
-      {
-        "waitFor": "[data-bane-row]",
-        "ms": 10000
       },
       {
         "wait": 1000

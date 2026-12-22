@@ -4,13 +4,7 @@ import { describe, expect, it } from "vitest";
 import { InGame } from "@/testing/in-game";
 import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
-import {
-  NativeFactStore,
-  raceFinishHeight,
-  raceStage,
-  raceStageHeight,
-  readRaceBoard,
-} from "@bibliothecadao/eternum/game-client";
+import { NativeFactStore, readRaceBoard } from "@bibliothecadao/eternum/game-client";
 import { configManager } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
@@ -28,16 +22,12 @@ describe("the race board from native facts", () => {
   it("ranks all Aspects and preserves raw weighted Glory", () => {
     const { read, store } = fixture();
     const board = read().known!.race!;
-    expect(board.standings.map(({ aspect, rank, height, stage }) => ({ aspect, rank, height, stage }))).toEqual([
-      { aspect: 2, rank: 1, height: 64_000, stage: 4 },
-      { aspect: 1, rank: 2, height: 52_000, stage: 3 },
-      { aspect: 3, rank: 3, height: 28_000, stage: 2 },
-      { aspect: 4, rank: 4, height: 9_000, stage: 1 },
+    expect(board.standings.map(({ aspect, rank, height }) => ({ aspect, rank, height }))).toEqual([
+      { aspect: 2, rank: 1, height: 64_000 },
+      { aspect: 1, rank: 2, height: 52_000 },
+      { aspect: 3, rank: 3, height: 28_000 },
+      { aspect: 4, rank: 4, height: 9_000 },
     ]);
-    const stageHeight = raceStageHeight(raceFinishHeight(board.rules.stage_height));
-    for (const row of board.standings) {
-      expect(raceStage(row.height, stageHeight)).toBe(row.stage);
-    }
     expect(
       board.own!.members.map(({ home, glory, contribution, mine }) => ({
         home,
@@ -117,7 +107,7 @@ describe("the race board from native facts", () => {
     ]);
     expect(read().known!.race!.own!.members.find((member) => member.home === 7n)?.glory).toBe(0n);
     store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: false });
-    expect(read().unknown).toBe("INCOMPLETE_SNAPSHOT: RaceRules");
+    expect(read().unknown).toBe("INCOMPLETE_SNAPSHOT: RaceGoal");
     store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
     store.applyFacts([
       { model: "Structure", key: store.wireKeyOf("Structure", { game_id: 1, entity_id: 9 })!, value: null },

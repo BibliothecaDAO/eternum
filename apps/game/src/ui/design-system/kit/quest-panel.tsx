@@ -13,9 +13,6 @@ export const QUEST_TONES = {
   quest: "var(--hud-standing-quest)",
   done: "var(--hud-good)",
   claimed: "var(--hud-standing-claimed)",
-  bane: "var(--hud-bane)",
-  "bane-held": "var(--hud-standing-bane-held)",
-  "bane-broken": "var(--hud-good)",
   aspect: "var(--quest-aspect)",
 } as const;
 
@@ -109,12 +106,6 @@ export const HudQuestControl = ({ onClick, children }: { onClick: () => void; ch
 
 export const HudQuestClose = ({ onClose }: { onClose: () => void }) => (
   <HudIconButton icon="close" label={words.close} kind="quiet" size="sm" onClick={onClose} />
-);
-
-export const HudQuestRibbon = ({ label, children }: { label: string; children: ReactNode }) => (
-  <span className="ui-quest__ribbon" data-bane-row role="img" aria-label={label}>
-    {children}
-  </span>
 );
 
 export const HudQuestLine = ({ end, children }: { end?: ReactNode; children: ReactNode }) => (
@@ -222,28 +213,7 @@ const QuestRewardMark = ({ reward, compact }: { reward: QuestReward; compact: bo
   </span>
 );
 
-export const HudQuestTwice = ({ spent = false }: { spent?: boolean }) => (
-  <span
-    className="ui-quest__twice"
-    data-bane-twice
-    data-spent={spent || undefined}
-    role="img"
-    aria-hidden={spent || undefined}
-    aria-label={words.dayBanner.twiceIfBroken}
-  >
-    {words.dayBanner.twiceTag}
-  </span>
-);
-
-export const HudQuestClaim = ({
-  twice = false,
-  claiming,
-  onClaim,
-}: {
-  twice?: boolean;
-  claiming: boolean;
-  onClaim: () => void;
-}) => (
+export const HudQuestClaim = ({ claiming, onClaim }: { claiming: boolean; onClaim: () => void }) => (
   <HudButton
     kind="primary"
     size="sm"
@@ -251,7 +221,7 @@ export const HudQuestClaim = ({
     busy={claiming ? words.dayBanner.claiming : undefined}
     onClick={onClaim}
   >
-    {twice ? words.dayBanner.claimTwice : words.dayBanner.claim}
+    {words.dayBanner.claim}
   </HudButton>
 );
 

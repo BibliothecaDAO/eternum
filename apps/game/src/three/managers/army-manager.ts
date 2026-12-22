@@ -19,7 +19,6 @@ import {
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
-import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
@@ -71,7 +70,7 @@ import type {
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
 import { AspectId, BiomeType, ID, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
-import { BANE_MODELS, getEntityName, underTeamBane } from "@bibliothecadao/eternum";
+import { BOON_MODELS, getEntityName, underBane } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
 import { resolveArmyCosmetic } from "../cosmetics";
 import { ArmyData, RenderChunkSize } from "../types";
@@ -130,7 +129,7 @@ import type { PipelineCompiler } from "../pipeline-compiler";
 import { armyHomeStructureId } from "@/utils/native-id";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
 
-const ARMY_SIGN_MODELS = [...ARMY_RELIC_MODELS, ...BANE_MODELS];
+const ARMY_SIGN_MODELS = [...ARMY_RELIC_MODELS, ...BOON_MODELS];
 
 interface MovingArmySourceState {
   col: number;
@@ -221,7 +220,6 @@ export class ArmyManager {
   private unsubscribeArmySigns?: () => void;
   private unsubscribeStructureOwnership?: () => void;
   private unsubscribeSides?: () => void;
-  private unsubscribeTriumphVfx?: () => void;
   private readonly armyProjectionSyncs = new Map<ID, Promise<void>>();
   private readonly activeClipTroopEntityIds = new Set<number>();
   private readonly desiredClipTroopEntityIds = new Set<number>();
@@ -291,7 +289,6 @@ export class ArmyManager {
     this.unsubscribeSides = onSidesChanged(() =>
       this.armyPresentations.forEach((army) => this.refreshArmyCompactLabel(army)),
     );
-    this.unsubscribeTriumphVfx = subscribeTriumphTroopVfx((aspectId) => this.playAspectTriumphOnTroops(aspectId));
 
     // Subscribe to camera view changes if scene is provided
     if (hexagonScene) {
@@ -330,13 +327,13 @@ export class ArmyManager {
     this.armyPresentations.forEach((army, entityId) => {
       const running = readArmyRelics(store, gameId, entityId, now)?.running.map(({ kind }) => kind) ?? [];
       this.armyModel.setEntityRelics(Number(entityId), running);
-      this.armyModel.setEntityBaned(Number(entityId), this.isUnderTeamBane(army));
+      this.armyModel.setEntityBaned(Number(entityId), this.isUnderBane(army));
     });
   }
 
-  private isUnderTeamBane(army: ArmyData): boolean {
+  private isUnderBane(army: ArmyData): boolean {
     if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return false;
-    return underTeamBane(
+    return underBane(
       this.store,
       configManager.getActiveGameId(),
       safeInteger(army.owningStructureId),
@@ -1305,16 +1302,6 @@ export class ArmyManager {
   private resolveHomeRealmName(army: ArmyData): string {
     if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return "";
     return getEntityName(army.owningStructureId, this.store) ?? "";
-  }
-
-  private playAspectTriumphOnTroops(aspectId: AspectId): void {
-    const ids: number[] = [];
-    for (const army of this.visibleArmyRecords()) {
-      if (this.resolveHomeRealmHeraldry(army).realmAspect === aspectId) {
-        ids.push(this.toNumericId(army.entityId));
-      }
-    }
-    if (ids.length > 0) this.clipTroopArmyLayer.playTriumphOnTroops(ids, ASPECT_HEX[aspectId]);
   }
 
   private resolveArmyHeraldry(army: ArmyData) {
@@ -2927,8 +2914,6 @@ ${
     this.unsubscribeArmySigns = undefined;
     this.unsubscribeSides?.();
     this.unsubscribeSides = undefined;
-    this.unsubscribeTriumphVfx?.();
-    this.unsubscribeTriumphVfx = undefined;
     this.unsubscribeStructureOwnership?.();
     this.unsubscribeStructureOwnership = undefined;
     this.armyProjectionSyncs.clear();
