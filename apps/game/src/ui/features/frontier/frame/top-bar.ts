@@ -1,11 +1,12 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { row, stack, text, type UiBox, type UiColor, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
+import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatShort, sharedWords } from "@bibliothecadao/types";
 
-import type { DayClock } from "../hud/day-clock";
+import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import { art, HUD_PART, part, shownMark, storeColor, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { withLanding } from "./landings";
@@ -18,8 +19,6 @@ const MENU_DISC = 36;
 
 export interface DayView {
   clock: DayClock;
-  tip: string;
-  share: number | undefined;
   open: boolean;
   press: () => void;
 }
@@ -167,14 +166,23 @@ const menuButton = (look: HudLook, { open, dot, press }: PhoneBarView["menu"]): 
   );
 };
 
-export const dayMedallion = (look: HudLook, { clock, tip, share, open, press }: DayView): UiBox => {
+const dayTip = (clock: DayClock): string =>
+  [
+    words.dayEnds(clock.endsAt),
+    words.dayLeftCompact(clock.secondsLeft) ? words.dayLeft(clock.secondsLeft) : undefined,
+    clock.tomorrowSeconds === undefined ? undefined : words.tomorrowLasts(clock.tomorrowSeconds),
+  ]
+    .flatMap((phrase) => (phrase ? [words.phraseText(phrase)] : []))
+    .join(" · ");
+
+export const dayMedallion = (look: HudLook, { clock, open, press }: DayView): UiBox => {
   const color = toneColor(look, clock.tone);
   const left = words.dayLeftCompact(clock.secondsLeft);
   return kitOf(look).mark({
     iconUrl: iconUrl("sun"),
     label: words.todayWord,
-    tip,
-    ring: { share: share ?? 0, tint: color },
+    tip: dayTip(clock),
+    ring: { share: dayElapsedShare(clock) ?? 0, tint: color },
     tint: color,
     badge: left ? { word: left, face: "outlined", tint: color } : undefined,
     size: 32,
@@ -183,7 +191,8 @@ export const dayMedallion = (look: HudLook, { clock, tip, share, open, press }: 
   });
 };
 
-export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayView, ring: boolean): UiBox => {
+export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: boolean): UiBox => {
+  const share = dayElapsedShare(clock);
   const { tone, type } = look;
   const left = words.dayLeftCompact(clock.secondsLeft);
   const day = clock.day ?? sharedWords.unknown;
@@ -192,7 +201,7 @@ export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayVi
   return kitOf(look).chip(spoken, {
     pill: true,
     label: words.todayWord,
-    tip,
+    tip: dayTip(clock),
     press,
     expanded: open,
     start: ring
@@ -214,7 +223,7 @@ export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayVi
               attributes: { role: "timer", "data-tone": clock.tone },
             },
           }),
-    attributes: { ...HUD_PART, "data-hud-hung": "" },
+    attributes: { ...HUD_PART, ...HUD_HUNG_MARK },
   });
 };
 

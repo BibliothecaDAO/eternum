@@ -49,7 +49,7 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
   };
 };
 
-export const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
+const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
   const face = view === "token" ? tokenFace(look, plate, selected) : openedFace(look, plate, selected);
   return {
     ...face,

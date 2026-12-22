@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -7,17 +6,19 @@ import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 
-import { labelFace } from "./map-label-drawing";
+import { mapLabelDrawing } from "./map-label-drawing";
 import { tokenReading } from "./token-reading";
 
 const look = hudLook("frontier", false);
+const { faceOf } = mapLabelDrawing(GAME_FAMILIES.frontier);
 beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
 
 const drawnAs = (view: "token" | "open") => (plate: MapPlate) => {
-  const { surface, clear } = drawPart(look, labelFace(look, plate, view, false));
+  const { surface, clear } = drawPart(look, faceOf(plate, view, false));
   drawnLabels.push(clear);
   return surface.querySelector<HTMLElement>("[data-label-face]")!;
 };
@@ -32,9 +33,9 @@ const combatOf = (face: HTMLElement) =>
 
 const nodesIn = (node: UiNode): UiNode[] => [node, ...(node.kind === "box" ? node.children.flatMap(nodesIn) : [])];
 const paintingsOf = (plate: MapPlate) =>
-  nodesIn(labelFace(look, plate, "token", false)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
+  nodesIn(faceOf(plate, "token", false)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
 const dashesOf = (plate: MapPlate) =>
-  nodesIn(labelFace(look, plate, "token", false)).filter((node) => node.kind === "box" && node.paint?.borderDash);
+  nodesIn(faceOf(plate, "token", false)).filter((node) => node.kind === "box" && node.paint?.borderDash);
 
 const army: ArmyPlate = {
   kind: "army",
@@ -80,7 +81,6 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
       undefended: false,
     });
     expect(tokenReading(realm)).toMatchObject({ strength: { tier: 3, count: 1154 }, stamina: null, undefended: false });
-    // A site's token tells its guard, never what it holds (owner, 2026-10-20: "dont display the rift essence").
     expect(tokenReading(rift)).toEqual({
       icon: "rift",
       strength: { tier: 2, count: 300 },
@@ -140,7 +140,6 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     expect(wordsOf(token(army))).toEqual(["T3", "1,400"]);
     expect(wordsOf(token(rift))).toEqual(["T2", "300"]);
     expect(wordsOf(token({ ...rift, icon: "camp", holding: { amount: 650, unit: "Labor" } }))).toEqual(["T2", "300"]);
-    // An undefended structure: a dashed ring, nothing under it.
     expect(dashesOf({ ...realm, guards: [] })).toHaveLength(1);
     expect(dashesOf(realm)).toEqual([]);
     expect(wordsOf(token({ ...realm, guards: [] }))).toEqual([]);

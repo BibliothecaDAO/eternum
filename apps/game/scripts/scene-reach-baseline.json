@@ -47,7 +47,7 @@
   "src/ui/features/game-entry/game-entry-modal.test.tsx",
   "src/ui/features/game-entry/game-entry-settlement.test.tsx",
   "src/ui/features/settlement/construction/building-thumbnail.test.tsx",
-  "src/ui/features/world/containers/top-header/game-finished-pill.test.tsx",
+  "src/ui/features/world/containers/top-header/see-results.test.tsx",
   "src/ui/features/world/containers/top-header/top-header-world.test.tsx",
   "src/ui/features/world/containers/top-header/use-structure-attention.reconnect.test.tsx",
   "src/ui/features/world/containers/top-header/use-structure-attention.test.tsx"

@@ -5,7 +5,7 @@ import { getGameModeConfig } from "@/config/game-modes";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
-import { labelFace } from "@/ui/features/world/map-labels/map-label-drawing";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { buildStructurePlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
 import { buildStoryEventPresentation, readFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
@@ -39,7 +39,10 @@ const publicText = (view: ReactNode) => {
 };
 
 const plateText = (plate: StructurePlate) => {
-  const { surface, clear } = drawPart(FRONTIER_LOOK, labelFace(FRONTIER_LOOK, plate, "open", false));
+  const { surface, clear } = drawPart(
+    FRONTIER_LOOK,
+    mapLabelDrawing(GAME_FAMILIES.frontier).faceOf(plate, "open", false),
+  );
   const text = surface.textContent!;
   clear();
   return text;
