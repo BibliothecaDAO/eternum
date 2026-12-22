@@ -23,7 +23,7 @@ const messages = {
   frame:
     "A screen frames nothing by hand: use the kit's element that is already framed (panel, card, chip, notice, messageCard), or give the kit the one that is missing.",
   press:
-    "A screen builds no button or link of its own: use the kit's button, iconButton, textLink, listRow or card, or give the kit the part that is missing.",
+    "A screen builds no button or link of its own: use the kit's button, iconButton, listRow or card, or give the kit the part that is missing.",
   colour: "A screen makes no colour of its own: name a tint or a tone of the interface kit's look.",
   letters: "A screen sets no letters of its own: use a text role of the interface kit's look (type.body, type.label).",
   room: "A screen's gaps and pads are steps of the spacing scale (SPACING in src/tokens.ts).",
@@ -104,7 +104,7 @@ const pressActs = {
   meta: {
     messages: {
       empty:
-        "A button never takes a press that does nothing: give it null and it shows it waits, or null with disabled: true and it shows it is off.",
+        "A button never takes a press that does nothing: give button or bigButton null and it shows it waits, or null with disabled: true and it shows it is off; an iconButton is not drawn until it has something to do.",
       checksFirst:
         "A press that checks first does nothing when the check fails: check outside it, and hand the button null until there is something to do.",
     },

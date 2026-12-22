@@ -95,7 +95,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
   });
 
   it.each([
-    [words.countdown.create, `export const TITLE = "Create your Realm";`],
+    ["a plain title", `export const TITLE = "Create your Realm";`],
     ["Not found error screen", `export const A = () => <p>Not found</p>;`],
     ["Sites are found while exploring", `export const A = () => <p>Sites are found at 100%</p>;`],
     ["property key named founding", `export const WORDS = { founding: "Creating your Realm…" };`],

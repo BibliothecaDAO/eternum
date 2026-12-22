@@ -169,20 +169,12 @@ const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: nu
 
 const COUNTDOWN_WORDS = {
   opens: (date: string) => `Opens ${date}`,
-  line: (aspectCount: number, days: number | null) =>
-    days === null
-      ? `${aspectCount} Aspects, one hyperstructure to build.`
-      : `${aspectCount} Aspects, ${days} days, one hyperstructure to build.`,
   units: {
     days: "DAYS",
     hours: "HOURS",
     minutes: "MIN",
     seconds: "SEC",
   },
-  rehearsalLive: (name: string) => `${name} live`,
-  playRehearsal: (name: string) => `Play ${name}`,
-  resumeRehearsal: (name: string) => `Resume ${name}`,
-  create: "Create your Realm",
   free: "Free to play",
 } as const;
 const untilOpening = (seconds: number): string => {
@@ -3113,7 +3105,7 @@ const LAUNCHER_HOME_WORDS = {
   place: (rank: number) => `${formatOrdinal(rank)} in the race`,
   questDone: (objective: string, done: number, asked: number) =>
     `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
-  questReward: "Labor and Essence",
+  questReward: `${LABOR} and ${ESSENCE}`,
   claimFailed: "Could not claim. Try again.",
   go: "Go",
   prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,

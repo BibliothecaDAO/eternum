@@ -48,30 +48,6 @@
     ]
   },
   {
-    "name": "account/settings",
-    "frame": "panel",
-    "setup": [
-      {
-        "open": "/lab/app/home/profile/settings?capture=1"
-      },
-      {
-        "until": "document.documentElement.dataset.bootState === 'app-ready'",
-        "ms": 120000
-      },
-      {
-        "wait": 2500
-      },
-      {
-        "click": "section[aria-label=\"Your wallet\"] .app-window__close",
-        "optional": true
-      },
-      {
-        "wait": 800
-      }
-    ],
-    "crop": "[...document.querySelectorAll('section.app-panel')].find((s) => s.querySelector('h2')?.textContent.trim() === 'Account')"
-  },
-  {
     "name": "frontier/explore",
     "frame": "desktop",
     "setup": [

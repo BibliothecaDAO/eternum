@@ -16,6 +16,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
@@ -245,6 +246,18 @@ it("tells a player whose Aspect won their place, Glory and LORDS, and leads to t
   expect(page.textContent).toContain(`5,228${sharedWords.lords}`);
   await press(page, words.app.results);
   expect(page.querySelector("[data-address]")?.textContent).toBe(SEASON_ONE);
+});
+
+it("says a season's board could not be read on its victory place, and reads it again on Try again", async () => {
+  Object.assign(shard, { isListed: true, isDown: true });
+  const { page } = await openLauncherPage(
+    { "/results/:id": <ResultsPage /> },
+    { at: SEASON_ONE_END.replace(SEASON_ONE, LISTED), land: false },
+  );
+  await settled(() => expect(page.textContent).toContain(failureLine("results")));
+  shard.isDown = false;
+  await press(page, words.tryAgain);
+  await settled(() => expect(page.textContent).not.toContain(failureLine("results")));
 });
 
 it("says there is nothing at an address that names no finished season, and leads home", async () => {

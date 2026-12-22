@@ -27,7 +27,7 @@ const toggleLayerMenu = (document, pressed) => {
 
 const signedInPage = (frameRecord = {}) => {
   const dom = new JSDOM(
-    `<button data-press="create">${wordAt("countdown.create")}</button>
+    `<button data-press="create">${wordAt("launcherFounding.create")}</button>
      <div class="aspect-picker__order" data-press="order"></div>
      <button class="app-aspect-card" data-press="aspect"></button>
      <div data-play-item="0x1:7"><button data-play-verb="play" data-press="play">Play</button></div>
