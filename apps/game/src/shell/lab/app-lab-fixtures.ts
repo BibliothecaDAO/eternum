@@ -875,10 +875,10 @@ export const LAB_GLOBAL_CHAT = [
  * rule, or one too short to, so the field is drawn refused; or an email sign-up, suggested nothing.
  */
 export const LAB_NEW_ACCOUNTS = {
-  name: { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: "Maelis" } },
-  "name-refused": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: "Ma" } },
-  "name-email": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: null, suggestedName: null } },
-} as unknown as Record<"name" | "name-refused" | "name-email", Session>;
+  name: { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: "Maelis" } },
+  "name-refused": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: "Ma" } },
+  "name-email": { ...LAB_SESSION, user: { ...LAB_SESSION.user, name: LAB_SESSION.user.id, suggestedName: null } },
+} satisfies Record<"name" | "name-refused" | "name-email", Session>;
 
 /** The sign-in mail the code step names. */
 export const LAB_SIGN_IN_EMAIL = LAB_SESSION.user.email;

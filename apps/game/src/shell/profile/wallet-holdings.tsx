@@ -15,7 +15,7 @@ export interface Holding {
   balance: bigint;
 }
 
-export const useHoldings = (address: string) => {
+export const useHoldings = (address: string | null) => {
   const balances = useTokenBalances(WALLET_TOKENS, address);
   return {
     holdings: WALLET_TOKENS.flatMap(({ key, address }, index): Holding[] => {
@@ -73,4 +73,4 @@ const TokenRow = ({ token, held, ...marks }: TokenRowProps) => (
 
 export const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
 export const symbolOf = ({ key }: Pick<Holding, "key">) => MAINNET_TOKENS[key].symbol;
-const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));
+export const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));

@@ -12,7 +12,7 @@ import { failureSentence } from "@/ui/modules/identity/identity-failures";
  * new one; a refused step says why in `error`.
  */
 export const useEmailCode = (
-  email: string,
+  email: string | null,
   spend: (code: string) => Promise<void>,
   refusal: (cause: unknown) => string,
 ) => {
@@ -22,6 +22,8 @@ export const useEmailCode = (
   const [error, setError] = useState<string | null>(null);
 
   const send = useCallback(async () => {
+    if (email === null) return;
+    setCode("");
     setSent(false);
     setError(null);
     try {
@@ -52,10 +54,7 @@ export const useEmailCode = (
     setError(null);
     if (digits.length === SIGN_IN_CODE_LENGTH) void spendCode(digits);
   };
-  const resend = () => {
-    setCode("");
-    void send();
-  };
+  const resend = () => void send();
   return { email, code, sent, busy, error, type, resend };
 };
 
