@@ -4,6 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
+import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
 import { UiView } from "./ui-view";
@@ -146,6 +147,22 @@ it("keeps a long window's head and foot in view, and scrolls its body, not the p
   expect([...surface.querySelectorAll<HTMLElement>("[style*='translateY']")].map((one) => one.style.transform)).toEqual(
     ["translateY(0px)", "translateY(-200px)"],
   );
+});
+
+it("cuts a long text above its bottom frame where no button stands at its foot", () => {
+  const long = frame({
+    title: "Rules",
+    width: 330,
+    maxHeight: 500,
+    footInset: 20,
+    body: [column([], { height: 2000 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(long, 0, 0, 330, 500);
+  const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 466]);
 });
 
 it("closes a list that asks for it on a press outside it, and leaves its opener's press to its opener", () => {

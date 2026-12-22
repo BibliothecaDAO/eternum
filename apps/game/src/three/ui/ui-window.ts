@@ -26,7 +26,7 @@ const PAGE_MARGIN = 16;
 const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 
 const CARVED = 36;
-const HEAD_EDGE = 14;
+const EDGE = 14;
 const TITLE_ICON = 34;
 const TITLE_SIZES = [
   { from: 400, size: 28 },
@@ -99,13 +99,13 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
           ],
           {
             gap: 8,
-            pad: [HEAD_EDGE, HEAD_EDGE, 8, HEAD_EDGE],
+            pad: [EDGE, EDGE, 8, EDGE],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
         ),
         line(),
-        column(body, { pad: [top, right, hasFoot ? bottom : bottom + footInset, left], scroll: {} }),
+        column(body, { pad: [top, right, hasFoot ? bottom : bottom - EDGE, left], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([row([note], { grow: 1, align: "center" }), ...(actions ?? [])], {
@@ -117,6 +117,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
       {
         width,
         maxHeight,
+        pad: hasFoot ? undefined : [0, 0, EDGE + footInset, 0],
         paint: look.surface.sheet.rest,
         element: { ...dialogElement(title, attributes), layer },
       },
