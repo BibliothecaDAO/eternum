@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { aspectName } from "@bibliothecadao/types";
 
+import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
@@ -88,9 +89,10 @@ const useRetireConfirmed = (shown: LessonShown | null): void => {
   const confirmed = shown?.status === "completed" ? shown.moment : null;
   const latestDismiss = useRef(shown?.dismiss);
   latestDismiss.current = shown?.dismiss;
+  const hiddenByKeyboard = useKeyboardHeight() > 0;
   useEffect(() => {
-    if (confirmed === null) return;
+    if (confirmed === null || hiddenByKeyboard) return;
     const timer = setTimeout(() => latestDismiss.current?.(), CONFIRM_MS);
     return () => clearTimeout(timer);
-  }, [confirmed]);
+  }, [confirmed, hiddenByKeyboard]);
 };
