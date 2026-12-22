@@ -38,7 +38,7 @@ const realmView = () => {
     shownRealmId: REALM.entityId,
     playerStructures: [REALM],
     structureIndex: 0,
-    words: { drop: () => {} },
+    words: { drop: () => {}, hide: () => {} },
     isInitialized: true,
     lastRealmKey: "5,5",
     destroyed: false,
