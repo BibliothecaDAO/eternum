@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
+import { words as wordTable } from "@/ui/design-system/kit/words";
+import { wire as wireFact } from "@/testing/frontier/facts";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import type { HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
@@ -25,7 +27,6 @@ import {
   renderHud,
   historySettles,
   hudPartsDrawn,
-  standing,
   SEASON_PAGE,
   playFrontierHud,
 } from "@/testing/frontier/frontier-hud-page";

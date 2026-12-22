@@ -205,14 +205,15 @@ export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayVi
       : undefined,
     bar: ring || share === undefined ? undefined : { value: share, max: 1, tint: mark },
     end:
-      left !== "" &&
-      text(left, type.strong, mark, {
-        element: {
-          tag: "span",
-          label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
-          attributes: { role: "timer", "data-tone": clock.tone },
-        },
-      }),
+      left === ""
+        ? undefined
+        : text(left, type.strong, mark, {
+            element: {
+              tag: "span",
+              label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
+              attributes: { role: "timer", "data-tone": clock.tone },
+            },
+          }),
     attributes: { ...HUD_PART, "data-hud-hung": "" },
   });
 };

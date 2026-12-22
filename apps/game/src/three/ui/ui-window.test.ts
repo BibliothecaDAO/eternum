@@ -168,19 +168,12 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
 });
 
 it("moves the buttons that do not fit to a second line, inside the window", () => {
-  const names = ["Fill the relics", "Enter the Spire", "Delete the army"];
-  view.show(() =>
-    frame({
-      title: "Army",
-      width: 330,
-      maxHeight: 500,
-      body: [],
-      actions: names.map((name) => button(name, () => {})),
-    }),
-  );
+  const names = ["Fill the relics", "Climb the tower", "Let the army go"];
+  const actions = names.map((name) => button(name, () => {}));
+  view.show(() => overPage(PAGE, frame({ title: "Army", width: 330, maxHeight: 500, body: [], actions })));
   const pageLeft = (element: HTMLElement): number =>
     element === surface ? 0 : parseFloat(element.style.left || "0") + pageLeft(element.parentElement!);
   const rights = names.map((name) => pageLeft(buttonNamed(name)) + parseFloat(buttonNamed(name).style.width));
-  expect(Math.max(...rights)).toBeLessThanOrEqual(330);
+  expect(Math.max(...rights)).toBeLessThanOrEqual(pageLeft(dialog("Army")!) + 330);
   expect(new Set(names.map((name) => buttonNamed(name).style.top)).size).toBeGreaterThan(1);
 });
