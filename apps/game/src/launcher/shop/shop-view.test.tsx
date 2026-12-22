@@ -845,7 +845,7 @@ it("still follows a payment already sent while the Shop is closed", async () => 
   vi.setSystemTime(Date.UTC(2027, 0, 3));
   calendarAnswers(OPENS_AT);
   localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
-  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
   const { page } = await openShop();
   await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.safeToClose));
 });

@@ -171,7 +171,7 @@ it("offers no way to withdraw to a visitor, nor from a season whose shard is gon
 });
 
 it("says there is nothing at an address that names no finished season, and leads home", async () => {
-  const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: "/results/unknown" });
+  const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: "/results/unknown", land: false });
   await settled(() => expect(page.textContent).toContain(words.appState.nothingHereLine));
   await press(page, words.app.play);
   expect(page.querySelector("[data-where]")?.textContent).toBe("/");
