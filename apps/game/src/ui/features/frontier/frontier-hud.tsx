@@ -37,7 +37,7 @@ import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
 import { HudBands } from "./hud/hud-bands";
-import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
+import { ShopOpener, ShopSheet } from "./shop/shop-sheet";
 import { AnnouncementLane } from "./hud/announcement-lane";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { ReopenedNotice } from "./hud/reopened-notice";
@@ -133,7 +133,6 @@ function FrontierHudBodyView({
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
-  useReturnToShop(openShop);
   // Selecting one of the realm's armies opens its panel; a pick in the dock or Today goes the same way.
   const armyPanel = useArmyPanelOpens(
     visit ? null : realm,

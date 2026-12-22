@@ -1,6 +1,6 @@
 import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -44,6 +44,7 @@ import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
 import type { PastSeasonRow, RosterRow, RosterState, SeasonView, StandingState } from "./season-screen";
 
+import { useReportedFailure } from "../windows/service-failure";
 import { faceOf } from "./player-face";
 import { outcomeOf, useBoardOnlySeason, useFinishedSeason, useRaceResult } from "./use-season-result";
 
@@ -59,7 +60,7 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
   const now = useWallClockMinutes();
   const navigate = useNavigate();
   const here = useLocation();
-  useReportedFailure(failure?.error);
+  useReportedFailure("season", failure?.error);
   const result = useRaceResult(address === null ? null : season);
   const boardOnly = useBoardOnlySeason(finished.boardOnly);
   const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
@@ -110,11 +111,6 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
     finishHeight: race?.finishHeight ?? 0,
   };
 };
-
-const useReportedFailure = (error: unknown) =>
-  useEffect(() => {
-    if (error) console.error("shell_read_failed", { service: "season", error });
-  }, [error]);
 
 const useSeason = () => {
   const directory = useDirectory();

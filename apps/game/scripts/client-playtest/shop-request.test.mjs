@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
+import { PAYMENT_IN_FLIGHT_KEY } from "../../src/shell/shop/payment-in-flight-key.ts";
 import { wrongRequest } from "./shop-request.mjs";
 
 const { lords, treasury } = JSON.parse(
@@ -31,7 +32,7 @@ it.each([
   ["another amount", /asked for 451, the price was 450/, asking({ calldata: [treasury, "451", "0"] })],
   ["a refusal not told", /did not say/, { ...right, declined: false }],
   ["no way back", /did not return/, { ...right, backOnTheShelf: false }],
-  ["a payment kept", /never made/, { ...right, kept: ["realms.payment-in-flight:a"] }],
+  ["a payment kept", /never made/, { ...right, kept: [`${PAYMENT_IN_FLIGHT_KEY}:a`] }],
 ])("fails %s", (_, reason, played) => {
   expect(wrongRequest(played)).toMatch(reason);
 });

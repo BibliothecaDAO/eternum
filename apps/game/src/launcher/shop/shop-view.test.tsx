@@ -180,6 +180,7 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
+import { PAYMENT_IN_FLIGHT_KEY } from "@/shell/shop/payment-in-flight-key";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import {
   buttonSaying,
@@ -248,7 +249,7 @@ const gameBeforeItsStart = (
 const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
   JSON.stringify({ owner: null, nonce: null, expiresAt: null, at: 1, ...payment });
 
-const KEPT = `realms.payment-in-flight:${player.account}`;
+const KEPT = `${PAYMENT_IN_FLIGHT_KEY}:${player.account}`;
 const LORDS_ROW = '[data-pay-token="lords"]';
 
 const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>

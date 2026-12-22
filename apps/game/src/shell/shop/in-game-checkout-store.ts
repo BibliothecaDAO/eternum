@@ -3,8 +3,6 @@ import { create } from "zustand";
 import type { ShopGameRef } from "./fragment-payment";
 import type { ShopOrder } from "./fragments-route";
 
-export const SHOP_RETURN = "#shop";
-
 export interface InGameShopCheckoutRequest {
   readonly game: ShopGameRef;
   readonly selection: ShopOrder | null;
