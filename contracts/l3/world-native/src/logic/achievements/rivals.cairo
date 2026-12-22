@@ -1,9 +1,7 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use starknet::storage_access::StorePacking;
 use crate::achievements::{ALLY, DUELIST, RAIDER, TACTICIAN, WARLORD};
-use crate::balance::glory::{
-    RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
-};
+use crate::balance::glory::{RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM};
 use crate::guards::GuardKey;
 use crate::logic::achievements::add;
 use crate::resources::ResourceKey;
@@ -111,8 +109,5 @@ fn rivalry(home: ResourceKey, other: u64) -> Rivalry {
 }
 
 fn write_rivalry(home: ResourceKey, other: u64, rivalry: Rivalry) {
-    crate::state::write()
-        .season
-        .rivalries
-        .write((home.game_id, home.entity_id, other), StorePacking::pack(rivalry));
+    crate::state::write().season.rivalries.write((home.game_id, home.entity_id, other), StorePacking::pack(rivalry));
 }

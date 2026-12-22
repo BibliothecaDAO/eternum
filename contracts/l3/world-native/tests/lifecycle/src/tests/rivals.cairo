@@ -4,9 +4,7 @@ use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::registrar::raise_guardian;
 use crate::achievements::{ALLY, AchievementKey, DUELIST, RAIDER, TACTICIAN, WARLORD};
-use crate::balance::glory::{
-    RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
-};
+use crate::balance::glory::{RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM};
 use crate::boss_powers::{PowerEffects, PowerEffectsKey};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
@@ -15,7 +13,8 @@ use crate::veil_boss::VeilBossKind;
 use super::army_activity::{army, player, slot_army};
 use super::boss_powers::{Rivals, attack, duel, give_power, interval, left, ready, rivals, whole};
 use super::deep_sites::{
-    applied, beside, claim, deployed, descend, fight, fill_stamina, garrison, garrisoned, holding, land_in_hollow, seize, site, slot, stand_beside_the_shadow, wound_beast,
+    applied, beside, claim, deployed, descend, fight, fill_stamina, garrison, garrisoned, holding, land_in_hollow,
+    seize, site, slot, stand_beside_the_shadow, wound_beast,
 };
 
 const ARMY: u128 = 30_000;
@@ -46,8 +45,7 @@ fn arm(d: Deployment, key: ExplorerKey, shield: u128) {
                 .troops
                 .power_effects
                 .write(
-                    (power.game_id, power.entity_id, power.slot),
-                    starknet::storage_access::StorePacking::pack(effects),
+                    (power.game_id, power.entity_id, power.slot), starknet::storage_access::StorePacking::pack(effects),
                 );
         },
     );

@@ -152,9 +152,7 @@ pub fn record_guard_exchange(fight: GuardFight, army_after: u128, guard_after: u
     };
     crate::logic::achievements::record_exchange(
         Exchange {
-            game_id: fight.key.game_id,
-            sides: (army_side(fight.key, fight.army, army_after), guard),
-            foe_falls_to_many,
+            game_id: fight.key.game_id, sides: (army_side(fight.key, fight.army, army_after), guard), foe_falls_to_many,
         },
     );
 }
