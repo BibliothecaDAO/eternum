@@ -6096,6 +6096,29 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "NatureRules",
+      "identity": "0x4e617475726552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>",
+          "id": "0x6761696e73",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "BuildingRule",
       "identity": "0x4275696c64696e6752756c65",
       "scope": "game",
@@ -7989,6 +8012,34 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::buildings::NatureGain": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureGain",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "building",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "gain_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::NatureRules": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureRules",
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>"
         }
       ]
     },

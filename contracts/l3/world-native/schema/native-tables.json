@@ -18,6 +18,7 @@
     "VillagePool": "shared",
     "ProductionRecipe": "shared",
     "BoardRules": "shared",
+    "NatureRules": "shared",
     "ResearchPrice": "shared",
     "ResearchRules": "shared",
     "BuildingRule": "shared",

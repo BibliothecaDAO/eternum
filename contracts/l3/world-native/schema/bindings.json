@@ -1536,6 +1536,10 @@
       "scope": "game"
     },
     {
+      "name": "NatureRules",
+      "scope": "game"
+    },
+    {
       "name": "BuildingRule",
       "scope": "game"
     },

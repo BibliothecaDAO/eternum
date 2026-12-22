@@ -310,6 +310,7 @@ export interface NativeRows {
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
   ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
+  NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_1: bigint; readonly packed_counts_2: bigint; readonly packed_counts_3: bigint; readonly population: { readonly current: number; readonly max: number } };
@@ -425,6 +426,7 @@ export interface NativeKeys {
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
   ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
+  NatureRules: { readonly game_id: number };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint };
@@ -2208,6 +2210,22 @@ export const nativeFactModels = {
       "empire_resource_cap": "u32"
     }
   },
+  "NatureRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "gains": [
+        {
+          "place": "u8",
+          "building": "u8",
+          "gain_bps": "u16"
+        }
+      ]
+    }
+  },
   "BuildingRule": {
     "keys": [
       "game_id",
@@ -2636,6 +2654,7 @@ export const nativeSyncScopes = {
   "VillagePool": "shared",
   "ProductionRecipe": "shared",
   "BoardRules": "shared",
+  "NatureRules": "shared",
   "ResearchPrice": "shared",
   "ResearchRules": "shared",
   "BuildingRule": "shared",
