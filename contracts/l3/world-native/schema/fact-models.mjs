@@ -459,34 +459,6 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::army_relics::ArmyRelic",
-    members: [
-      {
-        name: "kind",
-        type: "world_native::army_relics::RelicKind",
-      },
-      {
-        name: "rank",
-        type: "core::integer::u8",
-      },
-    ],
-  },
-  {
-    type: "enum",
-    name: "core::option::Option::<world_native::army_relics::ArmyRelic>",
-    variants: [
-      {
-        name: "Some",
-        type: "world_native::army_relics::ArmyRelic",
-      },
-      {
-        name: "None",
-        type: "()",
-      },
-    ],
-  },
-  {
-    type: "struct",
     name: "world_native::army_relics::ArmyRelics",
     members: [
       {
@@ -1704,7 +1676,10 @@ export function defineFactModels({ struct, model: declare }) {
     model("TileOccupancy", "game", struct("map::TileKey"), struct("map::TileOccupancy")),
     model("ArmyRelics", "game", struct("troops::ExplorerKey"), struct("army_relics::ArmyRelics")),
     model("ArmyRelicEffect", "game", struct("army_relics::ArmyRelicEffectKey"), struct("army_relics::ArmyRelicEffect")),
-    model("RuinRelic", "game", struct("resources::ResourceKey"), struct("army_relics::ArmyRelic")),
+    model("RuinRelic", "game", struct("resources::ResourceKey"), [
+      { name: "kind", type: "world_native::army_relics::RelicKind" },
+      { name: "rank", type: "core::integer::u8" },
+    ]),
     model("RuinCache", "game", struct("resources::ResourceKey"), [{ name: "fragments", type: "core::integer::u128" }]),
     model("ArmyCombat", "game", struct("troops::ExplorerKey"), struct("combat::ArmyCombat")),
     model("ArmyProgress", "game", struct("troops::ExplorerKey"), struct("progression::ArmyProgress")),
