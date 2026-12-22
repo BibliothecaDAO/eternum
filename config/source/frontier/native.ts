@@ -112,7 +112,6 @@ export const frontierPreset = {
       "ChooseOath",
       "RerollOath",
       "BuyItem",
-      "SpendGlory",
       "UseItem",
       "BuySeal",
       "BuyGiftSeal",

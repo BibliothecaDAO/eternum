@@ -106,7 +106,6 @@
   "apps/game/src/ui/features/frontier/aspect/race-scene.ts": 1,
   "apps/game/src/ui/features/frontier/build/build-fixture.ts": 2,
   "apps/game/src/ui/features/frontier/hud/frontier-nav.tsx": 1,
-  "apps/game/src/ui/features/frontier/hud/hud-glory.ts": 2,
   "apps/game/src/ui/features/frontier/hud/hud-popover.tsx": 2,
   "apps/game/src/ui/features/frontier/hud/hud-scale.ts": 1,
   "apps/game/src/ui/features/frontier/hud/offline-notice.tsx": 1,

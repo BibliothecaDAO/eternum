@@ -276,9 +276,6 @@ const REVERT_WORDS = {
   noBlitzSeason: "No Blitz season is open.",
   campNotYours: "Only the camp's holder can settle it.",
   notOneAccount: "Ask for one account's rating.",
-  notEnoughGlory: "This home does not hold that much Glory.",
-  gloryOwner: "Only the home's owner can spend its Glory.",
-  gloryAmount: "Spend at least 1 Glory.",
 } as const;
 
 const MINE_NAMES = {

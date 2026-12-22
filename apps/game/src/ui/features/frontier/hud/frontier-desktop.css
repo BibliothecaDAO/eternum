@@ -454,14 +454,6 @@
   letter-spacing: 0;
   text-transform: none;
 }
-.frontier-place__live {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-good);
-  box-shadow: 0 0 6px var(--hud-good);
-}
 .frontier-place__dot {
   position: absolute;
   top: -3px;

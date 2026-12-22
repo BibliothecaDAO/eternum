@@ -3,7 +3,7 @@ import {
   nativeQuestConstants as quest,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { DAYS_PER_BAG } from "@bibliothecadao/eternum/expeditions";
-import type { FindKind } from "../../../source/common/native-preset";
+import type { AchievementSteps, FindKind } from "../../../source/common/native-preset";
 import { buildingIds } from "../../../source/frontier/native";
 import { nativePresetForId, nativePresetIdFor } from "../../../source/native";
 import { loadNativePresetConfiguration } from "../registrar/native-preset";
@@ -599,36 +599,35 @@ function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
   if (!preset.race) throw new Error("Glory requires the race");
   validateGlory(glory);
   return new CairoOption(CairoOptionVariant.Some, {
-    daily_line: glory.dailyLine,
-    site_take: glory.siteTake,
-    site_held_seconds: BigInt(glory.siteHeldSeconds),
-    altar_fire: glory.altarFire,
-    stage: glory.stage,
-    veil_band: glory.veilBand,
-    hollow_band: glory.hollowBand,
-    bands_a_day: glory.bandsADay,
-    bane_day: glory.baneDay,
+    glory_by_steps: [...glory.byStep],
+    quest_renown_percent: glory.questRenownPercent,
+    renown_quest_limit: glory.renownQuestLimit,
+    garden_place_kinds: glory.gardenPlaceKinds,
+    achievement_steps: Object.values(glory.achievements).flatMap((steps) => paddedSteps(steps, glory.byStep.length)),
   });
 }
 
+function paddedSteps(steps: AchievementSteps, length: number): bigint[] {
+  const targets =
+    "times" in steps ? steps.times.map((times) => BigInt(times)) : steps.amounts.map((amount) => scaled(amount));
+  return Array.from({ length }, (_, step) => targets[step] ?? 0n);
+}
+
 function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["glory"]>) {
-  const amounts = [
-    glory.dailyLine,
-    glory.siteTake,
-    glory.altarFire,
-    glory.stage,
-    glory.veilBand,
-    glory.hollowBand,
-    glory.baneDay,
-  ];
-  const caps = [glory.bandsADay];
+  const isCount = (value: number) => Number.isSafeInteger(value) && value > 0;
+  const climbs = (steps: AchievementSteps) => {
+    const targets = "times" in steps ? steps.times : steps.amounts;
+    return (
+      targets.length > 0 &&
+      targets.length <= glory.byStep.length &&
+      targets.every((target, step) => isCount(target) && target > (targets[step - 1] ?? 0))
+    );
+  };
   if (
-    amounts.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff_ffff) ||
-    caps.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff) ||
-    !Number.isSafeInteger(glory.siteHeldSeconds) ||
-    glory.siteHeldSeconds < 0
+    ![...glory.byStep, glory.questRenownPercent, glory.renownQuestLimit, glory.gardenPlaceKinds].every(isCount) ||
+    !Object.values(glory.achievements).every(climbs)
   )
-    throw new Error("Invalid Glory rates");
+    throw new Error("Invalid Glory rules");
 }
 
 function validateRace(race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>) {

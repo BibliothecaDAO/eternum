@@ -34,6 +34,9 @@ pub fn choose(
     let gain = crate::oaths::choice_stamina(command.oath);
     grant_choice_stamina(key, army, progress, execution.rules.unbox().troop_stamina_config, gain);
     crate::logic::progression::write(key, progress);
+    crate::logic::achievements::record(
+        crate::resources::ResourceKey { game_id, entity_id: army.owner }, crate::achievements::OATHKEEPER, 1,
+    );
 }
 
 pub fn reroll(

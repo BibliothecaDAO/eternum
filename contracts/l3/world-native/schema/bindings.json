@@ -39,11 +39,6 @@
           "wireId": 80
         },
         {
-          "name": "SpendGlory",
-          "type": "world_native::fragments::SpendGlory",
-          "wireId": 89
-        },
-        {
           "name": "UseItem",
           "type": "world_native::fragments::UseItem",
           "wireId": 82
@@ -312,20 +307,6 @@
         {
           "name": "Shield",
           "type": "()"
-        }
-      ]
-    },
-    {
-      "type": "struct",
-      "name": "world_native::fragments::SpendGlory",
-      "members": [
-        {
-          "name": "home",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "amount",
-          "type": "core::integer::u128"
         }
       ]
     },
@@ -1265,6 +1246,14 @@
     },
     {
       "name": "RaceMember",
+      "scope": "game"
+    },
+    {
+      "name": "Achievement",
+      "scope": "game"
+    },
+    {
+      "name": "Renown",
       "scope": "game"
     },
     {

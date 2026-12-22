@@ -4,7 +4,6 @@ export const nativeCommandBits = {
   "BuySeal": "18889465931478580854784",
   "BuyGiftSeal": "9671406556917033397649408",
   "BuyItem": "1208925819614629174706176",
-  "SpendGlory": "618970019642690137449562112",
   "UseItem": "4835703278458516698824704",
   "ChooseOath": "9444732965739290427392",
   "RerollOath": "75557863725914323419136",
@@ -58,8 +57,7 @@ export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
   "BuyItem": "1208925819614629174706176",
   "UseItem": "4835703278458516698824704",
-  "BuyGiftSeal": "9671406556917033397649408",
-  "SpendGlory": "618970019642690137449562112"
+  "BuyGiftSeal": "9671406556917033397649408"
 } as const;
 export const nativeGamesWrites = [
   "authority_call",
@@ -92,7 +90,6 @@ export interface NativeCommandPayloads {
   BuySeal: undefined;
   BuyGiftSeal: undefined;
   BuyItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly quantity: BigNumberish };
-  SpendGlory: { readonly home: BigNumberish; readonly amount: BigNumberish };
   UseItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly explorer_id: BigNumberish };
   ChooseOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly oath: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined }; readonly replace: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined } };
   RerollOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly index: BigNumberish };

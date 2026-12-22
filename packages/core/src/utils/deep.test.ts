@@ -22,7 +22,6 @@ import {
 } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRowDefinitions } from "../client/native-row";
 import {
-  activeDeepSitePayPerMinute,
   currentArmy,
   currentResourceWeight,
   deepAlliesGarrison,
@@ -666,61 +665,6 @@ describe("unsettled Deep Essence and Labor projection", () => {
     stop();
   });
 
-  it("matches projectedDeepResourcePayout on the next tick and stops on drain-to-zero, day-end, or RaceResult", () => {
-    const { store, rows } = fixture();
-    const amountPerTick = 300n * RESOURCE_PRECISION_BIGINT;
-    const loss = 100n * RESOURCE_PRECISION_BIGINT;
-    rows.DeepRules = [
-      {
-        game_id: 7,
-        loss_per_tick: loss,
-        core_per_tick: amountPerTick,
-        mine_per_tick: 0n,
-        building_pay: { center: 0, ring: 0 },
-        ring_spacing: 6,
-        growth: [12, 24],
-        edge_rings: 1,
-        beasts: [0, 1, 2, 3].map((kind) => ({ count: 0n, bow: kind % 2 === 1 })),
-      },
-    ];
-    rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
-    rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
-    rows.GarrisonSlot = [
-      { game_id: 7, structure_id: 50n, slot: 0, home: 1n },
-      { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
-    ];
-    rows.Guard = [
-      { game_id: 7, structure_id: 50n, slot: 0, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
-      { game_id: 7, structure_id: 50n, slot: 1, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
-    ];
-
-    const rates = { poison: loss };
-    const site = {
-      day: 0,
-      rates,
-      garrisons: [
-        { slot: 1, home: 2n, oaths: 0, venom: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
-        { slot: 0, home: 1n, oaths: 0, venom: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
-      ],
-    };
-    const nextTickProjected = projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420);
-    const activePerMin = activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, 360);
-    expect(activePerMin).toBe(nextTickProjected);
-
-    const dyingSite = {
-      day: 0,
-      rates,
-      garrisons: [{ slot: 0, home: 1n, oaths: 0, venom: 0, troops: { count: loss } }],
-    };
-    expect(activeDeepSitePayPerMinute(store, 7, dyingSite, 1n, amountPerTick, 360)).toBe(0n);
-
-    const dayEnd = dayAtIndex(calendar, 0).end;
-    expect(activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, dayEnd)).toBe(0n);
-
-    rows.RaceResult = [{ game_id: 7, winner: 1, ended_at: 360n, scheduled_end_at: 999999n }];
-    expect(activeDeepSitePayPerMinute(store, 7, site, 1n, amountPerTick, 360)).toBe(0n);
-  });
-
   it("splits Deep payouts after draining each slot at its own rate, including zero loss", () => {
     const { store, rows } = fixture();
     const amount = 300n * RESOURCE_PRECISION_BIGINT;
@@ -737,32 +681,12 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { slot: 1, home: 2n, oaths: 0, venom: 0, troops: { count: 600n * RESOURCE_PRECISION_BIGINT } },
     ];
     rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
-    expect(
-      activeDeepSitePayPerMinute(
-        store,
-        7,
-        { day: 0, rates: { poison: 200n * RESOURCE_PRECISION_BIGINT }, garrisons },
-        1n,
-        amount,
-        360,
-      ),
-    ).toBe(amount / 2n);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(630n * RESOURCE_PRECISION_BIGINT);
     expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * RESOURCE_PRECISION_BIGINT);
 
     rows.DeepRules[0]!.loss_per_tick = 40n * RESOURCE_PRECISION_BIGINT;
     garrisons[0]!.troops.count = RESOURCE_PRECISION_BIGINT;
     garrisons[1]!.troops.count = 41n * RESOURCE_PRECISION_BIGINT;
-    expect(
-      activeDeepSitePayPerMinute(
-        store,
-        7,
-        { day: 0, rates: { poison: 40n * RESOURCE_PRECISION_BIGINT }, garrisons },
-        1n,
-        amount,
-        360,
-      ),
-    ).toBe(amount / 2n);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * RESOURCE_PRECISION_BIGINT);
   });
 });

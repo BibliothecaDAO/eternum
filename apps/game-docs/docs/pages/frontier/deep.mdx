@@ -87,22 +87,15 @@ minutes):
   caption="Select a Deep site with an army picked to view its per-tick payout, green poison drain, guard slots, and fight preview."
 />
 
-**Glory** is won by play. Holding Hyperstructure archives and Bane altars pays it each tick. Essence cores and Ethereal
-mines pay your realm directly in Essence or labor and give no Glory. An Essence core pays {FRONTIER.deep.corePerTick}
-Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and an Ethereal mine pays {FRONTIER.deep.minePerTick}
-labor per tick ({FRONTIER.deep.richMinePerTick} on a rich mine). Each site's payout is one pool, shared among its
-surviving guards by troop count.
+**Glory** comes from achievements. Each step you reach pays Glory once ({FRONTIER.glory.steps} for steps 1 to
+{FRONTIER.glory.stepCount}; Crown has {FRONTIER.glory.crownSteps} steps). **Renown** raises your Glory by
+{FRONTIER.glory.renownPerQuest} for each daily quest you finish, up to {FRONTIER.glory.renownMost}. Holding Deep sites
+pays no Glory of its own, though achievements count what you do in the Deep.
 
-| Way to win Glory                   | Glory                                                              | Limit                                                    |
-| ---------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| Take a site a rival Aspect held    | {FRONTIER.glory.siteTake}                                          | Held {FRONTIER.glory.siteHeldHours} h, once a site a day |
-| A Bane altar fires                 | {FRONTIER.glory.altarFire}, shared by its guards                   | Each firing                                              |
-| Raise your Aspect's Hyperstructure | {FRONTIER.glory.stage} a stage, shared by the builders             | Each tick it grows                                       |
-| A strong beast band                | {FRONTIER.glory.veilBand} Veil, {FRONTIER.glory.hollowBand} Hollow | {FRONTIER.glory.bandsADay} a day                         |
-| Your part of a World Bane day      | {FRONTIER.glory.baneDay}                                           | Once a day                                               |
-
-Past {FRONTIER.glory.dailyLine} Glory in a day, a realm wins half. Glory you hold buys Fragments, one for one, in the
-shop; the Glory you won still counts on the race board.
+Essence cores and Ethereal mines pay your realm directly in Essence or labor. An Essence core pays
+{FRONTIER.deep.corePerTick} Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and an Ethereal mine pays
+{FRONTIER.deep.minePerTick} labor per tick ({FRONTIER.deep.richMinePerTick} on a rich mine). Each site's payout is one
+pool, shared among its surviving guards by troop count.
 
 ## Guard slots, troop drain, and PvP
 
@@ -129,11 +122,9 @@ shop; the Glory you won still counts on the race board.
   gains nothing more while it holds troops, and loses everything when it empties. Select a guard to inspect its Oaths,
   relic effects, and poison rate.
 - **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
-- **Pay by ring:** the Heart pays {FRONTIER.deep.payCenter} hyperstructure height and Glory per tick. A ring Archive
-  pays {FRONTIER.deep.payRing}. The Archive's guards split its Glory by troop count, while the whole Aspect gains the
-  hyperstructure height. Archive guards keep earning their full Glory during a rival Team Bane
-  ([Banes and Triumphs](/frontier/banes#rival-team-banes)). A Bane altar pays {FRONTIER.deep.payRing} charge and Glory
-  per tick. Its guards split the Glory by troop count.
+- **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} hyperstructure height per tick, and a ring Archive adds
+  {FRONTIER.deep.payRing} (the whole Aspect gains it). A Bane altar fills the Bane bar by {FRONTIER.deep.payRing} per
+  tick while guarded.
 - **Bane altar trigger:** when your Aspect's bane bar reaches {FRONTIER.deep.altarThreshold}, it resets to 0 and sends a
   Team Bane onto the rival Aspect with the tallest hyperstructure for the next game day, skipping any rival already
   blocked or already targeted for tomorrow. No Team Bane is issued on the last day of the season

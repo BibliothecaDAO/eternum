@@ -68,12 +68,8 @@ pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, a
                 (target.game_id, target.entity_id),
                 crate::aspects::order_aspect(packed, order),
             );
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: attacker }, raiders, context,
-            );
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: defender }, defenders, context,
-            );
+            crate::logic::deep_armies::enter(ExplorerKey { game_id: 3, explorer_id: attacker }, raiders, context);
+            crate::logic::deep_armies::enter(ExplorerKey { game_id: 3, explorer_id: defender }, defenders, context);
         },
     );
 }

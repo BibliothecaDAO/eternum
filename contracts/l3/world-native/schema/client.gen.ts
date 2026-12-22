@@ -33,8 +33,10 @@ export const nativeIdentifiers = {
     "DEEP_GUARD_SLOTS": 4
   },
   "ring": {
+    "SURFACE": 0,
     "VEIL": 1,
     "HOLLOW": 2,
+    "DEEP": 3,
     "RING_COUNT": 3,
     "DARK": 4
   },
@@ -63,6 +65,30 @@ export const nativeIdentifiers = {
     "SECOND_WIND_STAGE": 2,
     "PALE_MOON_STAGE": 3,
     "SPOILS_STAGE": 4
+  },
+  "achievement": {
+    "CROWN": 1,
+    "BUILDER": 2,
+    "SCHOLAR": 3,
+    "GARDENER": 4,
+    "FIGHTER": 5,
+    "OATHKEEPER": 6,
+    "WELL_FINDER": 7,
+    "TACTICIAN": 8,
+    "EXPLORER": 9,
+    "CHAMPION": 10,
+    "SLAYER": 11,
+    "CONQUEROR": 12,
+    "SEEKER": 13,
+    "RELIC_MASTER": 14,
+    "BREAKER": 15,
+    "ARCHIVIST": 16,
+    "ALTAR_GUARD": 17,
+    "MINER": 18,
+    "ALLY": 19,
+    "RAIDER": 20,
+    "DUELIST": 21,
+    "WARLORD": 22
   },
   "arrival": {
     "SLOTS_PER_DAY": 48
@@ -269,6 +295,8 @@ export interface NativeRows {
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
   BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number; readonly count: bigint };
+  Renown: { readonly game_id: number; readonly entity_id: bigint; readonly earned: bigint; readonly quests: number };
   GlorySpent: { readonly game_id: number; readonly entity_id: bigint; readonly spent: bigint };
   GloryDay: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly won: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
@@ -394,6 +422,8 @@ export interface NativeKeys {
   RaceRules: { readonly game_id: number };
   BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number };
+  Renown: { readonly game_id: number; readonly entity_id: bigint };
   GlorySpent: { readonly game_id: number; readonly entity_id: bigint };
   GloryDay: { readonly game_id: number; readonly entity_id: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
@@ -947,6 +977,51 @@ export const nativeFactModels = {
       "parent": "Structure",
       "value": "zero",
       "meaning": "This home has earned no Glory or height contribution yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Achievement": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "achievement"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "achievement": "u8",
+      "count": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has counted nothing for this yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Renown": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "earned": "u128",
+      "quests": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
       "parentKeys": {
         "game_id": "game_id",
         "entity_id": "entity_id"
@@ -2954,6 +3029,16 @@ export const nativeSyncScopes = {
   "RaceRules": "shared",
   "BlitzRules": "shared",
   "RaceMember": "shared",
+  "Achievement": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "Renown": {
+    "entities": [
+      "entity_id"
+    ]
+  },
   "GlorySpent": "shared",
   "GloryDay": {
     "entities": [

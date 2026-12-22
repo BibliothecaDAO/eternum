@@ -260,9 +260,7 @@ fn complete_guard_capture(
         attacker.owner
     };
     family::capture_deep_guard(
-        crate::deep::DeepCapture {
-            site: target.key, slot, defender_home: defender.home, defender_before, army_home,
-        },
+        crate::deep::DeepCapture { site: target.key, slot, defender_home: defender.home, defender_before, army_home },
         context.timestamp,
     );
 }
@@ -404,7 +402,9 @@ pub fn guard_attack(
         defender_oaths: crate::logic::progression::held_oaths(defender_key, context),
         ..combat_context(game_id, attacker, defender, context),
     };
-    let fighters = (family::guard_fighter(GuardSource::Guard((guard_key, 10000))), family::army_fighter(defender_key, defender));
+    let fighters = (
+        family::guard_fighter(GuardSource::Guard((guard_key, 10000))), family::army_fighter(defender_key, defender),
+    );
     let (attacker_after, defender_after) = resolve_battle(
         game_id, fighters, guard.troops, defender.troops, combat, context,
     );

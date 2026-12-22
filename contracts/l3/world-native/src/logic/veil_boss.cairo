@@ -71,8 +71,11 @@ fn beat(key: ExpeditionDiscoveryKey, boss: VeilBoss, context: ExecutionContext) 
     write(key, VeilBoss { beaten: true, ..boss });
     let home = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
     crate::logic::boss_powers::fill_home_shields(home, key.epoch, boss, context);
-    let owner = crate::logic::structures::owner(home);
-    crate::logic::fragments::add(key.game_id, owner, boss.points.into());
+    crate::logic::fragments::add(key.game_id, crate::logic::structures::owner(home), boss.points.into());
+    crate::logic::achievements::record(home, crate::achievements::SLAYER, 1);
+    if boss.points == veil_boss_rules().points_limit {
+        crate::logic::achievements::record(home, crate::achievements::CONQUEROR, 1);
+    }
 }
 
 fn strengthen(key: ExpeditionDiscoveryKey, boss: VeilBoss, troops: u128) {

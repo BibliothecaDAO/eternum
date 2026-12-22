@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|BOOST_SECONDS|QTY)$/;
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|BOOST_SECONDS|QTY)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -44,6 +44,7 @@ export async function readBalanceConstants(root) {
     nativeQuestConstants: await readQuestConstants(root),
     nativeBaneConstants: await readBaneConstants(root),
     nativeRaceConstants: await readRaceConstants(root),
+    nativeAchievementConstants: await readAchievementConstants(root),
     nativeArrivalConstants: await readArrivalConstants(root),
     nativeOathConstants: await readOathConstants(root),
     nativeResearchConstants: await readResearchConstants(root),
@@ -132,20 +133,22 @@ export async function readLands(root) {
   };
 }
 
-function unsignedLists(source) {
+function unsignedLists(source, widths = "8|16|32") {
   return Object.fromEntries(
-    [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[u(?:8|16|32); ([0-9]+)\] = \[([0-9,\s]*)\];$/gm)].map(
-      ([, name, length, body]) => {
-        const values = body
-          .split(",")
-          .map((value) => value.trim())
-          .filter(Boolean)
-          .map(Number);
-        if (values.length !== Number(length))
-          throw new Error(`${name} declares ${length} values and lists ${values.length}`);
-        return [name, values];
-      },
-    ),
+    [
+      ...source.matchAll(
+        new RegExp(`^pub const ([A-Z][A-Z0-9_]*): \\[u(?:${widths}); ([0-9]+)\\] = \\[([0-9,\\s]*)\\];$`, "gm"),
+      ),
+    ].map(([, name, length, body]) => {
+      const values = body
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map(Number);
+      if (values.length !== Number(length))
+        throw new Error(`${name} declares ${length} values and lists ${values.length}`);
+      return [name, values];
+    }),
   );
 }
 
@@ -198,6 +201,17 @@ export async function readReleaseConstants(root) {
 
 async function readRaceConstants(root) {
   return unsignedConstants(await readFile(new URL("src/race.cairo", root), "utf8"));
+}
+
+async function readAchievementConstants(root) {
+  const [names, balance] = await Promise.all(
+    ["achievements", "balance/glory"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
+  );
+  return {
+    ...unsignedConstants(names, "8"),
+    ...unsignedConstants(balance, "8|16"),
+    ...unsignedLists(balance, "32|128"),
+  };
 }
 
 async function readBaneConstants(root) {

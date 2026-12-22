@@ -35,6 +35,13 @@ type QuestRules = {
   essence: CairoScalar;
   bonus_percent: CairoScalar;
 };
+type GloryRules = {
+  glory_by_steps: CairoScalar[];
+  quest_renown_percent: CairoScalar;
+  renown_quest_limit: CairoScalar;
+  garden_place_kinds: CairoScalar;
+  achievement_steps: CairoScalar[];
+};
 type BaneRules = {
   chance_step: CairoScalar;
   quorum_percent: CairoScalar;
@@ -70,7 +77,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
       definition.settlement.spacing,
     ),
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
-    glory: record("GLORY_RULES", "crate::glory::GloryRules", present<CairoRow>(definition.economy.glory, "Glory")),
+    glory: gloryModule(present<GloryRules>(definition.economy.glory, "Glory"), achievementNames()),
     settlement: settlementModule(definition.settlement),
   };
 }
@@ -90,7 +97,6 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     land: landModule(blitzLands, blitzLandOfBiome),
     rating: blitzRatingModule(blitzRating),
     map: blitzMapModule(blitzMap),
-    glory: "pub const GLORY_RULES: crate::glory::GloryRules = crate::glory::NO_GLORY;",
   };
 }
 
@@ -744,6 +750,31 @@ function questsModule(quests: QuestRules): string {
     number("ESSENCE_AMOUNT", "u128", quests.essence),
     number("BONUS_PERCENT", "u16", quests.bonus_percent),
   ].join("\n\n");
+}
+
+function achievementNames(): string[] {
+  const glory = nativePresetForId(FRONTIER_S1_PRESET_ID).glory;
+  if (!glory) throw new Error("The release's preset must have Glory");
+  return Object.keys(glory.achievements);
+}
+
+function gloryModule(glory: GloryRules, names: string[]): string {
+  assertAchievementsNumbered(names);
+  return [
+    numbers("GLORY_BY_STEPS", "u32", glory.glory_by_steps),
+    number("QUEST_RENOWN_PERCENT", "u8", glory.quest_renown_percent),
+    number("RENOWN_QUEST_LIMIT", "u16", glory.renown_quest_limit),
+    number("GARDEN_PLACE_KINDS", "u8", glory.garden_place_kinds),
+    numbers("ACHIEVEMENT_STEPS", "u128", glory.achievement_steps),
+  ].join("\n\n");
+}
+
+function assertAchievementsNumbered(names: string[]): void {
+  names.forEach((name, index) => {
+    const constant = name.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase();
+    if (cairoConstant("src/achievements.cairo", constant) !== index + 1)
+      throw new Error(`Season 1 achievements: ${name} is not number ${index + 1} in src/achievements.cairo`);
+  });
 }
 
 function quietDays(): number {

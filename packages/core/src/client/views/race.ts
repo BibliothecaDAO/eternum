@@ -2,13 +2,10 @@ import { aspects, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/type
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRaceConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
-import { mapDay } from "../../utils/days";
-import { seasonCalendar } from "./quests";
 
 export const RACE_MODELS = [
   "RaceRules",
   "RaceMember",
-  "GlorySpent",
   "AspectHyperstructure",
   "RaceResult",
   "HomeAspect",
@@ -23,7 +20,6 @@ export const RACE_MODELS = [
 export interface RaceMemberRow {
   home: bigint;
   glory: bigint;
-  spent: bigint;
   contribution: bigint;
   mine: boolean;
 }
@@ -108,12 +104,9 @@ function readAspectMembers(
   for (const row of memberships) {
     const member = store.requireOrAbsent("RaceMember", { game_id: gameId, entity_id: row.home });
     if (!member.known) return member;
-    const spent = store.requireOrAbsent("GlorySpent", { game_id: gameId, entity_id: row.home });
-    if (!spent.known) return spent;
     members.push({
       home: row.home,
       glory: member.known.glory,
-      spent: spent.known.spent,
       contribution: member.known.contribution,
       mine: row.home === home,
     });
@@ -138,12 +131,6 @@ function readOwnAspect(
 }
 
 export const gloryAmount = (raw: bigint | string): number => Number(BigInt(raw)) / RESOURCE_PRECISION;
-
-export const ownHeldGlory = (board: RaceBoard): number | null => {
-  if (!board.own) return null;
-  const mine = board.own.members.find((member) => member.mine);
-  return mine ? gloryAmount(mine.glory - mine.spent) : 0;
-};
 
 export const compareAspectMembers = (a: { glory: bigint; home: bigint }, b: { glory: bigint; home: bigint }): number =>
   a.glory === b.glory ? (a.home < b.home ? -1 : 1) : a.glory > b.glory ? -1 : 1;
@@ -175,16 +162,4 @@ export function rankRaceStandings<Row extends { aspect: number; height: number }
     row.rank = index + 1;
   });
   return ranked;
-}
-
-export function readGloryWonToday(
-  store: NativeFactStore,
-  gameId: number,
-  home: bigint,
-  timestamp: number,
-): NativeFactResult<bigint> {
-  const won = store.requireOrAbsent("GloryDay", { game_id: gameId, entity_id: home });
-  if (!won.known) return won;
-  const today = mapDay(seasonCalendar(store, gameId), timestamp);
-  return { known: today !== null && Number(won.known.day) === today.index ? won.known.won : 0n };
 }

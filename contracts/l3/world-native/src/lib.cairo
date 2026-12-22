@@ -1,3 +1,4 @@
+pub mod achievements;
 pub mod army_relics;
 pub mod arrivals;
 pub mod aspects;

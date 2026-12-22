@@ -287,9 +287,7 @@ fn a_boss_poisons(scale: u8, points: u8) {
     let game_id = veil.home.game_id;
     face(veil, boss(veil).site_id, 9_000, 9_000);
     let interval = interval(d, game_id);
-    assert_eq!(
-        effects(d, key), PowerEffects { venom: points, venom_tick: veil.now / interval, ..Default::default() },
-    );
+    assert_eq!(effects(d, key), PowerEffects { venom: points, venom_tick: veil.now / interval, ..Default::default() });
     let hurt = left(d, key);
     let mut now = next_tick(d, game_id, veil.now) + 2 * interval;
     touch(veil, 3, now);
@@ -355,9 +353,7 @@ fn venom_leaves_one_troop_to_a_beast_so_that_a_hit_takes_its_site() {
     let slot = GuardKey { game_id: veil.home.game_id, structure_id: beast, slot: 0 };
     let tick = veil.now / interval(d, veil.home.game_id);
     for (minutes, troops) in array![(5_u64, 50_u128), (30, 1)] {
-        let settled = interact_with_state(
-            d.games, || crate::logic::boss_powers::settle_guard(slot, tick + minutes),
-        );
+        let settled = interact_with_state(d.games, || crate::logic::boss_powers::settle_guard(slot, tick + minutes));
         assert_eq!(settled.troops.count, whole(troops));
     }
     fight(veil, beast, out(veil.center, 1, RING_TWO + 1), 30);
@@ -433,7 +429,9 @@ fn an_army_the_living_kitsune_charmed_deals_less_to_a_beast_and_loses_as_much() 
         let beast = beast_apart(veil);
         assert_eq!(face(veil, beast, 30_000, 30_000), (whole(10_000), whole(10_000)));
         face(veil, boss(veil).site_id, 30_000, 30_000);
-        assert_eq!(effects(veil.expedition.d, veil.expedition.key), PowerEffects { charm: points, ..Default::default() });
+        assert_eq!(
+            effects(veil.expedition.d, veil.expedition.key), PowerEffects { charm: points, ..Default::default() },
+        );
         assert_eq!(face(veil, beast, 30_000, 30_000), (whole(10_000), whole(dealt)));
     }
 }
@@ -478,8 +476,7 @@ fn the_living_ammit_has_a_shield_that_is_full_again_when_it_grows() {
 
 fn next_army(veil: Veil) -> u64 {
     slot_army(
-        veil.expedition.d,
-        RealmSlotKey { game_id: veil.home.game_id, structure_id: veil.home.entity_id, slot: 1 },
+        veil.expedition.d, RealmSlotKey { game_id: veil.home.game_id, structure_id: veil.home.entity_id, slot: 1 },
     )
 }
 
@@ -507,10 +504,7 @@ fn beating_ammit_shields_every_army_until_nightfall_and_a_deploy_or_a_reinforce_
         }
         stand(d, key, out(veil.center, 0, 1));
         rest(veil, 1_000);
-        interact_with_state(
-            d.games,
-            || crate::logic::boss_powers::remove_army(key),
-        );
+        interact_with_state(d.games, || crate::logic::boss_powers::remove_army(key));
         applied(d, game_id, recruit(veil, key, boss(veil).site_id), veil.now);
         assert_eq!(effects(d, key).shield, share_of(whole(1_001), points));
 
@@ -547,8 +541,6 @@ fn a_transfer_takes_venom_along_and_the_receiver_keeps_the_larger_one() {
         veil.now,
     );
     applied(d, game_id, command, veil.now);
-    let venom = PowerEffects {
-        venom: 10, venom_tick: veil.now / interval(d, game_id), ..Default::default(),
-    };
+    let venom = PowerEffects { venom: 10, venom_tick: veil.now / interval(d, game_id), ..Default::default() };
     assert_eq!((effects(d, key), effects(d, second)), (venom, venom));
 }

@@ -62,9 +62,7 @@ pub mod RelicsLogic {
     #[abi(embed_v0)]
     impl BossPowers of crate::boss_powers::IBossPowers<ContractState> {
         fn strengths(
-            self: @ContractState,
-            game_id: u32,
-            fighters: (crate::boss_powers::Fighter, crate::boss_powers::Fighter),
+            self: @ContractState, game_id: u32, fighters: (crate::boss_powers::Fighter, crate::boss_powers::Fighter),
         ) -> (crate::boss_powers::Strength, crate::boss_powers::Strength) {
             crate::logic::boss_powers::strengths(game_id, fighters)
         }
@@ -77,9 +75,7 @@ pub mod RelicsLogic {
         ) -> (u64, u64) {
             crate::logic::boss_powers::leave_effects(game_id, fighters, struck, tick)
         }
-        fn settle_guard(
-            ref self: ContractState, key: crate::guards::GuardKey, tick: u64,
-        ) -> crate::guards::Guard {
+        fn settle_guard(ref self: ContractState, key: crate::guards::GuardKey, tick: u64) -> crate::guards::Guard {
             crate::logic::boss_powers::settle_guard(key, tick)
         }
     }

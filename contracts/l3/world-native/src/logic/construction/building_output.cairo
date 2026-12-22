@@ -1,5 +1,5 @@
 use crate::buildings::BoardRules;
-use crate::geometry::neighbor;
+use crate::geometry::{neighbor, neighbor_at_distance};
 use crate::logic::buildings::{building, building_key};
 use crate::resources::ResourceKey;
 use crate::structures::StructureBase;
@@ -69,6 +69,50 @@ pub fn places_touching(key: ResourceKey, coord: Coord, ignored: Coord) -> Array<
         }
     }
     places
+}
+
+fn is_garden(key: ResourceKey, coord: Coord) -> bool {
+    let category = category_at(key, coord);
+    coord != CASTLE_PLOT
+        && category != 0
+        && crate::buildings::produced_resource(category) != 0
+        && places_touching(key, coord, coord).len() >= crate::balance::glory::GARDEN_PLACE_KINDS.into()
+}
+
+pub fn touches_garden(key: ResourceKey, coord: Coord) -> bool {
+    if is_garden(key, coord) {
+        return true;
+    }
+    for direction in 0_u8..6 {
+        if is_garden(key, neighbor(coord, direction)) {
+            return true;
+        }
+    }
+    false
+}
+
+pub fn gardens(key: ResourceKey, level: u8) -> u128 {
+    let mut gardens = 0;
+    for radius in 1..Into::<u8, u32>::into(level) + 2 {
+        for direction in 0_u8..6 {
+            let corner = neighbor_at_distance(CASTLE_PLOT, direction, radius);
+            for step in 0..radius {
+                if is_garden(key, neighbor_at_distance(corner, (direction + 2) % 6, step)) {
+                    gardens += 1;
+                }
+            }
+        }
+    }
+    gardens
+}
+
+pub fn standing_buildings(key: ResourceKey) -> u128 {
+    let counts = crate::logic::buildings::counts(key);
+    let mut standing: u128 = 0;
+    for category in 1..=crate::buildings::BOARD_CATEGORY_COUNT {
+        standing += crate::buildings::building_count(counts, category).into();
+    }
+    standing - 1
 }
 
 pub fn holds(places: Span<u8>, place: u8) -> bool {

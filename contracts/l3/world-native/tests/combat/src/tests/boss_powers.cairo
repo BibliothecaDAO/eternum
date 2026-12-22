@@ -1,5 +1,7 @@
 use world_test_support::tests::combat_formula::*;
-use crate::boss_powers::{Power, PowerEffects, Strength, Struck, after_exchange, drained, strength, thick_hide, venom_loss};
+use crate::boss_powers::{
+    Power, PowerEffects, Strength, Struck, after_exchange, drained, strength, thick_hide, venom_loss,
+};
 use crate::logic::expedition_rules::boss_power_rules;
 use crate::veil_boss::VeilBossKind;
 
@@ -23,12 +25,7 @@ fn strike(count: u128, foe_count: u128, attacker: Strength, defender: Strength) 
     };
     let (army_struck, foe_struck) = army
         .attack_with_context(ref foe, battle, stamina(), crate::balance::rules::TROOP_DAMAGE_CONFIG, 120, 0);
-    (
-        count - army.count / RESOURCE_PRECISION,
-        foe_count - foe.count / RESOURCE_PRECISION,
-        army_struck,
-        foe_struck,
-    )
+    (count - army.count / RESOURCE_PRECISION, foe_count - foe.count / RESOURCE_PRECISION, army_struck, foe_struck)
 }
 
 fn strength_of(power: Option<Power>, effects: PowerEffects) -> Strength {
@@ -53,7 +50,9 @@ fn inferno_grows_for_three_hits_on_one_foe_and_starts_again_on_another() {
         let wyvern = power(VeilBossKind::Wyvern, points);
         let mut effects: PowerEffects = Default::default();
         for dealt in expected {
-            let (_, foe_lost, struck, foe_struck) = strike(30_000, 30_000, strength_of(wyvern, effects), Default::default());
+            let (_, foe_lost, struck, foe_struck) = strike(
+                30_000, 30_000, strength_of(wyvern, effects), Default::default(),
+            );
             assert_eq!(foe_lost, dealt);
             effects = after_exchange(effects, wyvern, struck, FOE, None, foe_struck, TICK, boss_power_rules());
         }

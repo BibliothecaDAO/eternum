@@ -13,7 +13,6 @@ import { formatShort } from "@bibliothecadao/types";
 import { type ReactNode, useState } from "react";
 
 import type { HudSurface } from "./frontier-nav";
-import { hudGloryTip, showHudGlory, type HudGloryState } from "./hud-glory";
 import { useHudPlaces } from "./hud-places";
 import { HudPopoverRoot } from "./hud-popover";
 import { useHudScale } from "./hud-scale";
@@ -143,7 +142,7 @@ export const FrontierPlaces = ({
   onSurface: (surface: HudSurface | null) => void;
   research?: boolean;
   shop?: boolean;
-  glory?: HudGloryState | null;
+  glory?: number;
   lead?: ReactNode;
 }) => {
   const unread = useUnreadImportantCount(surface === "feed");
@@ -154,13 +153,12 @@ export const FrontierPlaces = ({
   if (shop) places.set("shop", SHOP_PLACE);
   const tabs = DESKTOP_PLACE_ORDER.flatMap((key) => places.get(key) ?? []);
   const toggle = (key: HudSurface) => onSurface(surface === key ? null : key);
-  const seasonGlory = showHudGlory(glory) ? glory : null;
   return (
     <div className="frontier-commands pointer-events-auto">
       {lead}
       <nav aria-label="Places" role="tablist" className="frontier-places">
         {tabs.map((tab) => {
-          const withGlory = tab.key === "season" && seasonGlory !== null;
+          const seasonGlory = tab.key === "season" && glory ? glory : undefined;
           return (
             <button
               key={tab.key}
@@ -168,14 +166,14 @@ export const FrontierPlaces = ({
               role="tab"
               aria-selected={surface === tab.key}
               aria-label={tab.ariaLabel}
-              data-glory={withGlory ? "true" : undefined}
-              data-tip={withGlory ? hudGloryTip(seasonGlory) : undefined}
+              data-glory={seasonGlory ? "true" : undefined}
+              data-tip={seasonGlory && words.deep.glory(seasonGlory)}
               className="ui-popover ui-pick frontier-place"
               onClick={() => toggle(tab.key)}
             >
               <Icon name={tab.icon} size={16} />
               <span>{tab.label}</span>
-              {withGlory && <SeasonGloryReadout glory={seasonGlory} />}
+              {seasonGlory && <SeasonGloryReadout glory={seasonGlory} />}
               {tab.dot && <span className="frontier-place__dot" data-dot="" aria-label={tab.dot} />}
               {tab.count !== undefined && (
                 <span
@@ -195,15 +193,14 @@ export const FrontierPlaces = ({
   );
 };
 
-const SeasonGloryReadout = ({ glory }: { glory: HudGloryState }) => (
+const SeasonGloryReadout = ({ glory }: { glory: number }) => (
   <>
     <span className="frontier-place__sep" aria-hidden="true">
       ·
     </span>
     <span className="frontier-place__glory" data-glory-value="">
-      {formatShort(glory.glory)}
+      {formatShort(glory)}
     </span>
-    {glory.active && <span className="frontier-place__live" data-glory-live="" aria-hidden="true" />}
   </>
 );
 

@@ -1,3 +1,4 @@
+pub mod achievements;
 pub mod base;
 pub mod boss_powers;
 pub mod capture;
@@ -13,6 +14,7 @@ pub mod hyperstructures;
 pub mod map;
 pub mod points;
 pub mod prizes;
+pub mod quest_progress;
 pub mod rating;
 pub mod results;
 pub mod roster;

@@ -158,7 +158,9 @@ pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
             return;
         }
         let size = if taken.defender_home == 0 {
-            crate::logic::deep_sites::beast_size(taken.site)
+            let troops = crate::logic::deep_sites::beast_size(taken.site);
+            crate::logic::achievements::guard_beaten(home, crate::expeditions::DEEP, troops);
+            troops
         } else {
             taken.defender_before
         };
@@ -169,15 +171,13 @@ pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
         crate::logic::quest_progress::site_cleared(home, timestamp);
     }
     if taken.army_home != 0 {
-        claim_for_glory(taken.site, home, timestamp);
+        claim_site(taken.site, home, timestamp);
     }
 }
 
-fn claim_for_glory(site: ResourceKey, home: ResourceKey, timestamp: u64) {
+fn claim_site(site: ResourceKey, home: ResourceKey, timestamp: u64) {
     let previous_owner = crate::logic::structures::owner(site);
-    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
     let new_owner = claim(site, home.entity_id);
-    crate::logic::glory::win(home, crate::glory::GloryWin::Site((site.entity_id, held_by)), timestamp);
     crate::logic::stories::emit_entity_story(
         site,
         new_owner,
