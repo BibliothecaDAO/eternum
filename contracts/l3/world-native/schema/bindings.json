@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "28c11f8ff22e5fe8632d8cad151a7169fb3b003bf53d7aae20887b3bb2bdd3af",
+  "schemaIdentity": "7141e4d88dd8fa7f5117da54742d560c5fa63f46cc0918cc1fcbd74d6531fc3c",
   "commandAbi": [
     {
       "type": "interface",
@@ -1440,6 +1440,10 @@
       "scope": "game"
     },
     {
+      "name": "ArmyStamina",
+      "scope": "game"
+    },
+    {
       "name": "ArmyDiscovery",
       "scope": "game"
     },
@@ -1513,6 +1517,10 @@
     },
     {
       "name": "RealmKnowledge",
+      "scope": "game"
+    },
+    {
+      "name": "RealmResearch",
       "scope": "game"
     },
     {

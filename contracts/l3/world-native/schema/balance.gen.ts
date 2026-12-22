@@ -12,7 +12,6 @@ export const nativeRuleConstants = {
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
   "LOGISTICS_STEP_STAMINA": 30,
   "RESEARCH_STEP_STAMINA": 10,
-  "CATCH_UP_LIMIT": 3,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
   "ENTRY_ROSTER": 2,
@@ -442,4 +441,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "a8593359ef8b3e4cc62f2d0b29da1f2e07d4205d424a5790b6d7e7ba5d8f65b4";
+export const nativeBalanceIdentity = "6721ad713f2f81537abc3457b8e274f96f29b34c0c60632959a9f8809799f122";
