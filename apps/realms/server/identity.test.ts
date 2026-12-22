@@ -4184,63 +4184,6 @@ describe("shared links", () => {
     expect(fragmentCredits()).toEqual([paid, paid]);
   });
 
-  const joinOnBrowserOf = async (held: Awaited<ReturnType<typeof player>>, code: string, name: string) => {
-    const friend = await player(name, held.browser);
-    await visit(held.browser, code);
-    return friend;
-  };
-  const paidFor = () => fragmentCredits().map(({ id, amount }) => [id, amount]);
-
-  it("counts two friends on one browser as one, whether they earn it in the same minute or later", async () => {
-    const sharer = await player("one-browser-sharer");
-    const code = await inviteCode(sharer);
-    const first = await joinBy(code, "one-browser-first");
-    const second = await joinOnBrowserOf(first, code, "one-browser-second");
-    const third = await joinOnBrowserOf(first, code, "one-browser-third");
-    const elsewhere = await joinBy(code, "one-browser-elsewhere");
-    expect((await sharer.tally()).joined).toBe(4);
-    relay.mockClear();
-    first.beatBoss();
-    second.beatBoss();
-    await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: 100 });
-    third.beatBoss();
-    await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 1, fragmentsEarned: 100 });
-    elsewhere.beatBoss();
-    await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ activated: 4, friendsPaid: 2, fragmentsEarned: 200 });
-    expect(paidFor()[1]).toEqual([`friend:${elsewhere.realmsId}`, 100]);
-  });
-
-  it("counts one person once whoever invited their accounts, by browser or by mailbox", async () => {
-    const sharer = await player("ring-sharer");
-    const other = await player("ring-other");
-    const first = await joinBy(await inviteCode(sharer), "ring-friend");
-    const sameBrowser = await joinOnBrowserOf(first, await inviteCode(other), "ring-browser");
-    const sameMailbox = await joinBy(await inviteCode(other), "ring-friend+alt");
-    relay.mockClear();
-    first.beatBoss();
-    await minuteCron();
-    sameBrowser.beatBoss();
-    sameMailbox.beatBoss();
-    await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
-    expect(await other.tally()).toMatchObject({ joined: 2, activated: 2, friendsPaid: 0, fragmentsEarned: 0 });
-    expect(paidFor()).toEqual([[`friend:${first.realmsId}`, 100]]);
-  });
-
-  it("pays nothing for a friend whose browser the sharer signed in on after they joined", async () => {
-    const sharer = await player("late-browser-sharer");
-    const friend = await joinBy(await inviteCode(sharer), "late-browser-friend");
-    await player("late-browser-sharer", friend.browser);
-    relay.mockClear();
-    friend.beatBoss();
-    await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
-    expect(paidFor()).toEqual([]);
-  });
-
   it("stops retrying a permanently refused invite payout without counting it as paid, while retrying 409 shard_chain_differs", async () => {
     const sharer = await player("refused-payout-sharer");
     publishAspects(sharer.account, 3);
@@ -4621,6 +4564,63 @@ describe("shared links", () => {
       },
     };
   };
+  const joinOnBrowserOf = async (held: Awaited<ReturnType<typeof player>>, code: string, name: string) => {
+    const friend = await player(name, held.browser);
+    await visit(held.browser, code);
+    return friend;
+  };
+  const paidFor = () => fragmentCredits().map(({ id, amount }) => [id, amount]);
+
+  it("counts two friends on one browser as one, whether they earn it in the same minute or later", async () => {
+    const sharer = await player("one-browser-sharer");
+    const code = await inviteCode(sharer);
+    const first = await joinBy(code, "one-browser-first");
+    const second = await joinOnBrowserOf(first, code, "one-browser-second");
+    const third = await joinOnBrowserOf(first, code, "one-browser-third");
+    const elsewhere = await joinBy(code, "one-browser-elsewhere");
+    expect((await sharer.tally()).joined).toBe(4);
+    relay.mockClear();
+    first.beatBoss();
+    second.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: 100 });
+    third.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 1, fragmentsEarned: 100 });
+    elsewhere.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ activated: 4, friendsPaid: 2, fragmentsEarned: 200 });
+    expect(paidFor()[1]).toEqual([`friend:${elsewhere.realmsId}`, 100]);
+  });
+
+  it("counts one person once whoever invited their accounts, by browser or by mailbox", async () => {
+    const sharer = await player("ring-sharer");
+    const other = await player("ring-other");
+    const first = await joinBy(await inviteCode(sharer), "ring-friend");
+    const sameBrowser = await joinOnBrowserOf(first, await inviteCode(other), "ring-browser");
+    const sameMailbox = await joinBy(await inviteCode(other), "ring-friend+alt");
+    relay.mockClear();
+    first.beatBoss();
+    await minuteCron();
+    sameBrowser.beatBoss();
+    sameMailbox.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
+    expect(await other.tally()).toMatchObject({ joined: 2, activated: 2, friendsPaid: 0, fragmentsEarned: 0 });
+    expect(paidFor()).toEqual([[`friend:${first.realmsId}`, 100]]);
+  });
+
+  it("pays nothing for a friend whose browser the sharer signed in on after they joined", async () => {
+    const sharer = await player("late-browser-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "late-browser-friend");
+    await player("late-browser-sharer", friend.browser);
+    relay.mockClear();
+    friend.beatBoss();
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
+    expect(paidFor()).toEqual([]);
+  });
+
   const openSecondSeason = (endedGame = gameId) => {
     const nextGame = endedGame + 1;
     heralds.set(`${shard}/games`, {
