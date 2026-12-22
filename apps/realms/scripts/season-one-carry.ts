@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { shortString } from "starknet";
@@ -23,6 +23,7 @@ const PARTS = { eternal: ["glory", "skin"], fragments: ["fragments"] } as const 
 export const GLORY_SCALE = 10n;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
+const ACCOUNT_DELETED = "410 account_deleted";
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
 const CARRY_ORIGIN = "https://play.realms.party";
 const CHECKED_FACTOR = { glory: 10n, fragments: 1n } as const;
@@ -249,17 +250,34 @@ const sendOne = async (origin: string, token: string, request: CarryRequest) => 
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify(request.body),
   });
-  return response.ok;
+  if (response.ok) return { request, refusal: null };
+  const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
+  const code = typeof answer?.error === "string" ? answer.error : "no reason given";
+  return { request, refusal: `${response.status} ${code}` };
 };
 
 const sendPass = async (origin: string, token: string, requests: readonly CarryRequest[]) => {
-  const failed: CarryRequest[] = [];
+  const refused: { request: CarryRequest; refusal: string }[] = [];
   for (let start = 0; start < requests.length; start += SENT_AT_ONCE) {
     const batch = requests.slice(start, start + SENT_AT_ONCE);
     const answers = await Promise.all(batch.map((request) => sendOne(origin, token, request)));
-    failed.push(...batch.filter((_, index) => !answers[index]));
+    refused.push(...answers.flatMap(({ request, refusal }) => (refusal === null ? [] : [{ request, refusal }])));
   }
-  return failed;
+  return refused;
+};
+
+const countByRefusal = (refused: readonly { refusal: string }[]) => {
+  const counts: Record<string, number> = {};
+  for (const { refusal } of refused) counts[refusal] = (counts[refusal] ?? 0) + 1;
+  return counts;
+};
+
+const deletedFileOf = (planFile: string) => `${planFile}.deleted`;
+
+const readDeleted = (planFile: string): ReadonlySet<string> => {
+  if (!existsSync(deletedFileOf(planFile))) return new Set();
+  const { deleted } = JSON.parse(readFileSync(deletedFileOf(planFile), "utf8")) as { deleted: CarryRequest[] };
+  return new Set(deleted.map((request) => JSON.stringify(request)));
 };
 
 const matchedNumber = (value: unknown, pattern: RegExp): bigint => {
@@ -601,10 +619,26 @@ export const sendPlan = async (files: KeptFiles, planFile: string, token: string
   const plan = readPlan(planFile);
   if (!reportCheck(files, plan)) return false;
   const { origin, requests } = plan;
+  const deleted: CarryRequest[] = [];
   let left: readonly CarryRequest[] = requests;
-  for (let pass = 0; pass < PASSES && left.length > 0; pass += 1) left = await sendPass(origin, token, left);
+  let refusals: Record<string, number> = {};
+  for (let pass = 0; pass < PASSES && left.length > 0; pass += 1) {
+    const refused = await sendPass(origin, token, left);
+    const failed = refused.filter(({ refusal }) => refusal !== ACCOUNT_DELETED);
+    deleted.push(...refused.filter(({ refusal }) => refusal === ACCOUNT_DELETED).map(({ request }) => request));
+    left = failed.map(({ request }) => request);
+    refusals = countByRefusal(failed);
+  }
   writeFileSync(`${planFile}.failed`, `${JSON.stringify({ failed: left })}\n`, { mode: 0o600 });
-  console.log(JSON.stringify({ sent: requests.length - left.length, failed: left.length }));
+  writeFileSync(deletedFileOf(planFile), `${JSON.stringify({ deleted })}\n`, { mode: 0o600 });
+  console.log(
+    JSON.stringify({
+      sent: requests.length - left.length - deleted.length,
+      deletedAccounts: { requests: deleted.length, ...totalsOf(deleted) },
+      failed: left.length,
+      refusals,
+    }),
+  );
   return left.length === 0;
 };
 
@@ -615,11 +649,19 @@ export const readBack = async (files: KeptFiles, planFile: string): Promise<bool
   if (!manifest) throw new Error("the directory does not reach the chain");
   if (BigInt(chainId) !== CARRY_CHAIN) throw new Error(`the directory lists ${chainId}`);
   const rows = await rowsOnChain(manifest);
-  const missing = plan.requests.flatMap(({ path, body }, index) =>
-    isOnChain(rows, path, body) ? [] : [{ kind: "not on the chain", at: requestAt(index) }],
+  const deleted = readDeleted(planFile);
+  const absent = plan.requests.flatMap((request, index) =>
+    isOnChain(rows, request.path, request.body) ? [] : [{ request, at: requestAt(index) }],
   );
-  for (const { kind, at } of missing) console.error(`${kind}: ${at}`);
-  console.log(JSON.stringify({ onChain: plan.requests.length - missing.length, missing: missing.length }));
+  const missing = absent.filter(({ request }) => !deleted.has(JSON.stringify(request)));
+  for (const { at } of missing) console.error(`not on the chain: ${at}`);
+  console.log(
+    JSON.stringify({
+      onChain: plan.requests.length - absent.length,
+      deletedAccounts: absent.length - missing.length,
+      missing: missing.length,
+    }),
+  );
   return missing.length === 0;
 };
 
