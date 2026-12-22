@@ -5,9 +5,10 @@ import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
 import { readEnrolledAccounts } from "./day-open";
 import type { IdentityEnv } from "./env";
-import { GAME_ID, HOME, RELEASE, snapshot } from "./fixtures/shard-world";
+import { DAY_UNIT_SECONDS, GAME_ID, HOME, RELEASE, SEASON_START, snapshot, TODAY } from "./fixtures/shard-world";
 import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf, shopStandingOf } from "./shop-game";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { dayAtIndex } from "../../../packages/core/src/utils/days";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
@@ -139,7 +140,33 @@ it("refuses to read entitlements in a game on a shard the directory does not lis
   await expect(read("0xa1", { chainId: "0x2", gameId: 1 })).rejects.toThrow("shard_not_listed");
 });
 
-const heraldOf = (level: number, bosses: Record<string, unknown>[], claims: Record<string, unknown>[] = []) => {
+const HOME_ASPECT = 1;
+const RIVAL_ASPECT = 2;
+const boonOf = (aspect: number, day: number, boon: string | null, banes: Record<string, unknown>[] = []) => ({
+  game_id: GAME_ID,
+  aspect,
+  day: String(day),
+  boon,
+  banes,
+});
+const seasonDay = (index: number) =>
+  dayAtIndex(
+    {
+      seed: 1n,
+      startMainAt: SEASON_START,
+      scheduledEndAt: SEASON_START + 40 * DAY_UNIT_SECONDS,
+      endAt: SEASON_START + 40 * DAY_UNIT_SECONDS,
+      dayUnitSeconds: DAY_UNIT_SECONDS,
+    },
+    index,
+  );
+
+const heraldOf = (
+  level: number,
+  bosses: Record<string, unknown>[],
+  claims: Record<string, unknown>[] = [],
+  boons: Record<string, unknown>[] = [],
+) => {
   const { models, ...read } = snapshot(null, null, null, [], null);
   const own = models
     .find(({ model }) => model === "Structure")!
@@ -152,6 +179,9 @@ const heraldOf = (level: number, bosses: Record<string, unknown>[], claims: Reco
     GameRelease: models.find(({ model }) => model === "GameRelease")!.rows,
     GameRegistry: models.find(({ model }) => model === "GameRegistry")!.rows,
     Structure: own,
+    SliceRules: models.find(({ model }) => model === "SliceRules")!.rows,
+    HomeAspect: [{ key: "0x1", value: { game_id: GAME_ID, home: HOME, aspect: HOME_ASPECT } }],
+    BoonDay: boons.map((value, index) => ({ key: `0x${index + 1}`, value })),
     VeilBoss: bosses.map((value, index) => ({ key: `0x${index + 1}`, value })),
     BoonPackClaimed: claims.map((value, index) => ({ key: `0x${index + 1}`, value })),
     PackClaimed: [
@@ -192,6 +222,26 @@ it("reads the Realm's castle level, and a Veil boss it beat on any day but none 
     boonDay: null,
   });
   expect(await standingWith([bossOf(HOME, 3, true), bossOf(HOME, 4, false)])).toMatchObject({ veilBossBeaten: true });
+});
+
+it("reads the Boon of the Realm's own Aspect for that game day alone, whatever Banes lie on it", async () => {
+  const { env } = await envOn([], []);
+  const boonDayAt = async (now: number, boons: Record<string, unknown>[]) => {
+    const herald = heraldOf(1, [], [], boons);
+    vi.stubGlobal("fetch", herald);
+    return (await shopStandingOf(env, herald, () => now)("0xa1", { chainId: CHAIN, gameId: GAME_ID })).boonDay;
+  };
+  const today = seasonDay(TODAY);
+  const won = [boonOf(HOME_ASPECT, TODAY, "Hunter")];
+  const sameKindBane = [{ kind: "Hunter", sender: RIVAL_ASPECT }];
+  expect(await boonDayAt(today.start - 1, won)).toBeNull();
+  expect(await boonDayAt(today.start, won)).toBe(TODAY);
+  expect(await boonDayAt(today.end - 1, won)).toBe(TODAY);
+  expect(await boonDayAt(today.end, won)).toBeNull();
+  expect(await boonDayAt(today.start, [boonOf(RIVAL_ASPECT, TODAY, "Hunter")])).toBeNull();
+  expect(await boonDayAt(today.start, [boonOf(HOME_ASPECT, TODAY, null, sameKindBane)])).toBeNull();
+  expect(await boonDayAt(today.start, [boonOf(HOME_ASPECT, TODAY, "Hunter", sameKindBane)])).toBe(TODAY);
+  expect(await boonDayAt(SEASON_START - 1, won)).toBeNull();
 });
 
 it("reads what the account already took, a Boon's pack with its day", async () => {

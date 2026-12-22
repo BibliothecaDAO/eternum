@@ -1,6 +1,10 @@
 import { FRAGMENT_CENTS, RealmLevels, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants, nativeOffers } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { dayOf } from "../../utils/days";
+import type { NativeFactStore } from "../native-fact-store";
+import { readBoonDay } from "./boons";
+import { seasonCalendar } from "./season-calendar";
 
 export type ShopItemKind = NativeRows["AccountItem"]["item_kind"];
 type OfferId = keyof typeof nativeOffers;
@@ -76,6 +80,22 @@ export interface ShopStanding {
   readonly veilBossBeaten: boolean;
   readonly boonDay: number | null;
 }
+
+export const BOON_PACK_MODELS = ["SliceRules", "GameRegistry", "HomeAspect", "BoonDay"] as const;
+
+export const readBoonPackDay = (
+  store: NativeFactStore,
+  gameId: number,
+  home: bigint,
+  timestamp: number,
+): number | null => {
+  const today = dayOf(seasonCalendar(store, gameId), timestamp);
+  if (!today) return null;
+  const { aspect } = store.require("HomeAspect", { game_id: gameId, home });
+  const read = readBoonDay(store, gameId, aspect, today.index);
+  if (!read.known) throw new Error(read.unknown);
+  return read.known.day.boon === null ? null : today.index;
+};
 
 type SaleMoment = (typeof nativeOffers)[PackForSale]["moment"];
 const hasCastle = ({ castleLevel }: ShopStanding, level: RealmLevels) => castleLevel !== null && castleLevel >= level;

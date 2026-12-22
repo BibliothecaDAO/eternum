@@ -1,6 +1,8 @@
 import type { IdentityAuth } from "./auth";
 import {
+  BOON_PACK_MODELS,
   boonPackClaim,
+  readBoonPackDay,
   SEASON_CLAIMED_PACKS,
   type PackClaim,
   type ShopStanding,
@@ -163,28 +165,37 @@ export const shopStandingOf = (
     const shard = await directoryShardOf(env.DB, game.chainId);
     if (!shard) throw new Error("shard_not_listed");
     const account = await accountOf(realmsId);
-    const [castleLevel, winners] = await Promise.all([
-      castleLevelOf(shard.url, game.gameId, account, now()),
+    const [realms, winners] = await Promise.all([
+      realmStandingOf(shard.url, game.gameId, account, now()),
       veilBossWinnersOn(env, fetchShard, game),
     ]);
     if (winners === null) throw new Error("veil_bosses_unread");
-    return { castleLevel, veilBossBeaten: winners.has(accountKey(account)), boonDay: null };
+    return { ...realms, veilBossBeaten: winners.has(accountKey(account)) };
   };
 };
 
-const castleLevelOf = async (shardUrl: string, gameId: number, account: string, now: number) => {
+const realmStandingOf = async (
+  shardUrl: string,
+  gameId: number,
+  account: string,
+  now: number,
+): Promise<Pick<ShopStanding, "castleLevel" | "boonDay">> => {
   const facts = await readGameFacts(
     shardUrl,
     gameId,
-    ["Structure"],
+    ["Structure", ...BOON_PACK_MODELS],
     now * 1000,
     { actor: account, owned: ["Structure"] },
     await readReleaseCatalogue(shardUrl),
   );
-  const levels = [...facts.inGame("Structure", gameId)]
-    .filter(({ owner, base }) => owner === BigInt(account) && base.category === StructureType.Realm)
-    .map(({ base }) => base.level);
-  return levels.length > 0 ? Math.max(...levels) : null;
+  const realms = [...facts.inGame("Structure", gameId)].filter(
+    ({ owner, base }) => owner === BigInt(account) && base.category === StructureType.Realm,
+  );
+  const boonDays = realms.map(({ entity_id }) => readBoonPackDay(facts, gameId, entity_id, now));
+  return {
+    castleLevel: realms.length > 0 ? Math.max(...realms.map(({ base }) => base.level)) : null,
+    boonDay: boonDays.find((day) => day !== null) ?? null,
+  };
 };
 
 export const shopAccessOf = (
