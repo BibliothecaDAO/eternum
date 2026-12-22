@@ -4191,7 +4191,7 @@ describe("shared links", () => {
     const transientChain = await joinBy(code, "transient-payout-friend");
     permanentlyRefused.beatBoss();
     relay.mockClear();
-    relay.mockResolvedValueOnce(Response.json({ error: "already_credited" }, { status: 409 }));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_not_found" }, { status: 409 }));
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
@@ -4641,6 +4641,21 @@ describe("shared links", () => {
     return nextGame;
   };
 
+  const answerAsEndedGame = (endedGame: number, taken: ReadonlyMap<string, "same" | "differs">) => {
+    relay.mockImplementation(async (_operation, input) => {
+      const credit = input as { id: string; gameId: number };
+      if (credit.gameId !== endedGame || taken.get(credit.id) === "same") return Response.json({});
+      const error = taken.get(credit.id) === "differs" ? "already_credited" : "game_ended";
+      return Response.json({ error }, { status: 409 });
+    });
+    onTestFinished(() => void relay.mockImplementation(async () => Response.json({})));
+  };
+  const askedIn = (game: number) =>
+    fragmentCredits()
+      .filter((credit) => credit.gameId === game)
+      .map(({ id, amount }) => [id, amount])
+      .sort();
+
   it("pays for a friend's first Veil boss once ever: a second season pays nothing", async () => {
     const sharer = await player("once-ever-sharer");
     const friend = await joinBy(await inviteCode(sharer), "once-ever-friend");
@@ -4678,24 +4693,44 @@ describe("shared links", () => {
     ]);
     publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, false])));
     relay.mockClear();
+    answerAsEndedGame(gameId, new Map());
     await minuteCron();
-    expect(fragmentCredits()).toEqual([]);
+    expect(askedIn(gameId)).toEqual([[`friend:${left.realmsId}`, 100]]);
+    expect(askedIn(nextGame)).toEqual([]);
     publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, true])));
     await minuteCron();
     await minuteCron();
-    expect(fragmentCredits()).toHaveLength(3);
-    expect(fragmentCredits()).toEqual(
-      expect.arrayContaining(
-        [left, refused, idle].map(({ realmsId }) => ({
-          id: `friend:${realmsId}`,
-          realmsId: sharer.realmsId,
-          chainId,
-          gameId: nextGame,
-          amount: 100,
-        })),
-      ),
-    );
+    expect(askedIn(gameId)).toHaveLength(1);
+    expect(askedIn(nextGame)).toEqual([left, refused, idle].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort());
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 4, fragmentsEarned: 400 });
+  });
+
+  it("asks an ended season first whether it took a payout whose answer was lost, and pays it nowhere else when it did", async () => {
+    const sharer = await player("lost-answer-sharer");
+    const code = await inviteCode(sharer);
+    const lost = await joinBy(code, "lost-answer-friend");
+    const changed = await joinBy(code, "lost-answer-changed");
+    for (const friend of [lost, changed]) friend.beatBoss();
+    relay.mockClear();
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 0 });
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([lost, changed].map(({ account }) => [account, true])));
+    relay.mockClear();
+    answerAsEndedGame(
+      gameId,
+      new Map([
+        [`friend:${lost.realmsId}`, "same"],
+        [`friend:${changed.realmsId}`, "differs"],
+      ]),
+    );
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(gameId)).toEqual([lost, changed].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort());
+    expect(askedIn(nextGame)).toEqual([]);
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
   });
 
   it("pays a leader 200 Fragments in one payout for each friend, the first and the 200th alike, and in the next season too", async () => {

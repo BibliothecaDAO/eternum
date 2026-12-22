@@ -23,7 +23,7 @@ export interface ShareGame {
   gameId: number;
 }
 
-interface UnpaidNowhere {
+interface RefusedNowhere {
   chainId: null;
   gameId: null;
 }
@@ -300,11 +300,11 @@ export function createShareStore(db: D1Database) {
                 (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
          FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
          LEFT JOIN "share_payouts" p
-           ON p."id" = 'friend:' || j."friend" AND p."paid_at" IS NULL
+           ON p."id" = 'friend:' || j."friend" AND p."refused_at" IS NOT NULL
          WHERE (j."activated_at" IS NULL OR p."id" IS NOT NULL)
            AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
       )
-      .all<{ friend: string; sharer: string; accounts: string | null } & (ShareGame | UnpaidNowhere)>();
+      .all<{ friend: string; sharer: string; accounts: string | null } & (ShareGame | RefusedNowhere)>();
     return joins.results
       .filter((join) => join.chainId === null || !isOpen(join))
       .map(({ friend, sharer, accounts }) => ({ friend, sharer, accounts: accounts?.split(",") ?? [] }));
@@ -334,7 +334,7 @@ export function createShareStore(db: D1Database) {
          ON CONFLICT ("id") DO UPDATE
            SET "chain_id" = excluded."chain_id", "game_id" = excluded."game_id", "amount" = excluded."amount",
                "refused_at" = NULL
-           WHERE "paid_at" IS NULL`,
+           WHERE "refused_at" IS NOT NULL`,
       )
       .bind(
         `friend:${friend}`,
@@ -364,14 +364,14 @@ export function createShareStore(db: D1Database) {
     return counted.results.some(({ email }) => mailboxOf(email) === mailboxOf(own.email));
   };
 
-  const unpaidPayouts = async (games: readonly ShareGame[]): Promise<SharePayout[]> => {
+  const unpaidPayouts = async (): Promise<SharePayout[]> => {
     const unpaid = await db
       .prepare(
         `SELECT "id", "sharer" AS "realmsId", "chain_id" AS "chainId", "game_id" AS "gameId", "amount"
          FROM "share_payouts" WHERE "paid_at" IS NULL AND "refused_at" IS NULL ORDER BY "created_at", "id"`,
       )
       .all<SharePayout>();
-    return unpaid.results.filter(openGameCheck(games));
+    return unpaid.results;
   };
 
   const markPaid = (id: string, now: number) =>

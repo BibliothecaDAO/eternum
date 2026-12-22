@@ -9,7 +9,7 @@ import { aspectOn } from "./account-aspect";
 import { playerAccounts } from "./account-chain";
 import { accountKey, gloryOn, veilBossWinnersOn } from "./player-accounts";
 import type { IdentityEnv } from "./env";
-import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
+import { creditFragmentsOf, isAlreadyCredited, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
@@ -175,15 +175,15 @@ export async function handleShareReport(world: ShareWorld) {
 
 export async function settleShareInvites(world: ShareWorld) {
   const now = nowSeconds();
-  const { games } = await settleShares(world, now);
-  await deliverSharePayouts(world, games, now);
+  await settleShares(world, now);
+  await deliverSharePayouts(world, now);
 }
 
 async function settleShares(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
   const games = await readSeasonGames(world);
   const pending = await store.pendingJoins(games ?? []);
-  if (games === null) return { unsettled: pending.length, games: [] };
+  if (games === null) return { unsettled: pending.length };
   const unsettled = new Set<string>();
   const activated = new Set<string>();
   for (const game of games) {
@@ -197,7 +197,7 @@ async function settleShares(world: ShareWorld, now: number) {
         activated.add(join.friend);
       }
   }
-  return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length, games };
+  return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length };
 }
 
 export type InviteClaim = { invite: { name: string | null } } | { refused: InviteRefusal } | "unknown" | null;
@@ -256,12 +256,12 @@ const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
 const hasWon = (winners: ReadonlySet<string>, accounts: readonly string[]) =>
   accounts.some((account) => winners.has(accountKey(account)));
 
-async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[], now: number) {
+async function deliverSharePayouts(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
-  for (const payout of await store.unpaidPayouts(games)) {
+  for (const payout of await store.unpaidPayouts()) {
     try {
       const sent = await world.creditFragments(payout);
-      if (sent.ok) {
+      if (sent.ok || (await isAlreadyCredited(sent))) {
         await store.markPaid(payout.id, now);
       } else if (await isPermanentRelayRefusal(sent)) {
         await store.markRefused(payout.id, now);
