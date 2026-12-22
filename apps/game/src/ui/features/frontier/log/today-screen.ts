@@ -107,7 +107,6 @@ const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
   kitOf(look).chip(words.dayBanner.questFragmentDrip(fragments), {
     iconUrl: iconUrl("fragment"),
     tint: "gold",
-    attributes: { "data-today-quest-fragments": "" },
   });
 
 const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox => {

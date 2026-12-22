@@ -138,10 +138,11 @@ describe("Today", () => {
   });
 
   it("shows daily quest Fragments when the quest pays them, with or without the week, and hides them at zero", () => {
-    const paid = (props: Partial<TodayView>) => drawToday(props).querySelector("[data-today-quest-fragments]");
+    const said = (props: Partial<TodayView>) => drawToday(props).textContent;
     const drip = { min: 20, max: 40 };
-    expect(paid({ week: WEEK, questFragments: drip })?.textContent).toBe(words.dayBanner.questFragmentDrip(drip));
-    expect(paid({ questFragments: drip })?.textContent).toBe(words.dayBanner.questFragmentDrip(drip));
-    expect(paid({ week: WEEK, questFragments: { min: 0, max: 0 } })).toBeNull();
+    const nothing = { min: 0, max: 0 };
+    expect(said({ week: WEEK, questFragments: drip })).toContain(words.dayBanner.questFragmentDrip(drip));
+    expect(said({ questFragments: drip })).toContain(words.dayBanner.questFragmentDrip(drip));
+    expect(said({ week: WEEK, questFragments: nothing })).not.toContain(words.dayBanner.questFragmentDrip(nothing));
   });
 });
