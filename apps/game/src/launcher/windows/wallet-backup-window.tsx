@@ -9,6 +9,7 @@ import type { UiChildren } from "@/three/ui/ui-node";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import { callOf } from "@/ui/modules/identity/wallet-send";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { PasskeyWindow, walletUnread } from "./passkey-window";
@@ -57,7 +58,11 @@ const BackupChange = ({
   offered,
   onDone,
   onClose,
-}: BackupWindowProps & { wallet: DefaultWallet; standing: WalletStanding; onDone: (line: string) => void }) => {
+}: Required<BackupWindowProps> & {
+  wallet: DefaultWallet;
+  standing: WalletStanding;
+  onDone: (line: string) => void;
+}) => {
   if (standing.takenOver) return <LineWindow body={[read(said.takenOver)]} onClose={onClose} />;
   if (standing.backup !== null)
     return <RemoveBackup wallet={wallet} backup={standing.backup} onDone={onDone} onClose={onClose} />;
@@ -84,7 +89,7 @@ const RemoveBackup = ({
   <PasskeyWindow
     title={said.removeTitle(shortAddress(backup))}
     body={[read(said.removeLine)]}
-    calls={[backupRemoveCall(wallet.address, backup)]}
+    calls={[callOf(backupRemoveCall(wallet.address, backup))]}
     change={{}}
     verb={said.remove}
     kind="danger"

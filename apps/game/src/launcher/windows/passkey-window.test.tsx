@@ -109,6 +109,7 @@ it("shows the Realms wallet's fee in LORDS before its passkey confirms, and open
       expect.anything(),
       expect.any(Function),
       expect.any(AbortSignal),
+      undefined,
     );
     expect(braavos.connections()).toEqual([]);
   } finally {
@@ -167,6 +168,7 @@ it("signs nothing whose fee rose past the one shown: a stale send is priced agai
       expect.anything(),
       expect.any(Function),
       expect.any(AbortSignal),
+      undefined,
     );
   } finally {
     signOut();

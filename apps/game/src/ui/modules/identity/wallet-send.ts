@@ -165,6 +165,8 @@ const feeTokenSpentBy = (calls: AskedCall[]) =>
 /** ERC-20 entrypoints whose second and third arguments are LORDS leaving the wallet: sent, or approved for a pull. */
 const SPENDING = new Set(["transfer", "approve"]);
 
+export const callOf = ({ calldata, ...call }: AskedCall): Call => ({ ...call, calldata: [...calldata] });
+
 export interface WalletChangeProof {
   backupProof?: string;
 }

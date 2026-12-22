@@ -8,6 +8,7 @@ import { button, loadingRows, read } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
+import { callOf } from "@/ui/modules/identity/wallet-send";
 
 import { failureText } from "./failure-text";
 import { PasskeyWindow } from "./passkey-window";
@@ -44,7 +45,7 @@ const BackupSteps = ({ wallet, offered, onDone, onClose }: Omit<AddBackupProps, 
     <PasskeyWindow
       title={said.confirmTitle(shortAddress(proven.backup))}
       body={[read(words.wallet.update.line)]}
-      calls={[backupAddCall(wallet.address, proven.backup)]}
+      calls={[callOf(backupAddCall(wallet.address, proven.backup))]}
       change={{ backupProof: proven.proof }}
       onLanded={() => {
         onDone(said.added);
@@ -87,7 +88,7 @@ const ChooseBackup = ({
   useEffect(() => {
     if (isLost) onClose();
   }, [isLost, onClose]);
-  const useIt = (verb: string) =>
+  const confirmUse = (verb: string) =>
     button(verb, () => void use(), {
       kind: "primary",
       size: "large",
@@ -98,7 +99,7 @@ const ChooseBackup = ({
       ? [
           read(said.offer(shortAddress(wallet.address))),
           failureText(declined ? said.declined : null),
-          useIt(said.offerYes),
+          confirmUse(said.offerYes),
           button(said.offerNo, onClose, { size: "large", disabled: asking }),
         ]
       : [loadingRows(said.title, 2)];
@@ -107,7 +108,7 @@ const ChooseBackup = ({
     read(said.care),
     wallet && read(said.connected(shortAddress(wallet.address))),
     failureText(declined ? said.declined : null),
-    wallet ? useIt(said.use) : button(said.choose, pick, { kind: "primary", size: "large" }),
+    wallet ? confirmUse(said.use) : button(said.choose, pick, { kind: "primary", size: "large" }),
     wallet && button(said.chooseAnother, pick, { size: "large", disabled: asking }),
   ];
   useSmallWindow(

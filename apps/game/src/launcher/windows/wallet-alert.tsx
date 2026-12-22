@@ -17,7 +17,7 @@ import { icon, read, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { WalletChangeProof } from "@/ui/modules/identity/wallet-send";
+import { callOf, type WalletChangeProof } from "@/ui/modules/identity/wallet-send";
 
 import { PasskeyWindow } from "./passkey-window";
 
@@ -71,7 +71,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
     return {
       title: words.wallet.realmsWallet,
       body: warningLine(words.wallet.backup.takingOver(formatDate(escape.readyAt ?? undefined))),
-      call: backupRemoveCall(address, backup),
+      call: callOf(backupRemoveCall(address, backup)),
       verb: words.wallet.backup.removeNow,
       kind: "danger",
       change: {},
@@ -80,7 +80,7 @@ const standingAsk = (address: string, standing: WalletStanding | undefined): Wal
     return {
       title: words.wallet.update.title,
       body: read(words.wallet.update.line),
-      call: coSignerReplacement(address, replacement.from, replacement.to),
+      call: callOf(coSignerReplacement(address, replacement.from, replacement.to)),
       change: {},
     };
   return null;

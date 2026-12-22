@@ -1,7 +1,7 @@
 import { backupProofMessage } from "@realms-world/identity";
 import { backupAddCall, backupRemoveCall } from "@realms-world/identity/wallet";
 import { act, type ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, type MockInstance, vi } from "vitest";
 import { create } from "zustand";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -51,7 +51,7 @@ const PAID = {
 
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 let player: ReturnType<typeof signInTestPlayer>;
-let readStanding: ReturnType<typeof vi.spyOn<typeof identityClient, "readWalletStanding">>;
+let readStanding: MockInstance<typeof identityClient.readWalletStanding>;
 
 beforeEach(() => {
   useConnected.setState({ wallet: null });
