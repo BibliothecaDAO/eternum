@@ -186,3 +186,51 @@ test("inspect reads missing for another webhook, a drifted unit or a stopped tim
   expect(alerts("inspect").state).toBe("missing");
   expect(alerts("install").state).toBe("installed");
 });
+
+const followChain = (name: string) => {
+  const manifest = { chainId: "0x5245414c4d53", contracts: { games: "0x9a" }, releases: { "53": {}, "52": {} } };
+  stub(
+    join(bin, "curl"),
+    `case "\${*: -1}" in */manifest) echo '${JSON.stringify(manifest)}';; */health) echo '{"service":"payout-cosigner"}';; esac`,
+  );
+  const units = join(root, "opt/eternum/deploy/athanor/cosigner");
+  mkdirSync(units, { recursive: true });
+  mkdirSync(join(root, "etc/systemd/system"), { recursive: true });
+  writeFileSync(join(units, "payout-cosigner.service"), "[Service]\n");
+  const run = Bun.spawnSync(["bash", script, "chain", name], {
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: home, PAYOUT_COSIGNER_ROOT: root },
+  });
+  return { code: run.exitCode, stdout: run.stdout.toString(), stderr: run.stderr.toString() };
+};
+const config = () => join(root, "etc/payout-cosigner/config.json");
+const OF_SEASON_ONE = { port: 7007, requestToken: "kept", shards: [{ chainId: "0x1", gamesAddress: "0x2" }] };
+
+test("the co-signer follows the chain its box runs, keeps every other setting and restarts, the same on a rerun", () => {
+  writeFileSync(config(), JSON.stringify(OF_SEASON_ONE));
+  for (const run of [followChain("REALMS"), followChain("REALMS")]) {
+    expect([run.code, run.stdout]).toEqual([0, '{"service":"payout-cosigner"}\n\n']);
+    expect(JSON.parse(readFileSync(config(), "utf8"))).toEqual({
+      ...OF_SEASON_ONE,
+      shards: [
+        {
+          chainId: "0x5245414c4d53",
+          gamesAddress: "0x9a",
+          firstRelease: 52,
+          rpcUrl: "http://127.0.0.1:8080",
+          heraldUrl: "http://127.0.0.1:8081",
+        },
+      ],
+    });
+    expect(statSync(config()).mode & 0o777).toBe(0o600);
+  }
+  expect(calls()).toContain("systemctl restart payout-cosigner.service");
+});
+
+test("the co-signer keeps its chain when its box runs another one than asked", () => {
+  writeFileSync(config(), JSON.stringify(OF_SEASON_ONE));
+  const run = followChain("REALMS_DEV");
+  expect(run.code).not.toBe(0);
+  expect(run.stderr).toContain("This box runs REALMS, not REALMS_DEV");
+  expect(JSON.parse(readFileSync(config(), "utf8"))).toEqual(OF_SEASON_ONE);
+  expect(calls()).not.toContain("restart");
+});

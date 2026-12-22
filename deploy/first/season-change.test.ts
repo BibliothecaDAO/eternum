@@ -1,0 +1,303 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
+import { changeArguments, refuseBackupHours } from "./season-change/main";
+import { boardMarks, clientCarries } from "./season-change/live-client";
+import { runStep, showSteps } from "./season-change/run";
+import {
+  BOARD_FILE,
+  chainIdOf,
+  changeSteps,
+  planFile,
+  type Change,
+  type ChangeFacts,
+  type Command,
+} from "./season-change/steps";
+import { environments } from "./settings";
+
+const BACKUP = "/opt/athanor/backups/season-1-final";
+const OLD_KEY = "0xabc";
+const PAID = { success: true, held: [], shard: { value: { deferred: [] } } };
+
+let directory: string;
+beforeEach(() => (directory = mkdtempSync(join(tmpdir(), "season-change-"))));
+afterEach(() => rmSync(directory, { recursive: true, force: true }));
+
+class Season {
+  readonly ran: string[] = [];
+  readonly said: string[] = [];
+  readonly carried = new Set<CarryPart>();
+  relay: Awaited<ReturnType<ChangeFacts["relay"]>> = PAID;
+  guardian = false;
+  boardShown = true;
+  facts: Omit<ChangeFacts, "relay" | "guardianServes" | "carried" | "boardShown"> = {
+    box: {
+      chain: "SEASON_1",
+      initialized: true,
+      writesClosed: false,
+      copyPassed: false,
+      copyChain: null,
+      copyRuns: false,
+      copyEquals: false,
+      removedAfter: [],
+      cosignerChains: [chainIdOf("SEASON_1")],
+      freeGigabytes: 100,
+      availableMemoryGigabytes: 10,
+    },
+    boardSaved: true,
+    listed: { chainId: chainIdOf("SEASON_1"), games: ["frontier-1796212800"] },
+    guardianKey: OLD_KEY,
+    calendarSeason: null,
+    proofPassed: false,
+    copyRemoved: false,
+    playersNamed: false,
+  };
+  readonly change: Change = {
+    environment: "production",
+    target: environments.production,
+    directory,
+    settings: {
+      backup: BACKUP,
+      replacedGuardianKey: OLD_KEY,
+      archives: { seasonOne: "/kept/one", seasonZero: "/kept/zero", devconHolders: "/kept/devcon.json" },
+    },
+    revision: "a".repeat(40),
+  };
+  readonly steps = changeSteps(this.change);
+
+  private readonly effects: [RegExp, () => void][] = [
+    [/final-copy close/, () => (this.facts.box.writesClosed = true)],
+    [/final-copy take/, () => (this.facts.box.copyPassed = true)],
+    [/final-copy start/, () => (this.facts.box.copyRuns = true)],
+    [/final-copy compare/, () => (this.facts.box.copyEquals = true)],
+    [/final-copy remove/, () => (this.facts.box.copyRuns = false)],
+    [
+      /run teardown/,
+      () => Object.assign(this.facts.box, { removedAfter: ["SEASON_1"], chain: null, initialized: false }),
+    ],
+    [
+      /unlist/,
+      () => {
+        this.facts.listed = null;
+        this.relay = { ...PAID, shard: null };
+      },
+    ],
+    [/device-guardian/, () => (this.facts.guardianKey = "0xdef")],
+    [/deploy:cloudflare/, () => this.publish()],
+    [/run deploy production/, () => Object.assign(this.facts.box, { chain: "REALMS", initialized: true })],
+    [/-- chain REALMS/, () => (this.facts.box.cosignerChains = [chainIdOf("REALMS")])],
+    [/carry\.ts plan .* eternal /, () => this.plan("eternal")],
+    [/carry\.ts plan .* fragments /, () => this.plan("fragments")],
+    [/carry\.ts send .*eternal\.json/, () => this.carried.add("eternal")],
+    [/carry\.ts send .*fragments\.json/, () => this.carried.add("fragments")],
+    [/run season production/, () => (this.facts.calendarSeason = 2)],
+  ];
+
+  private publish() {
+    this.guardian = true;
+    if (this.facts.box.chain === "REALMS") this.facts.listed = { chainId: chainIdOf("REALMS"), games: [] };
+  }
+
+  private plan(part: CarryPart) {
+    writeFileSync(planFile(directory, part), JSON.stringify({ part }));
+  }
+
+  readonly runner = {
+    execute: async ({ argv }: Command) => {
+      const line = argv.join(" ");
+      this.ran.push(line);
+      this.effects.find(([pattern]) => pattern.test(line))?.[1]();
+    },
+    read: async (): Promise<ChangeFacts> => ({
+      ...structuredClone(this.facts),
+      relay: async () => this.relay,
+      guardianServes: async () => this.guardian,
+      boardShown: async () => this.boardShown,
+      carried: async (part) => this.carried.has(part),
+    }),
+    record: (what: NonNullable<ChangeStep["record"]>) => {
+      if (what === "proof") this.facts.proofPassed = true;
+      else if (what === "players") this.facts.playersNamed = true;
+      else this.facts.copyRemoved = true;
+    },
+    output: (line: string) => void this.said.push(line),
+  };
+
+  run = (step: string, go?: string) => runStep(this.steps, { step, ...(go ? { go } : {}) }, this.runner);
+  asked = () => / --go (\S+)$/.exec(this.said.at(-1)!)![1]!;
+
+  async runApproved(step: string) {
+    expect(await this.run(step)).toBe(false);
+    expect(await this.run(step, this.asked())).toBe(true);
+  }
+
+  async runUntil(last: string) {
+    const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
+    for (const { id } of this.steps) {
+      if (id === last) return;
+      if (id === "opening") this.facts.listed!.games.push("frontier-1799308800");
+      if (["board", "paid", "results", "opening"].includes(id)) continue;
+      if (gated.includes(id)) await this.runApproved(id);
+      else await this.run(id);
+    }
+  }
+}
+
+test("the whole change runs in its order, one step a command, and ends with nothing left to do", async () => {
+  const season = new Season();
+  await season.runUntil("end");
+  await expect(season.run("remove-copy")).rejects.toThrow("Every step is done");
+  const order = [
+    "final-copy close",
+    "final-copy take",
+    "final-copy start",
+    "final-copy compare",
+    "unlist.ts",
+    "run teardown",
+    "device-guardian",
+    "deploy:cloudflare",
+    "season-one-board.ts players /kept/one",
+    "run deploy production",
+    "deploy:cloudflare",
+    "genesis-proof.sh",
+    "-- prepare",
+    "-- chain REALMS",
+    "eternal https",
+    "send /kept/one",
+    "run season production",
+    "fragments https",
+    "send /kept/one",
+    "final-copy remove",
+  ];
+  let from = 0;
+  for (const expected of order) {
+    const at = season.ran.findIndex((line, index) => index >= from && line.includes(expected));
+    expect([expected, at >= from]).toEqual([expected, true]);
+    from = at + 1;
+  }
+});
+
+test("a step is refused before its turn, and nothing runs", async () => {
+  const season = new Season();
+  await expect(season.run("remove", "season-1-final")).rejects.toThrow("The next step is close, not remove");
+  expect(season.ran).toEqual([]);
+});
+
+test("Season 1's shard stays until the copy beside it holds every row, and then until the owner's go", async () => {
+  const season = new Season();
+  await season.runUntil("remove");
+  season.facts.box.copyEquals = false;
+  await expect(season.run("remove", "season-1-final")).rejects.toThrow("The next step is compare, not remove");
+  season.facts.box.copyEquals = true;
+  expect(await season.run("remove")).toBe(false);
+  await expect(season.run("remove", "yes")).rejects.toThrow("is not the approval");
+  expect(season.ran.some((line) => line.includes("teardown"))).toBe(false);
+});
+
+test("nothing is copied while the relay still owes or holds a payment", async () => {
+  const season = new Season();
+  await season.run("close");
+  for (const relay of [
+    { ...PAID, success: false },
+    { ...PAID, held: [{}] },
+    { ...PAID, shard: { value: { deferred: [{}] } } },
+    { ...PAID, shard: null },
+  ]) {
+    season.relay = relay;
+    await expect(season.run("copy")).rejects.toThrow("The next step is paid, not copy");
+  }
+  season.relay = PAID;
+  expect(await season.run("copy")).toBe(true);
+});
+
+test("Glory is planned and checked without a go, and only the plan the owner saw is sent", async () => {
+  const season = new Season();
+  await season.runUntil("carry-eternal");
+  const sent = () => season.ran.filter((line) => line.includes("carry.ts send"));
+  expect(await season.run("carry-eternal")).toBe(false);
+  const approval = season.asked();
+  writeFileSync(planFile(directory, "eternal"), readFileSync(planFile(directory, "eternal"), "utf8") + " ");
+  await expect(season.run("carry-eternal", approval)).rejects.toThrow("is not the approval");
+  expect(sent()).toEqual([]);
+  await season.runApproved("carry-eternal");
+  expect(sent()).toHaveLength(1);
+});
+
+test("a commit without Season 1's saved board starts nothing", async () => {
+  const season = new Season();
+  season.facts.boardSaved = false;
+  await expect(season.run("close")).rejects.toThrow("The next step is board, not close");
+  await expect(season.run("board")).rejects.toThrow("season-one.json is not in this commit");
+});
+
+test("a copy that stopped is started again before the next step, until it is removed for good", async () => {
+  const season = new Season();
+  await season.runUntil("chain");
+  season.facts.box.copyRuns = false;
+  await expect(season.run("chain")).rejects.toThrow("The next step is beside, not chain");
+  await season.run("beside");
+  expect(await season.run("chain")).toBe(true);
+});
+
+test("a command that ends well but leaves its check failing is an error", async () => {
+  const season = new Season();
+  await expect(runStep(season.steps, { step: "close" }, { ...season.runner, execute: async () => {} })).rejects.toThrow(
+    "close ran but its check does not pass",
+  );
+});
+
+test("the list names the next step, every way back, and runs nothing", async () => {
+  const season = new Season();
+  await season.run("close");
+  season.relay = { ...PAID, held: [{}] };
+  season.ran.length = 0;
+  await showSteps(season.steps, season.runner);
+  expect(season.said.filter((line) => line.includes("way back: "))).toHaveLength(season.steps.length);
+  expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
+  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 3);
+  expect(season.ran).toEqual([]);
+});
+
+test("the nightly backup's hours are refused", () => {
+  expect(() => refuseBackupHours(new Date("2026-12-31T08:00:00Z"))).toThrow("nightly backup");
+  expect(() => refuseBackupHours(new Date("2026-12-31T09:59:00Z"))).toThrow("nightly backup");
+  expect(() => refuseBackupHours(new Date("2026-12-31T10:00:00Z"))).not.toThrow();
+});
+
+test("the arguments are one step and its approval, or none", () => {
+  expect(changeArguments(["production", "/p"])).toEqual({ environment: "production", directory: "/p", chosen: null });
+  expect(changeArguments(["dev", "/p", "--step", "remove", "--go", "x"]).chosen).toEqual({ step: "remove", go: "x" });
+  for (const wrong of [["dev"], ["dev", "/p", "--step"], ["dev", "/p", "--go", "x"], ["dev", "/p", "--step", "a", "b"]])
+    expect(() => changeArguments(wrong)).toThrow("Usage");
+});
+
+test("Season 1's running copy stays until the live site shows its results, even with the owner's go", async () => {
+  const season = new Season();
+  season.boardShown = false;
+  await season.runUntil("results");
+  expect([...season.carried]).toEqual(["eternal", "fragments"]);
+  await expect(season.run("remove-copy", "yes")).rejects.toThrow("The next step is results, not remove-copy");
+  await expect(season.run("results")).rejects.toThrow("the live client does not carry the saved board");
+  expect(season.facts.box.copyRuns).toBe(true);
+  season.boardShown = true;
+  await season.runApproved("remove-copy");
+  expect(season.facts.box.copyRuns).toBe(false);
+});
+
+test("the live client carries the board only when a file its first page leads to holds it", async () => {
+  const board = readFileSync(BOARD_FILE, "utf8");
+  const siteOf =
+    (files: Record<string, string>) =>
+    async (path: string): Promise<string> =>
+      files[path] ?? "<!doctype html>";
+  const shell = {
+    "/": '<script src="/assets/main-1.js">',
+    "/assets/main-1.js": 'import("./hall-2.js");import("./main-1.js")',
+  };
+  const marks = boardMarks(BOARD_FILE);
+  expect(await clientCarries(marks, siteOf({ ...shell, "/assets/hall-2.js": board }))).toBe(true);
+  expect(await clientCarries(marks, siteOf({ ...shell, "/assets/unused-3.js": board }))).toBe(false);
+  await expect(clientCarries(marks, siteOf({}))).rejects.toThrow("names no client file");
+});

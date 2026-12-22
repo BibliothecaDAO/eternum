@@ -352,6 +352,58 @@ Blocks made after the copy are lost, and with them what players did in those blo
 it read: it then stops on `confirmed_head_regressed` or `confirmed_block_changed` and pays nothing until the operator
 resets it ([ON-CALL.md](./ON-CALL.md#relay--value-relay)).
 
+## A change of season
+
+```sh
+pnpm run season-change production "$HOME/.realms-production"
+pnpm run season-change production "$HOME/.realms-production" --step NAME
+pnpm run season-change production "$HOME/.realms-production" --step NAME --go APPROVAL
+```
+
+Moves an environment from a season's own chain to its permanent one. The first form changes nothing: it reads the box,
+the site, the calendar and the carry, and lists every step in order with its state and its way back. The second runs the
+next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
+is refused, and a step stopped halfway is asked again.
+
+Step `results` holds back the removal of the running copy until the site players open carries the season's saved board.
+It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
+whose client carries the board leaves players without those results only from `unlist` to `site`.
+
+Four steps need the owner's go: the removal of the season's own shard, Glory and skins, Fragments, and the removal of
+the running copy. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval names
+the exact plan that was checked, so a plan made again after the owner read it is not sent.
+
+`season-change.json` in the private directory names what the change uses:
+
+```json
+{
+  "backup": "/opt/athanor/backups/season-1-final",
+  "replacedGuardianKey": "0xPUBLIC_KEY",
+  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" }
+}
+```
+
+`pnpm run device-guardian production PRIVATE_DIRECTORY` prints the public key in use. The new season's dates come from
+`inputs.json`. On production no step runs between 08:00 and 10:00 UTC, when the nightly backup holds the box.
+
+## A final copy
+
+```sh
+pnpm run final-copy close production
+pnpm run final-copy take production /opt/athanor/backups/NAME
+pnpm run final-copy start production /opt/athanor/backups/NAME
+pnpm run final-copy compare production /opt/athanor/backups/NAME
+pnpm run final-copy remove production
+```
+
+`close` refuses every write and keeps the reads; `reopen` lifts it. `take` captures the closed shard, proves that the
+copy restores and verifies, and on production sends it to the bucket. `start` then runs that copy on the same box as a
+second shard, `PROJECT-beside`, so its rows can still be read once the environment's own shard is gone. It answers on
+loopback only, Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and
+the first still at the copy's head: it counts every row their databases hold and every row their Heralds serve, names
+what either lacks, and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its
+run directory. `remove` deletes the running copy and its volumes, never the backup. Each is safe to run again.
+
 ## Private state and recovery
 
 The private directory must be outside the repository, owned by the running user, mode **0700**, with every file mode

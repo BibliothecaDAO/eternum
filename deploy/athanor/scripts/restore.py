@@ -43,7 +43,8 @@ def place_backup(environment, backup):
 
 def refusal(placed):
     try:
-        return json.loads(placed.stdout)["problem"]
+        answer = json.loads(placed.stdout)
+        return answer["problem"] if "problem" in answer else "; ".join(answer["problems"])
     except (ValueError, KeyError):
         return (placed.stderr.strip().splitlines() or ["no answer"])[-1]
 
