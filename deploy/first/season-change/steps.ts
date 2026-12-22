@@ -42,6 +42,7 @@ export interface ChangeFacts {
   calendarSeason: number | null;
   proofPassed: boolean;
   copyRemoved: boolean;
+  playersNamed: boolean;
   carried: (part: CarryPart) => Promise<boolean>;
 }
 
@@ -59,7 +60,7 @@ export interface ChangeStep {
   commands: Command[];
   dryRun?: Command[];
   approve?: () => Approval;
-  record?: "proof" | "copy-removed";
+  record?: "proof" | "copy-removed" | "players";
 }
 
 export interface Approval {
@@ -261,6 +262,26 @@ export function changeSteps(change: Change): ChangeStep[] {
           `lists ${listed?.chainId ?? "no chain"}`,
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+    },
+    {
+      id: "players",
+      does: "The site names Season 1's players on its saved board",
+      wayBack: "not needed: a second send changes nothing",
+      look: ({ playersNamed }) => look(playersNamed, "sent", "not sent"),
+      commands: [
+        {
+          argv: [
+            "bun",
+            "--no-env-file",
+            join(root, "apps/realms/scripts/season-one-board.ts"),
+            "players",
+            settings.archives.seasonOne,
+            target.origin,
+          ],
+          operator: true,
+        },
+      ],
+      record: "players",
     },
     {
       id: "proof",
