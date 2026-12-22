@@ -44,7 +44,7 @@ export const useShopView = (account: string, owner: string) => {
   };
   const questBonusPercent = questBonusOf(entry)?.full ?? null;
   const sellsNothing = game !== null && sellsNothingIn(game, games);
-  const isUnread = !isNamed && directory.isError;
+  const isUnread = !isNamed && directory.isError && !directory.data;
   const next = nextOf(search);
   return {
     view: {
@@ -53,7 +53,7 @@ export const useShopView = (account: string, owner: string) => {
       tab,
       chooseTab,
       packs: [...(momentPacks.data ?? []), ...shopPacksOffered(season, game?.gameId ?? null)],
-      momentsUnread: momentPacks.error,
+      quietFailure: momentPacks.error ?? directory.error,
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
       questBonusPercent,
@@ -69,7 +69,7 @@ export const useShopView = (account: string, owner: string) => {
       sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
       fragments: spend?.fragments ?? 0,
       buyItem: game && entry?.player_state?.fragment_spends?.includes("BuyItem") ? { game, owner } : null,
-      notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && game === null }),
+      notice: shopNotice({ webCheckout, sellsNothing, offSeason: directory.data !== undefined && game === null }),
       unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
     },
     payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },

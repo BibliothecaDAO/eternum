@@ -1,5 +1,6 @@
 import { EKUBO_ROUTER, MAINNET_TOKENS } from "@realms-world/chain";
 import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
+import { act, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const ledger = vi.hoisted(() => ({ balances: new Map<bigint, bigint>(), failing: new Set<bigint>() }));
@@ -21,11 +22,18 @@ vi.mock("@realms-world/chain", async (actual) => ({
 }));
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { settled } from "@/testing/launcher-page";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { openLauncherPage, settled } from "@/testing/launcher-page";
+import { button } from "@/three/ui/ui-kit";
 import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
+import { walletScreensStep } from "../../../scripts/client-playtest/player-screens.mjs";
+import { openTheHoldings, windowLines } from "../../../scripts/client-playtest/wallet-holdings.mjs";
+import { fillTheSend } from "../../../scripts/client-playtest/wallet-send.mjs";
+import { placeFrame } from "../place-frame";
+import { usePlaceView } from "../use-place-view";
 import { WalletSendWindow } from "./wallet-send-window";
 
 const WEI = 10n ** 18n;
@@ -190,4 +198,91 @@ it("converts every other token whole into USDC in one send, leaving out one with
     [EKUBO_ROUTER, "clear_minimum"],
     [EKUBO_ROUTER, "clear"],
   ]);
+});
+
+const HallWithSend = () => {
+  const [isSending, setSending] = useState(false);
+  usePlaceView((screen) =>
+    placeFrame(
+      {
+        title: words.app.hall,
+        purse: { lords: "100", fragments: null },
+        open: () => {},
+        body: button(words.hall.sendLords, () => setSending(true)),
+      },
+      screen,
+    ),
+  );
+  return isSending ? <WalletSendWindow onClose={() => setSending(false)} /> : null;
+};
+
+const pageBrowser = {
+  read: (expression: string) => {
+    let answer = "";
+    act(() => void (answer = window.eval(expression)));
+    return JSON.parse(answer);
+  },
+  run: ([command, selector, value]: string[]) => {
+    if (command !== "fill") return;
+    const field = document.querySelector<HTMLInputElement>(selector!)!;
+    act(() => {
+      field.value = value!;
+      field.setSelectionRange(value!.length, value!.length);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  },
+};
+const untilRead = async (read: () => unknown) => {
+  let answer: unknown;
+  await settled(() => expect((answer = read())).toBeTruthy());
+  return answer;
+};
+const openTheHall = async () => {
+  standGameInterfaceInTestPage();
+  const hall = await openLauncherPage({ "*": <HallWithSend /> }, { at: "/profile#wallet", land: false });
+  page = { ...page, close: hall.leave };
+};
+
+it(
+  "plays the playtest's wallet screens: its own address refused, the LORDS on top and the fee",
+  { timeout: 20_000 },
+  async () => {
+    holding([
+      [lords.address, 100n * WEI],
+      [WALLET_GAS_TOKEN, 100n * WEI],
+    ]);
+    await openTheHall();
+    const balanceRead = {
+      method: "Network.requestWillBeSent",
+      params: {
+        request: {
+          method: "POST",
+          postData: JSON.stringify({
+            method: "starknet_call",
+            params: { request: { calldata: [REALMS_WALLET_ADDRESS] } },
+          }),
+        },
+      },
+    };
+    const played = await walletScreensStep.play({
+      browser: pageBrowser,
+      devTools: { onEvent: (told: (event: typeof balanceRead) => void) => told(balanceRead) },
+      extraScreenshot: () => {},
+    } as never);
+    expect(played).toMatchObject({ lordsHeld: "100", chip: "100", ownAddressError: words.wallet.ownAddress });
+    expect(walletScreensStep.verify({ played } as never).status).toBe("completed");
+  },
+);
+
+it("lets the playtest choose a token, fill the send and reach the passkey", { timeout: 20_000 }, async () => {
+  holding([
+    [lords.address, 100n * WEI],
+    [usdc.address, 25_000_000n],
+    [WALLET_GAS_TOKEN, 100n * WEI],
+  ]);
+  await openTheHall();
+  const { holdings } = await openTheHoldings(pageBrowser, untilRead);
+  expect(holdings).toContainEqual({ token: "usdc", shown: "USDC25" });
+  expect(await fillTheSend(pageBrowser, { token: "USDC", amount: "2", to: FRIEND })).toEqual({});
+  expect(windowLines(pageBrowser)).toContain(words.wallet.sendLine("2", "USDC", shortAddress(FRIEND)));
 });

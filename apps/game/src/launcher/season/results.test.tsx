@@ -4,7 +4,7 @@ import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const shard = vi.hoisted(() => ({ isListed: false }));
+const shard = vi.hoisted(() => ({ isListed: false, isRace: false, isDown: false }));
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
   requireOpenShard: async () => {
@@ -15,7 +15,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
-import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
@@ -38,6 +38,28 @@ const LISTED_SEASON = {
   season_number: 1,
   player_count: 2,
   clock: { start_settling_at: 0, start_main_at: 1, scheduled_end_at: ENDED_AT, end_at: ENDED_AT },
+};
+const LISTED_RACE = {
+  ...LISTED_SEASON,
+  aspect_members: { 1: 1, 2: 1, 3: 0, 4: 0 },
+  aspect_race: { finish_height: 7_500, season_days: 30, heights: { 1: 10, 2: 20, 3: 0, 4: 0 } },
+  player_state: {
+    structures: [
+      {
+        entity_id: 1001,
+        category: 1,
+        level: 1,
+        realm_id: 1,
+        coord_x: 0,
+        coord_y: 0,
+        resources_packed: "0",
+        aspect: 2,
+        has_wonder: false,
+        realm_skin: 0,
+        name: "Tulleli",
+      },
+    ],
+  },
 };
 const boardEntry = (address: string, rank: number, total: number) => ({
   address,
@@ -65,7 +87,7 @@ const signIn = () =>
 beforeEach(() => {
   names.row = null;
   prized.is = false;
-  shard.isListed = false;
+  Object.assign(shard, { isListed: false, isRace: false, isDown: false });
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
@@ -73,7 +95,12 @@ beforeEach(() => {
     const answers: Record<string, () => object> = {
       "/api/directory": () => ({
         shard: shard.isListed
-          ? { url: "https://herald.test", chainId: "0x52", manifest: null, games: [LISTED_SEASON] }
+          ? {
+              url: "https://herald.test",
+              chainId: "0x52",
+              manifest: null,
+              games: [shard.isRace ? LISTED_RACE : LISTED_SEASON],
+            }
           : null,
       }),
       "/api/guardian": () => GUARDIAN,
@@ -91,6 +118,7 @@ beforeEach(() => {
       "/api/profiles": () => ({ profiles: {} }),
       [SEASON_ONE_PLAYERS_PATH]: () => ({ profiles: { 1: { name: "Volcanic", portrait: null } }, own: names.row }),
     };
+    if (shard.isDown && pathname.startsWith("/games/")) return new Response("down", { status: 500 });
     const answer = answers[pathname];
     return answer ? Response.json(answer()) : new Response(null, { status: 404 });
   });
@@ -170,6 +198,23 @@ it("tells a prized player's prize apart from the LORDS they earned in play", asy
   const page = await open(LISTED);
   await settled(() => expect(resultIn(page)).toContain(`30,000 ${sharedWords.lords}${words.recap.prize}`));
   expect(resultIn(page)).toContain(`1.5K${sharedWords.lords}`);
+});
+
+it.each([
+  ["a player's own result", "results", true],
+  ["a season's board", "season", false],
+])("keeps the cause when %s could not be read", async (_, service, isRace) => {
+  const told = vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.assign(shard, { isListed: true, isRace, isDown: true });
+  signIn();
+  const page = await open(LISTED);
+  await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeDefined());
+  await settled(() =>
+    expect(
+      told.mock.calls.filter(([said, { service: told } = {}]) => said === "shell_read_failed" && told === service),
+    ).toEqual([["shell_read_failed", { service, error: expect.any(Error) }]]),
+  );
+  told.mockRestore();
 });
 
 const SEASON_ONE_END = `${SEASON_ONE}?end`;

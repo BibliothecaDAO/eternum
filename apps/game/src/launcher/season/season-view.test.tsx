@@ -197,6 +197,19 @@ it("says Season did not answer in the glossary's words, with Try again", async (
   }
 });
 
+it("keeps the Season it knows when a later read of the games fails", async () => {
+  openShard();
+  roster.byAspect = { 1: NO_MEMBERS, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { ...DIRECTORY_DOWN, data: { games: [FRONTIER] } };
+  const { container, unmount } = await mount(390);
+  try {
+    expect(raceStatus(container)).toContain("Season 1 · Day 4 of 30");
+    expect(container.textContent).not.toContain(failureLine("season"));
+  } finally {
+    await unmount();
+  }
+});
+
 /** Frontier's live season 1, on its 4th day, with no realm on its board. */
 const FRONTIER_END = Math.floor(Date.now() / 1000) + 30 * 86_400;
 const FRONTIER = {

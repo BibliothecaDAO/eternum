@@ -112,6 +112,8 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
   };
 };
 
+const isUnread = ({ isError, data }: { isError: boolean; data: unknown }): boolean => isError && data === undefined;
+
 const useSeason = () => {
   const directory = useDirectory();
   const settled = useSettledGames();
@@ -121,7 +123,7 @@ const useSeason = () => {
     listed.filter((game) => game.status === "Live" && isAspectSeason(game)),
     true,
   );
-  const failure = directory.isError ? directory : !live && settled.isError ? settled : undefined;
+  const failure = isUnread(directory) ? directory : !live && isUnread(settled) ? settled : undefined;
   const pending = directory.isPending || (!live && settled.isPending);
   const chosen = pending ? undefined : (live ?? ended.find(isAspectSeason));
   const season: AspectSeasonGame | null = isAspectSeason(chosen) ? chosen : null;
@@ -135,7 +137,7 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
   const shown = aspects
     .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
     .filter(({ aspect }) => board === 0 || aspect === board);
-  const failed = shown.flatMap(({ roster }) => (roster?.isError ? [roster] : []));
+  const failed = shown.flatMap(({ roster }) => (roster && isUnread(roster) ? [roster] : []));
   useReportedFailure("season", failed[0]?.error);
   if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((roster) => void roster.refetch()) };
   const served = shown.flatMap(({ aspect, roster }) => (roster?.data ? [{ aspect, roster: roster.data }] : []));

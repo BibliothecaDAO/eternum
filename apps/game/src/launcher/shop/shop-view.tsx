@@ -54,7 +54,7 @@ const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   const { view, payment } = useShopView(account, owner);
   const [item, askItem] = useState<ShopItemKind | null>(null);
   const [sealFor, setSealFor] = useState<SealFor | null>(null);
-  useReportedFailure("season", view.unread?.error ?? view.momentsUnread);
+  useReportedFailure("season", view.unread?.error ?? view.quietFailure);
   useShopFrame((size) =>
     shopScreen(view, { askSeal: () => setSealFor(firstSealFor(view.sales)), askItem, askCode }, size),
   );

@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
-import { readHoldings } from "./wallet-holdings.mjs";
+import { chooseHolding, openTheHoldings, windowLines } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const COSMETICS_PAGE = "/cosmetics";
@@ -26,6 +28,7 @@ export const walletScreensStep = {
     if (played.failed) return failed(played.failed, played);
     if (played.ownAddressError !== wordAt("wallet.ownAddress"))
       return failed("the wallet's own address was not refused as its own", played);
+    if (played.chip === null) return failed("the top bar shows no LORDS", played);
     if (played.lordsHeld !== "0" && played.chip === "0") return failed("the top bar shows 0 LORDS held", played);
     if (played.fee === null) return failed("the review shows no network fee line", played);
     return completed(played);
@@ -35,14 +38,15 @@ export const walletScreensStep = {
 async function readTheWalletScreens({ browser, devTools, extraScreenshot }) {
   const reads = watchBalanceReads(devTools);
   browser.run(["open", pageAt(browser, WALLET_PAGE)]);
-  const holdings = await until(() => readHoldings(browser));
-  if (!holdings) return { failed: "the wallet showed no holdings" };
+  const chip = await until(() => browser.read(LORDS_CHIP));
+  const { holdings, failed: unread } = await openTheHoldings(browser, until);
+  if (unread) return { chip, failed: unread };
   const wallet = walletOf(reads);
   if (!wallet) return { holdings, failed: "the wallet page read balances of more than one account" };
   const lordsHeld = holdings.find(({ token }) => token === "lords")?.shown ?? null;
-  const chip = await until(() => browser.read(textAt("[data-lords-balance]")));
   extraScreenshot("holdings");
-  if (!pressButton(browser, wordAt("wallet.send"))) return { holdings, chip, failed: "the wallet offered no Send" };
+  if (!holdings.some(({ token }) => chooseHolding(browser, token)))
+    return { holdings, chip, failed: "the wallet holds nothing to send" };
   await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector('input[placeholder="0x…"]')))`));
   browser.run(["fill", 'input[placeholder="0x…"]', wallet]);
   const ownAddressError = await until(() => fieldError(browser));
@@ -51,7 +55,7 @@ async function readTheWalletScreens({ browser, devTools, extraScreenshot }) {
   pressButton(browser, wordAt("wallet.sendMax"));
   if (!pressButton(browser, wordAt("wallet.review")))
     return { holdings, chip, ownAddressError, failed: "Review stayed disabled" };
-  const fee = await until(() => browser.read(textAt("[data-network-fee]")));
+  const fee = await until(() => windowLines(browser).find((line) => FEE_LINES.some((said) => line.startsWith(said))));
   extraScreenshot("review");
   pressButton(browser, wordAt("cancel"));
   return { wallet, holdings, lordsHeld: lordsHeld?.replace(/^LORDS/, "") ?? null, chip, ownAddressError, fee };
@@ -70,11 +74,16 @@ function watchBalanceReads(devTools) {
 
 const walletOf = (accounts) => (accounts.size === 1 ? `0x${[...accounts][0]}` : null);
 
+const FEE_LINES = [wordAt("wallet.feeSponsored"), wordTemplateAt("wallet.networkFee", ["", ""]).split("  ")[0]];
+
+const LORDS_CHIP = `JSON.stringify(
+  document.querySelector('a[href="${WALLET_PAGE}"][aria-label$=" ${sharedWords.lords}"]')?.textContent.trim() ?? null,
+)`;
+
 const fieldError = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const field = document.querySelector('input[placeholder="0x…"][aria-invalid="true"]')?.closest("label[data-invalid]");
-    return field?.querySelector(":scope > span:last-child")?.textContent.trim() ?? null;
-  })())`);
+  browser.read(
+    `JSON.stringify(document.querySelector('input[placeholder="0x…"][aria-invalid="true"]')?.getAttribute("aria-description") ?? null)`,
+  );
 
 export const cosmeticsLoadStep = {
   name: "cosmetics-fresh-load",

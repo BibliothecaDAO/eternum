@@ -9,7 +9,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ISLANDS_PATH } from "../places-route";
 import type { VictoryFacts } from "../victory/victory-screen";
-import { useReportedFailure } from "../windows/service-failure";
 import { outcomeOf, useBoardOnlySeason, useRaceResult } from "./use-season-result";
 
 const useSeasonEnd = (season: DirectoryGame) => {
@@ -26,7 +25,6 @@ export const useSeasonVictory = (season: DirectoryGame): VictoryFacts => {
   const here = useLocation();
   const { outcome, result } = useSeasonEnd(season);
   const failed = result?.state === "failed" ? result : null;
-  useReportedFailure("results", failed?.error);
   const own = result?.state === "read" ? result : null;
   const isWon = own !== null && own.aspect !== null && own.aspect === outcome?.aspect;
   return {
