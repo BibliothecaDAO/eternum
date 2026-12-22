@@ -66,6 +66,11 @@ AREAS = {
         # The client artifact emits its documentation export from the current pages and renderer.
         "apps/game-docs/**",
         "apps/status/public/index.html",
+        "apps/web/src/site/styles.css",
+        "apps/web/src/stats/styles.css",
+        "apps/web/public/fonts/**",
+        "apps/admin/public/admin.css",
+        "apps/admin/public/fonts/**",
         *DEEP_ALERT_READERS,
         # The iOS app's bundle id, which src/app-hosting.test.ts holds the site's apple-app-site-association to.
         "apps/ios/capacitor.config.ts",

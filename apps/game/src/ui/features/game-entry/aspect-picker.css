@@ -12,7 +12,7 @@
 }
 .aspect-picker__head h2 {
   color: rgb(var(--hud-ink));
-  font-family: var(--font-heading, "IM Fell English SC", serif);
+  font-family: theme("fontFamily.display");
   font-size: var(--hud-text-display);
   line-height: var(--hud-leading-display);
   font-weight: var(--hud-weight-display);

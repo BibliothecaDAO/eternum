@@ -7,7 +7,8 @@ import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, FONT_FACES, HUD_COLORS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
-import { inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
+import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
+import DISPLAY_FONT from "./display-font.gen.json";
 import KIT from "./palette.json";
 import { BRAND_SURFACES, writeSurface } from "./surfaces";
 
@@ -25,6 +26,9 @@ const RETIRED = [
   "Eternum-Mark-Black.png",
   // v2's link preview, "Realms · Conquer everything".
   "og-image.png",
+  '"IM Fell English SC"',
+  "IM+Fell+English+SC",
+  "im-fell-english-sc-regular.ttf",
   // v2's muted text, now the kit's #B7A78A.
   "#a2926f",
 ];
@@ -178,6 +182,24 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
     expect(stale).toEqual([]);
   });
 
+  it("serves the display face built from the one source the emails are lettered from (brand:display-font)", () => {
+    const digest = (file: string | URL) => createHash("sha256").update(readFileSync(file)).digest("hex");
+    expect(DISPLAY_FONT).toEqual({
+      source: digest(headingFontFile()),
+      served: digest(`${PUBLIC}fonts/realms-letterpress-sc-regular.woff2`),
+    });
+  });
+
+  it("serves the site and the admin page the app's own display face, with its licence", () => {
+    const served = ["realms-letterpress-sc-regular.woff2", "realms-letterpress-sc-regular.OFL.txt"];
+    const differing = ["apps/web/public/fonts/", "apps/admin/public/fonts/"].flatMap((folder) =>
+      served
+        .filter((file) => !readFileSync(`${REPO}${folder}${file}`).equals(readFileSync(`${PUBLIC}fonts/${file}`)))
+        .map((file) => `${folder}${file}`),
+    );
+    expect(differing).toEqual([]);
+  });
+
   it("writes no colour, face or mark of a standalone surface's own", () => {
     const served = new Set([...Object.values(REALMS_MARK), ...Object.values(AGE_LOCKUP), ...fontFiles()]);
     const own = standaloneSurfaces().flatMap((file) => {
@@ -244,7 +266,8 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
   });
 
   it("leaves no surface on a retired brand value", () => {
-    const hits = SURFACES.flatMap((file) => {
+    const ownColours = BRAND_SURFACES.flatMap((surface) => ("colors" in surface ? [`${REPO}${surface.path}`] : []));
+    const hits = [...SURFACES, ...ownColours, `${REPO}apps/web/src/stats/styles.css`].flatMap((file) => {
       const text = readFileSync(file, "utf8").toLowerCase();
       return RETIRED.filter((value) => text.includes(value.toLowerCase())).map(
         (value) => `${shortPath(file)}: ${value}`,
