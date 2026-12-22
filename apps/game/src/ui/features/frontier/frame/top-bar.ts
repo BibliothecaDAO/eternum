@@ -86,7 +86,7 @@ const stockChips = (look: HudLook, view: PhoneBarView, sizes: BarSizes): UiBox =
           }
         : { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } },
     }),
-    { face: "bare", chosen: realmOpen },
+    { face: realmOpen ? "quiet" : "bare", chosen: realmOpen },
   );
 };
 

@@ -309,7 +309,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
 };
 
 const TRAY_PORTRAIT = 58;
-const TRAY_PAD = 12;
+const TRAY_PAD = 16;
 
 export const armyTray = (look: HudLook, view: PickedArmyView, width: number, maxHeight: number): UiBox => {
   const { type, tone } = look;
