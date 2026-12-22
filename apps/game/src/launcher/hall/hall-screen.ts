@@ -25,7 +25,7 @@ import { colorOf, column, row, stack, text, type UiBox, type UiChildren, type Ui
 import { ASPECT_HEX } from "@/tokens";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { paintingAtWidth } from "@/ui/design-system/kit/paintings";
+import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";
@@ -47,7 +47,6 @@ const PORTRAIT = 72;
 const ROW_ICON = 28;
 const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
-const THUMB_PIXELS = 96;
 
 export interface HallLinks {
   open: (path: string) => void;
@@ -91,7 +90,7 @@ export const hallStranger = (
 ): UiBox =>
   hallPanel(
     [
-      text(words.signIn.enterHeading, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+      text(words.hall.signIn, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
       line !== null && text(line, TYPE.strong, TONE.ink),
       button(verb, signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
       signOut && button(words.profile.signOut, signOut),
@@ -149,7 +148,7 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
   }
 }
 
-function pageAction(page: HallPage, { invite, sendLords }: HallLinks): UiNode {
+function pageAction(page: HallPage, { invite, sendLords }: HallLinks): UiNode | null {
   if (page.tab === "friends")
     return button(words.referrals.invite, invite, { kind: "primary", size: "large", iconUrl: iconUrl("share") });
   if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
@@ -205,7 +204,7 @@ const playerHead = (player: HallPlayer): UiBox => {
           bottomRight:
             aspect === null
               ? undefined
-              : { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: PORTRAIT / 3, tint },
+              : { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: 24, tint },
         },
       }),
       column(
@@ -271,7 +270,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   return view.wins.map(({ key, title, ended, painting, place, isPodium, lords, href }) =>
     listRow({
       key,
-      pictureUrl: paintingAtWidth(painting, THUMB_PIXELS),
+      pictureUrl: paintingSources(painting).src,
       title,
       detail: ended,
       end: [
@@ -319,14 +318,14 @@ const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren
   ...(view.lines ?? []).map(walletLine),
 ];
 
-const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["linkWallet"]): UiNode => {
+const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["linkWallet"]): UiNode | null => {
   if (!reward || reward.status === "unposted") return null;
   if (reward.status === "waiting")
     return notice({
       tint: reward.urgent ? "bad" : "gold",
       iconUrl: iconUrl("lords"),
       line: `${words.seasonReward.waitingCompact(formatDuration(reward.secondsLeft))} · ${words.seasonReward.closesAt(formatDate(reward.deadline))}`,
-      action: linkWallet && button(words.seasonReward.linkAction, linkWallet, { kind: "primary" }),
+      action: linkWallet ? button(words.seasonReward.linkAction, linkWallet, { kind: "primary" }) : undefined,
       urgent: reward.urgent,
     });
   if (reward.status === "sending")
@@ -341,8 +340,9 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
     iconUrl: iconUrl("check"),
     line: `${words.seasonReward.paidTitle(lordsTextOf(reward.lords))} · ${reward.seasonTitle}`,
     action:
-      transactionUrl !== null &&
-      button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
+      transactionUrl === null
+        ? undefined
+        : button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
   });
 };
 

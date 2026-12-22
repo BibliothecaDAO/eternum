@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import { useCopy } from "@/hooks/use-copy";
 import { useLayout } from "@/shell/frame/layout";
+import { prefilledCode } from "@/shell/play/seal-code-card";
 import { SEASON_SPENDS_FRAGMENTS } from "@/shell/season";
 import { ShopCheckoutDrawer } from "@/shell/shop/shop-checkout-drawer";
 import type { PlaceScreen } from "@/three/launcher/place";
@@ -11,7 +11,7 @@ import type { UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { firstSealFor, type SealFor } from "@/ui/features/frontier/shop/shop-confirm";
 
-import { useCodeEntry } from "../codes/use-code-entry";
+import { CodeWindow } from "../codes/code-window";
 import { useHallVisitor } from "../hall/use-hall-visitor";
 import { placeFrame } from "../place-frame";
 import { PlaceWindows } from "../place-windows";
@@ -24,14 +24,15 @@ import { useShopView } from "./use-shop-view";
 
 export const ShopView = () => {
   const visitor = useHallVisitor();
-  if (visitor.state === "player" && SEASON_SPENDS_FRAGMENTS)
-    return (
-      <PlaceWindows>
-        <OpenShop account={visitor.account} owner={visitor.owner} />
-      </PlaceWindows>
-    );
-  if (visitor.state === "player") return <ClosedShop owner={visitor.owner} />;
-  return <WaitingShop visitor={visitor} />;
+  const [askingCode, askCode] = useState(prefilledCode(useLocation().search) !== "");
+  if (visitor.state !== "player") return <WaitingShop visitor={visitor} />;
+  const Shelf = SEASON_SPENDS_FRAGMENTS ? OpenShop : ClosedShop;
+  return (
+    <PlaceWindows>
+      <Shelf account={visitor.account} owner={visitor.owner} askCode={() => askCode(true)} />
+      {askingCode && <CodeWindow owner={visitor.owner} onClose={() => askCode(false)} />}
+    </PlaceWindows>
+  );
 };
 
 const WaitingShop = ({ visitor }: { visitor: Exclude<ReturnType<typeof useHallVisitor>, { state: "player" }> }) => {
@@ -43,22 +44,23 @@ const WaitingShop = ({ visitor }: { visitor: Exclude<ReturnType<typeof useHallVi
   return null;
 };
 
-const ClosedShop = ({ owner }: { owner: string }) => {
-  const code = useCodeEntry(owner);
-  useShopFrame((size) => closedShop(code, size));
+interface ShelfProps {
+  account: string;
+  owner: string;
+  askCode: () => void;
+}
+
+const ClosedShop = ({ askCode }: ShelfProps) => {
+  useShopFrame((size) => closedShop(askCode, size));
   return null;
 };
 
-const OpenShop = ({ account, owner }: { account: string; owner: string }) => {
+const OpenShop = ({ account, owner, askCode }: ShelfProps) => {
   const { view, payment } = useShopView(account, owner);
-  const code = useCodeEntry(owner);
-  const copying = useCopy<string>();
   const phone = useLayout() === "phone";
   const [sealFor, setSealFor] = useState<SealFor | null>(null);
   useReportedFailure("season", view.unread?.error);
-  useShopFrame((size) =>
-    shopScreen(view, { askSeal: () => setSealFor(firstSealFor(view.sales)), code, copying }, size),
-  );
+  useShopFrame((size) => shopScreen(view, { askSeal: () => setSealFor(firstSealFor(view.sales)), askCode }, size));
   return (
     <>
       {sealFor && <SealWindow view={view} sealFor={sealFor} choose={setSealFor} onClose={() => setSealFor(null)} />}

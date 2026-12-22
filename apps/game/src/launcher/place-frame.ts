@@ -30,7 +30,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const side = phone ? undefined : inside * SIDE_SHARE;
   const head = row(
     [
-      row([button(words.back, () => open("/"), { iconUrl: iconUrl("arrow-left"), href: "/" })], { width: side }),
+      row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
       row([text(title, TYPE.title, TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
         grow: 1,
         shrink: true,

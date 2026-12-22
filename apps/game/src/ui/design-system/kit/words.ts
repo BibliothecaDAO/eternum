@@ -1511,7 +1511,7 @@ const SHOP_WORDS = {
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
-  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
+  tabs: { featured: "Featured", packs: SHOP_PACKS, items: "Items", gifts: SHOP_GIFTS },
   fragmentsHeading: sharedWords.fragments.other,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
@@ -2028,6 +2028,7 @@ const HALL_WORDS = {
   online: "Online",
   sendLords: `Send ${sharedWords.lords}`,
   noRealm: `No ${REALM} this season`,
+  signIn: "Sign in to see your Great Hall.",
 } as const;
 
 const PROFILE_WORDS = {

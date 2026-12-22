@@ -5,7 +5,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { useCurrentSeason, useDirectory } from "@/shell/herald";
-import { useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { linkWalletHref } from "@/shell/profile/settings-route";
 import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
@@ -30,7 +29,6 @@ export const useShopView = (account: string, owner: string) => {
   const game = shopGameOf(search, games);
   const entry = useShopGameEntry(game);
   const season = useCurrentSeason(game);
-  const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
   const spend = useSealFragments(game, owner);
   const { wallet, passkey } = useCheckoutWallet(linkWalletHref(`${pathname}${search}`));
   const webCheckout = allowsWebCheckout();
@@ -51,7 +49,6 @@ export const useShopView = (account: string, owner: string) => {
       packs: shopPacksOffered(season),
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
-      gifts,
       questBonusPercent,
       sellsInDollars: webCheckout,
       canBuyNow: webCheckout && game !== null && !sellsNothing,

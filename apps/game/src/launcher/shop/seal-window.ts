@@ -54,11 +54,11 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
             detail: item.label,
           }),
         ),
-        sealFor === "gift" && notice({ line: words.shop.giftNote }),
+        sealFor === "gift" && notice({ tint: "muted", line: words.shop.giftNote }),
         sale?.spend &&
           bundle &&
           sellsInDollars &&
-          notice({ line: words.shop.short(fragments, bundle.fragments, bundle.cents) }),
+          notice({ tint: "muted", line: words.shop.short(fragments, bundle.fragments, bundle.cents) }),
         sale?.spend &&
           button(
             words.shop.payFragments(SEAL_FRAGMENTS),

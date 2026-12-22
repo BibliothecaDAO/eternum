@@ -13,4 +13,9 @@ export const useReportedFailure = (service: Service, error: unknown) =>
   }, [error, service]);
 
 export const serviceFailure = (service: Service, retry: (() => void) | null | undefined): UiBox =>
-  notice({ tint: "bad", line: failureLine(service), action: retry && button(words.tryAgain, retry), urgent: true });
+  notice({
+    tint: "bad",
+    line: failureLine(service),
+    action: retry ? button(words.tryAgain, retry) : undefined,
+    urgent: true,
+  });

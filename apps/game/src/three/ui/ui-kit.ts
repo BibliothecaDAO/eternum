@@ -378,6 +378,7 @@ export const {
   loadingRows,
   notice,
   plate,
+  price,
   tip,
   posterAt,
   posterSheet,

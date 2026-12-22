@@ -2,6 +2,8 @@ import { create } from "zustand";
 
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
+import type { SeasonPlace } from "@/three/launcher/season";
+import type { SkinsPlace } from "@/three/launcher/skins";
 import { IS_MOBILE } from "@/ui/config";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
@@ -26,10 +28,13 @@ interface StandingState {
 
 export const useStandingPlace = create<StandingState>()(() => ({ wanted: null, standing: null, blocked: false }));
 
-type BuiltPlace<Name extends PlaceName> = Awaited<ReturnType<Awaited<ReturnType<(typeof PLACE_FILES)[Name]>>["build"]>>;
+interface PlacesOfTheirOwn {
+  season: SeasonPlace;
+  skins: SkinsPlace;
+}
 
-export const useBuiltPlace = <Name extends PlaceName>(name: Name): BuiltPlace<Name> | null =>
-  useStandingPlace(({ standing }) => (standing?.name === name ? (standing.place as BuiltPlace<Name>) : null));
+export const useBuiltPlace = <Name extends keyof PlacesOfTheirOwn>(name: Name): PlacesOfTheirOwn[Name] | null =>
+  useStandingPlace(({ standing }) => (standing?.name === name ? (standing.place as PlacesOfTheirOwn[Name]) : null));
 
 let launcher: Promise<Launcher> | null = null;
 
