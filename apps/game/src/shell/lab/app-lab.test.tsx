@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
-import { LAB_SHARE_CODE } from "./app-lab-fixtures";
+import { LAB_SHARE_CODE, LAB_SIGN_IN_EMAIL } from "./app-lab-fixtures";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -112,7 +112,7 @@ it.each([
   ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
   ["connect/opening", "Opening Discord…"],
-  ["connect/code", "maelis@realms.test"],
+  ["connect/code", LAB_SIGN_IN_EMAIL],
   ["connect/code-refused", "Too many tries. Request a new code."],
   ["connect/handoff", wordTable.signIn.handoff("google")],
   ["connect/name", wordTable.profile.save],

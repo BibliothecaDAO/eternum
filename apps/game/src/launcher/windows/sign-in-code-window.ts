@@ -1,5 +1,5 @@
 import { useWallClockSeconds } from "@/shell/use-now";
-import { button, chip, icon, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, chip, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
@@ -53,9 +53,17 @@ export const CodeWindow = ({
       title: words.signIn.codeSent,
       close: onClose,
       body: (width) => [
+        listRow({
+          key: "email",
+          lead: [icon(iconUrl("mail"), 24)],
+          title: words.signIn.email,
+          detail: email,
+          wraps: true,
+          end: [icon(iconUrl("edit"), 20)],
+          press: onChangeEmail,
+        }),
         column(
           [
-            button(email, onChangeEmail, { iconUrl: iconUrl("mail"), end: icon(iconUrl("edit"), 20) }),
             boxes({ label: words.signIn.code, refused: error !== null, most: width, disabled: checking || expired }),
             standing(),
             failureText(error),
