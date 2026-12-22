@@ -213,6 +213,12 @@ function generatedSeasonOne(): Design {
       troopsByLayerAndRing: rings.rules.map((layer) => layer.map(({ troops }) => troops)),
       spreadPercent: Math.max(...rings.rules.flat().map(({ spread_percent }) => spread_percent)),
       darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
+      veilBoss: {
+        firstPoints: rings.veil_boss.points_base,
+        lastPoints: rings.veil_boss.points_limit,
+        troopsPerPoint: rings.veil_boss.troops_per_point,
+        firstRingCountPercent: rings.veil_boss.first_ring_percent,
+      },
     },
     fragments: {
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,

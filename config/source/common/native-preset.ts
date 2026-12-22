@@ -126,6 +126,7 @@ export interface NativePreset {
   rings?: {
     width: number;
     emptyRevealLimit: number;
+    veilBoss: { firstPoints: number; lastPoints: number; troopsPerPoint: number; firstRingCountPercent: number };
     layers: ReadonlyArray<{
       guards: readonly number[];
       spreadPercent: number;

@@ -222,6 +222,7 @@ export const seasonOneDesign = {
     ],
     spreadPercent: 10,
     darkGrowthPercentByLayer: [5, 10, 10],
+    veilBoss: { firstPoints: 10, lastPoints: 30, troopsPerPoint: 1_000, firstRingCountPercent: 50 },
   },
   fragments: {
     sealDailyQuest: 20,

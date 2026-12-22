@@ -19,6 +19,7 @@ export const FRONTIER_COST_GROWTH_BPS = 10000;
 const frontierRings = {
   width: seasonOneDesign.beasts.ringWidth,
   emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
+  veilBoss: seasonOneDesign.beasts.veilBoss,
   layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
     guards,
     spreadPercent: seasonOneDesign.beasts.spreadPercent,

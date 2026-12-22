@@ -250,6 +250,12 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
 function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rings"]>) {
   return {
     width: rings.width,
+    veil_boss: {
+      points_base: rings.veilBoss.firstPoints,
+      points_limit: rings.veilBoss.lastPoints,
+      troops_per_point: rings.veilBoss.troopsPerPoint,
+      first_ring_percent: rings.veilBoss.firstRingCountPercent,
+    },
     rules: rings.layers.map((layer) =>
       layer.guards.map((troops, ring) => ({
         troops,

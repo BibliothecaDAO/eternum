@@ -510,6 +510,7 @@ function expeditionsModule(definition: PresetDefinition): string {
   const rings = definition.settlement.rings;
   if (!rings) throw new Error("Season 1 maps have rings: their rules are required");
   assertRingsPlayable(rings, depths.length);
+  assertVeilBossPlayable(rings.veil_boss);
   for (const { discovery } of rings.rules.flat())
     assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
   return [
@@ -517,6 +518,10 @@ function expeditionsModule(definition: PresetDefinition): string {
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
     `pub const RING_WIDTH_STEPS: u32 = ${rings.width};`,
+    `pub const VEIL_BOSS_POINTS_BASE: u8 = ${rings.veil_boss.points_base};`,
+    `pub const VEIL_BOSS_POINTS_LIMIT: u8 = ${rings.veil_boss.points_limit};`,
+    `pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = ${rings.veil_boss.troops_per_point};`,
+    `pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = ${rings.veil_boss.first_ring_percent};`,
     table("RING_RULES", "RingRules", rings.rules.flat(), { discovery: "FrontierDiscoveryRules" }),
   ].join("\n\n");
 }
@@ -628,6 +633,14 @@ function assertRingsPlayable(rings: Rings, layers: number): void {
     if (guards.some(({ growth_percent }, ring) => growth_percent !== 0 && ring < 3)) refuse("only the Dark grows");
     if (guards.some(({ reveal_percent }) => reveal_percent > 100)) refuse("an empty tile pays more than the army");
   });
+}
+
+function assertVeilBossPlayable(boss: Rings["veil_boss"]): void {
+  if (Object.values(boss).some((number) => !Number.isSafeInteger(number) || number < 1))
+    throw new Error("The Veil boss needs whole numbers above zero");
+  if (boss.points_limit < boss.points_base || boss.points_limit > 255)
+    throw new Error("The Veil boss's last points must lie between its first points and 255");
+  if (boss.first_ring_percent > 100) throw new Error("A first-ring beast adds no more than its own troops");
 }
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
