@@ -80,6 +80,7 @@ export const structureTypeToBuildingType: Record<StructureType, BuildingType> = 
   [StructureType.Ruin]: BuildingType.ResourceLabor,
   [StructureType.Beasts]: BuildingType.ResourceLabor,
   [StructureType.DeepSite]: BuildingType.ResourceLabor,
+  [StructureType.VeilBoss]: BuildingType.ResourceLabor,
 };
 
 export const castleLevelToRealmCastle: Record<RealmLevels, RealmLevelNames> = {
@@ -174,11 +175,12 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Bank]: [BUILDINGS_MODELS_PATH + BuildingFilenames.Bank],
     [StructureType.Mine]: Object.values(MineKinds).map((kind) => kind.model),
     [StructureType.Village]: [VILLAGE_MODEL_PATH],
-    [StructureType.Camp]: [CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH],
+    [StructureType.Camp]: [CAMP_MODEL_PATH],
     [StructureType.Rift]: [RIFT_MODEL_PATH],
     [StructureType.Ruin]: [...FALLEN_REALM_MODEL_PATHS],
     [StructureType.Beasts]: [],
     [StructureType.DeepSite]: [],
+    [StructureType.VeilBoss]: [SUPPLY_POST_MODEL_PATH],
   };
 }
 

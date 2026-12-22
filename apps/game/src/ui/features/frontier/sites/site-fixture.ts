@@ -47,6 +47,15 @@ const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   Rift: StructureType.Rift,
   Ruin: StructureType.Ruin,
   Beasts: StructureType.Beasts,
+  VeilBoss: StructureType.VeilBoss,
+};
+
+const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
+  Camp: TileOccupier.Camp,
+  Rift: TileOccupier.Rift,
+  Ruin: TileOccupier.Ruin,
+  Beasts: TileOccupier.Beasts,
+  VeilBoss: TileOccupier.VeilBoss,
 };
 
 export const campBeside = (
@@ -237,13 +246,13 @@ const standArmyAt = (store: NativeFactStore, tile: ArmyTile) => {
   ] as never);
 };
 
-export const placeSite = (store: NativeFactStore, entityId: number | bigint = SITE) =>
+export const placeSite = (store: NativeFactStore, entityId: number | bigint = SITE, kind: SiteKind = "Camp") =>
   store.applyFacts([
     set("0x7101", "TileOccupancy", {
       game_id: 1,
       ...SITE_TILE,
       entity_id: entityId,
-      category: TileOccupier.Camp,
+      category: SITE_OCCUPIER[kind],
       is_structure: true,
     }),
     set("0x7201", "TileOpt", {

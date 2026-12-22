@@ -42,6 +42,7 @@ export { DEEP_PAYOUT_MODELS } from "./deep";
 export * from "./production-output";
 
 export * from "./frontier-beast";
+export * from "./veil-boss";
 
 export * from "./ruins";
 export * from "./oaths";

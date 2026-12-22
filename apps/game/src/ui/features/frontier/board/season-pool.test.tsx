@@ -5,7 +5,7 @@ import { seasonPodium } from "./season-pool";
 describe("the season's podium", () => {
   const entry = (address: string, sites: number) => ({
     address,
-    sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0 },
+    sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
   });
   const entries = [entry("0xa1", 5), entry("0xb2", 3), entry("0xc3", 1), entry("0xd4", 0)];
   const prize = (count: number | null, awards: { rank: number; address: string; lords: string }[] = []) => ({

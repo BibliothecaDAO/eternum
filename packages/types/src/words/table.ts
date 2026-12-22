@@ -267,6 +267,7 @@ const STRUCTURE_NAMES = {
   [StructureType.Ruin]: { one: "Ruin", other: "Ruins" },
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
+  [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
 } as const satisfies Record<StructureType, PluralForms>;
 
 const MINE_NAMES = {

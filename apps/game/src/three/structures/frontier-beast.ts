@@ -38,7 +38,6 @@ export const FRONTIER_BEAST_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSp
 
 export const FALLEN_REALM_MODEL_PATHS = RUIN_KIT_PATHS;
 export const SITE_LANDMARK_MODEL_INDEX = 0;
-export const SUPPLY_POST_MODEL_INDEX = 1;
 export const ruinVariantModelIndex = (variant: RuinVariant): number => variant;
 export const FALLEN_REALM_VARIANT_MODEL_INDICES: readonly number[] = RUIN_VARIANTS.map(ruinVariantModelIndex);
 
@@ -76,6 +75,7 @@ const GUARDED_SITE_COMPOSITIONS = {
     beastY: 0.2,
   },
   Beasts: DEFAULT_SITE_COMPOSITION,
+  VeilBoss: DEFAULT_SITE_COMPOSITION,
 } as const satisfies Record<SiteKind, FrontierSiteComposition>;
 
 /** Every landmark and guard shares its tile center. The fey clears the rift crown. */

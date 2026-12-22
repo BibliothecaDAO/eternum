@@ -1,8 +1,8 @@
 import { shortString } from "starknet";
+import { VEIL_BOSSES, type VeilBossKind } from "@bibliothecadao/types";
 import { poseidonOf } from "./hashing";
 
-export const VEIL_BOSS_KINDS = ["Hydra", "Wyvern", "Ammit", "Kappa", "Kitsune", "Basilisk"] as const;
-export type VeilBossKind = (typeof VEIL_BOSS_KINDS)[number];
+export const VEIL_BOSS_KINDS = Object.keys(VEIL_BOSSES) as VeilBossKind[];
 
 const VEIL_BOSS_DRAW = BigInt(shortString.encodeShortString("veil boss"));
 const KIND_ORDERS = 720n;

@@ -111,6 +111,8 @@ export const getStructureInfoFromTileOccupier = (
       return { type: StructureType.Ruin, stage: StructureProgress.STAGE_1, level: 1, hasWonder: false };
     case TileOccupier.Beasts:
       return { type: StructureType.Beasts, stage: StructureProgress.STAGE_1, level: 1, hasWonder: false };
+    case TileOccupier.VeilBoss:
+      return { type: StructureType.VeilBoss, stage: StructureProgress.STAGE_1, level: 1, hasWonder: false };
 
     default:
       return undefined;

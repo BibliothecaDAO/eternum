@@ -444,14 +444,14 @@ const OATH_PICK = {
 } as const;
 const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
 const SUPPLY_POST = {
-  title: "Supply Post",
-  chip: "Post",
-  open: "Post open",
-  rule: "Clearing opens a Supply Post: refill adjacent armies until day end",
+  title: "Outpost",
+  chip: "Outpost",
+  open: "Outpost open",
+  rule: "Beating the boss opens an Outpost: reinforce armies beside it until day end",
   drawsFrom: "Draws from Realm stock",
   endsIn: (seconds: number | undefined) => `Ends in ${dayLength(seconds)}`,
   inRange: "Armies in range",
-  beside: (count: number) => `${formatExact(count)} beside post`,
+  beside: (count: number) => `${formatExact(count)} beside Outpost`,
 } as const;
 const SEASON_CLIMB = {
   rule: "Ranked by sites cleared, then deepest depth",

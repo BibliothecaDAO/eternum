@@ -1307,16 +1307,15 @@ it("reports the failed Oath capacity assertion without trying to time a missing 
 describe("the supply post's steps", () => {
   const steps = STEP_SETS["lab-supply-post"].steps;
   const open = steps.find(({ name }) => name === "open-supply-post");
+  const sheet = wordAt("supplyPost.title");
+  const listing = (count) =>
+    `${sheet}${wordAt("supplyPost.inRange")}${wordTemplateAt("supplyPost.beside", [String(count)])}`;
 
   it("passes a post that lists the army beside it, then reinforces it from the map as the realm does", () => {
-    const shown = (text) => ({ found: true, state: { sheet: "Supply Post", text } });
+    const shown = (text) => ({ found: true, state: { sheet, text } });
     expect(open.verify({ played: { found: false } }).status).toBe("failed");
-    expect(open.verify({ played: shown("Supply PostDraws from realm stockArmies in range0 beside post") }).status).toBe(
-      "failed",
-    );
-    expect(open.verify({ played: shown("Supply PostArmies in range1 beside postArmy 1 · Knights") }).status).toBe(
-      "completed",
-    );
+    expect(open.verify({ played: shown(listing(0)) }).status).toBe("failed");
+    expect(open.verify({ played: shown(listing(1)) }).status).toBe("completed");
     expect(steps.map(({ name }) => name)).toEqual([
       "enter-on-map",
       "pick-army",
@@ -1324,13 +1323,13 @@ describe("the supply post's steps", () => {
       "pick-army-again",
       "open-supply-post-with-army",
       "open-reinforce",
-      "reinforce-from-camp",
+      "reinforce-from-outpost",
     ]);
   });
 
   it("passes a click on the post with the army picked only when the post opens and lists that army", () => {
     const fromArmy = steps.find(({ name }) => name === "open-supply-post-with-army");
-    const listed = { sheet: "Supply Post", text: "Supply PostArmies in range1 beside postArmy 1 · Knights" };
+    const listed = { sheet, text: listing(1) };
     expect(fromArmy.verify({ played: { found: true, picked: null, state: listed } }).status).toBe("failed");
     expect(
       fromArmy.verify({ played: { found: false, picked: 201, state: { sheet: "Army 1", text: "" } } }).status,

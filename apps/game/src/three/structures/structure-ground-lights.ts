@@ -21,4 +21,5 @@ export const STRUCTURE_GROUND_LIGHTS: Record<StructureType, GroundLight | null> 
   [StructureType.Ruin]: null,
   [StructureType.Beasts]: null,
   [StructureType.DeepSite]: null,
+  [StructureType.VeilBoss]: null,
 };

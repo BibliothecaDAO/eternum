@@ -627,7 +627,7 @@ const beastFamilies = [
     name: "Camp",
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
-    pays: `Labor (${surfaceGuardPay}) + supply post`,
+    pays: `Labor (${surfaceGuardPay})`,
     surface: beastOf("camp", 0).name,
     veil: beastOf("camp", 1).name,
     hollow: beastOf("camp", 2).name,
@@ -731,6 +731,12 @@ export const FRONTIER = {
     emptyRevealLimit: n(frontierRings.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,
+  },
+  veilBoss: {
+    firstPoints: n(frontierRings.veilBoss.firstPoints),
+    lastPoints: n(frontierRings.veilBoss.lastPoints),
+    troopsPerPoint: n(frontierRings.veilBoss.troopsPerPoint),
+    firstRingCount: `${n(frontierRings.veilBoss.firstRingCountPercent)}%`,
   },
   surfacePay: {
     rings: RING_NAMES.map((name, ring) => ({

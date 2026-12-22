@@ -171,6 +171,16 @@ export const BEASTS = {
   minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, scale: 1.2, model: "minotaur" },
 } as const satisfies Record<string, BeastRow>;
 
+export type VeilBossKind = "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk";
+export const VEIL_BOSSES = {
+  Hydra: { name: sharedWords.beastNames.hydra, scale: 1.35, model: "hydra" },
+  Wyvern: { name: sharedWords.beastNames.wyvern, scale: 1.35, model: "wyvern" },
+  Ammit: { name: sharedWords.beastNames.ammit, scale: 1.35, model: "ammit" },
+  Kappa: { name: sharedWords.beastNames.kappa, scale: 1.35, model: "kappa" },
+  Kitsune: { name: sharedWords.beastNames.kitsune, scale: 1.35, model: "kitsune" },
+  Basilisk: { name: sharedWords.deepBeastNames.altar, scale: 1.35, model: "basilisk" },
+} as const satisfies Record<VeilBossKind, DeepBeastRow>;
+
 export const DEEP_BEASTS = {
   foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
   core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
@@ -219,7 +229,9 @@ export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>
 
 /** Frontier creatures are the encounter itself; a rift or ruin retains its landmark name. */
 export const frontierSiteName = (type: StructureType, beast?: { name: string }): string =>
-  (type === StructureType.Camp || type === StructureType.Beasts) && beast ? beast.name : structureName(type);
+  (type === StructureType.Camp || type === StructureType.Beasts || type === StructureType.VeilBoss) && beast
+    ? beast.name
+    : structureName(type);
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
   beast && (type === StructureType.Rift || type === StructureType.Ruin)

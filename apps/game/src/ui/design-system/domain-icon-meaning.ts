@@ -91,6 +91,7 @@ const structureMeanings = {
   [StructureType.Ruin]: "ruin",
   [StructureType.Beasts]: "beasts",
   [StructureType.DeepSite]: "deep-crystal",
+  [StructureType.VeilBoss]: "beasts",
 } satisfies Record<StructureType, IconMeaning>;
 export const DEEP_SITE_MEANINGS = {
   foundation: "hyperstructure",

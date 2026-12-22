@@ -1677,7 +1677,7 @@ function supplyPostSteps() {
     },
     { name: "open-reinforce", play: openTheReinforcement, watchMs: 0, verify: reinforceSheetOpen },
     {
-      name: "reinforce-from-camp",
+      name: "reinforce-from-outpost",
       watchMs: 1000,
       play: async (context) => {
         const result = await reinforceWithMax(context);
@@ -1688,7 +1688,7 @@ function supplyPostSteps() {
       },
       verify: ({ played }) => {
         if (!played.calldata || BigInt(played.calldata.at(-2)) !== 0n || BigInt(played.calldata.at(-1)) !== 711n)
-          return failed("Reinforcement must name the cleared camp", played);
+          return failed("Reinforcement must name the Outpost", played);
         return armyReinforced({ played });
       },
     },
@@ -1750,7 +1750,8 @@ function supplyPostOpenFromTheArmy({ played }) {
 
 function supplyPostOpen({ played }) {
   if (!played.found) return failed("No tile beside the army opens its supply post", played);
-  return /Armies in range/.test(played.state.text ?? "") && /1 beside post/.test(played.state.text ?? "")
+  const text = played.state.text ?? "";
+  return text.includes(wordAt("supplyPost.inRange")) && text.includes(wordTemplateAt("supplyPost.beside", ["1"]))
     ? completed(played)
     : failed("The supply post must list the army beside it", played);
 }
@@ -1806,7 +1807,7 @@ function reinforceSheetOpen({ played }) {
 
 const isReinforceVerb = (name) => /^Reinforce \+/.test(name);
 
-const SUPPLY_POST_SHEET = /^Supply post/i;
+const SUPPLY_POST_SHEET = new RegExp(`^${wordAt("supplyPost.title")}`, "i");
 
 async function reinforceWithMax({ browser, extraScreenshot }) {
   const unchosen = browser.read(REINFORCE_STATE);

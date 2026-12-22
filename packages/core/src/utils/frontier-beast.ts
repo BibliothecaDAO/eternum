@@ -2,9 +2,10 @@ import {
   beastModel,
   beastOf,
   siteBeastOf,
+  VEIL_BOSSES,
   type BeastFamily,
   type BeastModel,
-  type BeastRow,
+  StructureType,
   type TroopType,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -12,11 +13,15 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import {
   expeditionDepth,
   hasSharedDeep,
+  mapDayIndexOf,
   isGuardedSite,
+  VEIL_DEPTH,
   readExpeditionRules,
   siteKindOf,
   type SiteKind,
+  type ExpeditionRules,
 } from "./expeditions";
+import { veilBossOfDay } from "./veil-boss";
 
 export type FrontierSpecies = BeastModel;
 export interface FrontierBeast {
@@ -27,13 +32,18 @@ export interface FrontierBeast {
 
 type BeastSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">;
 
-const SITE_FAMILY: Record<Exclude<SiteKind, "Beasts">, BeastFamily> = { Camp: "camp", Rift: "rift", Ruin: "ruin" };
+const SITE_FAMILY: Record<Exclude<SiteKind, "Beasts" | "VeilBoss">, BeastFamily> = {
+  Camp: "camp",
+  Rift: "rift",
+  Ruin: "ruin",
+};
 
-function familyOf(category: number, guard: TroopType | undefined): BeastFamily | undefined {
+function familyOf(category: number, guard: TroopType | undefined, depth: number): BeastFamily | undefined {
   if (!isGuardedSite(category)) return undefined;
   const kind = siteKindOf(category);
+  if (kind === "VeilBoss") return undefined;
   if (kind !== "Beasts") return SITE_FAMILY[kind];
-  return guard && (guard === "Archer" ? "band" : "herd");
+  return guard && (guard === "Archer" && depth !== VEIL_DEPTH ? "band" : "herd");
 }
 
 export const siteGuardKind = (
@@ -42,10 +52,13 @@ export const siteGuardKind = (
 ): TroopType | undefined =>
   store.get("Guard", { game_id: site.game_id, structure_id: site.entity_id, slot: 0 })?.troops.category;
 
-export const siteBeastFamily = (store: Pick<NativeFactStore, "get">, site: BeastSite): BeastFamily | undefined =>
-  familyOf(site.category, siteGuardKind(store, site));
+export const siteBeastFamily = (
+  store: Pick<NativeFactStore, "get">,
+  site: BeastSite,
+  depth: number,
+): BeastFamily | undefined => familyOf(site.category, siteGuardKind(store, site), depth);
 
-const identityOf = (beast: BeastRow): FrontierBeast => ({
+const identityOf = (beast: { name: string; scale: number; model: BeastModel }): FrontierBeast => ({
   beast: beastModel(beast),
   name: beast.name,
   scale: beast.scale,
@@ -74,13 +87,18 @@ export function readStandingFrontierBeast(
 
 export function siteFrontierBeast(
   store: Pick<NativeFactStore, "get">,
-  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "category" | "row">,
+  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "category" | "col" | "row">,
   guard: TroopType | undefined,
 ): FrontierBeast | undefined {
-  const family = familyOf(site.category, guard);
-  if (!family) return undefined;
+  if (!isGuardedSite(site.category)) return undefined;
   const rules = readExpeditionRules(store, site.game_id);
   if (!rules) throw new Error("A Frontier site stands without expedition rules");
+  if (site.category === StructureType.VeilBoss) return identityOf(VEIL_BOSSES[veilBossAt(rules, site)]);
   const depth = expeditionDepth(rules, { y: site.row });
+  const family = familyOf(site.category, guard, depth);
+  if (!family) return undefined;
   return identityOf(siteBeastOf(family, depth, hasSharedDeep(store, site.game_id)));
 }
+
+const veilBossAt = (rules: ExpeditionRules, site: { col: number; row: number }) =>
+  veilBossOfDay(rules.seed, Math.floor(site.col / rules.spacing) + 1, mapDayIndexOf(rules, site.row));

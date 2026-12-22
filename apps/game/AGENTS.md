@@ -684,12 +684,12 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
-Supply posts: `/lab/game?scenario=supply-post`, select the cleared camp beside the realm's first army, with nothing or
-that army selected (the player's own post takes the click from a selected army): the map lights the armies beside it as
-it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies; right-click (a
-phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce. `lab-supply-post` checks the
-signed camp ID and resulting army and home balances on desktop and phone, retaining the post, reinforcement sheet and
-response evidence.
+Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
+or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside
+it as it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies;
+right-click (a phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce.
+`lab-supply-post` checks the signed Outpost ID and resulting army and home balances on desktop and phone, retaining the
+Outpost, reinforcement sheet and response evidence.
 
 Scouts are raised in Deploy by selecting Scouts from the troop choices, then a count and an open army slot. The Scouts'
 Lodge opens at City and produces the separate Scout stock; it has no Scouting research. `--steps lab-scouts` uses

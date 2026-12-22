@@ -1,6 +1,6 @@
 ---
 title: The expedition
-description: Surface, Veil, and Hollow maps, reveal pay, reveal odds, supply posts, and Spires
+description: Surface, Veil, and Hollow maps, reveal pay, reveal odds, the Veil Boss, Outpost, and Spires
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -58,7 +58,7 @@ Spire appears, the layer and ring set the odds below (with the needed lore, befo
 | Find                                                         | What happens                                                                                                                                                                                                                             |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <GameIcon name={FRONTIER.beastFamilies[0].icon} /> Herd      | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays wheat equal to the ring's share of its starting guard; in the {FRONTIER.depths[1].name} it pays no resources.                                                             |
-| <GameIcon name="camp" /> Camp                                | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard. A cleared camp becomes a supply post.                                                                              |
+| <GameIcon name="camp" /> Camp                                | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard.                                                                                                                    |
 | <GameIcon name="rift" /> Rift                                | Ranged guard. Clearing it on the {FRONTIER.depths[0].name} pays Essence equal to the ring's share of its starting guard.                                                                                                                 |
 | <GameIcon name={FRONTIER.beastFamilies[1].icon} /> Oathsworn | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                             |
 | <GameIcon name="shrine" /> Shrine                            | Needs Shrine lore (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening an Oath pick of {FRONTIER.oaths.drawCount} Oaths and removing the shrine.                               |
@@ -74,18 +74,30 @@ resets as soon as it finds something.
   caption="Select a standing Shrine beside your army and press Use to remove it from the map and open an Oath pick. Standing Wells work the same way to refill stamina."
 />
 
-## Supply posts
+## The Veil Boss
 
-Select any camp you cleared today to open its **Supply Post** panel, which shows your home troop stock, when the post
-expires, and every adjacent army in range. Click an army in the panel (or right-click a lit army on the map on desktop,
-or hold it on a phone) to add troops to that army from home, paying the same wheat cost as deploying at home. Supply
-posts work on the {FRONTIER.depths[0].name}, {FRONTIER.depths[1].name}, and {FRONTIER.depths[2].name} until the day
-ends. Clearing a camp in the {FRONTIER.depths[2].name} lets you top up an army right before it enters
-[the Deep](/frontier/deep).
+Each day your realm faces one Veil Boss, raised at the centre of the {FRONTIER.depths[1].name} when your first army
+lands there. Every beast in your {FRONTIER.depths[1].name} that day fights with the same mark as the boss (melee or
+ranged).
+
+The boss starts at {FRONTIER.veilBoss.firstPoints} points and stops growing at {FRONTIER.veilBoss.lastPoints} points,
+with {FRONTIER.veilBoss.troopsPerPoint} troops per point. Each {FRONTIER.depths[1].name} beast you beat adds its troops
+toward the boss's next point ({FRONTIER.veilBoss.firstRingCount} in ring 1), and any progress below a full point is kept
+for later fights.
+
+Damage to the boss stays between fights, and the boss never ambushes. Beating it pays 1 Fragment per point, pays no
+resources, and turns its tile into your realm's Outpost until day end.
+
+## Outpost
+
+When you beat today's Veil Boss, its tile becomes your realm's **Outpost** until day end. There is one Outpost per day,
+in the {FRONTIER.depths[1].name} only; camps do not open an Outpost. Select the Outpost to see your home troop stock,
+time left, and every army beside it. Pick an army in the panel (or right-click a lit army on the map on desktop, or hold
+it on a phone) to reinforce it with troops from home at the same wheat cost as deploying at home.
 
 <Shot
   name="frontier/supply-post"
-  caption="Select a camp you cleared today to open its Supply Post panel with home stock, time left, and adjacent armies you can reinforce."
+  caption="Select your Veil Outpost to see home stock, time left, and armies beside it that you can reinforce."
 />
 
 ## The Spire and deeper layers
