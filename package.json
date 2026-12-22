@@ -68,6 +68,7 @@
     "teardown": "bun --no-env-file deploy/first/teardown.ts",
     "restore": "bun --no-env-file deploy/first/restore.ts",
     "final-copy": "bun --no-env-file deploy/first/final-copy.ts",
+    "season-change": "bun --no-env-file deploy/first/season-change/main.ts",
     "icons:build": "node scripts/icons/build.mjs",
     "icons:check": "node --test scripts/icons/*.test.mjs && node scripts/icons/build.mjs --check",
     "shell:check": "node --test scripts/shell-tokens/*.test.mjs && node scripts/shell-tokens/check.mjs",

@@ -72,7 +72,8 @@ and submits no L2 transactions. Keep its private key outside every Worker secret
 `deploy/athanor/cosigner/install.sh` does these steps on the box and is safe to rerun: `prepare REVISION` (piped over
 SSH before the checkout exists) makes the user, puts Bun at `/usr/local/bin`, checks out and builds `/opt/eternum` at
 that commit and initializes the key, printing only the public key; `start` takes `config.json` on standard input,
-installs it mode 0600 with the unit, starts it and prints `/health`.
+installs it mode 0600 with the unit, starts it and prints `/health`. `chain NAME` points an installed co-signer at the
+chain its box runs, when that is NAME, and restarts it.
 
 Before ledger setup, run `bun deploy/athanor/cosigner/main.ts init-key /etc/payout-cosigner/key` as that user. It prints
 only the public key. Put that public key in setup's `cosignerPublicKey`; setup also requires `cosignerUrl` (HTTPS) and
