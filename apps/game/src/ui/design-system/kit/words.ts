@@ -1907,6 +1907,8 @@ const GIFT_WORDS = {
   one: "A gift for you",
   several: "Gifts for you",
   friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} beat their first ${VEIL_BOSS}`,
+  sharedWithInviter: (inviter: string | null) =>
+    `You beat your first ${VEIL_BOSS}: +${FRIEND_REWARD} for you and ${inviter ?? "your friend"}.`,
   starknetWallet: "For connecting a Starknet wallet",
 } as const;
 
