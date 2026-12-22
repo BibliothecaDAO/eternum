@@ -89,7 +89,7 @@ import {
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
-import { darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
+import { ambushingFoesAt, darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
 import {
   armyOaths,
   armyRealmSpire,
@@ -2240,7 +2240,7 @@ export default class WorldmapScene extends WarpTravel {
     // The line stands beside its tile, clear of the opened plates (the plate layer places them together).
     const at = this.mapPlates.placeOrderLine({
       at: projectHexToScreen(hexCoords, this.camera),
-      size: orderLineSize(rankedText(tip.line), tip.cost && rankedText(tip.cost)),
+      size: orderLineSize(rankedText(tip.line), tip.cost && rankedText(tip.cost), tip.warning),
     });
     return at && { ...tip, at };
   }
@@ -2277,24 +2277,22 @@ export default class WorldmapScene extends WarpTravel {
     const army = this.selectedArmyRow();
     const armyTroops = army?.troops;
     const site = this.usableSiteAt(hexCoords);
+    const gameId = configManager.getActiveGameId();
+    const tile = { col: hexCoords.col + FELT_CENTER(), row: hexCoords.row + FELT_CENTER() };
     return orderTip({
       path,
       exploreStamina: army
         ? configManager.getExploreStaminaCost(army.troops.category, armyOaths(this.game.store, army))
         : 0,
       food: armyTroops ? orderFood(path, armyTroops) : { wheat: 0, fish: 0 },
-      guardGrowth: this.guardGrowthAt(hexCoords),
+      guardGrowth: darkGrowthPercent(this.game.store, gameId, tile),
+      ambush: ambushingFoesAt(this.game.store, gameId, tile),
       explored: this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true,
       refusal,
       short: this.refusedNeedHeld(refusal),
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
     });
-  }
-
-  private guardGrowthAt(hexCoords: HexPosition): number | undefined {
-    const tile = { col: hexCoords.col + FELT_CENTER(), row: hexCoords.row + FELT_CENTER() };
-    return darkGrowthPercent(this.game.store, configManager.getActiveGameId(), tile);
   }
 
   /** The selected army's troops row, or undefined when the selection is no army. */

@@ -1,4 +1,5 @@
 import { ActionType, configManager, type OrderRefusal } from "@bibliothecadao/eternum";
+import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
@@ -17,6 +18,7 @@ const tip = (
     food: { wheat: number; fish: number };
     byRealm: boolean;
     guardGrowth: number;
+    ambush: AmbushingFoes;
     site: Parameters<typeof orderTip>[0]["site"];
   }> = {},
 ) =>
@@ -71,6 +73,15 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(cost(explore, { guardGrowth: 0 })).toBe("21 stamina");
     expect(cost([step(ActionType.Move), step(ActionType.Move, 1)], { guardGrowth: 15 })).toBe("1 stamina");
   });
+
+  it.each(["every", "ranged"] as const)(
+    "warns before an explore alone that %s hidden foe may attack first",
+    (ambush) => {
+      expect(tip([step(ActionType.Move), step(ActionType.Explore)], { ambush })?.warning).toBe(words.ambush[ambush]);
+      expect(tip([step(ActionType.Move), step(ActionType.Explore)])?.warning).toBeUndefined();
+      expect(tip([step(ActionType.Move), step(ActionType.Move, 1)], { ambush })?.warning).toBeUndefined();
+    },
+  );
 
   it("says why the planner gave no order, in its own reason", () => {
     const stamina = { reason: "stamina", need: 21 } as const;

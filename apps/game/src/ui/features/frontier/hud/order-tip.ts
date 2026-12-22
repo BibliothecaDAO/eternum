@@ -11,6 +11,7 @@ import {
   computeTravelFoodCosts,
   type OrderRefusal,
 } from "@bibliothecadao/eternum";
+import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import type { Troops } from "@bibliothecadao/types";
 
 type TileOrder = {
@@ -20,6 +21,7 @@ type TileOrder = {
   /** The food the order burns from the army's realm (orderFood). */
   food: OrderFood;
   guardGrowth?: number;
+  ambush?: AmbushingFoes;
   /** Whether the tile has been revealed. */
   explored: boolean;
   /** Why the planner gave the selected army no order here (ActionPaths.getRefusals). */
@@ -38,6 +40,7 @@ export type OrderTip = {
    * nothing, what it gives ("[III] +1"); none for a refusal or a crate.
    */
   cost: RankedWords | string | null;
+  warning?: string;
 };
 
 /**
@@ -64,7 +67,7 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.UseSite]: words.use,
 };
 
-const orderOf = ({ path, exploreStamina, food, guardGrowth, site, byRealm }: TileOrder): OrderTip | null => {
+const orderOf = ({ path, exploreStamina, food, guardGrowth, ambush, site, byRealm }: TileOrder): OrderTip | null => {
   const actionType = path && path.length >= 2 ? ActionPaths.getActionType(path) : undefined;
   // The realm's Help is a reinforcement, priced on its sheet.
   if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
@@ -82,7 +85,11 @@ const orderOf = ({ path, exploreStamina, food, guardGrowth, site, byRealm }: Til
     ...(food.fish > 0 ? [`${formatCharge(food.fish)} fish`] : []),
     ...(actionType === ActionType.Explore && guardGrowth ? [words.guardsLarger(guardGrowth)] : []),
   ];
-  return { line, cost: pieces.length > 0 ? joinPieces(pieces) : null };
+  return {
+    line,
+    cost: pieces.length > 0 ? joinPieces(pieces) : null,
+    warning: actionType === ActionType.Explore && ambush ? words.ambush[ambush] : undefined,
+  };
 };
 
 /** An order's pieces in one line, " · " between them: plain words, or ranked words where a rank is among them. */

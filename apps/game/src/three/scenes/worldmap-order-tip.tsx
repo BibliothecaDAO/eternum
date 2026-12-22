@@ -122,6 +122,7 @@ function showOrderTip(tip: PlacedOrderTip | null, held = false): void {
       <>
         <TipLine line={tip.line} />
         {tip.cost && <HudCost line={tip.cost} />}
+        {tip.warning && <HudCost line={tip.warning} tone="bad" />}
       </>
     ),
     fixed: tip.at,

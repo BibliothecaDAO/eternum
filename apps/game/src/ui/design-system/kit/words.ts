@@ -21,6 +21,7 @@ import {
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
 import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
+import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
   nativeFragmentConstants,
   type BoonKind,
@@ -894,8 +895,8 @@ const OPENING_WORDS = {
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
-    oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until day end.",
-    "day-end": () => "Today's map, armies, and cart go at day end.",
+    oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until the day ends.",
+    "day-end": () => "Today's map, armies, and cart go when the day ends.",
     deep: () => `${DEEP} poison kills troops every minute, faster near the Heart. Hold sites to earn.`,
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
@@ -3111,6 +3112,10 @@ const en = {
   signInWord: SIGN_IN,
   explore: EXPLORE,
   guardsLarger: (percent: number) => `guards ${formatPercent(percent / 100, { signed: true })}`,
+  ambush: {
+    every: "A hidden enemy may attack first",
+    ranged: "A hidden ranged enemy may attack first",
+  } satisfies Record<AmbushingFoes, string>,
   move: MOVE,
   cancel: CANCEL,
   unexplored: UNEXPLORED,

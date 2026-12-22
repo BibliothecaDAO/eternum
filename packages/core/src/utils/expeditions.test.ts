@@ -524,7 +524,7 @@ describe("the Dark past a map's three rings", () => {
   });
 
   it("holds ranged foes that strike first in the third ring, every foe in the Dark, and none in the Deep", () => {
-    const at = (depth: number, steps: number) => ambushingFoesAt({ spacing }, across(depth, steps));
+    const at = (depth: number, steps: number) => ambushingFoesAt(storeWith(season), 7, across(depth, steps));
     expect([1, 10, 11, 15, 16, 90].map((steps) => at(0, steps))).toEqual([
       undefined,
       undefined,

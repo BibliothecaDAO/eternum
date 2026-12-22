@@ -153,9 +153,12 @@ export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: Exped
 export type AmbushingFoes = "every" | "ranged";
 
 export const ambushingFoesAt = (
-  rules: Pick<ExpeditionRules, "spacing">,
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
   tile: ExpeditionTile,
 ): AmbushingFoes | undefined => {
+  const rules = readExpeditionRules(store, gameId);
+  if (!rules) return undefined;
   if (isInTheDark(rules, tile)) return "every";
   const outsideTheDeep = expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH;
   return outsideTheDeep && expeditionRing(rules, tile) === nativeRingConstants.RING_COUNT ? "ranged" : undefined;

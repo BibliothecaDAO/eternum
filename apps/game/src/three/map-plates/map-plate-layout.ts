@@ -533,7 +533,11 @@ const LINE_PADDING = { x: 2 * 12 + 2, y: 2 * 6 + 2 };
 const LINE_ROW_GAP = 2;
 
 /** The order line's size, from its words: its order at the body size, and its cost under it at the label size. */
-export const orderLineSize = (line: string, cost: string | null): Size => ({
-  width: Math.ceil(Math.max(measure(line, "body"), cost ? measure(cost, "label") : 0) + LINE_PADDING.x),
-  height: LINE_PADDING.y + parseInt(HUD_TYPE.body.line) + (cost ? LINE_ROW_GAP + parseInt(HUD_TYPE.label.line) : 0),
-});
+export const orderLineSize = (line: string, cost: string | null, warning?: string): Size => {
+  const under = [cost, warning].filter((each): each is string => Boolean(each));
+  return {
+    width: Math.ceil(Math.max(measure(line, "body"), ...under.map((each) => measure(each, "label"))) + LINE_PADDING.x),
+    height:
+      LINE_PADDING.y + parseInt(HUD_TYPE.body.line) + under.length * (LINE_ROW_GAP + parseInt(HUD_TYPE.label.line)),
+  };
+};
