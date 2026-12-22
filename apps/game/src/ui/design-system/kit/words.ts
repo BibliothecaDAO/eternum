@@ -943,7 +943,7 @@ const OPENING_WORDS = {
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
     spire: (rules: OpeningRules) =>
-      `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger and camps refill your armies.`,
+      `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger. Beating the boss opens an Outpost.`,
     quest: () => "Each day brings one quest. Finish it for Labor and Essence.",
     "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
@@ -967,7 +967,7 @@ const OPENING_WORDS = {
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
-    spire: "Clear camps to reinforce armies.",
+    spire: "Beat the boss to reinforce here.",
     quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
     "daily-quest": "Press the quest chip to claim.",
     essence: "Open Research to learn a node.",
