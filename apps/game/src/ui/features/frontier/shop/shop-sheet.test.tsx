@@ -58,6 +58,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { GameProvider } from "@/hooks/context/game-context";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
 import { wire } from "@/testing/frontier/facts";
@@ -78,6 +79,7 @@ const PLAYER = "0x111";
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   host = document.createElement("div");
   document.body.append(host);

@@ -346,6 +346,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   update ready wait until a place is drawn and no window is open (`open-windows.ts`); the match's wait until the match
   holds the screen and take turns in the order of `STANDING_PROMPTS`. Lab: `/lab/app/home/message/<name>`
   (`shell/lab/lab-messages.tsx`).
+- **No connection** (`launcher/connection-notice.tsx`): while the browser is offline, a notice under the top row of any
+  place says Reconnecting…, at home where the quest notice stands; back online, the open place reads its data again.
+- **Terms, Privacy, Credits**: three quiet buttons at the foot of Settings, signed in or not, each in a new tab.
 - **Season end** (`launcher/windows/season-end-card.tsx`): once an Aspect season ends, every player with a Realm in it
   meets one card over a place, once an account: who won, their place and their LORDS, **See your season** to Results. A
   member with Glory and no payout wallet has **Link wallet** instead (You → **Wallet**, whose banner says waiting,

@@ -9,7 +9,7 @@ import { overPage } from "@/three/ui/ui-window";
 
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
 
-const useDrawnOver = (layer: "frame" | "popup", layers: GameLayers, draw: PlaceDrawing): void => {
+const useDrawnOver = (layer: "frame" | "panel" | "popup", layers: GameLayers, draw: PlaceDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
     const view = openGameView(layer, VIEW_STYLE, layers);
@@ -27,6 +27,8 @@ const useDrawnOver = (layer: "frame" | "popup", layers: GameLayers, draw: PlaceD
 };
 
 export const usePlaceView = (draw: PlaceDrawing): void => useDrawnOver("frame", launcherLayers, draw);
+
+export const usePlaceNotice = (draw: PlaceDrawing): void => useDrawnOver("panel", launcherLayers, draw);
 
 export const useIsMatchInFront = (): boolean =>
   useSyncExternalStore(forwardLayers.follow, () => forwardLayers.read() === gameLayers);
