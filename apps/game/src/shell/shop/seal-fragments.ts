@@ -1,18 +1,13 @@
-import { DeviceLimitError, DeviceRemovedError, type FragmentSpendCommand } from "@bibliothecadao/eternum";
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { resolveEntryContextFromLandingSelection } from "@/game-entry/context";
-import { markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account-sync";
-import { useAccountStore } from "@/hooks/store/use-account-store";
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce, useSealPayment } from "@/hooks/store/use-seal-payment";
 
-import { holdTap } from "@/observability/slow-taps";
-import { gameplaySignerFor } from "../gameplay-signer";
+import { sendGameOrder } from "../game-order";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { invalidateGiftedSealCodes } from "../play/gifted-seal-codes";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
-import { lateLoads } from "@/utils/late-loads";
 
 export interface SealFragments {
   readonly fragments: number;
@@ -45,26 +40,12 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
         else awaitDirectoryBlock(sent.block);
         if (call === "buy_gift_seal") void invalidateGiftedSealCodes(queryClient, owner);
       },
-      (error: unknown) => {
-        if (error instanceof DeviceRemovedError || error instanceof DeviceLimitError)
-          markGameplayAccountUnavailable(error);
-      },
+      () => undefined,
     );
   };
   return { fragments, sending, failed, sold: (call) => spends.includes(SEAL_CALL_COMMAND[call]), buy };
 };
 
-async function sendSealCall(game: ShopGameRef, realmsId: string, call: SealCall, retrying: boolean) {
-  const resumeTap = holdTap();
-  const [{ submitGamePayment }, signer] = await Promise.all([
-    lateLoads.load(() => import("@/services/game-command")),
-    gameplaySignerFor(game.chainId, realmsId, retrying),
-  ]);
-  const context = resolveEntryContextFromLandingSelection({ selection: game, intent: "play" });
-  const block = await submitGamePayment(context, (client) => {
-    useAccountStore.getState().setGameplayAccount(signer, realmsId);
-    resumeTap();
-    return client.setup.systemCalls[call]({ signer });
-  });
-  return { block };
-}
+const sendSealCall = async (game: ShopGameRef, realmsId: string, call: SealCall, retrying: boolean) => ({
+  block: await sendGameOrder(game, realmsId, retrying, (client, signer) => client.setup.systemCalls[call]({ signer })),
+});
