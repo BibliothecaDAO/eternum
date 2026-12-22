@@ -2,14 +2,17 @@ import { words } from "@/ui/design-system/kit/words";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { forgetRememberedWallet } from "@/hooks/context/default-wallet";
+import { forgetRememberedWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
 import { deleteIdentityAccount } from "@/hooks/context/identity-session";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 
 import { ShellWindow } from "../frame/shell-window";
+import { Loading } from "../loading";
+import { WalletUnread } from "../value/wallet-unread";
 import { EmailCodeBoxes, useEmailCode } from "./email-code";
-import { DELETE_ACCOUNT_ID } from "./settings-route";
+import { DELETE_ACCOUNT_ID, WALLET_PATH } from "./settings-route";
+import { HoldingRow, useHoldings } from "./wallet-holdings";
 
 /**
  * Delete account, Settings' last row (Apple 5.1.1(v), Google Play's account deletion policy): it opens the app's sheet,
@@ -39,6 +42,7 @@ const DeletionSheet = ({ email }: { email: string }) => {
       <AppNotice tone="bad" line={words.accountDeletion.intro} />
       <Consequences title={words.accountDeletion.goesTitle} lines={words.accountDeletion.goes} />
       <Consequences title={words.accountDeletion.staysTitle} lines={words.accountDeletion.stays} />
+      <LeftInWallet />
       {confirming ? (
         <DeletionCode email={email} />
       ) : (
@@ -47,6 +51,36 @@ const DeletionSheet = ({ email }: { email: string }) => {
         </AppButton>
       )}
     </div>
+  );
+};
+
+const LeftInWallet = () => {
+  const { wallet, failed, retry } = useDefaultWallet();
+  if (failed) return <WalletUnread onRetry={retry} />;
+  if (wallet === undefined) return <Loading />;
+  return wallet && <LeftAt address={wallet.address} />;
+};
+
+const LeftAt = ({ address }: { address: string }) => {
+  const navigate = useNavigate();
+  const { holdings, pending, unread, retry } = useHoldings(address);
+  const held = holdings.filter(({ balance }) => balance > 0n);
+  if (pending.length > 0) return <Loading />;
+  return (
+    <>
+      {held.length > 0 && (
+        <section className="flex flex-col gap-1.5">
+          <h3 className="text-app-strong text-app-ink">{words.accountDeletion.walletHolds}</h3>
+          {held.map((holding) => (
+            <HoldingRow key={holding.key} holding={holding} />
+          ))}
+          <AppButton kind="primary" icon="arrow-right" className="w-full" onClick={() => navigate(WALLET_PATH)}>
+            {words.wallet.send}
+          </AppButton>
+        </section>
+      )}
+      {unread && <WalletUnread onRetry={retry} />}
+    </>
   );
 };
 

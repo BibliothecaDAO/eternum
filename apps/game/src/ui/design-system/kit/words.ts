@@ -2086,6 +2086,9 @@ const PROFILE_WORDS = {
 } as const;
 
 const WALLET_SEND_NEEDS = "Every send needs your passkey and Realms";
+const WALLET_AFTER_DELETION = `Your Realms wallet stays on Starknet, but you can no longer send from it. ${WALLET_SEND_NEEDS}. Email recovery ends too. Send everything out before you delete.`;
+const WALLET_RECORD_KEPT =
+  "We keep the wallet's address and public passkey data under an anonymous id, without your name or email.";
 
 /**
  * Deleting a Realms account (apps/realms/server/account-deletion.ts): what goes and what stays, read by Settings'
@@ -2105,12 +2108,15 @@ const ACCOUNT_DELETION_WORDS = {
   ],
   staysTitle: "What stays",
   stays: [
-    `Your Realms wallet stays on Starknet, but you can no longer send from it. ${WALLET_SEND_NEEDS}. Email recovery ends too. Send everything out before you delete.`,
+    WALLET_AFTER_DELETION,
+    WALLET_RECORD_KEPT,
     "Your game accounts stay on chain with their progress. No one can sign in to them or add a device to them again; a device already added keeps its key on chain.",
     "Ratings stay on chain under the wallets that played.",
     "Messages you sent stay with the players who got them and in chat rooms until they are 30 days old, then they are deleted.",
     "Past wallet links and payout records stay under an anonymous id, so past games and payouts still add up.",
   ],
+  walletStays: [WALLET_AFTER_DELETION, WALLET_RECORD_KEPT],
+  walletHolds: "Your Realms wallet still holds",
   confirm: "We email you a code. Enter it to delete your account.",
   sendCode: "Email me a code",
   stepsTitle: "How to delete it",

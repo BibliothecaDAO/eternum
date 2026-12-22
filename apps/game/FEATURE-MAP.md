@@ -382,7 +382,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   The identity Worker's minute cron finishes it after 7 days, and the account's email and every device are told
   (`shell/profile/realms-wallet-recovery.tsx`; `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored:
   starts and finishes up to `SPONSORED_PER_DAY.recovery` a day per account, past which a start says to try again
-  tomorrow; a cancel has no daily limit. **Delete account** is refused while a recovery stands.
+  tomorrow; a cancel has no daily limit. **Delete account** shows what the Realms wallet still holds, with **Send**, and
+  is refused while a recovery stands; the wallet's record stays.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
   rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded

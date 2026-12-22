@@ -3370,6 +3370,27 @@ describe("default wallet", () => {
       expect((await browser.session())?.user.realmsId).toBe(realmsId);
     });
 
+    it("keeps the wallet's record when its account is deleted, and the next account of that email starts with no wallet", async () => {
+      resetPaymaster();
+      const { browser, wallet, passkey } = await withWallet();
+      const { realmsId, email } = (await browser.session())!.user;
+      const removed = await browser.request("/api/account", {
+        method: "DELETE",
+        body: { otp: await walletCode(browser) },
+      });
+      expect(removed.status).toBe(200);
+      expect(await walletRow(realmsId)).toEqual({
+        credential_id: passkey.credentialId,
+        public_key_x: passkey.x,
+        deploy_key_x: passkey.x,
+      });
+      expect(await env.DB.prepare(`SELECT 1 FROM "user" WHERE "email" = ?`).bind(email).first()).toBeNull();
+      expect(
+        await env.DB.prepare("SELECT realms_id FROM default_wallets WHERE address = ?").bind(wallet.address).first(),
+      ).toEqual({ realms_id: realmsId });
+      expect((await browser.request("/api/auth/wallet/default")).status).toBe(401);
+    });
+
     it("queues one push for each device of the account and one notice when a recovery starts, and none when it is refused", async () => {
       resetPaymaster();
       const { browser, wallet } = await withWallet();
@@ -5276,6 +5297,7 @@ describe("shared links", () => {
     const deleted = new Set(DELETED_BY_REALMS_ID.map(([table, column]) => `${table}.${column}`));
     expect(tied.filter((key) => !deleted.has(key)).sort()).toEqual([
       "account_deletions.realms_id",
+      "default_wallets.realms_id",
       "external_payment_quotes.owner",
       "fragment_quotes.owner",
       "referral_bank.friend",

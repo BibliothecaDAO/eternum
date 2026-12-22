@@ -474,7 +474,8 @@ const PRIVACY: LegalSection[] = [
       <p>
         We retain collected information for as long as necessary to provide our Services and fulfill the purposes
         described in this policy. On-chain data is permanent and cannot be deleted due to the immutable nature of
-        blockchain technology.
+        blockchain technology. If you delete your account, we keep the address and public passkey data of your Realms
+        wallet under an anonymous id, without your name or email.
       </p>
     ),
   },
@@ -633,7 +634,7 @@ const ACCOUNT_DELETION: LegalSection[] = [
 ];
 
 export const AccountDeletionPage = () => (
-  <LegalPage title={words.accountDeletion.page} updated="Nov 2026" sections={ACCOUNT_DELETION} />
+  <LegalPage title={words.accountDeletion.page} updated="Dec 2026" sections={ACCOUNT_DELETION} />
 );
 
 export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;

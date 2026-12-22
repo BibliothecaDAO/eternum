@@ -111,7 +111,6 @@ export const DELETED_BY_REALMS_ID = [
   ["direct_shop_fulfillments", "owner"],
   ["news_email_sends", "realmsId"],
   ["share_payouts", "sharer"],
-  ["default_wallets", "realms_id"],
   ["wallet_recoveries", "realms_id"],
   ["sponsored_executions", "realms_id"],
   ["wallet_cancels", "realms_id"],
