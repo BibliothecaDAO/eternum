@@ -240,6 +240,13 @@ fn act(d: Deployment, key: ExplorerKey, home: ResourceKey, site: ResourceKey, ki
     }
 }
 
+fn one_step_rest() -> u64 {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let cost: u64 = stamina.stamina_explore_stamina_cost.into();
+    let ticks = cost / stamina.stamina_gain_per_tick.into() + 1;
+    ticks * crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds
+}
+
 fn assert_only_its_own_action_fills(kind: u8) {
     for castle in 1_u8..5 {
         let (d, yesterday) = setup_on(kind, 1);
@@ -257,15 +264,18 @@ fn assert_only_its_own_action_fills(kind: u8) {
                 crate::state::write().quests.progress.write((home.game_id, home.entity_id, 1), (last, 0));
             },
         );
+        let mut now = today;
         for other in 0..crate::quests::QUEST_COUNT {
             if other != kind {
-                act(d, key, home, site, other, today);
+                now += one_step_rest();
+                act(d, key, home, site, other, now);
                 assert_eq!(quest(d, home, 1), crate::quests::QuestProgress { progress: last, completed_level: 0 });
-                assert!(!claims(d, home, 1, today));
+                assert!(!claims(d, home, 1, now));
             }
         }
-        act(d, key, home, site, kind, today);
-        assert!(claims(d, home, 1, today));
+        now += one_step_rest();
+        act(d, key, home, site, kind, now);
+        assert!(claims(d, home, 1, now));
         assert_eq!(
             quest(d, home, 1), crate::quests::QuestProgress { progress: target(kind, castle), completed_level: castle },
         );
