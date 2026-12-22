@@ -42,6 +42,14 @@ export const identityProvider = (env: PointReadEnvironment) =>
     baseFetch: (input: RequestInfo | URL, init?: RequestInit) => fetchPointRead(env, input, init),
   });
 
+export const batchedL2Provider = (env: L2Environment) =>
+  new RpcProvider({
+    nodeUrl: identityL2Configuration(env).rpcUrl,
+    blockIdentifier: "latest",
+    baseFetch: fetchIdentityRpc,
+    batch: 0,
+  });
+
 /** The relay's response when it carries the chain's answer (a result or a Starknet error such as a revert), else `L2_RPC_URL`'s. */
 const fetchPointRead = async (env: PointReadEnvironment, input: RequestInfo | URL, init?: RequestInit) => {
   const relayed = await fetchIdentityRpc(`${env.MARKETPLACE_API_URL}/rpc`, {

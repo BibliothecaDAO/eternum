@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { aspects, sharesRaceReward, type AspectId } from "@bibliothecadao/types";
+import { aspects, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -155,8 +155,10 @@ const raceHomeOf = (
   };
 };
 
-export const gloryOf = ({ glory }: HeraldAspectRosterMember): number =>
-  sharesRaceReward(BigInt(glory)) ? gloryAmount(glory) : 0;
+export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): number => {
+  const shown = gloryAmount(glory);
+  return shown < 1 ? 0 : shown;
+};
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
@@ -180,7 +182,7 @@ export const useRaceChampions = ({ chainId, gameId }: GameRef): RaceChampion[] =
     })),
   }).flatMap(({ data }, index) => {
     const first = data?.members[0];
-    return first && sharesRaceReward(BigInt(first.glory))
-      ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryAmount(first.glory) }]
+    return first && gloryOf(first) > 0
+      ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryOf(first) }]
       : [];
   });

@@ -8,8 +8,8 @@ use world_test_support::tests::registrar::{
 };
 use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
 use crate::achievements::{
-    ALTAR_GUARD, ARCHIVIST, AchievementKey, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER, GARDENER, MINER,
-    OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SLAYER, WARLORD, WELL_FINDER,
+    ALTAR_GUARD, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER, GARDENER,
+    MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SLAYER, WARLORD, WELL_FINDER,
 };
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::commands::Command;
@@ -334,6 +334,70 @@ fn a_guard_beaten_in_the_veil_fills_champion_and_not_fighter() {
     strong_frontier_army(d, home.game_id, key);
     applied(d, home.game_id, fight(key, site), FIXTURE_START);
     assert_only(d, home, array![(CHAMPION, troops)].span());
+}
+
+fn below(now: u64) -> (Deployment, ResourceKey, ExplorerKey, ResourceKey) {
+    let (d, home, key) = realm();
+    super::deep_sites::land_in_hollow(d, key, now);
+    let site_id = super::deep_sites::shadow_on(d, home.game_id, 1, 0).site_id;
+    (d, home, key, ResourceKey { game_id: home.game_id, entity_id: site_id })
+}
+
+fn strike(d: Deployment, key: ExplorerKey, target: ResourceKey, troops: u128, now: u64) {
+    super::ambush::swell(d, key, crate::troops::TroopType::Knight, troops);
+    super::deep_sites::fill_stamina(d, key, now);
+    applied(d, key.game_id, fight(key, target), now);
+}
+
+#[test]
+fn a_straggler_fills_seeker_and_champion_and_what_it_takes_from_the_shadow_is_no_kill() {
+    let now = FIXTURE_START + 600;
+    let (d, home, key, shadow) = below(now);
+    let center = crate::expeditions::hollow(crate::balance::settlement::SETTLEMENT_SPACING_STEPS, 1, 0);
+    let entity_id = super::veil_boss::place_beast(d, home, out(center, 0, 7), 4_000, now);
+    super::expedition_spires::stand(d, key, out(center, 0, 8));
+    let before = counts(d, home);
+    let standing = super::deep_sites::beast(d, shadow);
+    strike(d, key, ResourceKey { game_id: home.game_id, entity_id }, 2_000_000, now);
+    assert_gained(d, home, before, array![(SEEKER, 1), (CHAMPION, whole(4_000))].span());
+    assert_eq!(super::deep_sites::beast(d, shadow), standing - whole(2_000));
+}
+
+#[test]
+fn every_troop_killed_in_fights_with_the_shadow_fills_breaker_and_its_fall_fills_nothing_else() {
+    let now = FIXTURE_START + 600;
+    let (d, home, key, shadow) = below(now);
+    super::deep_sites::stand_beside_the_shadow(d, key);
+    let before = counts(d, home);
+    let first = super::deep_sites::beast(d, shadow);
+    strike(d, key, shadow, 90_000, now);
+    let left = super::deep_sites::beast(d, shadow);
+    assert!(left != 0 && left < first);
+    assert_gained(d, home, before, array![(BREAKER, first - left)].span());
+    strike(d, key, shadow, 2_000_000, now);
+    assert!(super::deep_sites::shadow_on(d, home.game_id, 1, 0).beaten);
+    assert_gained(d, home, before, array![(BREAKER, first)].span());
+}
+
+#[test]
+fn a_moon_that_shrinks_the_shadow_for_one_fight_counts_the_troops_it_really_lost() {
+    let now = FIXTURE_START + 600;
+    let (d, home, key, shadow) = below(now);
+    interact_with_state(
+        d.games,
+        || {
+            let moon = (home.game_id, 1_u8, crate::race::PALE_MOON_STAGE);
+            crate::state::write().season.triumph_days.write(moon, Some(0));
+            assert_ne!(crate::logic::triumphs::effects(home, now).beast_bps, 10000);
+        },
+    );
+    super::deep_sites::stand_beside_the_shadow(d, key);
+    let before = counts(d, home);
+    let first = super::deep_sites::beast(d, shadow);
+    strike(d, key, shadow, 90_000, now);
+    let left = super::deep_sites::beast(d, shadow);
+    assert!(left != 0 && left < first);
+    assert_gained(d, home, before, array![(BREAKER, first - left)].span());
 }
 
 #[test]

@@ -160,8 +160,9 @@ paid, and one still held goes into the receipt as `cosigner_wallet_change_waitin
 lets the pass send what it signed, then fails the job. Each pass reads the owed homes' payout wallets from identity a
 hundred owners per call; a pass identity cannot answer fails the job on any day, and the race stays open. A pass stops
 at 20 payments, 20 held wallets or 20 failures, and each starts further along the list, so no home waits behind others.
-An unfunded race is skipped on staging and reported as a fault on production. No script posts, pays or closes: the relay
-is the only sender, under the co-signer's recomputation.
+An unfunded race that owes somebody is skipped on staging and reported as a fault on production; one that owes nobody
+needs no funding and ends at the first pass. No script posts, pays or closes: the relay is the only sender, under the
+co-signer's recomputation.
 
 ## Package checks
 

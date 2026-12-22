@@ -32,8 +32,7 @@ describe("the biomes lab shows every member of each catalog", () => {
       for (const tier of TROOP_TIERS) expect(BIOMES_LAB_TROOPS).toContainEqual({ category, tier });
   });
 
-  it("stands all nineteen beasts and every structure, site and spire the map draws", () => {
-    expect(BIOMES_LAB_BEASTS).toHaveLength(19);
+  it("stands every beast and every structure, site and spire the map draws", () => {
     expect(new Set(BIOMES_LAB_BEASTS)).toEqual(new Set(Object.keys(FRONTIER_BEASTS)));
     const shownPaths = new Set(BIOMES_LAB_STRUCTURES.flatMap((entry) => (entry.kind === "model" ? [entry.path] : [])));
     for (const asset of REALM_ASSETS) expect(shownPaths).toContain(asset.path);

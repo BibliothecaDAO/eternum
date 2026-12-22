@@ -54,7 +54,7 @@ const ledger = {
 const GLORY = 10n ** 9n;
 const reward = (home: bigint, amount: bigint, owner: string) => ({ home, amount, owner });
 const holdingsOf = (rewards: readonly ReturnType<typeof reward>[]) => ({
-  pools: [{ lords: "funded" as const, holdings: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })) }],
+  pools: [{ name: "funded" as const, holdings: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })) }],
   owners: new Map(rewards.map(({ home, owner }) => [home, BigInt(owner)])),
 });
 const settlement: RaceSettlement = {
@@ -143,17 +143,29 @@ it("pays every owed home in one transaction, then closes with an empty receipt",
 
 it("pays a home of several pools once, with their sum", async () => {
   const pools = [
-    { lords: 100n, holdings: [{ home: 5n, held: 1n }] },
-    { lords: 90n, holdings: settlement.holdings.pools[0]!.holdings },
+    { name: "glory" as const, holdings: [{ home: 5n, held: 1n }] },
+    {
+      name: "progress" as const,
+      holdings: [
+        { home: 5n, held: 1n },
+        { home: 9n, held: 3n },
+      ],
+    },
+  ];
+  const LORDS = 10n ** 18n;
+  const [five, nine, total] = [125_000n * LORDS, 75_000n * LORDS, 200_000n * LORDS].map(String) as [
+    string,
+    string,
+    string,
   ];
   const owed = { ...settlement, holdings: { ...settlement.holdings, pools } };
-  rpc.read.mockResolvedValue(season({ pool: "250" }));
+  rpc.read.mockResolvedValue(season({ pool: total }));
   await run({}, owed);
-  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total: "190" });
+  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total });
   rpc.execute.mockClear();
-  rpc.read.mockResolvedValue(posted({ total: "190", pool: "250" }));
+  rpc.read.mockResolvedValue(posted({ total }));
   await run({}, owed);
-  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "130"), payOf("9", "0xb9", "60")]], [[close]]]);
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", five), payOf("9", "0xb9", nine)]], [[close]]]);
 });
 
 it("resumes from the rewards the class already holds and pays only the rest", async () => {
@@ -180,6 +192,40 @@ it("skips an unfunded race on staging and reports it as a fault on production", 
   await expect(run({ unfundedIsFault: true })).rejects.toThrow("race_unfunded");
   await expect(run({ unfundedIsFault: true, rewardsAddress: null })).rejects.toThrow("race_unfunded");
   expect(rpc.execute).not.toHaveBeenCalled();
+});
+
+const nobodyOwed: RaceSettlement = {
+  ...settlement,
+  holdings: {
+    pools: (["glory", "progress", "winnersBonus"] as const).map((name) => ({ name, holdings: [] })),
+    owners: new Map(),
+  },
+};
+
+it("ends an unfunded race whose pools are all empty at the Ethereum-accepted block, with no fault and nothing sent", async () => {
+  rpc.finalHead.mockResolvedValue({ number: 8, hash: "0x88", time: 1500 });
+  rpc.read.mockResolvedValue(season({ funded: "0", pool: "0" }));
+  expect(await run({ unfundedIsFault: true }, nobodyOwed)).toEqual({ block: 8, hash: "0x88" });
+  expect(await run({ unfundedIsFault: true, rewardsAddress: null }, nobodyOwed)).toBeNull();
+  expect(rpc.execute).not.toHaveBeenCalled();
+});
+
+it("still reports an unfunded race that owes one pool alone", async () => {
+  rpc.read.mockResolvedValue(season({ funded: "0", pool: "0" }));
+  const [glory, progress, bonus] = nobodyOwed.holdings.pools;
+  const pools = [glory!, { ...progress!, holdings: [{ home: 5n, held: 1n }] }, bonus!];
+  const owed = { ...nobodyOwed, holdings: { ...nobodyOwed.holdings, pools } };
+  await expect(run({ unfundedIsFault: true }, owed)).rejects.toThrow("race_unfunded");
+});
+
+it("returns the money of a funded race that owes nobody: it posts nothing owed, then closes", async () => {
+  rpc.read.mockResolvedValue(season({}));
+  expect(await run({ unfundedIsFault: true }, nobodyOwed)).toBeNull();
+  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total: "0" });
+  rpc.execute.mockClear();
+  rpc.read.mockResolvedValue(posted({ total: "0" }));
+  expect(await run({ unfundedIsFault: true }, nobodyOwed)).toBeNull();
+  expect(rpc.execute.mock.calls).toEqual([[[close]]]);
 });
 
 it("refuses a posted total that is not its own", async () => {
@@ -450,6 +496,20 @@ it("hands a finished race to the ledger side and never reads it again once its c
   await settleFinishedRaces(connection, "http://127.0.0.1:8081", finals, settle);
   expect(settle).toHaveBeenCalledTimes(2);
   expect(shard.race).toHaveBeenCalledTimes(2);
+});
+
+it("ends a season nobody is owed for once: the next pass neither reads its race nor asks the ledger", async () => {
+  shard.games.mockResolvedValue({ confirmedBlock: 10, games: [{ game_id: 7, name: "frontier-7" }] });
+  shard.snapshot.mockResolvedValue(resultSnapshot(true));
+  shard.race.mockResolvedValue(nobodyOwed.holdings);
+  rpc.finalHead.mockResolvedValue({ number: 8, hash: "0x88", time: 1500 });
+  rpc.read.mockResolvedValue(season({ funded: "0", pool: "0" }));
+  const finals = memoryFinalFacts();
+  const settle = vi.fn((owed: RaceSettlement) => run({ unfundedIsFault: true }, owed));
+  expect(await settleFinishedRaces(connection, "http://127.0.0.1:8081", finals, settle)).toEqual([]);
+  expect(await settleFinishedRaces(connection, "http://127.0.0.1:8081", finals, settle)).toEqual([]);
+  expect(settle).toHaveBeenCalledTimes(1);
+  expect(shard.race).toHaveBeenCalledTimes(1);
 });
 
 it("never settles a testnet game's race: only a game named as a season pays", async () => {

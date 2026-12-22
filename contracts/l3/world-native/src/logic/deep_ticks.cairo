@@ -19,6 +19,7 @@ struct Guard {
 
 #[derive(Copy, Drop)]
 struct Site {
+    is_heart: bool,
     kind: u8,
     aspect: u8,
     pay: u32,
@@ -135,7 +136,7 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64
             return (last, true);
         }
         held = pay_sites(game_id, held, boundary, ref payouts);
-        if payouts.race.finish_tick(boundary) {
+        if payouts.race.finish_tick(heart_holder(held), boundary) {
             break;
         }
     }
@@ -205,7 +206,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         } else {
             (crate::deep::site_pay(rules.building_pay, site.ring), 0)
         };
-        sites.append(Site { kind: site.kind, aspect, pay, amount, first, last: guards.len() });
+        sites.append(Site { is_heart: index == 0, kind: site.kind, aspect, pay, amount, first, last: guards.len() });
     }
     let zeros = zeros.span();
     Held {
@@ -312,6 +313,15 @@ fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> H
         }
     }
     Held { minutes: minutes.span(), contribution: contribution.span(), owed: owed.span(), ..held }
+}
+
+fn heart_holder(held: Held) -> u8 {
+    let first = *held.sites.at(0);
+    if first.is_heart && !shares(@held, first).is_empty() {
+        first.aspect
+    } else {
+        0
+    }
 }
 
 fn share_of(amounts: Span<u128>, share: u32, paid: bool) -> u128 {

@@ -426,8 +426,8 @@ fn beaten_boss_counts_one(both_fall: bool) {
     let site = world_test_support::tests::registrar::raise_guardian(d, home, center, FIXTURE_START);
     world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
     if both_fall {
-        super::veil_boss::fall_with_the_boss(d, home, site);
-        super::ambush::swell(d, key, standing.troops.category, 2);
+        super::veil_boss::wound_the_boss_beside_a_twin(d, key, home, center, FIXTURE_START);
+        super::ambush::swell(d, key, standing.troops.category, super::veil_boss::SMALL_ARMY);
     }
     assert_eq!(progress(d, home), 0);
     apply(

@@ -4,7 +4,7 @@ pub use crate::boss_powers::Fighter;
 use crate::boss_powers::{IBossPowersDispatcherTrait, Struck, troops_lost};
 use crate::combat::CombatContext;
 use crate::commands::ExecutionContext;
-use crate::logic::combat::GuardSource;
+use crate::logic::combat::{GuardFight, GuardSource};
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
@@ -135,6 +135,20 @@ pub fn clear_with_the_last_army(
         false,
         crate::commands::action_context(context),
     );
+}
+
+pub fn guard_struck(fight: GuardFight, guard_after: Troops) {
+    let Some(structure) = fight.target.structure else {
+        return;
+    };
+    let GuardSource::Guard((_, bps)) = fight.guard.source else {
+        return;
+    };
+    let killed = (fight.guard.army.troops.count - guard_after.count) * 10000 / bps.into();
+    if structure.base.category == crate::taxonomy::DEEP_SHADOW_CATEGORY && killed != 0 {
+        let home = ResourceKey { game_id: fight.key.game_id, entity_id: fight.army.owner };
+        crate::logic::achievements::record(home, crate::achievements::BREAKER, killed);
+    }
 }
 
 pub fn capture_deep_guard(taken: crate::deep::DeepCapture, timestamp: u64) {

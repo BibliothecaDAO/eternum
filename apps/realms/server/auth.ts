@@ -134,6 +134,7 @@ export const createIdentityAuth = (
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BASE_URL,
     basePath: "/api/auth",
+    disabledPaths: ["/list-sessions", "/revoke-session", "/revoke-sessions", "/revoke-other-sessions"],
     database: env.DB,
     // A month, renewed by a day's use (account-rules.ts). Every session read comes from the database: a cached
     // copy of the account went stale for an hour after a wallet link or a name change made on another device.
@@ -144,7 +145,11 @@ export const createIdentityAuth = (
     // Other realms.party services set better-auth's default cookie names for the whole domain; a browser sends that
     // older cookie first, and it would hide this service's session. Our cookies carry their own name. better-auth would
     // skip its origin check under a test runner; stated here, the tests meet the check production does.
-    advanced: { cookiePrefix: "realms-identity", disableOriginCheck: false },
+    advanced: {
+      cookiePrefix: "realms-identity",
+      disableOriginCheck: false,
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
     // A provider's return is held to the browser that started it by social-handoff.ts, which a phone's switch to another
     // browser does not break; better-auth's own check refused that switch outright.
     account: { skipStateCookieCheck: true },

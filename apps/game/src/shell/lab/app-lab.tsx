@@ -85,9 +85,9 @@ import { AppChatConnection } from "../chat/app-chat";
 import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import {
-  heldGloryKey,
   seasonRewardLedgerKey,
   seasonRewardRosterKey,
+  sharedPoolsKey,
   type SeasonRewardLedgerRead,
 } from "../value/season-reward";
 import { SeasonRewardProvider } from "../value/season-end-popup";
@@ -304,7 +304,7 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
   };
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);
-  client.setQueryData(heldGloryKey(LAB_CHAIN, ended.game_id, realm.entity_id), 5_000n * RESOURCE_PRECISION_BIGINT);
+  client.setQueryData(sharedPoolsKey(LAB_CHAIN, ended.game_id, realm.entity_id), ["glory"]);
 };
 
 const LAB_RACE_RECAP_SCREENS: ReadonlySet<LabScreen> = new Set(["season-over", "season-over-one", "season-over-two"]);

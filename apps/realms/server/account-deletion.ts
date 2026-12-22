@@ -2,7 +2,9 @@ import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import type { User } from "better-auth";
 import { APIError } from "better-auth/api";
 
+import { isRecoveryStanding, type WalletEscape } from "@realms-world/identity/wallet";
 import type { IdentityAuth } from "./auth";
+import { readDefaultWallet } from "./default-wallets";
 import type { IdentityEnv } from "./env";
 import { json, readBody } from "./http";
 import { spendSignInCode } from "./wallet-changes";
@@ -24,17 +26,30 @@ export const handleAccountDeletion = async (
   request: Request,
   auth: IdentityAuth,
   env: Pick<IdentityEnv, "DB" | "CHAT_INBOX">,
+  readEscape: (address: string) => Promise<WalletEscape>,
 ): Promise<Response> => {
   const session = await signedInSession(request, auth);
   if (isSessionRefusal(session)) return json({ error: session.error }, session.status);
   const { user } = session;
   const otp = await readCode(request);
   if (!otp) return json({ error: "invalid_code" }, 400);
+  if (await isRecoveryOpen(env.DB, user.realmsId, readEscape)) return json({ error: "DELETE_DURING_RECOVERY" }, 409);
   const refusal = await spendCode(auth, env.DB, user, otp);
   if (refusal) return refusal;
   await env.DB.batch(accountDeletion(env.DB, user, user.realmsId, Date.now()));
   await closeChat(env, user.realmsId);
   return json({ deleted: true });
+};
+
+const isRecoveryOpen = async (
+  db: D1Database,
+  realmsId: string,
+  readEscape: (address: string) => Promise<WalletEscape>,
+) => {
+  const wallet = await readDefaultWallet(db, realmsId);
+  if (!wallet) return false;
+  const attempt = await db.prepare(`SELECT 1 FROM wallet_recoveries WHERE realms_id = ?`).bind(realmsId).first();
+  return attempt !== null || isRecoveryStanding(await readEscape(wallet.address));
 };
 
 /** The cron's step: closes chat for every deletion whose request stopped before it did (safe to run again). */
@@ -100,6 +115,8 @@ export const DELETED_BY_REALMS_ID = [
   ["default_wallets", "realms_id"],
   ["wallet_recoveries", "realms_id"],
   ["sponsored_executions", "realms_id"],
+  ["wallet_cancels", "realms_id"],
+  ["wallet_recovery_pushes", "realms_id"],
   ["operator_credits", "realms_id"],
   ["referral_leaders", "realms_id"],
   ["referral_friends", "leader"],

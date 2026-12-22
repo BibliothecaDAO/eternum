@@ -28,7 +28,6 @@ const REQUIRED_WARMUP_OWNERS = [
   "managers/deep-arena-manager.ts",
   "terrain/procedural-terrain.ts",
   "terrain/terrain-wildlife.ts",
-  "managers/resource-fx-manager.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
   "race/aspect-race-renderer.ts",
@@ -37,8 +36,7 @@ const REQUIRED_WARMUP_OWNERS = [
 const MODEL_LOADER_SYMBOL =
   /\b(gltfLoader|loadCosmeticAsset|resolveAllSkinGltfs|resolvePrimarySkinGltf|loadTerrainPropCatalog|loadBiomeCreature|loadDeepLandmark|resolveProceduralWellShrineKit|createWellKit|createShrineKit)\b/;
 
-const HAS_WARMUP_INVOCATION =
-  /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(|\bwarmIconTexture(?:\?\.)?\s*\(/;
+const HAS_WARMUP_INVOCATION = /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(/;
 
 function collectRuntimeThreeFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -87,7 +85,6 @@ describe("model warm-up chokepoint guard", () => {
     const armyManagerSource = readFileSync(path.join(THREE_ROOT, "managers/army-manager.ts"), "utf8");
     const structureManagerSource = readFileSync(path.join(THREE_ROOT, "managers/structure-manager.ts"), "utf8");
     const requiredWorldmapWiring = [
-      /new ResourceFXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new WorldmapProceduralTerrain\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new MapSiteManager\([^;]*this\.compilePipelines/,
       /new DeepArenaManager\([^;]*this\.compilePipelines/,

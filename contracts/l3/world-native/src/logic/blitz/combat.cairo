@@ -68,6 +68,9 @@ pub fn clear_with_the_last_army(
 }
 
 #[inline(always)]
+pub fn guard_struck(_fight: crate::logic::combat::GuardFight, _guard_after: Troops) {}
+
+#[inline(always)]
 pub fn capture_deep_guard(_taken: crate::deep::DeepCapture, _timestamp: u64) {}
 
 #[inline(always)]

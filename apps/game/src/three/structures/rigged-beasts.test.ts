@@ -20,6 +20,8 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { settleGraphics } from "@/three/render-profile";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { nonEmpty } from "@/testing/non-empty";
@@ -169,6 +171,53 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
+  it.each([
+    { backend: "webgpu", lit: 1, pools: 1 },
+    { backend: "webgl2-fallback", lit: 0, pools: 2 },
+  ] as const)(
+    "lights two breaths at once on $backend with $lit real light and $pools drawn pools",
+    async ({ backend, lit, pools }) => {
+      settleGraphics({ look: BACKEND_LOOKS[backend], compilesShadersSynchronously: false, isPhone: false });
+      vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
+      const scene = new Scene();
+      const layer = new RiggedBeastLayer(scene, {
+        camera: new PerspectiveCamera(),
+        compilePipelines: async () => {},
+      });
+      await layer.ensureSpecies("wyvern");
+      const shining = () => {
+        const seen = { lit: 0, pools: 0 };
+        scene.traverseVisible((node) => {
+          if (node instanceof PointLight && node.intensity > 0) seen.lit += 1;
+          if (node instanceof Mesh && node.material.name === "rigged-ground-light") seen.pools += 1;
+        });
+        return seen;
+      };
+      for (const [id, x] of [
+        [1, 0],
+        [2, 8],
+      ] as const) {
+        layer.mount(id, {
+          species: "wyvern",
+          position: new Vector3(x, 0, 0),
+          rotationY: 0,
+          catalogScale: beastOfModel("wyvern").scale,
+          layer: 0,
+        });
+        strikeAt(layer, id, new Vector3(x, 0, 4));
+      }
+      const play = (seconds: number) => {
+        for (let frame = 0; frame < seconds * 60; frame += 1) layer.update(1 / 60);
+      };
+      expect(shining()).toEqual({ lit: 0, pools: 0 });
+      play(1.4);
+      expect(shining()).toEqual({ lit, pools });
+      play(5);
+      expect(shining()).toEqual({ lit: 0, pools: 0 });
+      layer.dispose();
+    },
+  );
+
   it("drives concurrent Wyvern fire breaths on independent channels without stomping each other", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
@@ -301,54 +350,6 @@ describe("rigged Frontier beasts runtime", () => {
       clips.attack_3,
     ]);
     expect(after(() => fighter.fall(1))).toBe(clips.death);
-    layer.dispose();
-  });
-
-  it("lights a Wyvern's breath with the light its layer put in the scene when made, so no lit material is rebuilt when a beast shows or fights", async () => {
-    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
-    const scene = new Scene();
-    const camera = new PerspectiveCamera();
-    const layer = new RiggedBeastLayer(scene, { camera, compilePipelines: async () => {} });
-    const wyvern = {
-      species: "wyvern" as const,
-      position: new Vector3(0, 0, 0),
-      rotationY: 0,
-      catalogScale: beastOfModel("wyvern").scale,
-      layer: 0 as const,
-    };
-    const visibleLights = () => {
-      const lights: PointLight[] = [];
-      scene.traverseVisible((node) => {
-        if (node instanceof PointLight) lights.push(node);
-      });
-      return lights;
-    };
-    const play = (seconds: number) => {
-      for (let frame = 0; frame < seconds * 60; frame += 1) layer.update(1 / 60);
-    };
-    const made = visibleLights();
-    await layer.ensureSpecies("wyvern");
-    layer.mount(1, wyvern);
-    strikeAt(layer, 1, new Vector3(0, 0, 4));
-    play(5);
-    const before = visibleLights();
-
-    strikeAt(layer, 1, new Vector3(0, 0, 4));
-    play(1);
-    const breathing = visibleLights();
-    const breathIntensity = breathing[0]?.intensity;
-    play(5);
-    const after = visibleLights();
-    layer.setVisible(false);
-
-    expect(made).toHaveLength(1);
-    expect(before).toEqual(made);
-    expect(before[0].intensity).toBe(0);
-    expect(breathing).toEqual(before);
-    expect(breathIntensity).toBeGreaterThan(0);
-    expect(after).toEqual(before);
-    expect(after[0].intensity).toBe(0);
-    expect(visibleLights()).toEqual(before);
     layer.dispose();
   });
 

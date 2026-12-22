@@ -87,6 +87,8 @@ function createTestSetup(
       [
         TEST_ENTITY_ID.toString(),
         {
+          game_id: 1,
+          explorer_id: BigInt(TEST_ENTITY_ID),
           owner: 77,
           troops: {
             category: TroopType.Knight,
