@@ -17,7 +17,7 @@ const Where = () => {
 
 const leavings: (() => Promise<void>)[] = [];
 
-const standWithNoLand = () => {
+export const standWithNoLand = () => {
   vi.spyOn(lateLoads, "load").mockReturnValue(new Promise(() => {}));
   const stand = () => {
     const { wanted, standing } = useStandingPlace.getState();

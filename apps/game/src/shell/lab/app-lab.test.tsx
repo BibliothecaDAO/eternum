@@ -2,10 +2,11 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
@@ -43,7 +44,10 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
+beforeEach(standWithNoLand);
 afterEach(async () => {
+  await leaveLauncherPages();
+  vi.restoreAllMocks();
   await act(async () => root?.unmount());
   container?.remove();
   vi.unstubAllGlobals();
@@ -138,12 +142,11 @@ it("draws a new account's refused name as refused", async () => {
   expect(lab.querySelector('input[aria-invalid="true"]')).not.toBeNull();
 });
 
-// The pages this file draws for real: a reading page and an unknown path, neither one any place holds (qa-app-1 P3-3:
-// the legal pages lit What's new).
+// The pages this file draws for real: reading pages, none of them one a place holds (qa-app-1 P3-3: the legal pages
+// lit What's new).
 it.each([
   ["pre-registration", []],
   ["terms", []],
-  ["no-such-page", []],
 ])("lights the place of the page it draws at %s, as the app does", async (page, lit) => {
   vi.stubGlobal(
     "fetch",

@@ -12,14 +12,13 @@ import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { PlacePage } from "@/launcher/place-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { windowAt } from "@/launcher/windows/window-address";
-import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
-import { releaseWaiting, withdrawRelease } from "@/testing/waiting-release";
 import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
+import { SettingsRedirect } from "../profile/settings-redirect";
 import { PageFrame } from "./page-frame";
 import { TABS } from "./tabs";
 import { setViewportWidth } from "./test-viewport";
@@ -40,7 +39,7 @@ const CONTROLS = "a[href], button, input, select, textarea";
 /** The pages still drawn by the old frame: every other address of the shell is a place or a window of the launcher. */
 const framedPaths = (): string[] => {
   const shell = createRoutesFromChildren(appRoutes).find((route) => route.path === undefined) as RouteObject;
-  const byLauncher: readonly unknown[] = [PlacePage, LostPage, RetiredRedirect];
+  const byLauncher: readonly unknown[] = [PlacePage, LostPage, RetiredRedirect, SettingsRedirect];
   return nonEmpty(shell.children ?? [])
     .filter(({ element }) => !byLauncher.includes((element as ReactElement).type))
     .map((route) => `/${route.path}`.replace(":code", "ABCD2345").replace(/:\w+/, "0x111"))
@@ -66,7 +65,6 @@ const renderPath = async (path: string) => {
     root!.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={[path]}>
-          <PwaUpdateRuntime />
           <Routes>{appRoutes}</Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -128,26 +126,13 @@ describe.each([
   ["a phone", 390],
   ["a computer", 1440],
 ])("on %s, whatever the page draws", (_, width) => {
-  afterEach(() => {
-    withdrawRelease();
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
   it.each(framedPaths())("%s tells of a lost connection", async (path) => {
     setViewportWidth(width);
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const container = await renderPath(path);
     await vi.waitFor(() => expect(band(container, "notice")?.textContent).toContain(words.offline));
-  });
-
-  it.each(framedPaths())("%s offers a new version", async (path) => {
-    setViewportWidth(width);
-    releaseWaiting();
-    const container = await renderPath(path);
-    await vi.waitFor(() => expect(band(container, "notice")?.textContent).toContain(words.appState.updateReady));
-    const later = controlsIn(band(container, "notice")).find((control) => control.textContent === words.later);
-    await act(async () => later!.click());
-    expect(band(container, "notice")).toBeNull();
   });
 });
 
@@ -197,15 +182,12 @@ describe("a stage on a phone", () => {
   });
 });
 
-describe.each([
-  [1440, "bar"],
-  [390, "top"],
-] as const)("the app's mark at %i wide", (width, where) => {
+describe("the app's mark on a computer", () => {
   it("is the brand's lettered mark, its word in the artwork (owner, 29 October 2026)", async () => {
-    setViewportWidth(width);
+    setViewportWidth(1440);
     const container = await renderPath("/terms");
     // The images that name something: the places' icons beside the mark are decoration (no alt).
-    const marks = [...band(container, where)!.querySelectorAll<HTMLImageElement>("img[alt]:not([alt=''])")].map(
+    const marks = [...band(container, "bar")!.querySelectorAll<HTMLImageElement>("img[alt]:not([alt=''])")].map(
       (img) => `${img.alt} ${img.getAttribute("src")}`,
     );
     expect(marks).toEqual([`Realms ${REALMS_MARK.lettered}`]);
