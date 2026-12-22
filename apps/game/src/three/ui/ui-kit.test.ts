@@ -26,9 +26,9 @@ it("says more on a button than it draws", () => {
 
 it("shows a button with nothing to do yet as waiting, one turned off as off, and leaves a link its way", () => {
   const states = [
-    button("Pre-register", null),
-    button("Equipped", null, { disabled: true }),
-    button("Link wallet", null, { href: "/profile" }),
+    button("Begin", null),
+    button("Off", null, { disabled: true }),
+    button("Away", null, { href: "/profile" }),
   ].map(({ element }) => ({
     tag: element!.tag,
     presses: element!.press !== undefined,

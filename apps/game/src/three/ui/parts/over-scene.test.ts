@@ -31,7 +31,7 @@ const pressedPartOf = (node: UiNode): UiElement | undefined => {
 it("shows the gold button waiting while it has nothing to do yet, and ready once it has", () => {
   const go = () => {};
   const [waiting, ready] = [null, go].map((press) =>
-    pressedPartOf(bigButton({ word: "Pre-register", press }, { phone: true })),
+    pressedPartOf(bigButton({ word: "Begin", press }, { phone: true })),
   );
   expect(waiting).toMatchObject({ attributes: { disabled: "", "aria-busy": "true" } });
   expect(waiting!.press).toBeUndefined();
