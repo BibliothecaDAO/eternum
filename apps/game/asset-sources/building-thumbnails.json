@@ -76,7 +76,22 @@
   },
   "/images/buildings/construction/rations-depot.png": {
     "model": "procedural:realm-support:rations-depot",
-    "imageSha256": "6d20ac69a4de7c64e6b845cad019f0b36bfa03beb41e268a92fbdcba54357842",
+    "imageSha256": "9bc8d936478f83bbc4646abd22b819318e2c3627b0894de0d9f735b24f9705a6",
+    "modelSha256": "33978ccbfb1a9bf111deec9f6069f8f7b4dc918aaf8164bb28ed5fc649c83a72"
+  },
+  "/images/buildings/construction/labor-store.png": {
+    "model": "procedural:realm-support:labor-store",
+    "imageSha256": "77abd8a8bf0de182e62d645066b41eb70ce1fac74216f73848f61a96c448e044",
+    "modelSha256": "33978ccbfb1a9bf111deec9f6069f8f7b4dc918aaf8164bb28ed5fc649c83a72"
+  },
+  "/images/buildings/construction/wheat-store.png": {
+    "model": "procedural:realm-support:wheat-store",
+    "imageSha256": "5ce0aeac4445832cea4c64a7f26075c4e7d32fa0405603b879262d1fd826ba98",
+    "modelSha256": "33978ccbfb1a9bf111deec9f6069f8f7b4dc918aaf8164bb28ed5fc649c83a72"
+  },
+  "/images/buildings/construction/troop-store.png": {
+    "model": "procedural:realm-support:troop-store",
+    "imageSha256": "7d4f0ae06c8fb7a737acfe3ef4f2d1d14855ea8873ca940e29d94bd23e768126",
     "modelSha256": "33978ccbfb1a9bf111deec9f6069f8f7b4dc918aaf8164bb28ed5fc649c83a72"
   }
 }

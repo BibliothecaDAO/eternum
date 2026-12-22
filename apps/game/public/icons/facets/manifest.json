@@ -2004,6 +2004,21 @@
       "art": "pack-swords-shields-5",
       "label": "5x Swords and 5x Shields",
       "family": "Shop"
+    },
+    "labor-store": {
+      "art": "labor-store",
+      "label": "Labor store",
+      "family": "Structures"
+    },
+    "wheat-store": {
+      "art": "wheat-store",
+      "label": "Wheat store",
+      "family": "Structures"
+    },
+    "troop-store": {
+      "art": "troop-store",
+      "label": "Troop store",
+      "family": "Structures"
     }
   },
   "resources": {

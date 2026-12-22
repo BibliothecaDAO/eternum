@@ -1454,5 +1454,17 @@
   "faceted/pack-swords-shields-5": {
     "verdict": "beats shipped",
     "reason": "Season 1 Facets icon in the shop family: three shields before two crossed swords, for the Swords and Shields bundle (picks blitz-shop-art)."
+  },
+  "faceted/labor-store": {
+    "verdict": "equal",
+    "reason": "Vaulted shed under a hammer, from the Realm board's own model."
+  },
+  "faceted/wheat-store": {
+    "verdict": "equal",
+    "reason": "Thatched granary with its wheat sheaves, from the Realm board's own model."
+  },
+  "faceted/troop-store": {
+    "verdict": "equal",
+    "reason": "Crimson war pavilion with its pennant and weapons, from the Realm board's own model."
   }
 }

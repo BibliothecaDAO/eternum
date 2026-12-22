@@ -4182,6 +4182,54 @@
       "source": {
         "sha256": "cb50cac22055741778fcb45af1af982ca3a452cd4dda3e740c6847a88e5fbfc5"
       }
+    },
+    {
+      "id": "labor-store",
+      "label": "Labor store",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:realm-support:labor-store",
+        "sha256": "c5a0cb6490dbe843713b01e1e0a099eee62fac0dbe5f0e49a15fea2ca3b5b017",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "wheat-store",
+      "label": "Wheat store",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:realm-support:wheat-store",
+        "sha256": "f3fbc9fdafeffc82299b7cd87c29ba71c0340f777bf2d33775a438a1e23214c0",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
+    },
+    {
+      "id": "troop-store",
+      "label": "Troop store",
+      "family": "Structures",
+      "source": {
+        "kind": "model-render",
+        "model": "procedural:realm-support:troop-store",
+        "sha256": "8f8ed0e439650f202f4994d0370e91a46e0007d21357bb7f9b27326bf14c5e28",
+        "inputs": {
+          "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "77d185a7def35d837b89e42476e794e9196fc02d7db8ad757f5d46453dce62e0"
+        }
+      }
     }
   ]
 }
