@@ -66,6 +66,18 @@ it("says in the Dark how much larger the next guards are, and nothing before the
   expect(draw({ guardGrowth: 0 }).surface.textContent).not.toContain(words.guardsLarger(0));
 });
 
+it.each(["every", "ranged"] as const)(
+  "warns that %s hidden foe may attack first, and still offers the verb",
+  (ambush) => {
+    const tray = draw({ ambush });
+    expect(tray.surface.querySelector('[role="status"]')?.textContent).toBe(words.ambush[ambush]);
+    expect(tray.buttons()).toEqual([words.cancel, words.explore]);
+    tray.press(words.explore);
+    expect(tray.go).toHaveBeenCalledTimes(1);
+    expect(draw({}).surface.querySelector('[role="status"]')).toBeNull();
+  },
+);
+
 it("offers the refill in place of the verb when the order's stamina is short, and not when it is covered", () => {
   const short = draw({ stamina: { cost: 30, held: 13, wait: 111 } }, { refill: true });
   expect(short.named(words.stamina)?.getAttribute("data-tone")).toBe("bad");

@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
-import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -19,38 +19,43 @@ export interface OrderTrayView {
   kind: "explore" | "move";
   costs: readonly OrderCostView[];
   risk?: string;
+  warning?: string;
   refill?: UiNode;
   go?: () => void;
   cancel: () => void;
 }
 
 export const orderTray = (look: HudLook, view: OrderTrayView, width: number): UiBox => {
-  const { kind, costs, risk, refill, go, cancel } = view;
+  const { kind, costs, risk, warning, refill, go, cancel } = view;
+  const send =
+    go &&
+    kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind), grow: warning ? 1 : undefined });
   return kitOf(look).plate(
-    row(
+    column(
       [
         row(
           [
-            ...costs.flatMap((cost) => costLine(look, cost)),
-            risk && text(risk, look.type.strong, look.tone.ink),
-            refill,
+            row(
+              [
+                ...costs.flatMap((cost) => costLine(look, cost)),
+                risk && text(risk, look.type.strong, look.tone.bad),
+                refill,
+              ],
+              { grow: 1, gap: 10, align: "center", wrap: true },
+            ),
+            !warning && send,
+            closeButton(look, cancel, words.cancel),
           ],
-          {
-            grow: 1,
-            gap: 10,
-            align: "center",
-            wrap: true,
-          },
+          { gap: 10, align: "center" },
         ),
-        go && kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind) }),
-        closeButton(look, cancel, words.cancel),
+        warning && kitOf(look).notice({ tint: "bad", iconUrl: iconUrl("raid"), line: warning }),
+        warning && send && row([send]),
       ],
       {
         key: "order-tray",
         width,
         gap: 10,
         pad: [10, 12, 10, 12],
-        align: "center",
         element: part({ tag: "section", label: words[kind] }),
       },
     ),

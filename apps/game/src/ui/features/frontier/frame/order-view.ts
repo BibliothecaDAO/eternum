@@ -23,7 +23,7 @@ const costView = (
 };
 
 export const orderView = (
-  { kind, stamina, wheat, guardGrowth }: ArmyOrder,
+  { kind, stamina, wheat, guardGrowth, ambush }: ArmyOrder,
   { go, cancel, refill }: { go: () => void; cancel: () => void; refill?: UiNode },
 ): OrderTrayView => ({
   kind,
@@ -32,6 +32,7 @@ export const orderView = (
     costView("wheat", words.wheat, wheat, () => `−${formatShort(wheat.cost)}`),
   ],
   risk: guardGrowth ? words.guardsLarger(guardGrowth) : undefined,
+  warning: ambush && words.ambush[ambush],
   refill: isCovered(stamina) ? undefined : refill,
   go: isCovered(stamina) && isCovered(wheat) ? go : undefined,
   cancel,

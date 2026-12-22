@@ -886,13 +886,20 @@ export const LAYER_LOOK_STEPS = [
 
 export const ringsSteps = (depth) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theTileLeftBehindClosed },
+  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theOrderWarnsThenTheTileCloses },
   { name: "explore-dark-again", play: exploreBesideArmy, watchMs: 2_500, verify: theGuardsGrewAsTheTileClosed(depth) },
   { name: "rings-wide", play: zoomCloser(-3), watchMs: 2_000, verify: inScene("map") },
 ];
 
 const DARK_RING = 3;
 const { rules: RING_RULES } = release.definition.settlement.rings;
+
+function theOrderWarnsThenTheTileCloses(context) {
+  const warning = wordAt("ambush.every");
+  return onADesktop() || context.played.order?.includes(warning)
+    ? theTileLeftBehindClosed(context)
+    : failed(`the order into the Dark does not say "${warning}"`, context.played);
+}
 
 async function theTileLeftBehindClosed(context) {
   const revealed = await explored(context);

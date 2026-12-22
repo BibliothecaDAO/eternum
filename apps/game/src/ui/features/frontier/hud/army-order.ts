@@ -18,7 +18,12 @@ import {
   ResourceManager,
   StaminaManager,
 } from "@bibliothecadao/eternum";
-import { DARK_GROWTH_MODELS, darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
+import {
+  type AmbushingFoes,
+  ambushingFoesAt,
+  DARK_GROWTH_MODELS,
+  darkGrowthPercent,
+} from "@bibliothecadao/eternum/expeditions";
 import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { ResourcesIds, type Troops } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -35,6 +40,7 @@ export type ArmyOrder = {
   stamina: Cost;
   wheat: Cost;
   guardGrowth?: number;
+  ambush?: AmbushingFoes;
 };
 
 /** Whether a cost is covered now; unknown is never covered. */
@@ -100,6 +106,7 @@ const readOrderAt = (
     },
     wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat, wheatCost) },
     guardGrowth: explore ? darkGrowthPercent(store, gameId, contractHexOf(target)) : undefined,
+    ambush: explore ? ambushingFoesAt(store, gameId, contractHexOf(target)) : undefined,
   };
 };
 
