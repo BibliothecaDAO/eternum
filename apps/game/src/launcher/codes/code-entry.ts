@@ -1,10 +1,9 @@
-import { button, notice } from "@/three/ui/ui-kit";
+import { button, notice, typingField } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { serviceFailure } from "../windows/service-failure";
-import { typingField } from "../windows/window-kit";
 import type { CodeEntry } from "./use-code-entry";
 
 export const codeEntry = (label: string, entry: CodeEntry): UiChildren => {

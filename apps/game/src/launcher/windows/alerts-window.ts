@@ -1,4 +1,4 @@
-import { chip, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { chip, read, TONE, TYPE, notice, switchNode } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -7,7 +7,6 @@ import { ALERT_ICONS, type AlertSettings } from "@/shell/profile/alert-settings"
 import { serviceFailure } from "./service-failure";
 import { settingRow } from "./setting-row";
 import { smallWindow } from "./small-window";
-import { notice, switchNode } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 const NOTICE_LINES = {

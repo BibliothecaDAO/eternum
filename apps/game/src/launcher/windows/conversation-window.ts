@@ -75,7 +75,10 @@ export const ConversationWindow = ({ threadId, onClose }: { threadId: string; on
 
   const foot = (): UiChildren => [chat.typing > 0 && chatLine(words.chat.typing(chat.typing)), composer()];
 
-  useSmallWindow(links.asked ?? chatWindow({ title: otherName, close: onClose, list: list(), foot }));
+  const { olderCursor, loadHistory } = chat;
+  const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined };
+
+  useSmallWindow(links.asked ?? chatWindow({ title: otherName, close: onClose, list: list(), latest, foot }));
   return null;
 };
 

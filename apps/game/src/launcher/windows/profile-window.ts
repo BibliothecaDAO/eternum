@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
-import { button, portrait } from "@/three/ui/ui-kit";
+import { button, portrait, typingField } from "@/three/ui/ui-kit";
 import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -17,7 +17,6 @@ import { nameRefusal } from "@/ui/modules/identity/identity-failures";
 
 import { failureText } from "./failure-text";
 import { smallWindow } from "./small-window";
-import { typingField } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 const PORTRAITS_ACROSS = 4;
