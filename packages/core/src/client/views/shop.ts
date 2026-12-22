@@ -8,7 +8,7 @@ export type ShopPackId = {
   [Id in OfferId]: (typeof nativeOffers)[Id]["moment"] extends "always" ? Id : never;
 }[OfferId];
 export type PackForSale = {
-  [Id in OfferId]: (typeof nativeOffers)[Id]["cents"] extends null ? never : Id;
+  [Id in OfferId]: (typeof nativeOffers)[Id]["moment"] extends "firstPayment" ? never : Id;
 }[OfferId];
 type BoonPackId = {
   [Id in PackForSale]: (typeof nativeOffers)[Id]["repeat"] extends "boon" ? Id : never;
@@ -20,7 +20,7 @@ const isOfferId = (id: string): id is OfferId => Object.hasOwn(nativeOffers, id)
 export const isShopPackId = (id: unknown): id is ShopPackId =>
   typeof id === "string" && isOfferId(id) && nativeOffers[id].moment === "always";
 export const isPackForSale = (id: unknown): id is PackForSale =>
-  typeof id === "string" && isOfferId(id) && nativeOffers[id].cents !== null;
+  typeof id === "string" && isOfferId(id) && nativeOffers[id].moment !== "firstPayment";
 const isBoonPack = (packId: PackForSale): packId is BoonPackId => nativeOffers[packId].repeat === "boon";
 export const SHOP_PACK_IDS: readonly ShopPackId[] = Object.keys(nativeOffers).filter(isShopPackId);
 
