@@ -158,3 +158,12 @@ it("marks the rate a bane cuts and says the bane after the store, and leaves a s
   expect(card.cell("labor").getAttribute("aria-label")).toBe(`${storeLine(FACTS.stores[1]!)} · Ash Fall`);
   expect(card.cell("essence").getAttribute("aria-label")).toBe(storeLine(FACTS.stores[0]!));
 });
+
+it("leaves the labor the castle alone makes uncut on a bane day", () => {
+  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Ash Fall", icon: "bane-world" };
+  const labor = store("labor", 9_640, 18_000, 600);
+  const cell = draw({ stores: [{ ...labor, castleOnly: true }] }, cut).cell("labor");
+  expect(cell.textContent).toContain("+10/min");
+  expect(cell.textContent).not.toContain(cut.mark);
+  expect(cell.getAttribute("aria-label")).toBe(storeLine(labor));
+});

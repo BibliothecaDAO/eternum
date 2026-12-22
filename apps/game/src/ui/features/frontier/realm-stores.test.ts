@@ -39,6 +39,13 @@ describe("the realm's stores", () => {
     expect(full).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
   });
 
+  it("says when the castle alone makes the labor, and never for a store the castle does not fill", () => {
+    const { store, row } = frontierDay();
+    const rules = readExpeditionRules(store, 1)!;
+    const castleOnly = (kind: "labor" | "wheat") => readRealmStore(store, row, rules, kind, { now: 350 }).castleOnly;
+    expect([castleOnly("labor"), castleOnly("wheat")]).toEqual([true, false]);
+  });
+
   it("counts the three troop kinds together against their one limit", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;

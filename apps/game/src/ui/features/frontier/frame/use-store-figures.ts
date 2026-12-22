@@ -32,6 +32,6 @@ export const storeFigure = (store: StoreReading, roll: FigureRoll, { cut, landin
   tone: store.tone,
   flyTarget: store.flyTarget,
   rate: storeRateText(store) ?? undefined,
-  cut,
+  cut: store.castleOnly ? undefined : cut,
   landing: landingOn(store.flyTarget),
 });
