@@ -343,6 +343,26 @@ fn a_purchase_of_today_or_the_three_days_before_is_paid_once() {
     }
 }
 
+#[test]
+fn a_doctrine_level_fills_upgrade_as_any_research_does() {
+    let (d, key) = setup_on(crate::quests::UPGRADE, 1);
+    let home = home(d, key);
+    raise_castle(d, home, 3);
+    let today = calm_until(d, home.game_id, 1);
+    grant(d, home, crate::resources::ESSENCE, 100000 * crate::rules::RESOURCE_PRECISION);
+    assert_eq!(interact_with_state(d.games, || crate::logic::quests::upgrade_day(home)), None);
+    assert!(!claims(d, home, 1, today));
+    applied(
+        d,
+        home.game_id,
+        world_test_support::tests::building_commands::doctrine(home, crate::research::DOCTRINE_ARCHERS),
+        today,
+    );
+    assert_eq!(interact_with_state(d.games, || crate::logic::quests::upgrade_day(home)), Some(1));
+    assert!(claims(d, home, 1, today));
+    assert_eq!(quest(d, home, 1), crate::quests::QuestProgress { progress: 1, completed_level: 3 });
+}
+
 fn labor_held(d: Deployment, home: ResourceKey) -> u128 {
     interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR))
 }

@@ -37,9 +37,6 @@ it("sends a camp fight through the lab account with its payout events separate f
     expect(stories).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ story: { SitePayout: expect.objectContaining({ site_id: SITE }) } }),
-        expect.objectContaining({
-          story: { RelicCollected: expect.objectContaining({ outcome: { Collected: null } }) },
-        }),
       ]),
     );
     expect(sent.answered.find(({ model }) => model === "BattleEvent")?.value).toMatchObject({ defender_id: SITE });

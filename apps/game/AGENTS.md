@@ -272,11 +272,12 @@ pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1  
 ```
 
 Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/run-landing-playtest.mjs`) through one
-flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
-plays the panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at
-1920x1080 and 390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default
-one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
-`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
+flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once,
+checks that build's installed-app files (`scripts/verify-pwa-build.mjs`, their byte budget included), then plays the
+panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at 1920x1080 and
+390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default one for every
+two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It
+fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
 only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
 `<run>/<scenario>-webgpu/`.

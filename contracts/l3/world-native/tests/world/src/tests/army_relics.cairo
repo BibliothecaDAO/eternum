@@ -1,5 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
-use crate::army_relics::{ArmyRelic, ArmyRelics, RelicKind, pickup, rank_of};
+use crate::army_relics::{ArmyRelic, ArmyRelics, RelicKind, decode, encode, pickup, rank_of};
 
 #[test]
 fn the_games_relics_are_four_and_keep_their_served_numbers() {
@@ -8,6 +8,18 @@ fn the_games_relics_are_four_and_keep_their_served_numbers() {
         numbers.append(crate::army_relics::kind_id(*kind));
     }
     assert_eq!(numbers, array![0, 1, 3, 4]);
+}
+
+#[test]
+fn every_ruin_relic_the_chain_stored_still_reads_from_its_number() {
+    let cap = crate::rules::ATTRIBUTE_CAP;
+    for kind in 0_u8..crate::army_relics::RELIC_KIND_COUNT {
+        for rank in 1_u8..(cap + 1) {
+            let relic = ArmyRelic { kind: crate::army_relics::kind_at(kind), rank };
+            assert_eq!(encode(relic), kind * cap + rank);
+            assert_eq!(decode(kind * cap + rank), relic);
+        }
+    }
 }
 
 #[test]

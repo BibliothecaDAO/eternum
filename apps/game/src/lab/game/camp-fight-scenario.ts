@@ -3,7 +3,13 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { siteReward } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  getNeighborHexes,
+  ResourcesIds,
+  StructureType,
+  TroopType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
 import {
@@ -61,6 +67,7 @@ const campScenario = (
   const spire = spireScenario();
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  const laborKey = { game_id: 1, entity_id: BigInt(HOME), resource_type: ResourcesIds.Labor };
   const campTile = place(store, store.entityOccupancy(1, SPIRE_ARMY)!);
   store.applyFacts([
     {
@@ -74,6 +81,11 @@ const campScenario = (
           count: armyTroops * RESOURCE_PRECISION_BIGINT,
         },
       }),
+    },
+    {
+      model: "ResourceBalance",
+      key: store.wireKeyOf("ResourceBalance", laborKey) ?? "0x1ab9b",
+      value: wire({ ...laborKey, balance: store.get("ResourceBalance", laborKey)?.balance ?? 0n }),
     },
     ...siteAt(store, campTile, { ...army.troops, count: guardTroops * RESOURCE_PRECISION_BIGINT }),
   ] as never);

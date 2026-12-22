@@ -1825,7 +1825,7 @@ fn the_deep_grows_for_good_the_day_after_the_hundred_and_fiftieth_realm_entered(
     let first = deployed(newcomer, game_id, 1, 10);
     let newcomer_home = super::army_activity::army(d, first).owner;
     let second = super::army_activity::slot_army(
-        d, crate::troops::TroopSlotKey { game_id, structure_id: newcomer_home, category: 0, slot: 1 },
+        d, crate::troops::RealmSlotKey { game_id, structure_id: newcomer_home, slot: 1 },
     );
     super::deep_sites::descend(newcomer, ExplorerKey { game_id, explorer_id: second }, START);
     assert_eq!(entries(d, game_id, 0), growth_entries() - 1);

@@ -459,9 +459,7 @@ fn no_army_walks_through_another_in_the_deep_whoever_owns_it() {
     let (d, game_id) = setup(85);
     let walker = deployed(d, game_id, 1, 10);
     let home = army(d, walker).owner;
-    let own = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 }),
-    };
+    let own = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 1 }) };
     descend(d, own, FIXTURE_START);
     let ally = deployed(player(d, 8501), game_id, 1, 10);
     let rival = deployed(player(d, 8502), game_id, 2, 10);

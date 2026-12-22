@@ -198,6 +198,11 @@ it("never labels a carried relic slot as Empty when SliceRules duration is not y
       key: `0xa${index + 3}`,
       value: { game_id: 1, explorer_id: 201, kind, rank: 0, expires_at: 0 },
     })),
+    {
+      model: "ArmyRelics",
+      key: "0xa1",
+      value: { ...store.require("ArmyRelics", { game_id: 1, explorer_id: 201 }), stamina_regen: 0 },
+    },
     { model: "SliceRules", key: store.wireKeyOf("SliceRules", { game_id: 1 })!, value: null },
   ] as never);
   const { host } = draw(store);
@@ -347,7 +352,7 @@ it("shows the four empty relic slots before FillRelics arrives and unlocks the r
   );
   expect(lastOpened).toBeInstanceOf(Set);
   expect((lastOpened as Set<string>).has("relic")).toBe(false);
-  expect(host.querySelectorAll("[data-relic-slot]")).toHaveLength(5);
+  expect(host.querySelectorAll("[data-relic-slot]")).toHaveLength(RELIC_KINDS.length);
   expect(host.querySelector("[data-held-item=FillRelics][data-held-item-press=use]")).toBeNull();
 
   act(() => {
