@@ -83,13 +83,13 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
       aspectRow(aspects, phone),
       line !== null && lineNotice(line, facts.isRegistered ? TONE.gold : TONE.ink),
       bigButton({ wide: true, ...lead }, screen),
+      rehearsal &&
+        button(rehearsal.word, rehearsal.press ?? (() => {}), {
+          iconUrl: iconUrl("play"),
+          disabled: rehearsal.press === null,
+        }),
       row(
         [
-          rehearsal &&
-            button(rehearsal.word, rehearsal.press ?? (() => {}), {
-              iconUrl: iconUrl("play"),
-              disabled: rehearsal.press === null,
-            }),
           prizes &&
             button(words.preseason.winRealmsNft, prizes, {
               picture: {
