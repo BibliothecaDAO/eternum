@@ -329,7 +329,7 @@ async function deepAlertReads(postgres: Postgres) {
     [
       {
         home: "5",
-        siteId: String(heldSite!.structure_id),
+        siteId: String(Number(heldSite!.structure_id)),
         siteName: "Ethereal mine",
         dueAt: (Math.floor(now / ARMIES_TICK_SECONDS) + 1) * ARMIES_TICK_SECONDS * 1000,
         attempts: 0,
