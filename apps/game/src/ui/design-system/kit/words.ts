@@ -18,7 +18,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
+import { ARMY_RELIC_KINDS, type AttackRefusal, type CombatMark, type Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   type QuestBonusSource,
@@ -2661,12 +2661,10 @@ const AUTOMATION_RUNNER_WORDS = {
   waiting: "No answer yet: automation is waiting.",
 } as const;
 
-const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
+const ARMY_RELIC_SLOTS = ARMY_RELIC_KINDS.length;
 const RELIC_WORDS = {
   useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (glory: number) => `Ancient cache: ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
-  cacheGlory: (glory: number) => `${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
   kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",
@@ -2675,22 +2673,9 @@ const RELIC_WORDS = {
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
   lasts: (duration: string) => `Lasts ${duration}`,
-  lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,
-  guards: (relic: string) => `Reward: ${relic}`,
-  reading: "Loading relics…",
-  readingRuin: "Loading ruin reward…",
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
-  previewCollected: (kind: string) => `Fills your ${kind} slot`,
-  previewMerged: (from: string, to: string) => `Merges ${from} → ${to}`,
-  previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
-  previewDiscarded: (held: string) => `Lost on clear: you already carry ${held}`,
-  previewExtended: (held: string) => `Adds time to active ${held}`,
-  previewReplacedActive: (from: string, to: string, left: string) =>
-    `Ends active ${from} now, losing its ${left} left · Carries ${to} unused`,
-  previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
-  timeAdded: (duration: string) => `+${duration}`,
   filling: "Filling…",
   fillFailed: "Could not fill relic slots.",
 } as const;
@@ -2703,7 +2688,6 @@ const PICK_EFFECT_WORDS = {
   damageTakenScope: (scope: string) => `Damage taken ${scope}`,
   staminaRegen: `${STAMINA_TITLE} regen`,
   oathStaminaRegen: `${STAMINA} regen`,
-  clearedSiteRewards: `Cleared site ${LABOR.toLowerCase()} & ${ESSENCE}`,
   battleDamageDealt: "battle damage dealt",
   battleDamageTaken: "battle damage taken",
   damageTakenGuarding: "damage taken guarding",

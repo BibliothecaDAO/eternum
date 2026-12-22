@@ -12,11 +12,13 @@ import {
   type GameModeName,
 } from "@bibliothecadao/types";
 import {
+  ARMY_RELIC_KINDS,
   frontierBeast,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
   type ArchivedStoryVariant,
+  type ArmyRelicKind,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
 import {
@@ -195,9 +197,9 @@ export function buildingMeaning(building: BuildingType, frontier = false): IconM
   return resourceMeaning(made);
 }
 
-export type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+export type RelicKind = ArmyRelicKind;
 
-export const RELIC_KINDS = nativeFactModels.ArmyRelicEffect.fields.kind.enum as readonly RelicKind[];
+export const RELIC_KINDS = ARMY_RELIC_KINDS;
 
 const RELIC_MEANINGS = relicMeanings satisfies Record<RelicKind, string>;
 

@@ -20,7 +20,7 @@
  */
 
 import type { AspectId } from "@bibliothecadao/types";
-import type { NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
+import type { ArmyRelicKind } from "@bibliothecadao/eternum";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -997,10 +997,9 @@ export const appAgeVariables = (age: HudMode): Record<string, string> => ({
 export const RELIC_HEX = {
   Blade: "#ff6b00",
   Ward: "#6c63ff",
-  Plunder: "#ffd426",
   StaminaRegen: "#00e5ff",
   Antidote: "#9aff1a",
-} as const satisfies Record<NativeRows["ArmyRelicEffect"]["kind"], string>;
+} as const satisfies Record<ArmyRelicKind, string>;
 
 export const BANE_HEX = "#ff2e5c";
 

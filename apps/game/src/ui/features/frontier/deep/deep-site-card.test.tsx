@@ -951,7 +951,7 @@ it.each([
   const take = () => Number(fields.shift());
   const timestamp = take();
   const armyOaths = take();
-  const armyRelics = (["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"] as const).map((kind) => ({
+  const armyRelics = (["Blade", "Ward", "StaminaRegen", "Antidote"] as const).map((kind) => ({
     kind,
     carried: take(),
     rank: take(),
@@ -1015,9 +1015,9 @@ it.each([
           ...key,
           blade: armyRelics[0]!.carried,
           ward: armyRelics[1]!.carried,
-          plunder: armyRelics[2]!.carried,
-          stamina_regen: armyRelics[3]!.carried,
-          antidote: armyRelics[4]!.carried,
+          plunder: 0,
+          stamina_regen: armyRelics[2]!.carried,
+          antidote: armyRelics[3]!.carried,
         }),
       },
       ...armyRelics.map(({ kind, rank, expiresAt }, index) => ({
@@ -1073,18 +1073,22 @@ it.each([
     }
   };
 
-  // The file's original clock already expires the army's Plunder. At the guard's Blade expiry,
+  // The file's original clock already expires the army's stamina relic. At the guard's Blade expiry,
   // project the same raw vector independently because the file has no expired guard effect.
   await sign(timestamp, commitment);
   if (!loaded) return;
   const expiry = blade.expiresAt;
   const active = ({ rank, expiresAt }: { rank: number; expiresAt: number }) =>
     rank > 0 && expiresAt > expiry ? [rank, expiresAt] : [0, 0];
+  const relicWords = armyRelics.map((relic) => [relic.carried, ...active(relic)]);
+  const servedPlunder = [0, 0, 0];
   await sign(
     expiry,
     hash.computePoseidonHashOnElements([
       armyOaths,
-      ...armyRelics.flatMap((relic) => [relic.carried, ...active(relic)]),
+      ...relicWords.slice(0, 2).flat(),
+      ...servedPlunder,
+      ...relicWords.slice(2).flat(),
       guardOaths,
       ...[blade, ward, antidote].flatMap(active),
     ]),

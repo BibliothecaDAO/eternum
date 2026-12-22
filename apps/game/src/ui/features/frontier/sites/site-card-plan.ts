@@ -1,6 +1,5 @@
 import {
   armyOaths,
-  armyRelicReward,
   configManager,
   forecastAttack,
   projectedFightOf,
@@ -121,8 +120,7 @@ const attackerReward = (
   reward: { resourceType: ResourcesIds; amount: bigint },
   clean: boolean,
 ) => {
-  const paid = { ...reward, amount: oathSitePay(armyOaths(store, attack.army), reward.amount, clean) };
-  return armyRelicReward(store, attack.army, paid, attack.timestamp);
+  return { ...reward, amount: oathSitePay(armyOaths(store, attack.army), reward.amount, clean) };
 };
 
 type ArmyAttackPlan = Pick<SiteCardPlan, "guard" | "attackStamina" | "inReach" | "fight" | "blocked">;

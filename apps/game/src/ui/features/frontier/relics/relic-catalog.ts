@@ -13,13 +13,7 @@ import {
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
 import { words } from "../../../design-system/kit/words";
 
-import {
-  damageDealtEffect,
-  damageTakenEffect,
-  percentFromTo,
-  staminaRegenEffect,
-  type PickEffectBase,
-} from "../pick-effect-format";
+import { damageDealtEffect, damageTakenEffect, staminaRegenEffect, type PickEffectBase } from "../pick-effect-format";
 
 export type ArmyRelic = { kind: RelicKind; rank: number };
 
@@ -28,8 +22,6 @@ const percentStep = (bps: number, rank: number) => (bps * rank) / 100;
 const RELICS = {
   Blade: (rank) => damageDealtEffect(percentStep(rule.RELIC_BLADE_BPS, rank)),
   Ward: (rank) => damageTakenEffect(percentStep(rule.RELIC_WARD_BPS, rank)),
-  Plunder: (rank) =>
-    percentFromTo(words.pickEffect.clearedSiteRewards, 100, 100 + percentStep(rule.RELIC_PLUNDER_BPS, rank)),
   StaminaRegen: (rank, base) =>
     staminaRegenEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
   Antidote: (rank, base) => {
@@ -54,8 +46,6 @@ const compactWard = (bps: number) =>
 const COMPACT_STATS = {
   Blade: (rank) => compactBlade(rule.RELIC_BLADE_BPS * rank),
   Ward: (rank) => compactWard(rule.RELIC_WARD_BPS * rank),
-  Plunder: (rank) =>
-    `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${words.pickEffect.siteRewards}`,
   StaminaRegen: (rank) =>
     `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${words.pickEffect.oathStaminaRegen}`,
   Antidote: (rank) => words.pickEffect.deepPoisonTroops(antidoteTroopsPerTick(rank)),
@@ -69,9 +59,7 @@ const COMPACT_GUARD_BOOSTS = {
 export const relicBoostCompactStat = (kind: GuardRelicKind, percentBps: number): string =>
   COMPACT_GUARD_BOOSTS[kind](percentBps);
 
-const KIND_WORDS: Record<RelicKind, string> = words.relic.kinds;
-
-export const relicName = ({ kind, rank }: ArmyRelic): string => `${tierWord(rank)} ${KIND_WORDS[kind]}`;
+export const relicName = ({ kind, rank }: ArmyRelic): string => `${tierWord(rank)} ${words.relic.kinds[kind]}`;
 
 export const relicRankedName = (relic: ArmyRelic): RankedWords => [`${relicName(relic)} `, { rank: relic.rank }];
 

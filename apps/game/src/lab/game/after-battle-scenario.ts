@@ -1,6 +1,5 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { siteKindOf } from "@bibliothecadao/eternum";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
@@ -15,10 +14,10 @@ const COOLDOWN_SECONDS = 3_600;
 
 /**
  * The owner's army on prod just after its fight (/lab/game?scenario=after-battle): Frontier game 1, 25 October 2026 at
- * 20:53Z, army 0x1703b000000074 attacked the ruin beside it, 4,716 knights against 3,000, and both were left standing,
+ * 20:53Z, army 0x1703b000000074 attacked the camp beside it, 4,716 knights against 3,000, and both were left standing,
  * 4,015 against 999, each on its battle cooldown (owner: "I hover the tile but no label ?"). It stood on the tile of
- * the camp it had cleared at 19:43Z (0x1703b000000076, beside the ruin), where only the camp's cleared marker is left.
- * Here realm 7's army is those 4,015 knights on a cleared camp beside a ruin guarded by 999, both on cooldown. The keys are the spire fixture's own for the
+ * the camp it had cleared at 19:43Z (0x1703b000000076, beside the camp), where only the camp's cleared marker is left.
+ * Here realm 7's army is those 4,015 knights on a cleared camp beside a camp guarded by 999, both on cooldown. The keys are the spire fixture's own for the
  * army's row and the camp it moves away (site-fixture.ts), so each row is rewritten in place.
  */
 export const afterBattleScenario = (): LabScenario => {
@@ -26,7 +25,7 @@ export const afterBattleScenario = (): LabScenario => {
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const armyTile = store.entityOccupancy(1, SPIRE_ARMY)!;
-  const ruinTile = besideOnOpenLand(store, armyTile);
+  const campTile = besideOnOpenLand(store, armyTile);
   // The map reads a battle's cooldown against the wall clock (getBattleTimerLeft), not the lab's chain clock.
   const cooldownEnd = Math.floor(Date.now() / 1_000) + COOLDOWN_SECONDS;
   const afterTheFight = (count: bigint) => ({
@@ -36,7 +35,7 @@ export const afterBattleScenario = (): LabScenario => {
   });
   store.applyFacts([
     { model: "ExplorerTroops", key: "0x74", value: wire({ ...army, troops: afterTheFight(4_015n) }) },
-    ...siteAt(store, ruinTile, afterTheFight(999n), StructureType.Ruin),
+    ...siteAt(store, campTile, afterTheFight(999n)),
     clearedCampAt(armyTile),
   ] as never);
   return {
@@ -50,7 +49,7 @@ export const afterBattleScenario = (): LabScenario => {
         initial_guard_count: 2_400n * RESOURCE_PRECISION_BIGINT,
         alt: false,
         col: 9,
-        row: ruinTile.row,
+        row: campTile.row,
         clear: null,
       }) as Record<string, unknown>,
     ],
@@ -59,13 +58,13 @@ export const afterBattleScenario = (): LabScenario => {
       fight(
         spire.startsAt - 60,
         2,
-        { player: OTHER_PLAYER, army: 9_002, site: FAR_SITE, coord: { col: 9, row: ruinTile.row } },
+        { player: OTHER_PLAYER, army: 9_002, site: FAR_SITE, coord: { col: 9, row: campTile.row } },
         [
           [300n, 0n],
           [2_400n, 2_310n],
         ],
       ),
-      fight(spire.startsAt - 120, 1, { player: spire.player, army: SPIRE_ARMY, site: SITE, coord: ruinTile }, [
+      fight(spire.startsAt - 120, 1, { player: spire.player, army: SPIRE_ARMY, site: SITE, coord: campTile }, [
         [4_716n, 4_015n],
         [3_000n, 999n],
       ]),
@@ -152,7 +151,7 @@ const fight = (
 const ATTACKER_LOSS_DIVISOR = 3n;
 
 /**
- * The same army beside the same ruin, ready to fight (/lab/game?scenario=fight): its stamina full and no cooldown on
+ * The same army beside the same camp, ready to fight (/lab/game?scenario=fight): its stamina full and no cooldown on
  * either side. The chain answers BattleGuard as a won fight writes it (guards.cairo's battle_guard): the guard's troops
  * gone and the guard destroyed at the fight's moment, the attacker's count less its losses, its attack stamina paid and
  * its battle cooldown set. The losses are the lab's own fixed outcome, not the combat formula: what is timed is the
@@ -163,13 +162,10 @@ export const fightScenario = (): LabScenario => {
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   store.applyFacts([
-    ...siteAt(
-      store,
-      besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!),
-      { ...army.troops, count: 999n * RESOURCE_PRECISION_BIGINT },
-      StructureType.Ruin,
-    ),
-    { model: "RuinRelic", key: "0x1abf0", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 2 } },
+    ...siteAt(store, besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!), {
+      ...army.troops,
+      count: 999n * RESOURCE_PRECISION_BIGINT,
+    }),
   ] as never);
   return {
     ...spire,
@@ -179,7 +175,7 @@ export const fightScenario = (): LabScenario => {
 };
 
 /**
- * The same ruin and army (/lab/game?scenario=fight-lost), but the fight costs the army its life: the chain answers its
+ * The same camp and army (/lab/game?scenario=fight-lost), but the fight costs the army its life: the chain answers its
  * BattleGuard with the army gone and the guard standing, as the contract leaves a lost attacker, so the HUD's loss can
  * be played (the playtest's lab-actions-fight-lost).
  */
@@ -264,14 +260,13 @@ export const clearedCampAt = (
 });
 
 /**
- * A standing site of this kind (a ruin, a camp) on the tile, guarded by the troops given: its structure, its site, its
+ * A standing camp on the tile, guarded by the troops given: its structure, its site, its
  * guard and its tile's blocker.
  */
 export const siteAt = (
   store: ReturnType<typeof spireScenario>["store"],
   tile: { col: number; row: number },
   guard: object,
-  category: StructureType.Ruin | StructureType.Camp,
 ): LabFact[] => [
   {
     model: "Structure",
@@ -281,7 +276,7 @@ export const siteAt = (
       entity_id: SITE,
       owner: 0,
       base: {
-        category,
+        category: StructureType.Camp,
         level: 0,
         created_at: 1,
         troop_max_guard_count: 1,
@@ -296,7 +291,7 @@ export const siteAt = (
     value: wire({
       game_id: 1,
       entity_id: SITE,
-      category,
+      category: StructureType.Camp,
       initial_guard_count: 3_000n * RESOURCE_PRECISION_BIGINT,
       alt: false,
       ...tile,
@@ -316,7 +311,7 @@ export const siteAt = (
       alt: false,
       ...tile,
       entity_id: SITE,
-      category: TileOccupier[siteKindOf(category)],
+      category: TileOccupier.Camp,
       is_structure: true,
     },
   },

@@ -171,15 +171,3 @@ it("leaves the Deep unchanged and refuses unknown effect facts", () => {
   expect(readSiteReward(store, site).known).toBeUndefined();
   expect(getGuardsByStructure(structure, store)).toBeUndefined();
 });
-
-it("composes Spoils with Plunder at the selected attack second", () => {
-  const { store, site, structure, attack, at } = effectSite(false, false, true);
-  const action = { ...attack({ col: 41, row: 12, alt: false }), timestamp: at };
-  store.applyFacts([relicEffectFact("Plunder", 1, at + 50)]);
-  expect(readSiteCard(store, site, structure, action)).toMatchObject({
-    payout: { amount: 2475, fits: 2475 },
-  });
-  expect(readSiteCard(store, site, structure, { ...action, timestamp: at + 50 })).toMatchObject({
-    payout: { amount: 2062.5, fits: 2062.5 },
-  });
-});

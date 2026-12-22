@@ -19,7 +19,6 @@ import {
   nativeFragmentConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
-  previewRuinGuardBounds,
   safeInteger,
   type NativeFactStore,
   type NativeRows,
@@ -164,6 +163,9 @@ export function useOpening(
   };
 }
 
+const firstRingTroops = (store: NativeFactStore, gameId: number, layer: number) =>
+  store.require("RingRules", { game_id: gameId, layer, ring: 1 }).troops;
+
 function readOpeningRules(
   store: NativeFactStore,
   rules: ExpeditionRules,
@@ -191,7 +193,7 @@ function readOpeningRules(
     troopsAtHome: stores.troops.amount ?? 0,
     deepTickSeconds: tickSeconds,
     deepLossPerTick: pickBase.deepLossPerTick,
-    spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
+    spireDepthFactor: firstRingTroops(store, realm.game_id, 1) / firstRingTroops(store, realm.game_id, 0),
     staminaPerSecond: pickBase.staminaPerSecond,
     staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,
