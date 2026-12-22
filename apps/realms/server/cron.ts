@@ -31,10 +31,10 @@ type CronSteps = Readonly<Record<string, () => Promise<unknown>>>;
 
 export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "settle shop payments": () => settleFragmentPayments(fragmentPaymentWorldOf(env)),
-  "deliver wallet notices": () =>
-    Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL))),
   "supervise shard notifiers": () => superviseNotifiers(env.DB, env.SHARD_NOTIFIER),
   "finish wallet recoveries": () => finishWalletRecoveries(env),
+  "deliver wallet notices": () =>
+    Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL))),
   "deliver recovery pushes": () => deliverRecoveryPushes(env),
   "check wallet recoveries": () => checkRecoveriesWhenDue(recoveryCheckWorldOf(env)),
   "finish account deletions": () => finishAccountDeletions(env),

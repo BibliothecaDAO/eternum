@@ -206,6 +206,10 @@ it("recovers from the payout panel: a new passkey on this device, then the email
   await settled(() => expect(chain.wait).toHaveBeenCalledWith("0xescape", expect.anything()));
   // No payout wallet changed, so the window stays open (Settings closes it on a change) and shows the recovery.
   expect(changed).not.toHaveBeenCalled();
+  await settled(() => expect(panel.textContent).toContain(words.wallet.realmsWallet));
+  expect(panel.querySelector("input")).toBeNull();
+  await settled(() => expect(chain.answers).toEqual([]));
+  await settled(() => expect(appQueryClient.isFetching()).toBe(0));
   await settled(() => expect(panel.textContent).not.toContain(words.wallet.lostPasskey));
 });
 

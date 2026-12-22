@@ -46,8 +46,8 @@ const cron = () =>
   );
 const everyStep = [
   "settle",
-  "notices",
   "notifiers",
+  "notices",
   "deletions",
   "gifts",
   "seals",
