@@ -40,6 +40,12 @@ describe("the rules the client's source tests read from its text, held as lint g
       "source-rule/one-renderer-start",
     ],
     [
+      "a debug page that starts three's own renderer",
+      'import { WebGPURenderer } from "three/webgpu";\nexport const renderer = new WebGPURenderer();',
+      "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
+      "source-rule/starts-the-client-renderer",
+    ],
+    [
       "a screen that formats a profile's name itself",
       "export const name = (profile) => displayPlayerName(profile.address, profile.name);",
       "apps/game/src/ui/features/zz-guard-fixture.ts",
@@ -96,6 +102,11 @@ describe("the rules the client's source tests read from its text, held as lint g
       "a scene that names the renderer's type",
       'import type { WebGPURenderer } from "three/webgpu";\nexport type Surface = Pick<WebGPURenderer, "render">;',
       "apps/game/src/three/race/zz-guard-fixture.ts",
+    ],
+    [
+      "a debug page that starts the client's renderer",
+      'import { WebGPURenderer } from "@/three/webgpu-renderer";\nexport const renderer = new WebGPURenderer();',
+      "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
     ],
     [
       "core naming through the client's resolver",

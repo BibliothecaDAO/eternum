@@ -47,27 +47,6 @@ const heldCorrection = new Matrix4();
 // (single-instance previews and the like). Buffers never grow — see
 // isWithinCapacity — so real fleets (structures, chests) pass their own cap.
 const DEFAULT_INSTANCE_CAPACITY = 32;
-const MORPH_TEXTURE_RENDER_COUNT_FLOOR = 2;
-
-function hasInstancedMorphTexture(mesh: InstancedMesh): boolean {
-  return mesh.morphTexture !== null && mesh.morphTexture !== undefined;
-}
-
-function resolveRenderedInstanceCount(mesh: InstancedMesh, logicalCount: number): number {
-  return hasInstancedMorphTexture(mesh) ? Math.max(logicalCount, MORPH_TEXTURE_RENDER_COUNT_FLOOR) : logicalCount;
-}
-
-function hideUnusedRenderedInstances(mesh: InstancedMesh, logicalCount: number, renderedCount: number): void {
-  for (let index = logicalCount; index < renderedCount; index++) {
-    mesh.setMatrixAt(index, zeroMatrix);
-  }
-}
-
-function applyRenderedInstanceCount(mesh: InstancedMesh, logicalCount: number): void {
-  const renderedCount = resolveRenderedInstanceCount(mesh, logicalCount);
-  hideUnusedRenderedInstances(mesh, logicalCount, renderedCount);
-  mesh.count = renderedCount;
-}
 
 function shouldApplyStructureAlphaCutoutFallback(material: MeshStandardMaterial): boolean {
   return !material.depthWrite && !material.transparent;
@@ -158,7 +137,7 @@ export default class InstancedModel {
     this.name = name;
     this.group = new Group();
     this.count = 0;
-    this.capacity = Math.max(capacity, MORPH_TEXTURE_RENDER_COUNT_FLOOR);
+    this.capacity = capacity;
 
     this.timeOffsets = new Float32Array(this.capacity);
     this.animationBuckets = new Uint8Array(this.capacity);
@@ -231,7 +210,7 @@ export default class InstancedModel {
           tmp.raycast = () => {};
         }
 
-        applyRenderedInstanceCount(tmp, 0);
+        tmp.count = 0;
         this.group.add(tmp);
         this.instancedMeshes.push(tmp);
         this.biomeMeshes.push(biomeMesh);
@@ -319,7 +298,7 @@ export default class InstancedModel {
       if (floatsToCopy > 0) {
         targetArray.set(sourceArray.subarray(0, floatsToCopy));
       }
-      applyRenderedInstanceCount(mesh, finalCount);
+      mesh.count = finalCount;
       mesh.instanceMatrix.needsUpdate = true;
       resolvedCount = Math.min(resolvedCount, finalCount);
     });
@@ -378,7 +357,7 @@ export default class InstancedModel {
     const drawCount = this.isWithinCapacity(count) ? count : this.capacity;
     this.count = drawCount;
     this.instancedMeshes.forEach((mesh) => {
-      applyRenderedInstanceCount(mesh, drawCount);
+      mesh.count = drawCount;
     });
     if (this.contactShadowMesh) {
       this.contactShadowMesh.count = drawCount;

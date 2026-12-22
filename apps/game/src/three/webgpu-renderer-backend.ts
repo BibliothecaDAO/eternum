@@ -1,3 +1,4 @@
+import { PCFShadowMap } from "three";
 import { configureRendererColorOutput } from "./renderer-color-output";
 import { MapFinish } from "./map-finish";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
@@ -77,7 +78,7 @@ interface WebGPURendererBackendDependencies {
 type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
 
 interface WebGpuRendererModules {
-  threeWebGPUModule: typeof import("three/webgpu");
+  rendererModule: typeof import("./webgpu-renderer");
 }
 
 async function createDefaultWebGPURenderer(input: {
@@ -87,10 +88,10 @@ async function createDefaultWebGPURenderer(input: {
   signal: AbortSignal;
 }): Promise<CreatedWebGPURenderer> {
   const moduleImportStartedAt = performance.now();
-  const { threeWebGPUModule } = await loadWebGpuRendererModules(input.signal);
+  const { rendererModule } = await loadWebGpuRendererModules(input.signal);
   recordRendererStartupTiming("webgpu-module-import", performance.now() - moduleImportStartedAt);
 
-  const { PCFShadowMap, WebGPURenderer } = threeWebGPUModule as typeof import("three/webgpu");
+  const { WebGPURenderer } = rendererModule;
 
   throwIfAborted(input.signal);
   const forceWebGL = input.forceWebGL;
@@ -153,8 +154,7 @@ let webGpuRendererModulesPromise: Promise<WebGpuRendererModules> | null = null;
 async function importWebGpuRendererModules(): Promise<WebGpuRendererModules> {
   // Let the real renderer request its adapter once; do not import the capability addon
   // whose top-level adapter await can block module evaluation.
-  const threeWebGPUModule = await lateLoads.load(() => import("three/webgpu"));
-  return { threeWebGPUModule: threeWebGPUModule as typeof import("three/webgpu") };
+  return { rendererModule: await lateLoads.load(() => import("./webgpu-renderer")) };
 }
 
 async function loadWebGpuRendererModules(signal?: AbortSignal): Promise<WebGpuRendererModules> {
