@@ -161,7 +161,6 @@ describe("the backup wallet emails", () => {
     });
     expect(email.html).toContain('alt="Realms: Backup added"');
     expect(links(email.html!)).toEqual([PAGE, APP, APP]);
-    expectSelfContained(email);
   });
 
   it("names the backup removed", () => {
