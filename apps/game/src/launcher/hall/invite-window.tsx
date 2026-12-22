@@ -9,17 +9,23 @@ import { words } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 
 import { codeEntry } from "../codes/code-entry";
-import { useCodeEntry } from "../codes/use-code-entry";
+import { GrantedCard } from "../codes/granted-card";
+import { type CodeReading, useCodeEntry } from "../codes/use-code-entry";
 import { serviceFailure } from "../windows/service-failure";
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 export const InviteWindow = ({ owner, onClose }: { owner: string; onClose: () => void }) => {
+  const friendCode = useCodeEntry(owner);
+  if (friendCode.granted) return <GrantedCard granted={friendCode.granted} onCollect={friendCode.collect} />;
+  return <InviteForm friendCode={friendCode} onClose={onClose} />;
+};
+
+const InviteForm = ({ friendCode, onClose }: { friendCode: CodeReading; onClose: () => void }) => {
   const link = useOwnInvite();
   const copying = useCopy<"link" | "code">();
   const claimOpen = useInviteClaimOpen();
   const joined = useJoinedShare();
-  const friendCode = useCodeEntry(owner);
   const friend = claimOpen === false && joined.status === "ready" ? joined.joined : null;
   const canJoin = claimOpen !== false && claimOpen !== undefined;
   useSmallWindow(

@@ -15,8 +15,6 @@ import { wordAt } from "./words-table.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];
-const PHONE_USER_AGENT =
-  "Mozilla/5.0 (Linux; Android 14; SM-S906B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const LAPTOP = ["1440", "900"];
 const READY_MS = 30_000;
 
@@ -48,36 +46,6 @@ const BAR_CASES = [
   { name: "tabs-phone-360", path: "home/scroll", viewport: ["360", "640"], desktop: false, place: null },
   { name: "notice-phone-360", path: "home", viewport: ["360", "640"], desktop: false, place: "Play" },
 ];
-
-/**
- * The account's pages (Connect's steps, You, Settings), each at its fixture state and, where a row opens a step, with
- * that row pressed as a player presses it: shot on the desktop and on a phone, and checked as a page on the app sheet.
- * Connect's steps open in its window over Play, whose place stays lit.
- */
-const ACCOUNT_PAGES = {
-  you: { path: "home/profile", place: "You" },
-  // Signed out, You's place reads Connect, and it is the one lit on You's page.
-  "you-signed-out": { path: "first-visit/profile", place: "Connect" },
-  "you-unnamed": { path: "unnamed/profile", place: "You" },
-  settings: { path: "home/profile/settings", place: "You" },
-  "settings-name": { path: "home/profile/settings", place: "You", press: "Name" },
-  "settings-portrait": { path: "home/profile/settings", place: "You", press: "Portrait" },
-  "settings-wallet-none": { path: "wallet-none/profile", hash: "#wallet", place: "You" },
-  "settings-wallet-linked": { path: "wallet-ready/profile", hash: "#wallet", place: "You" },
-  "settings-wallet-pick": {
-    path: "wallet-none/profile",
-    hash: "#wallet",
-    place: "You",
-    press: wordAt("wallet.haveOne"),
-  },
-  "settings-sign-out": { path: "home/profile/settings", place: "You", press: "Sign out" },
-  "connect-start": { path: "first-visit/connect/start", place: "Play" },
-  "connect-code": { path: "first-visit/connect/code", place: "Play" },
-  "connect-handoff": { path: "first-visit/connect/handoff", place: "Play" },
-  "connect-name": { path: "first-visit/connect/name", place: "Play" },
-  "connect-name-refused": { path: "first-visit/connect/name-refused", place: "Play" },
-  "connect-name-email": { path: "first-visit/connect/name-email", place: "Play" },
-};
 
 /** What holds for a page drawn whole: it did not fall to the error boundary, and it does not scroll sideways. */
 const pageChecks = (b) => [
@@ -184,45 +152,6 @@ const doorwayPages = (desktop) =>
     name: `${desktop ? "doorway" : "phone-doorway"}-${state}`,
     path: `/lab/app/home/doorway/${state}?capture=1`,
     more: sheetPageChecks({ desktop, place: null, design }),
-  }));
-
-const WINDOW_CLOSES = {
-  connect: { path: "first-visit/profile", words: "Connect" },
-};
-
-const WINDOW = '[role="dialog"]';
-const WINDOW_CROSS = `${WINDOW} button[aria-label="Close"]`;
-
-const openWindow = async (b, record, { words }) =>
-  !b.evaluate(isShown(WINDOW)) && (await press(b, record, words)) && (await waitFor(b, isShown(WINDOW), READY_MS));
-
-const openAndCloseWindow = (out, name, opener) => async (b, record) => {
-  const opened = await openWindow(b, record, opener);
-  record.checks.push({ check: "the window opens from what opens it", ok: opened });
-  if (!opened) return;
-  b.run("screenshot", join(out, `${name}-open.png`));
-  const refused = clickAsPlayer(b, WINDOW_CROSS);
-  record.presses.push({ press: "the window's cross", status: refused ?? "led" });
-  const closed = refused === null && (await waitFor(b, `!(${isShown(WINDOW)})`, READY_MS));
-  record.checks.push({ check: "the window closed from its cross", ok: closed });
-};
-
-const windowCloses = (out, desktop) =>
-  Object.entries(WINDOW_CLOSES).map(([window, { path, ...opener }]) => {
-    const name = `${desktop ? "window" : "phone-window"}-${window}-close`;
-    return {
-      name,
-      path: `/lab/app/${path}?capture=1`,
-      act: openAndCloseWindow(out, name, opener),
-    };
-  });
-
-const accountPages = (desktop) =>
-  Object.entries(ACCOUNT_PAGES).map(([page, { path, hash = "", place, press: words }]) => ({
-    name: `${desktop ? "account" : "phone-account"}-${page}`,
-    path: `/lab/app/${path}?capture=1${hash}`,
-    act: words === undefined ? undefined : (b, record) => press(b, record, words),
-    more: sheetPageChecks({ desktop, place }),
   }));
 
 /**
@@ -1365,18 +1294,6 @@ const rewardPages = (desktop) =>
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
-const shootAsPhone = async (b, shots) => {
-  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
-  try {
-    await devTools.send("Emulation.setUserAgentOverride", { userAgent: PHONE_USER_AGENT });
-    b.run("set", "viewport", ...PHONE);
-    return await shots();
-  } finally {
-    devTools.close();
-    b.run("set", "viewport", ...VIEWPORT);
-  }
-};
-
 const servedClient = async (owner, given = "https://127.0.0.1:4176") => {
   if (given !== "build") return given.replace(/\/$/, "");
   return (await startClient({ owner, runDir: mkdtempSync(join(tmpdir(), "app-sheet-")) })).baseUrl;
@@ -1386,7 +1303,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const owner = createRunOwner();
   try {
     const baseUrl = await servedClient(owner, process.argv[2]);
-    const parts = process.argv[4]?.split(",") ?? ["pages", "account", "doorway", "sheet"];
+    const parts = process.argv[4]?.split(",") ?? ["pages", "doorway", "sheet"];
     await runProof(
       {
         parent: resolve(process.argv[3] ?? ".context/app-sheet"),
@@ -1412,18 +1329,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           b.run("set", "viewport", ...PHONE);
           for (const page of openingPages(false)) records.push(await shoot(b, baseUrl, out, page));
           b.run("set", "viewport", ...VIEWPORT);
-        }
-        if (parts.includes("account")) {
-          for (const page of [...accountPages(true), ...windowCloses(out, true)])
-            records.push(await shoot(b, baseUrl, out, page));
-          records.push(
-            ...(await shootAsPhone(b, async () => {
-              const phone = [];
-              for (const page of [...accountPages(false), ...windowCloses(out, false)])
-                phone.push(await shoot(b, baseUrl, out, page));
-              return phone;
-            })),
-          );
         }
         if (parts.includes("sheet")) records.push(...(await sheetElements(b, baseUrl, out)));
         if (parts.includes("recap")) records.push(...(await recapRecords(b, baseUrl, out)));

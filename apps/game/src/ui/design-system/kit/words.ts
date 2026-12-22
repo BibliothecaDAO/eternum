@@ -426,14 +426,12 @@ const VEIL_BOSS = structureName(StructureType.VeilBoss);
 const FRIEND_REWARD = formatCount(FRIEND_FRAGMENTS, sharedWords.fragments);
 
 const SEAL_CODE_WORDS = {
-  title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
   line: `A code gives the ${sharedWords.ancientSeal} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
   redeeming: "Applying…",
-  held: `Your ${sharedWords.ancientSeal} is held`,
   heldLine: "Yours for one season: the first you enter.",
   boundLine: "Yours for this season.",
   usedFor: (season: string) => `Your ${sharedWords.ancientSeal} for ${season}`,
