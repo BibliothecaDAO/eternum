@@ -394,6 +394,8 @@ const SHOP_PACK_WORDS = {
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
   SwordsShields5: "Swords and Shields",
 } as const satisfies Record<ShopPackId, string>;
+const VEIL_BOSS = structureName(StructureType.VeilBoss);
+
 const SEAL_CODE_WORDS = {
   title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
@@ -413,7 +415,7 @@ const SEAL_CODE_WORDS = {
     own_invite_code: "That is your own invite code.",
     referrer_held: "You already joined through a friend's invite.",
     account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
-    already_playing: "An invite code only works before you earn Glory.",
+    already_playing: `An invite code only works before you beat a ${VEIL_BOSS}.`,
   } satisfies Record<SealCodeRefusal, string>,
   joinedInvite: (friend: string | null) => `You joined through ${friend === null ? "a friend" : friend}'s invite.`,
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
@@ -1413,8 +1415,6 @@ const DAY_SHARE_WORDS = {
 const REFERRAL_PROGRAM = "Referral program";
 
 const YOUR_FRIENDS = "Your friends";
-
-const VEIL_BOSS = structureName(StructureType.VeilBoss);
 
 const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,

@@ -223,9 +223,9 @@ const inviteClaimClosed = async (
   const store = createShareStore(world.db);
   if (await store.joinedLink(friend)) return "referrer_held";
   if (!(await store.isNewAccount(friend))) return "account_too_old";
-  const earned = await hasEarnedGlory(world, friend);
-  if (earned === null) return "unknown";
-  return earned ? "already_playing" : null;
+  const won = await hasBeatenVeilBoss(world, friend);
+  if (won === null) return "unknown";
+  return won ? "already_playing" : null;
 };
 
 export async function handleInviteClaimOpen(request: Request, auth: IdentityAuth, world: ShareWorld) {
@@ -237,15 +237,15 @@ export async function handleInviteClaimOpen(request: Request, auth: IdentityAuth
 
 const readSeasonGames = (world: ShareWorld): Promise<ShareGame[] | null> => world.seasonGames().catch(() => null);
 
-const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolean | null> => {
+const hasBeatenVeilBoss = async (world: ShareWorld, friend: string): Promise<boolean | null> => {
   const games = await readSeasonGames(world);
   if (games === null) return null;
   if (games.length === 0) return false;
-  const account = accountKey(await world.accountOf(friend));
+  const account = await world.accountOf(friend);
   for (const game of games) {
-    const glory = await world.glory(game);
-    if (glory === null) return null;
-    if ((glory.get(account) ?? 0) > 0) return true;
+    const winners = await world.veilBossWinners(game);
+    if (winners === null) return null;
+    if (hasWon(winners, [account])) return true;
   }
   return false;
 };

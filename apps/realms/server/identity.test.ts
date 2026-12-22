@@ -3910,7 +3910,7 @@ describe("shared links", () => {
     expect((await second.tally()).joined).toBe(0);
   });
 
-  it("says whether the signed-in account can still join an invite: open in its first week, closed once joined, old or playing", async () => {
+  it("says whether the signed-in account can still join an invite: open in its first week, closed once joined, old or past a first Veil boss", async () => {
     const claimOpen = async (who: Awaited<ReturnType<typeof player>>) =>
       ((await (await who.browser.request("/api/shares/claim")).json()) as { open: boolean | null }).open;
     const sharer = await player("claim-open-sharer");
@@ -3923,6 +3923,9 @@ describe("shared links", () => {
     expect(await claimOpen(old)).toBe(false);
     const playing = await player("claim-open-playing");
     playing.earn(10);
+    playing.landInTheVeil();
+    expect(await claimOpen(playing)).toBe(true);
+    playing.beatBoss();
     expect(await claimOpen(playing)).toBe(false);
     const unread = await player("claim-open-unread");
     const games = heralds.get(`${shard}/games`);
@@ -3932,16 +3935,22 @@ describe("shared links", () => {
     expect((await createBrowser().request("/api/shares/claim")).status).toBe(401);
   });
 
-  it("takes a typed invite code only in an account's first week, and only before it earns Glory", async () => {
+  it("takes a typed invite code only in an account's first week, and only before it beats a Veil boss, whatever Glory it has", async () => {
     const sharer = await player("typed-window");
     const code = await typedInvite(sharer);
     const old = await player("typed-old-friend");
     await pastFirstWeek(old);
     expect(await typeCode(old, code)).toEqual([409, { error: "account_too_old" }]);
     const playing = await player("typed-playing-friend");
-    playing.earn(10);
+    playing.earn(32_100);
+    playing.beatBoss();
     expect(await typeCode(playing, code)).toEqual([409, { error: "already_playing" }]);
     expect((await sharer.tally()).joined).toBe(0);
+    const scoring = await player("typed-scoring-friend");
+    scoring.earn(32_100);
+    scoring.landInTheVeil();
+    expect((await typeCode(scoring, code))[0]).toBe(200);
+    expect((await sharer.tally()).joined).toBe(1);
   });
 
   it("answers a typed invite code and an opened link while Herald's games are down, and joins neither", async () => {

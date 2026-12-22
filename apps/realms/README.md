@@ -45,13 +45,13 @@ earlier per-game invite keep working and resolve the same way.
 A friend joins through one claim, `POST /api/seal-code` with a share code: typed in the code field, or carried by the
 landing, which keeps the first code its browser opened and posts it once an account is signed in there (at once when one
 already is), again only while identity cannot answer. The claim joins an account in its first `INVITE_CODE_DAYS` days
-(`@realms-world/identity`) with no referrer and no Glory, never the sharer's own and never an account on a browser the
-sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account holds Glory
-answers `503 season_unavailable`. A join counts as activated the first time one of the account's homes has beaten its
-Veil boss in any of the listed shard's open Season games, as its Herald's `VeilBoss` rows say, whatever kind of link
-brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer leaves its
-joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and the minute
-cron settle every one.
+(`@realms-world/identity`) with no referrer and no beaten Veil boss, never the sharer's own and never an account on a
+browser the sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account
+beat one answers `503 season_unavailable`. A join counts as activated the first time one of the account's homes has
+beaten its Veil boss in any of the listed shard's open Season games, as its Herald's `VeilBoss` rows say, whatever kind
+of link brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer
+leaves its joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and
+the minute cron settle every one.
 
 Every link pays its sharer `FRIEND_FRAGMENTS` once ever per activated friend, in the game the friend beat the boss in,
 and `LEADER_EXTRA_FRAGMENTS` more in the same payout while the sharer is a referral leader, with no cap (in
