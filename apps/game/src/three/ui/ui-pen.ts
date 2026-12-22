@@ -8,7 +8,7 @@ interface PlacedText extends UiPlaced {
 }
 
 interface PictureCut {
-  cut: NonNullable<UiImage["cut"]>;
+  cut: UiImage["cut"];
   width: number;
   height: number;
   radius: number;
@@ -59,7 +59,7 @@ export function cutOf(node: UiImage, ratio: number): PictureCut {
     across,
     down,
     fadesFrom: node.fadesFrom ?? 1,
-    cut: node.cut ?? WHOLE_PICTURE,
+    cut: node.cut,
   };
 }
 
@@ -74,23 +74,15 @@ export function drawPicture(
     pen.clip();
   }
   const fit = covers ? Math.max : Math.min;
-  const [left, top] = [cut[0] * picture.naturalWidth, cut[1] * picture.naturalHeight];
-  const [cutWidth, cutHeight] = [cut[2] * picture.naturalWidth, cut[3] * picture.naturalHeight];
+  const [left, top, wide, tall] = cut ?? WHOLE_PICTURE;
+  const [cutWidth, cutHeight] = [wide * picture.naturalWidth, tall * picture.naturalHeight];
   const scale = fit(width / cutWidth, height / cutHeight);
-  const drawnWidth = cutWidth * scale;
-  const drawnHeight = cutHeight * scale;
+  const [drawnWidth, drawnHeight] = [cutWidth * scale, cutHeight * scale];
+  const place = [(width - drawnWidth) * across, (height - drawnHeight) * down, drawnWidth, drawnHeight] as const;
   pen.imageSmoothingQuality = "high";
-  pen.drawImage(
-    picture,
-    left,
-    top,
-    cutWidth,
-    cutHeight,
-    (width - drawnWidth) * across,
-    (height - drawnHeight) * down,
-    drawnWidth,
-    drawnHeight,
-  );
+  if (cut)
+    pen.drawImage(picture, left * picture.naturalWidth, top * picture.naturalHeight, cutWidth, cutHeight, ...place);
+  else pen.drawImage(picture, ...place);
   if (fadesFrom < 1) fadeToFoot(pen, width, height, fadesFrom);
 }
 

@@ -424,12 +424,11 @@ describe("a list read from its end", () => {
   it("asks for older lines near its start, and when its lines do not fill it", () => {
     const nearOldest = vi.fn();
     showLines(0, 20, { nearOldest });
-    expect(nearOldest).not.toHaveBeenCalled();
+    expect(nearOldest).toHaveBeenCalledTimes(0);
     wheel(-1_000_000);
-    expect(nearOldest).toHaveBeenCalled();
-    nearOldest.mockClear();
+    expect(nearOldest).toHaveBeenCalledTimes(1);
     showLines(0, 2, { nearOldest });
-    expect(nearOldest).toHaveBeenCalled();
+    expect(nearOldest).toHaveBeenCalledTimes(2);
   });
 });
 
