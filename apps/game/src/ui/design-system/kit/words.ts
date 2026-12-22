@@ -1390,6 +1390,8 @@ const RECAP_WORDS = {
   next: "Next card",
   previous: "Previous card",
   fileName: "my-season.png",
+  seasonOneScale:
+    "Season 1 Glory is shown at 10× for everyone to match the new scale. Places and prizes did not change.",
 } as const;
 
 /**

@@ -1,3 +1,4 @@
+import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import {
@@ -41,7 +42,7 @@ import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { ResultsPage } from "../season-tab/results-page";
+import { ResultsPage } from "@/launcher/results-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -373,6 +374,8 @@ const json = (body: unknown) =>
  * shard is listed with its manifest and its Frontier board answered at Herald's path, a site on for the player at each
  * read.
  */
+const LAB_SEASON_ONE_ROW = 37;
+
 const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
@@ -394,6 +397,11 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
       json({ profiles: profilesOf(screen, url.searchParams.get("accounts")?.split(",") ?? []) }),
+    [SEASON_ONE_PLAYERS_PATH]: () =>
+      json({
+        profiles: { 1: { name: "Volcanic", portrait: null }, [LAB_SEASON_ONE_ROW]: { name: "Maelis", portrait: null } },
+        own: LAB_SCREENS[screen].signedIn ? LAB_SEASON_ONE_ROW : null,
+      }),
     "/api/value/held-realms": () => {
       const held = LAB_HELD_REALMS[screen] ?? [];
       return json({ realms: held.map(({ realmId }) => realmId), held });

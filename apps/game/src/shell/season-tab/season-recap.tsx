@@ -39,7 +39,12 @@ import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { words } from "@/ui/design-system/kit/words";
 import { SITE_COUNTS, SITE_KINDS } from "@/ui/features/frontier/board/season-detail";
-import { boardEntryAspect, type PodiumHolder, seasonPodium } from "@/ui/features/frontier/board/season-pool";
+import {
+  boardEntryAspect,
+  type PodiumHolder,
+  seasonPodium,
+  seasonPrizeOf,
+} from "@/ui/features/frontier/board/season-pool";
 import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 
@@ -47,7 +52,7 @@ import { useLayout } from "../frame/layout";
 import type { DirectoryGame } from "../herald";
 import { ageOf } from "../play/ages";
 import { seasonEnded, seasonTitle } from "../season";
-import { resultsHref } from "./results-link";
+import { resultsHref, shareLine } from "./results-link";
 import { CARD_CUTS, canShareCardFile, type CardCut } from "@/utils/card-image";
 
 import { FailureLine } from "../sign-in/failure-line";
@@ -123,7 +128,7 @@ export const SeasonRecap = ({
                     mark={<OrderMark order={own.order} />}
                     rank={own.rank}
                     field={words.recap.ofRealms(formatAmount(board.entries.length))}
-                    lords={prizeTextOf(prizeOf(board, own))}
+                    lords={prizeTextOf(seasonPrizeOf(board, own.address))}
                   />
                   <PodiumCard board={board} viewer={viewer} />
                   <SitesCard sites={siteTotals(own.sites_cleared)} depth={own.deepest_depth} />
@@ -234,15 +239,6 @@ export const RecapStage = ({
 };
 
 const prizeTextOf = (lords: number | undefined): string | null => (lords === undefined ? null : formatExact(lords));
-
-/** The LORDS a player's place on the podium pays, once a pool is published: the ledger's award, else the place held. */
-const prizeOf = (board: HeraldFrontierLeaderboard, entry: Entry): number | undefined =>
-  seasonPodium(board)?.find(
-    ({ holder }) => typeof holder === "object" && isSameStarknetAddress(holder.address, entry.address),
-  )?.lords;
-
-/** What Share says beside the image: "Playtest · #3 of 45 realms". */
-export const shareLine = (title: string, rank: number, field: string) => `${title} · #${formatAmount(rank)} ${field}`;
 
 /**
  * The deck's room, measured for the scale that fits the deck to it: the room is whichever element the ref callback is

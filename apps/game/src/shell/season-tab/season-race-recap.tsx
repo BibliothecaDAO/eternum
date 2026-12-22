@@ -1,9 +1,8 @@
-import { aspectName, formatAmount, formatExact, formatShort, rankName, type AspectId } from "@bibliothecadao/types";
+import { aspectName, formatAmount, formatExact, formatShort, type AspectId } from "@bibliothecadao/types";
 import type { CSSProperties, ReactNode } from "react";
 
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
@@ -16,15 +15,17 @@ import { aspectRaceStandings, seasonDaysOf, seasonEnded, seasonPlayerAspect, sea
 import { CardTile } from "../share/card-tile";
 import { AspectBurst } from "./aspect-burst";
 import {
+  type Deed,
+  deedsOf,
   hasDeeds,
   type RaceChampion,
   type RaceHome,
-  type Tally,
   useRaceChampions,
   useRaceHome,
   useSeasonTotals,
 } from "./race-home";
-import { Card, PlaceCard, RecapStage, shareLine, SitesCard } from "./season-recap";
+import { shareLine } from "./results-link";
+import { Card, PlaceCard, RecapStage, SitesCard } from "./season-recap";
 
 export const SeasonRaceRecap = ({
   game,
@@ -172,34 +173,20 @@ const AspectPodium = ({
   );
 };
 
-type Deed = { icon: IconMeaning; value: string; label: string; done: boolean };
-
-const tallyText = ({ count, more }: Tally): string =>
-  more ? words.recap.atLeast(formatExact(count)) : formatExact(count);
-
 const DEED_TILES = 4;
 
-const deedsOf = (home: RaceHome): Deed[] =>
+const recapDeeds = (home: RaceHome): Deed[] =>
   [
-    { icon: "victory", value: formatAmount(home.glory), label: words.aspectPage.glory, done: home.glory > 0 },
-    {
-      icon: "hyperstructure",
-      value: formatExact(home.height),
-      label: words.recap.heightAdded,
-      done: home.height > 0,
-    },
-    { icon: "attack", value: tallyText(home.battles), label: words.recap.battles, done: home.battles.count > 0 },
-    { icon: "explore", value: tallyText(home.tiles), label: words.recap.tiles, done: home.tiles.count > 0 },
-    { icon: "quest-pathfinders", value: formatExact(home.quests), label: words.recap.quests, done: home.quests > 0 },
-    { icon: realmMeaning(home.level), value: rankName(home.level), label: words.recap.realm, done: true },
-  ]
-    .filter(({ done }) => done)
-    .slice(0, DEED_TILES) as Deed[];
+    ...(home.glory > 0
+      ? [{ icon: "victory" as const, value: formatAmount(home.glory), label: words.aspectPage.glory }]
+      : []),
+    ...deedsOf(home),
+  ].slice(0, DEED_TILES);
 
 const SeasonDeeds = ({ home }: { home: RaceHome }) => (
   <Card name="haul" title={words.recap.season}>
     <div className="season-card__tiles" data-race-deeds>
-      {deedsOf(home).map(({ icon, value, label }) => (
+      {recapDeeds(home).map(({ icon, value, label }) => (
         <CardTile key={label} icon={icon} value={value} label={label} />
       ))}
     </div>

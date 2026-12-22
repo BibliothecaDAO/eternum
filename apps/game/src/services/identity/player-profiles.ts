@@ -9,6 +9,9 @@ import {
   profileOfIdentityUser,
 } from "@realms-world/identity";
 
+import { seasonOneRowOf } from "@/shell/season-tab/archive/season-one";
+import { fetchSeasonOneProfiles } from "./season-one-players";
+
 type Listener = () => void;
 
 interface IdentityProfilesDeps {
@@ -79,9 +82,17 @@ const createIdentityProfiles = (deps: IdentityProfilesDeps) => {
 
 const normalize = (account: string | bigint): string => `0x${BigInt(account).toString(16)}`;
 
-export const identityProfiles = createIdentityProfiles({
-  fetchProfiles: (accounts) => fetchIdentityProfiles(window.location.origin, accounts),
-});
+const fetchProfiles = async (accounts: string[]): Promise<Record<string, IdentityProfile>> => {
+  const ofSeasonOne = accounts.filter((account) => seasonOneRowOf(account) !== null);
+  const onOurShards = accounts.filter((account) => seasonOneRowOf(account) === null);
+  const answers = await Promise.all([
+    fetchIdentityProfiles(window.location.origin, onOurShards),
+    fetchSeasonOneProfiles(ofSeasonOne, useIdentitySessionStore.getState().session?.user.realmsId ?? null),
+  ]);
+  return Object.assign({}, ...answers);
+};
+
+export const identityProfiles = createIdentityProfiles({ fetchProfiles });
 
 /**
  * Whether a player's name and portrait are known: an internal account's, the signed-in player's own, or one identity

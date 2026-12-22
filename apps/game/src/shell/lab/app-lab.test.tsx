@@ -40,7 +40,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityUsername: (session: { user: { id: string; name: string } }) =>
     session.user.name === session.user.id ? null : session.user.name,
 }));
-vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
+vi.mock("@/launcher/results-page", () => ({ ResultsPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => {

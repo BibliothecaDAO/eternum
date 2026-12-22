@@ -5,13 +5,13 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { type DirectoryGame, gameRefOf, useRealmsPlayer } from "@/shell/herald";
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
-import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
+import { gameOfResults } from "@/shell/season-tab/results-link";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { openXPost } from "@/utils/x-post";
 
 import { ISLANDS_PATH } from "../places-route";
+import { shareResults } from "../share-results";
 import { usePlaceView } from "../use-place-view";
 import { useBlitzStandings } from "./blitz-standings";
 import { StandingsWindow } from "./standings-window";
@@ -23,11 +23,7 @@ const isWon = ({ place, points }: BlitzPlace): boolean => place === 1 && points 
 
 const shareResult = (game: DirectoryGame, { place, points }: BlitzPlace): void => {
   const line = `${BLITZ} · ${formatOrdinal(place)} · ${formatExact(points)} ${words.result.points}`;
-  const url = new URL(resultsHref(gameRefOf(game)), window.location.origin).href;
-  if (!navigator.share) return openXPost(line, url);
-  void navigator.share({ text: line, url }).catch((error: unknown) => {
-    if ((error as { name?: string }).name !== "AbortError") openXPost(line, url);
-  });
+  shareResults(gameRefOf(game), line);
 };
 
 const Drawn = ({ facts }: { facts: VictoryFacts }) => {

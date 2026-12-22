@@ -86,7 +86,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const [opened, openWindow] = useState<HallWindow | null>(null);
   const player = useHallPlayer(account, true, useOwnSeasonStanding(account));
   const realms = useHeldRealmsView();
-  const wins = useHallWins(account);
+  const wins = useHallWins(account, true);
   const wallet = useHallWallet(owner);
   const friends = useHallFriends();
   const { privyAppId } = usePartners(owner);
@@ -161,7 +161,7 @@ const OtherHall = ({ account, realmsId }: { account: string; realmsId: string })
   const location = useLocation();
   const identity = useIdentitySession();
   const player = useHallPlayer(account, false, useSeasonStanding(account, false));
-  const wins = useHallWins(account);
+  const wins = useHallWins(account, false);
   const { openConversation } = useRealtimeChatActions();
   const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};

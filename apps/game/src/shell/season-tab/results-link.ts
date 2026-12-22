@@ -1,4 +1,5 @@
 import type { GameRef } from "@bibliothecadao/eternum/shard";
+import { formatAmount } from "@bibliothecadao/types";
 
 /**
  * A finished game's Results page, named by the game's own identity: /results/<chain>-<game>. Every way to a game's
@@ -12,3 +13,5 @@ export const gameOfResults = (id: string | undefined): GameRef | null => {
   const match = /^(0x[0-9a-fA-F]+)-(\d+)$/.exec(id ?? "");
   return match ? { chainId: match[1], gameId: Number(match[2]) } : null;
 };
+
+export const shareLine = (title: string, rank: number, field: string) => `${title} · #${formatAmount(rank)} ${field}`;

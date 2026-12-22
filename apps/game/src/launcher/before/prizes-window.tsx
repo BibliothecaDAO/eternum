@@ -2,13 +2,12 @@ import { useState } from "react";
 
 import { PREREGISTRATION, prizeArt, prizeText } from "@/shell/play/preregistration-prizes";
 import { PREREGISTRATION_RULES, type RuleParts } from "@/shell/play/preregistration-rules";
-import { button, read, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, paragraph, read, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type SmallWindow, smallWindow } from "../windows/small-window";
-import { paragraph } from "../windows/window-kit";
 import { useSmallWindow } from "../windows/window-slot";
 
 type PrizeLevel = (typeof PREREGISTRATION.levels)[number];

@@ -60,6 +60,11 @@ export const seasonWinner = (
   return first === "awarding" ? first : { address: first.address };
 };
 
+export const seasonPrizeOf = (board: Parameters<typeof seasonPodium>[0], address: string): number | undefined =>
+  seasonPodium(board)?.find(
+    ({ holder }) => typeof holder === "object" && isSameStarknetAddress(holder.address, address),
+  )?.lords;
+
 export const boardEntryAspect = (
   entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "order">[],
   address: string,

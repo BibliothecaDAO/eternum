@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { openedFrom } from "@/shell/frame/opened-from";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
@@ -14,10 +14,11 @@ import { useSeasonView } from "./use-season-view";
 export const SeasonView = () => {
   const navigate = useNavigate();
   const here = useLocation();
+  const { id = null } = useParams();
   const news = useWhatsNewDialog();
   const purse = usePurse();
   const place = useBuiltPlace("season");
-  const { view, chooseBoard, towers, finishHeight } = useSeasonView(news.unread);
+  const { view, chooseBoard, towers, finishHeight } = useSeasonView(news.unread, id);
   const standings = JSON.stringify([towers, finishHeight]);
   useEffect(() => {
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
