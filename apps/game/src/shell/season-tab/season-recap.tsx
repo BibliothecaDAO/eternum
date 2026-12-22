@@ -126,7 +126,7 @@ export const SeasonRecap = ({
                     lords={prizeTextOf(prizeOf(board, own))}
                   />
                   <PodiumCard board={board} viewer={viewer} />
-                  <SitesCard sites={entrySites(own)} depth={own.deepest_depth} />
+                  <SitesCard sites={siteTotals(own.sites_cleared)} depth={own.deepest_depth} />
                   <HaulCard own={own} />
                 </>
               ),
@@ -580,30 +580,34 @@ const OrderMark = ({ order }: { order: number }) => {
 
 type SiteTotals = { total: number } & Record<SiteKind, number>;
 
-const entrySites = ({ sites_cleared }: Entry): SiteTotals => ({
-  total: sites_cleared.total,
-  Camp: sites_cleared[SITE_COUNTS.Camp],
-  Rift: sites_cleared[SITE_COUNTS.Rift],
-  Ruin: sites_cleared[SITE_COUNTS.Ruin],
-  Beasts: sites_cleared[SITE_COUNTS.Beasts],
-  VeilBoss: sites_cleared[SITE_COUNTS.VeilBoss],
+const siteTotals = (cleared: Entry["sites_cleared"]): SiteTotals => ({
+  total: cleared.total,
+  Camp: cleared[SITE_COUNTS.Camp],
+  Rift: cleared[SITE_COUNTS.Rift],
+  Ruin: cleared[SITE_COUNTS.Ruin],
+  Beasts: cleared[SITE_COUNTS.Beasts],
+  VeilBoss: cleared[SITE_COUNTS.VeilBoss],
 });
+
+const ClearedKindTiles = ({ sites }: { sites: SiteTotals }) => (
+  <div className="season-card__tiles">
+    {SITE_KINDS.filter((kind) => sites[kind] > 0).map((kind) => (
+      <CardTile
+        key={kind}
+        icon={TARGET_MARKS[kind].icon}
+        value={formatShort(sites[kind])}
+        label={TARGET_MARKS[kind].word}
+      />
+    ))}
+  </div>
+);
 
 /** Your sites: how many you cleared, then each kind with its painting, and your depth once through the spire. */
 export const SitesCard = ({ sites, depth }: { sites: SiteTotals; depth: number }) => (
   <Card name="sites">
     <b className="season-card__big">{formatShort(sites.total)}</b>
     <span className="season-card__title">{words.result.sitesCleared}</span>
-    <div className="season-card__tiles">
-      {SITE_KINDS.map((kind) => (
-        <CardTile
-          key={kind}
-          icon={TARGET_MARKS[kind].icon}
-          value={formatShort(sites[kind])}
-          label={TARGET_MARKS[kind].word}
-        />
-      ))}
-    </div>
+    <ClearedKindTiles sites={sites} />
     {depth > 0 && (
       <span className="season-card__depth">
         <Icon name="portal" size={30} />
@@ -754,16 +758,7 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
         <span className="season-card__step">{words.recap.overviewCardNames.sites}</span>
         <b className="season-card__big">{formatShort(totals.sites)}</b>
         <span className="season-card__title">{words.result.sitesCleared}</span>
-        <div className="season-card__tiles">
-          {SITE_KINDS.map((kind) => (
-            <CardTile
-              key={kind}
-              icon={TARGET_MARKS[kind].icon}
-              value={formatShort(totals[SITE_COUNTS[kind]])}
-              label={TARGET_MARKS[kind].word}
-            />
-          ))}
-        </div>
+        <ClearedKindTiles sites={siteTotals({ ...totals, total: totals.sites })} />
       </article>
       <article className="season-card" data-card="haul">
         <span className="season-card__step">{words.recap.overviewCardNames.haul}</span>
