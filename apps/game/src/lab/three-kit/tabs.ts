@@ -1,4 +1,6 @@
 import { column } from "@/three/ui/ui-node";
+import { words } from "@/ui/design-system/kit/words";
+
 import type { PartSamples } from "./gallery";
 
 const FACES = ["plain", "boxed", "underlined", "column", "doors"] as const;
@@ -39,7 +41,7 @@ export const tabsSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
           choose: chooseDepth,
           choices: [
             { key: "first", label: "First", line: "Lit" },
-            { key: "second", label: "Second", line: "Closed", disabled: true },
+            { key: "second", label: "Second", line: words.launcherIslands.closed, disabled: true },
           ],
         }),
       ],

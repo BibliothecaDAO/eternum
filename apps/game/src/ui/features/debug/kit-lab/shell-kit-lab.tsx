@@ -150,7 +150,7 @@ const PillsSection = () => (
   <Section title="Pill">
     {/* On a painting: a state, a clock, the icon alone, a game under way. */}
     <div className="flex flex-wrap gap-2 rounded-control bg-kit-plate2 p-2">
-      <Pill icon="lock">Closed</Pill>
+      <Pill icon="lock">{words.launcherIslands.closed}</Pill>
       <Pill icon="hourglass">Starts 16:30 · in 2h 4m</Pill>
       <Pill icon="check" />
       <Pill tone="live">Live</Pill>
