@@ -1,5 +1,5 @@
 import type { AspectId } from "@bibliothecadao/types";
-import type { SiteKind } from "../../utils/expeditions";
+import type { SiteKind } from "../../utils/site-kind";
 import type { HeraldGameDirectoryEntry, HeraldGameStats } from "../herald-http-types";
 
 const SEASON_ONE_SITES = [
