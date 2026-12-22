@@ -1121,7 +1121,7 @@ export default class WorldmapScene extends WarpTravel {
   private initializeWorldmapManagers(): void {
     this.worldSpatialProjection = requireActiveGameSyncRuntime().requireWorldSpatialProjection();
     this.unbindMapSelection = bindMapSelection(this.worldSpatialProjection);
-    this.mapPlates = new MapPlateLayer(mapLabelDrawing());
+    this.mapPlates = new MapPlateLayer(mapLabelDrawing(getGameModeId()));
 
     this.armyManager = new ArmyManager(
       this.scene,

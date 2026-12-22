@@ -105,7 +105,7 @@ describe("spires on the map", () => {
 
     const entry = plates.entries.get(801)!;
     expect(tokenReading(entry.plate)).toMatchObject({ icon: "spire", strength: null });
-    expect(plateRows(entry.plate)).toEqual([[{ kind: "title", text: words.spire.title }]]);
+    expect(plateRows(entry.plate)).toEqual([[{ kind: "word", text: words.spire.title }]]);
 
     manager.hover({ col: 1, row: 0 });
     expect(plates.setHover).toHaveBeenLastCalledWith(801);

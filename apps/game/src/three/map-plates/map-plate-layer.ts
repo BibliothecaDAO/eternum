@@ -70,8 +70,6 @@ const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 
 /** What the layer cannot observe (the HUD's columns) is read again at least this often. */
 const RELAYOUT_MS = 500;
-/** No label's words run wider than this. */
-const WIDEST_LABEL = 1000;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
 /** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
@@ -289,7 +287,8 @@ export class MapPlateLayer {
     let drawn = entry.faces.get(known);
     if (!drawn) {
       const face = this.drawing.faceOf(entry.plate, view, selected);
-      entry.faces.set(known, (drawn = { face, size: sizeWithin(face, WIDEST_LABEL) }));
+      const size = sizeWithin(face, Infinity);
+      entry.faces.set(known, (drawn = { face: { ...face, width: size.width }, size }));
     }
     return drawn;
   }

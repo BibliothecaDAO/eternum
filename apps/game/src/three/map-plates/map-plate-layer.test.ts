@@ -74,7 +74,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     document.body.append(page);
     leave = gameLayers.standIn(page);
     gameLayers.resize({ width: 800, height: 600 });
-    const drawing = mapLabelDrawing();
+    const drawing = mapLabelDrawing("frontier");
     layer = new MapPlateLayer({
       ...drawing,
       faceOf: (plate, view, selected) => {
@@ -123,6 +123,15 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       "Wyvern",
       "2,800",
     ]);
+  });
+
+  it("makes a label as wide as its own words, its stamina line within them", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 1, position: new Vector3(-3, 0, 0), plate: army });
+    armies.setLabel({ entityId: 2, position: new Vector3(3, 0, 0), plate: { ...army, stamina: undefined } });
+    frame();
+    expect(sizeOf("army:1").width).toBe(sizeOf("army:2").width);
+    expect(sizeOf("army:1").width).toBeLessThan(120);
   });
 
   /** A world point on the ground the camera projects to this height on the 800 × 600 view (by bisection). */

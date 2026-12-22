@@ -280,7 +280,7 @@ describe("HoverLabelManager", () => {
       const page = document.createElement("div");
       document.body.append(page);
       const leave = gameLayers.standIn(page);
-      const layer = new MapPlateLayer(mapLabelDrawing());
+      const layer = new MapPlateLayer(mapLabelDrawing("frontier"));
       const armies = layer.createScope("army");
       const structures = layer.createScope("structure");
       armies.setLabel({ entityId: 74, position: new Vector3(0, 0, 0), plate: army });

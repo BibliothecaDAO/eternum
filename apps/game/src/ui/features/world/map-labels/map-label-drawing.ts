@@ -1,4 +1,4 @@
-import { getGameModeId } from "@/config/game-modes";
+import type { GameModeId } from "@/config/game-modes";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
@@ -21,10 +21,12 @@ import { combatOfStack, type TokenReading, tokenReading, tokenWords } from "./to
 
 const DISC = 30;
 const MARK = 18;
-const COMBAT = { token: { size: 18, icon: 14, out: 7 }, stack: { size: 14, icon: 10, out: 4 } } as const;
+const COMBAT = { size: 20, right: 5, down: -1 } as const;
+const STACK_COMBAT = { size: 14, icon: 10, out: 4 } as const;
 const STRIP_HEIGHT = 24;
 const STRIP_OVERLAP = 2;
-const STAMINA_HEIGHT = 3;
+const STAMINA_HEIGHT = 6;
+const STAMINA_INSET = 4;
 const STAMINA_LEAST = 36;
 const STAMINA_SEGMENT = 30;
 const ROW_HEIGHT = 24;
@@ -37,8 +39,8 @@ const plateSide = ({ relation, watched }: MapPlate): "own" | "foe" | undefined =
   return relation === "own" ? "own" : "foe";
 };
 
-export const mapLabelDrawing = (): MapLabelDrawing => {
-  const look = () => hudLook(hudModeOf(getGameModeId()), hudLayoutNow() !== "desktop");
+export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
+  const look = () => hudLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
   return {
     style: kitOf(look()).viewStyle,
     faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
@@ -65,15 +67,15 @@ export const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selec
   };
 };
 
-const combatBadge = (
-  look: HudLook,
-  { label, icon }: CombatMarkLook,
-  tint: UiColor,
-  on: keyof typeof COMBAT,
-  over: number,
-): UiBox => {
-  const { size, icon: painting, out } = COMBAT[on];
-  const at = over - size + out;
+const tokenCombat = (look: HudLook, { label, icon }: CombatMarkLook): UiBox => ({
+  ...kitOf(look).mark({ size: COMBAT.size, iconUrl: iconUrl(icon), label }),
+  offset: [DISC / 2 + COMBAT.right, DISC / 2 + COMBAT.down],
+  element: { tag: "span", attributes: { "data-combat-mark": label } },
+});
+
+const stackCombat = (look: HudLook, { label, icon }: CombatMarkLook, tint: UiColor): UiBox => {
+  const { size, icon: painting, out } = STACK_COMBAT;
+  const at = PAINTING - size + out;
   return {
     ...kitOf(look).mapLabel.tag([image(iconUrl(icon), painting)], {
       tint,
@@ -98,7 +100,8 @@ const staminaLine = (look: HudLook, { current, max }: StaminaBar, tint: UiColor,
   });
 
 const tierWord = (look: HudLook, tier: PlateTroops["tier"]): UiBox | false =>
-  tier !== null && kitOf(look).badge({ word: `T${tier}`, tint: look.rarity[tier], face: "outlined" });
+  tier !== null &&
+  kitOf(look).badge({ word: `T${tier}`, label: `T${tier}`, tint: look.rarity[tier], face: "outlined" });
 
 const countOf = (look: HudLook, count: number, style: "strong" | "labelStrong"): UiNode =>
   text(formatExact(count), look.type[style], look.tone.ink, {
@@ -110,7 +113,7 @@ const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): read
   const { mark, combat, distance, crest } = reading;
   return [
     mark && { ...mapLabel.seat(mark.letter, tint, mark.ink), offset: [-6, -6] },
-    combat && combatBadge(look, combat, tint, "token", DISC),
+    combat && tokenCombat(look, combat),
     distance !== null && {
       ...mapLabel.tag([text(formatExact(distance), look.type.label, look.tone.ink)], {
         tint,
@@ -151,7 +154,7 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
     [
       row([strip ? { ...disc, height: DISC - STRIP_OVERLAP } : disc], { justify: "center" }),
       strip && row([strip], { justify: "center" }),
-      stamina && row([staminaLine(look, stamina, tint)], { pad: [1, 0, 0, 0] }),
+      stamina && row([staminaLine(look, stamina, tint)], { pad: [2, STAMINA_INSET, 0, STAMINA_INSET] }),
     ],
     {},
   );
@@ -224,7 +227,7 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
   const { stamina } = troops;
   const reading = row(
     [
-      stack([image(painting, PAINTING), combatBadge(look, combatOfStack(troops), tint, "stack", PAINTING)], {
+      stack([image(painting, PAINTING), stackCombat(look, combatOfStack(troops), tint)], {
         width: PAINTING,
         height: PAINTING,
       }),

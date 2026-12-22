@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import type { ArmyPlate, MapPlate, StructurePlate } from "@/three/map-plates/map-plate-model";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -11,6 +12,7 @@ import { labelFace } from "./map-label-drawing";
 import { tokenReading } from "./token-reading";
 
 const look = hudLook("frontier", false);
+beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
 
