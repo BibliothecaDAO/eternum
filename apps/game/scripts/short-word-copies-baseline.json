@@ -5,7 +5,6 @@
   "apps/game/scripts/client-playtest/steps/lab-deep.mjs": 2,
   "apps/game/scripts/client-playtest/steps/shared.mjs": 2,
   "apps/game/scripts/prove-play-game.test.mjs": 1,
-  "apps/game/scripts/prove-shell.test.mjs": 4,
   "apps/game/scripts/tripo/ship-model.test.mjs": 8,
   "apps/game/scripts/word-copy-guards.test.mjs": 1,
   "apps/game/src/entity-names.test.ts": 1,

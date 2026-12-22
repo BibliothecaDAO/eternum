@@ -306,8 +306,6 @@ describe("the season's prizes in game", () => {
       const scroll = host.querySelector(".overflow-y-auto")!;
       expect(scroll.textContent).toContain("Season ends");
       expect(scroll.querySelector('[aria-label="Season prizes"]')).not.toBeNull();
-      // The columns' head stands in the board's own scroll, after the prizes and before the rows: the kit's table head
-      // sticks to the top of the scroll it is in (a browser measures it there: prove:app phone, season-board).
       const parts = [...scroll.children];
       const head = scroll.querySelector(":scope > .ui-table-head")!;
       expect(parts.indexOf(head)).toBeGreaterThan(

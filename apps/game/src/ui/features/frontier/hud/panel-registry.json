@@ -753,5 +753,252 @@
       "kind": "route",
       "path": "/credits"
     }
+  },
+  "window-settings": {
+    "label": "Settings window",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/settings"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-send": {
+    "label": "Wallet, Send",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/send"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-prizes": {
+    "label": "Prize wallet",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/prizes"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-recovery": {
+    "label": "Wallet recovery",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/recovery"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-code": {
+    "label": "Have a code",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/code"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "window-invite": {
+    "label": "Invite friends",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/invite"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-code": {
+    "label": "Sign-In, emailed code",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/code"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-handoff": {
+    "label": "Sign-In, finished elsewhere",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/handoff"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "sign-in-name": {
+    "label": "Sign-In, name",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/connect/name"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-wallets": {
+    "label": "Pay, wallets",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/wallets"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-tokens": {
+    "label": "Pay, tokens",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/pick"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-refused": {
+    "label": "Pay, declined",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/declined"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "pay-delivered": {
+    "label": "Pay, delivered",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/fragments/pay/delivered"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-alerts": {
+    "label": "Message, alerts",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/alerts"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-gift": {
+    "label": "Message, gifts",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/gift-grouped"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-news": {
+    "label": "Message, what's new",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/news"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-partner": {
+    "label": "Message, partner check",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/partner/ask"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "doorway": {
+    "label": "Doorway into a game",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/doorway/map"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "doorway-founding": {
+    "label": "Doorway, choose your home",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/doorway/founding"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
   }
 }

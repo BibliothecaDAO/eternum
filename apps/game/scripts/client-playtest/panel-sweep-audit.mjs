@@ -54,6 +54,15 @@ const FLOATING_OVERLAY_SELECTOR =
 
 const IGNORED_OVERFLOW_SELECTOR = `[aria-hidden="true"], .sr-only, ${FLOATING_OVERLAY_SELECTOR}`;
 
+const PAGE_ERRORS = "__sweepPageErrors";
+
+export const KEEP_PAGE_ERRORS = `(() => {
+  const errors = (window.${PAGE_ERRORS} = []);
+  const keep = (reason) => errors.push(String(reason?.stack ?? reason).slice(0, 400));
+  addEventListener("error", (event) => keep(event.error ?? event.message));
+  addEventListener("unhandledrejection", (event) => keep(event.reason));
+})()`;
+
 export function buildPanelAuditExpression(selector) {
   return `JSON.stringify((() => {
     const isShown = (element) => {
@@ -546,6 +555,7 @@ export function buildPanelAuditExpression(selector) {
     return {
       found: true,
       notFound: document.querySelector('[data-message="lost"]') !== null,
+      pageErrors: (window.${PAGE_ERRORS} ?? []).splice(0),
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
@@ -980,6 +990,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     };
   }
   const failures = [
+    ...(snapshot.pageErrors ?? []).map((message) => ({ kind: "page-error", message })),
     ...findControlOverlaps(snapshot.controls ?? [], category),
     ...findOverflowFailures(snapshot.overflows ?? []),
     ...findViewportFailures(snapshot, category),

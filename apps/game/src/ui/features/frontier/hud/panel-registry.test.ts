@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
+import type { ComponentProps } from "react";
 import type { AppShellModalKind } from "@/app";
+import type { LabWindow } from "@/shell/lab/lab-window";
 import type { DesktopAppPlace } from "@/ui/design-system/kit/words";
 import type { FrontierOverlaySheetKind } from "../frontier-hud";
 import type { SelectionCardKind } from "../frontier-selection-sheet";
@@ -129,6 +131,33 @@ const SHELL_MODAL_SWEEP = {
   "sign-in": "shell-sign-in",
 } as const satisfies Record<AppShellModalKind, PanelSweepId>;
 
+const LAB_WINDOW_SWEEP = {
+  settings: "window-settings",
+  chat: "shell-chat",
+  news: "shell-news",
+  send: "window-send",
+  prizes: "window-prizes",
+  recovery: "window-recovery",
+  code: "window-code",
+  invite: "window-invite",
+} as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["opens"]>, PanelSweepId>;
+
+const LAUNCHER_STEP_SWEEP = [
+  "sign-in-code",
+  "sign-in-handoff",
+  "sign-in-name",
+  "pay-wallets",
+  "pay-tokens",
+  "pay-refused",
+  "pay-delivered",
+  "message-alerts",
+  "message-gift",
+  "message-news",
+  "message-partner",
+  "doorway",
+  "doorway-founding",
+] as const satisfies readonly PanelSweepId[];
+
 const STATIC_ROUTE_PATTERN = /^\/[^:]*$/;
 
 const routePrefixPattern = (routePath: string): RegExp => {
@@ -148,6 +177,8 @@ describe("panel sweep registry", () => {
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP).flat(),
       ...Object.values(SHELL_MODAL_SWEEP),
+      ...Object.values(LAB_WINDOW_SWEEP),
+      ...LAUNCHER_STEP_SWEEP,
     ]);
     const registered = new Set(Object.keys(PANEL_SWEEP_REGISTRY));
     expect([...referenced].sort()).toEqual([...registered].sort());
