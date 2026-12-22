@@ -175,8 +175,8 @@ it("records each labelled operator credit to the player's game account and lists
 
 it("brings no first purchase gift with an award or a credit of ours", async () => {
   const { db, env, award } = await setup({ seal: false, welcome: false });
-  await award("giveaway-1:ana", "seal");
-  await handleOperatorCredit(
+  expect(await award("giveaway-1:ana", "seal")).toEqual([200, { id: "giveaway-1:ana", given: "credit", kind: "seal" }]);
+  const credited = await handleOperatorCredit(
     new Request("https://realms.test/api/operator/credits/pack", {
       method: "POST",
       body: JSON.stringify({ ...GAME, realmsId: PLAYER, id: "thanks:ana", packId: "Expedition", label: "Thanks" }),
@@ -185,9 +185,10 @@ it("brings no first purchase gift with an award or a credit of ours", async () =
     "pack",
     () => NOW,
   );
+  expect(credited.status).toBe(200);
   const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x1" }));
   await deliverFirstPurchaseGifts({ db, creditFirstPurchaseGift });
-  expect(creditFirstPurchaseGift).not.toHaveBeenCalled();
+  expect(creditFirstPurchaseGift.mock.calls).toEqual([]);
 });
 
 it("sends a Season 1 Glory carry to the relay as given and keeps no credit record of it, its receipt being on the chain", async () => {
