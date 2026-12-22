@@ -8,7 +8,7 @@ import { art, closeButton, part, storeColor } from "./frame-marks";
 import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-const PAD = 10;
+export const CARD_PAD = 20;
 const ROW_CELL_HEIGHT = 40;
 const COLUMN_CELL_HEIGHT = 76;
 
@@ -74,7 +74,7 @@ export const storeCell = (
 });
 
 export const realmCard = (look: HudLook, view: RealmCardView, width: number): UiBox => {
-  const inner = width - PAD * 2;
+  const inner = width - CARD_PAD * 2;
   const rows = [
     { key: "stores", cells: view.stores, across: false, label: undefined },
     { key: "troops", cells: view.troops, across: true, label: undefined },
@@ -97,7 +97,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
       {
         width,
         gap: 8,
-        pad: [PAD, PAD, 12, PAD],
+        pad: [16, CARD_PAD, 16, CARD_PAD],
         element: part({ tag: "section", label: words.realm }),
       },
     ),
@@ -119,7 +119,7 @@ const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, clos
         [
           row(
             [
-              text(name, type.place, tone.ink, {
+              text(name, type.place, tone.gold, {
                 lines: 1,
                 shrink: true,
               }),
@@ -161,12 +161,8 @@ const cellRow = (
   { key, cells, across, label }: { key: string; cells: readonly CardCell[]; across: boolean; label?: string },
   width: number,
 ): UiBox => {
-  const each = (width - (cells.length - 1)) / cells.length;
   return row(
-    cells.flatMap((cell, index) => [
-      index > 0 && kitOf(look).rule({ height: across ? ROW_CELL_HEIGHT : COLUMN_CELL_HEIGHT }),
-      cardCell(look, cell, each, across),
-    ]),
+    cells.map((cell) => cardCell(look, cell, width / cells.length, across)),
     {
       key,
       pad: [6, 0, 6, 0],
@@ -208,16 +204,16 @@ const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
     kitOf(look).rule(),
     row(
       [
-        row(
+        column(
           [
-            text(words.realmCard.nextRank, type.labelLight, tone.ink),
-            text(rankUp.name, type.labelStrong, tone.ink, { lines: 1, shrink: true }),
+            text(words.realmCard.nextRank, type.labelLight, tone.muted, { lines: 1 }),
+            text(rankUp.name, type.strong, tone.ink, { lines: 1, shrink: true }),
           ],
-          { gap: 4, grow: 1 },
+          { grow: 1 },
         ),
         rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp),
       ],
-      { gap: 8, align: "center", pad: [8, 2, 0, 2] },
+      { gap: 8, align: "center", pad: [8, 0, 0, 0] },
     ),
   ]);
 };

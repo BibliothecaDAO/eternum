@@ -74,7 +74,7 @@ export const armyPortrait = (
           align: "center",
           justify: "center",
         }),
-        { face: "well", corner: "round", edge, edgeWidth },
+        { face: "round", edge, edgeWidth },
       ),
       mark && cornerMark(mark.icon, mark.label, [size - MARK_SIZE + 4, size - MARK_SIZE + 4], look),
       ethereal !== undefined &&
@@ -98,8 +98,7 @@ export const oathSocket = (
   const { type, tone } = look;
   const socketPlate = (inside: UiNode, element: UiElement, edge: UiTint): UiBox =>
     kitOf(look).plate(row([inside], { width: size, height: size, align: "center", justify: "center", element }), {
-      face: "well",
-      corner: "round",
+      face: "round",
       edge,
     });
   if (socket === "locked")

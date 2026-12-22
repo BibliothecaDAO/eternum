@@ -9,15 +9,15 @@ import { words } from "@/ui/design-system/kit/words";
 import { armyPortrait, rankGem, staminaBar } from "../army/army-parts";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, PickedArmyView, SlotView } from "./army-view";
 import { cutFigure } from "./bane-cut";
-import { art, closeButton, part, shownMark } from "./frame-marks";
+import { art, closeButton, part } from "./frame-marks";
 
 const TOKEN_GAP = 6;
-const TOKEN_WIDTH = 56;
+const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
-const TOKEN_BAR = 42;
-const SLOT_PAD: UiInsets = [6, 12, 6, 8];
-const CHOSEN_BAR = 3;
-const NUMBER = 24;
+const TOKEN_BAR = 48;
+const CARD_SIDE = 14;
+const CARD_FOOT = 16;
+const SLOT_PAD: UiInsets = [6, 8, 6, 6];
 const SLOT_PORTRAIT = 36;
 const SLOT_GAP = 8;
 
@@ -29,50 +29,43 @@ export const slotsCard = (
 ): UiBox => {
   const { type, tone } = look;
   const head = column([
-    row([text(words.armies, type.caps, tone.ink), count !== undefined && text(count, type.labelStrong, tone.gold)], {
-      pad: [12, 14, 12, 14],
+    row([text(words.armies, type.place, tone.gold), count !== undefined && text(count, type.strong, tone.gold)], {
+      pad: [16, 10, 8, 10],
       justify: "between",
       align: "center",
     }),
-    kitOf(look).rule(),
   ]);
   return kitOf(look).plate(
     column(
       [
         head,
         column(
-          slots.map((slot) => (slot.kind === "army" ? armySlot(look, slot, width - 3) : openSlot(look, slot))),
+          slots.map((slot) =>
+            slot.kind === "army" ? armySlot(look, slot, width - CARD_SIDE * 2) : openSlot(look, slot),
+          ),
           {
             key: "army-slots",
-            scroll: { maxHeight: Math.max(0, room - heightWithin(head, width)) },
+            gap: 4,
+            scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - CARD_FOOT) },
             element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
           },
         ),
       ],
       {
         width,
+        pad: [0, CARD_SIDE, CARD_FOOT, CARD_SIDE],
         element: part({ tag: "section", label: words.armySlot.title }),
       },
     ),
   );
 };
 
-const slotNumber = (look: HudLook, number: number | undefined, chosen: boolean): UiBox =>
-  shownMark(look, {
-    size: NUMBER,
-    sign: String(number ?? "+"),
-    label: words.armies,
-    tint: "gold",
-    state: chosen ? "lit" : "open",
-  });
-
 const armySlot = (look: HudLook, army: ArmyView, width: number): UiBox => {
   const { type, tone } = look;
-  const body = width - SLOT_PAD[1] - SLOT_PAD[3] - NUMBER - SLOT_PORTRAIT - SLOT_GAP * 2;
+  const body = width - SLOT_PAD[1] - SLOT_PAD[3] - SLOT_PORTRAIT - SLOT_GAP;
   return slotRow(
     look,
     [
-      slotNumber(look, army.number, army.selected),
       markedPortrait(look, army, SLOT_PORTRAIT),
       column(
         [
@@ -122,7 +115,6 @@ const openSlot = (look: HudLook, slot: OpenSlotView): UiBox => {
   return slotRow(
     look,
     [
-      slotNumber(look, slot.number, false),
       column(
         [
           row(
@@ -163,28 +155,13 @@ const slotRow = (
   look: HudLook,
   inside: readonly UiNode[],
   { key, chosen, waiting, element }: { key: string; chosen: boolean; waiting: boolean; element: UiBox["element"] },
-): UiBox => {
-  const { plate, rule } = kitOf(look);
-  const held = row(inside, { grow: 1, gap: SLOT_GAP, pad: SLOT_PAD, align: "center" });
-  return column(
-    [
-      plate(
-        row([chosen ? rule({ width: CHOSEN_BAR, tint: "gold" }) : row([], { width: CHOSEN_BAR }), held], {
-          align: "stretch",
-          element,
-        }),
-        {
-          face: "plain",
-          chosen,
-          edge: waiting ? "gold" : undefined,
-          edgeWidth: 2,
-        },
-      ),
-      rule(),
-    ],
-    { key },
-  );
-};
+): UiBox =>
+  kitOf(look).plate(row(inside, { key, gap: SLOT_GAP, pad: SLOT_PAD, align: "center", element }), {
+    face: element?.press ? "quiet" : "bare",
+    chosen,
+    edge: waiting ? "gold" : undefined,
+    edgeWidth: 2,
+  });
 
 const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number): UiBox =>
   row([art(icon, size)], {
@@ -251,10 +228,10 @@ const tokenBox = (
   { chosen, waiting, ...rest }: { chosen: boolean; waiting: boolean; key: string; element: UiBox["element"] },
 ): UiBox =>
   kitOf(look).plate(column(inside, { ...rest, width: TOKEN_WIDTH, gap: 4, pad: [4, 0, 4, 0], align: "center" }), {
-    corner: "control",
+    face: "quiet",
     chosen,
-    edge: waiting ? "gold" : chosen ? "accent" : undefined,
-    edgeWidth: waiting ? 2 : 1,
+    edge: waiting ? "gold" : undefined,
+    edgeWidth: 2,
   });
 
 const armyToken = (look: HudLook, army: ArmyView): UiBox => {
@@ -262,13 +239,7 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
   return tokenBox(
     look,
     [
-      stack(
-        [
-          markedPortrait(look, army, TOKEN_PORTRAIT, { frame: { edgeWidth: 2 }, layerAt: "side" }),
-          army.number !== undefined && tokenNumber(look, army.number),
-        ],
-        { width: TOKEN_PORTRAIT, height: TOKEN_PORTRAIT },
-      ),
+      markedPortrait(look, army, TOKEN_PORTRAIT, { frame: { edgeWidth: 2 }, layerAt: "side" }),
       row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
@@ -298,18 +269,6 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
   );
 };
 
-const tokenNumber = (look: HudLook, number: number): UiBox => ({
-  ...shownMark(look, {
-    size: 20,
-    sign: String(number),
-    label: words.armies,
-    tint: "ink",
-    rim: "lineStrong",
-    state: "open",
-  }),
-  offset: [28, -6],
-});
-
 const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
   const { type, tone } = look;
   const busy = slot.filling !== undefined;
@@ -323,7 +282,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
           align: "center",
           justify: "center",
         }),
-        { face: "well", corner: "round", edge: "lineStrong" },
+        { face: "round" },
       ),
       slot.oaths.length > 0 &&
         row(
@@ -331,6 +290,8 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
           { gap: 2 },
         ),
       slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
+      row([], { grow: 1 }),
+      text(words.deployWord, type.label, tone.ink, { lines: 1 }),
     ],
     {
       key: slot.key,

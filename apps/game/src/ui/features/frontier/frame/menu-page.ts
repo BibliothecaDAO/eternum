@@ -65,7 +65,7 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
         stack([face], { width, height, align: "center", justify: "center" }),
         tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
         tile.badge &&
-          row([badge({ word: tile.badge.count, label: tile.badge.label, tint: "good", size: "large" })], {
+          row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
             width,
             pad: [8, 8, 0, 0],
             justify: "end",
@@ -73,7 +73,7 @@ const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number):
       ],
       { key: tile.label, width, height, element: tileElement(tile) },
     ),
-    { face: "well", corner: "panel" },
+    { face: "quiet" },
   );
 };
 

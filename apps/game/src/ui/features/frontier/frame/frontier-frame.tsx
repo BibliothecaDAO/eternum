@@ -33,7 +33,7 @@ import type { FrameView } from "./frame-screen";
 import { useLandings } from "./landings";
 import { layerMenu, placeButtons, placeSwitch, tabBar } from "./places";
 import { realmCardView } from "./realm-card-view";
-import { realmCard } from "./realm-card";
+import { CARD_PAD, realmCard } from "./realm-card";
 import { storeCard } from "./store-card";
 import { dayMedallion, dayPill, phoneBar, questOrb, questPill } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
@@ -201,7 +201,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   {
                     ...realmFacts,
                     storeCard: storeFacts
-                      ? storeCard(look, { ...storeFacts, cut: storeMarks.cut }, width - 20)
+                      ? storeCard(look, { ...storeFacts, cut: storeMarks.cut }, width - CARD_PAD * 2)
                       : undefined,
                   },
                   look,

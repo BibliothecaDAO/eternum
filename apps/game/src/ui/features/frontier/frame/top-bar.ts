@@ -12,8 +12,10 @@ import { FRAME_BAR_MARK } from "./frame-room";
 import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-const BAR_HEIGHT = 48;
+const BAR_HEIGHT = 50;
+const SMALLEST_PHONE = 370;
 const SMALL_PHONE = 440;
+const MENU_DISC = 36;
 const PILL_HEIGHT = 40;
 
 export interface DayView {
@@ -36,9 +38,11 @@ export interface PhoneBarView {
 }
 
 const barSizes = (width: number) =>
-  width <= SMALL_PHONE
-    ? { icon: 15, fragment: 16, plus: 20, pad: 2, lead: 4, chips: 0, gap: 4, day: 6, label: true }
-    : { icon: 18, fragment: 20, plus: 22, pad: 6, lead: 6, chips: 4, gap: 4, day: 10, label: false };
+  width <= SMALLEST_PHONE
+    ? { icon: 15, plus: 24, pad: 2, side: 8, gap: 4, label: true }
+    : width <= SMALL_PHONE
+      ? { icon: 18, plus: 26, pad: 3, side: 10, gap: 4, label: false }
+      : { icon: 20, plus: 26, pad: 8, side: 14, gap: 8, label: false };
 
 type BarSizes = ReturnType<typeof barSizes>;
 
@@ -50,16 +54,18 @@ export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBo
         stockChips(look, view, sizes),
         row([], { grow: 1 }),
         view.fragments && fragmentsChip(look, view.fragments, sizes),
-        row([view.day], { height: BAR_HEIGHT, align: "center", pad: [0, sizes.day, 0, sizes.day === 6 ? 6 : 8] }),
+        view.day,
         menuButton(look, view.menu),
       ],
       {
         height: BAR_HEIGHT,
         align: "center",
-        pad: [0, 0, 0, sizes.lead],
+        gap: sizes.gap,
+        pad: [0, sizes.side, 0, sizes.side],
         element: { tag: "div", attributes: FRAME_BAR_MARK },
       },
     ),
+    { face: "strip" },
   );
 };
 
@@ -68,29 +74,19 @@ const stockChips = (look: HudLook, view: PhoneBarView, sizes: BarSizes): UiBox =
   const press = realmName === null ? undefined : openRealm;
   const style = sizes.label ? look.type.labelStrong : look.type.strong;
   return kitOf(look).plate(
-    row(
-      [
-        sealed && art("final-seal", 20),
-        ...stores.flatMap((store, index) => [
-          (index > 0 || sealed) && kitOf(look).rule({ height: 20 }),
-          stockChip(look, store, style, sizes),
-        ]),
-      ],
-      {
-        height: 28,
-        align: "center",
-        pad: [0, sizes.chips, 0, sizes.chips],
-        element: press
-          ? {
-              tag: "button",
-              label: realmName ?? undefined,
-              press,
-              attributes: { "aria-expanded": String(realmOpen), "data-frame-realm": "" },
-            }
-          : { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } },
-      },
-    ),
-    { face: "plain", chosen: realmOpen, edge: realmOpen ? "gold" : undefined },
+    row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
+      height: 28,
+      align: "center",
+      element: press
+        ? {
+            tag: "button",
+            label: realmName ?? undefined,
+            press,
+            attributes: { "aria-expanded": String(realmOpen), "data-frame-realm": "" },
+          }
+        : { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } },
+    }),
+    { face: "bare", chosen: realmOpen },
   );
 };
 
@@ -121,7 +117,7 @@ const fragmentsChip = (
   const line = held === null ? sharedWords.fragments.other : words.shop.fragments(held);
   return row(
     [
-      art("fragment", sizes.fragment),
+      art("fragment", sizes.icon),
       text(held === null ? sharedWords.unknown : formatShort(held), type.strong, tone.ink),
       kitOf(look).plate(
         stack([text("+", type.title, tone.ink)], {
@@ -131,7 +127,7 @@ const fragmentsChip = (
           justify: "center",
           silent: true,
         }),
-        { face: "gold", edge: open ? "gold" : undefined, edgeWidth: 2 },
+        { face: "add", chosen: open },
       ),
     ],
     {
@@ -151,17 +147,16 @@ const fragmentsChip = (
 };
 
 const menuButton = (look: HudLook, { open, dot, press }: PhoneBarView["menu"]): UiBox => {
-  const { badge, plate, rule } = kitOf(look);
+  const { badge, plate } = kitOf(look);
   return plate(
     stack(
       [
-        rule({ height: BAR_HEIGHT, tint: open ? "gold" : undefined }),
-        row([art("menu", 18)], { width: 44, height: BAR_HEIGHT, align: "center", justify: "center" }),
-        dot && { ...badge({ label: dot }), offset: [28, 11] as const },
+        row([art("menu", 20)], { width: MENU_DISC, height: MENU_DISC, align: "center", justify: "center" }),
+        dot && { ...badge({ label: dot }), offset: [MENU_DISC - 10, -2] as const },
       ],
       {
-        width: 44,
-        height: BAR_HEIGHT,
+        width: MENU_DISC,
+        height: MENU_DISC,
         element: part({
           tag: "button",
           label: words.menu,
@@ -170,7 +165,7 @@ const menuButton = (look: HudLook, { open, dot, press }: PhoneBarView["menu"]): 
         }),
       },
     ),
-    { face: "plain", corner: "panel", chosen: open },
+    { face: "round", chosen: open },
   );
 };
 
@@ -207,23 +202,19 @@ export const dayPill = (look: HudLook, { clock, tip, share, open, press }: DayVi
           label: words.todayWord,
           ring: { share: share ?? 0, tint: toneColor(look, clock.tone) },
         }),
-      row([text(words.day, type.caps, tone.ink), text(String(day), type.strong, tone.ink)], {
-        gap: 4,
-        align: "center",
-      }),
-      left && kitOf(look).rule({ height: 14 }),
+      text(`${words.day} ${day}`, type.strong, tone.ink),
       left && text(left, type.strong, mark),
     ],
     {
       height: PILL_HEIGHT,
       gap: 8,
-      pad: [0, 12, 0, 6],
+      pad: [0, 12, 0, 8],
       align: "center",
       element: { tag: "span", label: spoken, attributes: { role: "timer", "data-tone": clock.tone } },
     },
   );
   return pill(look, figures, {
-    share,
+    share: ring ? undefined : share,
     tint: mark,
     element: part({
       tag: "button",
@@ -247,7 +238,7 @@ const pill = (
       align: "end",
       element,
     }),
-    { corner: "control", edge },
+    { face: "button", edge },
   );
 };
 

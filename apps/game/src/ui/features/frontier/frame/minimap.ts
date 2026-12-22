@@ -10,7 +10,7 @@ import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/
 
 import { part } from "./frame-marks";
 
-const PAD = 6;
+const PAD = 12;
 const GROUND_LINE_WIDTH = 0.6;
 
 export interface MinimapView {

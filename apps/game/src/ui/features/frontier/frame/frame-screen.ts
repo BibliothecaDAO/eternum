@@ -1,6 +1,6 @@
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import { heightWithin } from "@/three/ui/ui-layout";
+import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 import { words } from "@/ui/design-system/kit/words";
@@ -209,7 +209,7 @@ const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
 
 const desktopFrame = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
   const crownLeft = LEFT_COLUMN + EDGE * 2;
-  const placesWidth = RAIL;
+  const placesWidth = view.places ? sizeWithin(view.places, Infinity).width : 0;
   const crownWidth = width - crownLeft - EDGE - placesWidth - COLUMN_GAP;
   const top = EDGE * 2 + BAR;
   const wide = view.partIn("page")?.size === "wide";

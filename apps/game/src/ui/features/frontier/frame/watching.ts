@@ -131,5 +131,6 @@ export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: Vis
         }),
       },
     ),
+    { face: "strip" },
   );
 };

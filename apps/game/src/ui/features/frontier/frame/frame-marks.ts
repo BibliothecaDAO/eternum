@@ -26,17 +26,5 @@ export const shownMark = (look: HudLook, options: MarkOptions): UiBox => ({
   silent: true,
 });
 
-export const closeButton = (look: HudLook, close: () => void, label: string): UiBox => {
-  const size = look.control - 8;
-  return kitOf(look).plate(
-    {
-      ...row([art("close", 18)]),
-      width: size,
-      height: size,
-      align: "center",
-      justify: "center",
-      element: { tag: "button", label, press: close },
-    },
-    { face: "plain" },
-  );
-};
+export const closeButton = (look: HudLook, close: () => void, label: string): UiBox =>
+  kitOf(look).iconButton(label, iconUrl("close"), close, { size: "small" });

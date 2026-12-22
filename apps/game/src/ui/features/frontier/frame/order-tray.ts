@@ -54,6 +54,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
         element: part({ tag: "section", label: words[kind] }),
       },
     ),
+    { face: "strip" },
   );
 };
 

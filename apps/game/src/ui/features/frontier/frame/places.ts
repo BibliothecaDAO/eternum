@@ -9,8 +9,8 @@ import { art, part } from "./frame-marks";
 
 const BAR_PAD = 4;
 const TAB_HEIGHT = 56;
-const PLACE_HEIGHT = 36;
-const PLACE_SIDE = 8;
+const PLACE_HEIGHT = 40;
+const PLACE_SIDE = 12;
 const SWITCH_HEIGHT = 40;
 const FAINT = 0.6;
 const LAYER_PILL = 132;
@@ -146,7 +146,7 @@ const tab = (look: HudLook, width: number, view: TabView): UiBox => {
         },
       },
     ),
-    { face: "plain", chosen: current, edge: current ? "lineStrong" : undefined },
+    { face: "bare", chosen: current },
   );
 };
 
@@ -154,7 +154,6 @@ const tabCount = (look: HudLook, count: NonNullable<PlaceView["count"]>, width: 
   ...kitOf(look).badge({
     word: count.value,
     label: count.label,
-    tint: count.good ? "good" : "gold",
   }),
   offset: [width / 2 + 5, 1],
 });
@@ -162,7 +161,7 @@ const tabCount = (look: HudLook, count: NonNullable<PlaceView["count"]>, width: 
 export const placeButtons = (look: HudLook, places: readonly PlaceView[], glory: GloryView | null): UiBox =>
   row(
     places.map((place) => placeButton(look, place, place.key === "season" ? glory : null)),
-    { gap: 4, element: { tag: "div", label: words.hud.places, attributes: { role: "tablist" } } },
+    { gap: 6, element: { tag: "div", label: words.hud.places, attributes: { role: "tablist" } } },
   );
 
 const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): UiBox => {
@@ -171,8 +170,8 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
   const { key, label, spoken, icon, count, dot, current, press } = place;
   const face = row(
     [
-      art(icon, 16),
-      text(label, type.caps, tone.ink),
+      art(icon, 20),
+      text(label, type.strong, tone.ink),
       glory && text("·", type.label, tone.muted),
       glory &&
         text(glory.value, type.strong, tone.gold, { element: { tag: "span", attributes: { "data-glory-value": "" } } }),
@@ -201,9 +200,9 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
     row([mark], { grow: 1, justify: "end", offset: [out, -out], untouched: true });
   return stack(
     [
-      plate(face, { corner: "control", chosen: current, edge: current ? "accent" : glory ? "gold" : undefined }),
+      plate(face, { face: "button", chosen: current }),
       dot !== undefined && hung(badge({ label: dot }), 3),
-      count && hung(badge({ word: count.value, label: count.label, tint: count.good ? "good" : "gold" }), 7),
+      count && hung(badge({ word: count.value, label: count.label }), 7),
     ],
     { key: `place-${key}` },
   );
@@ -211,13 +210,10 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
 
 export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean): UiBox => {
   const { type, tone } = look;
-  const { plate, rule } = kitOf(look);
+  const { plate } = kitOf(look);
   const { realm, layer } = view;
   const realmHalf = row(
-    [
-      art(realm.icon, 22, realm.open ? 1 : FAINT),
-      named && text(words.realm, type.caps, realm.current ? tone.ink : tone.muted),
-    ],
+    [art(realm.icon, 22, realm.open ? 1 : FAINT), named && text(words.realm, type.strong, tone.ink)],
     {
       height: SWITCH_HEIGHT,
       gap: 8,
@@ -238,11 +234,11 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
   const layerHalf = row(
     [
       art(layer.icon, 22),
-      named && row([text(layer.label, type.caps, tone.ink)], { grow: 1 }),
+      named && row([text(layer.label, type.strong, tone.ink)], { grow: 1 }),
       !layer.single && art(layer.open ? "chevron-up" : "chevron-down", 14),
     ],
     {
-      width: named ? Math.max(LAYER_PILL, Math.ceil(textWidth(layer.label, type.caps)) + 80) : undefined,
+      width: named ? Math.max(LAYER_PILL, Math.ceil(textWidth(layer.label, type.strong)) + 80) : undefined,
       height: SWITCH_HEIGHT,
       gap: 8,
       pad: [0, 12, 0, 12],
@@ -255,21 +251,17 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
       },
     },
   );
-  return plate(
-    row(
-      [
-        plate(realmHalf, { face: "plain", chosen: realm.current, edge: realm.current ? "accent" : undefined }),
-        rule({ height: SWITCH_HEIGHT }),
-        plate(layerHalf, { face: "plain", chosen: layer.open }),
-      ],
-      { height: SWITCH_HEIGHT, align: "stretch", element: part(switchElement(view)!) },
-    ),
-    { corner: "control" },
+  return row(
+    [
+      plate(realmHalf, { face: "button", chosen: realm.current }),
+      plate(layerHalf, { face: "button", chosen: layer.open }),
+    ],
+    { height: SWITCH_HEIGHT, gap: 6, align: "stretch", element: part(switchElement(view)!) },
   );
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
-  const pad = look.phone ? 6 : 4;
+  const pad = look.phone ? 16 : 14;
   return kitOf(look).plate(
     column(
       [
@@ -303,7 +295,7 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
         art(locked ? "lock" : icon, phone ? 26 : 18, locked ? 0.6 : 1),
         column(
           [
-            text(label, phone ? type.heading : type.caps, locked ? tone.muted : tone.ink),
+            text(label, phone ? type.heading : type.strong, locked ? tone.muted : tone.ink),
             line !== undefined && text(line, type.label, tone.muted),
           ],
           { gap: 2, grow: 1 },
@@ -334,6 +326,6 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
         },
       },
     ),
-    { face: "plain", chosen: selected },
+    { face: "bare", chosen: selected },
   );
 };
