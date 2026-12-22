@@ -14,6 +14,7 @@ import {
   type UiBox,
   type UiInput,
   type UiNode,
+  type UiPaint,
   type UiSlider,
   type UiTextStyle,
   withAlpha,
@@ -75,7 +76,7 @@ const inputAttributes = ({
 });
 
 export const fieldsOf = (look: UiLook) => {
-  const { type, tone, radius } = look;
+  const { type, tone } = look;
 
   const typingWell = (options: UiTypingOptions & { refused?: boolean }): UiBox => {
     const { label, iconUrl, placeholder, disabled, refused = false, grow } = options;
@@ -95,9 +96,9 @@ export const fieldsOf = (look: UiLook) => {
       style: look.field.type,
       color: withAlpha(tone.ink, strength),
       placeholder: placeholder ? { text: placeholder, color: withAlpha(tone.muted, strength) } : undefined,
-      paint: { fill: tone.well, border: refused ? tone.bad : tone.line, borderWidth: 1, radius: radius.control },
-      hover: refused ? undefined : { border: tone.lineStrong },
-      focus: refused ? undefined : { border: tone.accent },
+      paint: { ...look.surface.well.rest, ...(refused && { border: tone.bad, borderWidth: 2 }) },
+      hover: refused ? undefined : look.surface.well.hover,
+      focus: refused ? undefined : look.surface.well.chosen,
       element: {
         tag: "input",
         label,
@@ -141,9 +142,11 @@ export const fieldsOf = (look: UiLook) => {
     const gaps = (length - 1) * FIELD_GAP;
     const width = Math.min(most, length * CODE_BOX.width + gaps);
     const digit: UiTextStyle = { ...type.strong, size: type.title.size, line: type.title.line };
-    const edgeOf = (index: number) => {
-      if (refused) return tone.bad;
-      return index === code.length ? tone.accent : tone.lineStrong;
+    const { rest, chosen, off } = look.surface.well;
+    const paintOf = (index: number): UiPaint => {
+      if (disabled) return off;
+      if (refused) return { ...rest, border: tone.bad, borderWidth: 2 };
+      return index === code.length ? chosen : rest;
     };
     const box = (_: unknown, index: number): UiBox =>
       row([code[index] && text(code[index], digit, withAlpha(tone.ink, strength), { silent: true })], {
@@ -151,12 +154,7 @@ export const fieldsOf = (look: UiLook) => {
         height: CODE_BOX.height,
         align: "center",
         justify: "center",
-        paint: {
-          fill: withAlpha(tone.well, tone.well[3] * strength),
-          border: withAlpha(edgeOf(index), edgeOf(index)[3] * strength),
-          borderWidth: 1,
-          radius: radius.control,
-        },
+        paint: paintOf(index),
       });
     return stack(
       [
@@ -207,8 +205,8 @@ export const fieldsOf = (look: UiLook) => {
     step = 1,
     disabled = false,
     touch = false,
-    fill = tone.accent,
-    rest = withAlpha(tone.accent, 0.18),
+    fill = tone.gold,
+    rest = look.bar.track,
     ...range
   }: UiSlideOptions): UiSlider =>
     slider({
@@ -218,7 +216,7 @@ export const fieldsOf = (look: UiLook) => {
       disabled,
       fill,
       rest,
-      edge: tone.dark,
+      thumbFace: disabled ? look.disc.add.off : look.disc.add.rest,
       stopMark: tone.bad,
       thumb: THUMB[touch ? "touch" : "mouse"],
       height: touch ? look.control : undefined,

@@ -1,6 +1,6 @@
 import type { FigureRoll } from "../figure-roll";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiElement, withAlpha } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiElement } from "../ui-node";
 
 interface FigureRolling {
   by: FigureRoll;
@@ -82,7 +82,7 @@ export const figureOf =
     attributes,
     ...placement
   }: FigureOptions): UiBox => {
-    const { type, tone, radius } = look;
+    const { type } = look;
     const sizes = SIZES[size];
     const picture = iconUrl !== undefined && image(iconUrl, sizes.icon[layout]);
     const iconGap = sizes.iconGap[layout];
@@ -99,6 +99,7 @@ export const figureOf =
       ],
       { gap: sizes.captionGap, align: layout === "beside" ? "start" : align, shrink: true },
     );
+    const face = well ? look.surface.well : look.surface.quiet;
     const framed = well || press !== undefined;
     return (layout === "beside" ? row : column)([layout !== "inline" && picture, words], {
       ...placement,
@@ -106,15 +107,8 @@ export const figureOf =
       pad: framed ? sizes.pad : sizes.stillPad,
       align: layout === "beside" ? "center" : align,
       justify: layout === "beside" ? align : well ? "start" : "center",
-      paint: framed
-        ? {
-            fill: expanded ? look.hover : well ? tone.well : withAlpha(look.hover, 0),
-            border: expanded ? tone.bright : withAlpha(tone.line, well ? tone.line[3] : 0),
-            borderWidth: expanded ? 1.5 : 1,
-            radius: radius.control,
-          }
-        : undefined,
-      hover: press && { fill: look.hover },
+      paint: framed ? (expanded ? face.chosen : face.rest) : undefined,
+      hover: press && !expanded ? face.hover : undefined,
       element: elementOf({ label, tip, press, expanded, attributes }),
     });
   };

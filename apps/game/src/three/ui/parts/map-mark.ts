@@ -43,13 +43,13 @@ export const mapMarkOf =
         hexagon({
           at: [0, 0],
           radius: px(14),
-          fill: tone.surface,
+          fill: tone.well,
           line: tint,
           lineWidth: px(1.4),
           dash: dashed ? [px(DASH[0]), px(DASH[1])] : undefined,
         }),
         image(iconUrl, px(emblem.size), { offset: [px(-emblem.size / 2), px(emblem.y)] }),
-        image(shapeUrl(shape, tint, tone.surface), px(SIDE_ACROSS), { offset: [px(-10.5), px(4.5)] }),
+        image(shapeUrl(shape, tint, tone.well), px(SIDE_ACROSS), { offset: [px(-10.5), px(4.5)] }),
         value !== undefined &&
           stack([text(value, { ...type.badge, size: px(6), line: px(7), weight: "700", spacing: 0 }, tone.ink)], {
             width: px(12),
@@ -57,7 +57,7 @@ export const mapMarkOf =
             offset: [px(-2), px(5)],
             align: "center",
             justify: "center",
-            paint: { fill: tone.surface, radius: px(2) },
+            paint: { fill: tone.well, radius: px(2) },
           }),
       ],
       { key, width: 0, height: 0, offset: [x, y], silent: true },

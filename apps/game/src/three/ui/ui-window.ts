@@ -11,7 +11,6 @@ import {
   type UiColor,
   type UiElement,
   type UiNode,
-  type UiPaint,
   withAlpha,
 } from "./ui-node";
 
@@ -30,12 +29,9 @@ const PAINTED_HEAD = { phone: 132, desktop: 168 } as const;
 const PAINTING_FADE_SHARE = 0.85;
 const CLOSE_SIZE = 44;
 const CLOSE_MARGIN = 12;
-const CLOSE_FACE: UiColor = [0, 0, 0, 0.45];
 
-const opaque = ({ fill, fillTo }: UiPaint): UiPaint => ({
-  fill: fill && withAlpha(fill, 1),
-  fillTo: fillTo && withAlpha(fillTo, 1),
-});
+const FRAME = 10;
+const CARVED = 36;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -73,15 +69,15 @@ export const windowsOf = (look: UiLook) => {
     const side = phone ? 20 : 24;
     return column(
       [
-        paintedHead(title, paintingUrl, closing, width - 2, phone),
+        paintedHead(title, paintingUrl, closing, width - FRAME * 2, phone),
         column(body, { gap: 20, pad: [8, side, side + footInset + underFoot, side], scroll: {} }),
       ],
       {
         width,
         maxHeight: phone ? Math.round(page.height * SHEET_HEIGHT_SHARE) + underFoot : page.height - PAGE_MARGIN * 2,
         offset: [0, underFoot],
-        pad: [1, 1, 1, 1],
-        paint: { fill: tone.surface, border: tone.lineStrong, borderWidth: 1, radius: radius.panel, shadow: 24 },
+        pad: [FRAME, FRAME, FRAME, FRAME],
+        paint: look.surface.sheet.rest,
         element: dialogElement(title),
       },
     );
@@ -103,14 +99,13 @@ export const windowsOf = (look: UiLook) => {
           height: Math.round(height * PAINTING_FADE_SHARE),
           paint: { fill: withAlpha(tone.surface, 0), fillTo: tone.surface },
         }),
-        row([text(title, type.title, tone.ink, { element: { tag: "h2" }, lines: 2, shrink: true })], {
+        row([text(title, type.title, tone.gold, { element: { tag: "h2" }, lines: 2, shrink: true })], {
           width,
           pad: phone ? [16, 20, 16, 20] : [20, 24, 20, 24],
         }),
         {
           ...closeMark(closing, CLOSE_SIZE),
           offset: [width - CLOSE_SIZE - CLOSE_MARGIN, CLOSE_SIZE + CLOSE_MARGIN - height],
-          paint: { fill: CLOSE_FACE, radius: CLOSE_SIZE / 2 },
         },
       ],
       { width, height, align: "end", element: { tag: "div", dragDown: closing.close } },
@@ -151,13 +146,15 @@ export const windowsOf = (look: UiLook) => {
         row(
           [
             iconUrl && image(iconUrl, look.panel.iconSize),
-            row([text(title, type.heading, tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true })], { grow: 1 }),
+            row([text(title, type.heading, tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true })], {
+              grow: 1,
+            }),
             ...(cue ?? []),
             closing && closeMark(closing, look.control),
           ],
           {
             gap: 10,
-            pad: look.panel.titlePad,
+            pad: [look.panel.titlePad[0] + 4, CARVED, look.panel.titlePad[2], CARVED],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
@@ -169,13 +166,13 @@ export const windowsOf = (look: UiLook) => {
           row([row([note], { grow: 1, align: "center" }), ...(actions ?? [])], {
             gap: 8,
             align: "center",
-            pad: [12, right, 12 + footInset, left],
+            pad: [12, CARVED, 24 + footInset, CARVED],
           }),
       ],
       {
         width,
         maxHeight,
-        paint: { ...look.panel.face, ...opaque(look.panel.face) },
+        paint: look.surface.sheet.rest,
         element: { ...dialogElement(title, attributes), layer },
       },
     );
@@ -187,8 +184,8 @@ export const windowsOf = (look: UiLook) => {
       height: size,
       align: "center",
       justify: "center",
-      paint: { fill: withAlpha(look.hover, 0), radius: radius.control },
-      hover: { fill: look.hover },
+      paint: look.disc.button.rest,
+      hover: look.disc.button.hover,
       element: { tag: "button", label, press: close },
     });
 

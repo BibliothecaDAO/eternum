@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { fainter, image, row, stack, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
+import { image, row, stack, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
 import { barOf, type BarOptions } from "./bar";
 
 export interface ChipOptions {
@@ -33,10 +33,7 @@ export const chipOf = (look: UiLook) => {
     const { sidePad, iconSize, gap } = pill ? PILL : look.chip;
     const height = pill ? look.control : look.chip.height;
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
-    const border = expanded ? tone.gold : color ? fainter(color, 0.5) : tone.line;
-    const ground = pill
-      ? { ...look.panel.face, radius: radius.control }
-      : { fill: color ? fainter(color, 0.14) : look.chip.fill, borderWidth: 1, radius: radius.chip };
+    const face = pill ? look.surface.secondary : look.surface.tag;
     const inside = row(
       [
         iconUrl && image(iconUrl, iconSize),
@@ -46,8 +43,8 @@ export const chipOf = (look: UiLook) => {
       { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
     );
     const outside = {
-      paint: { ...ground, border },
-      hover: press && !expanded ? { border: tone.lineStrong } : undefined,
+      paint: expanded ? face.chosen : face.rest,
+      hover: press && !expanded ? face.hover : undefined,
       element: elementOf(options),
     };
     if (!foot) return { ...inside, ...outside };

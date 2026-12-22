@@ -4,13 +4,14 @@ import { type RaceBackendInput, runRaceLoop, startRaceBackend } from "@/three/ra
 import type { UiAtlasRenderer } from "@/three/ui/ui-atlas";
 import { UiCanvas } from "@/three/ui/ui-canvas";
 import { sizeOfHost, stageSizeOf } from "@/three/ui/stage-size";
+import type { UiColor } from "@/three/ui/ui-node";
 import type { UiView } from "@/three/ui/ui-view";
 
 export interface GalleryStageInput extends Omit<RaceBackendInput, "size"> {
   host: HTMLElement;
   surface: HTMLElement;
   view: UiView;
-  ground: string;
+  ground: UiColor;
   onShown(): void;
   onError(cause: unknown): void;
 }
@@ -31,7 +32,7 @@ export async function mountGalleryStage(input: GalleryStageInput): Promise<Galle
   const interfaceCanvas = new UiCanvas(renderer as unknown as UiAtlasRenderer, () => view.invalidate());
   const scene = new Scene();
   const camera = new PerspectiveCamera();
-  scene.background = new Color().setStyle(input.ground, LinearSRGBColorSpace);
+  scene.background = new Color().setRGB(input.ground[0], input.ground[1], input.ground[2], LinearSRGBColorSpace);
   scene.add(interfaceCanvas.mesh);
 
   const fit = () => {

@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode, withAlpha } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "../ui-node";
 import { textWidth } from "../ui-type";
 
 export interface BadgeOptions {
@@ -15,16 +15,21 @@ const SIZES = {
   regular: { height: 16, sidePad: 4, iconSize: 12 },
   large: { height: 24, sidePad: 8, iconSize: 16 },
 } as const;
-const DOT = 8;
+const DOT = 10;
 const GAP = 3;
 const RIM_WIDTH = 1.5;
 
 export const badgeOf =
   (look: UiLook) =>
-  ({ word, iconUrl, label, tint = "gold", face = "filled", size = "regular" }: BadgeOptions): UiBox => {
+  ({ word, iconUrl, label, tint, face = "filled", size = "regular" }: BadgeOptions): UiBox => {
     const { tone, type } = look;
-    const color = tintOf(look, tint);
+    const { count } = look;
+    const color = tintOf(look, tint ?? "gold");
     const filled = face === "filled";
+    const counts = tint === undefined;
+    const ground = counts
+      ? { fill: count.fill, fillTo: count.fillTo, border: count.rim, borderWidth: RIM_WIDTH }
+      : { fill: color, border: color, borderWidth: 1 };
     const said = {
       silent: label === undefined,
       element: label === undefined ? undefined : ({ tag: "span", label, attributes: { role: "img" } } as const),
@@ -34,13 +39,7 @@ export const badgeOf =
       return column([], {
         width: DOT,
         height: DOT,
-        paint: {
-          fill: color,
-          border: tone.raised,
-          borderWidth: RIM_WIDTH,
-          radius: DOT / 2,
-          glow: { color: withAlpha(color, 0.65), radius: 6 },
-        },
+        paint: { ...ground, radius: DOT / 2 },
         ...said,
       });
 
@@ -48,7 +47,7 @@ export const badgeOf =
     const style = size === "large" ? type.labelStrong : type.badge;
     const inside: UiNode[] = [
       ...(iconUrl === undefined ? [] : [image(iconUrl, iconSize)]),
-      ...(word === undefined ? [] : [text(word, style, filled ? tone.dark : color)]),
+      ...(word === undefined ? [] : [text(word, style, filled ? (counts ? count.ink : tone.dark) : color)]),
     ];
 
     const content =
@@ -61,12 +60,7 @@ export const badgeOf =
       gap: GAP,
       align: "center",
       justify: "center",
-      paint: {
-        fill: filled ? color : tone.raised,
-        border: color,
-        borderWidth: 1,
-        radius: height / 2,
-      },
+      paint: { ...(filled ? ground : { fill: tone.raised, border: color, borderWidth: 1 }), radius: height / 2 },
       ...said,
     });
   };

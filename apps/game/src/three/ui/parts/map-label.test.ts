@@ -25,7 +25,7 @@ it("washes a tag's ground with its colour only when told", () => {
   const plain = tag([], { tint: own, height: 18 }).paint!;
   const washed = tag([], { tint: own, height: 18, washed: true }).paint!;
   expect([plain.border, washed.border]).toEqual([own, own]);
-  expect(plain.fill).toEqual(look.panel.face.fill);
+  expect(plain.fill).toEqual(look.tone.raised);
   expect(washed.fill).not.toEqual(plain.fill);
 });
 

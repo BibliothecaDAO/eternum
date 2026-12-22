@@ -28,7 +28,6 @@ import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint } from ".
 import { portraitOf } from "./parts/portrait";
 import {
   column,
-  fainter,
   image,
   row,
   stack,
@@ -45,6 +44,7 @@ import {
 import type { UiViewStyle } from "./ui-view";
 import { windowsOf } from "./ui-window";
 
+const FRAME = 6;
 const PAINTED_HEAD_HEIGHT = 104;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
@@ -92,12 +92,12 @@ export const kitOf = (look: UiLook) => {
     largeOnPhone: { height: LARGE_CONTROL, sidePad: 16, iconSize: look.button.iconSize },
   };
   const viewStyle: UiViewStyle = {
-    focus: withAlpha(TONE.accent, 0.8),
+    focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
-        pad: [6, 12, 6, 12],
-        paint: { ...look.panel.face, border: TONE.lineStrong, radius: RADIUS.control },
+        pad: [9, 14, 9, 14],
+        paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       }),
   };
@@ -125,13 +125,17 @@ export const kitOf = (look: UiLook) => {
       [
         title !== undefined && panelHead(title, { iconUrl, cue, paintingUrl }),
         title !== undefined && rule(),
-        column(body, { pad: flush ? [4, 0, 4, 0] : look.panel.bodyPad }),
+        column(body, {
+          pad: flush ? [4, FRAME, FRAME, FRAME] : [title === undefined ? bottom : top, right, bottom, left],
+        }),
       ],
       {
-        paint: look.panel.face,
+        paint: look.surface.card.rest,
         element: { tag: "section", label: title, attributes: { ...HUD_PART_MARK, ...attributes } },
       },
     );
+
+  const [top, right, bottom, left] = look.panel.bodyPad;
 
   const panelHead = (
     title: string,
@@ -140,7 +144,7 @@ export const kitOf = (look: UiLook) => {
     const name = row(
       [
         iconUrl && icon(iconUrl, look.panel.iconSize),
-        text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 2, shrink: true }),
+        text(title, TYPE.heading, TONE.gold, { element: { tag: "h2" }, lines: 2, shrink: true }),
       ],
       { gap: 10, align: "center", shrink: true },
     );
@@ -168,7 +172,7 @@ export const kitOf = (look: UiLook) => {
         }),
         head,
       ],
-      { pad: [1, 1, 0, 1], align: "end" },
+      { pad: [FRAME, FRAME, 0, FRAME], align: "end" },
     );
   };
 
@@ -181,16 +185,17 @@ export const kitOf = (look: UiLook) => {
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
-    const { type, ink, paint, hover } = look.button.faces[kind];
+    const type = look.button.type[kind];
+    const face = look.surface[kind];
     const { height, sidePad, iconSize, letters } = sizes[size];
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
     return row(
       [
-        busy !== undefined && spinner(ink, iconSize),
+        busy !== undefined && spinner(TONE.ink, iconSize),
         busy === undefined && iconUrl && icon(iconUrl, iconSize, strength),
-        text(busy ?? label, { ...type, ...letters }, fainter(ink, strength), { shrink: true, lines: 1 }),
+        text(busy ?? label, { ...type, ...letters }, TONE.ink, { shrink: true, lines: 1 }),
         busy === undefined && end,
       ],
       {
@@ -202,8 +207,8 @@ export const kitOf = (look: UiLook) => {
         leastSidePad: 8,
         align: "center",
         justify: "center",
-        paint: { ...paint, fill: fainter(paint.fill, strength), border: fainter(paint.border, strength) },
-        hover: pressable ? hover : undefined,
+        paint: refused ? face.off : face.rest,
+        hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
           href: pressable ? href : undefined,
@@ -225,6 +230,11 @@ export const kitOf = (look: UiLook) => {
       element: { tag: "a", href, press: () => follow(href) },
     });
 
+  const washed = (lit: boolean): Pick<UiBox, "paint" | "hover"> => ({
+    paint: { fill: withAlpha(look.hover, lit ? look.hover[3] : 0), radius: Infinity },
+    hover: { fill: look.hover },
+  });
+
   const iconButton = (
     label: string,
     iconUrl: string,
@@ -240,8 +250,8 @@ export const kitOf = (look: UiLook) => {
       height: sizes[size].height,
       align: "center",
       justify: "center",
-      paint: { ...look.button.faces[kind].paint, ...(lit && { border: TONE.gold, borderWidth: 1 }) },
-      hover: look.button.faces[kind].hover,
+      ...(kind === "quiet" ? washed(lit) : { paint: lit ? look.disc.button.chosen : look.disc.button.rest }),
+      ...(kind === "secondary" && !lit && { hover: look.disc.button.hover }),
       element: { tag: "button", label, press },
     });
 
@@ -265,9 +275,7 @@ export const kitOf = (look: UiLook) => {
 
   const loadingRows = (label: string, rows = 3): UiBox =>
     column(
-      Array.from({ length: rows }, () =>
-        column([], { height: 40, paint: { fill: withAlpha(TONE.raised, 0.8), radius: 8 } }),
-      ),
+      Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
       { gap: 12, pad: [16, 16, 16, 16], element: { tag: "div", label, attributes: { role: "status" } } },
     );
 
@@ -295,14 +303,8 @@ export const kitOf = (look: UiLook) => {
       ],
       {
         gap: 2,
-        pad: [8, 10, 8, 10],
-        paint: {
-          fill: TONE.surface,
-          border: withAlpha(TONE.gold, 0.55),
-          borderWidth: 1,
-          radius: RADIUS.control,
-          shadow: 16,
-        },
+        pad: [10, 14, 10, 14],
+        paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       },
     );

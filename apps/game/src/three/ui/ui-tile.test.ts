@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { cutInNine, repeated, type TilePiece, tileFor, type UiTile } from "./ui-tile";
+import { cutInNine, type TilePiece, tileFor, type UiTile } from "./ui-tile";
 
 const tile = (given: Partial<UiTile> = {}): UiTile => ({
   key: "oak",
@@ -32,15 +32,6 @@ it("shares what room there is between the corners of a plate too small for them"
     [15, 0, 15, 10, 44, 0],
     [0, 10, 15, 10, 0, 44],
     [15, 10, 15, 10, 44, 44],
-  ]);
-});
-
-it("repeats a grain without stretching it, its last piece cut at the edge", () => {
-  const pieces = repeated({ x: 5, y: 0, width: 250, height: 80 }, 100);
-  expect(pieces.map(({ x, width, height, source }) => [x, width, height, source.width, source.height])).toEqual([
-    [5, 100, 80, 100, 80],
-    [105, 100, 80, 100, 80],
-    [205, 50, 80, 50, 80],
   ]);
 });
 

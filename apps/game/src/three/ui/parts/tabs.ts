@@ -10,7 +10,6 @@ import {
   type UiColor,
   type UiElement,
   type UiNode,
-  type UiPaint,
   withAlpha,
 } from "../ui-node";
 import { type BadgeOptions, badgeOf } from "./badge";
@@ -45,7 +44,7 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
 };
 const ICON = { beside: 18, alone: 22 } as const;
 const BOX_PAD = 4;
-const COLUMN_PAD = 8;
+const COLUMN_PAD = 14;
 const UNDERLINE = 2;
 const FAINT = 0.45;
 
@@ -77,49 +76,10 @@ export const tabsOf = (look: UiLook) => {
     column: { height: look.control, sidePad: 14, words: type.control, radius: radius.control },
   } as const;
 
-  const paintsOf = (
-    face: NonNullable<TabsOptions<string>["face"]>,
-    tint: UiColor | undefined,
-    lit: boolean,
-  ): { ink: UiColor; paint: UiPaint; hover: UiPaint } => {
-    const edge = { radius: faces[face].radius };
-    if (face === "boxed") {
-      const rim = tint ?? tone.lineStrong;
-      return {
-        ink: lit ? tone.ink : tone.muted,
-        paint: {
-          ...edge,
-          fill: lit ? (tint ? withAlpha(tint, 0.16) : tone.raised) : withAlpha(tone.raised, 0),
-          border: withAlpha(rim, lit ? rim[3] : 0),
-          borderWidth: 1,
-        },
-        hover: lit ? {} : { fill: look.hover },
-      };
-    }
-    if (face === "underlined")
-      return {
-        ink: lit ? tone.ink : tone.muted,
-        paint: { ...edge, fill: lit ? look.chosen : withAlpha(look.hover, 0) },
-        hover: lit ? {} : { fill: look.hover },
-      };
-    if (face === "column")
-      return {
-        ink: lit ? tone.bright : tone.muted,
-        paint: {
-          ...edge,
-          fill: lit ? look.chosen : withAlpha(look.hover, 0),
-          border: withAlpha(tone.gold, lit ? 0.55 : 0),
-          borderWidth: 1,
-        },
-        hover: lit ? {} : { fill: look.hover },
-      };
-    const color = tint ?? tone.accent;
-    return {
-      ink: lit ? color : tone.muted,
-      paint: { ...edge, fill: withAlpha(color, lit ? 0.14 : 0) },
-      hover: { fill: withAlpha(color, lit ? 0.2 : 0.08) },
-    };
-  };
+  const paintsOf = (lit: boolean): Pick<UiBox, "paint" | "hover"> =>
+    lit
+      ? { paint: look.surface.tab.rest }
+      : { paint: { fill: withAlpha(look.hover, 0), radius: radius.control }, hover: { fill: look.hover } };
 
   return <Key extends string | number>({ label, choices, chosen, choose, face = "plain" }: TabsOptions<Key>): UiBox => {
     const { height, sidePad, words } = faces[face];
@@ -156,7 +116,8 @@ export const tabsOf = (look: UiLook) => {
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
       const { key, tint, disabled = false, line, wordless, tip } = choice;
       const lit = key === chosen;
-      const { ink, paint, hover } = paintsOf(face, tint === undefined ? undefined : tintOf(look, tint), lit);
+      const { paint, hover } = paintsOf(lit);
+      const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.ink : tone.muted;
       const inside: UiBox = row(faceOf(choice, ink), {
         gap: 6,
         height: line === undefined ? height : height + type.label.line,
@@ -205,7 +166,7 @@ export const tabsOf = (look: UiLook) => {
       return column(choices.map(tab), {
         gap: BOX_PAD,
         pad: [COLUMN_PAD, COLUMN_PAD, COLUMN_PAD, COLUMN_PAD],
-        paint: look.panel.face,
+        paint: look.surface.card.rest,
         element: { ...element, attributes: { ...element.attributes, "aria-orientation": "vertical" } },
       });
     const strip = row(choices.map(tab), { gap: BOX_PAD, wrap: face !== "boxed", element });
@@ -214,7 +175,7 @@ export const tabsOf = (look: UiLook) => {
         ...strip,
         shrink: true,
         pad: [BOX_PAD, BOX_PAD, BOX_PAD, BOX_PAD],
-        paint: { fill: tone.well, border: tone.line, borderWidth: 1, radius: radius.control },
+        paint: look.surface.well.rest,
       };
     if (face === "underlined") return column([strip, column([], { height: 1, paint: { fill: tone.divider } })]);
     return strip;

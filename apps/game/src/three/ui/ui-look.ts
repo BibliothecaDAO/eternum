@@ -1,7 +1,9 @@
-import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET, SHELL_COLORS } from "@/tokens";
+import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { blend, colorOf, type UiColor, type UiInsets, type UiPaint, type UiTextStyle, withAlpha } from "./ui-node";
+import { skinFacesOf, type UiFaces } from "./ui-faces";
+import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
+import { UI_SKIN } from "./ui-skin";
 
 type UiRole =
   | "display"
@@ -40,20 +42,7 @@ export type UiTint = UiTone | UiColor;
 type UiRarity = 1 | 2 | 3 | 4 | 5;
 export type UiButtonKind = "primary" | "secondary" | "quiet" | "danger";
 
-interface UiButtonFace {
-  type: UiTextStyle;
-  ink: UiColor;
-  paint: UiPaint;
-  hover: UiPaint;
-}
-
-interface UiSwitchFace {
-  thumb: UiColor;
-  fill: UiColor;
-  border: UiColor;
-}
-
-export interface UiLook {
+export interface UiLook extends UiFaces {
   type: Readonly<Record<UiRole, UiTextStyle>>;
   tone: Readonly<Record<UiTone, UiColor>>;
   radius: Readonly<Record<"chip" | "control" | "panel", number>>;
@@ -62,12 +51,20 @@ export interface UiLook {
   control: number;
   hover: UiColor;
   chosen: UiColor;
-  chip: { fill: UiColor; height: number; sidePad: number; iconSize: number; gap: number };
-  panel: { face: UiPaint; iconSize: number; titlePad: UiInsets; bodyPad: UiInsets };
+  focus: UiColor;
+  count: { fill: UiColor; fillTo: UiColor; rim: UiColor; ink: UiColor };
+  bar: {
+    track: UiColor;
+    edge: UiColor;
+    ringTrack: UiColor;
+    fill: Readonly<Partial<Record<UiTone, readonly [UiColor, UiColor]>>>;
+  };
+  chip: { height: number; sidePad: number; iconSize: number; gap: number };
+  panel: { iconSize: number; titlePad: UiInsets; bodyPad: UiInsets };
   field: { type: UiTextStyle; iconSize: number; pad: number };
-  notice: { type: UiTextStyle; iconSize: number; gap: number; pad: UiInsets; fill: UiColor };
-  switch: { width: number; height: number; thumb: number; on: UiSwitchFace; off: UiSwitchFace };
-  button: { iconSize: number; faces: Readonly<Record<UiButtonKind, UiButtonFace>> };
+  notice: { type: UiTextStyle; iconSize: number; gap: number; pad: UiInsets };
+  switch: { width: number; height: number; thumb: number };
+  button: { iconSize: number; type: Readonly<Record<UiButtonKind, UiTextStyle>> };
 }
 
 export const tintOf = ({ tone }: UiLook, tint: UiTint): UiColor => (typeof tint === "string" ? tone[tint] : tint);
@@ -117,7 +114,7 @@ const letters = {
   heading: styleOf(APP_TYPE.heading),
   body: styleOf(APP_TYPE.body),
   strong: styleOf(APP_TYPE.strong),
-  control: styleOf(APP_TYPE.control),
+  control: { ...styleOf(APP_TYPE.control), family: FONTS.body, weight: APP_TYPE.strong.weight },
   label: styleOf(APP_TYPE.label),
   labelLight: { ...styleOf(APP_TYPE.label), weight: LIGHT },
   labelStrong: { ...styleOf(APP_TYPE.label), weight: APP_TYPE.strong.weight },
@@ -125,24 +122,52 @@ const letters = {
 };
 const type: UiLook["type"] = { ...letters, ...displayRolesOf(letters) };
 
-const tone = {
-  ink: colorOf(APP_SHEET.ink),
-  muted: colorOf(APP_SHEET.muted),
-  dark: colorOf(APP_SHEET.dark),
-  gold: colorOf(APP_SHEET.gold),
-  bright: colorOf(SHELL_COLORS.gold2),
-  accent: colorOf(APP_SHEET.accent),
-  good: colorOf(APP_SHEET.good),
-  bad: colorOf(APP_SHEET.bad),
-  warn: colorOf(APP_SHEET.warn),
-  line: colorOf(APP_SHEET.line),
-  lineStrong: colorOf(APP_SHEET["line-strong"]),
-  divider: withAlpha(colorOf(APP_SHEET.line), 0.7),
-  ground: colorOf(APP_SHEET.ground),
-  surface: colorOf(APP_SHEET.surface),
-  raised: colorOf(APP_SHEET["surface-2"]),
-  well: colorOf(APP_SHEET.well),
+const { tone: painted, bar, ring, count } = UI_SKIN;
+
+export const SKIN_TONES = {
+  ink: colorOf(painted.ink),
+  muted: colorOf(painted.muted),
+  dark: colorOf(painted.dark),
+  gold: colorOf(painted.gold),
+  bright: colorOf(painted.gold),
+  accent: colorOf(painted.accent),
+  good: colorOf(painted.good),
+  bad: colorOf(painted.bad),
+  warn: colorOf(painted.warn),
+  line: withAlpha(colorOf(painted.line), 0.6),
+  lineStrong: colorOf(painted.line),
+  divider: colorOf(painted.divider),
+  ground: colorOf(painted.ground),
+  surface: colorOf(painted.surface),
+  raised: colorOf(painted.raised),
+  well: colorOf(painted.well),
 } satisfies UiLook["tone"];
+
+const filled = ([top, foot]: readonly [string, string]) => [colorOf(top), colorOf(foot)] as const;
+
+export const SKIN_LOOK = {
+  ...skinFacesOf(UI_SKIN),
+  hover: withAlpha(SKIN_TONES.accent, 0.1),
+  chosen: withAlpha(SKIN_TONES.accent, 0.18),
+  focus: colorOf(UI_SKIN.focus.color),
+  count: {
+    fill: colorOf(count.fill[0]),
+    fillTo: colorOf(count.fill[1]),
+    rim: colorOf(count.rim),
+    ink: colorOf(count.ink),
+  },
+  bar: {
+    track: colorOf(bar.track),
+    edge: colorOf(bar.edge),
+    ringTrack: colorOf(ring.track),
+    fill: {
+      good: filled(bar.fill.good),
+      gold: filled(bar.fill.gold),
+      bad: filled(bar.fill.bad),
+      warn: filled(bar.fill.warn),
+    },
+  },
+} satisfies Partial<UiLook>;
 
 const radius = {
   chip: pixels(APP_SHEET["radius-chip"]),
@@ -150,61 +175,21 @@ const radius = {
   panel: pixels(APP_SHEET["radius-panel"]),
 };
 
-const hover = withAlpha(tone.accent, 0.08);
-const WHITE: UiColor = [1, 1, 1, 1];
-
 export const APP_LOOK: UiLook = {
+  ...SKIN_LOOK,
   type,
-  tone,
+  tone: SKIN_TONES,
   rarity: RARITY_TINTS,
   aspect: ASPECT_TINTS,
   radius,
   control: pixels(APP_SHEET.control),
-  hover,
-  chosen: withAlpha(tone.accent, 0.14),
-  chip: { fill: [0.06, 0.05, 0.04, 0.72], height: 28, sidePad: 10, iconSize: 18, gap: 6 },
-  panel: {
-    face: { fill: withAlpha(tone.surface, 0.94), border: tone.line, borderWidth: 1, radius: radius.panel, shadow: 24 },
-    iconSize: 26,
-    titlePad: [16, 20, 16, 20],
-    bodyPad: [20, 20, 20, 20],
-  },
+  chip: { height: 28, sidePad: 10, iconSize: 18, gap: 6 },
+  panel: { iconSize: 26, titlePad: [20, 24, 14, 24], bodyPad: [20, 24, 28, 24] },
   field: { type: type.body, iconSize: 20, pad: 16 },
-  notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16], fill: tone.surface },
-  switch: {
-    width: 48,
-    height: 28,
-    thumb: 20,
-    on: { thumb: tone.gold, fill: withAlpha(tone.gold, 0.3), border: tone.gold },
-    off: { thumb: tone.muted, fill: tone.well, border: tone.lineStrong },
-  },
+  notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
+  switch: { width: 48, height: 28, thumb: 22 },
   button: {
     iconSize: 22,
-    faces: {
-      primary: {
-        type: type.control,
-        ink: tone.dark,
-        paint: { fill: tone.gold, radius: radius.control },
-        hover: { fill: blend(tone.gold, WHITE, 0.12) },
-      },
-      secondary: {
-        type: type.control,
-        ink: tone.ink,
-        paint: { fill: tone.raised, border: tone.lineStrong, borderWidth: 1, radius: radius.control },
-        hover: { border: tone.accent },
-      },
-      quiet: {
-        type: type.control,
-        ink: tone.muted,
-        paint: { fill: withAlpha(hover, 0), radius: radius.control },
-        hover: { fill: hover },
-      },
-      danger: {
-        type: type.control,
-        ink: tone.ink,
-        paint: { fill: blend(tone.raised, tone.bad, 0.44), border: tone.bad, borderWidth: 1, radius: radius.control },
-        hover: { fill: blend(tone.raised, tone.bad, 0.58) },
-      },
-    },
+    type: { primary: type.control, secondary: type.control, quiet: type.control, danger: type.control },
   },
 };

@@ -12,6 +12,10 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
     align: "center",
   });
   return [
+    kit.mapLabel.disc({ iconUrl, side: "own", tint: "good" }),
+    kit.mapLabel.disc({ iconUrl, side: "foe", tint: "bad" }),
+    kit.mapLabel.tag([count], { side: "own", tint: "good", height: 24, sidePad: 10 }),
+    kit.mapLabel.tag([count], { side: "foe", tint: "bad", height: 24, sidePad: 10 }),
     kit.mapLabel.disc({ iconUrl, tint: "good" }),
     kit.mapLabel.disc({ iconUrl, tint: "bad", dashed: true }),
     kit.mapLabel.disc({ iconUrl, tint: "good", selected: true }),

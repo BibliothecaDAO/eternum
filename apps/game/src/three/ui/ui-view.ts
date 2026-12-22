@@ -3,9 +3,12 @@ import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutsid
 import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout, withSent } from "./ui-layout";
 import { pinnedIn, UiMirror, type UiTyped } from "./ui-mirror";
 import {
+  inkedOn,
+  type UiBox,
   type UiColor,
   type UiElement,
   type UiImage,
+  type UiInk,
   type UiInput,
   type UiMove,
   type UiNode,
@@ -125,6 +128,8 @@ export class UiView {
   private modal: string | null = null;
   private hovered: string | null = null;
   private focused: string | null = null;
+  private ink: UiInk | null = null;
+  private held: string | null = null;
   private tipped: string | null = null;
   private drag: Drag | null = null;
   private sliding: { pointer: number; id: string } | null = null;
@@ -373,21 +378,39 @@ export class UiView {
     if (isOutside(x, y, width, Math.max(height, placed.contentHeight), clip)) return;
     if (node.kind === "text") {
       if (!this.fonts.get(fontOf(node.style))) return;
-      return drawText(painter, { ...placed, node }, y, clip);
+      return drawText(painter, { ...placed, node: this.lettered(node) }, y, clip);
     }
     if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
-    if (node.kind === "ring") return painter.ring(x, y, node, clip);
+    if (node.kind === "ring") return painter.ring(x, y, { ...node, color: inkedOn(node.color, this.ink) }, clip);
     if (node.kind === "rows") {
       for (const row of placed.children) this.drawPlaced(painter, row, shift, clip);
       return;
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
-    const paint = placed.id === this.hovered && node.hover ? { ...node.paint, ...node.hover } : node.paint;
+    const paint = this.paintOf(placed.id, node);
     if (paint) painter.plate(x, y, width, height, paint, clip);
+    const { ink } = this;
+    this.ink = paint?.letters ?? ink;
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
     else this.drawChildren(painter, placed, shift, node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip);
+    this.ink = ink;
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+  }
+
+  private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {
+    if (id === this.held && element?.press && paint?.pressed) return { ...paint, ...paint.pressed };
+    return id === this.hovered && hover ? { ...paint, ...hover } : paint;
+  }
+
+  private lettered(node: UiText): UiText {
+    if (!this.ink) return node;
+    const { style } = node;
+    return {
+      ...node,
+      color: inkedOn(node.color, this.ink),
+      style: style.glow ? style : { ...style, glow: [this.ink.shadow] },
+    };
   }
 
   private drawChildren(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
@@ -428,7 +451,8 @@ export class UiView {
     const { node, id, height } = placed;
     const { style, pad = [0, 0, 0, 0], align = "start", placeholder } = node;
     const shown = typed.text === "" ? (placeholder?.text ?? "") : typed.text;
-    const color = typed.text === "" ? (placeholder?.color ?? node.color) : node.color;
+    const written = typed.text === "" ? (placeholder?.color ?? node.color) : node.color;
+    const color = inkedOn(written, node.paint?.letters ?? this.ink);
     const pieces = piecesAt(shown, style);
     const textWide = pieces.reduce((total, piece) => total + piece.width, 0);
     const left = placed.x + pad[3];
@@ -539,11 +563,17 @@ export class UiView {
     this.surface.style.touchAction = "none";
     this.surface.style.pointerEvents = "none";
     on("wheel", (event) => this.onWheel(event), { passive: false });
+    on("pointerdown", (event) => this.setHeld(this.mirror.placedAt(event.target)));
     on("pointerdown", (event) => this.onPointerDown(event));
     on("pointermove", (event) => this.onPointerMove(event));
-    on("pointerup", (event) => this.onPointerEnd(event));
-    on("pointercancel", (event) => this.onPointerEnd(event));
-    on("pointerleave", () => this.setHovered(null));
+    for (const ended of ["pointerup", "pointercancel"] as const) {
+      on(ended, () => this.setHeld(null));
+      on(ended, (event) => this.onPointerEnd(event));
+    }
+    on("pointerleave", () => {
+      this.setHovered(null);
+      this.setHeld(null);
+    });
     on("click", (event) => this.onClick(event), { capture: true });
     on("keydown", (event) => this.onKeyDown(event));
     on("focusin", (event) => this.onFocus(event));
@@ -861,6 +891,13 @@ export class UiView {
     this.hovered = id;
     this.surface.style.cursor = placed?.node.element?.press ? "pointer" : "";
     this.setTip(placed?.tip ? placed.id : null);
+    this.stale = true;
+  }
+
+  private setHeld(placed: UiPlaced | null): void {
+    const id = placed?.id ?? null;
+    if (id === this.held) return;
+    this.held = id;
     this.stale = true;
   }
 

@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, row, stack, type UiBox, type UiColor, withAlpha } from "../ui-node";
+import { column, row, stack, type UiBox, type UiColor } from "../ui-node";
 
 export interface BarOptions {
   label?: string;
@@ -14,35 +14,37 @@ export interface BarOptions {
   grow?: number;
 }
 
+const LEAST_EDGED = 6;
 const SEGMENT_GAP = 1.5;
 
 export const barOf =
   (look: UiLook) =>
-  ({ label, value, max, tint = "good", track, gain = 0, segment, height = 4, width, grow }: BarOptions): UiBox => {
-    const { tone } = look;
+  ({ label, value, max, tint = "good", track, gain = 0, segment, height = 6, width, grow }: BarOptions): UiBox => {
     const held = shareOf(value ?? 0, max);
     const gained = value === null ? 0 : Math.min(1 - held, shareOf(gain, max));
     const radius = height / 2;
-    const piece = (share: number, fill: UiColor) =>
-      share > 0 && column([], { grow: share, height, paint: { fill, radius } });
+    const litBy = (tone: UiTint) => {
+      const pair = typeof tone === "string" ? look.bar.fill[tone] : undefined;
+      return pair ? { fill: pair[0], fillTo: pair[1] } : { fill: tintOf(look, tone) };
+    };
+    const piece = (share: number, tone: UiTint) =>
+      share > 0 && column([], { grow: share, height, paint: { ...litBy(tone), radius } });
     return stack(
       [
         column([], {
           grow: 1,
           height,
-          paint: { fill: track === undefined ? withAlpha(tone.ink, 0.14) : tintOf(look, track), radius },
+          paint: { fill: track === undefined ? look.bar.track : tintOf(look, track), radius },
         }),
-        row(
-          [
-            piece(held, tintOf(look, tint)),
-            piece(gained, tone.gold),
-            held + gained < 1 && column([], { grow: 1 - held - gained }),
-          ],
-          { grow: 1, height },
-        ),
+        row([piece(held, tint), piece(gained, "gold"), held + gained < 1 && column([], { grow: 1 - held - gained })], {
+          grow: 1,
+          height,
+        }),
         segment !== undefined &&
           max > segment &&
-          row(segmentGaps(max / segment, height, tone.dark), { grow: 1, height }),
+          row(segmentGaps(max / segment, height, look.bar.track), { grow: 1, height }),
+        height >= LEAST_EDGED &&
+          column([], { grow: 1, height, paint: { border: look.bar.edge, borderWidth: 1, radius } }),
       ],
       {
         width,

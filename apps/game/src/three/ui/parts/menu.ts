@@ -1,5 +1,5 @@
 import type { UiLook } from "../ui-look";
-import { column, fainter, image, row, text, type UiBox, type UiElement, withAlpha } from "../ui-node";
+import { column, fainter, image, row, text, type UiBox, type UiElement } from "../ui-node";
 
 interface UiMenuChoice {
   label: string;
@@ -20,7 +20,8 @@ interface UiMenuOptions extends Pick<UiBox, "key" | "width"> {
 
 const LEAST_WIDTH = 192;
 const ICON = 16;
-const EDGE = 5;
+const EDGE = 12;
+const BETWEEN = 4;
 const DISABLED = 0.45;
 
 const STEPS: Readonly<Record<string, (reachable: readonly number[], from: number) => number | undefined>> = {
@@ -35,7 +36,8 @@ export const menuChoiceId = (id: string, index: number): string => `${id}-${inde
 export const menuOf =
   (look: UiLook) =>
   ({ label, head, choices, id, active, ...placement }: UiMenuOptions): UiBox => {
-    const { type, tone, radius } = look;
+    const { type, tone } = look;
+    const { rest, chosen: lit, off, hover } = look.surface.row;
     const reachable = choices.flatMap(({ disabled }, index) => (disabled ? [] : [index]));
     const suggests = active !== undefined;
 
@@ -61,8 +63,8 @@ export const menuOf =
           pad: [0, 8, 0, 8],
           align: "center",
           justify: "between",
-          paint: { fill: withAlpha(look.hover, index === active ? look.hover[3] : 0), radius: radius.chip },
-          hover: disabled ? undefined : { fill: look.hover },
+          paint: disabled ? off : chosen || index === active ? lit : rest,
+          hover: disabled || chosen ? undefined : hover,
           element: elementOf(choice, index),
         },
       );
@@ -104,8 +106,9 @@ export const menuOf =
 
     return column([column([], { width: LEAST_WIDTH, height: 0 }), head && headRow(head), ...choices.map(choiceRow)], {
       ...placement,
+      gap: BETWEEN,
       pad: [EDGE, EDGE, EDGE, EDGE],
-      paint: { ...look.panel.face, radius: radius.control },
+      paint: look.surface.card.rest,
       element: { tag: "div", label, attributes: { id, role: suggests ? "listbox" : "menu" } },
     });
   };

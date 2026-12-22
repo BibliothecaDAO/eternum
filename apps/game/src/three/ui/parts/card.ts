@@ -1,3 +1,4 @@
+import { tickUrl } from "./switch";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
   blend,
@@ -40,6 +41,8 @@ interface UiCardGridOptions {
 }
 
 const PICTURE_SIZE = { top: 56, behind: 220, side: 60 } as const;
+const FRAME = 6;
+const OWN_TICK = 18;
 const PAD = 10;
 const LEAST_SIDE_PAD = 0;
 const PAD_ON_PICTURE = 20;
@@ -63,30 +66,21 @@ export const cardsOf = (look: UiLook) => {
     const { key, width, press, chosen } = options;
     const paint = faceOf(options);
     const inside = drawnAt[options.pictureAt ?? "top"](options);
-    const hover = press && { border: chosen ? paint.border : tone.lineStrong };
+    const hover = press && !chosen ? look.surface.card.hover : undefined;
     return { ...inside, key, width, paint, hover, element: elementOf(options) };
   };
 
   const faceOf = ({ state, chosen, tint, pictureAt }: UiCardOptions): UiPaint => {
     const color = tint && tintOf(look, tint);
-    const own = state === "own" ? (color ?? tone.good) : null;
     if (color && pictureAt === "side")
       return {
-        fill: blend(tone.surface, color, 0.3),
-        fillTo: blend(tone.raised, color, 0.12),
-        border: withAlpha(color, 0.85),
-        borderWidth: EDGE,
-        radius: radius.control,
-        shadow: 24,
+        ...look.surface.card.rest,
         glow: { color: withAlpha(color, 0.38), radius: 22 },
       };
-    const border = color ? withAlpha(color, 0.45) : tone.line;
-    return {
-      fill: own ? blend(tone.raised, own, 0.06) : tone.raised,
-      border: chosen ? (color ?? tone.gold) : (own ?? border),
-      borderWidth: chosen ? 2 : 1,
-      radius: pictureAt === "behind" ? radius.panel : radius.control,
-    };
+    const face = look.surface.card;
+    if (state === "locked") return face.off;
+    if (chosen) return face.chosen;
+    return face.rest;
   };
 
   const underPicture = (options: UiCardOptions): UiBox => {
@@ -114,11 +108,11 @@ export const cardsOf = (look: UiLook) => {
           }),
         column([], {
           ...shape,
-          paint: { ...faceOf(options), fill: withAlpha(tone.surface, 0), fillTo: tone.surface },
+          paint: { fill: withAlpha(tone.surface, 0), fillTo: tone.surface },
         }),
         column([headOf(options), wordsOf(options, "start")], { grow: 1, gap: 8, pad: [pad, pad, pad, pad] }),
       ],
-      { align: "end" },
+      { align: "end", pad: [FRAME, FRAME, FRAME, FRAME] },
     );
   };
 
@@ -172,14 +166,15 @@ export const cardsOf = (look: UiLook) => {
           { grow: 1 },
         ),
       ],
-      { align: "stretch", pad: [EDGE, EDGE, EDGE, EDGE] },
+      { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] },
     );
   };
 
   const drawnAt = { top: underPicture, behind: overPicture, side: besidePicture };
 
-  const headOf = ({ corner }: UiCardOptions): UiBox | false =>
-    corner !== undefined && row([corner], { height: HEAD_HEIGHT, align: "start", justify: "end" });
+  const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
+    (corner !== undefined || state === "own") &&
+    row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], { height: HEAD_HEIGHT, align: "start", justify: "end" });
 
   const pictureOf = ({ pictureUrl, pictureSize, state }: UiCardOptions, usual: number): UiNode | undefined => {
     if (pictureUrl === undefined) return undefined;

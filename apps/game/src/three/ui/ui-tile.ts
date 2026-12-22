@@ -1,9 +1,7 @@
-export interface UiGrain {
+export interface UiDisc {
   key: string;
-  size: number;
-  inset: number;
-  strength: number;
-  draw(pen: CanvasRenderingContext2D): void;
+  out: number;
+  draw(pen: CanvasRenderingContext2D, size: number): void;
 }
 
 export interface UiTile {
@@ -12,7 +10,6 @@ export interface UiTile {
   cut: number;
   out: number;
   draw(pen: CanvasRenderingContext2D): void;
-  grain?: UiGrain;
   small?: { under: number; tile: UiTile };
 }
 
@@ -70,12 +67,3 @@ export const cutInNine = ({ x, y, width, height }: Box, tile: UiTile, ratio: num
   const corner = Math.round((tile.cut + tile.out) * ratio);
   return piecesOf(cutRuns(x, width, side, corner), cutRuns(y, height, side, corner));
 };
-
-const repeatRuns = (at: number, length: number, side: number): Run[] =>
-  Array.from({ length: Math.max(0, Math.ceil(length / side)) }, (_, index) => {
-    const taken = Math.min(side, length - index * side);
-    return { at: at + index * side, length: taken, from: 0, taken };
-  });
-
-export const repeated = ({ x, y, width, height }: Box, side: number): TilePiece[] =>
-  piecesOf(repeatRuns(x, width, side), repeatRuns(y, height, side));

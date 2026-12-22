@@ -12,7 +12,6 @@ import {
   type UiNode,
   type UiTextStyle,
   unseen,
-  withAlpha,
 } from "../ui-node";
 import { textWidth } from "../ui-type";
 
@@ -55,7 +54,7 @@ interface ListOptions<Entry> {
 }
 
 const EDGE = 3;
-const RULE = 1;
+const RULE = 4;
 const PICTURE = 40;
 const FIGURE_ICON = 18;
 const BOX_HEIGHT = 28;
@@ -83,7 +82,7 @@ const widestShape = (values: readonly string[], style: UiTextStyle): number =>
 
 export const listOf = (look: UiLook) => {
   const { tone, type, radius } = look;
-  const rule = (): UiBox => column([], { height: RULE, paint: { fill: tone.divider }, silent: true });
+  const rule = (): UiBox => column([], { height: RULE, silent: true });
 
   const wordsOf = ({ title, detail, disabled }: RowOptions): UiBox => {
     const strength = disabled ? FAINT : 1;
@@ -114,11 +113,11 @@ export const listOf = (look: UiLook) => {
     const { time, pictureUrl, lead, end, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
-    const ground = { fill: lit ? look.chosen : withAlpha(look.hover, 0) };
-    const hover = opens ? { fill: lit ? look.chosen : look.hover } : undefined;
+    const { rest, chosen, off, hover } = look.surface.row;
+    const ground = lit ? chosen : disabled ? off : rest;
     const pressed = row(
       [
-        column([], { width: EDGE, paint: lit ? { fill: tone.accent } : undefined }),
+        column([], { width: EDGE }),
         row(
           [
             time !== undefined && text(time, type.label, tone.muted),
@@ -132,7 +131,14 @@ export const listOf = (look: UiLook) => {
           { gap, pad: [height ? 0 : 8, right, height ? 0 : 8, left], align: "center", grow: 1 },
         ),
       ],
-      { align: "stretch", height, grow: controls ? 1 : undefined, paint: ground, hover, element: elementOf(options) },
+      {
+        align: "stretch",
+        height,
+        grow: controls ? 1 : undefined,
+        paint: controls ? undefined : ground,
+        hover: opens && !lit && !controls ? hover : undefined,
+        element: elementOf(options),
+      },
     );
     if (!controls) return pressed;
     return row([pressed, row(controls, { gap: 8, align: "center", pad: [0, right, 0, 0] })], {
@@ -155,9 +161,7 @@ export const listOf = (look: UiLook) => {
         height: BOX_HEIGHT,
         align: "center",
         pad: boxed ? [0, BOX_PAD, 0, BOX_PAD] : undefined,
-        paint: boxed
-          ? { fill: look.chip.fill, border: fainter(tone.gold, 0.5), borderWidth: 1, radius: radius.chip }
-          : undefined,
+        paint: boxed ? look.surface.tag.rest : undefined,
       },
     );
 
@@ -190,7 +194,7 @@ export const listOf = (look: UiLook) => {
       return column([rule(), face({ ...shown, own: mine }, room, figures)], {
         key: shown.key,
         pinned: mine,
-        paint: mine ? { fill: tone.surface } : undefined,
+        paint: mine ? { fill: tone.raised } : undefined,
         element: {
           tag: "li",
           attributes: {

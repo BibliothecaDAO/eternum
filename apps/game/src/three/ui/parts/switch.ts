@@ -1,5 +1,5 @@
 import type { UiLook } from "../ui-look";
-import { blend, column, fainter, image, row, type UiBox, type UiColor } from "../ui-node";
+import { column, image, row, type UiBox, type UiColor } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
 
 export interface SwitchOptions {
@@ -12,14 +12,12 @@ export interface SwitchOptions {
 
 const CHECK_SIZE = 18;
 const TICK_SIZE = 12;
-const DISABLED_STRENGTH = 0.45;
 
 export const switchOf =
   (look: UiLook) =>
   ({ label, on, change, disabled = false, face = "switch" }: SwitchOptions): UiBox => {
     const { control } = look;
-    const strength = disabled ? DISABLED_STRENGTH : 1;
-    const drawn = face === "switch" ? track(look, on, strength) : check(look, on, strength);
+    const drawn = face === "switch" ? track(look, on, disabled) : check(look, on, disabled);
     return row([drawn], {
       height: control,
       align: "center",
@@ -37,48 +35,31 @@ export const switchOf =
     });
   };
 
-const track = (look: UiLook, on: boolean, strength: number): UiBox => {
+const track = ({ surface, disc, ...look }: UiLook, on: boolean, disabled: boolean): UiBox => {
   const { width, height, thumb } = look.switch;
-  const face = on ? look.switch.on : look.switch.off;
   const inset = (height - thumb) / 2;
-  return row(
-    [
-      column([], {
-        width: thumb,
-        height: thumb,
-        paint: { fill: blend(look.tone.ground, face.thumb, strength), radius: thumb / 2 },
-      }),
-    ],
-    {
-      width,
-      height,
-      pad: [inset, inset, inset, inset],
-      justify: on ? "end" : "start",
-      paint: {
-        fill: fainter(face.fill, strength),
-        border: fainter(face.border, strength),
-        borderWidth: 1,
-        radius: height / 2,
-      },
-    },
-  );
+  const face = on ? surface.own : surface.well;
+  return row([column([], { width: thumb, height: thumb, paint: disabled ? disc.add.off : disc.add.rest })], {
+    width,
+    height,
+    pad: [inset, inset, inset, inset],
+    justify: on ? "end" : "start",
+    paint: disabled ? face.off : face.rest,
+  });
 };
 
-const check = ({ tone, radius }: UiLook, on: boolean, strength: number): UiBox =>
-  row([on && image(tickUrl(tone.dark), TICK_SIZE)], {
+const check = ({ tone, surface }: UiLook, on: boolean, disabled: boolean): UiBox => {
+  const face = on ? surface.own : surface.well;
+  return row([on && image(tickUrl(tone.ink), TICK_SIZE)], {
     width: CHECK_SIZE,
     height: CHECK_SIZE,
     align: "center",
     justify: "center",
-    paint: {
-      fill: fainter(on ? tone.accent : tone.well, strength),
-      border: on ? undefined : fainter(tone.lineStrong, strength),
-      borderWidth: 1,
-      radius: radius.chip,
-    },
+    paint: disabled ? face.off : face.rest,
   });
+};
 
-const tickUrl = (color: UiColor): string =>
+export const tickUrl = (color: UiColor): string =>
   drawnUrl(
     TICK_SIZE,
     TICK_SIZE,

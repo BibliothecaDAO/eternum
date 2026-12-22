@@ -170,12 +170,7 @@ export const pagesOf = (look: UiLook) => {
         gap: 12,
         pad: [16, 17, 14, 17],
         paint: {
-          fill: withAlpha(tone.raised, 0.95),
-          fillTo: withAlpha(tone.surface, 0.97),
-          border: tone.lineStrong,
-          borderWidth: 1,
-          radius: radius.panel,
-          shadow: 36,
+          ...look.surface.sheet.rest,
         },
       },
     );
@@ -245,8 +240,8 @@ export const pagesOf = (look: UiLook) => {
       offset: [width - DOOR.closeSize - 16, 16],
       align: "center",
       justify: "center",
-      paint: { fill: withAlpha(tone.ground, 0.78), border: tone.lineStrong, borderWidth: 1, radius: radius.control },
-      hover: { border: tone.gold },
+      paint: look.disc.button.rest,
+      hover: look.disc.button.hover,
       element: { tag: "button", label, press: close },
     });
 

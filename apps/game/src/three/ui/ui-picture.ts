@@ -39,7 +39,7 @@ class UiPicturePainter implements UiPainter {
   }
 
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void {
-    if (paint.tile) throw new Error("A picture file draws no plate of a skin");
+    if (paint.tile || paint.disc) throw new Error("A picture file draws no plate of a skin");
     if (paint.hexagon) throw new Error("A picture file draws no hexagon");
     if (paint.borderDash) throw new Error("A picture file draws no dashed border");
     const { border = CLEAR, borderWidth = 0, shadow, glow } = paint;

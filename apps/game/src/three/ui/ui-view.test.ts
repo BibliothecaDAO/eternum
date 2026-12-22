@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
-import { column, image, row, text, type UiNode } from "./ui-node";
+import { APP_LOOK } from "./ui-look";
+import { column, image, row, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
 import { textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -137,6 +138,42 @@ const drawn = async (node: UiNode) => {
   });
   return { lines, pictures };
 };
+
+it("writes a gold button in dark letters and draws it pressed only while it is held", async () => {
+  const { rest, hover } = APP_LOOK.surface.primary;
+  view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
+  const inks: UiColor[] = [];
+  const plates: (UiPaint["tile"] | undefined)[] = [];
+  const ignore = () => {};
+  const draw = () => {
+    inks.length = plates.length = 0;
+    view.draw({
+      plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
+      line: (_x, _y, _line, { color }) => void inks.push(color),
+      moved: (_by, inside) => inside(),
+      ring: ignore,
+      image: ignore,
+    });
+  };
+  await vi.waitFor(() => {
+    draw();
+    expect(inks).toEqual([rest.letters!.swaps[0]![1]]);
+  });
+  const face = surface.querySelector("button")!;
+  const point = (type: string) =>
+    face.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  const drawnAfter = (type: string) => {
+    point(type);
+    draw();
+    return plates[0]?.key;
+  };
+  expect(plates[0]?.key).toBe(rest.tile!.key);
+  expect(["pointermove", "pointerdown", "pointerup"].map(drawnAfter)).toEqual([
+    hover.tile!.key,
+    rest.pressed!.tile!.key,
+    hover.tile!.key,
+  ]);
+});
 
 it("centres each line of a text in its own width", async () => {
   const { lines } = await drawn(text("Hi there", TYPE.label, INK, { align: "center", width: 300 }));

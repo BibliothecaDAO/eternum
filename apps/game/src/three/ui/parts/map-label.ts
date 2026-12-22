@@ -1,17 +1,18 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { blend, column, image, row, stack, text, type UiBox, type UiNode, type UiText } from "../ui-node";
-import { plateOf } from "./plate";
 
 const DISC = 30;
 const DISC_ICON = 20;
 const RING = 2;
 const DASH = [4, 3] as const;
 const SIDE_BAR = 3;
-const CONTROL_SHADOW = 4;
 const WASH = { top: 0.42, foot: 0.32 } as const;
+
+type MapSide = "own" | "foe";
 
 export interface MapDiscOptions {
   iconUrl: string;
+  side?: MapSide;
   tint: UiTint;
   selected?: boolean;
   dashed?: boolean;
@@ -19,6 +20,7 @@ export interface MapDiscOptions {
 }
 
 export interface MapTagOptions {
+  side?: MapSide;
   tint: UiTint;
   height: number;
   washed?: boolean;
@@ -32,8 +34,7 @@ export interface MapPlateOptions {
 }
 
 export const mapLabelOf = (look: UiLook) => {
-  const { tone, type, radius, panel } = look;
-  const plate = plateOf(look);
+  const { tone, type, radius } = look;
   const around = (width: number, height: number, corner: number): UiBox =>
     column([], {
       width: width + RING * 2,
@@ -42,7 +43,7 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { border: tone.bright, borderWidth: RING, radius: corner + RING },
     });
 
-  const disc = ({ iconUrl, tint, selected = false, dashed = false, corners = [] }: MapDiscOptions): UiBox =>
+  const disc = ({ iconUrl, side, tint, selected = false, dashed = false, corners = [] }: MapDiscOptions): UiBox =>
     stack(
       [
         selected && around(DISC, DISC, DISC / 2),
@@ -52,12 +53,12 @@ export const mapLabelOf = (look: UiLook) => {
           align: "center",
           justify: "center",
           paint: {
-            ...panel.face,
-            border: selected ? tone.bright : tintOf(look, tint),
-            borderWidth: RING,
+            ...look.disc[side ?? "button"].rest,
+            ...((selected || !side || dashed) && {
+              border: selected ? tone.bright : tintOf(look, tint),
+              borderWidth: RING,
+            }),
             borderDash: dashed ? DASH : undefined,
-            radius: DISC / 2,
-            shadow: CONTROL_SHADOW,
           },
         }),
         ...corners,
@@ -67,20 +68,21 @@ export const mapLabelOf = (look: UiLook) => {
 
   const tag = (
     children: readonly (UiNode | false | null)[],
-    { tint, height, washed = false, sidePad = 0 }: MapTagOptions,
+    { side, tint, height, washed = false, sidePad = 0 }: MapTagOptions,
   ): UiBox => {
-    const { fill, fillTo = fill } = panel.face;
     const color = tintOf(look, tint);
     const ground = washed
-      ? { fill: blend(fill!, color, WASH.top), fillTo: blend(fillTo!, color, WASH.foot), radius: radius.control }
-      : { fill, fillTo, radius: height / 2 };
+      ? { fill: blend(tone.raised, color, WASH.top), fillTo: blend(tone.well, color, WASH.foot) }
+      : { fill: tone.raised, fillTo: tone.well };
     return row(children, {
       height,
       gap: 3,
       align: "center",
       justify: "center",
       pad: [0, sidePad, 0, sidePad],
-      paint: { ...ground, border: color, borderWidth: 1 },
+      paint: side
+        ? look.surface[side].rest
+        : { ...ground, border: color, borderWidth: 1, radius: washed ? radius.control : height / 2 },
     });
   };
 
@@ -96,15 +98,8 @@ export const mapLabelOf = (look: UiLook) => {
   const opened = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
     const inside = column(rows, { pad: [4, 9, 4, 9], height });
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
-    const open = plate(stack([inside, bar], { height, clipped: true }), {
-      corner: "control",
-      ...(selected && { edge: "bright", edgeWidth: 1 }),
-    });
-    if (!selected) return open;
-    return row([open], {
-      pad: [RING, RING, RING, RING],
-      paint: { border: tone.bright, borderWidth: RING, radius: radius.control + RING },
-    });
+    const face = look.surface.notice;
+    return stack([inside, bar], { height, clipped: true, paint: selected ? face.chosen : face.rest });
   };
 
   const name = (words: string, tint: UiTint): UiText =>

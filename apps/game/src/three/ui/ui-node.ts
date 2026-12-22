@@ -1,4 +1,4 @@
-import type { UiTile } from "./ui-tile";
+import type { UiDisc, UiTile } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
 export type UiInsets = readonly [top: number, right: number, bottom: number, left: number];
@@ -19,6 +19,11 @@ export interface UiGlow {
   y?: number;
 }
 
+export interface UiInk {
+  swaps: readonly (readonly [written: UiColor, shown: UiColor])[];
+  shadow: UiGlow;
+}
+
 export interface UiPaint {
   fill?: UiColor;
   fillVia?: { color: UiColor; at: number };
@@ -31,6 +36,9 @@ export interface UiPaint {
   radius?: number;
   hexagon?: boolean;
   tile?: UiTile;
+  disc?: UiDisc;
+  letters?: UiInk;
+  pressed?: Pick<UiPaint, "tile" | "disc" | "letters">;
   shadow?: number;
   glow?: { color: UiColor; radius: number };
 }
@@ -175,7 +183,7 @@ export interface UiSlider extends UiPlacement {
   thumb: number;
   fill: UiColor;
   rest: UiColor;
-  edge: UiColor;
+  thumbFace: UiPaint;
   stopMark: UiColor;
   onSlide: (value: number) => void;
 }
@@ -242,6 +250,14 @@ export const blend = (from: UiColor, to: UiColor, share: number): UiColor => [
   from[2] + (to[2] - from[2]) * share,
   from[3] + (to[3] - from[3]) * share,
 ];
+
+const isSameTone = (one: UiColor, other: UiColor): boolean =>
+  one[0] === other[0] && one[1] === other[1] && one[2] === other[2];
+
+export const inkedOn = (color: UiColor, ink: UiInk | null): UiColor => {
+  const shown = ink?.swaps.find(([written]) => isSameTone(written, color))?.[1];
+  return shown ? withAlpha(shown, shown[3] * color[3]) : color;
+};
 
 export const fainter = <Color extends UiColor | undefined>(color: Color, strength: number): Color =>
   (color && withAlpha(color, color[3] * strength)) as Color;

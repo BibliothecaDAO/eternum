@@ -105,7 +105,7 @@ export const markOf =
     press,
     expanded,
   }: MarkOptions): UiBox => {
-    const { tone, chosen } = look;
+    const { tone } = look;
     const color = tintOf(look, tint);
     const isGem = shape === "gem";
     const isFilled = sign !== undefined && state === "lit";
@@ -118,13 +118,12 @@ export const markOf =
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
 
     const roundPaint = (): UiPaint => {
-      const rest = state === "open" || state === "locked" ? tone.well : tone.raised;
+      const { rest, chosen, off } = look.disc.button;
+      const ground = isFilled ? { fill: color, radius: size / 2 } : expanded ? chosen : isDimmed(state) ? off : rest;
+      const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
       return {
-        fill: isFilled ? color : expanded ? blend(tone.raised, chosen, chosen[3]) : rest,
-        border: rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength),
-        borderWidth: rim ? 2 : 1.5,
-        radius: size / 2,
-        ...(size === 46 && { shadow: 12 }),
+        ...ground,
+        ...((isFilled || rim || tint !== "lineStrong") && { border: edge, borderWidth: rim ? 2 : 1.5 }),
         ...(state === "waiting" && { glow: { color: withAlpha(color, 0.65), radius: 8 } }),
       };
     };
@@ -162,7 +161,7 @@ export const markOf =
               thickness: size * RING_THICKNESS,
               share: Math.min(1, Math.max(0, ring.share)),
               color: tintOf(look, ring.tint),
-              track: tone.line,
+              track: look.bar.ringTrack,
             },
             inside,
             crownUrl && { ...image(crownUrl, crown), offset: [0, -size / 2 - crown * 0.05] as const },

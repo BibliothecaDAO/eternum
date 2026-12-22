@@ -10,18 +10,18 @@ const press = () => {};
 const pressed = row([], { element: { tag: "button", press } });
 
 it("stands as a panel until told otherwise", () => {
-  expect(plate(row([])).paint).toEqual(look.panel.face);
+  expect(plate(row([])).paint).toEqual(look.surface.sheet.rest);
 });
 
 it("lights under the pointer only when it can be pressed and is not already chosen", () => {
   expect(plate(row([]), { face: "plain" }).hover).toBeUndefined();
-  expect(plate(pressed, { face: "plain" }).hover).toEqual({ fill: look.hover });
+  expect(plate(pressed, { face: "plain" }).hover).toBe(look.surface.quiet.hover);
   expect(plate(pressed, { face: "plain", chosen: true }).hover).toBeUndefined();
 });
 
-it("fills whole with the chosen colour, a panel's shading gone", () => {
-  const { fill, fillTo, border } = plate(pressed, { chosen: true, edge: "gold", edgeWidth: 2 }).paint!;
-  expect([fill, fillTo, border]).toEqual([look.chosen, undefined, look.tone.gold]);
+it("takes its face's chosen drawing, with the edge it is given", () => {
+  const { tile, border, borderWidth } = plate(pressed, { chosen: true, edge: "gold", edgeWidth: 2 }).paint!;
+  expect([tile, border, borderWidth]).toEqual([look.surface.sheet.chosen.tile, look.tone.gold, 2]);
 });
 
 it("is round by its shorter side, and refuses to guess one", () => {

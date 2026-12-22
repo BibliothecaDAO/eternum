@@ -12,37 +12,38 @@ export interface PortraitOptions {
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
+const RIM_SHARE = 0.075;
 
 export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, { border, initial, marks }: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const inside = size - 2;
+    const rim = Math.max(2, Math.round(size * RIM_SHARE));
+    const inside = size - rim * 2;
+    const edge = border ?? (own ? "accent" : undefined);
     const corners = CORNERS.flatMap((corner) => {
       const mark = marks?.[corner];
       return mark ? [{ corner, mark }] : [];
     });
     const face: UiNode = url
-      ? image(url, inside, { radius: size / 2 })
+      ? image(url, inside, { radius: inside / 2 })
       : row([initial !== undefined && text(initial, type.strong, tone.muted, { lines: 1 })], {
           width: inside,
           height: inside,
           align: "center",
           justify: "center",
-          paint: { fill: tone.raised, radius: size / 2 },
         });
     return stack(
       [
-        column([face], { offset: [1, 1], silent: true }),
         column([], {
           width: size,
           height: size,
           paint: {
-            border: tintOf(look, border ?? (own ? "accent" : "lineStrong")),
-            borderWidth: 1.5,
-            radius: size / 2,
+            ...look.disc.portrait.rest,
+            ...(edge !== undefined && { border: tintOf(look, edge), borderWidth: rim }),
           },
         }),
+        column([face], { offset: [rim, rim], silent: true }),
         ...corners.map(({ corner, mark }) =>
           column([markOf(look)(mark)], { key: corner, offset: placeOf(corner, size - mark.size) }),
         ),
