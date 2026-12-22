@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
-import { textWidth } from "./ui-type";
+import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
 const INK = [1, 1, 1, 1] as const;
@@ -281,6 +281,32 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   pointer("pointermove", surface.querySelector("span")!, 20, 20);
   view.draw(painter);
   expect(heights).toEqual([TYPE.label.line]);
+});
+
+it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
+  const said: string[] = [];
+  const painter: UiPainter = {
+    moved: (_by, draw) => draw(),
+    plate: () => {},
+    ring: () => {},
+    line: (_x, _y, line) => said.push(line),
+    image: () => {},
+  };
+  const part = (tag: "button" | "span", press?: () => void) =>
+    column([], { width: 40, height: 40, element: { tag, press, tip: "Wood in store" } });
+  view.show(() => row([part("button", () => {}), part("span")]));
+  surface.querySelector("button")!.click();
+  view.draw(painter);
+  expect(said).toEqual([]);
+  surface.querySelector("span")!.click();
+  view.draw(painter);
+  expect(said).toEqual(["Wood in store"]);
+});
+
+it("keeps a mark and its number on one line, and breaks a word longer than the line", () => {
+  const short = textWidth("Refill ×1", TYPE.label);
+  expect(textLines("Refill ×10", TYPE.label, short)).toEqual(["Refill", "×10"]);
+  expect(textLines("one/two", TYPE.label, textWidth("one/t", TYPE.label))).toEqual(["one/", "two"]);
 });
 
 it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {

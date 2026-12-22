@@ -41,10 +41,10 @@ interface PosterMeasures {
   listGap: number;
 }
 
-export type PosterCut = "wide" | "tall" | "page";
-export type PosterLight = "bright" | "strong" | "regular" | "soft" | "faint";
+type PosterCut = "wide" | "tall" | "page";
+type PosterLight = "bright" | "strong" | "regular" | "soft" | "faint";
 
-export interface PosterSize {
+interface PosterSize {
   width: number;
   height: number;
 }
@@ -61,7 +61,7 @@ interface PosterTile {
   caption: string;
 }
 
-export interface PosterPlace {
+interface PosterPlace {
   key: string;
   rank: number;
   title: string;
@@ -71,7 +71,7 @@ export interface PosterPlace {
   figures: readonly PosterFigure[];
 }
 
-export interface PosterLine {
+interface PosterLine {
   key: string;
   iconUrl: string;
   title: string;
