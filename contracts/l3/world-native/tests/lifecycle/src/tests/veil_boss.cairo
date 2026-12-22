@@ -89,13 +89,7 @@ pub fn place_beast(d: Deployment, home: ResourceKey, coord: Coord, troops: u128,
     start_cheat_caller_address(games, games);
     let id = IStructureOperationsDispatcher { contract_address: games }
         .create_discovery(
-            home.game_id,
-            home.entity_id,
-            coord,
-            Discovery::Beasts,
-            7,
-            now,
-            crate::commands::action_context(context),
+            home.game_id, home.entity_id, coord, Discovery::Beasts, 7, now, crate::commands::action_context(context),
         );
     stop_cheat_caller_address(games);
     let count = troops * RESOURCE_PRECISION;

@@ -3,7 +3,8 @@ use crate::commands::ExecutionContext;
 use crate::deep::{self, DeepDay, DeepSite};
 use crate::resources::ResourceKey;
 use super::{
-    DayKindsTrait, DeepDayRecord, create_site, day_record, is_ready, next_size, reset_beast, site, site_coord, site_count, site_id,
+    DayKindsTrait, DeepDayRecord, create_site, day_record, is_ready, next_size, reset_beast, site, site_coord,
+    site_count, site_id,
 };
 
 pub fn roll_sites(game_id: u32, context: ExecutionContext, budget: u64) -> bool {

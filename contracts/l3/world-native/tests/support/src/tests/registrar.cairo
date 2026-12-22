@@ -561,9 +561,7 @@ pub fn stand_in_ring(d: super::Deployment, key: ExplorerKey, layer: u8, ring: u8
     assert_eq!(snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(next)), ring);
 }
 #[cfg(not(feature: "blitz"))]
-pub fn aspect_hollow(
-    d: super::Deployment, home: ResourceKey, stands: crate::troops::Coord,
-) -> crate::troops::Coord {
+pub fn aspect_hollow(d: super::Deployment, home: ResourceKey, stands: crate::troops::Coord) -> crate::troops::Coord {
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
     let aspect = snforge_std::interact_with_state(d.games, || crate::logic::aspects::home_aspect(home));
     crate::expeditions::hollow(spacing, aspect, crate::expeditions::region_day(stands, spacing))

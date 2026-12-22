@@ -201,7 +201,9 @@ fn a_night_in_the_deep(scale: u8, homecoming: u16, realm_acts_first: bool) -> (u
     let key = army_in(owner, 0);
     let other = army_in(owner, 1);
     applied(
-        d, game_id, Command::ManageTroops(crate::troop_management::ManageTroops::RemoveExplorer(other.explorer_id)),
+        d,
+        game_id,
+        Command::ManageTroops(crate::troop_management::ManageTroops::RemoveExplorer(other.explorer_id)),
         FIXTURE_START,
     );
     land_in_hollow(d, key, evening);

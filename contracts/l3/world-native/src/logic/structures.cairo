@@ -707,8 +707,8 @@ pub mod StructuresLogic {
             crate::logic::structure_actions::resources_dispatcher(game_id)
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             match discovery {
-                Discovery::Camp | Discovery::Rift | Discovery::Beasts | Discovery::BeastBand |
-                Discovery::VeilBoss | Discovery::DeepShadow => {},
+                Discovery::Camp | Discovery::Rift | Discovery::Beasts | Discovery::BeastBand | Discovery::VeilBoss |
+                Discovery::DeepShadow => {},
                 Discovery::None | Discovery::Shrine | Discovery::Well |
                 Discovery::Spire => panic!("discovery is not a structure"),
             }

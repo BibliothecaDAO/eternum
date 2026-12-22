@@ -1,7 +1,7 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::{
-    CART_RESOURCES, RealmCart, RealmCartTrait, RealmHomecoming, ResourceAmount, ResourceKey, ReturningArmy, SettledResource,
-    has_castle_limit,
+    CART_RESOURCES, RealmCart, RealmCartTrait, RealmHomecoming, ResourceAmount, ResourceKey, ReturningArmy,
+    SettledResource, has_castle_limit,
 };
 
 #[inline(always)]

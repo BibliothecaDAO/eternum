@@ -55,7 +55,10 @@ pub fn bonus(key: ExplorerKey, kind: RelicKind, timestamp: u64) -> u32 {
 }
 
 pub fn take_from_straggler(
-    key: ExplorerKey, army: crate::troops::ExplorerTroops, site: ResourceKey, context: crate::commands::ExecutionContext,
+    key: ExplorerKey,
+    army: crate::troops::ExplorerTroops,
+    site: ResourceKey,
+    context: crate::commands::ExecutionContext,
 ) {
     let row = crate::logic::expeditions::expedition_site(site).expect('missing expedition site');
     let coord = crate::troops::Coord { alt: row.alt, x: row.col, y: row.row };
@@ -77,9 +80,7 @@ pub fn take_from_straggler(
     }
 }
 
-fn collect(
-    key: ExplorerKey, home: u64, site: ResourceKey, relic: ArmyRelic, now: u64, seconds_per_rank: u32,
-) -> bool {
+fn collect(key: ExplorerKey, home: u64, site: ResourceKey, relic: ArmyRelic, now: u64, seconds_per_rank: u32) -> bool {
     let carried = read(key);
     let effect_key = ArmyRelicEffectKey { game_id: key.game_id, explorer_id: key.explorer_id, kind: relic.kind };
     let prior = effect(effect_key);

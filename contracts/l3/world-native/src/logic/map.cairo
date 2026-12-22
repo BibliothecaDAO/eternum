@@ -131,11 +131,7 @@ pub mod MapState {
     fn cleared_site_occupancy(site_id: u64, site: crate::expeditions::ExpeditionSite) -> Option<TileOccupancy> {
         let won = site.clear.map(|receipt| receipt.home_id != 0).unwrap_or(false);
         if site.category == crate::taxonomy::DEEP_SHADOW_CATEGORY {
-            Some(
-                TileOccupancy {
-                    entity_id: site_id, category: crate::taxonomy::SPIRE_OCCUPIER, is_structure: false,
-                },
-            )
+            Some(TileOccupancy { entity_id: site_id, category: crate::taxonomy::SPIRE_OCCUPIER, is_structure: false })
         } else if won && site.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
             Some(
                 TileOccupancy {

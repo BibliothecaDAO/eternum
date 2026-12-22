@@ -1,5 +1,5 @@
-use crate::expeditions::{DARK, DepthRules, RingRules};
 use crate::deep::DeepShadowRules;
+use crate::expeditions::{DARK, DepthRules, RingRules};
 use crate::troops::Coord;
 use crate::veil_boss::VeilBossRules;
 

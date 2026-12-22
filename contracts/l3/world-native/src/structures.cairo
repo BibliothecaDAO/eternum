@@ -203,10 +203,7 @@ pub fn discovered_structure(
             crate::taxonomy::VEIL_BOSS_CATEGORY, crate::taxonomy::VEIL_BOSS_OCCUPIER, 0, capacities.camp_capacity,
         ),
         Discovery::DeepShadow => (
-            crate::taxonomy::DEEP_SHADOW_CATEGORY,
-            crate::taxonomy::DEEP_SHADOW_OCCUPIER,
-            0,
-            capacities.camp_capacity,
+            crate::taxonomy::DEEP_SHADOW_CATEGORY, crate::taxonomy::DEEP_SHADOW_OCCUPIER, 0, capacities.camp_capacity,
         ),
         Discovery::None | Discovery::Shrine | Discovery::Well |
         Discovery::Spire => panic!("discovery is not a structure"),
