@@ -214,8 +214,8 @@ export const seasonOneDesign = {
       [0, 0, 400],
       [0, 0, 800, 400],
     ],
-    buildingPay: { center: 2, ring: 1 },
+    buildingPay: { center: 3, ring: 1 },
     slots: 4,
   },
-  race: { stageHeight: 2000, stages: 5 },
+  race: { stageHeight: 20_000, stages: 5 },
 };

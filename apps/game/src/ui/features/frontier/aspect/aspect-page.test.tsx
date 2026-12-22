@@ -29,10 +29,10 @@ describe("the race board from native facts", () => {
     const { read, store } = fixture();
     const board = read().known!.race!;
     expect(board.standings.map(({ aspect, rank, height, stage }) => ({ aspect, rank, height, stage }))).toEqual([
-      { aspect: 2, rank: 1, height: 6400, stage: 4 },
-      { aspect: 1, rank: 2, height: 5200, stage: 3 },
-      { aspect: 3, rank: 3, height: 2800, stage: 2 },
-      { aspect: 4, rank: 4, height: 900, stage: 1 },
+      { aspect: 2, rank: 1, height: 64_000, stage: 4 },
+      { aspect: 1, rank: 2, height: 52_000, stage: 3 },
+      { aspect: 3, rank: 3, height: 28_000, stage: 2 },
+      { aspect: 4, rank: 4, height: 9_000, stage: 1 },
     ]);
     const stageHeight = raceStageHeight(raceFinishHeight(board.rules.stage_height));
     for (const row of board.standings) {
@@ -49,13 +49,13 @@ describe("the race board from native facts", () => {
       {
         home: 9n,
         glory: 3750n * RESOURCE_PRECISION_BIGINT,
-        contribution: 3900n * RESOURCE_PRECISION_BIGINT,
+        contribution: 39_000n * RESOURCE_PRECISION_BIGINT,
         mine: false,
       },
       {
         home: 7n,
         glory: 1250n * RESOURCE_PRECISION_BIGINT,
-        contribution: 1300n * RESOURCE_PRECISION_BIGINT,
+        contribution: 13_000n * RESOURCE_PRECISION_BIGINT,
         mine: true,
       },
     ]);

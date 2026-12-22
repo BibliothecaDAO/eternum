@@ -7,6 +7,7 @@ import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
+  nativeRaceConstants,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
@@ -506,6 +507,9 @@ const mistBreaksStep = (ending) => ({
         ),
 });
 
+const LEADING_HEIGHT = 64_000;
+const FINISH_HEIGHT = release.definition.economy.race.Some.stage_height * nativeRaceConstants.STAGE_COUNT;
+
 export function raceEndSteps(result) {
   const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;
   return [
@@ -524,7 +528,7 @@ export function raceEndSteps(result) {
         ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
         played.heights.length === 4 &&
         played.heights[0].includes("Luminary") &&
-        played.heights[0].includes(formatExact(result === "expired" ? 6_400 : 10_000))
+        played.heights[0].includes(formatExact(result === "expired" ? LEADING_HEIGHT : FINISH_HEIGHT))
           ? completed(played)
           : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
     },
@@ -648,7 +652,7 @@ export function raceBoardSteps() {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, 6_400)) &&
+          race.text.includes(boardFigure(played.race.layout, LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&

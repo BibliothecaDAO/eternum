@@ -6,6 +6,7 @@ import { spireScenario } from "./spire-scenario";
 import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
 import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
+import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 
 /** Confirmed race facts on the shared Deep; the production Season surface reads the same snapshot after reconnect. */
 export function raceScenario(finished = false): LabScenario {
@@ -15,7 +16,7 @@ export function raceScenario(finished = false): LabScenario {
   const homes = [...store.inGame("HomeAspect", 1)].filter((row) => row.aspect === 1);
   const center = deepCenter(store.require("SettlementRules", { game_id: 1 }).spacing);
   const rules = raceRules();
-  const heights = [5200, finished ? 10_000 : 6400, 2800, 900];
+  const heights = [52_000, finished ? raceFinishHeight(rules.stage_height) : 64_000, 28_000, 9_000];
   const facts: GameSyncFact[] = [
     { model: "RaceRules", key: "0xa500", value: wire(rules) },
     {
@@ -44,7 +45,7 @@ export function raceScenario(finished = false): LabScenario {
         game_id: 1,
         entity_id: home.home,
         glory: BigInt(index === 0 ? 1250 : 3750) * RESOURCE_PRECISION_BIGINT,
-        contribution: BigInt(index === 0 ? 1300 : 3900) * RESOURCE_PRECISION_BIGINT,
+        contribution: BigInt(index === 0 ? 13_000 : 39_000) * RESOURCE_PRECISION_BIGINT,
       }),
     }),
   );
@@ -112,14 +113,15 @@ export function finishingRaceScenario(aspect: AspectId): LabScenario {
 }
 
 export function raceRules(): NativeRows["RaceRules"] {
+  const { race } = frontierSeasonOnePreset;
   return {
     game_id: 1,
-    season_days: 50n,
-    stage_height: 2000,
-    clear_mist_percent: 200,
-    second_wind_percent: 200,
-    pale_moon_percent: 50,
-    spoils_percent: 200,
+    season_days: BigInt(race.seasonDays),
+    stage_height: race.stageHeight,
+    clear_mist_percent: race.clearMistPercent,
+    second_wind_percent: race.secondWindPercent,
+    pale_moon_percent: race.paleMoonPercent,
+    spoils_percent: race.spoilsPercent,
   };
 }
 

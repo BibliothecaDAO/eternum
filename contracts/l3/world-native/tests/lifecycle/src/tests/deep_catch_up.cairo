@@ -898,7 +898,7 @@ fn distinct_home(d: Deployment, game_id: u32, real: u64, home: u64) {
     );
 }
 
-fn full_grown_board(seed: felt252, dying: u32) -> GrownBoard {
+fn grown_deep(seed: felt252) -> (Deployment, u32, Deployment, u64, u64) {
     let (d, game_id, _, owner, home_set) = held_deep_in(seed, Shape { sites: 0, ..the_rehearsal_guard() });
     let home = *home_set.at(0);
     let now = day_start(d, game_id, 1);
@@ -906,6 +906,11 @@ fn full_grown_board(seed: felt252, dying: u32) -> GrownBoard {
     let costs = roll_until_ready(owner, game_id, home, 1, now, 987654321);
     assert_roll_measurement("size one to two, unheld", costs);
     assert_eq!(site_count(d, game_id), 25);
+    (d, game_id, owner, home, now)
+}
+
+fn full_grown_board(seed: felt252, dying: u32) -> GrownBoard {
+    let (d, game_id, owner, home, now) = grown_deep(seed);
     let mut guards = array![];
     let mut homes = array![];
     for index in 0..site_count(d, game_id) {
@@ -1854,6 +1859,99 @@ fn every_core_and_mine_of_the_grown_deep_pays_its_rings_minute_shared_by_its_gua
         },
     );
     assert_eq!(paid, (24, 24));
+}
+
+fn progress_of(d: Deployment, game_id: u32, home: u64) -> u128 {
+    interact_with_state(d.games, || crate::logic::race::member(ResourceKey { game_id, entity_id: home }).contribution)
+}
+
+fn aspect_progress(d: Deployment, game_id: u32) -> u32 {
+    interact_with_state(
+        d.games, || crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect: 1 }).height,
+    )
+}
+
+fn site_of_ring(d: Deployment, game_id: u32, kind: u8, ring: u8) -> ResourceKey {
+    for index in 0..site_count(d, game_id) {
+        let key = site_at(d, game_id, index);
+        let row = interact_with_state(d.games, || crate::logic::deep_sites::site(key).unwrap());
+        if row.kind == kind && row.ring == ring {
+            return key;
+        }
+    }
+    panic!("no site of that kind on the ring")
+}
+
+#[test]
+fn a_hundred_minutes_give_progress_at_the_archives_and_none_at_an_altar_a_core_or_a_mine() {
+    let (d, game_id, owner, home, start) = grown_deep(14);
+    let pay = crate::balance::deep::DEEP_SETTINGS.building_pay;
+    let minutes: u32 = 100;
+    let held = array![
+        (crate::rules::DEEP_FOUNDATION, 0_u8, minutes * pay.center),
+        (crate::rules::DEEP_FOUNDATION, 1, minutes * pay.ring), (crate::rules::DEEP_ALTAR_TRAVELLER, 2, 0),
+        (crate::rules::DEEP_CORE, 3, 0), (crate::rules::DEEP_MINE, 3, 0),
+    ]
+        .span();
+    let mut holder = 8_000_000;
+    for (kind, ring, _) in held {
+        let site = site_of_ring(d, game_id, *kind, *ring);
+        hold_site(d, site, home);
+        distinct_home(d, game_id, home, holder);
+        seat_garrison(d, slot(site, 0), holder, (Into::<u32, u128>::into(minutes) + 1) * poison_a_tick(d, site));
+        holder += 1;
+    }
+    let end = start + Into::<u32, u64>::into(minutes) * TICK;
+    play_until_caught_up(owner, game_id, home, end);
+    assert_eq!(paid(d, game_id), end / TICK);
+    let mut holder = 8_000_000;
+    let mut contributed = 0;
+    for (_, _, expected) in held {
+        let progress = progress_of(d, game_id, holder);
+        assert_eq!(progress, Into::<u32, u128>::into(*expected) * crate::rules::RESOURCE_PRECISION);
+        contributed += progress;
+        holder += 1;
+    }
+    assert_eq!(aspect_progress(d, game_id), minutes * (pay.center + pay.ring));
+    assert_eq!(contributed, Into::<u32, u128>::into(aspect_progress(d, game_id)) * crate::rules::RESOURCE_PRECISION);
+}
+
+#[test]
+fn guards_of_six_and_two_thousand_on_the_heart_share_a_hundred_minutes_as_three_to_one() {
+    let shape = Shape { sites: 1, guards_per_site: 2, troops: 1, poisoned_ticks: 1 };
+    let (d, game_id, guards, owner, homes) = held_deep_in(long_first_day(31), shape);
+    let poison = poison_a_tick(d, site_at(d, game_id, 0));
+    let troops = array![6000_u128, 2000].span();
+    for minute in 1_u64..101 {
+        for index in 0..guards.len() {
+            seat_garrison(d, *guards.at(index), *homes.at(index), *troops.at(index) + poison);
+        }
+        measured(owner, game_id, nudge(*homes.at(0)), START + minute * TICK);
+    }
+    let whole = 100
+        * Into::<u32, u128>::into(crate::balance::deep::DEEP_SETTINGS.building_pay.center)
+        * crate::rules::RESOURCE_PRECISION;
+    assert_eq!(progress_of(d, game_id, *homes.at(0)), whole * 3 / 4);
+    assert_eq!(progress_of(d, game_id, *homes.at(1)), whole / 4);
+    assert_eq!(Into::<u32, u128>::into(aspect_progress(d, game_id)) * crate::rules::RESOURCE_PRECISION, whole);
+}
+
+#[test]
+fn an_aspect_one_short_of_the_goal_has_not_won_and_the_minute_it_arrives_ends_the_race() {
+    let left = crate::balance::deep::DEEP_SETTINGS.building_pay.center + 1;
+    let shape = Shape { poisoned_ticks: 6, ..the_rehearsal_guard() };
+    let (d, game_id, _, owner, homes) = held_deep(32, left, shape);
+    let home = *homes.at(0);
+    measured(owner, game_id, nudge(home), START + TICK);
+    assert_eq!(aspect_progress(d, game_id), full_race() - 1);
+    assert!(interact_with_state(d.games, || crate::logic::race::result(game_id)).is_none());
+    for minute in array![2_u64, 5] {
+        measured(owner, game_id, nudge(home), START + minute * TICK);
+        assert_eq!(aspect_progress(d, game_id), full_race());
+        assert_eq!(progress_of(d, game_id, home), Into::<u32, u128>::into(left) * crate::rules::RESOURCE_PRECISION);
+        let result = interact_with_state(d.games, || crate::logic::race::result(game_id)).unwrap();
+        assert_eq!((result.winner, result.ended_at), (Some(1), (START / TICK + 2) * TICK));
+    }
 }
 
 #[derive(Drop, Serde)]
