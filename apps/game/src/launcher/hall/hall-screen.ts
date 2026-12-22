@@ -40,6 +40,7 @@ import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 const PANEL_WIDTH = 440;
 const GAP = 10;
 const BODY_HEIGHT = { phone: 300, desktop: 380 } as const;
+const ACTION_HEIGHT = 48;
 const PORTRAIT = 72;
 const ROW_ICON = 28;
 const FRIEND_PORTRAIT = 36;
@@ -69,19 +70,18 @@ export interface HallTabs {
   prizeWaits: boolean;
 }
 
-export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox =>
-  hallPanel(
-    [
-      hallTabs(page.tab, tabsOf),
-      column(pageBody(page, links), {
-        gap: GAP,
-        scroll: { maxHeight: Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2) },
-      }),
-      pageAction(page, links),
-    ],
-    page.tab,
-    size,
-  );
+export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox => {
+  const maxHeight = Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2);
+  const body = column([column(pageBody(page, links), { gap: GAP, scroll: { maxHeight } }), pageAction(page, links)], {
+    gap: GAP,
+    grow: 1,
+    justify: "between",
+  });
+  return hallPanel([hallTabs(page.tab, tabsOf), size.phone ? body : sameHeight(body, maxHeight)], page.tab, size);
+};
+
+const sameHeight = (body: UiBox, maxHeight: number): UiBox =>
+  row([column([], { width: 0, height: maxHeight + GAP + ACTION_HEIGHT }), body], { align: "stretch" });
 
 interface GuestLinks {
   message: () => void;

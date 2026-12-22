@@ -1,6 +1,6 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { AspectId, RealmLevels } from "@bibliothecadao/types";
-import { Matrix4 } from "three";
+import { Box3, Matrix4, Vector3 } from "three";
 
 import { REALM_PATHS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
@@ -10,7 +10,7 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 import type { Pose } from "./camera-walk";
 import { homeLand } from "./home";
 import { landPlace } from "./land";
-import type { Place, PlaceBuilding, PlaceFiles } from "./place";
+import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
 export interface ShownCastle {
   code: number;
@@ -27,6 +27,29 @@ const SKINS_POSES = {
   desktop: { target: [0.2, 0.95, 0], distance: 12.6, tilt: 73, turn: 24, fov: 42 },
   phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: 22, fov: 50 },
 } as const satisfies Record<string, Pose>;
+
+export const SKINS_PANEL_ON_PHONE = 436;
+const HEAD_ON_PHONE = 72;
+const CLEAR_OF_PANEL = 14;
+const SIDE_ROOM = 0.92;
+const NEAREST = 11;
+const FRONT_DROP = 0.24;
+
+interface CastleSize {
+  height: number;
+  width: number;
+}
+
+export function poseAbovePanel({ height, width }: CastleSize, ground: number, screen: PlaceScreen): Pose {
+  const pose = SKINS_POSES.phone;
+  const seen = 2 * Math.tan((pose.fov * Math.PI) / 360);
+  const foot = (screen.height - SKINS_PANEL_ON_PHONE - CLEAR_OF_PANEL) / screen.height;
+  const front = (width / 2) * FRONT_DROP;
+  const forHeight = (height + front) / ((foot - HEAD_ON_PHONE / screen.height) * seen);
+  const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
+  const distance = Math.max(NEAREST, forHeight, forWidth + width / 2);
+  return { ...pose, distance, target: [0, ground - front - (0.5 - foot) * seen * distance, 0] };
+}
 
 const modelPathOf = ({ code, aspect, rank }: ShownCastle): string =>
   REALM_PATHS[realmModelIndex(rank, code === REALM_SKIN_FAMILIES.WONDER_REALM_SKIN, aspect, code)]!;
@@ -55,9 +78,12 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
   let standing: Castle | null = null;
   let wanted = "";
   let left = false;
+  let size: CastleSize | null = null;
 
-  const buildCastle = async (path: string): Promise<Castle> => {
-    const castle = createStructureModel(await gltfLoader.loadAsync(path), path, 1, path);
+  const buildCastle = async (path: string): Promise<{ castle: Castle; size: CastleSize }> => {
+    const model = await gltfLoader.loadAsync(path);
+    const { x, y, z } = new Box3().setFromObject(model.scene).getSize(new Vector3()).multiplyScalar(CASTLE_SCALE);
+    const castle = createStructureModel(model, path, 1, path);
     if (castle instanceof SettlementModel) await castle.prepare();
     castle.setCount(1);
     castle.setMatrixAt(
@@ -65,7 +91,7 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
       new Matrix4().makeScale(CASTLE_SCALE, CASTLE_SCALE, CASTLE_SCALE).setPosition(0, groundHeight(), 0),
     );
     await compile(castle.group, land.scene);
-    return castle;
+    return { castle, size: { height: y, width: Math.max(x, z) } };
   };
   const takeDown = () => {
     standing?.group.removeFromParent();
@@ -75,15 +101,17 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
 
   return {
     ...land,
+    stand: (screen) => (screen.phone && size ? poseAbovePanel(size, groundHeight(), screen) : land.stand(screen)),
     async wear(shown) {
       const path = modelPathOf(shown);
       if (path === wanted) return;
       wanted = path;
-      const castle = await buildCastle(path);
-      if (left || wanted !== path) return castle.dispose();
+      const built = await buildCastle(path);
+      if (left || wanted !== path) return built.castle.dispose();
       takeDown();
-      standing = castle;
-      land.scene.add(castle.group);
+      standing = built.castle;
+      size = built.size;
+      land.scene.add(standing.group);
     },
     advance(seconds, pose) {
       land.advance(seconds, pose);
