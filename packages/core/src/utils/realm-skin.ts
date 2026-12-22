@@ -72,8 +72,10 @@ type RealmSkinStructure = Pick<NativeRows["Structure"], "game_id" | "entity_id" 
   readonly metadata: Pick<NativeRows["Structure"]["metadata"], "has_wonder" | "order">;
 };
 
+const ACCOUNT_SKINS: readonly number[] = [...DRAWN_REALM_SKINS, ...Object.values(nativeIdentifiers.armySkin)];
+
 export const accountSkins = (store: Pick<NativeFactStore, "get">, account: bigint): number[] =>
-  DRAWN_REALM_SKINS.filter((skin) => store.get("AccountSkin", { account, skin })?.held === true);
+  ACCOUNT_SKINS.filter((skin) => store.get("AccountSkin", { account, skin })?.held === true);
 
 export const holdsWonder = (realm: Pick<RealmSkinStructure, "metadata">): boolean => realm.metadata.has_wonder;
 

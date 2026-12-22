@@ -151,6 +151,7 @@ pub fn grant_seal(game_id: u32, account: starknet::ContractAddress) {
             },
         ),
     );
+    crate::logic::skins::give_knight_skins(account);
     let home = crate::state::read().games.open_homes.read((game_id, account));
     catch_up_seal_drip(game_id, account, home, game, timestamp);
 }

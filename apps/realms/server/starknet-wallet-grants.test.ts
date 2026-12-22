@@ -68,6 +68,36 @@ it("keeps an account the relay refused for the next run", async () => {
   expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
 });
 
+const NEXT_SEASON = [{ ...GAME, gameId: 8 }];
+const refusal = (error: string, status: number) => Response.json({ error }, { status });
+
+it("asks the same game again when the relay's answer was lost, though a new season has opened since", async () => {
+  const { db, grant, world } = await setup();
+  grant.mockResolvedValueOnce(refusal("value_service_unavailable", 503));
+  await grantStarknetWallets({ ...world, openGames: async () => [GAME, ...NEXT_SEASON] });
+  const nextSeason = { ...world, openGames: async () => NEXT_SEASON };
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
+  const receipts = await db.prepare(`SELECT "game_id" AS "gameId", "amount", "status" FROM "operator_credits"`).all();
+  expect(receipts.results).toEqual([{ gameId: 7, amount: 100, status: "done" }]);
+});
+
+it("pays in the new season once the game it tried has ended without paying", async () => {
+  const { db, grant, world } = await setup();
+  grant
+    .mockResolvedValueOnce(refusal("value_service_unavailable", 503))
+    .mockResolvedValueOnce(refusal("game_ended", 409));
+  await grantStarknetWallets(world);
+  const nextSeason = { ...world, openGames: async () => NEXT_SEASON };
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  await grantStarknetWallets(nextSeason);
+  expect(grant.mock.calls.map(([sent]) => (sent as { gameId: number }).gameId)).toEqual([7, 7, 8]);
+  const receipts = await db.prepare(`SELECT "game_id" AS "gameId", "amount", "status" FROM "operator_credits"`).all();
+  expect(receipts.results).toEqual([{ gameId: 8, amount: 100, status: "done" }]);
+});
+
 it("sends the relay only the grant's own fields when the open game carries more", async () => {
   const { world } = await setup();
   const grantStarknetWallet = vi.fn(async (_grant: unknown) => ({

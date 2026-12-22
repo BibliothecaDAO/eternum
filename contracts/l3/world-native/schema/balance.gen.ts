@@ -244,6 +244,13 @@ export const nativeRealmSkinConstants = {
   "GOLDEN_DEVCON_REALM_SKIN": 5,
   "STARKNET_REALM_SKIN": 6
 } as const;
+export const nativeArmySkinConstants = {
+  "PROWESS_KNIGHT_SKIN": 7,
+  "LUMINARY_KNIGHT_SKIN": 8,
+  "HAVOC_KNIGHT_SKIN": 9,
+  "INSIGHT_KNIGHT_SKIN": 10,
+  "GIFT_ARCHER_SKIN": 11
+} as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
   "CENTER_POINTS_PER_SECOND": 3000000,

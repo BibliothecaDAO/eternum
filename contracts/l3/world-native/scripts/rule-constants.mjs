@@ -51,6 +51,7 @@ export async function readBalanceConstants(root) {
     nativeFamilyConstants: await readFamilyConstants(root),
     nativeStructureConstants: await readStructureConstants(root),
     nativeRealmSkinConstants: await readRealmSkinConstants(root),
+    nativeArmySkinConstants: await readArmySkinConstants(root),
   };
 }
 
@@ -162,6 +163,10 @@ async function readFamilyConstants(root) {
 
 async function readRealmSkinConstants(root) {
   return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "8");
+}
+
+async function readArmySkinConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "16");
 }
 
 async function readFragmentConstants(root) {
