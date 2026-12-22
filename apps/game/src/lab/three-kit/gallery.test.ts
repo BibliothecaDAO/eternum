@@ -46,7 +46,6 @@ it.each([
   expect(shown.toSorted()).toEqual(Object.keys(parts).toSorted());
 });
 
-/** Pairs the check reads as one because their sample is a bare box or a bare line of text, each with what sets it apart. */
 const NOT_DOUBLES = {
   "shade is rule": "A shade darkens the scene behind words; a rule is a line between them",
   "bigTitle is read": "A big title sizes itself to its place and is traced over the scene",

@@ -91,7 +91,6 @@ const sampleUrls = (pattern: string) => {
   return [base || "/", `${base}/x`, `${base}/x/x`];
 };
 
-/** A path the router renders a page for, rather than its not-found catch-all, or a window opens on over a place. */
 const isPage = (path: string) => {
   if (windowAt({ pathname: path, search: "", hash: "" }) !== null) return true;
   const leaf = matchRoutes(routes, path)?.at(-1)?.route;

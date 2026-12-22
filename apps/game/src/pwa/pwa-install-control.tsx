@@ -12,7 +12,6 @@ export const InstallButton = () => {
   return <AppIconButton icon="download" label={words.appState.install} onClick={() => void install()} />;
 };
 
-/** Listen at the app root so a later Install cannot miss Chrome's install event. */
 export function PwaInstallRuntime() {
   useEffect(() => {
     useInstallState.setState({ installed: isInstalledApp() });
