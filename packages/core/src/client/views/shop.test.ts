@@ -20,6 +20,6 @@ describe("the shop reads the one table of offers", () => {
     const named = (repeat: string) =>
       alwaysSold.filter(([, offer]) => offer.repeat === repeat).map(([packId]) => packId);
     expect(ONCE_ONLY_SHOP_PACKS).toEqual(named("season"));
-    expect(shopPacksOffered(7)).toEqual(named("always"));
+    expect(shopPacksOffered(7, 7)).toEqual(named("always"));
   });
 });

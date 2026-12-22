@@ -107,7 +107,7 @@ function packPhrases(preset, nativeFragments, shopWords, listAnd) {
     Rerolls10: [`${count("Rerolls10")}× Oath Rerolls`],
     FillRelics10: [`${count("FillRelics10")}× Fill Relics`],
   };
-  return [...ONCE_ONLY_SHOP_PACKS, ...shopPacksOffered(null)].flatMap((packId) => {
+  return [...ONCE_ONLY_SHOP_PACKS, ...shopPacksOffered(null, null)].flatMap((packId) => {
     if (!named[packId]) throw new Error(`The shop page has no row for the ${packId} pack`);
     const [name, ...contents] = named[packId];
     return [`${name} $${(SHOP_PACKS[packId].cents / 100).toFixed(2)}`, ...contents];
