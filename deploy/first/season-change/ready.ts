@@ -4,12 +4,13 @@ import { join } from "node:path";
 import schema from "../../../contracts/l3/world-native/schema/schema.json";
 import { NATIVE_RELEASES, RELEASE_NAMES } from "../../release/native-release";
 import { committedPin } from "../../release/release-pins";
+import { ADMIN_ACCESS } from "../admin-access";
 import { accountIdentity, type Keys } from "../chain";
 import { requireCloudflareResources, setUpDirectory } from "../cloudflare";
 import { seconds, validateInputs, type SeasonDates } from "../dates";
 import { PublicError } from "../errors";
 import { existingAssets } from "../ledger";
-import { currentSecrets, identityInputSecrets, Platform, type Secrets } from "../platform";
+import { currentSecrets, identityInputSecrets, Platform, workers, workerSecrets, type Secrets } from "../platform";
 import { setUpInputs } from "../private-steps";
 import type { PrivateStore } from "../private-store";
 import { command } from "../process";
@@ -70,7 +71,8 @@ function privateNeeds({ environment, target, directory, settings }: Change, stor
     ["season dates and inputs", () => requireNextSeason(inputs(), target)],
     ["service credentials", () => requireCredentials(store, inputs())],
     ["guardian key", () => requireReplacedKey(store, settings.replacedGuardianKey)],
-    ["Cloudflare", () => requireCloudflare(new Platform(target, inputs(), store, false))],
+    ["Cloudflare", () => requireCloudflareResources(new Platform(target, inputs(), store, false))],
+    ["Workers' secrets", () => requireWorkerSecrets(new Platform(target, inputs(), store, false))],
   ];
 }
 
@@ -135,15 +137,26 @@ function requireCredentials(store: PrivateStore, inputs: Inputs) {
   identityInputSecrets(inputs, secrets);
 }
 
-function requireReplacedKey(store: PrivateStore, replaced: string) {
-  const key = store.read<Secrets>("secrets.json")?.deviceGuardian;
+export function requireReplacedKey(store: Pick<PrivateStore, "read">, replaced: string) {
+  const secrets = store.read<Secrets>("secrets.json");
+  const key = secrets?.deviceGuardian ?? secrets?.guardian;
   if (!key || BigInt(accountIdentity(key).publicKey) !== BigInt(replaced))
     throw new PublicError("replacedGuardianKey in season-change.json is not the key in use");
 }
 
-async function requireCloudflare(platform: Platform) {
-  await requireCloudflareResources(platform);
-  if (!(await platform.guardianKeysPresent())) throw new PublicError("the guardian Worker lacks a private key");
+export async function requireWorkerSecrets(platform: Pick<Platform, "store" | "inputs" | "secretsPresent">) {
+  const { store, inputs } = platform;
+  const secrets = currentSecrets(store, inputs)!;
+  const sentByThePublish = new Set(Object.keys(identityInputSecrets(inputs, secrets)));
+  const present = await Promise.all(
+    workers.map((worker) => {
+      const all = workerSecrets(worker, inputs, secrets, store.read<Keys>("keys.json")!, store.read(ADMIN_ACCESS));
+      const own = Object.entries(all).filter(([name]) => worker.id !== "identity" || !sentByThePublish.has(name));
+      return platform.secretsPresent(worker, Object.fromEntries(own));
+    }),
+  );
+  const lacking = workers.filter((_, index) => !present[index]).map(({ id }) => id);
+  if (lacking.length) throw new PublicError(`${lacking.join(", ")} lack one this commit gives them: run setup --apply`);
 }
 
 const requireChecksums = (directory: string) =>

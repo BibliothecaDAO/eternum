@@ -392,9 +392,9 @@ is refused, and a step stopped halfway is asked again.
 
 Step `ready` comes first and lists everything a later step would refuse without: the services' public keys in
 `deploy/release/production.json`, the chain's storage and release records, the pinned classes, the address book, the
-private directory with its credentials and season dates, Cloudflare's resources, the archives' checksums, and the box's
-operator token and co-signer settings. It is asked again before every step until the season's own shard stops. The
-release record is written on the commit production deploys, with N that commit's last release:
+private directory with its credentials and season dates, Cloudflare's resources, each Worker's secrets, the archives'
+checksums, and the box's operator token and co-signer settings. It is asked again before every step until the season's
+own shard stops. The release record is written on the commit production deploys, with N that commit's last release:
 
 ```sh
 bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N

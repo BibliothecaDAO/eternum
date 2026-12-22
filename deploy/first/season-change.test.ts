@@ -5,7 +5,14 @@ import { join } from "node:path";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
 import { changeArguments, refuseBackupHours } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";
-import { missing, requireDatesAhead, requireReleaseRecord, requireStorageRecord } from "./season-change/ready";
+import {
+  missing,
+  requireDatesAhead,
+  requireReleaseRecord,
+  requireReplacedKey,
+  requireStorageRecord,
+  requireWorkerSecrets,
+} from "./season-change/ready";
 import { runStep, showSteps } from "./season-change/run";
 import {
   BOARD_FILE,
@@ -17,6 +24,8 @@ import {
   type ChangeFacts,
   type Command,
 } from "./season-change/steps";
+import { ADMIN_ACCESS } from "./admin-access";
+import { accountIdentity } from "./chain";
 import { PublicError } from "./errors";
 import { environments, root } from "./settings";
 
@@ -233,6 +242,39 @@ test("a season already begun is never announced as the next one, even while its 
   const dates = { frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
   expect(() => requireDatesAhead(dates, Date.parse("2026-12-31T12:00:00Z"))).toThrow("holds a season that has begun");
   expect(() => requireDatesAhead(dates, Date.parse("2026-12-01T12:00:00Z"))).not.toThrow();
+});
+
+test("the key to replace is the one that approves devices today, whether or not it still approves wallets too", () => {
+  const holds = (secrets: object) => ({ read: <T>() => secrets as T });
+  const [wallets, devices] = ["0x11", "0x12"];
+  const publicKeyOf = (key: string) => accountIdentity(key).publicKey;
+  expect(() => requireReplacedKey(holds({ guardian: wallets }), publicKeyOf(wallets))).not.toThrow();
+  const split = holds({ guardian: wallets, deviceGuardian: devices });
+  expect(() => requireReplacedKey(split, publicKeyOf(devices))).not.toThrow();
+  expect(() => requireReplacedKey(split, publicKeyOf(wallets))).toThrow("is not the key in use");
+});
+
+test("a Worker that lacks a secret of this commit is named, and what the publish sends itself is not asked for", async () => {
+  const records: Record<string, object> = {
+    "secrets.json": { operator: "o", auth: "a", vapidPublic: "p", vapidPrivate: "v", guardian: "0x11" },
+    "keys.json": { deployer: "0x1", relay: "0x2", monitor: "0x3", launcher: "0x4", shardRelay: "0x5" },
+    [ADMIN_ACCESS]: { teamDomain: "t", audience: "x", writers: [] },
+  };
+  const store = { read: (name: string) => records[name], readText: () => undefined, writable: false };
+  const asked: Record<string, string[]> = {};
+  const platform = (lacking?: string) =>
+    ({
+      store,
+      inputs: { rpc: "https://l2.example", evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/k", resend: "r" },
+      secretsPresent: async ({ id }: { id: string }, secrets: Record<string, string>) => {
+        asked[id] = Object.keys(secrets);
+        return id !== lacking;
+      },
+    }) as unknown as Parameters<typeof requireWorkerSecrets>[0];
+  await requireWorkerSecrets(platform());
+  expect(asked.guardian).toEqual(["GUARDIAN_PRIVATE_KEY"]);
+  expect(asked.identity).not.toContain("EVM_RPC_URL");
+  await expect(requireWorkerSecrets(platform("relay"))).rejects.toThrow("relay lack one this commit gives them");
 });
 
 test("a chain is ready only with the records its own deploy asks for", async () => {
