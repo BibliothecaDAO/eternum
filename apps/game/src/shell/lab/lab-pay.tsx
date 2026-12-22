@@ -160,24 +160,27 @@ const LabPick = ({ wallet, view }: Pick<OtherTokensWindowProps, "wallet" | "view
 
 const LabWallets = () => <WalletsWindow methods={LAB_PAYMENT_METHODS} payer={usePayer()} pick={noop} onClose={noop} />;
 
+const LabDeclined = () => (
+  <RefusedWindow
+    title={purchaseSummary(PACK).label}
+    line={words.fragmentsPage.walletPay.declined}
+    again={noop}
+    onClose={noop}
+  />
+);
+
+const LAB_OWN_WINDOWS = { wallets: <LabWallets />, declined: <LabDeclined /> };
+
+export type LabPayState = keyof typeof LAB_OWN_WINDOWS | keyof typeof LAB_PICKS | keyof typeof LAB_DELIVERIES;
+
 const stateOf = <States extends object>(states: States, state: string): States[keyof States] | null =>
   Object.hasOwn(states, state) ? states[state as keyof States] : null;
 
 const windowOf = (state: string): ReactNode => {
-  if (state === "wallets") return <LabWallets />;
-  if (state === "declined")
-    return (
-      <RefusedWindow
-        title={purchaseSummary(PACK).label}
-        line={words.fragmentsPage.walletPay.declined}
-        again={noop}
-        onClose={noop}
-      />
-    );
   const pick = stateOf(LAB_PICKS, state);
   if (pick) return <LabPick {...pick} />;
   const delivery = stateOf(LAB_DELIVERIES, state);
-  return delivery && <LabDeliveryState {...delivery} />;
+  return delivery ? <LabDeliveryState {...delivery} /> : stateOf(LAB_OWN_WINDOWS, state);
 };
 
 export const LabPay = () => {

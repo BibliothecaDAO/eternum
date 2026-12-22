@@ -1,3 +1,4 @@
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const balanceAt = vi.hoisted(() => vi.fn<(token: string) => Promise<bigint>>());
@@ -80,6 +81,31 @@ it("asks before it signs a player out, and keeps them signed in when they stay",
   await page.press(words.profile.signOut);
   expect(signOut).toHaveBeenCalledOnce();
   expect(useIdentitySessionStore.getState().status).toBe("anonymous");
+});
+
+const signInAgain = () => act(async () => player.signIn());
+
+it("opens on its menu for a player who signs in again after signing out in it", async () => {
+  player = signInTestPlayer();
+  vi.spyOn(identityClient, "signOut").mockResolvedValue();
+  await openSettings();
+  await page.press(words.profile.signOut);
+  await page.press(words.profile.signOut);
+  expect(page.button(words.app.signIn)).toBeDefined();
+  await signInAgain();
+  expect(page.title()).toBe(words.profile.settings);
+  expect(page.text()).toContain(words.profile.signOut);
+});
+
+it("never opens on the deletion for who signs in after an account was deleted in it", async () => {
+  player = signInTestPlayer();
+  vi.spyOn(identityClient, "deleteAccount").mockResolvedValue();
+  await openSettings("deletion");
+  await page.press(words.accountDeletion.sendCode);
+  await page.type(words.wallet.stepCode, "482913");
+  expect(page.button(words.app.signIn)).toBeDefined();
+  await signInAgain();
+  expect(page.title()).toBe(words.profile.settings);
 });
 
 it("shows what the wallet still holds before an account goes, and deletes it with the emailed code alone", async () => {

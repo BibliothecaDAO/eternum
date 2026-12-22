@@ -962,6 +962,45 @@
       "action": "lab-only"
     }
   },
+  "message-invite": {
+    "label": "Message, invite friends",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/invite"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-bunker": {
+    "label": "Message, Starknet Bunker",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/bunker"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "message-redeemed": {
+    "label": "Message, code redeemed",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/home/message/redeemed"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
   "message-partner": {
     "label": "Message, partner check",
     "category": "shell-modal",

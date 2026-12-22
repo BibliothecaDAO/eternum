@@ -55,7 +55,8 @@ export const signInTestPlayer = ({
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue({ success: true, expires_at: 0 });
   if (hasWallet) noteDefaultWallet(realmsId, wallet);
-  useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
+  const signIn = () => useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
+  signIn();
   const restoreReads = answerWalletReads(recovering);
   const leave = () => {
     restoreReads();
@@ -65,5 +66,5 @@ export const signInTestPlayer = ({
     vi.restoreAllMocks();
     localStorage.clear();
   };
-  return { device, identity, leave };
+  return { device, identity, signIn, leave };
 };

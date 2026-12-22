@@ -109,5 +109,8 @@ export const answerWalletReads = (waiting: boolean) => {
       request.entrypoint === "get_escape_and_status" ? escapeAnswer() : call(request, block),
     waitForTransaction: async () => ({ isReverted: () => false }),
   });
-  return () => Object.assign(provider, { callContract, waitForTransaction });
+  return () => {
+    recoveryReadyAt = null;
+    Object.assign(provider, { callContract, waitForTransaction });
+  };
 };

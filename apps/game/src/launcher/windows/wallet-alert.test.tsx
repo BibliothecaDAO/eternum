@@ -1,6 +1,10 @@
+import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { readWalletEscapeAgain } from "@/hooks/context/wallet-escape";
+import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
+import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { settled } from "@/testing/launcher-page";
 import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -29,6 +33,22 @@ it("warns the owner of a standing recovery until their passkey cancels it, at no
     { contractAddress: REALMS_WALLET_ADDRESS, entrypoint: "cancel_escape", calldata: [] },
   ]);
   await settled(() => expect(page.dialog()).toBeNull());
+});
+
+it("warns of a recovery found after the owner closed the wallet's update", async () => {
+  player = signInTestPlayer();
+  vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.update);
+  page = await openWindowInTestPage(<WalletAlert />);
+  await settled(() => expect(page.title()).toBe(words.wallet.update.title));
+  await page.press(words.close);
+  expect(page.dialog()).toBeNull();
+  const restoreReads = answerWalletReads(true);
+  await act(() => readWalletEscapeAgain(REALMS_WALLET_ADDRESS));
+  await settled(() => expect(page.title()).toBe(words.wallet.realmsWallet));
+  await settled(() => expect(page.button(words.wallet.cancelRecovery)?.disabled).toBe(false));
+  await page.press(words.wallet.cancelRecovery);
+  await settled(() => expect(page.dialog()).toBeNull());
+  restoreReads();
 });
 
 it("warns in a browser that was signed out, and stays shut once closed", async () => {

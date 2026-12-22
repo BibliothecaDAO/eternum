@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
+import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
 import type { AppShellModalKind } from "@/app";
+import type { LabConnectStep, LabDoorwayState, LabPartnerState } from "@/shell/lab/app-lab-flows";
+import type { LabMessageName } from "@/shell/lab/lab-messages";
+import type { LabPayState } from "@/shell/lab/lab-pay";
 import type { LabWindow } from "@/shell/lab/lab-window";
 import type { DesktopAppPlace } from "@/ui/design-system/kit/words";
 import type { FrontierOverlaySheetKind } from "../frontier-hud";
@@ -142,21 +146,94 @@ const LAB_WINDOW_SWEEP = {
   invite: "window-invite",
 } as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["shown"]>, PanelSweepId>;
 
-const LAUNCHER_STEP_SWEEP = [
-  "sign-in-code",
-  "sign-in-handoff",
-  "sign-in-name",
-  "pay-wallets",
-  "pay-tokens",
-  "pay-refused",
-  "pay-delivered",
-  "message-alerts",
-  "message-gift",
-  "message-news",
-  "message-partner",
-  "doorway",
-  "doorway-founding",
-] as const satisfies readonly PanelSweepId[];
+const LAB_CONNECT_SWEEP = {
+  start: "shell-sign-in",
+  "start-refused": "shell-sign-in",
+  opening: "shell-sign-in",
+  code: "sign-in-code",
+  "code-refused": "sign-in-code",
+  handoff: "sign-in-handoff",
+  name: "sign-in-name",
+  "name-refused": "sign-in-name",
+  "name-email": "sign-in-name",
+} as const satisfies Record<LabConnectStep, PanelSweepId>;
+
+const LAB_PAY_SWEEP = {
+  wallets: "pay-wallets",
+  declined: "pay-refused",
+  pick: "pay-tokens",
+  "pick-every": "pay-tokens",
+  "pick-one": "pay-tokens",
+  "pick-solana": "pay-tokens",
+  sending: "pay-tokens",
+  reading: "pay-tokens",
+  nothing: "pay-tokens",
+  "read-failed": "pay-tokens",
+  "price-failed": "pay-tokens",
+  "switch-chain": "pay-tokens",
+  asking: "pay-delivered",
+  confirming: "pay-delivered",
+  delivering: "pay-delivered",
+  delivered: "pay-delivered",
+  "delivered-fragments": "pay-delivered",
+  gift: "pay-delivered",
+  expired: "pay-delivered",
+  unread: "pay-delivered",
+} as const satisfies Record<LabPayState, PanelSweepId>;
+
+const LAB_MESSAGE_SWEEP = {
+  alerts: "message-alerts",
+  "alerts-attack": "message-alerts",
+  "alerts-install": "message-alerts",
+  invite: "message-invite",
+  bunker: "message-bunker",
+  news: "message-news",
+  "gift-one": "message-gift",
+  "gift-grouped": "message-gift",
+  "gift-referral": "message-gift",
+  "gift-invited": "message-gift",
+  "gift-giveaway": "message-gift",
+  "gift-bunker": "message-gift",
+  "gift-season-one": "message-gift",
+  redeemed: "message-redeemed",
+} as const satisfies Record<LabMessageName, PanelSweepId>;
+
+const LAB_PARTNER_SWEEP = {
+  ask: "message-partner",
+  connecting: "message-partner",
+  signing: "message-partner",
+  checking: "message-partner",
+  verified: "message-partner",
+  "not-listed": "message-partner",
+  taken: "message-partner",
+  unproven: "message-partner",
+  declined: "message-partner",
+  failed: "message-partner",
+} as const satisfies Record<LabPartnerState, PanelSweepId>;
+
+const LAB_DOORWAY_SWEEP = {
+  map: "doorway",
+  spectator: "doorway",
+  "sign-in": "doorway",
+  waiting: "doorway",
+  "no-seat": "doorway",
+  preparing: "doorway",
+  "map-failed": "doorway",
+  devices: "doorway",
+  ended: "doorway",
+  founding: "doorway-founding",
+} as const satisfies Record<LabDoorwayState, PanelSweepId>;
+
+const LAB_PAGE_SWEEP: Record<string, Record<string, PanelSweepId>> = {
+  "window/:name": LAB_WINDOW_SWEEP,
+  "connect/:step": LAB_CONNECT_SWEEP,
+  "doorway/:state": LAB_DOORWAY_SWEEP,
+  "pay/:state": LAB_PAY_SWEEP,
+  "message/:name": LAB_MESSAGE_SWEEP,
+  "partner/:state": LAB_PARTNER_SWEEP,
+};
+
+const UNSWEPT_LAB_PAGES = ["share/cards"];
 
 const STATIC_ROUTE_PATTERN = /^\/[^:]*$/;
 
@@ -177,8 +254,7 @@ describe("panel sweep registry", () => {
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
       ...Object.values(SHELL_ROUTE_SWEEP).flat(),
       ...Object.values(SHELL_MODAL_SWEEP),
-      ...Object.values(LAB_WINDOW_SWEEP),
-      ...LAUNCHER_STEP_SWEEP,
+      ...Object.values(LAB_PAGE_SWEEP).flatMap((states) => Object.values(states)),
     ]);
     const registered = new Set(Object.keys(PANEL_SWEEP_REGISTRY));
     expect([...referenced].sort()).toEqual([...registered].sort());
@@ -297,12 +373,26 @@ describe("panel sweep registry", () => {
     for (const tag of labTags) {
       if (/\bindex\b/.test(tag)) continue;
       if (/path="\*"/.test(tag)) continue;
-      if (/SettingsRedirect|element=\{<Lab/.test(tag)) continue;
+      if (/SettingsRedirect/.test(tag)) continue;
+      const labPage = tag.match(/path="([^"]+)"/)?.[1];
+      if (labPage && (Object.hasOwn(LAB_PAGE_SWEEP, labPage) || UNSWEPT_LAB_PAGES.includes(labPage))) continue;
       if (!/path=\{SHELL_ROUTE_PATHS(?:\.[a-zA-Z0-9_]+|\["[^"]+"\])\.slice\(1\)\}/.test(tag)) {
         unmappedLab.push(tag.replace(/\s+/g, " ").trim());
       }
     }
     expect(unmappedLab).toEqual([]);
+  });
+
+  it("opens every swept lab page on one of that page's own states", () => {
+    for (const [route, states] of nonEmpty(Object.entries(LAB_PAGE_SWEEP))) {
+      const page = route.split("/")[0];
+      const opened = Object.entries(PANEL_SWEEP_REGISTRY).flatMap(([id, { local }]) => {
+        const state =
+          "path" in local ? local.path.match(new RegExp(`^/lab/app/[^/]+/${page}/([^/]+)$`))?.[1] : undefined;
+        return state ? [{ id, state }] : [];
+      });
+      for (const { id, state } of nonEmpty(opened)) expect(states[state], `${route} ${state}`).toBe(id);
+    }
   });
 
   it("enforces that Frontier overlay sheets in frontier-hud.tsx and modals in app.tsx stay mapped", () => {

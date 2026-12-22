@@ -373,22 +373,21 @@ The right column's layout has a command: `pnpm --dir apps/game prove:chat <base-
 window, and on `/lab/kit/chat?state=rail` the real rail (Events with its Log count, the panels lab's real picked army,
 chat open or closed, the build tag) from 1920×1080 down to 1280×720: the details and chat share the column, each kept to
 its least height (on a short screen the column scrolls as a whole), the Events name reads whole, nothing covers the
-build tag, and a wheel over a panel never reaches the map's canvas (`scripts/prove-hud-chat.mjs`). Open chat goes away
-on a click on the map (the map's own click, `three/managers/map-click.ts`); a drag only moves the map, chat staying
-open. It also opens chat from the strip on `/lab/kit/chat?state=closed` at a desktop's and a phone's size: every channel
-opens on its newest message, drawn there on its first frame; a message arriving keeps a reader on the newest there, and
-one scrolled up to read stays put with **New messages** to jump down (the lab's **A message arrives** delivers one).
-`&view=messages` opens Messages over the lab's three conversations, `&view=conversation` the one with Isolde, who is
-offline. On the open pane, at 1440×900 and on a phone with touch, it reads the history's mentions and types `@` to list,
-pick and send one. It opens Aldric's card from his name and checks his realm, **Mute**, **Unmute** and **Message**, and
-the online count. On the app lab it opens the app's chat: the desktop bar's **Chat** pane over Play (`/lab/app/home`,
-Global's history and field, `Escape`), the phone's page filling `/lab/app/home/chat` between the top band and the tabs;
-and Frontier's phone Chat sheet (`/lab/kit/hud/chat`) on the place bar with the map in view above it, its rooms' tabs in
-its head row beside its name and its cross, one line per message (name, words, time); while the keyboard is up the strip
-and Next up step aside with the place bar, leaving the tabs, the history and the field (under a 533 px keyboard). There
-too it reads the room's place chips (the lab realm's opens, a gone army's is inert and says gone), shares the realm
-selected on the map with the place button, and sends it. Messages' unread counts are the server's: read on one of a
-player's devices, a conversation clears on the others too.
+build tag, and a wheel over a panel never reaches the map's canvas (`scripts/prove-hud-chat.mjs`; `keyboard` as a third
+argument runs its phone keyboard records alone). Open chat goes away on a click on the map (the map's own click,
+`three/managers/map-click.ts`); a drag only moves the map, chat staying open. It also opens chat from the strip on
+`/lab/kit/chat?state=closed` at a desktop's and a phone's size: every channel opens on its newest message, drawn there
+on its first frame; a message arriving keeps a reader on the newest there, and one scrolled up to read stays put with
+**New messages** to jump down (the lab's **A message arrives** delivers one). `&view=messages` opens Messages over the
+lab's three conversations, `&view=conversation` the one with Isolde, who is offline. On the open pane, at 1440×900 and
+on a phone with touch, it reads the history's mentions and types `@` to list, pick and send one. It opens Aldric's card
+from his name and checks his realm, **Mute**, **Unmute** and **Message**, and the online count. It opens Frontier's
+phone Chat sheet (`/lab/kit/hud/chat`) on the place bar with the map in view above it, its rooms' tabs in its head row
+beside its name and its cross, one line per message (name, words, time); while the keyboard is up the strip and Next up
+step aside with the place bar, leaving the tabs, the history and the field (under a 533 px keyboard). There too it reads
+the room's place chips (the lab realm's opens, a gone army's is inert and says gone), shares the realm selected on the
+map with the place button, and sends it. Messages' unread counts are the server's: read on one of a player's devices, a
+conversation clears on the others too.
 
 Before play opens, every action is shown but shut, with **Starts in …** under the actions; a map order or a way into a
 workspace says the same instead of sending (`src/utils/can-issue-orders.ts`).
@@ -859,8 +858,8 @@ the partner's list is loaded (`PUT /api/operator/partners/<partner>/wallets?acco
 file is the list); the icon is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged
 accounts: `GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`,
 `apps/realms/server/partner-checks.ts`; lab:
-`/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
-The standing popups take one turn at a time: one due while another stands waits for it to close, popups waiting together
+`/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed>`). The
+standing popups take one turn at a time: one due while another stands waits for it to close, popups waiting together
 open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner opens when the banner ends;
 `shell/standing-prompts.ts`). News cards take the same turn. Every announcement is one card (`HudBanner` with its timer
 bar: icon, Aspect mark where it has one, kicker, title, line): news under the top bar
@@ -1071,8 +1070,7 @@ season founds in that Order's Aspect (its Orders offered, the other Aspects shut
 the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Aspect> for
 free** (a free home in that Aspect, no Realm sent).
 
-Presentation: `/lab/app/wallet-ready/doorway/aspect`, `aspect-realm`, `aspect-kept` and `realm-side` (the warning) under
-`/lab/app/wallet-ready/doorway/` mount the production picker. The full founding flow is
+Presentation: `/lab/app/wallet-ready/doorway/founding` mounts the production picker. The full founding flow is
 `/lab/game?scenario=aspect-settle`; the canonical playtest's `--steps lab-aspect-settle` opens Play, verifies no
 automatic founding, taps an Aspect and checks the command plus resulting membership facts, no army, and the starting
 stores from `contracts/l3/world-native/schema/release-definition.json` (Knights at home, wheat, labor, and no Essence).
