@@ -435,4 +435,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "d04d35dabf993a14185686ef24f95401687e40a1f3528e30aa959f2178d3c19d";
+export const nativeBalanceIdentity = "a1749b0a538786cb3ac2520e4fd765c131c1b89aa3b82c53d25093bf9f25a41e";
