@@ -32,7 +32,7 @@ import { feltEquals } from "../client/herald-http";
 import { divideByPrecision } from "../utils/utils";
 import { deliveryLandsAt } from "../utils/resource-arrivals";
 import type { NativeStoryVariant } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { battleSidesOf, type BattleSide } from "./battle-sides";
+import { battleSidesOf, fightSidesOf, type BattleSide } from "./battle-sides";
 
 type StoryEventIcon =
   | "realm"
@@ -392,11 +392,12 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
   },
   BattleEvent: (event, payload, store, resolvePlayerName) => {
     const { attacker, defender } = battleSidesOf(payload);
+    const { army, guard } = fightSidesOf(payload);
     const frontier = isFrontier(store);
     const attackerName = nameFightParticipant(attacker.player, payload.attacker_id, store, resolvePlayerName);
     const defenderName = nameFightParticipant(defender.player, payload.defender_id, store, resolvePlayerName);
     const outcome = frontier
-      ? VERDICT_WORDS[fightVerdict({ army: attacker.after, guard: defender.after })]
+      ? VERDICT_WORDS[fightVerdict({ army: army.after, guard: guard.after })]
       : battleOutcome(
           { name: attackerName, standing: attacker.after > 0n },
           { name: defenderName, standing: defender.after > 0n },
@@ -410,15 +411,16 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       `${label} losses: ${formatResourceAmount(value.before - value.after)}`,
       `${label} Troops Left: ${formatResourceAmount(value.after)}`,
     ];
+    const place = (value: BattleSide, entityId: unknown, name: string | undefined) =>
+      describeEntity(entityId, store) ?? (frontier && toBigIntSafe(value.player) === 0n ? name : "Army");
     const sides = `${attackerName ?? "Attacker"} vs ${defenderName ?? "Defender"}`;
     // The viewer's own loss leads: who won is then plain, and the army it cost is what they need to read.
     const lost = frontier ? null : lostArmyLine(payload, event.viewerAddress ?? null);
     return {
       title: lost ? `${lost} · ${sides}` : `${sides} · ${outcome}`,
       description: joinPieces([
-        `Attacker [${attackerName}]: ${describeEntity(payload.attacker_id, store) ?? "Army"}`,
-        // A cleared site has no Structure left to describe; its name is the side's own.
-        `Defender [${defenderName}]: ${describeEntity(payload.defender_id, store) ?? (frontier && toBigIntSafe(defender.player) === 0n ? defenderName : "Army")}`,
+        `Attacker [${attackerName}]: ${place(attacker, payload.attacker_id, attackerName)}`,
+        `Defender [${defenderName}]: ${place(defender, payload.defender_id, defenderName)}`,
         ...side("Attacker", attacker, payload.attacker_id),
         ...side("Defender", defender, payload.defender_id),
         `Outcome: ${outcome}`,

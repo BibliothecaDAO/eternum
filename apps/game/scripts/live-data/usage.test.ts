@@ -159,6 +159,17 @@ describe("naming a transaction by what it wrote", () => {
     expect(rows.at(-1)).toMatchObject({ command: "Attack", options: { target: "structure", won: true } });
   });
 
+  it("names an ambush the exploration that uncovered it, by the army's player", () => {
+    const ambush = {
+      kind: "event" as const,
+      model: "BattleEvent",
+      key: { attacker_id: "0x9", defender_id: "0xa", attacker_owner: "0x0" },
+      value: { winner_id: "0x1", attacker: { player: "0x0" }, defender: { player: PLAYER } },
+    };
+    const rows = named([...tx(2, structure("0x1", PLAYER), army("0xa", "0x1")), ...tx(2, ambush)]);
+    expect(rows.at(-1)).toMatchObject({ command: "Explore", options: { spire: false }, player: PLAYER });
+  });
+
   it("tells Automation's production (several outputs) from a manual run (one)", () => {
     const output = (resource: number) => ({
       received_resource_type: hex(resource),

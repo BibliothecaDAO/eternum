@@ -191,6 +191,7 @@ function nameFight(t: Transaction, mode: Mode | null, owners: Owners): Named | n
   if (t.has("BattleEvent")) {
     const body = t.story("BattleEvent");
     const key = t.stories.find((story) => story.name === "BattleEvent")!.event.key;
+    if (big(body.attacker.player) === 0n) return ["Explore", { spire: false }, body.defender.player];
     const defenderIsArmy = owners.isArmy(key.defender_id);
     const target = !owners.isArmy(key.attacker_id)
       ? "guard attacks army"
@@ -199,11 +200,10 @@ function nameFight(t: Transaction, mode: Mode | null, owners: Owners): Named | n
         : defenderIsArmy
           ? "army"
           : "structure";
-    const player = big(body.attacker.player) === 0n ? null : body.attacker.player;
     return [
       "Attack",
       { target, won: body.winner_id === key.attacker_owner, captured: t.has("StructureCapturedStory") },
-      player,
+      body.attacker.player,
     ];
   }
   if (t.has("StructureCapturedStory")) return ["Capture (walk-in)", {}, t.storyOwner];

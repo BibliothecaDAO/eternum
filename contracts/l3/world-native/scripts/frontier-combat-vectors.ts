@@ -3,7 +3,11 @@ import { buildNativePreset } from "../../../../config/deployer/clean/config/nati
 import { loadNativePresetConfiguration } from "../../../../config/deployer/clean/registrar/native-preset";
 import { FRONTIER_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 
-const fixture = new URL("../tests/fixtures/frontier-combat-v2.txt", import.meta.url);
+const fixture = new URL("../tests/fixtures/frontier-combat-v3.txt", import.meta.url);
+const FIGHT_PAIRS = 100;
+const AMBUSH_PAIRS = 10;
+const EXCHANGES = (FIGHT_PAIRS + AMBUSH_PAIRS) * 2;
+const RECORD_FELTS = 24;
 const staminaFields = [
   "stamina_gain_per_tick",
   "stamina_initial",
@@ -29,8 +33,8 @@ function buildInputs(): string {
     FRONTIER_PRESET_ID,
   );
   const header = [
-    2,
-    200,
+    3,
+    EXCHANGES,
     ...Object.values(rules.troop_damage_config),
     ...staminaFields.map((field) => Number(rules.troop_stamina_config[field])),
     rules.tick_config.armies_tick_in_seconds,
@@ -47,8 +51,16 @@ function buildInputs(): string {
   const fullStamina = [stamina.stamina_knight_max, stamina.stamina_paladin_max, stamina.stamina_archer_max].map(Number);
   const tick = 100;
   const timestamp = tick * rules.tick_config.armies_tick_in_seconds;
-  for (let pair = 0; pair < 100; pair++) {
-    const attacker = [0, pair % 3, BigInt(1 + draw(30_000)) * 1_000_000_000n, fullStamina[0]!, tick, (pair % 5) * 10];
+  for (let pair = 0; pair < FIGHT_PAIRS + AMBUSH_PAIRS; pair++) {
+    const ambush = pair >= FIGHT_PAIRS;
+    const attacker = [
+      ambush ? (pair % 2) * 2 : 0,
+      ambush ? 0 : pair % 3,
+      BigInt(1 + draw(30_000)) * 1_000_000_000n,
+      ambush ? 0 : fullStamina[0]!,
+      tick,
+      ambush ? 0 : (pair % 5) * 10,
+    ];
     const defenderCategory = Math.floor(pair / 18) % 3;
     const defender = [
       defenderCategory,
@@ -67,7 +79,8 @@ function buildInputs(): string {
           timestamp,
           tick,
           0,
-          Math.floor(pair / 9) % 2,
+          ambush ? 0 : Math.floor(pair / 9) % 2,
+          Number(ambush),
           ...attacker,
           ...defender,
           0,
@@ -85,14 +98,14 @@ function recordOutcomes(logPath: string): void {
   const fields = readFileSync(fixture, "utf8").trim().split(/\s+/);
   const headerLength = 2 + 5 + staminaFields.length + 1;
   const records = [...readFileSync(logPath, "utf8").matchAll(/FRONTIER_EXCHANGE (\d+) (\d+) (\d+) (\d+) (\d+)/g)];
-  if (records.length !== 200 || fields.length !== headerLength + 200 * 23) {
-    throw new Error("Expected exactly 200 contract outcomes");
+  if (records.length !== EXCHANGES || fields.length !== headerLength + EXCHANGES * RECORD_FELTS) {
+    throw new Error(`Expected exactly ${EXCHANGES} contract outcomes`);
   }
   for (const [index, record] of records.entries()) {
     if (Number(record[1]) !== index) throw new Error("Contract outcomes are not in case order");
-    const start = headerLength + index * 23;
+    const start = headerLength + index * RECORD_FELTS;
     if (Number(fields[start]) !== index) throw new Error("Unexpected combat input layout");
-    fields.splice(start + 19, 4, ...record.slice(2));
+    fields.splice(start + RECORD_FELTS - 4, 4, ...record.slice(2));
   }
   writeFileSync(fixture, fields.join("\n") + "\n");
 }

@@ -24,6 +24,7 @@ pub struct Exchange {
     pub current_tick: u64,
     pub attacker_is_structure_guard: bool,
     pub defender_is_structure_guard: bool,
+    pub ambush: bool,
     pub attacker: Side,
     pub defender: Side,
     pub expected: Outcome,
@@ -37,12 +38,12 @@ pub struct Outcome {
     pub defender_stamina_after: u64,
 }
 pub fn check_vectors(record: bool) {
-    let input = read_txt(@FileTrait::new("../fixtures/frontier-combat-v2.txt"));
+    let input = read_txt(@FileTrait::new("../fixtures/frontier-combat-v3.txt"));
     let mut fields = input.span();
     let version: u32 = Serde::deserialize(ref fields).unwrap();
     let count: u32 = Serde::deserialize(ref fields).unwrap();
-    assert_eq!(version, 2);
-    assert_eq!(count, 200);
+    assert_eq!(version, 3);
+    assert_eq!(count, 220);
     let damage: TroopDamageConfig = Serde::deserialize(ref fields).unwrap();
     let stamina: TroopStaminaConfig = Serde::deserialize(ref fields).unwrap();
     let tick_interval: u64 = Serde::deserialize(ref fields).unwrap();
@@ -100,6 +101,7 @@ pub fn resolve_exchange(
                 defender_biome: exchange.biome.into(),
                 attacker_is_structure_guard: exchange.attacker_is_structure_guard,
                 defender_is_structure_guard: exchange.defender_is_structure_guard,
+                ambush: exchange.ambush,
                 ..Default::default(),
             },
             stamina,

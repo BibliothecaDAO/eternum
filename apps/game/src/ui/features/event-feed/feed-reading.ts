@@ -2,7 +2,7 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 
-import { configManager, findGain, siteDisplayName } from "@bibliothecadao/eternum";
+import { configManager, findGain, isAmbush, siteDisplayName } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   buildingName,
@@ -83,6 +83,11 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       };
     }
     case "BattleEvent": {
+      if (isAmbush(payload))
+        return {
+          actor: playerOwner((payload.defender as Record<string, unknown>).player),
+          words: story.presentation.title,
+        };
       const attacker = payload.attacker as Record<string, unknown>;
       const defender = payload.defender as Record<string, unknown>;
       const verdict = fightVerdict({ army: BigInt(String(attacker.after)), guard: BigInt(String(defender.after)) });

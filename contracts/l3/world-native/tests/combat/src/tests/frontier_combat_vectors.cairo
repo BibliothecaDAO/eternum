@@ -2,7 +2,7 @@ pub use world_test_support::tests::frontier_combat_vectors::*;
 
 
 #[test]
-fn frontier_combat_matches_two_hundred_shared_exchanges() {
+fn frontier_combat_matches_every_shared_exchange() {
     check_vectors(false);
 }
 

@@ -122,6 +122,16 @@ describe("a Frontier day's best moment", () => {
     });
   });
 
+  it("counts a site whose foe ambushed the army and fell as a clear", () => {
+    const [battle, payout] = won(4, StructureType.Rift, 4_000, null);
+    const { attacker, defender } = battle!.storyPayload as Record<string, object>;
+    const ambush = {
+      ...battle!,
+      storyPayload: { attacker_id: 4, defender_id: 70, attacker: { ...defender, player: "0x0" }, defender: attacker },
+    };
+    expect(dayBest([ambush, payout!], 1)).toMatchObject({ kind: "clear", site: "Rift", guard: 4_000 });
+  });
+
   it("is the land revealed on a day with no clear", () => {
     expect(dayBest([{ story: "ExplorationReward", storyPayload: {}, timestampMs: at(1) }], 1)).toEqual({
       kind: "reveals",
