@@ -15,6 +15,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 
 import { DeliveryWindow } from "../shop/pay/delivery-window";
+import { PrizeWalletWindow } from "./prize-wallet-window";
+import { SettingsWindow } from "./settings-window";
 import { WalletAlert } from "./wallet-alert";
 import { WalletBackupWindow } from "./wallet-backup-window";
 
@@ -78,6 +80,31 @@ const confirm = async (verb: string) => {
   await page.press(verb);
 };
 
+const buy = async (rail: "evm" | "solana") => {
+  vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 1_000 });
+  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [] });
+  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation(async ({ seen }) => ({
+    reached: [],
+    seen: seen ?? [],
+  }));
+  useConnected.setState({ wallet: MASK() });
+  const onDone = vi.fn();
+  page = await openWindowInTestPage(
+    <DeliveryWindow
+      inFlight={{ ...PAID, rail }}
+      questBonusPercent={null}
+      onSettled={() => {}}
+      onAgain={() => {}}
+      onClose={() => {}}
+      onDone={onDone}
+    />,
+  );
+  await settled(() => expect(page.button(words.shop.collect)).toBeTruthy());
+  await act(async () => {});
+  await page.press(words.shop.collect);
+  return onDone;
+};
+
 it("adds the connected Ethereum wallet once it signed for this Realms wallet and the passkey confirmed", async () => {
   standAs("open");
   await openBackup();
@@ -122,6 +149,24 @@ it("offers no adding while no backup page is published", async () => {
   expect(page.button(said.choose)).toBeFalsy();
 });
 
+it.each([
+  ["the wallet window", <PrizeWalletWindow onClose={() => {}} />, words.wallet.prizesGoHere],
+  ["the deletion", <SettingsWindow opensAt="deletion" onClose={() => {}} />, words.accountDeletion.stays[0]],
+])("says nothing of a backup in %s while no backup page is published", async (_window, window, shown) => {
+  standAs("closed");
+  page = await openWindowInTestPage(window);
+  await settled(() => expect(page.text()).toContain(shown));
+  await act(async () => {});
+  expect(page.text()).not.toMatch(/backup/i);
+});
+
+it("ends an Ethereum payment without offering a backup while no backup page is published", async () => {
+  standAs("closed");
+  expect(await buy("evm")).toHaveBeenCalledOnce();
+  expect(readStanding).toHaveBeenCalledOnce();
+  expect(page.text()).not.toMatch(/backup/i);
+});
+
 it("never reads an unread standing as no backup", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   readStanding.mockRejectedValue(new Error("WALLET_STANDING_UNREAD"));
@@ -143,31 +188,6 @@ it("asks to update the wallet only when a new co-signer waits", async () => {
   page = await openWindowInTestPage(<WalletAlert />);
   await settled(() => expect(page.title()).toBe(words.wallet.update.title));
 });
-
-const buy = async (rail: "evm" | "solana") => {
-  vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 1_000 });
-  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [] });
-  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation(async ({ seen }) => ({
-    reached: [],
-    seen: seen ?? [],
-  }));
-  useConnected.setState({ wallet: MASK() });
-  const onDone = vi.fn();
-  page = await openWindowInTestPage(
-    <DeliveryWindow
-      inFlight={{ ...PAID, rail }}
-      questBonusPercent={null}
-      onSettled={() => {}}
-      onAgain={() => {}}
-      onClose={() => {}}
-      onDone={onDone}
-    />,
-  );
-  await settled(() => expect(page.button(words.shop.collect)).toBeTruthy());
-  await act(async () => {});
-  await page.press(words.shop.collect);
-  return onDone;
-};
 
 it("offers the Ethereum wallet that just paid as a backup, once, and takes no for an answer", async () => {
   standAs("open");

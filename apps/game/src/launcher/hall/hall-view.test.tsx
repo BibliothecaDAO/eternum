@@ -486,6 +486,18 @@ it("puts the Shop before sending LORDS out, and names the backup wallet with the
   await settled(() => expect(document.body.textContent).toContain(words.wallet.backup.removeLine));
 });
 
+it("shows no way to a backup in the Wallet while no backup page is published", async () => {
+  noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
+  const readStanding = vi
+    .spyOn(identityClient, "readWalletStanding")
+    .mockResolvedValue({ ...LAB_WALLET_STANDINGS.open, backupPage: null });
+  const { page } = await openHall(WALLET_PATH);
+  await settled(() => expect(page.textContent).toContain(shortAddress(LAB_REALMS_WALLET.address)));
+  await settled(() => expect(readStanding).toHaveBeenCalledOnce());
+  await act(async () => {});
+  expect(page.textContent).not.toMatch(/backup/i);
+});
+
 it("lets a player with a linked wallet replace it, unlink it or recover it", async () => {
   noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
   await signedIn(playerNamed("Maelis", LAB_REALMS_WALLET.address));
