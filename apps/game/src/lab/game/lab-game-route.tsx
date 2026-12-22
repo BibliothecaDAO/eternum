@@ -22,16 +22,13 @@ export const LabGameRoute = () => {
       (error: unknown) => setState(String(error)),
     );
   }, []);
-  if (state === "installing") return <FirstFrame />;
-  if (state !== "ready")
+  if (state !== "ready" && state !== "installing")
     return (
       <div className="lab-loading" role="status">
         {state}
       </div>
     );
   return (
-    <SceneRoute fallback={<FirstFrame />}>
-      <GameClientApp />
-    </SceneRoute>
+    <SceneRoute fallback={<FirstFrame />}>{state === "installing" ? <FirstFrame /> : <GameClientApp />}</SceneRoute>
   );
 };

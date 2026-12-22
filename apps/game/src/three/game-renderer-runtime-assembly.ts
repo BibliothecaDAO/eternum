@@ -7,7 +7,7 @@ import { createRendererEffectsRuntime } from "./renderer-effects-runtime";
 import { createRendererMonitoringRuntime } from "./renderer-monitoring-runtime";
 import { createRendererRouteRuntime } from "./renderer-route-runtime";
 import { createRendererRuntimeAssembly } from "./renderer-runtime-assembly";
-import type { GameInterface } from "./game-ui/game-interface";
+import type { MatchDisplay } from "./app-screen";
 import type { RendererSessionRuntime } from "./renderer-session-runtime";
 import type { RendererSupportRuntimeRegistry } from "./renderer-support-runtime-registry";
 import { getContactShadowResources } from "./utils/contact-shadow";
@@ -19,7 +19,7 @@ import type { TransitionManager } from "@/three/managers/transition-manager";
 import type { RendererSurfaceLike } from "./renderer-backend";
 
 export interface GameRendererRuntimeState {
-  display?: GameInterface;
+  display?: MatchDisplay;
   controls?: MapControls;
   hexceptionScene?: HexceptionScene;
   hudScene?: HUDScene;
@@ -89,7 +89,7 @@ function createGameRendererEffectsBridgeRuntime(input: CreateGameRendererRuntime
       const runtimeState = input.resolveRuntimeState();
 
       return createRendererEffectsRuntime({
-        display: runtimeState.display as GameInterface,
+        display: runtimeState.display as MatchDisplay,
         scenes: {
           hexceptionScene: runtimeState.hexceptionScene as HexceptionScene,
           worldmapScene: runtimeState.worldmapScene as WorldmapScene,

@@ -1,0 +1,165 @@
+import { PerspectiveCamera } from "three";
+
+import { HUD_QUERIES } from "@/tokens";
+import type { AppScreen } from "@/three/app-screen";
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
+import { createPipelineCompiler } from "@/three/pipeline-compiler";
+import { runRaceLoop } from "@/three/race/race-backend";
+import { settledRenderProfile } from "@/three/render-profile";
+import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
+
+import { CameraWalk } from "./camera-walk";
+import type { Place, PlaceFiles, PlaceScreen } from "./place";
+
+interface Standing {
+  files: PlaceFiles;
+  place: Place;
+  camera: PerspectiveCamera;
+  walk: CameraWalk;
+}
+
+const PIECE_MS = 4;
+const SCENE_NAME = "launcher";
+const CAMERA_REACH = { near: 0.1, far: 600 } as const;
+
+const nextFrame = () => new Promise<void>((resolve) => void requestFrameOrTimeout(() => resolve()));
+
+const inPieces = (): (() => Promise<void>) => {
+  let until = performance.now() + PIECE_MS;
+  return async () => {
+    if (performance.now() < until) return;
+    await nextFrame();
+    until = performance.now() + PIECE_MS;
+  };
+};
+
+const placeScreen = (): PlaceScreen => ({
+  width: window.innerWidth,
+  height: window.innerHeight,
+  phone: !window.matchMedia(HUD_QUERIES.desktop).matches,
+});
+
+const movesAreCut = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export class Launcher {
+  private standing: Standing | null = null;
+  private stopLoop: (() => void) | null = null;
+  private turn = 0;
+
+  constructor(private readonly screen: AppScreen) {
+    const cut = () => this.standing?.walk.cut();
+    window.addEventListener("pointerdown", cut, { capture: true });
+    window.addEventListener("keydown", cut, { capture: true });
+    window.addEventListener("resize", () => this.fitCamera());
+  }
+
+  async goTo<Built extends Place>(files: PlaceFiles<Built>): Promise<Built | null> {
+    const turn = ++this.turn;
+    if (this.standing?.files === files) return this.returnTo(this.standing) as Built;
+    const left = this.walkOut();
+    const next = await this.build(files, () => this.turn === turn);
+    await left;
+    if (this.turn !== turn) {
+      next?.place.dispose();
+      return null;
+    }
+    if (next) this.swapTo(next);
+    return next && (next.place as Built);
+  }
+
+  async walkOut(): Promise<void> {
+    if (!this.standing || !this.stopLoop) return;
+    const move = this.standing.place.leaveTo?.(placeScreen());
+    if (move) await this.standing.walk.leave(move);
+  }
+
+  pause(): void {
+    this.turn += 1;
+    this.stopDrawing();
+    this.standing?.place.hide?.();
+    this.screen.standPlace(false);
+  }
+
+  leaveLand(): void {
+    this.pause();
+    this.standing?.place.dispose();
+    this.standing = null;
+  }
+
+  private returnTo(standing: Standing): Place {
+    const { place, walk } = standing;
+    walk.standAt(() => place.stand(placeScreen()));
+    this.show(standing);
+    return place;
+  }
+
+  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+    const breathe = inPieces();
+    const camera = new PerspectiveCamera(
+      40,
+      window.innerWidth / window.innerHeight,
+      CAMERA_REACH.near,
+      CAMERA_REACH.far,
+    );
+    const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
+    await files.load();
+    if (!isWanted()) return null;
+    const place = await files.build({ compile, screen: placeScreen, breathe, isWanted });
+    const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
+    if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
+    return { files, place, camera, walk };
+  }
+
+  private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
+    await drawFirstTimeInSteps(place.scene, async () => {
+      if (!isWanted()) return false;
+      this.screen.interface.prepareFrame({ mainScene: place.scene, mainCamera: camera });
+      await nextFrame();
+      return true;
+    });
+  }
+
+  private swapTo(next: Standing): void {
+    const left = this.standing;
+    this.standing = next;
+    const move = next.place.arriveFrom?.(placeScreen());
+    if (move) void next.walk.arrive(move);
+    this.show(next);
+    left?.place.hide?.();
+    left?.place.dispose();
+  }
+
+  private show(standing: Standing): void {
+    this.fitCamera();
+    standing.place.show?.();
+    this.screen.standPlace(true);
+    this.stopLoop ??= runRaceLoop(settledRenderProfile().maxFps, (seconds) => this.draw(seconds), reportPlaceFailure);
+  }
+
+  private stopDrawing(): void {
+    this.stopLoop?.();
+    this.stopLoop = null;
+  }
+
+  private draw(seconds: number): void {
+    const { standing, screen } = this;
+    if (!standing || screen.isLost) return;
+    const { place, walk, camera } = standing;
+    walk.advance(seconds);
+    place.advance(seconds, walk.pose);
+    screen.setLens(place.lens?.(walk.pose) ?? null);
+    screen.interface.advance(seconds);
+    screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });
+  }
+
+  private fitCamera(): void {
+    const camera = this.standing?.camera;
+    if (!camera) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+}
+
+function reportPlaceFailure(error: unknown): void {
+  console.error("launcher_place_failed", error);
+}

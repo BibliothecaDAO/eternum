@@ -1,9 +1,10 @@
 import { Suspense, useEffect } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useIdentitySession } from "@/hooks/context/identity-session";
+import { isPlaceAddress } from "@/launcher/places-route";
 
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
@@ -22,7 +23,8 @@ import { useClaimCarriedShareCode } from "./share/own-shares";
  * `/g/:chain/:game`.
  */
 export const AppShell = () => {
-  useBootDocumentState("app-ready");
+  const { pathname } = useLocation();
+  useBootDocumentState(isPlaceAddress(pathname) ? null : "app-ready");
   useRaceSceneHeld();
   useEffect(() => {
     resetLoadingProgress();

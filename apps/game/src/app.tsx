@@ -8,6 +8,8 @@ import "./index.css";
 // The HUD sheet's classes, read by its elements and by the few app-wide surfaces drawn in its look (the tooltip).
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
+import { PlacePage } from "./launcher/place-page";
+import { ISLANDS_PATH } from "./launcher/places-route";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
@@ -16,7 +18,6 @@ import { WhatsNewPage } from "./shell/news/news";
 import { ChatPage } from "./shell/chat/chat-page";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { NotFoundPage } from "./shell/not-found";
-import { PlayPage } from "./shell/play/play-page";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "./shell/profile/profile-pages";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
@@ -62,7 +63,8 @@ const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback=
 export const appRoutes = (
   <>
     <Route element={<AppShell />}>
-      <Route index element={<PlayPage />} />
+      <Route index element={<PlacePage name="home" />} />
+      <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}

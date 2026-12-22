@@ -1,0 +1,134 @@
+import { env } from "../../env";
+
+import { GameInterface } from "./game-ui/game-interface";
+import { gameLayers, launcherLayers } from "./game-ui/game-layers";
+import type { Lens } from "./map-finish";
+import type { PipelineCompilingRenderer } from "./pipeline-compiler";
+import { settledRenderProfile, settleGraphics } from "./render-profile";
+import type { RendererBackend, RendererDeviceLostEvent, RendererSurfaceLike } from "./renderer-backend";
+import { initializeRendererBackendRuntime } from "./renderer-backend-runtime";
+import { rebootAfterDeviceLoss } from "./renderer-device-loss-recovery";
+import { resolveRendererTargetPixelRatio } from "./renderer-display-runtime";
+import { reportRendererDeviceLoss, reportRendererRecoveryFailure } from "./renderer-failure-reporting";
+import { configureGltfTextureSupport } from "./utils/gltf-loader";
+
+export type MatchDisplay = Pick<GameInterface, "applyRenderVisuals" | "resize" | "renderFrame" | "advance">;
+type ScreenHolder = "place" | "match";
+
+const SCREEN_HOLDER_MARK = "screenHolder";
+
+export class AppScreen {
+  readonly renderer: RendererSurfaceLike;
+  readonly compiler: PipelineCompilingRenderer;
+  readonly interface: GameInterface;
+  readonly matchDisplay: MatchDisplay;
+  private placeStands = false;
+  private matchStands = false;
+  private lost = false;
+
+  constructor(private readonly backend: RendererBackend & { renderer: RendererSurfaceLike }) {
+    this.renderer = backend.renderer;
+    this.interface = new GameInterface({
+      backend,
+      size: { width: window.innerWidth, height: window.innerHeight },
+      sceneRatio: resolveRendererTargetPixelRatio({
+        devicePixelRatio: window.devicePixelRatio,
+        cap: settledRenderProfile().visuals.pixelRatio,
+      }),
+    });
+    this.compiler = this.interface.compiler;
+    this.matchDisplay = this.displayForMatch();
+    this.mount();
+  }
+
+  get isLost(): boolean {
+    return this.lost;
+  }
+
+  standPlace(stands: boolean): void {
+    this.placeStands = stands;
+    this.showHolder();
+  }
+
+  standMatch(stands: boolean): void {
+    this.matchStands = stands;
+    this.showHolder();
+  }
+
+  setLens(lens: Lens | null): void {
+    this.backend.setLens?.(lens);
+  }
+
+  recoverFrom(event: RendererDeviceLostEvent): void {
+    reportRendererDeviceLoss(event, { recoveryAttempted: !this.lost });
+    if (this.lost) return;
+    this.lost = true;
+    try {
+      rebootAfterDeviceLoss(event.activeMode, window);
+    } catch (error) {
+      reportRendererRecoveryFailure(error, event.activeMode);
+    }
+  }
+
+  private get holder(): ScreenHolder | null {
+    if (this.placeStands) return "place";
+    return this.matchStands ? "match" : null;
+  }
+
+  private showHolder(): void {
+    const { holder } = this;
+    if (holder) document.documentElement.dataset[SCREEN_HOLDER_MARK] = holder;
+    else delete document.documentElement.dataset[SCREEN_HOLDER_MARK];
+    this.renderer.domElement.style.display = holder ? "" : "none";
+    this.interface.bringForward(holder === "place" ? launcherLayers : gameLayers);
+    gameLayers.setShown(holder === "match");
+    launcherLayers.setShown(holder === "place");
+    if (holder !== "place") this.setLens(null);
+  }
+
+  private displayForMatch(): MatchDisplay {
+    return {
+      applyRenderVisuals: (visuals) => this.interface.applyRenderVisuals(visuals),
+      resize: (width, height) => this.interface.resize(width, height),
+      advance: (seconds) => gameLayers.advance(seconds),
+      renderFrame: (pipeline) =>
+        this.holder === "match" ? this.interface.renderFrame(pipeline) : this.interface.prepareFrame(pipeline),
+    };
+  }
+
+  private mount(): void {
+    const canvas = this.renderer.domElement;
+    canvas.id = "main-canvas";
+    canvas.dataset.screenShake = "";
+    document.body.append(canvas);
+    gameLayers.standIn(document.body);
+    launcherLayers.standIn(document.body);
+    window.addEventListener("resize", () => this.interface.resize(window.innerWidth, window.innerHeight));
+    this.showHolder();
+  }
+}
+
+let opened: Promise<AppScreen> | null = null;
+
+export function openAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
+  opened ??= startAppScreen(isMobileDevice).catch((error: unknown) => {
+    opened = null;
+    throw error;
+  });
+  return opened;
+}
+
+async function startAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
+  let screen: AppScreen | null = null;
+  const { backend, renderer } = await initializeRendererBackendRuntime({
+    envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
+    isMobileDevice,
+    onDeviceLost: (event) => screen?.recoverFrom(event),
+    pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: 1 }),
+    settleGraphics,
+    search: window.location.search,
+  });
+  configureGltfTextureSupport(renderer);
+  screen = new AppScreen(backend);
+  return screen;
+}

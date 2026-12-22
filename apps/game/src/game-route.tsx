@@ -21,7 +21,7 @@ import { WalletRecoveryNotice } from "./shell/value/wallet-recovery-notice";
 import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
-import { presentUncovered } from "./three/presented-results";
+import { openMatchGate } from "./launcher/gate/match-gate";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
 import { World } from "./ui/layouts/world";
 import { refusalOf, resolveGameRouteView } from "./game-route.utils";
@@ -99,10 +99,9 @@ const GameRoute = () => {
   useEffect(() => {
     markGameEntryMilestone("overlay-mounted");
   }, [bootToken]);
-  // The doorway leaves in this commit, uncovering the scene drawn under it.
   useLayoutEffect(() => {
-    if (phase === "ready") presentUncovered("entered");
-  }, [phase]);
+    if (phase === "ready" && hasActiveBoot) openMatchGate();
+  }, [phase, hasActiveBoot]);
 
   const currentTaskLabel = resolveCurrentTaskLabel({ currentTask, phase, tasks });
 

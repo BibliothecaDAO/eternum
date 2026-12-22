@@ -39,15 +39,17 @@ const depthOf = (name: GameLayerName): number => GAME_LAYERS.indexOf(name);
 const scaleOf = ({ width, height }: Size): number =>
   window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
 
-class GameLayers {
+export class GameLayers {
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
   private kept: HTMLElement | null = null;
   private size: Size = { width: 0, height: 0 };
   private changed = false;
   private stand = 0;
 
+  constructor(private readonly hostStyle: string) {}
+
   private get host(): HTMLElement {
-    return (this.kept ??= createHost());
+    return (this.kept ??= createHost(this.hostStyle));
   }
 
   get shown(): readonly UiLayer[] {
@@ -119,24 +121,25 @@ class GameLayers {
   }
 }
 
-function createHost(): HTMLElement {
+function createHost(style: string): HTMLElement {
   const host = document.createElement("div");
   host.dataset.gameInterface = "";
   host.dataset.screenShake = "";
-  host.style.cssText = "position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:clip;";
+  host.style.cssText = `left:0;top:0;overflow:clip;${style}`;
   return host;
 }
 
-export const gameLayers = new GameLayers();
+export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;");
+export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;");
 
-export function openGameView(name: GameLayerName, style: UiViewStyle): GameView {
-  const surface = gameLayers.surfaceFor(name);
+export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
+  const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
-  const close = gameLayers.add(name, {
-    draw: (painter) => view.draw(scaledPainter(painter, gameLayers.scale)),
+  const close = layers.add(name, {
+    draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
     takeStale: () => view.takeStale(),
     advance: (seconds) => view.advance(seconds),
-    fit: () => gameLayers.fitSurface(surface),
+    fit: () => layers.fitSurface(surface),
   });
   return {
     view,
