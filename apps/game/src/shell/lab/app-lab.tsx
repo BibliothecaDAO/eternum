@@ -102,7 +102,6 @@ import {
 } from "../value/season-reward";
 import { ConnectionNotice } from "@/launcher/connection-notice";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
-import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 
 export const AppLabView = () => {
@@ -139,7 +138,6 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
 /** The real pages at their addresses under the screen's, each told its own so the places light it. */
 const LabPages = ({ screen }: { screen: LabScreen }) => {
   useLabSession(screen);
-  useRaceSceneHeld();
   const { "*": page = "" } = useParams();
   return (
     <PageAddress.Provider value={`/${page}`}>

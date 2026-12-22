@@ -1,7 +1,6 @@
 import { aspects, catalogAspectId, leastJoinedAspect, orderAspect, type AspectId } from "@bibliothecadao/types";
 import type { JoinedShare } from "@realms-world/identity";
 
-/** The Aspect a friend's link invited the account to, and who sent it (null when the sender has no name yet). */
 export type AspectOffer = { aspect: AspectId; sender: string | null };
 
 export const aspectOffer = (

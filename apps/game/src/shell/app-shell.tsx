@@ -8,7 +8,6 @@ import { ConnectionNotice } from "@/launcher/connection-notice";
 import { isPlaceAddress } from "@/launcher/places-route";
 import { UpdateCard } from "@/launcher/windows/update-card";
 
-import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { useOutsidePlaySession } from "@/utils/spectator-session";
 
@@ -27,7 +26,6 @@ import { useClaimCarriedShareCode } from "./share/own-shares";
 export const AppShell = () => {
   const { pathname } = useLocation();
   useBootDocumentState(isPlaceAddress(pathname) ? null : "app-ready");
-  useRaceSceneHeld();
   useEffect(() => {
     resetLoadingProgress();
   }, []);

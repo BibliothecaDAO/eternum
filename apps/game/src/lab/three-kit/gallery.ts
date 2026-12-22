@@ -49,7 +49,7 @@ export interface GalleryStand {
 
 export type PartSamples = (stand: GalleryStand) => readonly UiNode[];
 
-export const GALLERY = {
+const GALLERY = {
   read: readSamples,
   button: buttonSamples,
   iconButton: iconButtonSamples,
