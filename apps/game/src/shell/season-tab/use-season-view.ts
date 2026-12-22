@@ -1,0 +1,207 @@
+import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
+import { isSameStarknetAddress } from "@realms-world/identity";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { usePlayerNames } from "@/hooks/use-player-profile";
+import { isGameOver } from "@/runtime/world/directory";
+import { playerPortraitUrl } from "@/services/identity/player-portrait";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { paintingSources } from "@/ui/design-system/kit/paintings";
+import { words } from "@/ui/design-system/kit/words";
+import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
+
+import { aspectCardsOf, raceTowersOf } from "../aspect-cards";
+import { openedFrom } from "../frame/opened-from";
+import { entryHref } from "../game-links";
+import {
+  type AspectSeasonGame,
+  type DirectoryGame,
+  gameRefOf,
+  isAspectSeason,
+  useAllAspectRosters,
+  useDirectory,
+  useLeaderboards,
+  useSettledGames,
+} from "../herald";
+import { ageOf } from "../play/ages";
+import { usePlayerLink } from "../profile/player-route";
+import {
+  aspectRaceStandings,
+  directoryDay,
+  endedSeasons,
+  RACE_STAGE_COUNT,
+  seasonDayLabel,
+  seasonDaysOf,
+  seasonEnded,
+  seasonPlayerAspect,
+  seasonPlayerHome,
+  seasonTitle,
+  stageTriumphsOf,
+} from "../season";
+import { chooseSeason, seasonRealm } from "../season-pick";
+import { useWallClockMinutes } from "../use-now";
+import { gloryRowOf, mergeAspectRosters } from "./glory-rows";
+import { resultsHref } from "./results-link";
+import type { PastSeasonRow, PlayerFace, RosterState, SeasonView, StandingState } from "./season-screen";
+
+export const useSeasonView = (newsUnread: boolean) => {
+  const [board, setBoard] = useState<AspectId | 0>(0);
+  const { season, past, failure, pending } = useSeason();
+  const roster = useRoster(season, board);
+  const pastRows = usePastSeasons(past);
+  const standing = useStanding(season);
+  const now = useWallClockMinutes();
+  useReportedFailure(failure?.error);
+  const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
+
+  const view = ((): SeasonView => {
+    if (failure) return { state: "failed", line: failureLine("season"), retry: () => void failure.refetch() };
+    if (pending) return { state: "loading" };
+    if (!season || !race) return { state: "none", past: pastRows };
+    const over = isGameOver(season);
+    const day = directoryDay(season, now);
+    return {
+      state: "race",
+      past: pastRows,
+      race: {
+        gameName: ageOf("frontier").name,
+        status: over
+          ? seasonEnded(season)
+          : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
+        over,
+        players: season.player_count,
+        newsUnread,
+        goal: race.finishHeight,
+        cards: aspectCardsOf({
+          byAspect: race.byAspect,
+          finishHeight: race.finishHeight,
+          ownAspect: seasonPlayerAspect(season),
+          triumphs: stageTriumphsOf(season.aspect_race),
+          race: season.aspect_race,
+          dayIndex: day.day !== undefined ? day.day - 1 : null,
+          secondsLeft: day.secondsLeft,
+        }),
+        board,
+        roster,
+        standing,
+      },
+    };
+  })();
+  return {
+    view,
+    chooseBoard: setBoard,
+    towers: race ? raceTowersOf(race.byAspect) : [],
+    finishHeight: race?.finishHeight ?? 0,
+  };
+};
+
+const useReportedFailure = (error: unknown) =>
+  useEffect(() => {
+    if (error) console.error("shell_read_failed", { service: "season", error });
+  }, [error]);
+
+const useSeason = () => {
+  const directory = useDirectory();
+  const settled = useSettledGames();
+  const listed = directory.data?.games ?? [];
+  const ended = endedSeasons(listed, settled.data ?? []);
+  const live = chooseSeason(
+    listed.filter((game) => game.status === "Live" && isAspectSeason(game)),
+    true,
+  );
+  const failure = directory.isError ? directory : !live && settled.isError ? settled : undefined;
+  const pending = directory.isPending || (!live && settled.isPending);
+  const chosen = pending ? undefined : (live ?? ended.find(isAspectSeason));
+  const season: AspectSeasonGame | null = isAspectSeason(chosen) ? chosen : null;
+  return { season, past: pending ? [] : ended.filter((game) => game !== season), failure, pending };
+};
+
+const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): RosterState => {
+  const rosters = useAllAspectRosters(season && gameRefOf(season));
+  const names = usePlayerNames();
+  const playerLink = usePlayerLink();
+  const failed = rosters.filter((roster) => roster.isError);
+  useReportedFailure(failed[0]?.error);
+  if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((roster) => void roster.refetch()) };
+  if (!season || rosters.some((roster) => !roster.data)) return { state: "loading" };
+  const ownHome = seasonRealm(season)?.entity_id.toString() ?? null;
+  const served = aspects.map(({ id }, index) => ({ aspect: id, roster: rosters[index]!.data! }));
+  const { total, rows } = mergeAspectRosters(board === 0 ? served : served.filter(({ aspect }) => aspect === board));
+  return {
+    state: "ready",
+    ...boardWords(board, total, seasonPlayerAspect(season)),
+    rows: rows.map(({ aspect, rank, member }) => ({
+      ...gloryRowOf(rank, member, member.entity_id === ownHome),
+      aspect,
+      face: faceOf(names, member.owner),
+      open: playerLink(member.owner),
+    })),
+  };
+};
+
+const boardWords = (board: AspectId | 0, total: number, ownAspect: AspectId | null) => {
+  if (board === 0) return { heading: words.season.globalRoster(total), empty: words.season.boardEmpty };
+  const name = aspects.find(({ id }) => id === board)!.name;
+  return {
+    heading: board === ownAspect ? words.season.aspectRoster(total) : words.season.aspectPlayers(name, total),
+    empty: words.season.aspectRosterEmpty(name),
+  };
+};
+
+const faceOf = (names: ReturnType<typeof usePlayerNames>, account: string): PlayerFace => {
+  const { state, text } = names.reading(account);
+  return { state, name: text, portraitUrl: playerPortraitUrl(account, names.profile(account).portrait) };
+};
+
+const useStanding = (season: AspectSeasonGame | null): StandingState | null => {
+  const navigate = useNavigate();
+  const { name, order, aspect } = seasonPlayerHome(season);
+  if (!season || !name || aspect === null) return null;
+  const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
+  const { height, stage } = byAspect[aspect];
+  return {
+    name,
+    aspect,
+    order: order && { orderId: order.orderId, orderName: order.orderName },
+    height,
+    finishHeight,
+    stage,
+    stages: RACE_STAGE_COUNT,
+    enter: season.status === "Live" ? () => navigate(entryHref(season)) : null,
+  };
+};
+
+const usePastSeasons = (past: readonly DirectoryGame[]): PastSeasonRow[] => {
+  const boards = useLeaderboards(past);
+  const names = usePlayerNames();
+  const navigate = useNavigate();
+  const here = useLocation();
+  return past.map((season, index) => ({
+    key: `${season.chainId}:${season.game_id}`,
+    title: seasonTitle(season),
+    detail:
+      validUnixSeconds(season.clock.end_at) !== null
+        ? `${words.play.ended} ${formatDate(season.clock.end_at)}`
+        : undefined,
+    picture: paintingSources(ageOf("frontier").painting).src,
+    winner: isAspectSeason(season) ? winningAspect(season) : winningPlayer(boards[index]?.data, names),
+    open: () => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) }),
+  }));
+};
+
+const winningAspect = (season: AspectSeasonGame): PastSeasonRow["winner"] => {
+  const { winner } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
+  return winner ? { name: winner.name, aspect: winner.id, medal: false } : null;
+};
+
+const winningPlayer = (
+  board: ReturnType<typeof useLeaderboards>[number]["data"],
+  names: ReturnType<typeof usePlayerNames>,
+): PastSeasonRow["winner"] => {
+  const winner = board && seasonWinner(board);
+  if (!winner) return null;
+  if (typeof winner === "string") return { name: words.prizeUnheld[winner], aspect: null, medal: true };
+  const entry = board.entries.find(({ address }) => isSameStarknetAddress(address, winner.address));
+  return { name: names.text(winner.address), aspect: entry ? orderAspect(entry.order) : null, medal: true };
+};

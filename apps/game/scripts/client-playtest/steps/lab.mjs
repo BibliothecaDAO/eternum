@@ -649,15 +649,18 @@ export const SHARE_CARD_STEPS = [
 
 const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
 
-const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const RIVAL_ROW = "[data-roster] li:not([data-own]) button";
 
 const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
 
 const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
   const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
   if (!row || row.querySelector("[aria-busy]")) return null;
-  row.scrollIntoView({ block: "center" });
+  row.focus();
   const box = row.getBoundingClientRect();
+  const settled = Math.abs(box.y - (window.__rivalRowAt ?? Infinity)) < 1;
+  window.__rivalRowAt = box.y;
+  if (!settled) return null;
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
 })())`;
 

@@ -274,10 +274,15 @@ export const useCurrentSeason = (ref: GameRef | null): number | null =>
     staleTime: 60_000,
   }).data ?? null;
 
-export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
-  const ref = game === null ? null : "game_id" in game ? (isAspectSeason(game) ? null : gameRefOf(game)) : game;
+const leaderboardRefOf = (game: GameRef | DirectoryGame | null): GameRef | null => {
+  if (game === null || !("game_id" in game)) return game;
+  return isAspectSeason(game) ? null : gameRefOf(game);
+};
+
+const leaderboardQueryOptions = (game: GameRef | DirectoryGame | null) => {
+  const ref = leaderboardRefOf(game);
   const archived = ref ? archivedSeason(ref)?.board : undefined;
-  return useQuery({
+  return {
     queryKey: ["shell", "leaderboard", ref?.chainId, ref?.gameId],
     queryFn: async () => {
       try {
@@ -290,8 +295,13 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
     initialData: archived,
     enabled: ref !== null && archived === undefined,
     refetchInterval: 30_000,
-  });
+  };
 };
+
+export const useLeaderboard = (game: GameRef | DirectoryGame | null) => useQuery(leaderboardQueryOptions(game));
+
+export const useLeaderboards = (games: readonly DirectoryGame[]) =>
+  useQueries({ queries: games.map(leaderboardQueryOptions) });
 
 export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
   const shard = await requireOpenShard(ref.chainId);
@@ -313,9 +323,7 @@ const aspectRosterQueryOptions = (ref: GameRef, aspect: AspectId) => ({
   refetchInterval: 30_000,
 });
 
-export const useAspectRoster = (ref: GameRef, aspect: AspectId) => useQuery(aspectRosterQueryOptions(ref, aspect));
-
-export const useAllAspectRosters = (ref: GameRef) =>
+export const useAllAspectRosters = (ref: GameRef | null) =>
   useQueries({
-    queries: aspects.map(({ id }) => aspectRosterQueryOptions(ref, id)),
+    queries: ref ? aspects.map(({ id }) => aspectRosterQueryOptions(ref, id)) : [],
   });

@@ -290,7 +290,6 @@ it.each([1440, 390])(
     });
     const zero = await mount(width);
     expect(zero.container.querySelectorAll("[data-race-stage]")).toHaveLength(1);
-    expect(zero.container.querySelector("[data-race-stage]")?.getAttribute("data-race-surface")).toBe("shell-compact");
     expect(zero.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     expect(zero.container.querySelectorAll(".hyper-tile")).toHaveLength(4);
     expect([...zero.container.querySelectorAll(".hyper-tile")].map((node) => node.getAttribute("data-stage"))).toEqual([

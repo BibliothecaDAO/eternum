@@ -4,6 +4,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { COMMUNITY, HOW_TO_PLAY, MARKET } from "../community";
 import { WHATS_NEW_PATH } from "../news/news-route";
+import { LEGAL_PAGES } from "./legal-pages";
 
 /** A link of the footer: its word, where it leads, and a social's official mark before its word. */
 type FooterLink = { word: string; to: string; icon?: IconMeaning };
@@ -28,11 +29,7 @@ const COLUMNS: readonly { title: string; links: readonly FooterLink[] }[] = [
   },
   {
     title: words.footer.legal,
-    links: [
-      { word: words.footer.terms, to: "/terms" },
-      { word: words.footer.privacy, to: "/privacy" },
-      { word: words.footer.credits, to: "/credits" },
-    ],
+    links: LEGAL_PAGES,
   },
 ];
 

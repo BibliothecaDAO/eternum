@@ -4,12 +4,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { createRoutesFromChildren, MemoryRouter, Routes, useLocation, type RouteObject } from "react-router-dom";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appRoutes, RETIRED_REDIRECTS } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
@@ -32,6 +33,7 @@ const SIZES = [
 const PLACES = new Set(TABS.map((tab) => tab.to));
 /** A page that is its own scroller: on a phone it fills the page over the tabs, with no footer under it. */
 const FILL_PATHS = new Set(["/chat"]);
+const SCENE_PATHS = new Set(["/season"]);
 const OTHER_PATHS = ["/blitz/0x111"];
 const CONTROLS = "a[href], button, input, select, textarea";
 
@@ -48,6 +50,7 @@ const shellPaths = (): string[] => {
 };
 
 let root: Root | null = null;
+beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
@@ -95,7 +98,8 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
     // places (the doorway, a landing, Not found), one screen with nothing under it to scroll to (the Devcon reveal on a
     // real phone, 4 November 2026).
     const step = container.querySelector("[data-stage]") !== null && !PLACES.has(path);
-    expect(band(container, "footer") !== null).toBe(!(layout === "phone" && (FILL_PATHS.has(path) || step)));
+    const fills = SCENE_PATHS.has(path) || (layout === "phone" && (FILL_PATHS.has(path) || step));
+    expect(band(container, "footer") !== null).toBe(!fills);
     // No page has Back: the places are the way out (the owner's pick A, 2 November 2026).
     expect(container.querySelectorAll('[data-role="back"]')).toHaveLength(0);
 

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { communityPlace } from "./community";
+import { LEGAL_PAGES } from "./frame/legal-pages";
 import { useLayout } from "./frame/layout";
 import { PageFrame } from "./frame/page-frame";
 import { ageOf } from "./play/ages";
@@ -44,13 +45,6 @@ const CONTACT = (
     </ul>
   </>
 );
-
-/** The legal set, each page linking the other two. */
-const LEGAL_PAGES = [
-  { word: words.footer.terms, to: "/terms" },
-  { word: words.footer.privacy, to: "/privacy" },
-  { word: words.footer.credits, to: "/credits" },
-] as const;
 
 /**
  * A legal page (spec 13): plain reading with Back, its date, and numbered sections; no art. The desktop keeps the
