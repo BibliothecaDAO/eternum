@@ -19,10 +19,12 @@ interface UiPage {
   width: number;
   height: number;
   phone: boolean;
+  headInset: number;
+  footInset: number;
 }
 
 const DIM: UiColor = [0, 0, 0, 0.6];
-const PAGE_MARGIN = 16;
+const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 
 const CARVED = 36;
@@ -31,17 +33,24 @@ const TITLE_ICON = 34;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
-export const overPage = ({ width, height, phone }: UiPage, dialog: UiBox, close?: () => void): UiBox =>
-  stack([dialog], {
+const edgesOf = ({ phone, headInset, footInset }: UiPage): UiInsets => {
+  const [top, right, bottom, left] = phone ? PHONE_EDGES : PAGE_EDGES;
+  return [top + headInset, right, bottom + footInset, left];
+};
+
+export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox => {
+  const { width, height, phone } = page;
+  return stack([dialog], {
     key: `over-${dialog.element?.label}`,
     width,
     height,
-    pad: phone ? PHONE_EDGES : [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
+    pad: edgesOf(page),
     align: phone ? "end" : "center",
     justify: "center",
     paint: { fill: DIM },
     element: { tag: "div", layer: { modal: true, close } },
   });
+};
 
 type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
 
@@ -58,7 +67,6 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     actions,
     width,
     maxHeight,
-    footInset = 0,
     layer,
     attributes,
   }: {
@@ -71,7 +79,6 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     actions?: UiChildren;
     width?: number;
     maxHeight: number;
-    footInset?: number;
     layer?: UiElement["layer"];
     attributes?: UiElement["attributes"];
   }): UiBox => {
@@ -110,13 +117,13 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
           row([note && row([note], { grow: 1, align: "center" }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
-            pad: [12, CARVED, 24 + footInset, CARVED],
+            pad: [12, CARVED, 24, CARVED],
           }),
       ],
       {
         width,
         maxHeight,
-        pad: hasFoot ? undefined : [0, 0, EDGE + footInset, 0],
+        pad: hasFoot ? undefined : [0, 0, EDGE, 0],
         paint: look.surface.sheet.rest,
         element: { ...dialogElement(title, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

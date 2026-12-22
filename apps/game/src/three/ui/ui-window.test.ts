@@ -11,7 +11,7 @@ import { column, stack, text, type UiNode } from "./ui-node";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
 
-const PAGE = { width: 1000, height: 600, phone: false };
+const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
 const { frame } = kitOf(APP_LOOK);
 
@@ -162,7 +162,6 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     title: "Rules",
     width: 330,
     maxHeight: 500,
-    footInset: 20,
     body: [column([], { height: 2000 })],
   });
   const placed = new UiLayout(
@@ -170,7 +169,7 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     () => column([]),
   ).place(long, 0, 0, 330, 500);
   const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 466]);
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 486]);
 });
 
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {
@@ -221,7 +220,7 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
 });
 
 const titleStyleIn = (look: UiLook, width: number) => {
-  const drawn = kitOf(look).frame({ title: "Menu", width, body: [] });
+  const drawn = kitOf(look).frame({ title: "Menu", width, maxHeight: 500, body: [] });
   const titleOf = (node: UiNode): UiNode | null => {
     if (node.kind === "text" && node.element?.tag === "h2") return node;
     if (node.kind !== "box") return null;

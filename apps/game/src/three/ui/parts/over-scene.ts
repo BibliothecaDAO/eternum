@@ -29,6 +29,7 @@ type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
+const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
 
@@ -74,7 +75,13 @@ export const overSceneOf = (look: UiLook) => {
   const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
     const dark = withAlpha(look.shade[from], power);
     const clear = withAlpha(look.shade[from], 0);
-    return column([], {
+    const beyond = column([], {
+      width,
+      height: BEYOND_EDGE,
+      offset: [0, from === "top" ? -BEYOND_EDGE : height],
+      paint: { fill: dark },
+    });
+    return stack([beyond], {
       width,
       height,
       silent: true,

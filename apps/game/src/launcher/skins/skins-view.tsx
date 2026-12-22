@@ -24,7 +24,7 @@ export const SkinsView = () => {
   const open = (path: string) => navigate(path);
   usePlaceView((screen) => {
     const body = skinsScreen(view, { linkWallet: () => open(WALLET_PATH), open }, screen);
-    place?.keepClear(panelHeightOf(body, screen.width));
+    place?.keepClear(panelHeightOf(body, screen.width) + (screen.footInset ?? 0));
     return placeFrame({ title: words.launcherHome.skins, purse, open, body }, screen);
   });
   return null;

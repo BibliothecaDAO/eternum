@@ -1,10 +1,13 @@
 import { act } from "react";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { openWindowInTestPage } from "@/testing/small-window";
-import { typingField } from "@/three/ui/ui-kit";
+import { buttonSaying, openLauncherPage } from "@/testing/launcher-page";
+import { button, typingField } from "@/three/ui/ui-kit";
+import { stack } from "@/three/ui/ui-node";
 
+import { usePlaceView } from "./use-place-view";
 import { smallWindow } from "./windows/small-window";
 import { useSmallWindow } from "./windows/window-slot";
 
@@ -63,4 +66,64 @@ it("stands a small window above the phone's keyboard while the player types, and
   expect(foot()).toBe(atRest - KEYBOARD);
   await act(async () => visual.show(SCREEN));
   expect(foot()).toBe(atRest);
+});
+
+const NOTCH = 47;
+const HOME_BAR = 34;
+
+const holdAPhoneWithANotch = () => {
+  vi.spyOn(window, "getComputedStyle").mockReturnValue({
+    paddingTop: `${NOTCH}px`,
+    paddingBottom: `${HOME_BAR}px`,
+  } as CSSStyleDeclaration);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+    ...new DOMRect(),
+    top: 0,
+    bottom: window.innerHeight,
+  } as DOMRect);
+};
+
+const topOf = (placed: HTMLElement) => {
+  let top = 0;
+  for (let at: HTMLElement | null = placed; at?.style.top; at = at.parentElement) top += parseFloat(at.style.top);
+  return top;
+};
+
+const Corners = () => {
+  usePlaceView(({ width, height }) =>
+    stack(
+      [
+        stack([button("Back", () => {})], { width, height }),
+        stack([button("Play", () => {})], { width, height, align: "end" }),
+      ],
+      { width, height },
+    ),
+  );
+  return null;
+};
+
+it("draws a place clear of the phone's notch and home bar", async () => {
+  await page.close();
+  const at = async () => {
+    const { page: shown, leave } = await openLauncherPage({ "*": <Corners /> }, { at: "/", width: 390, land: false });
+    const [back, play] = ["Back", "Play"].map((said) => buttonSaying(shown, said)!);
+    const found = { back: topOf(back!), playFoot: topOf(play!) + parseFloat(play!.style.height) };
+    await leave();
+    return found;
+  };
+  const flat = await at();
+  holdAPhoneWithANotch();
+  const notched = await at();
+  vi.restoreAllMocks();
+  expect(notched).toEqual({ back: flat.back + NOTCH, playFoot: flat.playFoot - HOME_BAR });
+});
+
+it("stands a small window above the phone's home bar", async () => {
+  const flat = foot();
+  await page.close();
+  holdAPhoneWithANotch();
+  page = await openWindowInTestPage(<Letter />);
+  const lifted = foot();
+  vi.restoreAllMocks();
+  expect(lifted).toBe(flat - HOME_BAR);
 });

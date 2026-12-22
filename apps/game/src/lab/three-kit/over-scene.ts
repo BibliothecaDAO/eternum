@@ -1,3 +1,5 @@
+import { column } from "@/three/ui/ui-node";
+
 import type { PartSamples } from "./gallery";
 
 const LINE = "Over a scene";
@@ -10,8 +12,8 @@ export const bigButtonSamples: PartSamples = ({ kit, phone }) => [
 ];
 
 export const shadeSamples: PartSamples = ({ kit, width }) => [
-  kit.shade(width, 60, "top", 0.7),
-  kit.shade(width, 60, "foot", 0.7),
+  column([kit.shade(width, 60, "top", 0.7)], { width, height: 60, scroll: {} }),
+  column([kit.shade(width, 60, "foot", 0.7)], { width, height: 60, scroll: {} }),
 ];
 
 export const bigTitleSamples: PartSamples = ({ kit }) => [

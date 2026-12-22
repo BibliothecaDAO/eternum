@@ -66,7 +66,8 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
       standTowers(world, entries, goal);
       if (!movesAtRest) settleRaceWorld(world);
     },
-    feet(at) {
+    feet(clear) {
+      const at = wholeScreenOf(clear);
       const { camera, entries, towerHeights } = world;
       camera.clearViewOffset();
       camera.aspect = aspectOf(at);
@@ -77,7 +78,7 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
         ({ aspectId, leftPercent, topPercent }) => ({
           aspectId,
           x: (leftPercent / 100) * at.width,
-          y: (topPercent / 100) * at.height,
+          y: (topPercent / 100) * at.height - (clear.headInset ?? 0),
         }),
       );
     },

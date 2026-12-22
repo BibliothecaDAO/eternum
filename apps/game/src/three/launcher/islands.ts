@@ -20,7 +20,7 @@ import { type Island, ISLAND_POSES, ISLAND_PORTS, islandSignAt, type Port } from
 import { landPlace } from "./land";
 import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Spot, wobble } from "./land-set";
 import { buildPier, hangLantern } from "./pier";
-import type { Place, PlaceFiles, PlaceScreen } from "./place";
+import { type Place, type PlaceFiles, type PlaceScreen, wholeScreenOf } from "./place";
 
 const { Knight, Archer, Paladin } = TroopType;
 
@@ -219,7 +219,10 @@ export const withSigns = (land: PlaceFiles): PlaceFiles<IslandsPlace> => ({
     const { phone } = building.screen();
     const built = await land.build(building);
     return Object.assign(built, {
-      signAt: (island: Island, screen: PlaceScreen) => islandSignAt(island, { ...screen, phone }),
+      signAt: (island: Island, screen: PlaceScreen) => {
+        const [x, y] = islandSignAt(island, { ...wholeScreenOf(screen), phone });
+        return [x, y - (screen.headInset ?? 0)] as const;
+      },
     });
   },
 });

@@ -47,7 +47,6 @@ it.each([
 });
 
 const NOT_DOUBLES = {
-  "shade is rule": "A shade darkens the scene behind words; a rule is a line between them",
   "bigTitle is read": "A big title sizes itself to its place and is traced over the scene",
   "plate is chip": "A plate frames any body its caller gives; a chip is one figure or word",
 };

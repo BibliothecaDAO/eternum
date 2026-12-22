@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { windowAt } from "@/launcher/windows/window-address";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
@@ -149,7 +150,7 @@ const SHELL_MODAL_SWEEP = {
 } as const satisfies Record<AppShellModalKind, PanelSweepId>;
 
 const LAB_WINDOW_SWEEP = {
-  settings: "window-settings",
+  settings: "shell-profile-settings",
   chat: "shell-chat",
   news: "shell-news",
   send: "window-send",
@@ -287,6 +288,17 @@ describe("panel sweep registry", () => {
       /\[data-game-interface\]$/.test(selector),
     );
     expect(held.map(([id]) => id)).toEqual([]);
+  });
+
+  it("opens in the lab only addresses the lab itself draws, never one that sends the page out of it", () => {
+    for (const [id, { local }] of Object.entries(PANEL_SWEEP_REGISTRY))
+      for (const path of [local.path, local.phonePath]) {
+        if (path === undefined || !path.startsWith("/lab/app/")) continue;
+        const { pathname, search, hash } = new URL(path, "https://lab.test");
+        const page = pathname.replace(/^\/lab\/app\/[^/]+/, "") || "/";
+        expect(hash, id).not.toBe(COSMETICS_HASH);
+        if (hash) expect(windowAt({ pathname: page, search, hash }), id).toBeNull();
+      }
   });
 
   it("registers every required Frontier HUD panel and realms.party shell page", () => {

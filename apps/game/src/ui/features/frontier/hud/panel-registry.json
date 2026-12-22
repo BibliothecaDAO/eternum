@@ -534,8 +534,7 @@
     "selector": "html[data-place='skins'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/cosmetics",
-      "phonePath": "/lab/app/season-running/profile#cosmetics"
+      "path": "/lab/app/season-running/cosmetics"
     },
     "dev": {
       "kind": "route",
@@ -633,7 +632,7 @@
     "selector": "[role='dialog']",
     "local": {
       "kind": "route",
-      "path": "/lab/app/season-running/profile#settings"
+      "path": "/lab/app/wallet-ready/window/settings"
     },
     "dev": {
       "kind": "route",
@@ -739,19 +738,6 @@
     "dev": {
       "kind": "route",
       "path": "/credits"
-    }
-  },
-  "window-settings": {
-    "label": "Settings window",
-    "category": "shell-modal",
-    "viewports": ["desktop", "phone"],
-    "selector": "[role='dialog']",
-    "local": {
-      "kind": "route",
-      "path": "/lab/app/wallet-ready/window/settings"
-    },
-    "dev": {
-      "action": "lab-only"
     }
   },
   "window-send": {

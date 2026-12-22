@@ -9,7 +9,14 @@ export interface PlaceScreen {
   width: number;
   height: number;
   phone: boolean;
+  headInset?: number;
+  footInset?: number;
 }
+
+export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceScreen): PlaceScreen => ({
+  ...clear,
+  height: clear.height + headInset + footInset,
+});
 
 export interface PlaceMove {
   pose: Pose;
