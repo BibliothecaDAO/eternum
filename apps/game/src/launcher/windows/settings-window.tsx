@@ -1,0 +1,148 @@
+import type { Session } from "@realms-world/identity";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { DOCS_ADDRESS } from "@/config/app-address";
+import {
+  identityUsername,
+  signOutIdentitySession,
+  useIdentitySession,
+  useIdentitySessionStore,
+} from "@/hooks/context/identity-session";
+import { playerPortraitUrl } from "@/services/identity/player-portrait";
+import { setAppMusic, useAppMusic } from "@/shell/app-music";
+import { useRealmsPlayer } from "@/shell/herald";
+import { useNewestNoteRead } from "@/shell/news/newest-note";
+import { WHATS_NEW_PATH } from "@/shell/news/news-route";
+import { type AlertSettings, useAlertSettings } from "@/shell/profile/alert-settings";
+import { useRequestSignIn } from "@/shell/sign-in/connect";
+import { words } from "@/ui/design-system/kit/words";
+
+import { AlertsWindow } from "./alerts-window";
+import { DeletionWindow } from "./deletion-window";
+import { DevicesWindow } from "./devices-window";
+import { ProfileWindow } from "./profile-window";
+import { settingsMenu, type SettingsPart, type SettingsPlayer } from "./settings-menu";
+import { SignInMethodsWindow } from "./sign-in-methods-window";
+import { questionWindow } from "./small-window";
+import { type DevicesView, useDevices } from "./use-devices";
+import { type SignInMethod, useSignInMethods } from "./use-sign-in-methods";
+import { useSmallWindow } from "./window-slot";
+
+export const SettingsWindow = ({
+  opensAt = "menu",
+  onClose,
+}: {
+  opensAt?: SettingsPart | "menu";
+  onClose: () => void;
+}) => {
+  const [part, setPart] = useState(opensAt);
+  const identity = useIdentitySession();
+  if (identity.status !== "signed-in") return <SettingsMenu player={null} open={setPart} onClose={onClose} />;
+  return <PlayerSettings session={identity.session} part={part} open={setPart} onClose={onClose} />;
+};
+
+const PlayerSettings = ({
+  session,
+  part,
+  open,
+  onClose,
+}: {
+  session: Session;
+  part: SettingsPart | "menu";
+  open: (part: SettingsPart | "menu") => void;
+  onClose: () => void;
+}) => {
+  const { user } = session;
+  const methods = useSignInMethods(user);
+  const devices = useDevices();
+  const alerts = useAlertSettings();
+  const { data: account } = useRealmsPlayer();
+  const back = () => open("menu");
+  switch (part) {
+    case "menu": {
+      const player = playerOf(session, account ?? null, { methods, devices, alerts });
+      return <SettingsMenu player={player} open={open} onClose={onClose} />;
+    }
+    case "name":
+      return (
+        <ProfileWindow
+          title={words.profile.name}
+          user={user}
+          onSaved={() => {
+            back();
+            void useIdentitySessionStore.getState().refresh();
+          }}
+          onClose={back}
+        />
+      );
+    case "sign-in":
+      return <SignInMethodsWindow methods={methods} email={user.email} onClose={back} />;
+    case "alerts":
+      return <AlertsWindow alerts={alerts} onClose={back} />;
+    case "devices":
+      return <DevicesWindow view={devices} onClose={back} />;
+    case "sign-out":
+      return <SignOutWindow onKeep={back} />;
+    case "deletion":
+      return <DeletionWindow email={user.email} onClose={back} />;
+  }
+};
+
+const playerOf = (
+  session: Session,
+  account: string | null,
+  { methods, devices, alerts }: { methods: readonly SignInMethod[]; devices: DevicesView; alerts: AlertSettings },
+): SettingsPlayer => ({
+  name: identityUsername(session),
+  portraitUrl: playerPortraitUrl(account, session.user.image) ?? null,
+  methods,
+  deviceCount: devices.devices?.length ?? null,
+  alerts,
+});
+
+const SettingsMenu = ({
+  player,
+  open,
+  onClose,
+}: {
+  player: SettingsPlayer | null;
+  open: (part: SettingsPart) => void;
+  onClose: () => void;
+}) => {
+  const navigate = useNavigate();
+  const signIn = useRequestSignIn();
+  const music = useAppMusic();
+  const newsRead = useNewestNoteRead();
+  useSmallWindow(
+    settingsMenu({
+      player,
+      music,
+      setMusic: setAppMusic,
+      newsUnread: !newsRead,
+      signIn: () => signIn(),
+      open,
+      openGuide: () => void window.open(DOCS_ADDRESS, "_blank", "noopener,noreferrer"),
+      openNews: () => navigate(WHATS_NEW_PATH),
+      close: onClose,
+    }),
+  );
+  return null;
+};
+
+const SignOutWindow = ({ onKeep }: { onKeep: () => void }) => {
+  useSmallWindow(
+    questionWindow({
+      title: words.profile.signOutAsk,
+      line: words.profile.signOutCost,
+      verb: words.profile.signOut,
+      kind: "secondary",
+      keep: onKeep,
+      act: () => void signOutIdentitySession().catch(reportSignOutFailure),
+    }),
+  );
+  return null;
+};
+
+const reportSignOutFailure = (cause: unknown) =>
+  console.error("identity_sign_out_failed", { error: cause instanceof Error ? cause.message : cause });
