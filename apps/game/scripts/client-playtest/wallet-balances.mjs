@@ -126,7 +126,9 @@ async function openApprovedWallet(browser, shop) {
 }
 
 async function openTheOtherWallet(browser, shop) {
-  const list = await openTheWalletList(browser, shop, () => browser.eval(announceTestWallet(TEST_WALLET)));
+  const list = await openTheWalletList(browser, shop, {
+    beforeTheList: () => browser.eval(announceTestWallet(TEST_WALLET)),
+  });
   if (list.failed) return list;
   return (await untilPressed(browser, walletRow("ethereum"), "", BALANCE_MARKS))
     ? {}

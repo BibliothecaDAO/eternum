@@ -18,7 +18,7 @@ import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
-import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
+import type { AccountHistory, Session, ShareTally, ShopPaymentMethods, WalletStanding } from "@realms-world/identity";
 
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
@@ -41,6 +41,28 @@ const LAB_WALLET = "0x04a1c0de5eed0000000000000000000000000000000000000000000000
 const LAB_WALLET_CREDIT = starknetWalletCredit(BigInt(LAB_WALLET));
 
 export const LAB_REALMS_WALLET = { address: LAB_WALLET, credentialId: "lab-passkey", publicKeyX: "0x1" };
+
+const NOTHING_STANDS: WalletStanding = {
+  backup: null,
+  backupPage: "https://backup.realms.test",
+  escape: { status: "none", kind: null, readyAt: null },
+  coSignerReplacement: null,
+  takenOver: false,
+};
+const LAB_BACKUP_WALLET = "0x71c7656ec7ab88b098defb751b7401b5f6d8976f";
+
+export const LAB_WALLET_STANDINGS = {
+  open: NOTHING_STANDS,
+  held: { ...NOTHING_STANDS, backup: LAB_BACKUP_WALLET },
+  taking: {
+    ...NOTHING_STANDS,
+    backup: LAB_BACKUP_WALLET,
+    escape: { status: "waiting", kind: "backup", readyAt: Math.floor(Date.now() / 1000) + 7 * 86_400 },
+  },
+  taken: { ...NOTHING_STANDS, takenOver: true },
+  closed: { ...NOTHING_STANDS, backupPage: null },
+  update: { ...NOTHING_STANDS, coSignerReplacement: { from: "0x1", to: "0x2" } },
+} as const satisfies Record<string, WalletStanding>;
 
 export const LAB_GUARDIAN = { accountClassHash: "0x3c4d", approver: "0x1a2b" };
 const REALMS_ID = "0x7";

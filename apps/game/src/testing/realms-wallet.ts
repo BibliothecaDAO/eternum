@@ -4,8 +4,8 @@ import { vi } from "vitest";
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
-import { LAB_REALMS_WALLET } from "@/shell/lab/app-lab-fixtures";
-import { answerWalletReads, LAB_WALLET_STANDINGS, labWalletAnswers } from "@/shell/lab/lab-wallet";
+import { LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
+import { answerWalletReads, labWalletAnswers } from "@/shell/lab/lab-wallet";
 
 import { giveTestPageAPasskeyDevice } from "./passkey-device";
 
