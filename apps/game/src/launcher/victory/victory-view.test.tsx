@@ -131,8 +131,8 @@ it("lists every seated player by points, equal points on one place", async () =>
   const { page, says } = await open();
   await says(formatOrdinal(1));
   await press(page, words.app.results);
-  const places = [...dialogIn(page)!.querySelectorAll("li, [role=listitem]")].map((row) => row.textContent);
-  expect(places.map((line) => line?.match(/\d+(?:st|nd|rd|th)/)?.[0])).toEqual([1, 1, 3].map(formatOrdinal));
+  const places = dialogIn(page)!.textContent!.match(/\d+(?:st|nd|rd|th)/g);
+  expect(places).toEqual([1, 1, 3].map(formatOrdinal));
 });
 
 it("waits for an ended match to settle, as its last points are paid then", async () => {

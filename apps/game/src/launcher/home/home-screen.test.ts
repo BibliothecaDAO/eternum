@@ -29,8 +29,14 @@ const FACTS: HomeFacts = {
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,
   news: null,
+  invite: null,
+  isLinkUnknown: false,
   failure: null,
-  play: { note: home.gameDay(sharedWords.gameModeNames.frontier, 12), href: "/islands" },
+  play: {
+    note: home.gameDay(sharedWords.gameModeNames.frontier, 12),
+    href: "/islands",
+    press: () => follow("/islands"),
+  },
   doors: [
     { icon: "ship", word: home.games, href: "/islands" },
     { icon: "crown", word: words.desktopAppPlace.season, href: "/season" },

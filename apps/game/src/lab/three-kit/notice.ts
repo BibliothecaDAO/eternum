@@ -16,5 +16,6 @@ export const noticeSamples: PartSamples = ({ kit, iconUrl, width }) =>
       action: kit.button("Go there", () => {}, { kind: "quiet", size: "small" }),
       urgent: true,
     }),
+    kit.notice({ face, tint: "gold", iconUrl, line: "Dense, over a scene", dense: true }),
     kit.notice({ face, tint: "muted", iconUrl, title: "What happened", line: "And where" }),
   ]).map((notice) => row([{ ...notice, grow: 1 }], { width }));

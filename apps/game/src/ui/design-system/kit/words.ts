@@ -1477,14 +1477,13 @@ const SHARED_LINK_WORDS = {
   /** Its title and pitch are the link's unfurl's too (@realms-world/identity's SHARED_MOMENT_WORDS), so both say one thing. */
   title: SHARED_MOMENT_WORDS.title,
   pitch: SHARED_MOMENT_WORDS.pitch,
-  play: "Start your adventure",
   opening: "Opening…",
   unknown: "This link is not valid.",
   invites: (name: string | null) => `${sharerName(name)} invites you`,
   pickAspect: "Pick your Aspect when you create your Realm.",
-  orders: (names: readonly string[]) => `Order of ${names.join(", ")}`,
+  invitedTo: (name: string | null, aspect: string) => `${sharerName(name)} invited you to ${aspect}`,
   allies: "Members of one Aspect never fight each other.",
-  plays: (name: string | null, order: string) => `${sharerName(name)} plays ${order}.`,
+  reward: `Beat your first ${layerName(1)} Boss and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
 const SEASON_ENDINGS = { lifted: "The mist lifted", strong: "The mist grew too strong" } as const;

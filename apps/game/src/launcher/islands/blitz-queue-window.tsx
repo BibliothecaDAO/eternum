@@ -3,8 +3,8 @@ import { TROOP_TYPES } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
-import { button, plate, read, TONE, TYPE } from "@/three/ui/ui-kit";
-import { image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
+import { button, read, mark } from "@/three/ui/ui-kit";
+import { row, type UiBox } from "@/three/ui/ui-node";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,20 +12,15 @@ import { words } from "@/ui/design-system/kit/words";
 import { type SmallWindow, smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
-const SEAT = 44;
 const queueWords = words.blitzQueue;
 
 const seat = (index: number, taken: boolean): UiBox => {
   const troop = troopMeaning({ category: TROOP_TYPES[index % TROOP_TYPES.length]!, tier: "T1" });
-  return plate(
-    stack([taken ? image(iconUrl(troop), SEAT - 8) : text("?", TYPE.strong, TONE.muted)], {
-      width: SEAT,
-      height: SEAT,
-      align: "center",
-      justify: "center",
-    }),
-    { face: "well" },
-  );
+  return mark({
+    size: 46,
+    label: `${index + 1}`,
+    ...(taken ? { iconUrl: iconUrl(troop) } : { sign: "?", state: "faint" }),
+  });
 };
 
 const seats = (taken: number): UiBox =>
