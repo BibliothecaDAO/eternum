@@ -6,7 +6,6 @@ export const MATCHMAKING = {
   anyGapAfterMs: 180_000,
   startDelayMs: 60_000,
   matcherEveryMs: 1_000,
-  devWindowUtcHours: { opens: 18, closes: 22 },
 } as const;
 
 export interface QueuedPlayer {
@@ -64,21 +63,3 @@ const ratingSpread = (people: readonly QueuedPlayer[]) =>
   Math.max(...people.map(({ rating }) => rating)) - Math.min(...people.map(({ rating }) => rating));
 
 export const matchStartsAt = (madeAt: number) => Math.ceil(madeAt / 1_000) * 1_000 + MATCHMAKING.startDelayMs;
-
-const DAY_MS = 86_400_000;
-
-function devWindowOn(now: number) {
-  const day = new Date(now);
-  const at = (hour: number) => Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour);
-  return { opensAt: at(MATCHMAKING.devWindowUtcHours.opens), closesAt: at(MATCHMAKING.devWindowUtcHours.closes) };
-}
-
-export function devWindowNow(now: number): { opensAt: number; closesAt: number } | null {
-  const today = devWindowOn(now);
-  return now >= today.opensAt && now < today.closesAt ? today : null;
-}
-
-export function nextDevOpening(now: number): number {
-  const { opensAt } = devWindowOn(now);
-  return now < opensAt ? opensAt : opensAt + DAY_MS;
-}
