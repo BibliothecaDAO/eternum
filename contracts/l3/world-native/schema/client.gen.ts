@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "325fed6e6c33ad235b3f759f32f25c2c3307f97758b598e88d847eba87d21e75";
+export const nativeFactSchemaIdentity = "3157a48caf370d8d6b6dd4b0cc9541fc791247f9b6c6c4984d75ba9c35e2ea02";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -36,8 +36,7 @@ export const nativeIdentifiers = {
     "VEIL": 1,
     "HOLLOW": 2,
     "RING_COUNT": 3,
-    "DARK": 4,
-    "STRAGGLERS_PER_RELIC": 20
+    "DARK": 4
   },
   "quest": {
     "DEPLOY": 0,
