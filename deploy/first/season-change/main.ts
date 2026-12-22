@@ -42,7 +42,7 @@ const READ_ONLY = "not read";
 const NIGHTLY_BACKUP_HOURS_UTC = [8, 9];
 
 type ListedShard = NonNullable<ChangeFacts["listed"]> & { url: string };
-type Progress = Partial<Record<NonNullable<ChangeStep["record"]>, string>>;
+type Progress = Partial<Record<NonNullable<ChangeStep["record"]> | "started", string>>;
 
 export function changeArguments(args: string[]) {
   const [environment, directory, ...rest] = args;
@@ -98,6 +98,7 @@ async function readFacts(
     guardianKey: deviceGuardian ? accountIdentity(deviceGuardian).publicKey : null,
     guardianServes: async () => (await site(target, `/api/guardian/${chainIdOf(target.chainName)}`)).ok,
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
+    started: progress.started ?? null,
     proofPassed: progress.proof !== undefined,
     osCopyRan: progress["os-copy"] !== undefined,
     copyRemoved: progress["copy-removed"] !== undefined,
@@ -188,11 +189,13 @@ async function main() {
   const steps = changeSteps(change);
   let checked: Promise<string[]> | undefined;
   const missingNow = () => (checked ??= missing(needsOf(change, store)));
+  const note = (noted: Progress) => store.write(PROGRESS_FILE, { ...store.read<Progress>(PROGRESS_FILE), ...noted });
   const runner: Runner = {
     execute: executeWith(store),
     read: () => readFacts(change, store, missingNow),
-    record: (what) =>
-      store.write(PROGRESS_FILE, { ...store.read<Progress>(PROGRESS_FILE), [what]: new Date().toISOString() }),
+    start: (step) => note({ started: step }),
+    finish: () => note({ started: undefined }),
+    record: (what) => note({ [what]: new Date().toISOString() }),
     output: console.log,
   };
   if (!chosen) return showSteps(steps, runner);

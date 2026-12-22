@@ -60,6 +60,7 @@ export interface ChangeFacts {
   calendarSeason: number | null;
   proofPassed: boolean;
   osCopyRan: boolean;
+  started: string | null;
   copyRemoved: boolean;
   sitePublished: boolean;
   playersNamed: boolean;
@@ -196,10 +197,12 @@ export function changeSteps(change: Change): ChangeStep[] {
   const { backup } = settings;
   const nextChain = chainIdOf(target.chainName);
   const originalGone = ({ box }: ChangeFacts) => box.removedAfter.length > 0;
+  const originalStopped = (facts: ChangeFacts) =>
+    originalGone(facts) || (facts.started === "remove" && facts.box.head === null);
   const beforeRemoval =
     (observe: ChangeStep["look"]): ChangeStep["look"] =>
     (facts) =>
-      originalGone(facts) ? done("Season 1's own shard is removed") : observe(facts);
+      originalStopped(facts) ? done("Season 1's own shard is stopped") : observe(facts);
 
   const carry = (part: CarryPart, does: string, wayBack: string): ChangeStep => ({
     id: `carry-${part}`,
@@ -228,7 +231,7 @@ export function changeSteps(change: Change): ChangeStep[] {
       look: async (facts) => {
         const { missing, box, operatorTokenHash, nodeFaults } = facts;
         if (nodeFaults.length) return waiting(nodeFaults.join("; "));
-        if (originalGone(facts)) return done("Season 1's own shard is removed");
+        if (originalStopped(facts)) return done("Season 1's own shard is stopped");
         const lacking = [
           ...(await missing()),
           ...box.missing.map((path) => `the box lacks ${path}`),
@@ -275,8 +278,8 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "beside",
       does: "The copy runs beside the original",
       wayBack: `pnpm run final-copy remove ${environment}`,
-      look: ({ box, copyRemoved }) =>
-        copyRemoved
+      look: ({ box, copyRemoved, started }) =>
+        copyRemoved || started === "remove-copy"
           ? done("removed after the carry")
           : look(
               box.copyRuns,
@@ -504,7 +507,7 @@ const osCopy = (target: Target): ChangeStep => {
         : {
             argv: boxSsh(
               target,
-              `sudo -n python3 /opt/eternum/deploy/shard/backup.py capture ${target.box} ${target.runDirectory}/data ${folder}`,
+              `sudo -n python3 /opt/eternum/deploy/shard/backup.py keep ${target.box} ${target.runDirectory}/data ${folder}`,
             ),
           },
     ],

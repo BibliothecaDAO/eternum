@@ -92,8 +92,11 @@ class BoxFactsTest(unittest.TestCase):
         self.shard("production", "REALMS")
         (self.root / "os-check-REALMS").mkdir()
         self.write(self.root / "os-check-SEASON_1/capture.json", {"chain": {"head": {"block_number": 7}}})
+        self.write(self.root / "os-check-SEASON_1/restore-test/result.json", {"passed": True})
         self.assertIsNone(self.facts()["osCopyHead"])
         self.write(self.root / "os-check-REALMS/capture.json", {"chain": {"head": {"block_number": 8000}}})
+        self.assertIsNone(self.facts()["osCopyHead"])
+        self.write(self.root / "os-check-REALMS/restore-test/result.json", {"passed": True})
         self.assertEqual(self.facts()["osCopyHead"], 8000)
 
     def test_a_node_that_does_not_answer_has_no_latest_block(self):

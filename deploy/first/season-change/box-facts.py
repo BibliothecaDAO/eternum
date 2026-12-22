@@ -63,8 +63,9 @@ def latest_block(settings):
 
 
 def captured_head(folder):
-    capture = as_root_json(folder / "capture.json")
-    return capture["chain"]["head"]["block_number"] if capture else None
+    if (as_root_json(folder / "restore-test/result.json") or {}).get("passed") is not True:
+        return None
+    return as_root_json(folder / "capture.json")["chain"]["head"]["block_number"]
 
 
 def read_json(path):

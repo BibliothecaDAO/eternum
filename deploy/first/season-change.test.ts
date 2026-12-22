@@ -50,6 +50,7 @@ class Season {
   readonly carried = new Set<CarryPart>();
   relay: Awaited<ReturnType<ChangeFacts["relay"]>> = PAID;
   guardian = false;
+  cut = false;
   boardShown = true;
   blitzSeason: number | null = null;
   hourlyCopiesExpire = false;
@@ -87,6 +88,7 @@ class Season {
     calendarSeason: null,
     proofPassed: false,
     osCopyRan: false,
+    started: null,
     copyRemoved: false,
     sitePublished: false,
     playersNamed: false,
@@ -133,7 +135,7 @@ class Season {
     [/device-guardian/, () => (this.facts.guardianKey = "0xdef")],
     [/deploy:cloudflare/, () => this.publish()],
     [/run deploy production/, () => Object.assign(this.facts.box, { chain: "REALMS", initialized: true, head: 40 })],
-    [/backup\.py capture/, () => (this.facts.box.osCopyHead = this.facts.box.head)],
+    [/backup\.py keep/, () => (this.facts.box.osCopyHead = this.facts.box.head)],
     [/-- chain REALMS/, () => (this.facts.box.cosignerChains = [chainIdOf("REALMS")])],
     [/carry\.ts plan .* eternal /, () => this.plan("eternal")],
     [/carry\.ts plan .* fragments /, () => this.plan("fragments")],
@@ -159,6 +161,7 @@ class Season {
       const line = argv.join(" ");
       this.ran.push(line);
       this.effects.find(([pattern]) => pattern.test(line))?.[1]();
+      if (this.cut) throw new PublicError("cut short");
     },
     read: async (): Promise<ChangeFacts> => ({
       ...structuredClone(this.facts),
@@ -170,6 +173,8 @@ class Season {
       hourlyCopiesExpire: async () => this.hourlyCopiesExpire,
       carried: async (part) => this.carried.has(part),
     }),
+    start: (step: string) => void (this.facts.started = step),
+    finish: () => void (this.facts.started = null),
     record: (what: NonNullable<ChangeStep["record"]>) => {
       if (what === "proof") this.facts.proofPassed = true;
       else if (what === "os-copy") this.facts.osCopyRan = true;
@@ -200,6 +205,37 @@ class Season {
   }
 }
 
+test("a step cut short is the next one again, even when what it changes already shows", async () => {
+  const season = new Season();
+  const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
+  const cutShort: string[] = [];
+  for (const { id, commands } of season.steps) {
+    if (id === "opening") season.facts.listed!.games.push(DEV_GAME, OPENED);
+    if (Array.isArray(commands) && !commands.length) continue;
+    if (gated.includes(id)) expect(await season.run(id)).toBe(false);
+    const go = gated.includes(id) ? season.asked() : undefined;
+    season.cut = true;
+    await expect(season.run(id, go)).rejects.toThrow("cut short");
+    season.cut = false;
+    await expect(season.run("another")).rejects.toThrow(`The next step is ${id}, not another`);
+    if (gated.includes(id)) await season.runApproved(id);
+    else expect(await season.run(id)).toBe(true);
+    cutShort.push(id);
+  }
+  expect(cutShort).toContain("list");
+  await expect(season.run("another")).rejects.toThrow("Every step is done");
+});
+
+test("a removal cut while the shard's files move is finished, not taken for an open chain", async () => {
+  const season = new Season();
+  await season.runUntil("remove");
+  Object.assign(season.facts.box, { writesClosed: false, head: null });
+  await expect(season.run("remove")).rejects.toThrow("The next step is close, not remove");
+  season.facts.started = "remove";
+  await season.runApproved("remove");
+  expect(season.facts.started).toBeNull();
+});
+
 test("the whole change runs in its order, one step a command, and ends with nothing left to do", async () => {
   const season = new Season();
   await season.runUntil("end");
@@ -219,7 +255,7 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "genesis-proof.sh",
     "-- prepare",
     "-- chain REALMS",
-    "backup.py capture realms-production /opt/athanor/runs/production/data /opt/athanor/backups/os-check-REALMS",
+    "backup.py keep realms-production /opt/athanor/runs/production/data /opt/athanor/backups/os-check-REALMS",
     "lifecycle add eternum-backups",
     "bash -s",
     "eternal https",
@@ -267,7 +303,7 @@ test("the first blocks are copied while the node can undo them, and a late copy 
   await expect(late.run("expiry")).rejects.toThrow("The next step is os-copy, not expiry");
   expect(await late.run("os-copy")).toBe(true);
   expect(late.ran.at(-1)).toStartWith("echo TOO LATE for the first blocks");
-  expect(late.ran.some((line) => line.includes("backup.py capture"))).toBe(false);
+  expect(late.ran.some((line) => line.includes("backup.py keep"))).toBe(false);
   expect(await late.run("expiry")).toBe(true);
 });
 
@@ -397,22 +433,52 @@ test("a chain is ready only with the records its own deploy asks for", async () 
   await expect(requireReleaseRecord("UNRECORDED")).rejects.toThrow("UNRECORDED.json records None");
 });
 
+function runProof(environment: "dev" | "production", { listed, provable }: { listed: string; provable: boolean }) {
+  const { chainName } = environments[environment];
+  const asked = join(directory, "asked");
+  const box = `#!/bin/sh
+echo "$@" >> ${asked}
+sent=$(cat)
+case "$4$sent" in
+  python3*) echo "blocks read"; exit ${provable ? 0 : 1} ;;
+  *curl*) echo "$sent" >> ${asked}; echo '{"shard":{"chainId":"${listed}"}}' ;;
+  *"docker volume ls"*) echo "volume and container" ;;
+  *"is in place"*) echo "init-configuration.json is in place" ;;
+esac
+`;
+  writeFileSync(join(directory, "ssh"), box, { mode: 0o755 });
+  writeFileSync(join(directory, "pnpm"), `#!/bin/sh\necho "${chainName} is open to players"\nexit 1\n`, {
+    mode: 0o755,
+  });
+  const { exitCode, stdout } = Bun.spawnSync(
+    ["bash", join(root, "deploy/first/season-change/genesis-proof.sh"), environment],
+    { env: { ...process.env, PATH: `${directory}:${process.env.PATH}` } },
+  );
+  return { exitCode, said: stdout.toString().trim().split("\n"), asked: readFileSync(asked, "utf8") };
+}
+
 test.each(["dev", "production"] as const)(
-  "on %s the proof touches nothing while another chain is listed",
+  "on %s the proof runs to its end on the listed chain alone",
   (environment) => {
-    const { chainName, origin, box } = environments[environment];
-    const asked = join(directory, "asked");
-    const answer = `#!/bin/sh\necho "$@" >> ${asked}\ncat >> ${asked}\necho '{"shard":{"chainId":"0x1"}}'\n`;
-    writeFileSync(join(directory, "ssh"), answer, { mode: 0o755 });
-    const script = join(root, "deploy/first/season-change/genesis-proof.sh");
-    const proof = Bun.spawnSync(["bash", script, environment], {
-      env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
-    });
-    expect(proof.exitCode).toBe(1);
-    expect(proof.stdout.toString()).toBe(
-      `STOP: seen from the box, the directory lists 0x1, not ${chainName}. Nothing was touched.\n`,
-    );
-    expect(readFileSync(asked, "utf8")).toBe(`-o BatchMode=yes ${box} bash -s\ncurl -fsS ${origin}/api/directory\n`);
+    const { chainName, origin, box, runDirectory } = environments[environment];
+    const listed = chainIdOf(chainName);
+    const passed = runProof(environment, { listed, provable: true });
+    expect(passed.said).toContain("PASSED: deploy refused, and every volume and container is the same");
+    expect(passed.exitCode).toBe(0);
+    expect(passed.asked).toContain(`curl -fsS ${origin}/api/directory\n`);
+    expect(passed.asked).toContain(`-o BatchMode=yes ${box} python3 - ${runDirectory} ${listed} `);
+    expect(passed.said[0]).toBe("init-configuration.json is in place");
+    expect(passed.said.at(-1)).toBe("init-configuration.json is in place");
+
+    const unprovable = runProof(environment, { listed, provable: false });
+    expect(unprovable.said.at(-1)).toBe(`STOP: ${chainName} could not take proofs later. Nothing was touched.`);
+    expect(unprovable.exitCode).toBe(1);
+
+    const other = runProof(environment, { listed: "0x1", provable: true });
+    expect(other.said).toEqual([
+      `STOP: seen from the box, the directory lists 0x1, not ${chainName}. Nothing was touched.`,
+    ]);
+    expect(other.exitCode).toBe(1);
   },
 );
 

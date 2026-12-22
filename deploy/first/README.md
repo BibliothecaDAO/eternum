@@ -388,7 +388,7 @@ pnpm run season-change production "$HOME/.realms-production" --step NAME --go AP
 Moves an environment from a season's own chain to its permanent one. The first form changes nothing: it reads the box,
 the site, the calendar and the carry, and lists every step in order with its state and its way back. The second runs the
 next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
-is refused, and a step stopped halfway is asked again.
+is refused, and a step stopped halfway is the next one again until its commands end, whatever already shows.
 
 Step `ready` comes first and lists everything a later step would refuse without: the services' public keys in
 `deploy/release/production.json`, the chain's storage and release records, the pinned classes, the address book, the
@@ -410,8 +410,8 @@ Step `os-copy` keeps a copy of the chain's first blocks for the check by the Sta
 elsewhere. The node can undo about 10,000 blocks, so the copy has to be taken within 9,000 blocks of block 1, 2 h 30.
 After that the step says so, takes none and lets the change go on: later blocks can still be proven, the first ones
 never. On production it follows `co-signer`; on dev it follows `opening`, to be run once somebody has played. It holds
-the chain's VRF key: delete it after the check. A capture that stopped halfway leaves a folder without `capture.json`:
-delete it, run again.
+the chain's VRF key: delete it after the check. It counts once it passed its restore test; asked again, the step takes
+an unfinished copy anew.
 
 Step `blitz` names the game the calendar just opened as Blitz's season, or does nothing when `blitz` is `false`. Its
 game id comes from the directory. Swords and shields are sold only in that game, so `season-change.json` has to say

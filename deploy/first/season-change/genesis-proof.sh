@@ -27,11 +27,12 @@ EOF
 read_listed='import json,sys; print(hex(int((json.load(sys.stdin)["shard"] or {"chainId":"0x0"})["chainId"],16)))'
 listed=$(echo "curl -fsS $ORIGIN/api/directory" | box | python3 -c "$read_listed")
 [ "$listed" = "$CHAIN" ] || { echo "STOP: seen from the box, the directory lists $listed, not $NAME. Nothing was touched."; exit 1; }
+show || { echo "STOP: the box does not run a finished $NAME."; exit 1; }
 box <<EOF || { echo "STOP: the box does not run a finished $NAME. Nothing was touched."; exit 1; }
-grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/init-configuration.json
+grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json
 EOF
 
-ssh-o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
+ssh -o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
   { echo "STOP: $NAME could not take proofs later. Nothing was touched."; exit 1; }
 
 before=$(state)
