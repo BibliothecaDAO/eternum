@@ -177,16 +177,6 @@ impl World {
         World { fold: self.overlay.fold.clone(), ..self.clone() }
     }
 
-    pub fn game_row_count(&self, registry: &Registry, model: &str, game: u32) -> usize {
-        match registry.model(model) {
-            Some(index) if registry.models[index].scope == ModelScope::Game => {
-                self.fold.game_row_count(index, game)
-            }
-            Some(index) => self.fold.model_row_count(index),
-            None => 0,
-        }
-    }
-
     pub fn refuse_evicted(&self, registry: &Registry, game: u32, models: &[usize]) -> Result<(), String> {
         let evicted: Vec<&str> = models
             .iter()

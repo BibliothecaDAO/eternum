@@ -11,7 +11,7 @@ use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::names::{RealmHome, home_name, safe_integer};
 use crate::quests::{daily_quest_reading, plays_these_quests};
-use crate::race::{RACE_MODELS, RaceGoal, race_goal};
+use crate::race::{gives_boons, race_goal};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
 use crate::skins::account_skins;
@@ -253,12 +253,8 @@ impl<'a> Game<'a> {
         Self::per_aspect(&self.rows("AspectMembers"), "members")
     }
 
-    fn race_goal(&self) -> Option<RaceGoal> {
-        RACE_MODELS.iter().find_map(|model| self.first(model).map(|row| race_goal(model, &row)))
-    }
-
     fn aspect_race(&self, calendar: Option<&Calendar>, day: Option<SeasonDay>) -> Result<Value, String> {
-        let Some(goal) = self.race_goal() else { return Ok(Value::Null) };
+        let Some(goal) = race_goal(self.input.fold, self.input.registry, self.id) else { return Ok(Value::Null) };
         let winner = match self.first("RaceResult").map(|result| field(&result, "winner").clone()) {
             Some(Value::Null) | None => Value::Null,
             Some(winner) => json!(catalog_aspect(number(&winner))?),
@@ -268,7 +264,7 @@ impl<'a> Game<'a> {
         race.insert("season_days".into(), json!(calendar.and_then(total_season_days).unwrap_or(goal.season_days)));
         race.insert("heights".into(), Self::per_aspect(&self.rows("AspectHyperstructure"), "height"));
         race.insert("winner".into(), winner);
-        if self.first("BoonRules").is_some() {
+        if gives_boons(self.input.fold, self.input.registry, self.id) {
             if let Some(deep) = self.first("DeepRules") {
                 race.insert("altar_threshold".into(), json!(number(field(&deep, "altar_threshold"))));
                 race.insert("altars".into(), self.altar_minutes());
