@@ -126,6 +126,13 @@ export async function judgeScenario(
   return { ...judged, differences: [`load ${name}: over budget in each of ${ATTEMPTS} runs: ${over.join("; ")}`] };
 }
 
+const COULD_NOT_RUN = 137;
+
+export function checkExitCode(differences: string[], unjudged: string[]): number {
+  if (differences.length > 0) return 1;
+  return unjudged.length > 0 ? COULD_NOT_RUN : 0;
+}
+
 export const LOAD_HEADS = 120;
 const HEAD_GAP_MS = 1_000;
 const CLIENT_WORKERS = 4;

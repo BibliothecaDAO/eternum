@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { judgeScenario, type LoadAttempt } from "./load";
+import { checkExitCode, judgeScenario, type LoadAttempt } from "./load";
 
 const within = { faults: [], slow: [], busy: false };
 const over = (budget: string) => ({ faults: [], slow: [budget], busy: false });
@@ -42,4 +42,12 @@ test("a head that never reached a client fails at once, on a busy machine too", 
     repeated: [],
     unjudged: [],
   });
+});
+
+test("a check whose every failure is a machine too busy to judge could not run, and any other failure fails it", async () => {
+  const busy = await judge(over("a"), overWhileBusy("b"), over("c"));
+  const slow = await judge(over("a"), over("b"), over("c"));
+  expect(checkExitCode([], [])).toBe(0);
+  expect(checkExitCode(busy.differences, busy.unjudged)).toBe(137);
+  expect(checkExitCode(slow.differences, busy.unjudged)).toBe(1);
 });

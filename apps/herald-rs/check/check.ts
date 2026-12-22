@@ -46,6 +46,7 @@ import {
 import {
   advanceHeads,
   judgeScenario,
+  checkExitCode,
   clientUrls,
   copiedBlocks,
   copiedCheckpoint,
@@ -806,8 +807,6 @@ async function judgeLoad(postgres: Postgres): Promise<LoadJudgement> {
   return await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(checkpoint), postgres });
 }
 
-const COULD_NOT_RUN = 137;
-
 async function main() {
   const writing = process.argv.includes("--write");
   const whole = process.argv.indexOf("--whole");
@@ -841,8 +840,7 @@ async function main() {
     `herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}; the harness peaked at ${rssMiB(process.pid, "VmHWM")} MiB`,
   );
   for (const line of [...load.repeated, ...load.unjudged]) console.log(`herald-rs check: ${line}`);
-  if (differences.length > 0) process.exitCode = 1;
-  else if (load.unjudged.length > 0) process.exitCode = COULD_NOT_RUN;
+  process.exitCode = checkExitCode(differences, load.unjudged);
 }
 
 await main();
