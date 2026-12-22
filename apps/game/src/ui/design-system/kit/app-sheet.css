@@ -252,6 +252,10 @@
   padding: theme(spacing.10);
 }
 
+.app-frame[data-scene]::before {
+  display: none;
+}
+
 /* A stage (the first visit) keeps more of its painting lit. */
 .app-frame[data-stage]::before {
   opacity: 0.7;

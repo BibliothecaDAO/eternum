@@ -60,15 +60,7 @@ const code = (digits) => ({ kind: "code", digits });
 /** A step that leads only once the page shows `shown` (a check in the page). */
 const showing = (step, shown) => ({ ...step, shows: shown });
 
-const panelHolds = (title, holds) =>
-  `[...document.querySelectorAll('[data-band="body"] .app-panel')].some((panel) => panel.querySelector("h2")?.innerText.trim() === ${JSON.stringify(title)} && (${holds}))`;
-
-/** A Season board's panel, named by its title, holds `rows` or its empty line. */
-const boardShown = (title, rows) => panelHolds(title, `${rows} || panel.querySelector(".app-empty")`);
-
-const RACE_DRAWN = `((race) => race !== null && race.querySelector("[data-race-stage][data-ready]") !== null && race.querySelectorAll("[data-aspect-card]").length > 0 && race.querySelectorAll("[data-aspect-card]").length === race.querySelectorAll(".race-stage__plate").length)(panel.querySelector("[data-hyperstructure-stage]"))`;
-
-const ASPECT_SEASON = `document.querySelector("[data-season-race]") !== null`;
+const SEASON_DRAWN = `document.querySelector("[data-season-scene][data-ready]") !== null && document.querySelectorAll("[data-season-page=race] [data-aspect-id]").length > 0`;
 
 /** The place lit as the page's own, by its word, in the bar or the phone's tabs. */
 const placeLit = (word) =>
@@ -81,7 +73,7 @@ const CONNECT_OPEN = `document.querySelector('[role="dialog"][aria-label="Connec
 
 /** Each flow's end, checked in the page. */
 export const END = {
-  season: `location.pathname === "/season" && (${ASPECT_SEASON} ? ${panelHolds("Frontier", RACE_DRAWN)} : ${boardShown("Frontier", `[...panel.querySelectorAll(".app-board__row .app-rank")].some((rank) => rank.innerText.trim() === "1")`)})`,
+  season: `location.pathname === "/season" && ${SEASON_DRAWN}`,
   // A page opened from a list has no Back: the place that leads back to the list is lit.
   player: `location.pathname.startsWith("/p/") && ${placeLit("Season")} && document.querySelector('[data-band="body"] .app-panel') !== null`,
   results: `location.pathname.startsWith("/results/") && (${placeLit("You")} || ${placeLit("Connect")}) && document.querySelector("h1")?.innerText.trim() === "Results"`,
@@ -349,7 +341,7 @@ const FIND = (step, mark) => `(() => {
   if (step.kind === "row") found = pageControls.find((el) => el.querySelector(".app-row__title")?.innerText.trim() === step.word);
   if (step.kind === "toggle") found = document.querySelector('[role="switch"][aria-label="' + step.word + '"]');
   // A board's first place: the row ranked 1, itself the button that opens it.
-  if (step.kind === "first-row") found = controls(body, "button.app-board__row").find((row) => row.querySelector(".app-rank")?.innerText.trim() === "1");
+  if (step.kind === "first-row") found = controls(body, "[data-roster] ol > li:first-child button")[0];
   if (step.kind === "finished-game") {
     const games = controls(body, 'a[href^="/results/"]');
     found = games[1] ?? games[0];

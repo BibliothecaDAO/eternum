@@ -5,29 +5,15 @@ import { useState, type ComponentProps, type CSSProperties, type ReactNode } fro
 
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-import {
-  completedStagesOf,
-  TRIUMPH_ICONS,
-  triumphTimingLine,
-  type AspectCardData,
-  type AspectStatusBadge,
-  type AspectTriumphChip,
-  type TriumphStatus,
-} from "./aspect-status-model";
+import { type AspectCardData, type AspectStatusBadge, completedStagesOf, isStatusLoading } from "./aspect-status-model";
 
-interface AspectStatusCardProps {
-  card: AspectCardData;
-  compact?: boolean;
-}
-
-export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProps) => {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
   const completed = completedStagesOf(card.height, card.finishHeight, card.stages);
   const name = aspectName(card.aspectId);
-  const unknownStatus = card.baneState === "unknown" || card.triumphs.some((triumph) => triumph.status === "unknown");
+  const unknownStatus = isStatusLoading(card);
 
   return (
     <article
@@ -38,17 +24,13 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
       data-height={card.height}
       data-bane-state={card.baneState}
       style={aspectVariables(card.aspectId) as CSSProperties}
-      className={
-        compact
-          ? "hyper-tile hyper-tile--compact aspect-card aspect-card--shell aspect-card--compact"
-          : "hyper-tile aspect-card aspect-card--shell"
-      }
+      className="hyper-tile aspect-card"
       aria-label={words.aspectPage.height(card.height, card.finishHeight)}
     >
       <div className="season-aspect__head aspect-card__head">
         <span className="aspect-card__who">
           <AltarRing altar={card.altar}>
-            <AspectMark aspect={card.aspectId} size={compact ? 20 : 24} decorative />
+            <AspectMark aspect={card.aspectId} size={20} decorative />
           </AltarRing>
           <span className="season-aspect__name aspect-card__name">{name}</span>
         </span>
@@ -65,19 +47,12 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
             aria-label={words.aspectPage.stage(card.stage, card.stages)}
           >
             {Array.from({ length: card.stages }, (_, index) => (
-              <StagePip
+              <i
                 key={index}
-                index={index}
-                stages={card.stages}
-                done={index < completed}
-                current={index === completed && completed < card.stages}
-                triumph={card.triumphs[index]}
-                finishHeight={card.finishHeight}
-                compact={compact}
-                showMarker={!compact}
-                open={openIndex === index}
-                onToggle={() => setOpenIndex((cur) => (cur === index ? null : index))}
-                onClose={() => setOpenIndex((cur) => (cur === index ? null : cur))}
+                className="aspect-card__pip"
+                data-done={index < completed || undefined}
+                data-now={(index === completed && completed < card.stages) || undefined}
+                aria-hidden="true"
               />
             ))}
           </div>
@@ -99,32 +74,23 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
   );
 };
 
-const TriumphTooltip = ({
+const CardTip = ({
   title,
-  heightLabel,
+  aside,
   rule,
-  timing,
-  status,
   edge,
 }: {
   title: string;
-  heightLabel?: string;
-  rule?: string | null;
-  timing?: string | null;
-  status?: TriumphStatus;
-  edge: "start" | "center" | "end";
+  aside?: string;
+  rule?: string;
+  edge: "start" | "end";
 }) => (
   <span className="aspect-card__tip" role="tooltip" data-edge={edge}>
     <span className="aspect-card__tip-head">
       <span className="aspect-card__tip-name">{title}</span>
-      {heightLabel && <span className="aspect-card__tip-height">{heightLabel}</span>}
+      {aside && <span className="aspect-card__tip-height">{aside}</span>}
     </span>
     {rule && <span className="aspect-card__tip-rule">{rule}</span>}
-    {timing && (
-      <span className="aspect-card__tip-timing" data-triumph-status={status}>
-        {timing}
-      </span>
-    )}
   </span>
 );
 
@@ -167,9 +133,9 @@ const AltarRing = ({ altar, children }: { altar: AspectCardData["altar"]; childr
       style={{ "--charge": `${Math.round(share * 100)}%` } as CSSProperties}
       label={words.seasonBoard.altarLine(altar.charge, altar.threshold)}
       tip={
-        <TriumphTooltip
+        <CardTip
           title={words.seasonBoard.altar}
-          heightLabel={words.seasonBoard.altarCharge(altar.charge, altar.threshold)}
+          aside={words.seasonBoard.altarCharge(altar.charge, altar.threshold)}
           edge="start"
         />
       }
@@ -187,7 +153,7 @@ const AspectBadges = ({ badges, unknownStatus }: { badges: readonly AspectStatus
         className="aspect-card__chip"
         data-badge-kind={badge.kind}
         label={badge.label}
-        tip={<TriumphTooltip title={badge.label} rule={badge.detail} edge="end" />}
+        tip={<CardTip title={badge.label} rule={badge.detail} edge="end" />}
       >
         <Icon name={badge.icon} size={16} />
       </Tipped>
@@ -202,74 +168,3 @@ const AspectBadges = ({ badges, unknownStatus }: { badges: readonly AspectStatus
     )}
   </span>
 );
-
-const StagePip = ({
-  index,
-  stages,
-  done,
-  current,
-  triumph,
-  finishHeight,
-  compact,
-  showMarker,
-  open,
-  onToggle,
-  onClose,
-}: {
-  index: number;
-  stages: number;
-  done: boolean;
-  current: boolean;
-  triumph: AspectTriumphChip | undefined;
-  finishHeight: number;
-  compact: boolean;
-  showMarker: boolean;
-  open: boolean;
-  onToggle: () => void;
-  onClose: () => void;
-}) => {
-  const icon: IconMeaning = triumph ? TRIUMPH_ICONS[triumph.stage] : "crown";
-  const title = triumph ? triumph.name : words.aspectPage.race;
-  const height = triumph ? triumph.height : finishHeight;
-  const heightLabel = words.season.stageAtHeight(height);
-  const timing = triumph ? triumphTimingLine(triumph) : null;
-  const summary = [title, heightLabel, triumph?.rule, timing].filter(Boolean).join(" · ");
-  const edge = index === 0 ? "start" : index === stages - 1 ? "end" : "center";
-
-  return (
-    <div className="aspect-card__stage" data-open={open || undefined}>
-      {showMarker && (
-        <>
-          <button
-            type="button"
-            className="aspect-card__marker"
-            data-reached={done || undefined}
-            data-triumph-stage={triumph?.stage}
-            data-triumph-status={triumph?.status}
-            data-state={triumph?.status === "unknown" ? "unknown" : undefined}
-            aria-label={summary}
-            aria-expanded={open}
-            onClick={onToggle}
-            onBlur={onClose}
-          >
-            <Icon name={icon} size={compact ? 11 : 13} />
-          </button>
-          <TriumphTooltip
-            title={title}
-            heightLabel={heightLabel}
-            rule={triumph?.rule}
-            timing={timing}
-            status={triumph?.status}
-            edge={edge}
-          />
-        </>
-      )}
-      <i
-        className="aspect-card__pip"
-        data-done={done || undefined}
-        data-now={current || undefined}
-        aria-hidden="true"
-      />
-    </div>
-  );
-};

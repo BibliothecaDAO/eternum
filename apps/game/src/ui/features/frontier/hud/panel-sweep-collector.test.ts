@@ -91,6 +91,31 @@ describe("panel sweep in-browser collector", () => {
     expect(verdict.failures.some((f: { kind: string }) => f.kind === "control-overlap")).toBe(true);
   });
 
+  it.each([
+    { opacity: "1", kinds: ["clipped-x"] },
+    { opacity: "0", kinds: [] },
+  ])("judges a cut word by whether its page draws it: opacity $opacity", ({ opacity, kinds }) => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    document.body.innerHTML = `
+      <section data-kit-sheet="" aria-label="Season">
+        <div id="page" style="opacity: ${opacity}"><span id="word" style="overflow: hidden">Glory</span></div>
+      </section>
+    `;
+    setRect(document.querySelector("[data-kit-sheet]")!, 1080, 120, 340, 300);
+    setRect(document.querySelector("#page")!, 1080, 120, 340, 300);
+    setRect(document.querySelector("#word")!, 1096, 140, 40, 20);
+    setMetrics(document.querySelector("#word")!, {
+      clientWidth: 40,
+      scrollWidth: 90,
+      clientHeight: 20,
+      scrollHeight: 20,
+    });
+
+    const verdict = judgePanelGeometry(collect("[data-kit-sheet]"));
+    expect(verdict.failures.map((f: { kind: string }) => f.kind)).toEqual(kinds);
+  });
+
   it("collects clipped buttons and container spillover while allowing intentional ellipsis", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });

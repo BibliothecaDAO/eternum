@@ -1,15 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
+import { formatDate } from "@bibliothecadao/types";
 import { createRoot, type Root } from "react-dom/client";
 import { createRoutesFromChildren, MemoryRouter, Routes, useLocation, type RouteObject } from "react-router-dom";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appRoutes, RETIRED_REDIRECTS } from "@/app";
+import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
+import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { releaseWaiting, withdrawRelease } from "@/testing/waiting-release";
 import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
@@ -20,6 +25,17 @@ import { setViewportWidth } from "./test-viewport";
 
 // Every service stays silent: the guard holds the frame, not the data, so each page shows its waiting state.
 vi.hoisted(() => vi.stubGlobal("fetch", () => new Promise<Response>(() => {})));
+vi.mock("@/runtime/l2-rpc", async (actual) => ({
+  ...(await actual<typeof import("@/runtime/l2-rpc")>()),
+  l2Provider: () => ({
+    callContract: ({ entrypoint }: { entrypoint: string }) =>
+      entrypoint === "get_escape_and_status" ? Promise.resolve(RECOVERY_UNDER_WAY) : new Promise(() => {}),
+  }),
+}));
+
+const RECOVERY_READY_AT = 1_900_000_000;
+const RECOVERY_UNDER_WAY = [`0x${RECOVERY_READY_AT.toString(16)}`, "0x2", "0x0", "0x4", "0x99", "0x1"];
+const REMEMBERED_WALLET = { address: "0x6c3d", credentialId: "passkey", publicKeyX: "0x1", origin: "", rpId: "" };
 
 const SIZES = [
   [390, 844],
@@ -32,6 +48,7 @@ const SIZES = [
 const PLACES = new Set(TABS.map((tab) => tab.to));
 /** A page that is its own scroller: on a phone it fills the page over the tabs, with no footer under it. */
 const FILL_PATHS = new Set(["/chat"]);
+const SCENE_PATHS = new Set(["/season"]);
 const OTHER_PATHS = ["/blitz/0x111"];
 const CONTROLS = "a[href], button, input, select, textarea";
 
@@ -43,11 +60,16 @@ const shellPaths = (): string[] => {
   const shell = createRoutesFromChildren(appRoutes).find((route) => route.path === undefined) as RouteObject;
   const retired: readonly string[] = RETIRED_REDIRECTS.map(([path]) => path);
   return (shell.children ?? [])
-    .map((route) => (route.index ? "/" : `/${route.path}`.replace("*", "nothing-here").replace(/:\w+/, "0x111")))
+    .map((route) =>
+      route.index
+        ? "/"
+        : `/${route.path}`.replace("*", "nothing-here").replace(":code", "ABCD2345").replace(/:\w+/, "0x111"),
+    )
     .filter((path) => !retired.includes(path));
 };
 
 let root: Root | null = null;
+beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
@@ -65,6 +87,7 @@ const renderPath = async (path: string) => {
     root!.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={[path]}>
+          <PwaUpdateRuntime />
           <Routes>{appRoutes}</Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -95,7 +118,8 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
     // places (the doorway, a landing, Not found), one screen with nothing under it to scroll to (the Devcon reveal on a
     // real phone, 4 November 2026).
     const step = container.querySelector("[data-stage]") !== null && !PLACES.has(path);
-    expect(band(container, "footer") !== null).toBe(!(layout === "phone" && (FILL_PATHS.has(path) || step)));
+    const fills = SCENE_PATHS.has(path) || (layout === "phone" && (FILL_PATHS.has(path) || step));
+    expect(band(container, "footer") !== null).toBe(!fills);
     // No page has Back: the places are the way out (the owner's pick A, 2 November 2026).
     expect(container.querySelectorAll('[data-role="back"]')).toHaveLength(0);
 
@@ -119,6 +143,44 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
       expect(controls.map((control) => control.dataset.role)).toEqual(["tab", "tab", "tab", "tab", "tab"]);
       expect(band(container, "tabs")).toBeNull();
     }
+  });
+});
+
+describe.each([
+  ["a phone", 390],
+  ["a computer", 1440],
+])("on %s, whatever the page draws", (_, width) => {
+  afterEach(() => {
+    localStorage.clear();
+    withdrawRelease();
+    vi.restoreAllMocks();
+  });
+
+  it.each([...new Set([...shellPaths(), ...OTHER_PATHS])])(
+    "%s tells of a wallet recovery under way and of a lost connection",
+    async (path) => {
+      setViewportWidth(width);
+      noteDefaultWallet("0x23", REMEMBERED_WALLET);
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      const container = await renderPath(path);
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(band(container, "recovery")?.textContent).toContain(
+          words.wallet.recoveryUnderWay(formatDate(RECOVERY_READY_AT)),
+        );
+        expect(band(container, "notice")?.textContent).toContain(words.offline);
+      });
+    },
+  );
+
+  it.each([...new Set([...shellPaths(), ...OTHER_PATHS])])("%s offers a new version", async (path) => {
+    setViewportWidth(width);
+    releaseWaiting();
+    const container = await renderPath(path);
+    await vi.waitFor(() => expect(band(container, "notice")?.textContent).toContain(words.appState.updateReady));
+    const later = controlsIn(band(container, "notice")).find((control) => control.textContent === words.later);
+    await act(async () => later!.click());
+    expect(band(container, "notice")).toBeNull();
   });
 });
 

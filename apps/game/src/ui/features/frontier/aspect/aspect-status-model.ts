@@ -121,6 +121,9 @@ export function heraldBaneBadge(
   return face ? badgeFromBaneFace(face, timeLeft) : null;
 }
 
+export const isStatusLoading = ({ baneState, triumphs }: AspectCardData): boolean =>
+  baneState === "unknown" || triumphs.some(({ status }) => status === "unknown");
+
 export function completedStagesOf(
   height: number,
   finishHeight: number,
