@@ -122,7 +122,6 @@ export type SeasonView =
   | { state: "failed"; line: string; retry: () => void }
   | { state: "loading" }
   | { state: "missing" }
-  | { state: "none"; past: readonly PastSeasonRow[] }
   | { state: "race"; race: SeasonRace; past: readonly PastSeasonRow[] };
 
 interface ScreenSize {
@@ -198,11 +197,6 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
         title: words.appState.nothingHere,
         body: [emptyState(art("warning"), words.appState.nothingHereLine, playButton(actions))],
       }),
-    ];
-  if (view.state === "none")
-    return [
-      panel({ body: [emptyState(art("leaderboard"), words.season.boardEmpty, playButton(actions))] }),
-      ...pastSeasons(view.past),
     ];
   const { race, past } = view;
   const layout = size.phone ? "phone" : "desktop";

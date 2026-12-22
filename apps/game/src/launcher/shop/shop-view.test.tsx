@@ -179,6 +179,7 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
@@ -834,7 +835,7 @@ it("sells nothing before the season opens, says the day, and still takes a code"
   vi.setSystemTime(Date.UTC(2027, 0, 3));
   calendarAnswers(OPENS_AT);
   const { page } = await openShop();
-  await settled(() => expect(page.textContent).toContain("The Shop opens on 7 Jan."));
+  await settled(() => expect(page.textContent).toContain(words.shop.opensOn(OPENS_AT)));
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
   await press(page, words.sealCode.haveCode);
   await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
@@ -846,24 +847,28 @@ it("still follows a payment already sent while the Shop is closed", async () => 
   localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
   const { page } = await openShop();
-  await settled(() => expect(dialogIn(page)).not.toBeNull());
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.safeToClose));
 });
 
 it("opens on production once no opening is ahead", async () => {
   calendarAnswers(null);
   const { page } = await openShop();
-  await settled(() => expect(priceOf(page, words.shop.pass)).toBeDefined());
+  await settled(() =>
+    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+  );
 });
 
 it("sells nothing while the opening cannot be read, and reads it again", async () => {
   environment.isDev = false;
   vi.stubGlobal("fetch", async () => new Response("{}", { status: 503 }));
   const { page } = await openShop();
-  await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeDefined());
+  await settled(() => expect(page.textContent).toContain(failureLine("season")));
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
   calendarAnswers(null);
   await press(page, words.tryAgain);
-  await settled(() => expect(priceOf(page, words.shop.pass)).toBeDefined());
+  await settled(() =>
+    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+  );
 });
 
 it("asks a stranger to sign in", async () => {

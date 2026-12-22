@@ -9,7 +9,19 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { badge, button, card, cardGrid, listRow, loadingRows, notice, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import {
+  badge,
+  button,
+  card,
+  cardGrid,
+  dockedPanel,
+  listRow,
+  loadingRows,
+  notice,
+  tabs,
+  TONE,
+  TYPE,
+} from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
 import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";

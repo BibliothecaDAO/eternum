@@ -1,19 +1,20 @@
 import { sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
+import { realmsAccountAddress } from "@realms-world/identity/account";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const viewer = vi.hoisted(() => ({ account: null as string | null }));
+const shard = vi.hoisted(() => ({ isListed: false }));
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
-  requireOpenShard: () => Promise.reject(new Error("no shard is listed")),
-}));
-vi.mock("@/shell/herald", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/shell/herald")>()),
-  useRealmsPlayer: () => ({ data: viewer.account, isPending: false, isError: false }),
+  requireOpenShard: async () => {
+    if (!shard.isListed) throw new Error("no shard is listed");
+    return { url: "https://herald.test", chainId: "0x52" };
+  },
 }));
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
+import { entryHref } from "@/shell/game-links";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -21,8 +22,32 @@ import { SeasonView } from "./season-view";
 
 const SEASON_ONE = "/results/0x50524f44554354494f4e5f31386564363065633966633533656334-1";
 const PLAYTEST = "/results/0x50524f44554354494f4e5f31386530376435323330633539393933-1";
-const PLAYTEST_SECOND = "0x510fa645565fc77a784918630a27d0e1c07255b698fb44966ebd0b801439001";
+const LISTED = "/results/0x52-3";
 const REALMS_ID = "0x2";
+const GUARDIAN = { accountClassHash: "0x4", approver: "0x3" };
+const OWN = realmsAccountAddress(REALMS_ID, GUARDIAN.accountClassHash, GUARDIAN.approver);
+const ENDED_AT = Date.UTC(2026, 10, 20, 12) / 1000;
+const LISTED_SEASON = {
+  game_id: 3,
+  name: "frontier-3",
+  mode: "frontier",
+  status: "Settled",
+  clock_scale: 1,
+  season_number: 1,
+  player_count: 2,
+  clock: { start_settling_at: 0, start_main_at: 1, scheduled_end_at: ENDED_AT, end_at: ENDED_AT },
+};
+const boardEntry = (address: string, rank: number, total: number) => ({
+  address,
+  rank,
+  order: 1,
+  structure_id: String(rank),
+  sites_cleared: { total, camps: total, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
+  chests_earned: 0,
+  rewards: { lords: "0", essence: "0", labor: "0" },
+  deepest_depth: 0,
+  level: 0,
+});
 const names = { row: null as number | null };
 
 const signIn = () =>
@@ -36,15 +61,25 @@ const signIn = () =>
 
 beforeEach(() => {
   names.row = null;
-  viewer.account = null;
+  shard.isListed = false;
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
     const answers: Record<string, () => object> = {
-      "/api/directory": () => ({ shard: null }),
+      "/api/directory": () => ({
+        shard: shard.isListed
+          ? { url: "https://herald.test", chainId: "0x52", manifest: null, games: [LISTED_SEASON] }
+          : null,
+      }),
+      "/api/guardian": () => GUARDIAN,
+      "/games/3/leaderboard": () => ({
+        mode: "frontier",
+        entries: [boardEntry("0xa1", 1, 90), boardEntry(OWN, 2, 60)],
+        prize: null,
+      }),
       "/api/directory/history": () => ({ games: [], next: null, failures: [] }),
-      "/api/profiles": () => ({ profiles: { [PLAYTEST_SECOND]: { name: "djizus", portrait: null } } }),
+      "/api/profiles": () => ({ profiles: {} }),
       [SEASON_ONE_PLAYERS_PATH]: () => ({ profiles: { 1: { name: "Volcanic", portrait: null } }, own: names.row }),
     };
     const answer = answers[pathname];
@@ -101,15 +136,37 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   ]);
 });
 
-it("gives a Playtest player their place among its realms, on a board with no Aspect race", async () => {
-  viewer.account = PLAYTEST_SECOND;
+it("draws the Playtest from its saved board, with no Aspect race and no season number", async () => {
   const page = await open(PLAYTEST);
-  await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("45")}`));
+  await settled(() => expect(page.querySelectorAll("[data-roster] ol > li").length).toBeGreaterThan(0));
   expect(page.textContent).toContain("Playtest · Ended 31 Oct");
   expect(page.textContent).not.toMatch(/Season \d/);
   expect(page.querySelectorAll("[data-aspect-id]")).toHaveLength(0);
-  expect(resultIn(page)).toContain(`136${words.result.sitesCleared}`);
+  expect(boardIn(page)).toContain(`166${words.result.sitesCleared}`);
   expect(boardIn(page)).not.toContain(words.recap.seasonOneScale);
+});
+
+it("leads a player of an ended season still on its shard back into it, where its LORDS are withdrawn", async () => {
+  shard.isListed = true;
+  signIn();
+  const page = await open(LISTED);
+  await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("2")}`));
+  expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
+  await press(page, words.withdraw);
+  expect(page.querySelector("[data-where]")?.textContent).toBe(entryHref({ chainId: "0x52", game_id: 3 }));
+});
+
+it("offers no way to withdraw to a visitor, nor from a season whose shard is gone", async () => {
+  shard.isListed = true;
+  const visited = await open(LISTED);
+  await settled(() => expect(visited.querySelectorAll("[data-roster] ol > li")).toHaveLength(2));
+  expect(buttonSaying(visited, words.withdraw)).toBeUndefined();
+  await leaveLauncherPages();
+  names.row = 37;
+  signIn();
+  const gone = await open(SEASON_ONE);
+  await settled(() => expect(resultIn(gone)).toContain("Ungrim"));
+  expect(buttonSaying(gone, words.withdraw)).toBeUndefined();
 });
 
 it("offers Play where the address names no finished season", async () => {
