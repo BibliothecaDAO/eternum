@@ -1,3 +1,6 @@
-import { LoadingStage } from "@/ui/features/game-entry/doorway/loading-stage";
+import { useCover } from "@/launcher/opening-cover";
 
-export const FirstFrame = () => <LoadingStage />;
+export const FirstFrame = () => {
+  useCover("opening");
+  return null;
+};

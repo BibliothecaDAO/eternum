@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { lateLoads } from "@/utils/late-loads";
+import { useStandingPlace } from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 
@@ -15,6 +17,18 @@ const Where = () => {
 
 const leavings: (() => Promise<void>)[] = [];
 
+const standWithNoLand = () => {
+  vi.spyOn(lateLoads, "load").mockReturnValue(new Promise(() => {}));
+  const stand = () => {
+    const { wanted, standing } = useStandingPlace.getState();
+    if (wanted === null || standing?.name === wanted) return;
+    const place = {} as NonNullable<typeof standing>["place"];
+    useStandingPlace.setState({ standing: { name: wanted, place }, drawn: true });
+  };
+  leavings.push(async () => unfollow());
+  const unfollow = useStandingPlace.subscribe(stand);
+};
+
 export interface LauncherPage {
   page: HTMLElement;
   leave: () => Promise<void>;
@@ -23,10 +37,11 @@ export interface LauncherPage {
 
 export const openLauncherPage = async (
   places: Readonly<Record<string, ReactElement>>,
-  { at, width = 1440 }: { at: string; width?: number },
+  { at, width = 1440, land = true }: { at: string; width?: number; land?: boolean },
 ): Promise<LauncherPage> => {
   giveTestPageAnInterfaceSurface();
   setViewportWidth(width);
+  if (!land) standWithNoLand();
   const page = document.createElement("div");
   const react = document.createElement("div");
   page.append(react);

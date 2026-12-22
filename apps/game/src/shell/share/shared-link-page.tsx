@@ -11,11 +11,11 @@ import { AppButton, AppNotice, AppSkeleton } from "@/ui/design-system/kit/app-el
 import { AppCountdownChip } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useRequestSignIn } from "../sign-in/connect";
 import { useSeasonCalendar } from "../season-calendar";
 import { keepOpenedShareCode, useClaimCarriedShareCode } from "./own-shares";
 import { StageFrame } from "../frame/stage-frame";
 import { ageOf } from "../play/ages";
-import { CreateAccount } from "../play/season-countdown";
 import { seasonOpening } from "../season";
 import { useWallClockSeconds } from "../use-now";
 
@@ -125,3 +125,15 @@ const StartAdventure = () => (
     </AppButton>
   </div>
 );
+
+const CreateAccount = () => {
+  const requestSignIn = useRequestSignIn();
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <AppButton kind="primary" size="lg" icon="play" step onClick={() => requestSignIn()}>
+        {words.countdown.create}
+      </AppButton>
+      <span className="text-app-label text-app-muted">{words.countdown.free}</span>
+    </div>
+  );
+};

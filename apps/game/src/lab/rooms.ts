@@ -192,12 +192,6 @@ export const ROOMS: LabRoom[] = [
             lazyComponent(() => import("../ui/features/debug/kit-lab/resource-icons-lab"), "ResourceIconsLab"),
           ),
           view(
-            "Blitz queue",
-            "/lab/kit/blitz-queue",
-            "kit/blitz-queue",
-            lazyComponent(() => import("../ui/features/debug/kit-lab/blitz-queue-lab"), "BlitzQueueLab"),
-          ),
-          view(
             "Chest tiers",
             "/lab/kit/reward-chests",
             "kit/reward-chests",

@@ -64,7 +64,7 @@ const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
     offered,
     keptOrder,
     side: seasonSide(keptOrder, offered),
-    known: !choosesAspect || (joined.status === "ready" && intent.isSuccess),
+    known: !choosesAspect || (joined.status !== "loading" && intent.isSuccess),
     failure: choosesAspect ? (failures.find((failure) => failure !== null) ?? null) : null,
   };
 };
@@ -164,7 +164,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
       pictureUrl: home.map ?? iconUrl("realm"),
       change: registered === null && homes.length > 1 && !founding ? () => setListing(true) : null,
     },
-    aspects: asksAspect ? { chosen: chosenAspect, offered, choose: founding ? null : askOrder } : null,
+    aspects: asksAspect ? { chosen: chosenAspect, offered, choose: founding || !known ? null : askOrder } : null,
     line: lineOf(),
     linkWallet: isFrontier && ready && !linked && registered === null ? () => navigate(linkWalletHref(here)) : null,
     failure: failure ?? (isFrontier && reread ? { line: words.heldRealmsUnreadable, retry: reread } : null),
