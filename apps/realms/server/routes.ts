@@ -49,7 +49,7 @@ import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePay
 import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
-import { readSeasonStart } from "./launch-calendar";
+import { readSeason } from "./launch-calendar";
 import {
   awardCodeMinterOf,
   giftSealWorldOf,
@@ -202,8 +202,7 @@ export const routeIdentityRequest = async (
   if (pathname.startsWith("/api/chat/")) return routeChat(request, env, auth, pathname);
   if (pathname === "/api/notifications/preferences") return handleNotificationPreferences(request, auth, env.DB);
   if (pathname === "/api/opening") return handleOpeningProgress(request, auth, env.DB);
-  if (pathname === "/api/order-intent")
-    return handleOrderIntent(request, auth, env.DB, () => readSeasonStart(env.LAUNCH));
+  if (pathname === "/api/order-intent") return handleOrderIntent(request, auth, env.DB, () => readSeason(env.LAUNCH));
   if (pathname === "/api/seal-code") {
     if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
       return json({ error: "too_many_attempts" }, 429);

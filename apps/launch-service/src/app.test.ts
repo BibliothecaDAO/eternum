@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FRONTIER_REHEARSAL_SCALES } from "../../../config/source/common/native-preset-modes";
 import { createLaunchApp } from "./app";
 import { D1LaunchStore } from "./store";
+import type { SeasonWait } from "./season-release";
 import { D1SlotStore } from "./slot-store";
 import { D1CalendarStore } from "./calendar-store";
 import {
@@ -13,6 +14,7 @@ import {
   TEST_CHAIN,
   DEV_CHAIN,
   signedOutIdentity,
+  seasonStillRuns,
 } from "./test-database";
 import { RELEASE_REFUSALS, type ReleaseIdentity, type ReleaseReport } from "./release";
 import type { RegisteredShard } from "@realms-world/value-ledger";
@@ -31,7 +33,8 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
   const store = new D1LaunchStore(database, testChain(chain));
   const value = slotValueFixture();
   const slots = new D1SlotStore(database, store, value);
-  const calendar = new D1CalendarStore(database);
+  const calendar = new D1CalendarStore(database, seasonStillRuns);
+  const seasonWait = vi.fn(async (): Promise<SeasonWait | null> => null);
   const armFor = vi.fn();
   const wakeAt = vi.fn(async (): Promise<number | null> => 0);
   const joinFailure = vi.fn(async (): Promise<import("./registrar").JoinFailure | null> => null);
@@ -47,11 +50,12 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
     store,
     slots,
     calendar,
+    seasonWait,
     registrar: { armFor, joinFailure, wakeAt, applyRelease },
     blitz: blitz.queue,
     identity: playerIdentity,
   });
-  return { app, store, slots, calendar, value, armFor, joinFailure, wakeAt, applyRelease, blitz };
+  return { app, store, slots, calendar, seasonWait, value, armFor, joinFailure, wakeAt, applyRelease, blitz };
 };
 const playerIdentity = {
   origin: "https://play.realms.party",
@@ -177,6 +181,7 @@ test("health names the dependency it could not read, and every dependency when a
   expect(serviceDependencies((await healthy.json()) as { dependencies?: unknown })).toEqual([
     { name: "store", ok: true, code: null },
     { name: "registrar", ok: true, code: null },
+    { name: "calendar", ok: true, code: null },
   ]);
   joinFailure.mockRejectedValue(new Error("Durable Object reset at https://internal.test/key"));
   const failing = await app.request("/api/factory/health");
@@ -187,7 +192,27 @@ test("health names the dependency it could not read, and every dependency when a
   expect(serviceDependencies(body)).toEqual([
     { name: "store", ok: true, code: null },
     { name: "registrar", ok: false, code: "registrar_unavailable" },
+    { name: "calendar", ok: true, code: null },
   ]);
+});
+
+test("health is down and names the season whose start has come while its release is not deployed", async () => {
+  const { app, calendar, seasonWait } = fixture();
+  const start = day(0);
+  await calendar.set(
+    { phase: "frontier", startsAt: start.toISOString(), endsAt: frontierSeasonEnd(start) },
+    Date.now(),
+  );
+  seasonWait.mockResolvedValue("season_rules_not_deployed");
+  expect((await app.request("/api/factory/health")).status).toBe(200);
+  vi.spyOn(Date, "now").mockReturnValue(start.getTime());
+  const waiting = await app.request("/api/factory/health");
+  expect([waiting.status, ((await waiting.json()) as { waitingSeason: unknown }).waitingSeason]).toEqual([
+    503,
+    { season: 2, startsAt: start.toISOString(), wait: "season_rules_not_deployed" },
+  ]);
+  seasonWait.mockResolvedValue(null);
+  expect((await app.request("/api/factory/health")).status).toBe(200);
 });
 
 test("public health names a failed join before any run has failed", async () => {
@@ -206,7 +231,8 @@ test("health answers healthy and empty before the directory lists any chain", as
     deployment: { environment: "staging", version: "test", revision: "abc1234" },
     store,
     slots: new D1SlotStore(database, store, slotValueFixture()),
-    calendar: new D1CalendarStore(database),
+    calendar: new D1CalendarStore(database, seasonStillRuns),
+    seasonWait: async () => null,
     registrar: { armFor: vi.fn(), joinFailure: async () => null, wakeAt: async () => 0, applyRelease: vi.fn() },
     blitz: blitzQueueFixture(database, store).queue,
     identity: signedOutIdentity,

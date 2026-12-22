@@ -59,7 +59,7 @@ function renderGames(view) {
     (() => {
       const phase = phases.find((entry) => entry.phase === "frontier");
       return `<tr><td>Frontier</td><td class="quiet-cell">${
-        phase ? `${when(phase.startsAt)} → ${when(phase.endsAt)}` : "Not set"
+        phase ? `Season ${phase.season} · ${when(phase.startsAt)} → ${when(phase.endsAt)}` : "Not set"
       }</td><td class="end"><button class="quiet" data-phase="frontier">${phase ? "Edit" : "Set"}</button></td></tr>`;
     })();
 

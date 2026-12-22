@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RpcProvider } from "starknet";
 import * as processTools from "./process";
+import { FRONTIER_SEASON, frontierSeasonAt } from "../../config/source/frontier/season";
 import { seasonSteps } from "./season-steps";
 import { PrivateStore } from "./private-store";
 import type { Deployment } from "./main";
@@ -21,7 +22,7 @@ const input = {
   frontierStart: "2027-02-01T00:00:00Z",
   frontierEnd: "2027-02-21T00:00:00Z",
 } as Inputs;
-type Phase = { phase: string; startsAt: string; endsAt: string };
+type Phase = { phase: string; season?: number; startsAt: string; endsAt: string };
 function setup(phases: Phase[], target: (typeof environments)[keyof typeof environments] = environments.dev) {
   spyOn(Date, "now").mockReturnValue(now);
   const base = mkdtempSync(join(tmpdir(), "calendar-recovery-"));
@@ -44,7 +45,10 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
       const body = JSON.parse(String(init.body));
       const name = String(url).split("/").at(-1)!;
       writes.push({ url: String(url), body });
-      phases = [...phases.filter((phase) => phase.phase !== name), { phase: name, ...body }];
+      phases = [
+        ...phases.filter((phase) => phase.phase !== name),
+        { phase: name, season: frontierSeasonAt(Date.parse(body.startsAt)), ...body },
+      ];
     }
     return Response.json({ phases });
   }) as unknown as typeof fetch;
@@ -99,7 +103,7 @@ test("an ended Frontier phase, including the exact end boundary, is replaced wit
 });
 test("a published phase remains authoritative when the private directory has earlier dates", async () => {
   const { step, writes } = setup([
-    { phase: "frontier", startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-04-01T00:00:00Z" },
+    { phase: "frontier", season: FRONTIER_SEASON, startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-04-01T00:00:00Z" },
   ]);
   const observation = await step.inspect();
   expect(observation.done).toBe(true);
@@ -108,17 +112,41 @@ test("a published phase remains authoritative when the private directory has ear
   expect(writes).toEqual([]);
 });
 
-test("an unset phase accepts the unchanged entered dates after its start", async () => {
-  const startsAt = "2026-10-12T07:00:00Z";
-  const endsAt = "2026-10-18T23:00:00Z";
-  const { step, context, writes, output } = setup([]);
-  context.inputs = { ...input, frontierStart: startsAt, frontierEnd: endsAt };
-  spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-12T18:00:00Z"));
+test("another season's row, its planned end still ahead, does not stand for this one", async () => {
+  const { step, writes } = setup([
+    {
+      phase: "frontier",
+      season: FRONTIER_SEASON - 1,
+      startsAt: "2026-12-02T12:00:00Z",
+      endsAt: "2027-01-04T20:00:00Z",
+    },
+  ]);
   expect((await step.inspect()).done).toBe(false);
   await step.apply();
-  expect(output).toEqual(["Setting frontier calendar: 2026-10-12T07:00:00.000Z to 2026-10-18T23:00:00.000Z."]);
   expect(writes.map(({ body }) => body)).toEqual([
-    { startsAt: "2026-10-12T07:00:00.000Z", endsAt: "2026-10-18T23:00:00.000Z" },
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+  ]);
+  expect((await step.inspect()).done).toBe(true);
+});
+
+test("saved dates of the season before are refused before writing", async () => {
+  const { step, context, writes } = setup([]);
+  context.inputs = { ...input, frontierStart: "2026-12-02T12:00:00Z", frontierEnd: "2027-01-04T20:00:00Z" };
+  await expect(step.apply()).rejects.toThrow(`not season ${FRONTIER_SEASON}'s`);
+  expect(writes).toEqual([]);
+});
+
+test("an unset phase accepts the unchanged entered dates after its start", async () => {
+  const startsAt = "2027-01-12T07:00:00Z";
+  const endsAt = "2027-01-18T23:00:00Z";
+  const { step, context, writes, output } = setup([]);
+  context.inputs = { ...input, frontierStart: startsAt, frontierEnd: endsAt };
+  spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-12T18:00:00Z"));
+  expect((await step.inspect()).done).toBe(false);
+  await step.apply();
+  expect(output).toEqual(["Setting frontier calendar: 2027-01-12T07:00:00.000Z to 2027-01-18T23:00:00.000Z."]);
+  expect(writes.map(({ body }) => body)).toEqual([
+    { startsAt: "2027-01-12T07:00:00.000Z", endsAt: "2027-01-18T23:00:00.000Z" },
   ]);
   expect((await step.inspect()).done).toBe(true);
 });

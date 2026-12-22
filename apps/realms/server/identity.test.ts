@@ -97,14 +97,16 @@ const STALLED = Symbol("stalled");
 let launchDirectory: {
   chains: { chainId: string; games: { gameId: number; slotId: number | null }[] }[];
 } = { chains: [] };
-let seasonPhases: { phase: "frontier"; startsAt: string; endsAt: string }[] = [];
-const seasonFrom = (startsAt: number) => [
+const seasonFrom = (startsAt: number, season = 1) => [
   {
     phase: "frontier" as const,
+    season,
     startsAt: new Date(startsAt).toISOString(),
     endsAt: new Date(startsAt + 86_400_000).toISOString(),
   },
 ];
+const comingSeason = () => seasonFrom(Date.now() + 86_400_000);
+let seasonPhases: ReturnType<typeof seasonFrom> | null = comingSeason();
 const fetchShard = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const body = heralds.get(new URL(input instanceof Request ? input.url : input).href);
   if (body === STALLED)
@@ -1789,7 +1791,7 @@ describe("identity Worker", () => {
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {
-    seasonPhases = seasonFrom(Date.now() - 1_000);
+    seasonPhases = seasonFrom(Date.now() - 1_000, 7);
     const first = createBrowser();
     await signInWithCode(first, "order-one@realms.test");
     const second = createBrowser();
@@ -1807,7 +1809,7 @@ describe("identity Worker", () => {
     expect((await choose(first, { order: 0 })).status).toBe(400);
     expect((await choose(first, { order: "4" })).status).toBe(400);
     expect((await createBrowser().request("/api/order-intent")).status).toBe(401);
-    seasonPhases = [];
+    seasonPhases = comingSeason();
   });
 
   it("lets an account change its Order to any Aspect's until the season starts, and only within its Aspect from the start", async () => {
@@ -1821,7 +1823,43 @@ describe("identity Worker", () => {
     const afterStart = await choose({ order: 4 });
     expect([afterStart.status, await afterStart.json()]).toEqual([409, { error: "aspect_chosen" }]);
     expect(await (await player.request("/api/order-intent")).json()).toMatchObject({ order: 16 });
+    seasonPhases = comingSeason();
+  });
+
+  it("starts every season's picks afresh: a pick of the season before neither counts nor binds, and a changed pick keeps its first time", async () => {
+    const veteran = createBrowser();
+    await signInWithCode(veteran, "two-seasons@realms.test");
+    const { realmsId } = (await veteran.session())!.user;
+    const choose = (body: unknown) => veteran.request("/api/order-intent", { body });
+    const pick = () =>
+      env.DB.prepare(`SELECT "order", "season", "chosen_at" FROM "order_intents" WHERE "owner" = ?`)
+        .bind(realmsId)
+        .first<{ order: number; season: number; chosen_at: number }>();
+    seasonPhases = seasonFrom(Date.now() - 1_000, 20);
+    expect(await (await choose({ order: 4 })).json()).toEqual({ order: 4, members: { 4: 1 } });
+    await env.DB.prepare(`UPDATE "order_intents" SET "chosen_at" = 5 WHERE "owner" = ?`).bind(realmsId).run();
+
+    seasonPhases = seasonFrom(Date.now() + 3_600_000, 21);
+    expect(await (await veteran.request("/api/order-intent")).json()).toEqual({ order: null, members: {} });
+    expect(await (await choose({ order: 16 })).json()).toEqual({ order: 16, members: { 16: 1 } });
+    const registered = await pick();
+    expect(registered).toMatchObject({ order: 16, season: 21 });
+    expect(registered!.chosen_at).toBeGreaterThan(5);
+
+    await env.DB.prepare(`UPDATE "order_intents" SET "chosen_at" = 6 WHERE "owner" = ?`).bind(realmsId).run();
+    expect(await (await choose({ order: 4 })).json()).toEqual({ order: 4, members: { 4: 1 } });
+    expect(await pick()).toEqual({ order: 4, season: 21, chosen_at: 6 });
+    seasonPhases = comingSeason();
+  });
+
+  it("takes no pick while the calendar names no season", async () => {
+    const player = createBrowser();
+    await signInWithCode(player, "no-season@realms.test");
     seasonPhases = [];
+    const refused = await player.request("/api/order-intent", { body: { order: 4 } });
+    expect([refused.status, await refused.json()]).toEqual([409, { error: "no_season" }]);
+    expect(await (await player.request("/api/order-intent")).json()).toEqual({ order: null, members: {} });
+    seasonPhases = comingSeason();
   });
 
   it("credits through the relay's operator binding only with the operator token, passing each body and refusal through unchanged", async () => {
@@ -4547,6 +4585,16 @@ describe("shared links", () => {
     ]);
     const named = await sharer.browser.request("/api/shares", { body: { kind: "aspect", chainId, gameId, moment: 2 } });
     expect(named.status).toBe(400);
+  });
+
+  it("names a playing sharer's Aspect from the game's Herald alone, even while the calendar cannot answer", async () => {
+    const sharer = await player("calendar-down-inviter");
+    publishAspects(sharer.account, 3);
+    seasonPhases = null;
+    onTestFinished(() => void (seasonPhases = comingSeason()));
+    const made = (await (await ownInvite(sharer)).json()) as { code: string; aspect: number };
+    expect(made).toEqual({ code: expect.any(String), aspect: 3 });
+    expect(await visit(createBrowser(), made.code)).toMatchObject([200, { kind: "aspect", moment: 3 }]);
   });
 
   it("invites to the coming season before any game, to the Aspect of the Order the sharer chose, and records the friend who came by it as joined", async () => {
