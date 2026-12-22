@@ -189,10 +189,10 @@ pub mod ConstructionLogic {
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
             if command.row == crate::research::DOCTRINE_RESEARCH {
                 self.follow_doctrine(key, command.troop, level, context);
-                return;
+            } else {
+                crate::logic::research::write(key, command.row, level);
+                self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
             }
-            crate::logic::research::write(key, command.row, level);
-            self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
         }
     }
 
