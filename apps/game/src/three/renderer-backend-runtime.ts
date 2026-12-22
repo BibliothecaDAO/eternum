@@ -1,6 +1,6 @@
 import { verboseLog } from "@/utils/dev-mode";
 import { syncRendererBackendDiagnostics } from "./renderer-diagnostics";
-import type { RendererSurfaceLike } from "./renderer-backend";
+import type { RendererSurfaceLike, RendererView } from "./renderer-backend";
 import type { GraphicsDevice } from "./graphics-preferences";
 import type { RendererBackend, RendererDeviceLostEvent, RendererInitDiagnostics } from "./renderer-backend";
 import {
@@ -20,6 +20,7 @@ interface InitializeRendererBackendRuntimeInput {
   pixelRatio: number;
   settleGraphics: (device: GraphicsDevice) => void;
   search: string;
+  view?: RendererView;
 }
 
 export async function initializeRendererBackendRuntime(input: InitializeRendererBackendRuntimeInput): Promise<{
@@ -44,6 +45,7 @@ export async function initializeRendererBackendRuntime(input: InitializeRenderer
     pixelRatio: input.pixelRatio,
     settleGraphics: input.settleGraphics,
     requestedMode,
+    view: input.view,
   });
   const diagnostics = await backend.initialize();
   return completeRendererBackendInitialization(backend, diagnostics);

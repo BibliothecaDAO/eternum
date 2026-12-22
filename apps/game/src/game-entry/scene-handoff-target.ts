@@ -1,5 +1,5 @@
 import { getGameModeId } from "@/config/game-modes";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 import { lacksFirstBuild } from "@/ui/features/frontier/build/first-build";
 import type { Position } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";

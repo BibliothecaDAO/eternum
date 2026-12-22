@@ -125,6 +125,10 @@ const RULES = {
     "NewExpression:matches([callee.name=/^(PointLight|SpotLight)$/], [callee.property.name=/^(PointLight|SpotLight)$/])",
     "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
   ),
+  "one-renderer-start": selectorRule(
+    ":matches(ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ObjectPattern > Property[key.name='WebGPURenderer'], MemberExpression[property.name='WebGPURenderer'])",
+    "A renderer starts through createWebGPURendererBackend (three/webgpu-renderer-backend.ts), which falls back to WebGL2 on a weak device and reports a lost one.",
+  ),
   "one-season-reader": selectorRule(
     ":matches(Identifier[name='season_number'], Literal[value='season_number'])",
     "seasonTitle (shell/season.ts) is the one reader of the directory's season number: name a season through it.",
@@ -158,6 +162,18 @@ export const sourceRuleGuardConfigs = [
     ignores: ["**/*.test.{ts,tsx}", "apps/game/src/services/identity/player-profiles.ts"],
     plugins,
     rules: { "source-rule/one-name-formatter": "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/game/src/three/test-utils/**",
+      "apps/game/src/three/webgpu-renderer-backend.ts",
+      "apps/game/src/three/debug/procedural-terrain-debug-renderer.ts",
+      "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
+    ],
+    plugins,
+    rules: { "source-rule/one-renderer-start": "error" },
   },
   {
     files: ["packages/core/src/**/*.ts"],

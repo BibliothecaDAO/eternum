@@ -6,18 +6,20 @@ import {
   HemisphereLight,
   type Material,
   Matrix4,
-  PCFShadowMap,
   PerspectiveCamera,
   Scene,
   type Vector3,
 } from "three";
-import { WebGPURenderer } from "three/webgpu";
 
+import { env } from "../../../env";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
+import { readGraphicsPreferences } from "@/three/graphics-preferences";
 import { createPipelineCompiler, type PipelineCompiler } from "@/three/pipeline-compiler";
-import type { RendererSurfaceLike } from "@/three/renderer-backend";
-import { configureRendererColorOutput } from "@/three/renderer-color-output";
+import { resolveRendererAnimationFrameState } from "@/three/renderer-animation-runtime";
+import type { RendererBackend, RendererDeviceLostEvent, RendererSurfaceLike } from "@/three/renderer-backend";
+import { initializeRendererBackendRuntime } from "@/three/renderer-backend-runtime";
+import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtime";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
@@ -41,39 +43,30 @@ import {
   type RaceTowerEntry,
   type TowerPlateAnchor,
 } from "./aspect-race-world";
+import { raceDisplay, type RaceDisplay } from "./race-display";
 
 export interface AspectRaceRendererHandle {
+  readonly canvas: HTMLCanvasElement;
   setStandings(entries: readonly RaceTowerEntry[], finishHeight: number): void;
   setPaused(paused: boolean): void;
   dispose(): void;
 }
 
 export interface MountAspectRaceRendererInput {
-  canvas: HTMLCanvasElement;
+  isMobileDevice: boolean;
+  search: string;
+  size(): [width: number, height: number];
   standings: readonly RaceTowerEntry[];
   finishHeight: number;
   deep: RaceDeep;
   onAnchors?(anchors: readonly TowerPlateAnchor[]): void;
-  onReady?(): void;
+  onDeviceLost?(event: RendererDeviceLostEvent): void;
   onError?(error: unknown): void;
 }
 
-interface RaceRendererSurface extends RendererSurfaceLike {
-  init(): Promise<void>;
-  setAnimationLoop(callback: ((time: number) => void) | null): void;
-  setClearColor(color: Color, alpha?: number): void;
-  setSize(width: number, height: number, updateStyle?: boolean): void;
-  dispose(): Promise<void>;
-}
-
-type RaceRendererConstructor = new (options: {
-  antialias: boolean;
-  canvas: HTMLCanvasElement;
-  forceWebGL: boolean;
-}) => RaceRendererSurface;
-
 interface RaceRuntime {
-  renderer: RaceRendererSurface;
+  backend: RendererBackend & { renderer: RendererSurfaceLike };
+  display: RaceDisplay;
   scene: Scene;
   camera: PerspectiveCamera;
   terrain: ProceduralTerrain;
@@ -87,7 +80,6 @@ interface RaceRuntime {
 }
 
 const MAX_FRAME_DELTA_SECONDS = 0.05;
-const SHADOW_MAP_SIZE = 1024;
 
 export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInput): Promise<AspectRaceRendererHandle> {
   const runtime = await createRaceRuntime(input);
@@ -95,24 +87,27 @@ export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInpu
     input.onAnchors?.(projectRacePlateAnchors(runtime.camera, runtime.entries, runtime.towerHeights));
   };
   const renderOnce = () => {
-    if (runtime.disposed) return;
-    runtime.renderer.render(runtime.scene, runtime.camera);
+    if (!runtime.disposed) renderRace(runtime);
   };
-  const syncLoop = () => setLoopActive(runtime, !runtime.paused, input.onError);
+  let stopLoop = () => {};
+  const syncLoop = () => {
+    stopLoop();
+    stopLoop = runtime.paused || runtime.disposed ? () => {} : startLoop(runtime, input.onError);
+  };
 
-  const resizeObserver = observeCanvas(input.canvas, () => {
-    if (!input.canvas.isConnected) return;
-    resizeRaceView(input.canvas, runtime);
+  const canvas = runtime.backend.renderer.domElement;
+  const resizeObserver = observeCanvas(canvas, () => {
+    if (!canvas.isConnected) return;
+    resizeRaceView(canvas, runtime);
     publishAnchors();
     if (runtime.paused) renderOnce();
   });
 
   publishAnchors();
   renderOnce();
-  syncLoop();
-  input.onReady?.();
 
   return {
+    canvas,
     setStandings: (entries, finishHeight) => {
       if (runtime.disposed) return;
       runtime.entries = entries;
@@ -129,24 +124,23 @@ export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInpu
     dispose: () => {
       if (runtime.disposed) return;
       runtime.disposed = true;
-      runtime.renderer.setAnimationLoop(null);
+      syncLoop();
       resizeObserver.disconnect();
       runtime.hyperstructures.group.removeFromParent();
       runtime.hyperstructures.dispose();
       runtime.terrain.dispose();
       runtime.atmosphere.dispose();
-      void runtime.renderer.dispose();
+      runtime.backend.dispose();
     },
   };
 }
 
 async function createRaceRuntime(input: MountAspectRaceRendererInput): Promise<RaceRuntime> {
-  const [width, height] = canvasSize(input.canvas);
-  const background = new Color(TERRAIN_DEEP_FOG_COLOR);
-  const renderer = await createRenderer(input.canvas, width, height, background);
+  const [width, height] = input.size();
+  const { backend, display } = await startRaceBackend(input);
 
   const scene = new Scene();
-  scene.background = background;
+  scene.background = new Color(TERRAIN_DEEP_FOG_COLOR);
   const camera = new PerspectiveCamera(30, width / height, 0.1, 200);
   const target = frameAspectRaceCamera(camera);
 
@@ -158,13 +152,13 @@ async function createRaceRuntime(input: MountAspectRaceRendererInput): Promise<R
     const builtTerrain = await createWorldTerrain(input.deep);
     terrain = builtTerrain.terrain;
     scene.add(terrain.object3d);
-    atmosphere = createWorldLighting(scene, target);
-    renderer.setClearColor(scene.background as Color, 1);
-    const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera });
+    atmosphere = createWorldLighting(scene, target, display);
+    const compile = createPipelineCompiler({ getRenderer: () => backend.renderer, getCamera: () => camera });
     hyperstructures = await createHyperstructures(scene, compile);
     applyTowers(hyperstructures, builtTerrain.towerHeights, input.standings, input.finishHeight);
     return {
-      renderer,
+      backend,
+      display,
       scene,
       camera,
       terrain,
@@ -173,7 +167,7 @@ async function createRaceRuntime(input: MountAspectRaceRendererInput): Promise<R
       towerHeights: builtTerrain.towerHeights,
       entries: input.standings,
       finishHeight: input.finishHeight,
-      paused: false,
+      paused: true,
       disposed: false,
     };
   } catch (error) {
@@ -181,35 +175,31 @@ async function createRaceRuntime(input: MountAspectRaceRendererInput): Promise<R
     hyperstructures?.dispose();
     terrain?.dispose();
     atmosphere?.dispose();
-    await renderer.dispose();
+    backend.dispose();
     throw error;
   }
 }
 
-async function createRenderer(
-  canvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  background: Color,
-): Promise<RaceRendererSurface> {
-  const Renderer = WebGPURenderer as unknown as RaceRendererConstructor;
-  const setup = async (forceWebGL: boolean): Promise<RaceRendererSurface> => {
-    const renderer = new Renderer({ canvas, antialias: true, forceWebGL });
-    configureRendererColorOutput(renderer);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, false);
-    renderer.setClearColor(background, 1);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    await renderer.init();
-    configureGltfTextureSupport(renderer);
-    return renderer;
-  };
-  try {
-    return await setup(false);
-  } catch {
-    return await setup(true);
-  }
+async function startRaceBackend(
+  input: MountAspectRaceRendererInput,
+): Promise<{ backend: RaceRuntime["backend"]; display: RaceDisplay }> {
+  let display: RaceDisplay | undefined;
+  const { backend, renderer } = await initializeRendererBackendRuntime({
+    envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
+    isMobileDevice: input.isMobileDevice,
+    onDeviceLost: input.onDeviceLost,
+    pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: 1 }),
+    settleGraphics: (device) => {
+      display = raceDisplay(device, readGraphicsPreferences(localStorage, device), window.devicePixelRatio);
+    },
+    search: input.search,
+    view: { antialias: true, setsCanvasStyle: false, size: input.size },
+  });
+  if (!display) throw new Error("The race's renderer started without settling its display");
+  const [width, height] = input.size();
+  backend.applyRenderVisuals({ pixelRatio: display.pixelRatio, shadows: display.shadows, width, height });
+  configureGltfTextureSupport(renderer);
+  return { backend, display };
 }
 
 async function createWorldTerrain(deep: RaceDeep): Promise<{ terrain: ProceduralTerrain; towerHeights: number[] }> {
@@ -240,11 +230,11 @@ async function createWorldTerrain(deep: RaceDeep): Promise<{ terrain: Procedural
   }
 }
 
-function createWorldLighting(scene: Scene, target: Vector3): WorldAtmosphereController {
+function createWorldLighting(scene: Scene, target: Vector3, display: RaceDisplay): WorldAtmosphereController {
   const ambient = new AmbientLight();
   const hemisphere = new HemisphereLight();
   const sun = new DirectionalLight();
-  configureWorldSunShadows(sun, true, SHADOW_MAP_SIZE);
+  configureWorldSunShadows(sun, display.shadows, display.shadowMapSize);
   scene.add(ambient, hemisphere, sun, sun.target);
   const fog = new Fog(TERRAIN_DEEP_FOG_COLOR, 36, 90);
   scene.fog = fog;
@@ -306,31 +296,32 @@ function applyTowers(
   }
 }
 
-function setLoopActive(runtime: RaceRuntime, active: boolean, onError?: (error: unknown) => void): void {
-  if (!active || runtime.disposed) {
-    runtime.renderer.setAnimationLoop(null);
-    return;
-  }
-  let previousTime: number | null = null;
-  runtime.renderer.setAnimationLoop((time) => {
-    if (runtime.disposed || runtime.paused) {
-      runtime.renderer.setAnimationLoop(null);
-      return;
-    }
-    const delta =
-      previousTime === null ? 0 : Math.min(MAX_FRAME_DELTA_SECONDS, Math.max(0, (time - previousTime) / 1000));
-    previousTime = time;
+function renderRace({ backend, scene, camera }: RaceRuntime): void {
+  backend.renderFrame({ mainScene: scene, mainCamera: camera, sceneName: "race" });
+}
+
+function startLoop(runtime: RaceRuntime, onError?: (error: unknown) => void): () => void {
+  let timing = { lastTime: 0, lastFrameTime: 0 };
+  let frame = requestAnimationFrame(function tick(time) {
+    frame = requestAnimationFrame(tick);
+    const state = resolveRendererAnimationFrameState({
+      ...timing,
+      getCurrentTime: () => time,
+      targetFPS: runtime.display.maxFps,
+    });
+    timing = state;
+    if (state.shouldSkipFrame) return;
+    const delta = Math.min(MAX_FRAME_DELTA_SECONDS, state.deltaTime);
     try {
-      if (delta > 0) {
-        runtime.terrain.update(delta);
-        runtime.hyperstructures.updateAnimations(delta);
-      }
-      runtime.renderer.render(runtime.scene, runtime.camera);
+      runtime.terrain.update(delta);
+      runtime.hyperstructures.updateAnimations(delta);
+      renderRace(runtime);
     } catch (error) {
-      runtime.renderer.setAnimationLoop(null);
+      cancelAnimationFrame(frame);
       onError?.(error);
     }
   });
+  return () => cancelAnimationFrame(frame);
 }
 
 function observeCanvas(canvas: HTMLCanvasElement, onResize: () => void): ResizeObserver {
@@ -342,7 +333,7 @@ function observeCanvas(canvas: HTMLCanvasElement, onResize: () => void): ResizeO
 function resizeRaceView(canvas: HTMLCanvasElement, runtime: RaceRuntime): void {
   if (runtime.disposed) return;
   const [width, height] = canvasSize(canvas);
-  runtime.renderer.setSize(width, height, false);
+  runtime.backend.resize(width, height);
   runtime.camera.aspect = width / height;
   runtime.camera.updateProjectionMatrix();
   frameAspectRaceCamera(runtime.camera);

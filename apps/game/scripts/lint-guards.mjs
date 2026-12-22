@@ -32,6 +32,7 @@ import { addressGuardConfigs } from "./address-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
+import { RENDERER_INTERFACE_RULE, rendererInterfaceGuardConfigs } from "./renderer-interface-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { lateImportGuardConfigs } from "./late-import-guards.mjs";
 import { childProcessGuardConfigs } from "./child-process-guards.mjs";
@@ -406,6 +407,7 @@ const eslint = new ESLint({
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
+    ...rendererInterfaceGuardConfigs,
     ...webSocketGuardConfigs,
     ...lateImportGuardConfigs,
     ...childProcessGuardConfigs,
@@ -462,6 +464,11 @@ const BASELINES = [
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
   { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
+  {
+    rule: RENDERER_INTERFACE_RULE,
+    file: "renderer-interface-baseline.json",
+    flag: "--write-renderer-interface-baseline",
+  },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
   { rule: MODULE_RESET_RULE, file: "module-resets-baseline.json", flag: "--write-module-resets-baseline" },
 ];

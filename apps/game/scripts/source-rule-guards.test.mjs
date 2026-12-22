@@ -28,6 +28,18 @@ describe("the rules the client's source tests read from its text, held as lint g
       "source-rule/one-season-reader",
     ],
     [
+      "a scene that starts a renderer of its own",
+      'import { WebGPURenderer } from "three/webgpu";\nexport const renderer = new (WebGPURenderer as unknown as Surface)({ antialias: true });',
+      "apps/game/src/three/race/zz-guard-fixture.ts",
+      "source-rule/one-renderer-start",
+    ],
+    [
+      "a scene that loads a renderer of its own late",
+      'export const load = async () => {\n  const { WebGPURenderer } = await import("three/webgpu");\n  return new WebGPURenderer();\n};',
+      "apps/game/src/three/race/zz-guard-fixture.ts",
+      "source-rule/one-renderer-start",
+    ],
+    [
       "a screen that formats a profile's name itself",
       "export const name = (profile) => displayPlayerName(profile.address, profile.name);",
       "apps/game/src/ui/features/zz-guard-fixture.ts",
@@ -79,6 +91,11 @@ describe("the rules the client's source tests read from its text, held as lint g
       "the client's one name formatter",
       "export const name = (profile) => displayPlayerName(profile.address, profile.name);",
       "apps/game/src/services/identity/player-profiles.ts",
+    ],
+    [
+      "a scene that names the renderer's type",
+      'import type { WebGPURenderer } from "three/webgpu";\nexport type Surface = Pick<WebGPURenderer, "render">;',
+      "apps/game/src/three/race/zz-guard-fixture.ts",
     ],
     [
       "core naming through the client's resolver",

@@ -1,7 +1,7 @@
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudPill } from "@/ui/design-system/kit/hud-elements";

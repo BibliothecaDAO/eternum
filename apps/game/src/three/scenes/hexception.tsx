@@ -101,7 +101,7 @@ import {
 import { HexceptionAmbienceSystem } from "@/three/systems/hexception-ambience-system";
 import { pickLocalRealm } from "./local-realm";
 import { IS_FLAT_MODE } from "@/ui/config";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 
 import { requireActiveGameClient, syncRealmVisitForStructure } from "@/sync/active-game-client";
 import { playerStructuresView, readFactView, watchFactView } from "@/sync/fact-views";
