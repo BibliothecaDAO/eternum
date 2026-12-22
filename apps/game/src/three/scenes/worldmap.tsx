@@ -1147,8 +1147,8 @@ export default class WorldmapScene extends WarpTravel {
       getCombatPresentation: () => this.combatPresentation,
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
-      structureFighter: (entityId, foe, fallsInFight) =>
-        this.structureManager?.combatFighter(entityId, foe, fallsInFight),
+      structureFighter: (entityId, foe, fallsInFight, troops) =>
+        this.structureManager?.combatFighter(entityId, foe, fallsInFight, troops),
     });
 
     installWorldmapDebugHooks(window, {

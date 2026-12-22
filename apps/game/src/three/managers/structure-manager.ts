@@ -26,6 +26,7 @@ import {
   SUPPLY_POST_MODEL_INDEX,
   frontierSiteComposition,
   ruinVariantModelIndex,
+  type FrontierBeast,
   type FrontierSpecies,
 } from "../structures/frontier-beast";
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
@@ -71,7 +72,7 @@ import type {
   WorldSpatialBounds,
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
-import { BuildingType, ID, StructureType, TileOccupier } from "@bibliothecadao/types";
+import { BuildingType, ID, StructureType, TileOccupier, type TroopType } from "@bibliothecadao/types";
 import { STRUCTURE_GROUND_LIGHTS } from "../structures/structure-ground-lights";
 import { Box3, Object3D, Scene, Sphere, Vector3 } from "three";
 import { findCosmeticById, resolveStructureCosmetic } from "../cosmetics";
@@ -83,7 +84,7 @@ import { getWorldPositionForHex, getWorldPositionForHexCoordsInto, hashCoordinat
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
-import { presentedMineKind, readStandingFrontierBeast } from "@bibliothecadao/eternum";
+import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
 import { FXManager } from "./fx-manager";
 import type { HoverLabelShowResult } from "./hover-label-show-result";
@@ -1445,6 +1446,16 @@ export class StructureManager {
   }
 
   private syncVisibleStructurePresentation(structure: StructureInfo, rotationY: number): void {
+    this.placeStructure(structure, rotationY, (structure, position) =>
+      this.updateStructureCompactLabel(structure, position),
+    );
+  }
+
+  private placeStructure(
+    structure: StructureInfo,
+    rotationY: number,
+    syncCompactLabel?: (structure: StructureInfo, position: Vector3) => void,
+  ): void {
     applyVisibleStructurePresentation({
       structure,
       rotationY,
@@ -1456,7 +1467,7 @@ export class StructureManager {
         return placePositionOnTerrain(out, this.resolveTerrainSurface());
       },
       resolveModelHeight: (structure) => this.resolveStructureModelHeight(structure),
-      syncCompactLabel: (structure, position) => this.updateStructureCompactLabel(structure, position),
+      syncCompactLabel,
     });
   }
 
@@ -1602,23 +1613,28 @@ export class StructureManager {
       }
     }
 
+    this.mountSiteBeast(structure, frontierBeast);
+    return bindings.filter(isBoundStructureInstance);
+  }
+
+  private mountSiteBeast(structure: StructureInfo, beast: FrontierBeast): void {
+    const composition = frontierSiteComposition(structure.structureType);
     const originalPosition = this.dummy.position.clone();
     this.dummy.translateZ(composition.beastZ);
     this.dummy.translateY(composition.beastY);
     this.dummy.updateMatrix();
     try {
       this.riggedBeasts?.mount(structure.entityId, {
-        species: frontierBeast.beast,
+        species: beast.beast,
         position: this.dummy.position,
         rotationY: this.dummy.rotation.y,
-        catalogScale: frontierBeast.scale,
+        catalogScale: beast.scale,
         layer: this.beastLayerOf(structure),
       });
     } finally {
       this.dummy.position.copy(originalPosition);
       this.dummy.updateMatrix();
     }
-    return bindings.filter(isBoundStructureInstance);
   }
 
   private beastLayerOf(structure: StructureInfo): BeastLayer {
@@ -1951,8 +1967,46 @@ export class StructureManager {
     }
   }
 
-  public combatFighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
-    return this.riggedBeasts?.fighter(entityId, foe, fallsInFight);
+  public combatFighter(
+    entityId: ID,
+    foe: Readonly<Vector3>,
+    fallsInFight: boolean,
+    troops?: TroopType,
+  ): Fighter | undefined {
+    const standing = this.riggedBeasts?.fighter(entityId, foe, fallsInFight);
+    return standing ?? (fallsInFight ? this.fighterOfClearedSite(entityId, foe, troops) : undefined);
+  }
+
+  private fighterOfClearedSite(
+    entityId: ID,
+    foe: Readonly<Vector3>,
+    troops: TroopType | undefined,
+  ): Fighter | undefined {
+    const renderable = this.worldSpatialProjection.getStructure(entityId);
+    const site = this.store?.get("ExpeditionSite", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: entityId,
+    });
+    const beast = this.store && site?.clear ? siteFrontierBeast(this.store, site, troops) : undefined;
+    if (!renderable || !site || !beast) return undefined;
+    if (!this.riggedBeasts.hasSpecies(beast.beast)) {
+      void this.preloadBeast(beast.beast);
+      return undefined;
+    }
+    const fallen = { ...this.buildSiteInfo(renderable, site.category as StructureType, 0n), frontierBeast: beast };
+    this.placeStructure(fallen, this.resolveVisibleStructureRotationY(fallen));
+    this.mountSiteBeast(fallen, beast);
+    const fighter = this.riggedBeasts.fighter(entityId, foe, true);
+    this.riggedBeasts.unmount(entityId);
+    return fighter;
+  }
+
+  private async preloadBeast(species: FrontierSpecies): Promise<void> {
+    try {
+      await this.riggedBeasts.ensureSpecies(species);
+    } catch (error) {
+      console.error(`Failed to preload ${species}`, error);
+    }
   }
 
   private resolveAnimationVisibilityContext(

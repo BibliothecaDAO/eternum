@@ -1,4 +1,4 @@
-import { BuildingType, ContractAddress, ID, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, ContractAddress, ID, ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { SiteKind } from "../utils/expeditions";
 
 export interface GuardArmy {
@@ -50,6 +50,12 @@ export interface BattleTroops {
   after: number;
 }
 
+export interface PlacedFighter {
+  entityId: ID;
+  coord: { x: number; y: number };
+  troops: TroopType;
+}
+
 export type BattleEventSystemUpdate = {
   entityId: ID;
   battleData: {
@@ -57,6 +63,8 @@ export type BattleEventSystemUpdate = {
     defenderId: ID;
     attackerOwner: ID;
     defenderOwner: ID;
+    ambush: boolean;
+    placed?: PlacedFighter;
     attacker: BattleTroops;
     defender: BattleTroops;
     maxReward: Array<{ resourceType: number; amount: number }>;

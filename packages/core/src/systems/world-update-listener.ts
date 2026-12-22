@@ -1,5 +1,5 @@
 import { safeInteger } from "../utils/safe-integer";
-import { BuildingType, type ID, type ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, type ID, type ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import type { GameClientSetup } from "../client/game-client";
 import { configManager } from "../managers/config-manager";
 import { isSharedChestStory } from "../sync/model-manifest";
@@ -10,9 +10,10 @@ import type {
   BattleTroops,
   BuildingSystemUpdate,
   ExplorerRewardSystemUpdate,
+  PlacedFighter,
   SitePayoutSystemUpdate,
 } from "./types";
-import { battleSidesOf, fightSidesOf } from "./battle-sides";
+import { battleSidesOf, fightSidesOf, isAmbush } from "./battle-sides";
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields | undefined =>
@@ -149,6 +150,8 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
+              ambush: isAmbush(battle),
+              placed: placedFighterOf(battle),
               ...rawTroopsOf(battle),
               maxReward,
               timestamp: integer(battle.timestamp),
@@ -158,6 +161,18 @@ export class WorldUpdateListener {
     };
   }
 }
+
+const placedFighterOf = (battle: Fields): PlacedFighter => {
+  const { attacker, defender } = battleSidesOf(battle);
+  const [entityId, side] = isAmbush(battle) ? [battle.attacker_id, attacker] : [battle.defender_id, defender];
+  const coord = fields(battle.coord);
+  if (!coord) throw new Error("Malformed battle");
+  return {
+    entityId: integer(entityId),
+    coord: { x: integer(coord.x), y: integer(coord.y) },
+    troops: side.category as TroopType,
+  };
+};
 
 const rawTroopsOf = (battle: Fields): { attacker: BattleTroops; defender: BattleTroops } => {
   const { attacker, defender } = battleSidesOf(battle);
