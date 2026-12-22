@@ -745,9 +745,7 @@ export function evaluatePlaytestSummary(summary, options = {}) {
 }
 
 export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []) {
-  const consoleFailures = parseLines(consoleOutput).filter((line) =>
-    /\[error\]|manager.*timed? out|chunk transition hard timeout/i.test(line),
-  );
+  const consoleFailures = parseLines(consoleOutput).filter((line) => /\[error\]|manager.*timed? out/i.test(line));
   // A step that provokes a failure (a refused order) records what the client logged for it; that is its outcome.
   const provokedLines = new Set(provoked);
   return [...new Set([...parseLines(browserErrors), ...consoleFailures])].filter((line) => !provokedLines.has(line));

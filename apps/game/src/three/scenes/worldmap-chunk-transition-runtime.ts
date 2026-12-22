@@ -3,10 +3,6 @@ export interface WorldmapChunkTransitionRuntimeState {
   isTransitioning: boolean;
 }
 
-export interface WorldmapChunkTransitionHardTimeoutInfo {
-  timeoutMs: number;
-}
-
 interface WorldmapChunkTransitionTimeoutRecoveryInput {
   currentTransitionToken: number;
   timedOutTransitionToken: number;
@@ -22,8 +18,6 @@ interface RunWorldmapChunkTransitionInput<TResult> {
   yieldFrame?: () => Promise<void>;
   state: WorldmapChunkTransitionRuntimeState;
   transitionPromise: Promise<TResult>;
-  hardTimeoutMs?: number;
-  onHardTimeout?: (info: WorldmapChunkTransitionHardTimeoutInfo) => TResult | Promise<TResult>;
 }
 
 export function createWorldmapChunkTransitionRuntimeState(): WorldmapChunkTransitionRuntimeState {
@@ -49,17 +43,12 @@ export function resolveWorldmapChunkTransitionTimeoutRecovery(
   };
 }
 
-type RaceOutcome<T> =
-  | { status: "resolved"; value: T }
-  | { status: "rejected"; error: unknown }
-  | { status: "timed_out" };
-
 export async function runWorldmapChunkTransition<TResult>(
   input: RunWorldmapChunkTransitionInput<TResult>,
 ): Promise<TResult> {
   input.state.isTransitioning = true;
   let ownershipPromise: Promise<void> | null = null;
-  const transitionRunPromise = runBoundedWorldmapChunkTransition(input, () => ownershipPromise);
+  const transitionRunPromise = runOwnedWorldmapChunkTransition(input, () => ownershipPromise);
   ownershipPromise = transitionRunPromise.then(() => undefined);
   ownershipPromise.catch(() => undefined);
   input.state.activePromise = ownershipPromise;
@@ -67,7 +56,7 @@ export async function runWorldmapChunkTransition<TResult>(
   return await transitionRunPromise;
 }
 
-async function runBoundedWorldmapChunkTransition<TResult>(
+async function runOwnedWorldmapChunkTransition<TResult>(
   input: RunWorldmapChunkTransitionInput<TResult>,
   getOwnershipPromise: () => Promise<void> | null,
 ): Promise<TResult> {
@@ -78,46 +67,9 @@ async function runBoundedWorldmapChunkTransition<TResult>(
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   }
 
-  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-
   try {
-    const hasHardTimeout =
-      input.hardTimeoutMs !== undefined && input.hardTimeoutMs > 0 && input.onHardTimeout !== undefined;
-
-    if (hasHardTimeout) {
-      const hardTimeoutMs = input.hardTimeoutMs!;
-      const settled: Promise<RaceOutcome<TResult>> = input.transitionPromise.then(
-        (value) => ({ status: "resolved" as const, value }),
-        (error) => ({ status: "rejected" as const, error }),
-      );
-      // Prevent later rejection from the underlying promise from becoming unhandled
-      // when we have already moved past the race due to the hard timeout firing.
-      settled.catch(() => undefined);
-
-      const timed = new Promise<RaceOutcome<TResult>>((resolve) => {
-        timeoutHandle = setTimeout(() => {
-          resolve({ status: "timed_out" });
-        }, hardTimeoutMs);
-      });
-
-      const outcome = await Promise.race([settled, timed]);
-
-      if (outcome.status === "timed_out") {
-        return await input.onHardTimeout!({ timeoutMs: hardTimeoutMs });
-      }
-
-      if (outcome.status === "rejected") {
-        throw outcome.error;
-      }
-
-      return outcome.value;
-    }
-
     return await input.transitionPromise;
   } finally {
-    if (timeoutHandle !== undefined) {
-      clearTimeout(timeoutHandle);
-    }
     if (input.state.activePromise === getOwnershipPromise()) {
       input.state.activePromise = null;
       input.state.isTransitioning = false;
