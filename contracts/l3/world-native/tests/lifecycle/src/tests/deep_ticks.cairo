@@ -2,7 +2,7 @@ use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::resource_commands::{execute_in_game, size_army};
+use world_test_support::tests::resource_commands::{execute_in_game, grant, size_army};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
@@ -654,8 +654,17 @@ fn an_army_in_the_deep_switches_on_a_rank_five_antidote_and_loses_a_hundred_less
     let key = deployed(d, game_id, 1, 1500);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let start = (FIXTURE_START / interval + 1) * interval;
-    let troops = 60000 * RESOURCE_PRECISION;
-    size_army(d, key, 60000);
+    let count = 10000;
+    let troops = count * RESOURCE_PRECISION;
+    size_army(d, key, count);
+    let food = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let step_wheat = core::cmp::max(food.stamina_explore_wheat_cost, food.stamina_travel_wheat_cost);
+    grant(
+        d,
+        ResourceKey { game_id, entity_id: army(d, key).owner },
+        crate::resources::WHEAT,
+        2 * count * step_wheat.into(),
+    );
     world_test_support::tests::registrar::carry_relic(d, key, RelicKind::Antidote, 5);
     applied(
         d,
