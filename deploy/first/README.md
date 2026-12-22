@@ -214,7 +214,9 @@ bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV 
 
 Both commands rewrite `contracts/l3/world-native/schema/grown-from.json`, the list of those schemas for the readers that
 cannot list a folder; never edit it by hand. The box half refuses a deploy whose release number or schema the chain's
-file does not record.
+file does not record. Before that, its image build refuses a logic class, Games, verifier or player account that differs
+from the one this commit pins: the run stops at `build images`, its log names the class, and the shard is left as it
+was.
 
 The Cloudflare command belongs to the credential holder. It first reads, over the box's SSH alias, the box's record of
 its last build (`release.json` in the run directory): the release facts the init image baked. It takes them as this
