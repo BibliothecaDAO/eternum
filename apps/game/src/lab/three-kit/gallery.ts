@@ -31,6 +31,7 @@ import { priceSamples } from "./price";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { bulletsSamples } from "./bullets";
+import { treeSamples } from "./tree";
 import { paragraphSamples } from "./paragraph";
 import { plateSamples } from "./plate";
 import { floatingSamples } from "./floating";
@@ -94,6 +95,7 @@ const GALLERY = {
   floating: floatingSamples,
   paragraph: paragraphSamples,
   bullets: bulletsSamples,
+  tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
   frame: frameSamples,

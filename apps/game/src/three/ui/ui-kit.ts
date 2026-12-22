@@ -18,6 +18,7 @@ import { nameOf } from "./parts/name";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { bulletsOf } from "./parts/bullets";
+import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
@@ -362,6 +363,7 @@ export const kitOf = (look: UiLook) => {
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
     bullets: bulletsOf(look),
+    tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
     ...windowsOf(look),

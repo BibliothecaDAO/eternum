@@ -1,0 +1,33 @@
+import { row, text } from "@/three/ui/ui-node";
+
+import type { PartSamples } from "./gallery";
+
+export const treeSamples: PartSamples = ({ kit, look, width }) => {
+  const said = (words: string) => text(words, look.type.label, look.tone.ink);
+  const card = (words: string) => kit.plate(row([said(words)], { height: 40, align: "center", justify: "center" }));
+  return (["down", "across"] as const).map((direction) =>
+    kit.tree({
+      direction,
+      width,
+      ranks: [
+        { key: "first", head: said("First") },
+        { key: "second", head: said("Second") },
+      ],
+      lanes: [
+        { key: "left", head: said("Left") },
+        { key: "right", head: said("Right") },
+      ],
+      cards: [
+        { key: "a", rank: "first", lane: "left", card: card("Done") },
+        { key: "b", rank: "second", lane: "left", card: card("Ready") },
+        { key: "c", rank: "first", lane: "right", card: card("Done") },
+        { key: "d", rank: "second", lane: "right", card: card("Locked") },
+      ],
+      links: [
+        { from: "a", to: "b", state: "ready" },
+        { from: "a", to: "c", state: "done" },
+        { from: "c", to: "d", state: "locked" },
+      ],
+    }),
+  );
+};
