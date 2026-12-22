@@ -52,7 +52,6 @@ const noticeUnderHead = (isHome: boolean, { width, height, phone }: PlaceScreen)
     height,
     align: "start",
     pad: [side + HEAD_HEIGHT + gap, side, 0, side],
-    silent: true,
   });
 };
 

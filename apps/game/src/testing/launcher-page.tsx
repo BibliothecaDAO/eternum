@@ -5,8 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { lateLoads } from "@/utils/late-loads";
-import { useStandingPlace } from "@/launcher/standing";
+import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 
@@ -18,15 +17,11 @@ const Where = () => {
 const leavings: (() => Promise<void>)[] = [];
 
 export const standWithNoLand = () => {
-  vi.spyOn(lateLoads, "load").mockReturnValue(new Promise(() => {}));
-  const stand = () => {
-    const { wanted, standing } = useStandingPlace.getState();
-    if (wanted === null || standing?.name === wanted) return;
-    const place = {} as NonNullable<typeof standing>["place"];
-    useStandingPlace.setState({ standing: { name: wanted, place }, drawn: true });
-  };
-  leavings.push(async () => unfollow());
-  const unfollow = useStandingPlace.subscribe(stand);
+  vi.spyOn(launcherStanding, "preparePlace").mockReturnValue();
+  vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
+    const place = {} as launcherStanding.StandingPlace["place"];
+    launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true });
+  });
 };
 
 export interface LauncherPage {
