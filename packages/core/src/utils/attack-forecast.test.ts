@@ -673,7 +673,7 @@ describe("the powers of the Veil bosses in the forecast", () => {
     world.army(ARMY, HOME, BESIDE!, { count });
     world.camp(GUARD, SITE, [[guards, category]]);
     world.terrain(SITE, BiomeType.Underground);
-    const boss = (kind: VeilBossKind, points: number, beaten: boolean) =>
+    const boss = ({ kind, points, beaten }: { kind: VeilBossKind; points: number; beaten: boolean }) =>
       world.write("VeilBoss", {
         game_id: GAME_ID,
         structure_id: HOME,
@@ -698,14 +698,14 @@ describe("the powers of the Veil bosses in the forecast", () => {
     const { boss, carries, losses } = facing(30_000, 30_000);
     carries(ARMY, { inferno_foe: BigInt(GUARD), inferno_hits: 2 });
     expect(losses()).toEqual([troops(10_000), troops(10_000)]);
-    boss("Wyvern", 30, true);
+    boss({ kind: "Wyvern", points: 30, beaten: true });
     expect(losses()).toEqual([troops(10_000), troops(13_000)]);
   });
 
   it("gives the living boss its power against the army that attacks it", () => {
     const { boss, losses } = facing(8_000, 27_000, "Archer");
     expect(losses()[0]).toBe(troops(7_200));
-    boss("Basilisk", 10, false);
+    boss({ kind: "Basilisk", points: 10, beaten: false });
     expect(losses()[0]).toBe(troops(8_000));
   });
 
