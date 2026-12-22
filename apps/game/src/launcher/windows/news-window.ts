@@ -63,7 +63,7 @@ const sectionName = (mode: PatchMode): string => (mode === "all" ? words.news.al
 const section = (note: PatchNote, mode: PatchMode): UiBox =>
   column(
     [
-      text(sectionName(mode), TYPE.strong, TONE.gold, { element: { tag: "h3" } }),
+      text(sectionName(mode), TYPE.strong, TONE.gold, { element: { tag: "h2" } }),
       ...PATCH_KINDS.flatMap((kind) => {
         const changes = note.modes[mode].filter((change) => change.kind === kind);
         return changes.length > 0 ? [wordRule(words.news.kinds[kind]), ...changesOf(changes)] : [];

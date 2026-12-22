@@ -5,12 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
-import {
-  identityUsername,
-  signOutIdentitySession,
-  useIdentitySession,
-  useIdentitySessionStore,
-} from "@/hooks/context/identity-session";
+import { identityUsername, signOutIdentitySession, useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
@@ -27,7 +22,6 @@ import { NothingHere } from "../not-found";
 import { nextOf } from "../return-path";
 import { REFERRALS_PATH } from "../referrals/referrals-route";
 import { useRequestSignIn } from "../sign-in/connect";
-import { PayoutWalletPanel } from "./payout-wallet-panel";
 import { BoughtPanel, CreditedPanel, GiftCodesPanel } from "./purchases-panel";
 import { realmsIdOfPlayerKey } from "./player-route";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
@@ -121,14 +115,6 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
         <TwoStacks
           left={
             <>
-              <AppPanel title={words.wallet.payoutWallet} icon="backpack">
-                <PayoutWalletPanel
-                  wallet={payout}
-                  email={session.user.email}
-                  reward={reward}
-                  onChanged={() => void useIdentitySessionStore.getState().refresh()}
-                />
-              </AppPanel>
               <GiftCodesPanel owner={owner} />
             </>
           }

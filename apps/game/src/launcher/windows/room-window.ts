@@ -136,6 +136,7 @@ const roomLines = (
     return [
       {
         id: message.id,
+        senderId: sender.playerId,
         day: days.get(index),
         from: starts
           ? {
