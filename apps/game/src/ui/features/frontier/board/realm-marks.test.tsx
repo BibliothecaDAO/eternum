@@ -10,8 +10,7 @@ const profiles: Record<string, { name: string | null; portrait: string | null }>
   "0x1234": { name: null, portrait: null },
 };
 // Identity has answered for both: the one rule names them.
-vi.mock("@/hooks/use-player-profile", async () => {
-  const { readKnownPlayerName } = await import("@/services/identity/player-profiles");
+vi.mock("@/hooks/use-player-profile", () => {
   return {
     usePlayerProfile: (account: string) => profiles[account] ?? { name: null, portrait: null },
     usePlayerName: (account: string) =>
@@ -23,6 +22,7 @@ vi.mock("@/hooks/use-player-profile", async () => {
 
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { aspectVariables } from "@/tokens";
+import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { LordName, RealmBadge } from "./realm-marks";
 
 const render = (node: ReactNode) => {

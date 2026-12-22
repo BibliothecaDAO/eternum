@@ -3,11 +3,13 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 
-vi.mock("@/hooks/context/starknet-provider", async () => ({
-  StarknetProvider: (await import("@/ui/modules/identity/test-wallet.test-support")).StandInStarknetProvider,
+vi.mock("@/hooks/context/starknet-provider", () => ({
+  get StarknetProvider() {
+    return StandInStarknetProvider;
+  },
 }));
 
-import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
+import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 import { WalletPicker, WalletSign } from "./wallet-actions";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
 import { words } from "@/ui/design-system/kit/words";
