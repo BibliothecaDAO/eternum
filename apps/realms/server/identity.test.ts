@@ -53,7 +53,6 @@ import { recordApprovedAccount } from "./realms-accounts";
 import { accountDeletion, DELETED_BY_REALMS_ID } from "./account-deletion";
 import { accountKey } from "./player-accounts";
 import { settleShareInvites, shareWorldOf } from "./shares";
-import type { NamedGame } from "./shop-game";
 import { ORIGIN } from "./workerd-harness";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import {
@@ -4656,7 +4655,7 @@ describe("shared links", () => {
     expect(paidFor()).toEqual([[`friend:${friend.realmsId}`, 100]]);
   });
 
-  it("pays for a friend an earlier season left unpaid in the season of their first Veil boss, and never one it paid", async () => {
+  it("pays for a friend an earlier season left unpaid or refused in the season of their first Veil boss, and never one it paid", async () => {
     const sharer = await player("earlier-season-sharer");
     const code = await inviteCode(sharer);
     const left = await joinBy(code, "earlier-season-left");
@@ -4684,10 +4683,10 @@ describe("shared links", () => {
     publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, true])));
     await minuteCron();
     await minuteCron();
-    expect(fragmentCredits()).toHaveLength(2);
+    expect(fragmentCredits()).toHaveLength(3);
     expect(fragmentCredits()).toEqual(
       expect.arrayContaining(
-        [left, idle].map(({ realmsId }) => ({
+        [left, refused, idle].map(({ realmsId }) => ({
           id: `friend:${realmsId}`,
           realmsId: sharer.realmsId,
           chainId,
@@ -4696,7 +4695,7 @@ describe("shared links", () => {
         })),
       ),
     );
-    expect(await sharer.tally()).toMatchObject({ friendsPaid: 3, fragmentsEarned: 300 });
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 4, fragmentsEarned: 400 });
   });
 
   it("pays a leader 200 Fragments in one payout for each friend, the first and the 200th alike, and in the next season too", async () => {

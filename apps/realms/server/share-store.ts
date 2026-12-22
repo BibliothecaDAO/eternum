@@ -300,7 +300,7 @@ export function createShareStore(db: D1Database) {
                 (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
          FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
          LEFT JOIN "share_payouts" p
-           ON p."id" = 'friend:' || j."friend" AND p."paid_at" IS NULL AND p."refused_at" IS NULL
+           ON p."id" = 'friend:' || j."friend" AND p."paid_at" IS NULL
          WHERE (j."activated_at" IS NULL OR p."id" IS NOT NULL)
            AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
       )
@@ -332,8 +332,9 @@ export function createShareStore(db: D1Database) {
                              AND (o."realmsId" = ?2
                                   OR EXISTS (SELECT 1 FROM "share_payouts" p WHERE p."friend" = o."realmsId")))
          ON CONFLICT ("id") DO UPDATE
-           SET "chain_id" = excluded."chain_id", "game_id" = excluded."game_id", "amount" = excluded."amount"
-           WHERE "paid_at" IS NULL AND "refused_at" IS NULL`,
+           SET "chain_id" = excluded."chain_id", "game_id" = excluded."game_id", "amount" = excluded."amount",
+               "refused_at" = NULL
+           WHERE "paid_at" IS NULL`,
       )
       .bind(
         `friend:${friend}`,

@@ -81,7 +81,6 @@ import {
   claimShareCode,
   shareWorldOf,
 } from "./shares";
-import { signedInRealmsId } from "./session";
 import {
   handleAccountPartners,
   handleOperatorPartnerTags,
