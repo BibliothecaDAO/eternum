@@ -72,9 +72,7 @@ pub fn bring_home(home: ResourceKey, haul: ResourceAmount, stored: u128, timesta
 }
 
 #[inline(never)]
-pub fn unload_cart(
-    key: ResourceKey, resource_type: u8, ref store: SettledResource, unit_weight: u128, timestamp: u64,
-) {
+pub fn unload_cart(key: ResourceKey, resource_type: u8, ref store: SettledResource, unit_weight: u128, timestamp: u64) {
     if !rides_cart(resource_type) || stored_cart(key).waiting(resource_type) == 0 {
         return;
     }

@@ -94,9 +94,7 @@ fn uncover(scene: Scene, find: Discovery, pay: u128) -> ResourceKey {
                 initial_guard_count: pay * 100 / pay_percent.into(), ..site,
             };
             starknet::storage::StorageMapWriteAccess::write(
-                crate::state::write().structures.expedition_sites,
-                (scene.key.game_id, occupant.entity_id),
-                Some(sized),
+                crate::state::write().structures.expedition_sites, (scene.key.game_id, occupant.entity_id), Some(sized),
             );
             ResourceKey { game_id: scene.key.game_id, entity_id: occupant.entity_id }
         },
@@ -376,9 +374,7 @@ fn walk(scene: Scene, seed: u256) {
             gone = add_to(gone, wheat, paid);
         }
         let (wheat_waiting, labor_waiting) = on_cart(scene, at);
-        let (wheat_stored, labor_stored) = (
-            stored(scene.d, scene.home, WHEAT), stored(scene.d, scene.home, LABOR),
-        );
+        let (wheat_stored, labor_stored) = (stored(scene.d, scene.home, WHEAT), stored(scene.d, scene.home, LABOR));
         waited = waited || wheat_waiting + labor_waiting != 0;
         assert_eq!(wheat_stored + wheat_waiting + *gone[0], *earned[0]);
         assert_eq!(labor_stored + labor_waiting + *gone[1], *earned[1]);
