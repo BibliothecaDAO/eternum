@@ -567,7 +567,6 @@ function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
   validateGlory(glory);
   return new CairoOption(CairoOptionVariant.Some, {
     daily_line: glory.dailyLine,
-    ruins_a_day: 0,
     site_take: glory.siteTake,
     site_held_seconds: BigInt(glory.siteHeldSeconds),
     altar_fire: glory.altarFire,
