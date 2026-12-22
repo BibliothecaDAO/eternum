@@ -2,7 +2,7 @@ import { CONVERT_TARGETS, MAINNET_TOKENS } from "@realms-world/chain";
 
 import type { Holding } from "@/shell/profile/wallet-holdings";
 import { PAY_TOKEN_ICONS } from "@/shell/shop/pay-tokens";
-import { button, notice, tabs } from "@/three/ui/ui-kit";
+import { button, tabs, notice } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 

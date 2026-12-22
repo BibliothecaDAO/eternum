@@ -87,7 +87,11 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
     );
 
   const { paying, payment } = reading;
-  const body: UiChildren = [head, ...tokenRows(reading, choose)];
+  const body: UiChildren = [
+    head,
+    ...tokenRows(reading, choose),
+    reading.failure && serviceFailure(reading.failure.service, reading.retry),
+  ];
   const isShort = payment !== null && reading.payingHeld < payment.most;
   if (!quote || !paying || !payment || isShort)
     return <PlainWindow title={said.walletPay.pick} onClose={onClose} body={[...body, ...standingNodes()]} />;
@@ -118,7 +122,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
   );
 
   function standingNodes(): UiChildren {
-    if (reading.failure) return [serviceFailure(reading.failure.service, reading.retry)];
+    if (reading.failure) return [];
     if (reading.paymentError) return [serviceFailure("market", reading.retry)];
     if (reading.pending || (paying && !payment)) return [loadingRows(quote ? said.pricingTokens : said.pricing, 1)];
     return [

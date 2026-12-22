@@ -1,7 +1,7 @@
-import { codeBoxes } from "@/three/ui/ui-kit";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { useState } from "react";
 
+import { codeBoxes } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 
 export const useCodeBoxes = (onCode: (code: string) => Promise<boolean>, onTyping: () => void) => {

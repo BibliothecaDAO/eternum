@@ -1,4 +1,4 @@
-import { chip, notice, read, switchNode, TONE, TYPE } from "@/three/ui/ui-kit";
+import { chip, read, TONE, TYPE, notice, switchNode } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";

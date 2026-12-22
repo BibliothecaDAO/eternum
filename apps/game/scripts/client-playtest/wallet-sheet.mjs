@@ -1,8 +1,8 @@
+import { wordAt } from "../words-table.mjs";
 import { readUntil } from "./wait.mjs";
 
 const WAIT_MS = 60_000;
 const POLL_MS = 250;
-export const DRAWER = "[data-shop-checkout-drawer]";
 export const PICKER = "#privy-modal-content";
 
 export const until = (read) => readUntil(read, Boolean, WAIT_MS, { everyMs: POLL_MS });
@@ -21,20 +21,38 @@ export const untilClicked = (browser, selector, text = "") =>
     })())`),
   );
 
-export async function openTheCheckout(browser, shop, rail, beforeTheRail = () => undefined) {
+export const BUNDLE = "[data-fragment-bundle]";
+const WALLET_ROW = "[data-pay-wallet]";
+export const SWITCH_WALLET = wordAt("fragmentsPage.walletPay.switchWallet");
+export const CHOOSE_WALLET = wordAt("fragmentsPage.chooseWallet");
+
+export async function openTheShelf(browser, shop) {
   browser.run(["open", shop]);
-  if (!(await untilClicked(browser, '[data-offer-buy^="fragments:"]')))
-    return { failed: "the shop offers no Fragments" };
-  beforeTheRail();
-  if (!(await untilClicked(browser, `${DRAWER} [data-rail="${rail}"]`)))
-    return { failed: `the checkout offers no ${rail} rail` };
-  return {};
+  const stands = await until(() => browser.read(`JSON.stringify(Boolean(${enabledNamed(BUNDLE, "")}))`));
+  return stands ? {} : { failed: "the shop offers no Fragments" };
 }
 
+export async function openTheWalletList(browser, shop, beforeTheList = () => undefined) {
+  const shelf = await openTheShelf(browser, shop);
+  if (shelf.failed) return shelf;
+  await untilClicked(browser, BUNDLE);
+  beforeTheList();
+  const listed = await until(() =>
+    browser.read(`JSON.stringify((() => {
+      if (document.querySelector("${WALLET_ROW}")) return true;
+      ${enabledNamed("button", SWITCH_WALLET)}?.click();
+      return false;
+    })())`),
+  );
+  return listed ? {} : { failed: "the shop lists no wallet to pay from" };
+}
+
+export const walletRow = (key) => `${WALLET_ROW.slice(0, -1)}="${key}"]`;
+
 export async function openTheWalletSheet(browser, shop) {
-  const checkout = await openTheCheckout(browser, shop, "wallet");
-  if (checkout.failed) return checkout;
-  if (!(await untilClicked(browser, `${DRAWER} button[data-kind="primary"]`)))
-    return { failed: "the checkout offers no Pay" };
+  const list = await openTheWalletList(browser, shop);
+  if (list.failed) return list;
+  if (!(await untilClicked(browser, walletRow("ethereum")))) return { failed: "the shop takes no Ethereum wallet" };
+  if (!(await untilClicked(browser, "button", CHOOSE_WALLET))) return { failed: "the shop opens no wallet picker" };
   return {};
 }

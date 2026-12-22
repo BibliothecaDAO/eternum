@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => new Map<bigint, bigint>());
 const cost = vi.hoisted(() => vi.fn());
@@ -41,8 +41,7 @@ import { appQueryClient } from "@/runtime/query-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { leaveLauncherPages, openLauncherPage, waitingOn } from "@/testing/launcher-page";
 import { identityClient } from "@/hooks/context/identity-session";
 import { StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 import { useHoldings } from "@/shell/profile/wallet-holdings";
@@ -65,7 +64,6 @@ const QUOTE = {
 };
 
 const mounted: (() => void)[] = [];
-beforeAll(giveTestPageAnInterfaceSurface);
 afterEach(async () => {
   await leaveLauncherPages();
   for (const unmount of mounted.splice(0)) unmount();
@@ -159,7 +157,7 @@ it("picks no token for the player while an earlier one is unread, and never says
   const page = await mount();
   await vi.waitFor(() => expect(tile(page, "usdc").disabled).toBe(false));
   expect(page.querySelector('[data-pay-token][aria-pressed="true"]')).toBeNull();
-  expect(page.textContent).toContain(words.fragmentsPage.pricingTokens);
+  expect(waitingOn(page)).toContain(words.fragmentsPage.pricingTokens);
   await act(async () => tile(page, "usdc").click());
   expect(tile(page, "usdc").getAttribute("aria-pressed")).toBe("true");
 });

@@ -107,9 +107,12 @@ export const RoomWindow = ({
     return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), composer()];
   };
 
+  const { olderCursor, loadHistory } = chat;
+  const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined };
+
   useSmallWindow(
     links.asked ??
-      chatWindow({ title: words.chat.chat, name: room.label, close: onClose, head: tabs, list: list(), foot }),
+      chatWindow({ title: words.chat.chat, name: room.label, close: onClose, head: tabs, list: list(), latest, foot }),
   );
   return null;
 };

@@ -85,7 +85,10 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
   expect(tabOf("Deep").tabIndex).toBe(-1);
 });
 
-it("gives boxed tabs equal widths across the width they are given", () => {
+it.each([
+  { word: "Skins", widths: [108, 108, 108] },
+  { word: "A longer word", widths: [94, 136, 94] },
+])("shares the width among boxed tabs, never cutting one to do so: $word", ({ word, widths }) => {
   const line = tabs({
     label: "Places",
     face: "boxed",
@@ -93,7 +96,7 @@ it("gives boxed tabs equal widths across the width they are given", () => {
     choose: () => {},
     choices: [
       { key: "a", label: "A" },
-      { key: "b", label: "A much longer word", badge: { word: "3" } },
+      { key: "b", label: word, badge: { word: "3" } },
       { key: "c", label: "C" },
     ],
   });
@@ -101,9 +104,7 @@ it("gives boxed tabs equal widths across the width they are given", () => {
     () => ({ first: 0, held: null }),
     () => column([]),
   ).place(row([line], { width: 340 }), 0, 0, 340, 60);
-  const [strip] = placed.children;
-  expect(strip!.width).toBe(340);
-  expect(strip!.children.map(({ width }) => Math.round(width))).toEqual([108, 108, 108]);
+  expect(placed.children[0]!.children.map(({ width }) => width)).toEqual(widths);
 });
 
 it("names a tab drawn as its icon alone", () => {

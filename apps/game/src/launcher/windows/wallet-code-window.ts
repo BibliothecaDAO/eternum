@@ -1,5 +1,5 @@
 import { useEmailCode } from "@/shell/profile/email-code";
-import { icon, listRow, notice } from "@/three/ui/ui-kit";
+import { listRow, icon, notice } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";

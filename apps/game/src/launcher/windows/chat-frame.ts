@@ -1,4 +1,4 @@
-import { button, notice, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
@@ -41,6 +41,7 @@ export const chatWindow = ({
   close,
   head,
   list,
+  latest,
   foot,
 }: {
   title: string;
@@ -48,6 +49,7 @@ export const chatWindow = ({
   close: () => void;
   head?: () => UiNode;
   list: UiChildren;
+  latest?: { nearOldest?: () => void };
   foot: () => UiChildren;
 }): SmallWindow =>
   smallWindow({
@@ -58,7 +60,7 @@ export const chatWindow = ({
       const lines = column(list, {
         gap: 16,
         height: most,
-        scroll: {},
+        scroll: { latest },
         element: { tag: "ul", label: name },
       });
       return [column([head?.(), lines, ...foot()], { gap: 12, maxHeight: most })];

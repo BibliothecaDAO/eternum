@@ -10,15 +10,14 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
-import { button, icon, loadingRows, notice, TONE, TYPE } from "@/three/ui/ui-kit";
-import { row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { button, icon, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { column, row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
-import { settingRow } from "./setting-row";
 import { smallWindow } from "./small-window";
 import { type SignedInPlayer, useWalletCreation, type WalletChange } from "./use-wallet-change";
 import { WalletCodeWindow } from "./wallet-code-window";
@@ -37,20 +36,25 @@ type Stage =
   | { kind: "recover" }
   | { kind: "code"; change: WalletChange };
 
-export const PrizeWalletWindow = ({ onClose }: { onClose: () => void }) => {
+interface PrizeWalletWindowProps {
+  onLinked?: () => void;
+  onClose: () => void;
+}
+
+export const PrizeWalletWindow = (props: PrizeWalletWindowProps) => {
   const identity = useIdentitySession();
   if (identity.status !== "signed-in") return null;
-  return <PrizeWalletStages player={identity.session} onClose={onClose} />;
+  return <PrizeWalletStages player={identity.session} {...props} />;
 };
 
-const PrizeWalletStages = ({ player, onClose }: { player: SignedInPlayer; onClose: () => void }) => {
+const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps & { player: SignedInPlayer }) => {
   const linked = payoutAddressOf(player.user);
   const [stage, setStage] = useState<Stage>({ kind: linked === null ? "choose" : "wallet" });
   const code = (change: WalletChange) => setStage({ kind: "code", change });
   const back = () => (linked === null ? onClose() : setStage({ kind: "wallet" }));
   const changed = () => {
     void useIdentitySessionStore.getState().refresh();
-    onClose();
+    (onLinked ?? onClose)();
   };
   switch (stage.kind) {
     case "recover":
@@ -138,13 +142,14 @@ const ChooseWindow = ({
   const lostPasskey = useLostPasskey(recover);
   useSmallWindow(
     smallWindow({
-      title: words.wallet.prizesQuestion,
+      title: words.profile.walletTab,
       close: onClose,
       gap: 16,
       body: () => [
+        text(words.wallet.prizesQuestion, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
         ...waiting,
         failed && walletUnread(retry),
-        text(words.wallet.realmsWalletLine, TYPE.body, TONE.muted),
+        answer(words.wallet.realmsWallet, words.wallet.realmsWalletLine),
         button(words.wallet.createWallet, creation.create, {
           kind: "primary",
           size: "large",
@@ -153,20 +158,21 @@ const ChooseWindow = ({
           busy: creation.busy ? words.wallet.confirmPasskey : undefined,
         }),
         failureText(creation.error),
-        opensThirdPartySignIn() &&
-          settingRow({
-            lead: "backpack",
-            title: words.wallet.ownWallet,
-            detail: words.wallet.ownWalletLine,
-            press: pick,
-            opens: true,
-          }),
+        ...(opensThirdPartySignIn()
+          ? [
+              answer(words.wallet.ownWallet, words.wallet.ownWalletLine),
+              button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: iconUrl("backpack") }),
+            ]
+          : []),
         lostPasskey(),
       ],
     }),
   );
   return null;
 };
+
+const answer = (title: string, line: string): UiNode =>
+  column([text(title, TYPE.strong, TONE.ink), text(line, TYPE.body, TONE.muted)], { gap: 4 });
 
 const useWaitingPrize = (): UiChildren => {
   const reward = useCurrentSeasonReward();

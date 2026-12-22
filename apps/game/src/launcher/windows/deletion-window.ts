@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { bullets, button, loadingRows, notice, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bullets, button, loadingRows, read, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";

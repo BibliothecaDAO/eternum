@@ -44,6 +44,7 @@ export const BOUNDARY_EXPORTS = {
   "@realms-world/value-ledger/shard": ["ShardOperator"],
   "apps/game/src/audio/core/AudioManager": ["AudioManager"],
   "apps/game/src/hooks/context/identity-session": ["identityClient"],
+  "apps/game/src/hooks/context/starknet-provider": ["StarknetProvider"],
   "apps/game/src/init/bootstrap": ["attachGameClient"],
   "apps/game/src/runtime/l2-rpc": ["l2Provider"],
   "apps/game/src/runtime/world/shards": ["openDirectoryShard", "requireOpenShard"],

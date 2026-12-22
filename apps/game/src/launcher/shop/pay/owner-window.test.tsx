@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 
 vi.mock("@/hooks/context/starknet-provider", () => ({
@@ -8,7 +8,6 @@ vi.mock("@/hooks/context/starknet-provider", () => ({
   },
 }));
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 import { OwnerWindow } from "./owner-window";
@@ -23,7 +22,7 @@ const PAY = words.fragmentsPage.payIn(500, "ETH");
 
 const openSend = async () => {
   const landed = vi.fn();
-  const { page: container } = await openLauncherPage(
+  const { page: container, leave } = await openLauncherPage(
     {
       "/shop": (
         <StrictMode>
@@ -46,7 +45,7 @@ const openSend = async () => {
     },
     { at: "/shop" },
   );
-  return { container, landed };
+  return { container, landed, leave };
 };
 
 const buttonsOf = (container: HTMLElement) =>
@@ -58,7 +57,6 @@ const payOnceReady = async (container: HTMLElement) => {
   await press(container, PAY);
 };
 
-beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
@@ -89,7 +87,7 @@ it("refuses a wallet that answers with another account, naming the linked addres
   // This browser last opened the linked wallet in Ready's extension, which has since changed account.
   rememberOpened(LINKED, "argentX");
   const ready = installWallet("argentX", { account: OTHER });
-  const { container, landed } = await openSend();
+  const { container, landed, leave } = await openSend();
   await payOnceReady(container);
   await settled(() => expect(container.textContent).toContain(words.wallet.wrongWallet("0x04a1…3e9f")));
   expect(ready.transactions()).toEqual([]);
@@ -97,6 +95,7 @@ it("refuses a wallet that answers with another account, naming the linked addres
   expect(buttonsOf(container)).toEqual([words.wallet.tryAgain, words.fragmentsPage.walletPay.pick]);
 
   // The other account's visit does not unseat the linked wallet: the next send refuses it again, and offers no wallets.
+  await leave();
   const next = await openSend();
   await payOnceReady(next.container);
   await settled(() => expect(next.container.textContent).toContain(words.wallet.wrongWallet("0x04a1…3e9f")));

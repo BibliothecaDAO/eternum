@@ -4,7 +4,7 @@ import type { Call } from "starknet";
 import { useOwnWallet } from "@/hooks/context/default-wallet";
 import { lordsCentsTextOf } from "@/shell/value/ledger";
 import { type PasskeySendAsk, usePasskeySend, useSendAgain, useUncertainSend } from "@/shell/value/passkey-send";
-import { button, loadingRows, notice, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";

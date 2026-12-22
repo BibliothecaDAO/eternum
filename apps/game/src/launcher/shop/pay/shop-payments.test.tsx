@@ -1,4 +1,4 @@
-import { act, type ReactNode } from "react";
+import { act, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WalletPayNetwork, WalletPayToken } from "@realms-world/chain";
 import {
@@ -85,7 +85,7 @@ const privySolanaWallet = (
   provider: { address: SOL_PAYER, signAndSendTransaction },
 });
 
-const render = async (node: ReactNode) => {
+const render = async (node: ReactElement) => {
   const { page } = await openLauncherPage({ "/shop": node }, { at: "/shop" });
   return page;
 };

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
-import { button, loadingRows, notice, read, typingField } from "@/three/ui/ui-kit";
+import { button, loadingRows, read, notice, typingField } from "@/three/ui/ui-kit";
 import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
