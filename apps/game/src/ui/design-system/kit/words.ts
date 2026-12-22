@@ -548,7 +548,7 @@ const CART = {
   moves: "Moves in when there is room",
   lost: (left: string) => `Lost when the day ends (${left})`,
 } as const;
-const VEIL_BOSS = {
+const VEIL_BOSS_WORDS = {
   now: "Now",
   most: "At most",
   power: "Power",
@@ -3218,7 +3218,7 @@ const en = {
   oathPick: OATH_PICK,
   siteOath: SITE_OATH,
   supplyPost: SUPPLY_POST,
-  veilBoss: VEIL_BOSS,
+  veilBoss: VEIL_BOSS_WORDS,
   cart: CART,
   achievements: ACHIEVEMENTS,
   prizes: PRIZES,
