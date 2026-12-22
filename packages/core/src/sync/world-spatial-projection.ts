@@ -547,18 +547,6 @@ export class WorldSpatialProjection {
       this.rebuild();
       return;
     }
-    if (
-      changes.some(
-        (change) =>
-          (change.model === "ExpeditionSite" && change.current?.clear !== change.previous?.clear) ||
-          (change.model === "ExpeditionDiscovery" && change.current?.ruin_cleared !== change.previous?.ruin_cleared) ||
-          (change.model === "GameRelease" && change.current?.release_id !== change.previous?.release_id),
-      )
-    ) {
-      for (const [, occupancy] of this.store.entries("TileOccupancy")) {
-        if (occupancy.category === TileOccupier.Ruin) this.applyTileUpdate(occupancy);
-      }
-    }
     for (const change of changes) {
       if (change.model === "TileOpt" || change.model === "TileOccupancy") {
         const tile = change.current ?? change.previous;
