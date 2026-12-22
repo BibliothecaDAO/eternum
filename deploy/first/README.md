@@ -401,8 +401,10 @@ last release:
 bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N
 ```
 
-Step `node` stops the whole change before it starts while `deploy/shard/compose.yml` starts the node without
-`--flush-every-n-blocks=1000`: the pinned node can fail to reopen after a crash without it.
+`ready` also refuses while the commit's node settings differ from `season-change/provable.json`, and that part is asked
+again until the end: the chain has to be able to take proofs later, and the node to reopen after a crash. Step `proof`
+reads the same values from the running node, then every block: protocol 0.14.2, an empty block 0, and no transaction
+that signs a gas price or a tip. One that does can never be proven, nor can any block after it.
 
 Step `blitz` names the game the calendar just opened as Blitz's season, or does nothing when `blitz` is `false`. Its
 game id comes from the directory. Swords and shields are sold only in that game, so `season-change.json` has to say

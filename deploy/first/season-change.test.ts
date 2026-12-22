@@ -21,13 +21,14 @@ import {
   chainIdOf,
   changeSteps,
   expiresHourlyCopies,
-  nodeFlushes,
+  nodeFaults,
   planFile,
   type Change,
   type ChangeFacts,
   type ChangeStep,
   type Command,
 } from "./season-change/steps";
+import provable from "./season-change/provable.json";
 import { ADMIN_ACCESS } from "./admin-access";
 import { accountIdentity } from "./chain";
 import { PublicError } from "./errors";
@@ -77,7 +78,7 @@ class Season {
       availableMemoryGigabytes: 10,
     },
     operatorTokenHash: "same",
-    nodeFlushes: true,
+    nodeFaults: [],
     boardSaved: true,
     listed: { chainId: chainIdOf("SEASON_1"), games: [{ game_id: 1, name: "frontier-1796212800" }] },
     guardianKey: OLD_KEY,
@@ -187,7 +188,7 @@ class Season {
     for (const { id } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push(DEV_GAME, OPENED);
-      if (["ready", "node", "board", "paid", "results", "opening"].includes(id)) continue;
+      if (["ready", "board", "paid", "results", "opening"].includes(id)) continue;
       if (gated.includes(id)) await this.runApproved(id);
       else await this.run(id);
     }
@@ -372,16 +373,22 @@ test("the proof hides a file without which the deploy takes the chain for an unf
   expect(required).toContain(`"${hidden}"`);
 });
 
-test("nothing starts while this commit's node could fail to reopen after a crash", async () => {
-  const compose = (...flags: string[]) =>
-    `services: { madara: { command: ${JSON.stringify(["--devnet", ...flags])} } }`;
-  expect(nodeFlushes(compose("--flush-every-n-blocks=1000"))).toBe(true);
-  expect(nodeFlushes(compose())).toBe(false);
-  expect(nodeFlushes(compose("--flush-every-n-blocks=100000"))).toBe(false);
+test("nothing starts while this commit's node could fail to reopen, or its chain could never be proven", async () => {
+  expect(nodeFaults()).toEqual([]);
+  const compose = readFileSync(join(root, "deploy/shard/compose.yml"), "utf8");
+  const config = readFileSync(join(root, "deploy/athanor/chain-config.yaml"), "utf8");
+  for (const flag of provable.flags)
+    expect(nodeFaults(compose.replace(`- ${flag}\n`, "- --other\n"), config)).toEqual([
+      `deploy/shard/compose.yml starts the node without ${flag}`,
+    ]);
+  for (const [key, value] of Object.entries(provable.config))
+    expect(nodeFaults(compose, config.replace(`${key}: "${value}"`, `${key}: "0x1"`))).toEqual([
+      `deploy/athanor/chain-config.yaml gives ${key} another value than ${value}`,
+    ]);
   const season = new Season();
-  season.facts.nodeFlushes = false;
-  await expect(season.run("close")).rejects.toThrow("The next step is node, not close");
-  await expect(season.run("node")).rejects.toThrow("starts the node without --flush-every-n-blocks=1000");
+  season.facts.nodeFaults = ["starts the node without --no-charge-fee"];
+  await expect(season.run("close")).rejects.toThrow("The next step is ready, not close");
+  await expect(season.run("ready")).rejects.toThrow("starts the node without --no-charge-fee");
   expect(season.ran).toEqual([]);
 });
 
@@ -406,8 +413,8 @@ test("Season 1's shard stays until the copy beside it holds every row, and then 
 test("the next chain is not made if the node lost its setting on the way", async () => {
   const season = new Season();
   await season.runUntil("chain");
-  season.facts.nodeFlushes = false;
-  await expect(season.run("chain")).rejects.toThrow("The next step is node, not chain");
+  season.facts.nodeFaults = ["starts the node without --flush-every-n-blocks=1000"];
+  await expect(season.run("chain")).rejects.toThrow("The next step is ready, not chain");
   expect(season.facts.box.chain).toBe(null);
 });
 
@@ -480,7 +487,7 @@ test("the list names the next step, every way back, and runs nothing", async () 
   await showSteps(season.steps, season.runner);
   expect(season.said.filter((line) => line.includes("way back: "))).toHaveLength(season.steps.length);
   expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
-  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 5);
+  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 4);
   expect(season.ran).toEqual([]);
 });
 

@@ -7,6 +7,7 @@ import { boxSsh } from "../box";
 import { PublicError } from "../errors";
 import type { Observation } from "../run";
 import { root, type Environment, type Target } from "../settings";
+import provable from "./provable.json";
 
 export interface ChangeSettings {
   backup: string;
@@ -45,7 +46,7 @@ export interface ChangeFacts {
   box: BoxFacts;
   missing: () => Promise<string[]>;
   operatorTokenHash: string;
-  nodeFlushes: boolean;
+  nodeFaults: string[];
   boardSaved: boolean;
   boardShown: () => Promise<boolean>;
   relay: () => Promise<RelayHealth>;
@@ -103,11 +104,22 @@ const HOURLY_EXPIRY = "hourly-expire";
 const HOURLY_COPIES = "hourly-";
 const BACKUP_UNITS = ["shard-backup.service", "shard-backup.timer"].map((unit) => `deploy/athanor/host/${unit}`);
 
-const NODE_FLUSH = "--flush-every-n-blocks=1000";
+const fromRoot = (path: string) => readFileSync(join(root, path), "utf8");
 
-export function nodeFlushes(compose = readFileSync(join(root, "deploy/shard/compose.yml"), "utf8")) {
+export function nodeFaults(
+  compose = fromRoot("deploy/shard/compose.yml"),
+  chainConfig = fromRoot("deploy/athanor/chain-config.yaml"),
+): string[] {
   const { services } = Bun.YAML.parse(compose) as { services: { madara: { command: string[] } } };
-  return services.madara.command.includes(NODE_FLUSH);
+  const config = Bun.YAML.parse(chainConfig) as Record<string, unknown>;
+  return [
+    ...provable.flags
+      .filter((flag) => !services.madara.command.includes(flag))
+      .map((flag) => `deploy/shard/compose.yml starts the node without ${flag}`),
+    ...Object.entries(provable.config)
+      .filter(([key, value]) => config[key] !== value)
+      .map(([key, value]) => `deploy/athanor/chain-config.yaml gives ${key} another value than ${value}`),
+  ];
 }
 
 export const boardIsSaved = () => existsSync(BOARD_FILE);
@@ -137,10 +149,7 @@ export const expiresHourlyCopies = (listed: string) =>
     return says("enabled", /Yes/) && says("prefix", /hourly-/) && says("action", /Expire objects after 1 days?/);
   });
 
-export const backupUnits = () =>
-  createHash("sha256")
-    .update(BACKUP_UNITS.map((unit) => readFileSync(join(root, unit), "utf8")).join(""))
-    .digest("hex");
+export const backupUnits = () => createHash("sha256").update(BACKUP_UNITS.map(fromRoot).join("")).digest("hex");
 
 const seasonGame = (listed: ChangeFacts["listed"]) => listed?.games.find(({ name }) => isSeasonGame(name));
 
@@ -213,7 +222,10 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "ready",
       does: "Everything a later step needs is in place, before anything is closed or stopped",
       wayBack: "not needed",
-      look: beforeRemoval(async ({ missing, box, operatorTokenHash }) => {
+      look: async (facts) => {
+        const { missing, box, operatorTokenHash, nodeFaults } = facts;
+        if (nodeFaults.length) return waiting(nodeFaults.join("; "));
+        if (originalGone(facts)) return done("Season 1's own shard is removed");
         const lacking = [
           ...(await missing()),
           ...box.missing.map((path) => `the box lacks ${path}`),
@@ -222,15 +234,7 @@ export function changeSteps(change: Change): ChangeStep[] {
             : ["the box's operator token is not the one in secrets.json"]),
         ];
         return lacking.length ? waiting(lacking.join("; ")) : done("nothing is missing");
-      }),
-      commands: [],
-    },
-    {
-      id: "node",
-      does: "This commit starts the next chain's node so that it reopens after a crash",
-      wayBack: "not needed",
-      look: ({ nodeFlushes }) =>
-        nodeFlushes ? done(NODE_FLUSH) : waiting(`deploy/shard/compose.yml starts the node without ${NODE_FLUSH}`),
+      },
       commands: [],
     },
     {
@@ -380,9 +384,9 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "proof",
-      does: "The box refuses to make the chain a second time",
+      does: "The chain can take proofs later, and the box refuses to make it a second time",
       wayBack: "not needed: nothing changes",
-      look: ({ proofPassed }) => look(proofPassed, "refused, every volume the same", "not tried"),
+      look: ({ proofPassed }) => look(proofPassed, "provable, and refused with every volume the same", "not tried"),
       commands: [{ argv: ["bash", join(root, "deploy/first/season-change/genesis-proof.sh"), environment] }],
       record: "proof",
     },

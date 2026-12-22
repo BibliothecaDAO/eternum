@@ -29,6 +29,10 @@ box <<EOF || { echo "STOP: the box does not run a finished $NAME. Nothing was to
 grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/init-configuration.json
 EOF
 
+here=$(cd "$(dirname "$0")" && pwd)
+ssh -o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
+  { echo "STOP: $NAME could not take proofs later. Nothing was touched."; exit 1; }
+
 before=$(state)
 [ -n "$before" ] || { echo "STOP: no volume or container found. Nothing was touched."; exit 1; }
 trap show EXIT
