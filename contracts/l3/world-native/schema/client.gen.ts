@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "4bf5248a35ad6eda91e58d3245fe3532190052fa4b413f552d37c0c4ac6347ba";
+export const nativeFactSchemaIdentity = "c2b4d4a63cebc10a461c3a4ec3b6fec7d1805c85b15bc4d53df128e304940a36";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -77,20 +77,9 @@ export const nativeIdentifiers = {
     "REROLLED": 4096
   },
   "research": {
-    "ROW_FARM": 0,
-    "ROW_WORKSHOP": 1,
-    "ROW_CONSCRIPTION": 2,
-    "ROW_RATIONS": 4,
-    "ROW_SUPPLY_YARD": 5,
-    "ROW_KNIGHT_OATHS": 6,
-    "ROW_SCOUT_OATHS": 7,
-    "ROW_ARCHER_OATHS": 11,
-    "ROW_LORE": 10,
     "LORE_WELLS": 1,
     "LORE_SHRINES": 2,
     "LORE_SPIRES": 3,
-    "SHRINE_LORE_LEVEL": 1,
-    "SPIRE_LORE_LEVEL": 2,
     "FIELDS_RESEARCH": 0,
     "TOOLS_RESEARCH": 1,
     "CONSCRIPTION_RESEARCH": 2,
