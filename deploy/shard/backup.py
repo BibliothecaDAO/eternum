@@ -7,6 +7,7 @@
     sudo python3 backup.py restore-test PROJECT DEST
     sudo python3 backup.py verify PROJECT DEST
     sudo python3 backup.py restore PROJECT CHAIN_ID DATA_DIR DEST
+    sudo python3 backup.py compare PROJECT COPY_PROJECT DEST
     sudo python3 backup.py send DEST BUCKET_FILE PUBLIC_KEY
     sudo python3 backup.py nightly PROJECT DATA_DIR ROOT BUCKET_FILE PUBLIC_KEY
     python3 backup.py fetch NAME BUCKET_FILE DEST
@@ -40,11 +41,15 @@ is refused: redeploy the shard before its final copy. Verify then asks: the copy
 the captured head), the stack's RPC refuses a write now, and no block after the captured head holds a transaction.
 Blocks keep coming (the node seals empty ones), but none of them changed the game.
 
+Compare holds a copy in service beside the shard (deploy/athanor/scripts/beside.py) to it, row by row, once both are
+closed to writes; it exits non-zero on any difference.
+
 Restore puts a copy whose restore test passed back where the shard's services read it: DATA_DIR, the database's volume
 and the chain's volume, the chain last. It refuses while the chain that stands there still makes blocks, asked of its
 own node and, when that one is down, of a scratch node on the same files. What it replaces is renamed beside the new
 files, never deleted. Stopped anywhere, it is run again from the start. restore.py runs it, then deploys.
 """
+from collections import Counter
 from contextlib import contextmanager
 import hashlib
 import json
@@ -54,8 +59,11 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 # Run as root inside a deploy checkout that an unprivileged deploy later removes: bytecode written here would be root's.
 sys.dont_write_bytecode = True
@@ -250,6 +258,116 @@ def verify(project, dest):
     if accepted:
         problems.append(f"{accepted} transactions were accepted after the capture: capture the drained shard again")
     return problems
+
+
+def compare(project, copy, dest):
+    """Every difference between a shard and a copy of it in service beside it, both closed to writes: the block DEST was
+    captured at, transactions after it, every row their databases hold and every row their Heralds serve."""
+    head = json.loads((dest / "capture.json").read_text())["chain"]["head"]
+    problems = [problem for shard in (project, copy) for problem in moved_since(shard, head)]
+    if problems:
+        return {"problems": problems}
+    stored, stored_differences = compare_stored_rows(project, copy)
+    served, served_differences, unread = compare_served_rows(herald_address(project), herald_address(copy))
+    return {"block": head, "stored_rows": stored, "served_rows": served, "not_served_whole": unread,
+            "problems": stored_differences + served_differences}
+
+
+def moved_since(project, head):
+    node = f"{project}-madara-1"
+    if not writes_closed(project):
+        return [f"{project}: its writes are not closed"]
+    if node_block(node, {"block_number": head["block_number"]}) != head:
+        return [f"{project}: another block than the copy's head"]
+    accepted = transactions_after(node, head["block_number"])
+    return [f"{project}: {accepted} transactions after the copy's head"] if accepted else []
+
+
+PROGRESS_TABLES = ("public.herald_fold_checkpoints", "public.herald_history_progress")
+
+
+def compare_stored_rows(project, copy):
+    containers = [f"{shard}-postgres-1" for shard in (project, copy)]
+    tables = [set(parse_counts(table_counts(container, POSTGRES_USER))) for container in containers]
+    problems = [f"{table}: only one of the two has it" for table in sorted(tables[0] ^ tables[1])]
+    rows = 0
+    with tempfile.TemporaryDirectory(prefix="shard-compare-") as scratch:
+        digests = [Path(scratch) / name for name in ("original", "copy")]
+        for table in sorted((tables[0] & tables[1]) - set(PROGRESS_TABLES)):
+            for container, path in zip(containers, digests):
+                write_row_digests(container, table, path)
+            rows += count_lines(["cat", digests[0]])
+            problems += row_differences(table, count_lines(["comm", "-23", *digests]), count_lines(["comm", "-13", *digests]))
+    return rows, problems
+
+
+def write_row_digests(container, table, path):
+    query = f'SELECT md5(held::text) FROM {table} AS held ORDER BY 1 COLLATE "C"'
+    docker_to_file(["exec", container, "psql", "-U", POSTGRES_USER, "-d", DATABASE, "-At", "-c", query], path)
+
+
+def count_lines(command):
+    with subprocess.Popen(command, stdout=subprocess.PIPE, env={**os.environ, "LC_ALL": "C"}) as listing:
+        lines = sum(1 for _ in listing.stdout)
+    if listing.returncode:
+        raise subprocess.CalledProcessError(listing.returncode, command)
+    return lines
+
+
+def row_differences(name, missing, extra):
+    return [f"{name}: {missing} rows missing in the copy, {extra} only there"] if missing or extra else []
+
+
+def herald_address(project):
+    return "http://" + docker_output(["port", f"{project}-herald-port-1", "3003"]).splitlines()[0]
+
+
+def compare_served_rows(original, copy):
+    games = [served_games(herald) for herald in (original, copy)]
+    if games[0] != games[1]:
+        return 0, ["the two Heralds list other games"], []
+    rows, problems, unread = 0, [], []
+    for game in games[0]:
+        held, whole = served_rows(original, game)
+        copied, _ = served_rows(copy, game)
+        rows += held.total()
+        problems += row_differences(f"game {game} as served", (held - copied).total(), (copied - held).total())
+        unread += [f"game {game} {model}" for model in whole]
+    return rows, problems, unread
+
+
+def served_games(herald):
+    return sorted(game["game_id"] for game in herald_json(herald, "/games")["games"])
+
+
+def served_rows(herald, game):
+    """A game's rows by model, and the models too large for one answer. A finished game is served whole, as its review."""
+    rows, unread = Counter(), []
+    for model in served_models(herald):
+        try:
+            rows += model_rows(herald_json(herald, f"/games/{game}/snapshot?models={model}"))
+        except HTTPError as error:
+            error.close()
+            if error.code == 409:
+                return model_rows(herald_json(herald, f"/games/{game}/review/snapshot")), []
+            if error.code not in (400, 413):
+                raise
+            unread.append(model)
+    return rows, unread
+
+
+def served_models(herald):
+    schemas = {release["schema"] for release in herald_json(herald, "/manifest")["releases"].values()}
+    return sorted({model["name"] for schema in schemas for model in herald_json(herald, f"/schemas/{schema}")["models"]})
+
+
+def model_rows(snapshot):
+    return Counter(f'{part["model"]} {json.dumps(row, sort_keys=True)}' for part in snapshot["models"] for row in part["rows"])
+
+
+def herald_json(herald, path):
+    with urlopen(Request(herald + path, headers={"User-Agent": "shard-backup"}), timeout=60) as response:
+        return json.load(response)
 
 
 def capture_postgres(project, dest):
@@ -754,6 +872,10 @@ def main(argv):
         except RestoreRefused as error:
             print(json.dumps({"project": argv[1], "problem": str(error)}))
             sys.exit(1)
+    elif argv[:1] == ["compare"] and len(argv) == 4:
+        result = compare(argv[1], argv[2], Path(argv[3]).resolve())
+        print(json.dumps(result))
+        sys.exit(1 if result["problems"] else 0)
     elif argv[:1] == ["send"] and len(argv) == 4:
         print(json.dumps(send(*(Path(path).resolve() for path in argv[1:])), indent=2))
     elif argv[:1] == ["nightly"] and len(argv) == 6:

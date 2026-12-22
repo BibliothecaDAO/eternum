@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import sys
 import shard
+import beside
 import restore
 import teardown
 import open_blitz_season
@@ -11,6 +12,7 @@ import replace_key
 from operator_token import operator_environment
 
 COMMANDS = {"deploy": "deploy.py", "teardown": "teardown.py", "restore": "restore.py",
+            "beside": "beside.py",
             "open-blitz-season": "open_blitz_season.py",
             "replace-key": "replace_key.py"}
 
@@ -22,6 +24,8 @@ def run(command, arguments):
         teardown.parse_arguments(arguments)
     if command == "restore":
         restore.parse_arguments(arguments)
+    if command == "beside":
+        beside.parse_arguments(arguments)
     if command == "open-blitz-season":
         open_blitz_season.parse_arguments(arguments)
     if command == "replace-key":
@@ -32,5 +36,5 @@ def run(command, arguments):
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown|restore|open-blitz-season|replace-key ARGUMENTS")
+        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown|restore|beside|open-blitz-season|replace-key ARGUMENTS")
     run(sys.argv[1], sys.argv[2:])
