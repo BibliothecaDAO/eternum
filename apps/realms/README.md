@@ -47,18 +47,20 @@ landing, which keeps the first code its browser opened and posts it once an acco
 already is), again only while identity cannot answer. The claim joins an account in its first `INVITE_CODE_DAYS` days
 (`@realms-world/identity`) with no referrer and no Glory, never the sharer's own and never an account on a browser the
 sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account holds Glory
-answers `503 season_unavailable`. A join counts as activated the first time the account's homes hold `FRIEND_GLORY`
-Glory in any of the listed shard's open Season games, as its Herald's `RaceMember` rows say, whatever kind of link
+answers `503 season_unavailable`. A join counts as activated the first time one of the account's homes has beaten its
+Veil boss in any of the listed shard's open Season games, as its Herald's `VeilBoss` rows say, whatever kind of link
 brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer leaves its
 joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and the minute
 cron settle every one.
 
-Every link pays its sharer `FRIEND_FRAGMENTS` once per activated friend, in the game the friend reached the Glory in,
-with no cap (in `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one any already paid
-friend of theirs has, activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id
-is the credit's id on chain (`friend:<friend>`); settlement sends unpaid rows to the relay's
-`ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid once the relay accepts it. A
-refused or lost delivery is retried on the next settle, and the chain pays an id once. A visit from the sharer's own
+Every link pays its sharer `FRIEND_FRAGMENTS` once ever per activated friend, in the game the friend beat the boss in,
+and `LEADER_EXTRA_FRAGMENTS` more in the same payout while the sharer is a referral leader, with no cap (in
+`packages/types/src/constants/shop.ts`). One person counts once: a friend on a browser or a mailbox of the sharer's, or
+of any friend already counted for anyone, activates but pays nothing. A friend whose payout an ended season left unpaid
+waits for their first boss in an open one, which pays it there; one already paid is never paid again. Each payout is a
+`share_payouts` row whose id is the credit's id on chain (`friend:<friend>`); settlement sends unpaid rows to the
+relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid once the relay accepts it.
+A refused or lost delivery is retried on the next settle, and the chain pays an id once. A visit from the sharer's own
 browsers is never counted. A friend who opens the link in one browser (X's in-app browser) and signs up in another is
 not the link's unless they type its code: the landing keeps the code in the browser that opened it.
 
@@ -94,11 +96,11 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 ## Referral leaders
 
 A referral leader leads one Season game, the one open when they were added. The minute cron counts each account that
-joined by any link of theirs (whenever it joined, a testnet included) once it holds `FRIEND_GLORY` Glory in that game,
-as a `referral_friends` row, never by `activated_at` or a payout row; a friend on the leader's mailbox, or on one
-already counted, is not counted, and a friend who deletes their account is counted no more. A counted friend takes the
-lowest free place of `LEADER_PLACES` and keeps it: a deletion frees that one place, moves no other friend, and the next
-friend with the Glory takes it. Nothing spent or paid out is taken back; a balance below zero shows as none and takes no
+joined by any link of theirs (whenever it joined, a testnet included) once it has beaten a Veil boss in that game, as a
+`referral_friends` row, never by `activated_at` or a payout row; a friend on the leader's mailbox, or on one already
+counted, is not counted, and a friend who deletes their account is counted no more. A counted friend takes the lowest
+free place of `LEADER_PLACES` and keeps it: a deletion frees that one place, moves no other friend, and the next friend
+with a beaten boss takes it. Nothing spent or paid out is taken back; a balance below zero shows as none and takes no
 gift or cash-out until it is positive again. The minute cron fixes what each leader earned (`fixed_cents`) once their
 game's `RaceResult` says when it ended, which comes only after its last Glory is settled: a friend deleted before that
 moment is not counted, one deleted after it changes nothing, and a place freed and filled again around it pays once.

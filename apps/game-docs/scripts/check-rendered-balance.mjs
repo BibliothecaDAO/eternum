@@ -28,7 +28,6 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   FRAGMENTS_A_DAY,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
   RESOURCE_PRECISION,
   SEAL_PRICE_CENTS,
@@ -549,7 +548,7 @@ export const frontierPhrases = (
         `${n(nativeFragments.REROLL_PACK_QTY)}× Oath Rerolls $${(nativeFragments.PACK_PRICE_REROLLS_10 / 100).toFixed(2)}`,
         `${n(nativeFragments.FILL_RELICS_PACK_QTY)}× Fill Relics $${(nativeFragments.PACK_PRICE_FILL_RELICS_10 / 100).toFixed(2)}`,
         `Nothing sold adds Glory:`,
-        `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
+        `beats their first Veil Boss pays you ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
       ],
     },
     {

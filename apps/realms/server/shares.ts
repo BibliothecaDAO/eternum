@@ -1,4 +1,4 @@
-import { FRIEND_GLORY, type AspectId } from "@bibliothecadao/types";
+import type { AspectId } from "@bibliothecadao/types";
 import { isDayShareKind, isShareChannel } from "@realms-world/identity";
 import type { InviteRefusal, ShareChannel, ShareMoment } from "@realms-world/identity";
 
@@ -7,7 +7,7 @@ import { keepBrowser } from "./browsers";
 import { readPublicCode } from "./public-codes";
 import { aspectOn } from "./account-aspect";
 import { playerAccounts } from "./account-chain";
-import { accountKey, gloryOn } from "./player-accounts";
+import { accountKey, gloryOn, veilBossWinnersOn } from "./player-accounts";
 import type { IdentityEnv } from "./env";
 import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
@@ -16,13 +16,14 @@ import { createShareStore } from "./share-store";
 import { isSealCode, sealCodeKeysOf } from "./seal-codes";
 import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
-import type { PendingJoin, ShareGame, SharedLink, SharePayout } from "./share-store";
+import type { ShareGame, SharedLink, SharePayout } from "./share-store";
 import { signedInRealmsId } from "./session";
 
 export interface ShareWorld {
   db: D1Database;
   isSealCode: (code: string) => Promise<boolean>;
   glory: (game: ShareGame) => Promise<Map<string, number> | null>;
+  veilBossWinners: (game: ShareGame) => Promise<Set<string> | null>;
   seasonGames: () => Promise<ShareGame[]>;
   aspectOf: (game: ShareGame, account: string) => Promise<AspectId | null>;
   accountOf: (realmsId: string) => Promise<string>;
@@ -36,6 +37,7 @@ export const shareWorldOf = (
   db: env.DB,
   isSealCode: (code) => isSealCode(env.DB, code, sealCodeKeysOf(env).hashKey),
   glory: (game) => gloryOn(env, fetchShard, game),
+  veilBossWinners: (game) => veilBossWinnersOn(env, fetchShard, game),
   seasonGames: () => openSeasonGames(env, fetchShard, Math.floor(Date.now() / 1000)),
   aspectOf: (game, account) => aspectOn(env, fetchShard, game, account),
   accountOf: playerAccounts(env),
@@ -183,23 +185,22 @@ export async function settleShareInvites(world: ShareWorld) {
 
 async function settleShares(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
-  const pending = await store.pendingJoins();
   const games = await readSeasonGames(world);
+  const pending = await store.pendingJoins(games ?? []);
   if (games === null) return { unsettled: pending.length, games: [] };
   const unsettled = new Set<string>();
   const activated = new Set<string>();
   for (const game of games) {
     const joins = pending.filter((join) => !activated.has(join.friend));
     if (joins.length === 0) continue;
-    const glory = await world.glory(game);
-    if (glory === null) for (const join of joins) unsettled.add(join.friend);
+    const winners = await world.veilBossWinners(game);
+    if (winners === null) for (const join of joins) unsettled.add(join.friend);
     else
-      for (const join of friendsWithGlory(joins, glory)) {
-        await store.recordFriendPayout(join, game, now);
+      for (const join of joins.filter(({ accounts }) => hasWon(winners, accounts))) {
+        await store.activateFriend(join, game, now);
         activated.add(join.friend);
       }
   }
-  await store.markActivated([...activated], now);
   return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length, games };
 }
 
@@ -256,8 +257,8 @@ const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolea
 export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
   Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
-const friendsWithGlory = (joins: readonly PendingJoin[], glory: Map<string, number>) =>
-  joins.filter((join) => gloryOf(glory, join.accounts) >= FRIEND_GLORY);
+export const hasWon = (winners: ReadonlySet<string>, accounts: readonly string[]) =>
+  accounts.some((account) => winners.has(accountKey(account)));
 
 async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[], now: number) {
   const store = createShareStore(world.db);

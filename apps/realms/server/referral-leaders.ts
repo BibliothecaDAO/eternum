@@ -1,5 +1,4 @@
 import {
-  FRIEND_GLORY,
   isStoreFragmentBundle,
   LEADER_BAND_CENTS,
   LEADER_PAYOUT_CURRENCY,
@@ -16,7 +15,7 @@ import { json } from "./http";
 import { readJsonBody, recordOperatorCredit, type AwardCode } from "./operator-credits";
 import { awardGiftEventId } from "./seal-codes";
 import { mailboxOf } from "./share-store";
-import { gloryOf, type ShareWorld } from "./shares";
+import { hasWon, type ShareWorld } from "./shares";
 import type { NamedGame } from "./shop-game";
 
 interface LeaderBank {
@@ -448,9 +447,9 @@ export async function settleLeaderFriends(world: LeaderFriendsWorld): Promise<vo
   for (const season of await world.seasonGames()) {
     const leaders = await store.leadersIn(season);
     if (leaders.length === 0) continue;
-    const glory = await world.glory(season);
-    if (!glory) continue;
-    for (const leader of leaders) await countLeaderFriends(store, leader, season, glory, world.now());
+    const winners = await world.veilBossWinners(season);
+    if (!winners) continue;
+    for (const leader of leaders) await countLeaderFriends(store, leader, season, winners, world.now());
   }
   for (const season of await store.unfixedSeasons()) await fixFinishedSeason(world, store, season);
 }
@@ -462,11 +461,11 @@ const fixFinishedSeason = async (
 ) => {
   const endedAt = await world.raceEndedAt(season);
   if (endedAt === null || world.now() < endedAt) return;
-  const glory = await world.glory(season);
-  if (!glory) return;
+  const winners = await world.veilBossWinners(season);
+  if (!winners) return;
   await store.closeSeason(season, endedAt);
   for (const { realmsId, removedAt } of await store.unfixedIn(season)) {
-    if (removedAt === null) await countLeaderFriends(store, realmsId, season, glory, world.now());
+    if (removedAt === null) await countLeaderFriends(store, realmsId, season, winners, world.now());
     const { earnedCents } = await store.bankOf(realmsId, season);
     await store.fixEarned(realmsId, season, earnedCents);
   }
@@ -476,14 +475,14 @@ const countLeaderFriends = async (
   store: ReturnType<typeof createLeaderStore>,
   leader: string,
   season: NamedGame,
-  glory: Map<string, number>,
+  winners: ReadonlySet<string>,
   now: number,
 ) => {
   const held = new Set(await store.placesOf(leader, season));
   const free = Array.from({ length: LEADER_PLACES }, (_, index) => index + 1).filter((place) => !held.has(place));
   if (free.length === 0) return;
   const reached = (await store.uncountedJoins(leader, season)).filter(
-    ({ accounts }) => accounts !== null && gloryOf(glory, accounts.split(",")) >= FRIEND_GLORY,
+    ({ accounts }) => accounts !== null && hasWon(winners, accounts.split(",")),
   );
   if (reached.length === 0) return;
   const mailboxes = await store.countedMailboxes(leader, season);

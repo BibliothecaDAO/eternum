@@ -28,7 +28,7 @@ vi.mock("../herald", async (importOriginal) => ({
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
-import { FRIEND_GLORY, LEADER_PAYOUT_CURRENCY, leaderEarnedCents } from "@bibliothecadao/types";
+import { LEADER_PAYOUT_CURRENCY, leaderEarnedCents } from "@bibliothecadao/types";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { ReferralsPage } from "../referrals/referrals-page";
@@ -210,7 +210,7 @@ const LIVE_SEASON = {
 const FRIENDS = [
   { id: 3, name: null, joinedAt: 3, glory: 120, state: "reached" as const },
   { id: 2, name: "Rowan", joinedAt: 2, glory: 100, state: "paid" as const },
-  { id: 1, name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" as const },
+  { id: 1, name: "Aldric", joinedAt: 1, glory: 40, state: "joined" as const },
 ];
 const buttonsNamed = (page: ParentNode, name: string) =>
   [...page.querySelectorAll<HTMLElement>("button, a")].filter((node) => node.textContent === name);
@@ -245,7 +245,7 @@ it("opens Referrals from You's tab: the player's link to copy or post, the rewar
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.textContent)).toEqual([
     `${wordTable.referrals.unnamed}${wordTable.referrals.states.reached}${wordTable.referrals.glory(120)}`,
     `Rowan${wordTable.referrals.states.paid}${wordTable.referrals.glory(100)}`,
-    `Aldric${wordTable.referrals.states.joined}${wordTable.referrals.glory(FRIEND_GLORY - 1)}`,
+    `Aldric${wordTable.referrals.states.joined}${wordTable.referrals.glory(40)}`,
   ]);
   expect(page.querySelector("[data-referrals-leader]")).toBeNull();
   expect(buttonsNamed(page, wordTable.referrals.give)).toHaveLength(0);

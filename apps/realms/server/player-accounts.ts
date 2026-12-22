@@ -20,6 +20,22 @@ export async function gloryOn(
   }
 }
 
+export async function veilBossWinnersOn(
+  env: Pick<IdentityEnv, "DB">,
+  fetchShard: typeof fetch,
+  game: { chainId: string; gameId: number },
+): Promise<Set<string> | null> {
+  const shard = await directoryShardOf(env.DB, game.chainId);
+  if (!shard) return null;
+  try {
+    return veilBossWinners(
+      await raceSnapshot(shard.url, game.gameId, fetchShard, VEIL_BOSS_MODELS, { aspect_members: true }),
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** One spelling per account address, whatever its padding or case. */
 export const accountKey = (address: string) => `0x${BigInt(address).toString(16)}`;
 
@@ -40,6 +56,7 @@ export async function raceEndedAt(
 }
 
 const RACE_MODELS = ["RaceMember", "Structure"];
+const VEIL_BOSS_MODELS = ["VeilBoss", "Structure"];
 
 async function raceSnapshot(
   shardUrl: string,
@@ -55,13 +72,31 @@ async function raceSnapshot(
   return snapshot;
 }
 
-const gloryByAccount = (snapshot: HeraldGameSnapshot) => {
-  const rows = (name: string) => snapshot.models.find((model) => model.model === name)?.rows ?? [];
-  const ownerOf = new Map(
-    rows("Structure").map(({ value }) => [BigInt(String(value.entity_id)), accountKey(String(value.owner))]),
+const rowsOf = (snapshot: HeraldGameSnapshot, name: string) =>
+  snapshot.models.find((model) => model.model === name)?.rows ?? [];
+
+const ownersIn = (snapshot: HeraldGameSnapshot) =>
+  new Map(
+    rowsOf(snapshot, "Structure").map(({ value }) => [
+      BigInt(String(value.entity_id)),
+      accountKey(String(value.owner)),
+    ]),
   );
+
+const veilBossWinners = (snapshot: HeraldGameSnapshot) => {
+  const ownerOf = ownersIn(snapshot);
+  const winners = new Set<string>();
+  for (const { value } of rowsOf(snapshot, "VeilBoss")) {
+    const owner = ownerOf.get(BigInt(String(value.structure_id)));
+    if (value.beaten === true && owner !== undefined) winners.add(owner);
+  }
+  return winners;
+};
+
+const gloryByAccount = (snapshot: HeraldGameSnapshot) => {
+  const ownerOf = ownersIn(snapshot);
   const glory = new Map<string, number>();
-  for (const { value } of rows("RaceMember")) {
+  for (const { value } of rowsOf(snapshot, "RaceMember")) {
     const owner = ownerOf.get(BigInt(String(value.entity_id)));
     if (owner === undefined) continue;
     glory.set(owner, (glory.get(owner) ?? 0) + Number(BigInt(String(value.glory)) / BigInt(RESOURCE_PRECISION)));

@@ -57,11 +57,11 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   FRAGMENTS_A_DAY,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
   buildingOpensAtLevel,
   LEADER_BAND_CENTS,
   LEADER_BAND_FRIENDS,
+  LEADER_EXTRA_FRAGMENTS,
   leaderGiftCents,
   LEADER_PAYOUT_CURRENCY,
   LEADER_SEAL_CODES,
@@ -1087,8 +1087,8 @@ export const FRONTIER = {
       fragments: n(pack.fragments),
       price: dollars(pack.cents),
     })),
-    friendGlory: n(FRIEND_GLORY),
     friendFragments: n(FRIEND_FRAGMENTS),
+    leaderFriendFragments: n(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS),
     leaderBands: LEADER_BAND_CENTS.map(
       (cents, band) =>
         `${dollars(cents)} each for friends ${n(band * LEADER_BAND_FRIENDS + 1)} to ${n((band + 1) * LEADER_BAND_FRIENDS)}`,

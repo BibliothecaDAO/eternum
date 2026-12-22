@@ -1,8 +1,8 @@
 export const FRAGMENT_CENTS = 1;
 export const SEAL_PRICE_CENTS = 999;
 export const FRAGMENTS_A_DAY = 10_000;
-export const FRIEND_GLORY = 1;
 export const FRIEND_FRAGMENTS = 100;
+export const LEADER_EXTRA_FRAGMENTS = 100;
 export const LEADER_BAND_FRIENDS = 40;
 export const LEADER_BAND_CENTS = [100, 200, 300] as const;
 const LEADER_FRAGMENT_SHARE = 0.5;

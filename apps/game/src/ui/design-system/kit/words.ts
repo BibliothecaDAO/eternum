@@ -41,7 +41,8 @@ import {
   type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
+  structureName,
+  StructureType,
   formatClockTime,
   formatDuration,
   ResourcesIds,
@@ -1420,12 +1421,14 @@ const REFERRAL_PROGRAM = "Referral program";
 
 const YOUR_FRIENDS = "Your friends";
 
+const VEIL_BOSS = structureName(StructureType.VeilBoss);
+
 const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,
   invite: "Invite friends",
   yourCode: "Your code",
   friendCode: "A friend's code",
-  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
+  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who beats their first ${VEIL_BOSS}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: YOUR_FRIENDS,
@@ -1437,8 +1440,8 @@ const REFERRALS_WORDS = {
   glory: DEEP_WORDS.glory,
   states: {
     joined: "Joined",
-    reached: `Reached ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
-    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}`,
+    reached: `Beat a ${VEIL_BOSS}`,
+    paid: "Paid",
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
   band: (from: number, to: number, cents: number) =>
@@ -1892,8 +1895,7 @@ const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
 const GIFT_WORDS = {
   one: "A gift for you",
   several: "Gifts for you",
-  friendReached: (friend: string | null) =>
-    `${friend ?? REFERRALS_WORDS.unnamed} reached ${REFERRALS_WORDS.glory(FRIEND_GLORY)}`,
+  friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} beat their first ${VEIL_BOSS}`,
   starknetWallet: "For connecting a Starknet wallet",
 } as const;
 
