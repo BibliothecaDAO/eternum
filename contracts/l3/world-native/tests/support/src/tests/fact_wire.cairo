@@ -41,6 +41,7 @@ pub struct FactWire {
     pub realm_catalogue: crate::realms::RealmCatalogue,
     pub production: crate::resources::Production,
     pub weight: crate::resources::Weight,
+    pub realm_cart: crate::resources::RealmCart,
     pub player_entry: crate::settlement::PlayerEntry,
     pub settlement_progress: crate::settlement::SettlementProgress,
     pub structure: crate::structures::Structure,

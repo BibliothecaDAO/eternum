@@ -11,6 +11,7 @@ pub const RESOURCE_RATE_SCALE: u128 = 0x10000000000000000;
 pub const FIRST_TROOP_RESOURCE: u8 = 26;
 pub const LAST_TROOP_RESOURCE: u8 = 34;
 pub const TROOP_STORE_KINDS: [u8; 3] = [26, 29, 32];
+pub const CART_RESOURCES: [u8; 2] = [WHEAT, LABOR];
 
 /// Whether a producer's output budget is the unlimited marker, the one comparison every reader makes.
 pub fn is_unlimited(output_amount_left: u128) -> bool {
@@ -108,6 +109,38 @@ pub struct ResourceSlot {
     pub game_id: u32,
     pub entity_id: u64,
     pub resource_type: u8,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmCart {
+    pub day: u64,
+    pub wheat: u128,
+    pub labor: u128,
+}
+
+#[generate_trait]
+pub impl RealmCartImpl of RealmCartTrait {
+    fn waiting(self: RealmCart, resource_type: u8) -> u128 {
+        if resource_type == WHEAT {
+            self.wheat
+        } else if resource_type == LABOR {
+            self.labor
+        } else {
+            0
+        }
+    }
+    fn holding(self: RealmCart, resource_type: u8, amount: u128) -> RealmCart {
+        if resource_type == WHEAT {
+            RealmCart { wheat: amount, ..self }
+        } else {
+            RealmCart { labor: amount, ..self }
+        }
+    }
+}
+
+#[starknet::interface]
+pub trait ICartUnloading<T> {
+    fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
 }
 
 #[derive(Copy, Drop)]

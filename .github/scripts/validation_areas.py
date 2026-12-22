@@ -277,6 +277,7 @@ AREAS = {
         "apps/game/src/ui/design-system/kit/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",
+        "apps/game/src/ui/features/frontier/build/place-gain.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
         "apps/game/src/ui/modules/identity/starknet-wallets.ts",

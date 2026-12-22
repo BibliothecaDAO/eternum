@@ -1,3 +1,35 @@
+use crate::exploration_rewards::ExplorationReward;
+
+fn pool_reward(
+    rewards: Span<ExplorationReward>, boosts: crate::troops::TroopBoosts, timestamp: u64, seed: u256,
+) -> crate::resources::ResourceAmount {
+    let drawn = draw(rewards, seed);
+    let amount = drawn.amount * crate::rules::RESOURCE_PRECISION;
+    crate::resources::ResourceAmount {
+        resource_type: drawn.resource_type,
+        amount: if crate::relics::bonus_active(boosts.incr_explore_reward_end_at, timestamp) {
+            amount + amount * boosts.incr_explore_reward_percent_num.into() / 10000
+        } else {
+            amount
+        },
+    }
+}
+
+fn draw(rewards: Span<ExplorationReward>, seed: u256) -> ExplorationReward {
+    let mut total: u128 = 0;
+    for reward in rewards {
+        total += *reward.weight;
+    }
+    let mut roll = crate::random::range(seed, 18, total);
+    for reward in rewards {
+        if roll < *reward.weight {
+            return *reward;
+        }
+        roll -= *reward.weight;
+    }
+    panic!("invalid exploration draw")
+}
+
 #[starknet::contract]
 pub mod PrizesLogic {
     use starknet::ContractAddress;
@@ -71,7 +103,7 @@ pub mod PrizesLogic {
             if tile.data / crate::map::REWARD_EXTRACTED_FLAG % 2 == 1 {
                 return ();
             }
-            let reward = crate::exploration_rewards::pool_reward(
+            let reward = super::pool_reward(
                 crate::balance::exploration::EXPLORATION_REWARDS.span(),
                 explorer.troops.boosts,
                 context.timestamp,
