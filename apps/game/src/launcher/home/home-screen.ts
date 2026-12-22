@@ -31,11 +31,13 @@ export interface HomeFacts {
   failure: PlaceFailure | null;
   play: { word: string; note: string | null; href?: string; press: () => void };
   doors: readonly Door[];
+  settings: Door;
   profileHref: string;
   follow: (href: string) => void;
 }
 
 const DOOR_WIDTH = 116;
+const SETTINGS_WIDTH = 76;
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const INVITE_WIDTH = 380;
@@ -69,22 +71,25 @@ const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
     action: action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
   });
 
-const doorBar = ({ doors, follow }: HomeFacts, { width, phone }: PlaceScreen): UiBox => ({
-  ...tabs({
+const doorsTo = (shown: readonly Door[], { follow }: HomeFacts): UiBox =>
+  tabs({
     face: "doors",
     label: words.app.play,
     chosen: null,
     choose: follow,
-    choices: doors.map(({ icon, word, href, count }) => ({
+    choices: shown.map(({ icon, word, href, count }) => ({
       key: href,
       label: word,
       href,
       iconUrl: iconUrl(icon),
       badge: count ? { word: String(count) } : undefined,
     })),
-  }),
-  width: phone ? width - BAR_MARGIN * 2 : doors.length * DOOR_WIDTH,
-});
+  });
+
+const doorBar = (facts: HomeFacts, { width, phone }: PlaceScreen): UiBox => {
+  const shown = phone ? facts.doors : [...facts.doors, facts.settings];
+  return { ...doorsTo(shown, facts), width: phone ? width - BAR_MARGIN * 2 : shown.length * DOOR_WIDTH };
+};
 
 const PLACE_LINES: readonly (((rank: number) => string) | null)[] = [words.launcherHome.place, formatOrdinal, null];
 
@@ -115,16 +120,18 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const head = headRow(facts, inside);
   const news = facts.news && {
     ...newsNotice(facts.news),
-    width: phone ? inside : NEWS_WIDTH,
+    ...(phone ? { grow: 1, shrink: true } : { width: NEWS_WIDTH }),
   };
   const link = facts.isLinkUnknown
     ? { ...unknownLinkNotice(), width: phone ? inside : NEWS_WIDTH }
     : facts.invite && row([inviteCard(facts.invite, phone ? inside : INVITE_WIDTH)]);
+  const settings = phone && { ...doorsTo([facts.settings], facts), width: SETTINGS_WIDTH };
+  const under = row([news ?? column([], { grow: 1 }), settings], { width: inside, gap: 8, align: "start" });
   return stack(
     [
       shade(width, 120, "top", 0.45),
       stack([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, align: "end", silent: true }),
-      column([head, link, news, facts.failure && failurePlate(facts.failure)], {
+      column([head, link, under, facts.failure && failurePlate(facts.failure)], {
         width,
         gap: 14,
         pad: [edge, edge, 0, edge],

@@ -410,7 +410,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 - Home (`/`) has one gold button. Before a season it is **Pre-register**, or the season's name once registered, and
   opens `/next-season`; else **Play**, which opens the islands (`/islands`); under it, the season's day. A visitor on an
   invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news at most: a guard under
-  attack, a prize won, or today's quest. The doors lead to Games, Season, Chat, Skins, Shop and Settings.
+  attack, a prize won, or today's quest. The doors lead to Games, Season, Chat, Skins and Shop; Settings stands at the
+  top right on a phone, last in the bar on a desktop.
 - The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
   out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
 - A read that fails (the season's calendar, your games) says so with **Try again**.

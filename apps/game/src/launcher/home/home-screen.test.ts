@@ -46,8 +46,8 @@ const FACTS: HomeFacts = {
     { icon: "chat", word: words.chat.chat, href: "/chat", count: 3 },
     { icon: "realm-3", word: home.skins, href: "/cosmetics" },
     { icon: "shop", word: words.desktopAppPlace.shop, href: "/shop" },
-    { icon: "settings", word: words.profile.settings, href: "/profile#settings" },
   ],
+  settings: { icon: "settings", word: words.profile.settings, href: "/profile#settings" },
   profileHref: "/profile",
   follow,
 };

@@ -121,7 +121,8 @@ export const useHomeFacts = (): HomeFacts => {
           },
     doors: isInvited
       ? []
-      : [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR, SETTINGS_DOOR],
+      : [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],
+    settings: SETTINGS_DOOR,
     profileHref: PROFILE_PATH,
     follow,
   };
