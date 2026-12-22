@@ -11,6 +11,7 @@ import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { WalletAlert } from "./launcher/windows/wallet-alert";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
@@ -155,6 +156,7 @@ function App() {
         <PwaInstallRuntime />
         <AppPages />
         <AddressedWindow />
+        <WalletAlert />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

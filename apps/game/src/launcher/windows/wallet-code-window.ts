@@ -1,0 +1,68 @@
+import { useEmailCode } from "@/shell/profile/email-code";
+import { listRow, icon } from "@/three/ui/ui-kit";
+import type { UiChildren } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { shortAddress } from "@/ui/design-system/kit/address";
+import { words } from "@/ui/design-system/kit/words";
+
+import { emailCodeNodes } from "./email-code-nodes";
+import { smallWindow } from "./small-window";
+import { changeRefusal, type SignedInPlayer, useSpendCode, type WalletChange } from "./use-wallet-change";
+import { notice } from "./window-kit";
+import { useSmallWindow } from "./window-slot";
+
+const WALLET_ICON = 32;
+const TITLES: Record<WalletChange["kind"], string> = {
+  link: words.wallet.linkOwnWallet,
+  unlink: words.wallet.unlinkTitle,
+  default: words.wallet.createWallet,
+  recover: words.wallet.recoverTitle,
+};
+
+export const WalletCodeWindow = ({
+  player,
+  change,
+  onDone,
+  onClose,
+}: {
+  player: SignedInPlayer;
+  change: WalletChange;
+  onDone: () => void;
+  onClose: () => void;
+}) => {
+  const spend = useSpendCode(player, change);
+  const entry = useEmailCode(
+    player.user.email,
+    async (code) => {
+      await spend(code);
+      onDone();
+    },
+    (cause) => changeRefusal(change, cause),
+  );
+  useSmallWindow(
+    smallWindow({
+      title: TITLES[change.kind],
+      close: onClose,
+      gap: 16,
+      body: (width) => [
+        ...whatChanges(change),
+        ...emailCodeNodes(entry, width),
+        entry.busy && change.kind === "link" && notice({ tint: "accent", line: words.wallet.checkWallet }),
+      ],
+    }),
+  );
+  return null;
+};
+
+const whatChanges = (change: WalletChange): UiChildren => {
+  if (change.kind === "unlink") return [notice({ tint: "gold", line: words.wallet.nothingPaysOut })];
+  if (change.kind !== "link") return [];
+  return [
+    listRow({
+      key: "wallet",
+      lead: [icon(iconUrl("backpack"), WALLET_ICON)],
+      title: words.wallet.starknetWallet,
+      detail: shortAddress(change.proof.address),
+    }),
+  ];
+};

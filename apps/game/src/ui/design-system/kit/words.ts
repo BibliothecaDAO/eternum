@@ -2019,6 +2019,8 @@ const PURCHASES_WORDS = {
   day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
 } as const;
 
+const sendTitle = (symbol: string) => `Send ${symbol}`;
+
 const HALL_WORDS = {
   title: "Great Hall",
   tabs: { you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
@@ -2026,7 +2028,7 @@ const HALL_WORDS = {
   inTheRace: "in the race",
   thisSeason: `Your ${REALM} this season`,
   online: "Online",
-  sendLords: `Send ${sharedWords.lords}`,
+  sendLords: sendTitle(sharedWords.lords),
   noRealm: `No ${REALM} this season`,
   signIn: "Sign in to see your Great Hall.",
 } as const;
@@ -2151,10 +2153,17 @@ const WALLET_WORDS = {
   brambleLine: "A Starknet wallet for Chrome on a computer.",
   yourWallet: "Your wallet",
   realmsWallet: "Realms wallet",
-  createWallet: "Create my wallet",
+  starknetWallet: "Starknet wallet",
+  prizesQuestion: "Where should your prizes go?",
+  realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
+  createWallet: "Create Realms wallet",
+  ownWallet: "My Starknet wallet",
+  ownWalletLine: "Connect Ready, Braavos, or Bramble. Prizes go straight there.",
+  linkOwnWallet: "Link Starknet wallet",
   createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
+  sendTitle,
   sendNeeds: WALLET_SEND_NEEDS,
   sendTo: "To",
   sendToHint: "An exchange deposit address, or another wallet of yours",

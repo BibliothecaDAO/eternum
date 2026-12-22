@@ -1,19 +1,16 @@
 import { useState } from "react";
 
-import { bullets, button, icon, listRow, loadingRows, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bullets, button, loadingRows, read, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { PAY_TOKEN_ICONS } from "@/shell/shop/pay-tokens";
 import { emailCodeNodes } from "./email-code-nodes";
+import { holdingRow } from "./holding-row";
 import { smallWindow } from "./small-window";
 import { type LeftInWallet, useAccountDeletion } from "./use-account-deletion";
-import { heldText, type Holding, symbolOf } from "@/shell/profile/wallet-holdings";
 import { notice } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
-
-const HOLDING_ICON = 32;
 
 export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () => void }) => {
   const [confirming, setConfirming] = useState(false);
@@ -56,7 +53,7 @@ const leftInWallet = ({ held, reading, retry }: LeftInWallet, openWallet: () => 
     column(
       [
         heading(words.accountDeletion.walletHolds),
-        ...held.map(holdingRow),
+        ...held.map((holding) => holdingRow(holding)),
         button(words.wallet.send, openWallet, { kind: "primary", iconUrl: iconUrl("arrow-right") }),
       ],
       { key: "left", gap: 6, element: { tag: "section", label: words.accountDeletion.walletHolds } },
@@ -69,12 +66,3 @@ const leftInWallet = ({ held, reading, retry }: LeftInWallet, openWallet: () => 
       urgent: true,
     }),
 ];
-
-const holdingRow = (holding: Holding): UiBox =>
-  listRow({
-    key: holding.key,
-    lead: [icon(iconUrl(PAY_TOKEN_ICONS[holding.key]), HOLDING_ICON)],
-    title: symbolOf(holding),
-    end: [text(heldText(holding), TYPE.strong, TONE.ink)],
-    attributes: { "data-wallet-holding": holding.key },
-  });
