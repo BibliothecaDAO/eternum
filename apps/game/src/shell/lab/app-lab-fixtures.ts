@@ -5,9 +5,10 @@ import {
   SHOP_PACK_PRICE_CENTS,
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
-import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import { mapCenter, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
+  deepSites,
   orderAspect,
   realmName,
   STORE_PRODUCTS,
@@ -301,8 +302,19 @@ const accountHolding = (
   ],
 });
 
+const questDone = (): DirectoryGame => {
+  const running = frontier(true);
+  const quest = owned.today_quest;
+  return {
+    ...running,
+    player_state: { ...owned, fragments: 1_240, today_quest: { ...quest, progress: quest.target } },
+  };
+};
+
 /** One state per screen the painted pass draws. */
 export const LAB_SCREENS = {
+  "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
+  "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
   preseason: { signedIn: false, games: [] },
   "preseason-member": { signedIn: true, games: [] },
@@ -410,6 +422,8 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 
 /** The payout wallet linked on each screen's session; a screen not named here has none. */
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
+  "quest-ready": LAB_WALLET,
+  "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
   "wallet-realms": LAB_WALLET,
   "dome-unlocked": LAB_WALLET,
@@ -993,4 +1007,36 @@ export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   stripe: { publishableKey: "pk_test_lab" },
   layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
+};
+
+const LAB_ATTACKED_SITE = 90;
+const LAB_MAP_CENTER_OFFSET = 1_000;
+const labBattle = {
+  block_number: 1,
+  event_index: 0,
+  game_id: "1",
+  model: "BattleEvent",
+  transaction_hash: "0x1",
+  transaction_index: 0,
+  value: {
+    defender_id: String(LAB_ATTACKED_SITE),
+    defender_owner: String(REALM.entity_id),
+    defender: { player: LAB_PLAYER, before: "800", after: "350" },
+    coord: { x: String(mapCenter(LAB_MAP_CENTER_OFFSET)), y: String(mapCenter(LAB_MAP_CENTER_OFFSET)) },
+    timestamp: String(NOW - 600),
+  },
+};
+
+export const LAB_SEASON_HISTORY: Partial<Record<LabScreen, readonly (typeof labBattle)[]>> = {
+  "quest-ready": [],
+  "guard-attacked": [labBattle],
+};
+export const LAB_SEASON_ROWS = {
+  confirmed_block: 1,
+  game_id: "1",
+  models: [
+    { model: "DeepSite", rows: [{ key: "90", value: { entity_id: LAB_ATTACKED_SITE, kind: deepSites[3].id } }] },
+    { model: "SliceRules", rows: [{ key: "1", value: { map_center_offset: LAB_MAP_CENTER_OFFSET } }] },
+    { model: "LaborGrant", rows: [] },
+  ],
 };

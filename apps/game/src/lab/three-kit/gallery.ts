@@ -33,6 +33,7 @@ import { menuSamples } from "./menu";
 import { bulletsSamples } from "./bullets";
 import { paragraphSamples } from "./paragraph";
 import { plateSamples } from "./plate";
+import { floatingSamples } from "./floating";
 import { risingSamples } from "./rising";
 import { artSamples } from "./art";
 import { cardGridSamples, cardSamples } from "./card";
@@ -91,6 +92,7 @@ const GALLERY = {
   cardGrid: cardGridSamples,
   plate: plateSamples,
   rising: risingSamples,
+  floating: floatingSamples,
   paragraph: paragraphSamples,
   bullets: bulletsSamples,
   menu: menuSamples,

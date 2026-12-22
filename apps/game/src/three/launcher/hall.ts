@@ -13,7 +13,6 @@ import {
   MeshStandardMaterial,
   Path,
   PlaneGeometry,
-  PointLight,
   Shape,
   SphereGeometry,
   TorusGeometry,
@@ -31,6 +30,7 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import { castShafts, floatMotes, lightFire, raiseBanner, rollMist, standBrazier } from "./dressing";
 import type { Pose } from "./camera-walk";
+import { castGlow } from "./glow";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";
 
@@ -326,8 +326,8 @@ async function raiseHall(order: string) {
     const brazier = standBrazier(1.15);
     brazier.position.set(side * 1.75, 0.1, -0.4);
     hall.add(brazier);
-    const fire = new PointLight("#ff9440", 15, 9, 1.8);
-    fire.position.set(side * 1.75, 1.7, -0.2);
+    const fire = castGlow("#ff9440", 2.6, 0.5);
+    fire.position.set(side * 1.75, 0.13, -0.2);
     hall.add(fire);
     for (const z of [0.6, -5.4]) {
       const banner = await raiseBanner(order, z > 0 ? "#0c5f74" : "#8d1f2c", 1.1, new Vector3(0, 1, 0));
@@ -340,9 +340,6 @@ async function raiseHall(order: string) {
   const throne = buildThrone();
   throne.position.set(0, 0.68, -6.4);
   hall.add(throne);
-  const glow = new PointLight("#ffd9a0", 9, 9, 1.8);
-  glow.position.set(0, 3.4, -3.6);
-  hall.add(glow);
   for (const [z, wide] of [
     [1.6, 0.95],
     [-2.6, 0.8],
@@ -377,6 +374,7 @@ async function raiseHall(order: string) {
 }
 
 const HALL_LAND: LandSet = {
+  light: { at: [0, 3.4, -3.6], tint: "#ffd9a0", power: 16, reach: 12 },
   key: "launcher-great-hall",
   mood: "candle",
   bounds: { col: [-6, 6], row: [-6, 6] },

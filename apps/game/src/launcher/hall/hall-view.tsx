@@ -1,3 +1,4 @@
+import { CHAT_PATH } from "@bibliothecadao/notifications";
 import type { Partner } from "@realms-world/identity";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -15,15 +16,28 @@ import { nextOf } from "@/shell/return-path";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiNode } from "@/three/ui/ui-node";
 import { loadingRows } from "@/three/ui/ui-kit";
+import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { useMute } from "@/ui/features/social/realtime-chat/ui/shared/player-card";
 import { words } from "@/ui/design-system/kit/words";
 
+import { CodeWindow } from "../codes/code-window";
 import { placeFrame } from "../place-frame";
+import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { serviceFailure, useReportedFailure } from "../windows/service-failure";
-import { hallPanel, type HallPage, hallScreen, type HallTabs, hallStranger } from "./hall-screen";
+import {
+  guestHall,
+  type HallLinks,
+  hallPanel,
+  type HallPage,
+  hallScreen,
+  type HallTabs,
+  hallStranger,
+} from "./hall-screen";
 import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
 import { InviteWindow } from "./invite-window";
+import { PartnerWindow } from "./partner-window";
 import { RealmsWindow } from "./realms-window";
 import { useHallFriends } from "./use-hall-friends";
 import { type HallVisitor, useHallVisitor } from "./use-hall-visitor";
@@ -32,7 +46,6 @@ import { useHallWins } from "./use-hall-wins";
 import { useHallPlayer, useHeldRealmsView } from "./use-hall-you";
 
 const OWN_TABS: readonly HallTab[] = ["you", "wins", "wallet", "friends"];
-const OTHER_TABS: readonly HallTab[] = ["you", "wins"];
 
 export const HallView = () => {
   const { player } = useParams();
@@ -56,7 +69,7 @@ const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "play
   return null;
 };
 
-type HallWindow = { kind: "invite" } | { kind: "realms" } | { kind: "partner"; partner: Partner };
+type HallWindow = { kind: "invite" } | { kind: "code" } | { kind: "realms" } | { kind: "partner"; partner: Partner };
 
 const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const navigate = useNavigate();
@@ -82,21 +95,32 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     prizeWaits: wallet.reward?.status === "waiting",
     choose: (next) => navigate(HALL_TAB_PATH[next], { replace: true }),
   };
-  const links = {
-    open: (path: string) => navigate(path, { state: openedFrom(location) }),
+  const links: HallLinks = {
+    open: (path) => navigate(path, { state: openedFrom(location) }),
     showRealms: () => openWindow({ kind: "realms" }),
     invite: () => openWindow({ kind: "invite" }),
-    check: (partner: Partner) => openWindow({ kind: "partner", partner }),
+    askCode: () => openWindow({ kind: "code" }),
+    createRealm: () => navigate(ISLANDS_PATH),
+    check: (partner) => openWindow({ kind: "partner", partner }),
     linkWallet: null,
     sendLords: null,
   };
   useHallFrame((size) => hallScreen(pages[tab], tabs, links, size));
   const close = () => openWindow(null);
   if (opened?.kind === "invite") return <InviteWindow owner={owner} onClose={close} />;
+  if (opened?.kind === "code") return <CodeWindow owner={owner} onClose={close} />;
   if (opened?.kind === "realms" && realms.state === "held")
     return <RealmsWindow realms={realms.realms} onClose={close} />;
   if (opened?.kind === "partner")
-    return <PartnerCheckFlow partner={opened.partner} privyAppId={privyAppId} opening="connecting" onClose={close} />;
+    return (
+      <PartnerCheckFlow
+        Card={PartnerWindow}
+        partner={opened.partner}
+        privyAppId={privyAppId}
+        opening="connecting"
+        onClose={close}
+      />
+    );
   return null;
 };
 
@@ -109,7 +133,7 @@ const NamedHall = ({ playerKey }: { playerKey: string }) => {
 const ReadHall = ({ realmsId }: { realmsId: string }) => {
   const { data: account, isError, error, refetch } = useRealmsAccount(realmsId);
   useReportedFailure("identity", error);
-  if (account && !isError) return <OtherHall key={account} account={account} />;
+  if (account && !isError) return <OtherHall key={account} account={account} realmsId={realmsId} />;
   return <UnreadHall retry={isError ? () => void refetch() : null} />;
 };
 
@@ -120,23 +144,31 @@ const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
   return null;
 };
 
-const OtherHall = ({ account }: { account: string }) => {
+const OtherHall = ({ account, realmsId }: { account: string; realmsId: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [tab, choose] = useState<HallTab>("you");
+  const identity = useIdentitySession();
   const player = useHallPlayer(account, false, useSeasonStanding(account, false));
   const wins = useHallWins(account);
-  const page: HallPage = tab === "wins" ? { tab, wins, own: false } : { tab: "you", player, realms: null };
+  const { openConversation } = useRealtimeChatActions();
+  const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};
-  const links = {
-    open: (path: string) => navigate(path, { state: openedFrom(location) }),
+  const links: HallLinks = {
+    open: (path) => navigate(path, { state: openedFrom(location) }),
     showRealms: nothing,
     invite: nothing,
+    askCode: nothing,
+    createRealm: nothing,
     check: nothing,
     linkWallet: null,
     sendLords: null,
   };
-  useHallFrame((size) => hallScreen(page, { shown: OTHER_TABS, online: 0, prizeWaits: false, choose }, links, size));
+  const message = () => {
+    openConversation(realmsId);
+    navigate(CHAT_PATH);
+  };
+  const canWrite = identity.status === "signed-in" && identity.session.user.realmsId !== realmsId;
+  useHallFrame((size) => guestHall(player, wins, links, canWrite ? { message, mute: toggle, muted } : null, size));
   return null;
 };
 

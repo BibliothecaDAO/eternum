@@ -1,11 +1,11 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { badge, button, card, cardGrid, loadingRows, panel, read, tabs } from "@/three/ui/ui-kit";
+import { badge, button, card, cardGrid, loadingRows, panel, plate, read, tabs } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { SkinAction, SkinCard, SkinChoice, SkinsView } from "./use-skins-view";
+import type { SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
 const { type: TYPE, tone: TONE } = APP_LOOK;
 const PANEL_WIDTH = 860;
@@ -14,7 +14,6 @@ const PANEL_PAD = 14;
 const CARD_GAP = 8;
 const CARDS_ACROSS = { phone: 3, desktop: 6 } as const;
 const PICTURE = { phone: 64, desktop: 84 } as const;
-const ACTION_WIDTH = 280;
 
 interface SkinsLinks {
   linkWallet: () => void;
@@ -28,44 +27,43 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
   if (view.state === "loading") return atFoot(column([loadingRows(words.homeStep.loading, 2)], { width: wide }));
   const layout = phone ? "phone" : "desktop";
   return atFoot(
-    column(
-      [
-        row([lookTabs(words.cosmetics.matchesRealmAspect, view.aspects), lookTabs(words.rank, view.ranks)], {
+    plate(
+      column(
+        [
+          row(
+            [
+              column(
+                [
+                  text(view.name, TYPE.heading, TONE.gold, { lines: 1, element: { tag: "h2" } }),
+                  text(view.line, TYPE.label, TONE.muted, { lines: 2 }),
+                ],
+                { grow: 1, shrink: true },
+              ),
+              actionNode(view.action, links),
+            ],
+            { gap: 10, align: "center" },
+          ),
+          cardGrid(
+            view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
+            { width: wide - PANEL_PAD * 2, across: CARDS_ACROSS[layout], gap: CARD_GAP },
+          ),
+          tabs({
+            label: words.rank,
+            choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
+            chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,
+            choose: (chosen) => view.ranks.find(({ key }) => key === chosen)?.pick(),
+          }),
+        ],
+        {
+          width: wide,
           gap: CARD_GAP,
-          wrap: true,
-          justify: "center",
-        }),
-        panel({
-          flush: true,
-          attributes: { "data-skins": view.shown.id },
-          body: [
-            column(
-              [
-                cardGrid(
-                  view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
-                  { width: wide - PANEL_PAD * 2, across: CARDS_ACROSS[layout], gap: CARD_GAP },
-                ),
-              ],
-              { pad: [4, PANEL_PAD - 6, 4, PANEL_PAD - 6] },
-            ),
-          ],
-        }),
-        row([{ ...actionNode(view.action, links), width: Math.min(ACTION_WIDTH, wide) }], { justify: "center" }),
-      ],
-      { width: wide, gap: 12, align: "stretch" },
+          pad: [PANEL_PAD, PANEL_PAD, PANEL_PAD, PANEL_PAD],
+          element: { tag: "section", label: words.cosmetics.title, attributes: { "data-skins": view.shown.id } },
+        },
+      ),
     ),
   );
 }
-
-const lookTabs = (label: string, choices: readonly SkinChoice[]): UiBox | false =>
-  choices.length > 0 &&
-  tabs({
-    label,
-    face: "boxed",
-    choices: choices.map(({ key, name, icon }) => ({ key, label: name, iconUrl: iconUrl(icon), wordless: true })),
-    chosen: choices.find(({ picked }) => picked)?.key ?? null,
-    choose: (chosen) => choices.find(({ key }) => key === chosen)?.pick(),
-  });
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
   card({
@@ -75,25 +73,24 @@ const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, pi
     pictureSize: picture,
     state: worn ? "own" : standing === "owned" ? "plain" : "locked",
     chosen: picked,
-    corner: worn
-      ? badge({ word: words.cosmetics.equipped, tint: "good" })
-      : standing === "owned"
-        ? null
+    corner:
+      standing === "owned"
+        ? undefined
         : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
     press: pick,
     attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
   });
 
-const ACTION_SIZE = { size: "large" } as const;
+const ACTION_SIZE = { size: "regular" } as const;
 
-function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox {
+function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox | null {
   switch (action.kind) {
     case "loading":
       return loadingRows(words.homeStep.loading, 1);
     case "note":
       return button(action.line, () => {}, { ...ACTION_SIZE, disabled: true });
     case "locked":
-      return button(action.label, () => {}, { ...ACTION_SIZE, iconUrl: iconUrl("lock"), disabled: true });
+      return null;
     case "wallet":
       return button(words.cosmetics.connectWallet, linkWallet, { ...ACTION_SIZE, iconUrl: iconUrl("backpack") });
     case "sign-in":

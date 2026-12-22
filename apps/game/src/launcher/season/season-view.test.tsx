@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { DirectoryGame } from "../herald";
+import type { DirectoryGame } from "@/shell/herald";
 
 const DIRECTORY_DOWN = { data: undefined, isError: true, isPending: false, error: new Error("502"), refetch: vi.fn() };
 const BOARD_WAITING = { data: undefined, isError: false, isPending: true };
@@ -95,8 +95,8 @@ const rosterAnswer = (url: URL) => {
 };
 
 // Each shard game's board is the test's; an archived season's is the real read, from its file and never a shard.
-vi.mock("../herald", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../herald")>();
+vi.mock("@/shell/herald", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shell/herald")>();
   return {
     ...actual,
     useDirectory: () => reads.directory,
@@ -131,12 +131,13 @@ vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { FOOTER_COLUMNS } from "../frame/footer-links";
-import { LEGAL_PAGES } from "../frame/legal-pages";
-import { setViewportWidth } from "../frame/test-viewport";
-import { archivedSeason } from "./archive/archive";
-import { mergeAspectRosters } from "./glory-rows";
-import { SeasonPage } from "./season-page";
+import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
+import { LEGAL_PAGES } from "@/shell/frame/legal-pages";
+import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { archivedSeason } from "@/shell/season-tab/archive/archive";
+import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
+import { launcherLayers } from "@/three/game-ui/game-layers";
+import { SeasonView } from "./season-view";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
@@ -148,13 +149,17 @@ const Opened = () => <p data-opened>{useLocation().pathname}</p>;
 const mount = async (width: number) => {
   setViewportWidth(width);
   const container = document.createElement("div");
-  const root = createRoot(container);
+  const page = document.createElement("div");
+  container.append(page);
+  const leave = launcherLayers.standIn(container);
+  launcherLayers.resize({ width, height: window.innerHeight });
+  const root = createRoot(page);
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={["/season"]}>
           <Routes>
-            <Route path="/season" element={<SeasonPage />} />
+            <Route path="/season" element={<SeasonView />} />
             <Route path="/results/:id" element={<Opened />} />
             <Route path="/p/:player" element={<Opened />} />
             {LEGAL_PAGES.map(({ to }) => (
@@ -165,7 +170,7 @@ const mount = async (width: number) => {
       </QueryClientProvider>,
     ),
   );
-  return { container, unmount: () => act(async () => root.unmount()) };
+  return { container, unmount: () => act(async () => root.unmount()).then(leave) };
 };
 
 it("says Season did not answer in the glossary's words, with Try again", async () => {
@@ -281,7 +286,7 @@ it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a 
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    const link = [...container.querySelectorAll<HTMLAnchorElement>("[data-interface-stage] a[href]")].find(
+    const link = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")].find(
       (twin) => twin.textContent === word,
     );
     await act(async () => link!.click());
@@ -295,7 +300,7 @@ it("holds every link of the other pages' footer, another site's in a new tab", a
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-interface-stage] a[href]")];
+    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")];
     expect(shown.map((link) => [link.textContent, link.getAttribute("href"), link.target])).toEqual(
       FOOTER_COLUMNS.flatMap(({ links }) => links).map(({ word, to }) => [
         word,

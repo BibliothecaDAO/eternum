@@ -9,7 +9,6 @@ import {
 
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { badge, button, card, cardGrid, loadingRows, notice, plate, price, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
-import { APP_LOOK } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
 import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -33,7 +32,7 @@ const OFFER_HEIGHT = 60;
 const SHOP_TABS: Record<ShopTab, string> = {
   packs: words.shop.tabs.packs,
   fragments: words.shop.fragmentsHeading,
-  items: words.shop.tabs.items,
+  items: words.shop.itemsHeading,
 };
 const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
@@ -79,13 +78,14 @@ export const shopPanel = (body: UiChildren, size: UiPageSize): UiBox => {
   const edge = phone ? PHONE_EDGE : DESKTOP_EDGE;
   return stack(
     [
-      column(body, {
-        width: panelWidth(size),
-        gap: GAP,
-        pad: [PAD, PAD, PAD, PAD],
-        paint: APP_LOOK.surface.card.rest,
-        element: { tag: "section", label: words.app.shop, attributes: { "data-shop-page": "" } },
-      }),
+      plate(
+        column(body, {
+          width: panelWidth(size),
+          gap: GAP,
+          pad: [PAD, PAD, PAD, PAD],
+          element: { tag: "section", label: words.app.shop, attributes: { "data-shop-page": "" } },
+        }),
+      ),
     ],
     {
       width,
@@ -148,7 +148,7 @@ const offerRow = ({ key, pictureUrl, name, line, price, attributes }: Offer): Ui
         ),
         { ...price, width: PRICE_WIDTH },
       ],
-      { key, height: OFFER_HEIGHT, gap: 10, pad: [0, 9, 0, 9], align: "center", element: { tag: "div", attributes } },
+      { key, height: OFFER_HEIGHT, gap: 10, pad: [0, 8, 0, 8], align: "center", element: { tag: "div", attributes } },
     ),
     { face: "strip" },
   );

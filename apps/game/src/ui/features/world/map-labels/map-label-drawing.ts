@@ -6,7 +6,7 @@ import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf } from "@/three/ui/parts/drawn";
 import { MAP_DISC_SIZE as DISC } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";

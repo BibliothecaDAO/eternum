@@ -15,14 +15,14 @@ import {
   loadingRows,
   name,
   notice,
+  plate,
   portrait,
   tabs,
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
-import { colorOf, column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { ASPECT_HEX } from "@/tokens";
+import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
@@ -54,6 +54,8 @@ export interface HallLinks {
   linkWallet: (() => void) | null;
   sendLords: (() => void) | null;
   invite: () => void;
+  askCode: () => void;
+  createRealm: () => void;
   check: (partner: Partner) => void;
 }
 
@@ -84,6 +86,39 @@ export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, s
     size,
   );
 
+interface GuestLinks {
+  message: () => void;
+  mute: () => void;
+  muted: boolean;
+}
+
+export const guestHall = (
+  player: HallPlayer,
+  wins: HallWinsView,
+  links: HallLinks,
+  guest: GuestLinks | null,
+  size: UiPageSize,
+): UiBox =>
+  hallPanel(
+    [
+      column([...youBody(player, null, links), ...winsBody(wins, false, links)], {
+        gap: GAP,
+        scroll: { maxHeight: Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2) },
+      }),
+      guest &&
+        row(
+          [
+            !guest.muted &&
+              button(words.chat.message, guest.message, { kind: "primary", iconUrl: iconUrl("chat"), grow: 1 }),
+            button(guest.muted ? words.chat.unmute : words.chat.mute, guest.mute, { grow: 1 }),
+          ],
+          { gap: GAP },
+        ),
+    ],
+    "guest",
+    size,
+  );
+
 export const hallStranger = (
   { line, verb, signIn, signOut }: Extract<HallVisitor, { state: "stranger" }>,
   size: UiPageSize,
@@ -101,13 +136,14 @@ export const hallStranger = (
 
 export function hallPanel(body: UiChildren, shown: string, { width, height, phone }: UiPageSize): UiBox {
   const edge = phone ? PHONE_EDGE : DESKTOP_EDGE;
-  const panel = column(body, {
-    width: phone ? width - PHONE_EDGE * 2 : PANEL_WIDTH,
-    gap: PAD,
-    pad: [PAD, PAD, PAD, PAD],
-    paint: APP_LOOK.surface.card.rest,
-    element: { tag: "section", label: words.hall.title, attributes: { "data-hall": shown } },
-  });
+  const panel = plate(
+    column(body, {
+      width: phone ? width - PHONE_EDGE * 2 : PANEL_WIDTH,
+      gap: PAD,
+      pad: [PAD, PAD, PAD, PAD],
+      element: { tag: "section", label: words.hall.title, attributes: { "data-hall": shown } },
+    }),
+  );
   return stack([panel], {
     width,
     height,
@@ -148,9 +184,15 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
   }
 }
 
-function pageAction(page: HallPage, { invite, sendLords }: HallLinks): UiNode | null {
+function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): UiNode | null {
   if (page.tab === "friends")
-    return button(words.referrals.invite, invite, { kind: "primary", size: "large", iconUrl: iconUrl("share") });
+    return row(
+      [
+        button(words.sealCode.haveCode, askCode, { grow: 1 }),
+        button(words.referrals.invite, invite, { kind: "primary", iconUrl: iconUrl("share"), grow: 1 }),
+      ],
+      { gap: GAP },
+    );
   if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
@@ -173,10 +215,11 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
-        detail: player.own ? words.hall.thisSeason : undefined,
+        detail: player.own ? words.hall.thisSeason : words.hall.theirSeason,
         end: [text(player.realm.rank, TYPE.strong, TONE.ink)],
       })
-    : text(words.hall.noRealm, TYPE.label, TONE.muted),
+    : text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" }),
+  player.own && !player.realm && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
   ...player.partners.map(({ partner, tag }) =>
     listRow({
@@ -192,7 +235,7 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
 
 const playerHead = (player: HallPlayer): UiBox => {
   const { aspect, sealed } = player;
-  const tint = aspect === null ? undefined : colorOf(ASPECT_HEX[aspect]);
+  const tint = aspect === null ? undefined : APP_LOOK.aspect[aspect];
   const known =
     player.name === null
       ? { name: "", state: "waiting" as const, stateLabel: words.nameWaiting }

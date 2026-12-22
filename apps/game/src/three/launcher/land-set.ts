@@ -49,6 +49,7 @@ export interface LandSet {
   troops: readonly Troop[];
   towers: readonly (Standing & { progress: number })[];
   spires: readonly (Standing & { layer: SpireLayerVariant })[];
+  light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
   dress(stage: Stage): Promise<void>;
 }
 

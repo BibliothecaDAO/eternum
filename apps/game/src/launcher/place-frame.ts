@@ -4,7 +4,7 @@ import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { button, iconButton, plate, price, TONE, TYPE } from "@/three/ui/ui-kit";
-import { colorOf, column, row, stack, text, type UiBox, type UiNode, withAlpha } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,9 +12,7 @@ import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
 const HEAD_HEIGHT = 44;
-const SHADE_HEIGHT = 120;
 const SIDE_SHARE = 0.36;
-const NIGHT = colorOf("#1b1420");
 
 interface PlaceFrame {
   title: string;
@@ -40,19 +38,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
-  return stack(
-    [
-      column([], {
-        width,
-        height: SHADE_HEIGHT,
-        silent: true,
-        paint: { fill: withAlpha(NIGHT, 0.45), fillTo: withAlpha(NIGHT, 0) },
-      }),
-      body,
-      column([head], { pad: [edge, edge, 0, edge] }),
-    ],
-    { width, height },
-  );
+  return stack([body, column([head], { pad: [edge, edge, 0, edge] })], { width, height });
 }
 
 const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void): UiBox =>

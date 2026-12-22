@@ -1511,8 +1511,9 @@ const SHOP_WORDS = {
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
-  tabs: { featured: "Featured", packs: SHOP_PACKS, items: "Items", gifts: SHOP_GIFTS },
+  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
   fragmentsHeading: sharedWords.fragments.other,
+  itemsHeading: "Items",
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
@@ -1996,7 +1997,7 @@ const SEASON_WORDS = {
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   share: "Share",
   of: "of",
-  boardEmpty: "No Realm yet. Create one on Play.",
+  boardEmpty: "No Realm yet. Create your Realm to join.",
   notOnBoard: "Not on the board yet",
   pastSeasons: "Past seasons",
   playtest: "Playtest",
@@ -2004,7 +2005,7 @@ const SEASON_WORDS = {
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
-  noRealmYet: "Create a Realm on Play to join an Aspect.",
+  noRealmYet: "Create a Realm to join an Aspect.",
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
@@ -2027,6 +2028,7 @@ const HALL_WORDS = {
   tabsLabel: "Great Hall sections",
   inTheRace: "in the race",
   thisSeason: `Your ${REALM} this season`,
+  theirSeason: `${REALM} this season`,
   online: "Online",
   sendLords: sendTitle(sharedWords.lords),
   noRealm: `No ${REALM} this season`,
@@ -3136,6 +3138,21 @@ const HOLDINGS_WORDS = {
   buildingSlots: (occupied: number | null, total: number | null) => `Building slots ${occupied} of ${total}`,
 } as const;
 
+const LAUNCHER_HOME_WORDS = {
+  games: "Games",
+  skins: "Skins",
+  place: (rank: number) => `${formatOrdinal(rank)} in the race`,
+  questDone: (objective: string, done: number, asked: number) =>
+    `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
+  questReward: "Labor and Essence",
+  claimFailed: "Could not claim. Try again.",
+  go: "Go",
+  prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
+  prizeReady: "Your prize is ready",
+  prizeOnTheWay: "Your prize is on the way",
+  gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
+} as const;
+
 const en = {
   untrained: UNTRAINED,
   left: LEFT,
@@ -3373,6 +3390,7 @@ const en = {
   heldRealmsUnreadable: HELD_REALMS_UNREADABLE,
   invalidRealmNumber: INVALID_REALM_NUMBER,
   homeStep: HOME_STEP_WORDS,
+  launcherHome: LAUNCHER_HOME_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,
   seasonPrizes: SEASON_PRIZES,
   prizeUnheld: PRIZE_UNHELD,
