@@ -9,6 +9,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { IdentityRequestError, type Session } from "@realms-world/identity";
 
 import { DeleteAccount } from "./account-deletion";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 const EMAIL = "leaving@mail.test";
@@ -68,7 +69,7 @@ it("says what is deleted and what stays, the wallet's recovery included, before 
   const sheet = document.body.textContent!;
   expect(sheet).toContain("permanent");
   expect(sheet).toContain(words.accountDeletion.goes[2]);
-  for (const line of words.accountDeletion.stays) expect(sheet).toContain(line);
+  for (const line of nonEmpty(words.accountDeletion.stays)) expect(sheet).toContain(line);
   expect(sendCode).not.toHaveBeenCalled();
 });
 
