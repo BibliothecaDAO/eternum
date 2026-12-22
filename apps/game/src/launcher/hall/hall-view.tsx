@@ -26,6 +26,7 @@ import { PlaceWindows } from "../place-windows";
 import { hallPanel, type HallPage, hallScreen, type HallTabs, hallStranger } from "./hall-screen";
 import { HALL_TAB_PATH, type HallTab, hallTabAt, settingsPartAt } from "./hall-tabs";
 import { InviteWindow } from "./invite-window";
+import { PartnerWindow } from "./partner-window";
 import { RealmsWindow } from "./realms-window";
 import { useHallFriends } from "./use-hall-friends";
 import { type HallVisitor, useHallVisitor } from "./use-hall-visitor";
@@ -109,7 +110,15 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   if (opened?.kind === "realms" && realms.state === "held")
     return <RealmsWindow realms={realms.realms} onClose={close} />;
   if (opened?.kind === "partner")
-    return <PartnerCheckFlow partner={opened.partner} privyAppId={privyAppId} opening="connecting" onClose={close} />;
+    return (
+      <PartnerCheckFlow
+        Card={PartnerWindow}
+        partner={opened.partner}
+        privyAppId={privyAppId}
+        opening="connecting"
+        onClose={close}
+      />
+    );
   return null;
 };
 

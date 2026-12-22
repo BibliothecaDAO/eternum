@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 
 const WALLET_MODULES = [
+  "launcher/hall/hall-screen.ts",
   "shell/partners/partner-profile.tsx",
   "shell/profile/payout-wallet-panel.tsx",
   "shell/profile/realms-wallet-funds.tsx",

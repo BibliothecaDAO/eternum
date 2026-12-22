@@ -1,10 +1,13 @@
 import { BiomeType } from "@bibliothecadao/types";
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, PointLight, TorusGeometry, Vector3 } from "three";
+import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vector3 } from "three";
+
+import { modelPath } from "@/three/utils/model-url";
 
 import type { Pose } from "./camera-walk";
 import { floatMotes, rollMist } from "./dressing";
 import { landPlace } from "./land";
 import { type LandSet, type Piece, realmCastle, realmSupport, wobble } from "./land-set";
+import { castGlow } from "./glow";
 import { buildPier, hangLantern } from "./pier";
 import type { PlaceFiles } from "./place";
 import { bySize } from "./by-size";
@@ -75,8 +78,8 @@ const merchantLand = (phone: boolean): LandSet => ({
     return land < 3 ? BiomeType.Ocean : BiomeType.DeepOcean;
   },
   pieces: [
-    put("/models/units/ship.glb", phone ? 0.4 : -1.6, -8, 2.75, 4.6, -0.75),
-    put("/models/units/ship.glb", 9, -12, 2.6, 1.8, -0.3),
+    put(modelPath("units/ship.glb"), phone ? 0.4 : -1.6, -8, 2.75, 4.6, -0.75),
+    put(modelPath("units/ship.glb"), 9, -12, 2.6, 1.8, -0.3),
     put(realmCastle(2), -8, -24, 0.2, 2),
     house(realmSupport("storehouse-2"), -3.4, -23.4, 0.1, 1.6),
     put(realmCastle(1), 10, -25, -0.2, 1.8),
@@ -85,6 +88,7 @@ const merchantLand = (phone: boolean): LandSet => ({
   troops: [],
   towers: [],
   spires: [],
+  light: { at: [phone ? 0.5 : -1, 4, -2.6], tint: "#ffb070", power: 46, reach: 13 },
   async dress({ add }) {
     const long = buildPier(9, 2.4);
     long.rotation.y = Math.PI / 2;
@@ -119,16 +123,10 @@ const merchantLand = (phone: boolean): LandSet => ({
       lantern.position.set(at, DECK - 0.05, z);
       lantern.rotation.y = yaw;
       add(lantern);
-      const light = new PointLight("#ff9c48", 14, 8, 1.7);
-      light.position.set(at + (yaw ? -0.5 : 0.5), 2.4, z + 0.4);
+      const light = castGlow("#ff9c48", 2.4, 0.55);
+      light.position.set(at + (yaw ? -0.5 : 0.5), DECK + 0.03, z + 0.4);
       add(light);
     }
-    const sails = new PointLight("#ffb070", 46, 13, 1.5);
-    sails.position.set(phone ? 0.5 : -1, 4, -2.6);
-    add(sails);
-    const heart = new PointLight("#ffcf73", 5, 5, 1.6);
-    heart.position.set(phone ? 0.1 : -1, 1.6, 2.7);
-    add(heart);
     add(
       floatMotes(new Vector3(phone ? 0.1 : -1, 0.9, 2.1), new Vector3(1.5, 2.6, 1), 60, {
         color: "#ffd98c",

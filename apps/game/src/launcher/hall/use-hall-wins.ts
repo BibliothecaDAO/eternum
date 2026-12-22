@@ -25,7 +25,8 @@ export interface HallWin {
 }
 
 export type HallWinsView =
-  | { state: "loading" | "none" }
+  | { state: "loading" }
+  | { state: "none" }
   | { state: "failed"; retry: () => void }
   | { state: "played"; wins: readonly HallWin[] };
 

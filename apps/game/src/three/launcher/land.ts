@@ -17,7 +17,6 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
-import type { Lens } from "@/three/map-finish";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { SettlementModel } from "@/three/structures/settlement-model";
@@ -30,6 +29,7 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 
 import type { Pose } from "./camera-walk";
+import { sceneLightOf } from "@/three/scene-light";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
@@ -173,7 +173,18 @@ async function buildLand(
     });
   };
 
+  const lightHeart = () => {
+    if (!set.light) return;
+    const lamp = sceneLightOf(scene);
+    if (!lamp?.claim(set)) return;
+    const { at, tint, power, reach } = set.light;
+    lamp.light.color.set(tint);
+    lamp.light.position.set(...at);
+    Object.assign(lamp.light, { intensity: power, distance: reach });
+  };
+
   try {
+    lightHeart();
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();

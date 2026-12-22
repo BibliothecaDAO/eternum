@@ -16,6 +16,7 @@ import {
   mark,
   name,
   panel,
+  plate,
   read,
   rule,
   tabs,
@@ -24,9 +25,8 @@ import {
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
-import { colorOf, column, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
-import { ASPECT_HEX, MEDAL_COLORS } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectCardData, isStatusLoading } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -112,7 +112,7 @@ const FOOT_SIZE = { phone: 32, desktop: 46 } as const;
 const RACE_BAR = 7;
 const HEAD_ROOM = 72;
 
-const aspectTone = (aspect: AspectId): UiColor => colorOf(ASPECT_HEX[aspect]);
+const aspectTone = (aspect: AspectId): UiColor => APP_LOOK.aspect[aspect];
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
 
@@ -225,57 +225,56 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
 
 const aspectCard = (card: AspectCardData): UiBox => {
   const tone = aspectTone(card.aspectId);
-  const { chosen, rest } = APP_LOOK.surface.card;
-  return column(
-    [
-      row(
-        [
-          altarMark(card),
-          text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
-          card.own && badge({ word: words.app.you, tint: "gold", size: "large" }),
-          column([], { grow: 1 }),
-          text(formatExact(card.height), TYPE.strong, TONE.ink),
-        ],
-        { gap: 8, align: "center" },
-      ),
-      bar({
-        label: words.aspectPage.height(card.height, card.finishHeight),
-        value: card.height,
-        max: card.finishHeight,
-        tint: tone,
-        height: RACE_BAR,
-      }),
-      row(
-        [
-          row(membersOf(card), { gap: 6, align: "center" }),
-          row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
-        ],
-        { justify: "between", align: "center", height: 32 },
-      ),
-    ],
-    {
-      key: `aspect-${card.aspectId}`,
-      grow: 1,
-      gap: 8,
-      pad: [12, 18, 12, 18],
-      paint: card.own ? chosen : rest,
-      element: {
-        tag: "article",
-        label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
-        attributes: {
-          "data-aspect-id": String(card.aspectId),
-          "data-height": String(card.height),
-          ...(card.own && { "data-own": "" }),
+  return plate(
+    column(
+      [
+        row(
+          [
+            altarMark(card),
+            text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
+            card.own && badge({ word: words.app.you, tint: "gold", size: "large" }),
+            column([], { grow: 1 }),
+            text(formatExact(card.height), TYPE.strong, TONE.ink),
+          ],
+          { gap: 8, align: "center" },
+        ),
+        bar({
+          label: words.aspectPage.height(card.height, card.finishHeight),
+          value: card.height,
+          max: card.finishHeight,
+          tint: tone,
+          height: RACE_BAR,
+        }),
+        row(
+          [
+            row(membersOf(card), { gap: 6, align: "center" }),
+            row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
+          ],
+          { justify: "between", align: "center", height: 32 },
+        ),
+      ],
+      {
+        key: `aspect-${card.aspectId}`,
+        grow: 1,
+        gap: 8,
+        pad: [12, 16, 12, 16],
+        element: {
+          tag: "article",
+          label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
+          attributes: {
+            "data-aspect-id": String(card.aspectId),
+            "data-height": String(card.height),
+            ...(card.own && { "data-own": "" }),
+          },
         },
       },
-    },
+    ),
+    { chosen: card.own },
   );
 };
 
 const membersOf = ({ members }: AspectCardData): UiNode[] =>
-  members === null
-    ? []
-    : [icon(art("people"), 16), text(formatExact(members), { ...TYPE.label, weight: "500" }, TONE.ink)];
+  members === null ? [] : [icon(art("people"), 16), text(formatExact(members), TYPE.label, TONE.ink)];
 
 const altarMark = ({ aspectId, altar }: AspectCardData): UiNode => {
   const face = { size: 32, iconUrl: art(aspectMeaning(aspectId)) } as const;
@@ -363,20 +362,18 @@ function rosterParts({ board, roster }: SeasonRace, actions: SeasonActions, phon
 }
 
 const RANK_WIDTH = 36;
+const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
+
 const rankMark = (rank: number, size: 20 | 24 = 24): UiBox => {
-  const face = MEDAL_COLORS.faces[rank - 1];
-  const rim = MEDAL_COLORS.rims[rank - 1];
-  const shown =
-    face && rim
-      ? mark({
-          size,
-          sign: String(rank),
-          label: String(rank),
-          tint: colorOf(face),
-          rim: colorOf(rim),
-          crownUrl: rank === 1 ? art("crown") : undefined,
-        })
-      : text(String(rank), TYPE.strong, TONE.muted);
+  const shown = isMedal(rank)
+    ? mark({
+        size,
+        sign: String(rank),
+        label: String(rank),
+        medal: rank,
+        crownUrl: rank === 1 ? art("crown") : undefined,
+      })
+    : text(String(rank), TYPE.strong, TONE.muted);
   return row([shown], { width: RANK_WIDTH, justify: "center" });
 };
 
