@@ -79,6 +79,8 @@ export const loneElements = (uses, { allowed, standing }) =>
     const reason = allowed[element];
     if (reason && screens.length > 1)
       return [`${element}: ${screens.length} screens use it now, take it off SINGLE_USES`];
+    if (standing.includes(element) && screens.length > 1)
+      return [`${element}: ${screens.length} screens use it now, take it off interface-kit-lone-elements.json`];
     if (reason && !uses.has(reason.comparedWith))
       return [`${element}: its SINGLE_USES line compares it with ${reason.comparedWith}, which is no kit element`];
     if (screens.length > 1 || (reason && screens.length === 1) || standing.includes(element)) return [];

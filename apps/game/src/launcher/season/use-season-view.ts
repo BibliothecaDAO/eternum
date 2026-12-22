@@ -1,6 +1,6 @@
 import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -44,6 +44,7 @@ import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
 import type { PastSeasonRow, RosterRow, RosterState, SeasonView, StandingState } from "./season-screen";
 
+import { useReportedFailure } from "../windows/service-failure";
 import { faceOf } from "./player-face";
 import { outcomeOf, useBoardOnlySeason, useFinishedSeason, useRaceResult } from "./use-season-result";
 
@@ -59,7 +60,7 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
   const now = useWallClockMinutes();
   const navigate = useNavigate();
   const here = useLocation();
-  useReportedFailure(failure?.error);
+  useReportedFailure("season", failure?.error);
   const result = useRaceResult(address === null ? null : season);
   const boardOnly = useBoardOnlySeason(finished.boardOnly);
   const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
@@ -111,11 +112,6 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
   };
 };
 
-const useReportedFailure = (error: unknown) =>
-  useEffect(() => {
-    if (error) console.error("shell_read_failed", { service: "season", error });
-  }, [error]);
-
 const useSeason = () => {
   const directory = useDirectory();
   const settled = useSettledGames();
@@ -140,7 +136,7 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
     .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
     .filter(({ aspect }) => board === 0 || aspect === board);
   const failed = shown.flatMap(({ roster }) => (roster?.isError ? [roster] : []));
-  useReportedFailure(failed[0]?.error);
+  useReportedFailure("season", failed[0]?.error);
   if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((roster) => void roster.refetch()) };
   const served = shown.flatMap(({ aspect, roster }) => (roster?.data ? [{ aspect, roster: roster.data }] : []));
   if (!season || served.length < shown.length) return { state: "loading" };

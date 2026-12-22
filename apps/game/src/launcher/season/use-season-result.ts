@@ -174,6 +174,7 @@ const boardResultOf = (
 ): ResultState => {
   const field = words.recap.ofRealms(formatAmount(board.entries.length));
   const { lords, essence, labor } = own.rewards;
+  const prize = seasonPrizeOf(board, own.address);
   const earned = [
     { icon: "flag", count: own.sites_cleared.total, label: words.result.sitesCleared },
     { icon: "reward-chest", count: own.chests_earned, label: words.result.chests },
@@ -186,7 +187,10 @@ const boardResultOf = (
     name,
     aspect: orderAspect(own.order),
     order: orderOf(own),
-    figures: [{ value: formatOrdinal(own.rank), label: field }, ...lordsFigure(seasonPrizeOf(board, own.address) ?? 0)],
+    figures: [
+      { value: formatOrdinal(own.rank), label: field },
+      ...(prize ? [{ value: `${formatExact(prize)} ${sharedWords.lords}`, label: words.recap.prize }] : []),
+    ],
     deeds: [
       ...earned.flatMap(({ count, ...deed }) => (count > 0 ? [{ ...deed, value: formatShort(count) }] : [])),
       ...(own.deepest_depth > 0

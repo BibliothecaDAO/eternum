@@ -131,9 +131,7 @@ export interface UiImage extends UiPlacement {
   opacity?: number;
   fill?: boolean;
   focus?: readonly [across: number, down: number];
-  cut?: readonly [left: number, top: number, width: number, height: number];
   grey?: boolean;
-  fadesFrom?: number;
 }
 
 export interface UiRing extends UiPlacement {

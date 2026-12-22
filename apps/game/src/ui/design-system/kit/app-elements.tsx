@@ -812,11 +812,9 @@ export const AppPortrait = ({
   </span>
 );
 
-/** A page's head: its title, and what it does at its end. A page has no Back: the places are the way out. */
-export const AppPageHead = ({ title, aside }: { title: ReactNode; aside?: ReactNode }) => (
+export const AppPageHead = ({ title }: { title: ReactNode }) => (
   <header className="app-page-head">
     <h1>{title}</h1>
-    {aside !== undefined && <span className="app-page-head__aside">{aside}</span>}
   </header>
 );
 

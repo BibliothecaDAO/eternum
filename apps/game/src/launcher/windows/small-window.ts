@@ -12,12 +12,12 @@ const WINDOW_HEAD_AND_FOOT = 144;
 
 export interface SmallWindow {
   dialog: (size: UiPageSize) => UiBox;
-  close: () => void;
+  close?: () => void;
 }
 
 interface SmallWindowOptions {
   title: string;
-  close: () => void;
+  close?: () => void;
   body: (width: number, height: number) => UiChildren;
   gap?: number;
   actions?: UiChildren;
@@ -33,7 +33,7 @@ export const smallWindow = ({ title, close, body, gap = 12, actions }: SmallWind
     const maxHeight = size.height - PAGE_HEIGHT_MARGIN;
     return frame({
       title,
-      closing: { label: words.close, iconUrl: iconUrl("close"), close },
+      closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
       body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
       actions,
       width,

@@ -210,7 +210,7 @@ html.scene-viewport body {
   overflow: hidden;
   touch-action: none;
 }
-html[data-screen-holder="place"] :is(#world, .doorway-stage) {
+html[data-screen-holder="place"] #world {
   visibility: hidden;
 }
 html[data-screen-holder="place"] #main-canvas {

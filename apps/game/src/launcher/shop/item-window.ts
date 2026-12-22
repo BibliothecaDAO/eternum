@@ -56,7 +56,7 @@ export const ItemWindow = ({ kind, view, onClose }: ItemWindowProps) => {
     const bundle = view.sellsInDollars && view.canBuyNow ? bundleForFragments(missing) : null;
     if (!bundle) return [button(words.shop.payFragments(purchase.price), () => {}, { size: "large", disabled: true })];
     return [
-      failureText(words.shop.short(view.fragments, missing, bundle.cents)),
+      failureText(words.shop.short(view.fragments, bundle.fragments, bundle.cents)),
       button(
         words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)),
         () => {

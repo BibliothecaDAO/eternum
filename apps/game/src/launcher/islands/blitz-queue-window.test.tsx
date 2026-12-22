@@ -39,6 +39,12 @@ it("shows a found match before the player's place in the queue", async () => {
   expect(window.title()).toBe(words.blitzQueue.matchFound);
 });
 
+it("offers no Close on a found match, which only the match's start ends", async () => {
+  const { window } = await openQueue({ match: { chainId: "0x1", gameId: null, startsAt: JOINED } });
+  expect(window.text()).toContain(words.blitzQueue.startsWhenAllIn);
+  expect(window.button(words.close)).toBeUndefined();
+});
+
 it("opens no window when the player is not looking", async () => {
   const { window } = await openQueue({});
   expect(window.dialog()).toBeNull();

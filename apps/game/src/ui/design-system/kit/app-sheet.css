@@ -252,15 +252,6 @@
   padding: theme(spacing.10);
 }
 
-.app-frame[data-scene]::before {
-  display: none;
-}
-
-/* A stage (the first visit) keeps more of its painting lit. */
-.app-frame[data-stage]::before {
-  opacity: 0.7;
-}
-
 /* ── Top bar: the app's mark, its places, the player at its end; the current one in the accent. ── */
 .app-bar {
   position: sticky;
@@ -1131,9 +1122,6 @@ button.app-board__row:is(:hover, [data-state="hover"]) {
   font-size: var(--app-text-title);
   line-height: var(--app-leading-title);
   color: var(--app-ink);
-}
-.app-page-head__aside {
-  margin-left: auto;
 }
 
 /* ── Empty, loading. ── */

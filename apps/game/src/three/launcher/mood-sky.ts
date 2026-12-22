@@ -27,7 +27,6 @@ export interface Mood {
   sun: { turn: number; height: number; color: string; power: number; key?: { turn: number; height: number } };
   sky: { zenith: string; middle: string; horizon: string; glow: string; glowPower: number };
   clouds: { lit: string; shade: string; amount: number; height: number };
-  stars?: number;
   fill: { sky: string; ground: string; power: number; ambient: string; ambientPower: number };
   haze: { color: string; warm?: string; from: number; density: number; low: number; lowDensity: number };
   peaks?: { near: string; far: string; snow: string; tall: number; from: number };

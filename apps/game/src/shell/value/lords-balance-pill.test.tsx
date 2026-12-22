@@ -116,7 +116,9 @@ const mountFrame = async (width: number, withProbe = false) => {
     root!.render(
       <QueryClientProvider client={queries}>
         <MemoryRouter initialEntries={["/"]}>
-          <PageFrame>{withProbe ? <RedeemProbe owner={state.realmsId} /> : <p>Play</p>}</PageFrame>
+          <PageFrame title={words.footer.terms}>
+            {withProbe ? <RedeemProbe owner={state.realmsId} /> : <p>Play</p>}
+          </PageFrame>
         </MemoryRouter>
       </QueryClientProvider>,
     );

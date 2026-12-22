@@ -27,11 +27,7 @@ export const OfferNote = ({ line, tone }: { line: string; tone?: "good" | "bad" 
   </span>
 );
 
-export const ShopOffers = ({ surface, children }: { surface: "app" | "hud"; children: ReactNode }) => (
-  <div className="shop-offers" data-offer-surface={surface}>
-    {children}
-  </div>
-);
+export const ShopOffers = ({ children }: { children: ReactNode }) => <div className="shop-offers">{children}</div>;
 
 export const OfferPair = ({ children }: { children: ReactNode }) => <div className="shop-offers__pair">{children}</div>;
 

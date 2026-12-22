@@ -94,10 +94,14 @@ export const skinsPlace: PlaceFiles<SkinsPlace> = (() => {
   };
 })();
 
-function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: () => number): SkinsPlace {
+export function standWardrobe(
+  land: Place,
+  { compile }: Pick<PlaceBuilding, "compile">,
+  groundHeight: () => number,
+): SkinsPlace {
   type Castle = ReturnType<typeof createStructureModel>;
   let standing: Castle | null = null;
-  let wanted = "";
+  let wanted: string | null = null;
   let left = false;
   let size: CastleSize | null = null;
   let panel = 0;
@@ -131,7 +135,10 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
       const path = modelPathOf(shown);
       if (path === wanted) return;
       wanted = path;
-      const built = await buildCastle(path);
+      const built = await buildCastle(path).catch((error: unknown) => {
+        if (wanted === path) wanted = null;
+        throw error;
+      });
       if (left || wanted !== path) return built.castle.dispose();
       takeDown();
       standing = built.castle;
