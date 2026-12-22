@@ -7,17 +7,18 @@ import { buildEntryHref } from "@/play/navigation/play-route";
 import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { LAB_GUARDIAN, LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { resultsHref } from "@/shell/season-tab/results-link";
-import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { PlacePage } from "../place-page";
+import { CLOSED } from "./islands-screen";
 
 const { blitz, frontier } = sharedWords.gameModeNames;
 const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
 const CHAIN = "0x5245414c4d53";
 const JOINED = "2027-01-01T19:00:00.000Z";
-const served = { queue: OPEN, phases: [] as object[], games: [] as readonly object[] };
+const served = { queue: OPEN as BlitzQueue | null, phases: [] as object[], games: [] as readonly object[] };
 const sent: string[] = [];
 
 beforeEach(() => {
@@ -36,7 +37,7 @@ beforeEach(() => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
     if (pathname.includes("blitz")) {
       sent.push(init.method ?? "GET");
-      return Response.json(served.queue);
+      return served.queue ? Response.json(served.queue) : Response.json({ error: "unauthorized" }, { status: 401 });
     }
     if (pathname === "/api/factory/calendar") return Response.json({ phases: served.phases });
     if (pathname === "/api/directory")
@@ -93,6 +94,22 @@ it("says no match was found when the window closed, and Close leaves the queue",
   served.queue = OPEN;
   await press(page, words.blitzQueue.close);
   await settled(() => expect(sent).toContain("DELETE"));
+});
+
+it.each([
+  ["a player while the server has no window", true, { ...OPEN, window: { ...OPEN.window, open: false } }],
+  ["a player the server does not answer", true, null],
+  ["a visitor", false, null],
+])("offers no Blitz to %s", async (_who, signedIn, queue) => {
+  served.queue = queue;
+  if (!signedIn) useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  const { page, says } = await stand(390);
+  await says(blitz);
+  if (signedIn) await settled(() => expect(sent).toContain("GET"));
+  await settled(() => expect(page.textContent).toContain(`${blitz}${CLOSED.line}`));
+  expect(buttonSaying(page, blitz)).toBeUndefined();
+  expect(buttonSaying(page, words.app.enter)).toBeUndefined();
+  expect(page.textContent).not.toContain(words.blitzQueue.openNow);
 });
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();

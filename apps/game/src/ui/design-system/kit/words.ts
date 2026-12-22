@@ -3132,7 +3132,7 @@ const LAUNCHER_HOME_WORDS = {
   gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
 } as const;
 const LAUNCHER_ISLANDS_WORDS = {
-  notOpenYet: "Not open yet",
+  closed: "Closed",
   youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
 } as const;
 

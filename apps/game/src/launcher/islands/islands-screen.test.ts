@@ -26,7 +26,7 @@ const FACTS: IslandsFacts = {
   signs: {
     frontier: { line: words.dayOfSeason("12", "50"), open: true },
     blitz: { line: words.blitzQueue.openNow, open: true },
-    eternum: { line: islands.notOpenYet, open: false },
+    eternum: { line: islands.closed, open: false },
   },
   chosen: "frontier",
   choose,
