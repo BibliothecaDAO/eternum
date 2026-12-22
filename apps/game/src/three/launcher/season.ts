@@ -21,7 +21,7 @@ import { SEASON_DEEP } from "@/shell/season";
 import { settledGraphics, settledRenderProfile } from "@/three/render-profile";
 
 import { setCameraToPose } from "./camera-walk";
-import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
+import { type Place, type PlaceBuilding, type PlaceFiles, type PlaceScreen, wholeScreenOf } from "./place";
 
 export interface TowerFoot {
   aspectId: AspectId;

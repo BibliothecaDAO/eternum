@@ -12,7 +12,6 @@ import {
   type UiElement,
   type UiInsets,
   type UiNode,
-  type UiTextStyle,
 } from "./ui-node";
 
 interface UiPage {
@@ -55,7 +54,7 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox
 type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
 
 export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
-  const { type, tone } = look;
+  const { tone } = look;
 
   const frame = ({
     title,

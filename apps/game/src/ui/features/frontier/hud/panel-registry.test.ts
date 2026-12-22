@@ -291,7 +291,7 @@ describe("panel sweep registry", () => {
   });
 
   it("opens in the lab only addresses the lab itself draws, never one that sends the page out of it", () => {
-    for (const [id, { local }] of Object.entries(PANEL_SWEEP_REGISTRY))
+    for (const [id, { local }] of Object.entries<PanelSweepEntry>(PANEL_SWEEP_REGISTRY))
       for (const path of [local.path, local.phonePath]) {
         if (path === undefined || !path.startsWith("/lab/app/")) continue;
         const { pathname, search, hash } = new URL(path, "https://lab.test");
