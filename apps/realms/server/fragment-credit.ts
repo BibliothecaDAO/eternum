@@ -178,6 +178,9 @@ async function readRelayRefusalCode(response: Response): Promise<string | null> 
 const isFinalRelayRefusal = (code: string | null): code is string =>
   code !== null && (isShopRelayRefusal(code) || code.startsWith("invalid_"));
 
+export const isAlreadyCredited = async (response: Response): Promise<boolean> =>
+  (await readRelayRefusalCode(response)) === "already_credited";
+
 export async function isPermanentRelayRefusal(response: Response): Promise<boolean> {
   return isFinalRelayRefusal(await readRelayRefusalCode(response));
 }

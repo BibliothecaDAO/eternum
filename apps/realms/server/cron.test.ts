@@ -26,10 +26,6 @@ vi.mock("./seal-codes", () => ({
   sealCodeWorldOf: () => ({}),
 }));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
-vi.mock("./referral-leaders", () => ({
-  settleLeaderFriends: step("leader friends"),
-  deliverLeaderGifts: step("leader gifts"),
-}));
 import { identityCronSteps, runCronSteps } from "./cron";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
@@ -37,18 +33,7 @@ import { migrationStatements } from "./workerd-harness";
 const DB = createTestD1();
 await DB.batch(migrationStatements().map((sql) => DB.prepare(sql)));
 const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production", DB } as unknown as IdentityEnv));
-const everyStep = [
-  "settle",
-  "notices",
-  "notifiers",
-  "deletions",
-  "gifts",
-  "seals",
-  "packs",
-  "shares",
-  "leader friends",
-  "leader gifts",
-];
+const everyStep = ["settle", "notices", "notifiers", "deletions", "gifts", "seals", "packs", "shares"];
 
 beforeEach(() => {
   ran.steps.length = 0;

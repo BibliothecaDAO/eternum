@@ -1,5 +1,5 @@
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { IdentityRequestError, type Session } from "@realms-world/identity";
+import type { Session } from "@realms-world/identity";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -28,7 +28,6 @@ vi.mock("../herald", async (importOriginal) => ({
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
-import { FRIEND_GLORY, LEADER_PAYOUT_CURRENCY, leaderEarnedCents } from "@bibliothecadao/types";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { ReferralsPage } from "../referrals/referrals-page";
@@ -210,7 +209,7 @@ const LIVE_SEASON = {
 const FRIENDS = [
   { id: 3, name: null, joinedAt: 3, glory: 120, state: "reached" as const },
   { id: 2, name: "Rowan", joinedAt: 2, glory: 100, state: "paid" as const },
-  { id: 1, name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" as const },
+  { id: 1, name: "Aldric", joinedAt: 1, glory: 40, state: "joined" as const },
 ];
 const buttonsNamed = (page: ParentNode, name: string) =>
   [...page.querySelectorAll<HTMLElement>("button, a")].filter((node) => node.textContent === name);
@@ -245,10 +244,9 @@ it("opens Referrals from You's tab: the player's link to copy or post, the rewar
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.textContent)).toEqual([
     `${wordTable.referrals.unnamed}${wordTable.referrals.states.reached}${wordTable.referrals.glory(120)}`,
     `Rowan${wordTable.referrals.states.paid}${wordTable.referrals.glory(100)}`,
-    `Aldric${wordTable.referrals.states.joined}${wordTable.referrals.glory(FRIEND_GLORY - 1)}`,
+    `Aldric${wordTable.referrals.states.joined}${wordTable.referrals.glory(40)}`,
   ]);
   expect(page.querySelector("[data-referrals-leader]")).toBeNull();
-  expect(buttonsNamed(page, wordTable.referrals.give)).toHaveLength(0);
 });
 
 it("gives the player their link before they hold an Aspect, saying friends pick their own, and shows the empty friends state", async () => {
@@ -300,29 +298,12 @@ it("counts no friends in the head once a new read of them fails, as no rows are 
   focusManager.setFocused(undefined);
 });
 
-it("offers a leader no gift once their season is closed, and still shows what is left", async () => {
-  const bank = { open: false, codes: [], bands: [1, 0, 0], earnedCents: 100, leftCents: 100, gifts: 0 };
-  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "SHUT1234", aspect: 1 });
-  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: bank });
-  const page = await open(REFERRALS_PATH, 1440);
-  await vi.waitFor(() =>
-    expect(page.querySelector("[data-referrals-bank]")?.textContent).toBe(wordTable.referrals.bank(100, 100)),
-  );
-  expect(buttonsNamed(page, wordTable.referrals.give)).toHaveLength(0);
-});
-
-it("shows a leader their three bands, their bank in dollars and what is left at the season's end, and gives a friend Fragments from it", async () => {
-  const bands = [40, 7, 0];
-  const bank = {
-    open: true,
-    codes: ["award:0x1:1:7"],
-    bands,
-    earnedCents: leaderEarnedCents(bands),
-    leftCents: 300,
-    gifts: 4,
-  };
+it("shows a leader what each friend pays them and their own Ancient Seal codes, and no other code", async () => {
   vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "LEAD1234", aspect: 2 });
-  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: bank });
+  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({
+    friends: FRIENDS,
+    leader: { codes: ["award:0x1:1:7"] },
+  });
   const gift = { chainId: "0x1", gameId: 1, kind: "seal" as const, redeemed: false, redeemedAt: null };
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({
     gifts: [
@@ -330,113 +311,13 @@ it("shows a leader their three bands, their bank in dollars and what is left at 
       { ...gift, eventId: "bought:0x1:1:8", purchaseId: "8", code: "BOUGHT23" },
     ],
   });
-  const give = vi.spyOn(identityClient, "giveFragments").mockImplementation(async ({ fragments }) => ({
-    id: "gift:0x1:5",
-    fragments,
-    bank: { ...bank, leftCents: 250, gifts: 5 },
-  }));
   const page = await open(REFERRALS_PATH, 1440);
-  await vi.waitFor(() =>
-    expect(page.querySelector("[data-referrals-bank]")?.textContent).toBe(
-      wordTable.referrals.bank(bank.earnedCents, 300),
-    ),
-  );
-  expect([...page.querySelectorAll("[data-band-filled]")].map((band) => band.getAttribute("data-band-filled"))).toEqual(
-    ["40", "7", "0"],
-  );
-  expect(page.textContent).toContain(wordTable.referrals.band(41, 80, 200));
-  expect(page.textContent).toContain(wordTable.referrals.cashout(LEADER_PAYOUT_CURRENCY));
   await vi.waitFor(() => expect(page.querySelector("[data-referrals-codes]")?.textContent).toContain("LEAD2345"));
+  expect(page.querySelector("[data-referrals-leader]")?.textContent).toContain(wordTable.referrals.leaderReward);
   expect([...page.querySelectorAll("[data-referrals-codes] h3")].map((heading) => heading.textContent)).toEqual([
     wordTable.referrals.sealCodes,
   ]);
   expect(page.textContent).not.toContain("BOUGHT23");
-  await act(async () => buttonsNamed(page, wordTable.referrals.give)[1]!.click());
-  const picker = page.querySelector<HTMLElement>("[data-referrals-give]")!;
-  expect(picker.textContent).toContain(wordTable.referrals.giveTo("Rowan"));
-  const bundles = [...picker.querySelectorAll<HTMLButtonElement>("button")].slice(0, 3);
-  expect(bundles.map((button) => button.disabled)).toEqual([false, false, true]);
-  await act(async () => bundles[0]!.click());
-  await vi.waitFor(() => expect(picker.textContent).toContain(wordTable.referrals.given(100, "Rowan")));
-  expect(give).toHaveBeenCalledWith({ friend: 2, fragments: 100, after: 4 });
-});
-
-describe("a leader's gift whose answer was lost", () => {
-  const bank = { open: true, codes: [], bands: [6, 0, 0], earnedCents: 600, leftCents: 300, gifts: 4 };
-  const spent = { ...bank, leftCents: 250, gifts: 5 };
-  const openLeaderPage = async () => {
-    vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "LOST1234", aspect: 2 });
-    const friends = vi
-      .spyOn(identityClient, "invitedFriends")
-      .mockResolvedValueOnce({ friends: FRIENDS, leader: bank })
-      .mockResolvedValue({ friends: FRIENDS, leader: spent });
-    const page = await open(REFERRALS_PATH, 1440);
-    await vi.waitFor(() => expect(buttonsNamed(page, wordTable.referrals.give)).toHaveLength(3));
-    return { page, friends };
-  };
-  const pickerOf = (page: Element) => page.querySelector<HTMLElement>("[data-referrals-give]")!;
-  const bundlesOf = (page: Element) => [...pickerOf(page).querySelectorAll<HTMLButtonElement>("button")].slice(0, 3);
-  const openPicker = (page: Element) =>
-    act(async () => (buttonsNamed(page, wordTable.referrals.give)[1] as HTMLElement).click());
-
-  it("is sent again as the same gift after Close and reopen, and no other gift can be sent before it is answered", async () => {
-    const { page, friends } = await openLeaderPage();
-    const give = vi
-      .spyOn(identityClient, "giveFragments")
-      .mockRejectedValueOnce(new Error("connection lost"))
-      .mockResolvedValue({ id: "gift:0x1:5", fragments: 100, bank: spent });
-    await openPicker(page);
-    await act(async () => bundlesOf(page)[0]!.click());
-    await vi.waitFor(() => expect(pickerOf(page).textContent).toContain(wordTable.referrals.giveFailed));
-    await vi.waitFor(() =>
-      expect(page.querySelector("[data-referrals-bank]")?.textContent).toBe(wordTable.referrals.bank(600, 250)),
-    );
-    expect(friends).toHaveBeenCalledTimes(2);
-    await act(async () => (buttonsNamed(page, wordTable.close)[0] as HTMLElement).click());
-    expect(buttonsNamed(page, wordTable.referrals.give).map((button) => button.hasAttribute("disabled"))).toEqual([
-      true,
-      false,
-      true,
-    ]);
-    await openPicker(page);
-    expect(pickerOf(page).textContent).toContain(wordTable.referrals.giveFailed);
-    expect(bundlesOf(page).map((button) => button.disabled)).toEqual([false, true, true]);
-    await act(async () => bundlesOf(page)[0]!.click());
-    await vi.waitFor(() => expect(pickerOf(page).textContent).toContain(wordTable.referrals.given(100, "Rowan")));
-    expect(give.mock.calls.map(([gift]) => gift)).toEqual([
-      { friend: 2, fragments: 100, after: 4 },
-      { friend: 2, fragments: 100, after: 4 },
-    ]);
-  });
-
-  it("is one gift when its button is pressed twice at once or the picker is reopened while it is on its way", async () => {
-    const { page } = await openLeaderPage();
-    let answer = (_: { id: string; fragments: number; bank: typeof spent }) => {};
-    const give = vi
-      .spyOn(identityClient, "giveFragments")
-      .mockImplementation(() => new Promise((resolve) => (answer = resolve)));
-    await openPicker(page);
-    const bundle = bundlesOf(page)[0]!;
-    await act(async () => {
-      bundle.click();
-      bundle.click();
-    });
-    await act(async () => (buttonsNamed(page, wordTable.close)[0] as HTMLElement).click());
-    await openPicker(page);
-    expect(bundlesOf(page).map((button) => button.disabled)).toEqual([true, true, true]);
-    for (const [gift] of give.mock.calls) expect(gift).toEqual({ friend: 2, fragments: 100, after: 4 });
-    await act(async () => answer({ id: "gift:0x1:5", fragments: 100, bank: spent }));
-  });
-
-  it("lets the leader choose again once the server has refused it", async () => {
-    const { page } = await openLeaderPage();
-    vi.spyOn(identityClient, "giveFragments").mockRejectedValue(new IdentityRequestError(409, "bank_moved"));
-    await openPicker(page);
-    await act(async () => bundlesOf(page)[0]!.click());
-    await vi.waitFor(() => expect(pickerOf(page).textContent).toContain(wordTable.referrals.giveFailed));
-    await vi.waitFor(() => expect(bundlesOf(page).map((button) => button.disabled)).toEqual([false, false, true]));
-    expect(buttonsNamed(page, wordTable.referrals.give).every((button) => !button.hasAttribute("disabled"))).toBe(true);
-  });
 });
 
 it("points the player's card to Referrals, whether or not they hold an Aspect", async () => {
