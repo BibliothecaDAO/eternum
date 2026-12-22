@@ -9,6 +9,10 @@ export const TARGET_MARKS: Record<SiteKind, { word: string; icon: IconMeaning }>
   Rift: { word: frontierSiteName(StructureType.Rift), icon: structureMeaning(StructureType.Rift, "frontier") },
   Ruin: { word: frontierSiteName(StructureType.Ruin), icon: structureMeaning(StructureType.Ruin, "frontier") },
   Beasts: { word: frontierSiteName(StructureType.Beasts), icon: structureMeaning(StructureType.Beasts, "frontier") },
+  VeilBoss: {
+    word: frontierSiteName(StructureType.VeilBoss),
+    icon: structureMeaning(StructureType.VeilBoss, "frontier"),
+  },
 };
 
 export const attackTargetName = (kind: SiteKind, guard?: { name: string }): string =>

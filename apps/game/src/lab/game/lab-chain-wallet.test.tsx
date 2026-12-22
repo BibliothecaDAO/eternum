@@ -14,12 +14,12 @@ const network = vi.hoisted(() => {
 import { ConnectFlow } from "@/shell/sign-in/connect-flow";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { installLabChain } from "./lab-chain";
-import { ruinFightScenario } from "./ruin-fight-scenario";
+import { campFightScenario } from "./camp-fight-scenario";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 
-it("keeps the playing ruin scenario clear of wallet onboarding and answers wallet reads locally", async () => {
-  await installLabChain(ruinFightScenario, Date.now());
+it("keeps the playing camp scenario clear of wallet onboarding and answers wallet reads locally", async () => {
+  await installLabChain(campFightScenario, Date.now());
   network.mockClear();
   const host = document.createElement("div");
   document.body.append(host);

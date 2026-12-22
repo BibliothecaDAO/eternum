@@ -150,7 +150,7 @@ export const ReinforceSheet = ({
   return (
     <HudSheet
       label={words.reinforce.title(army.label)}
-      cue={post && <HudChip icons={[TARGET_MARKS.Camp.icon]}>{post.name}</HudChip>}
+      cue={post && <HudChip icons={[TARGET_MARKS.VeilBoss.icon]}>{post.name}</HudChip>}
       onClose={onClose}
     >
       {plan && (

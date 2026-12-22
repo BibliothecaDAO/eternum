@@ -88,14 +88,14 @@ fn place_oaths(key: ExplorerKey, place: RealmSlot) -> u16 {
     }
 }
 
-pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
+pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) -> u8 {
     let slot = match previous.troops.stamina {
         StaminaSource::Slot(slot) => slot,
         StaminaSource::Inline(_) => panic!("army has no slot"),
     };
     let (slot_key, value) = occupied(key, previous.owner, previous.troops, slot);
-    assert!(value.refills < crate::fragments::STAMINA_REFILL_DAILY_LIMIT, "no refill left today");
     write(slot_key, RealmSlot { refills: value.refills + 1, ..value });
+    value.refills
 }
 
 fn allocated_key(game_id: u32, allocation: ArmySlotAllocation) -> RealmSlotKey {

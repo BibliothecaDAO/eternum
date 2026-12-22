@@ -16,7 +16,7 @@ const SITES = ["ExpeditionSite", "Guard"] as const;
 
 /** What a site always is: its kind, its place and its starting guard. */
 interface SiteFacts {
-  site: Pick<NativeRows["ExpeditionSite"], "category" | "row" | "game_id">;
+  site: Pick<NativeRows["ExpeditionSite"], "category" | "col" | "row" | "game_id">;
   guard: ReturnType<typeof siteGuardKind>;
 }
 
@@ -45,7 +45,12 @@ const useSiteFacts = (siteId: number): SiteFacts | undefined => {
   if (held) return held;
   return far.data
     ? {
-        site: { game_id: gameId, category: Number(far.data.category), row: Number(far.data.row) },
+        site: {
+          game_id: gameId,
+          category: Number(far.data.category),
+          col: Number(far.data.col),
+          row: Number(far.data.row),
+        },
         guard: (far.data.guard_category ?? undefined) as SiteFacts["guard"],
       }
     : undefined;

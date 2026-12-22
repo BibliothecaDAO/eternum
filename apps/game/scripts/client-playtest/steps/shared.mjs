@@ -1667,10 +1667,11 @@ export async function parkThePointer(browser) {
 
 export const TOKEN_ABOVE_TILE_PX = 100;
 
-export const DEEP_SITE_NAMES = deepSites.map(({ key, name }) => ({
+export const DEEP_SITE_NAMES = deepSites.map(({ id, key, family, name }) => ({
+  id,
   name,
   key: `deep:${key}`,
-  beast: DEEP_BEASTS[key].name,
+  beast: DEEP_BEASTS[family].name,
 }));
 
 export const SITE_MODEL_BELOW_PLATE = 65;

@@ -23,7 +23,6 @@ import {
   FALLEN_REALM_VARIANT_MODEL_INDICES,
   FRONTIER_BEASTS,
   SITE_LANDMARK_MODEL_INDEX,
-  SUPPLY_POST_MODEL_INDEX,
   frontierSiteComposition,
   ruinVariantModelIndex,
   type FrontierSpecies,
@@ -435,8 +434,6 @@ export class StructureManager {
           } else if (
             change.model === "Structure" ||
             change.model === "ExpeditionSite" ||
-            change.model === "RuinRelic" ||
-            change.model === "RuinCache" ||
             change.model === "StructureBuildings" ||
             change.model === "RealmSkin"
           ) {
@@ -530,7 +527,7 @@ export class StructureManager {
       ? this.store?.get("Structure", { game_id: gameId, entity_id: safeInteger(site.clear.home_id) })
       : undefined;
     return {
-      ...this.buildSiteInfo(renderable, StructureType.Camp, home?.owner ?? 0n),
+      ...this.buildSiteInfo(renderable, StructureType.VeilBoss, home?.owner ?? 0n),
       realmOrder: home?.metadata.order,
       realmAspect: home && this.store ? realmAspect(this.store, home) : null,
       supplyPost: true,
@@ -922,14 +919,11 @@ export class StructureManager {
       const isExploreShell =
         structureType === StructureType.Camp ||
         structureType === StructureType.Rift ||
-        structureType === StructureType.Ruin;
+        structureType === StructureType.Ruin ||
+        structureType === StructureType.VeilBoss;
       if (!Number.isFinite(structureType) || !basePath || !isExploreShell) continue;
       const indices =
-        structureType === StructureType.Ruin
-          ? FALLEN_REALM_VARIANT_MODEL_INDICES
-          : structureType === StructureType.Camp
-            ? [SITE_LANDMARK_MODEL_INDEX, SUPPLY_POST_MODEL_INDEX]
-            : [SITE_LANDMARK_MODEL_INDEX];
+        structureType === StructureType.Ruin ? FALLEN_REALM_VARIANT_MODEL_INDICES : [SITE_LANDMARK_MODEL_INDEX];
       for (const index of indices) {
         if (this.isDestroyed) return;
         if (this.structureModels.get(structureType)?.has(index)) continue;
@@ -1279,7 +1273,6 @@ export class StructureManager {
   }
 
   private getBaseStructureModelIndex(structure: StructureInfo): number {
-    if (structure.supplyPost) return SUPPLY_POST_MODEL_INDEX;
     if (structure.structureType === StructureType.Ruin) {
       return ruinVariantModelIndex(ruinVariantForHex(structure.hexCoords.col, structure.hexCoords.row));
     }
@@ -1302,7 +1295,6 @@ export class StructureManager {
 
   private getStructureModelIndices(structure: StructureInfo): number[] {
     const base = this.getBaseStructureModelIndex(structure);
-    if (structure.supplyPost) return [base];
     if (structure.frontierBeast) return frontierSiteComposition(structure.structureType).baseScale === 0 ? [] : [base];
     return [base];
   }

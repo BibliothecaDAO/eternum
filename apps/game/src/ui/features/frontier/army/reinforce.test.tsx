@@ -317,7 +317,7 @@ it("opens no card for the realm on its own, an army away from home, or a viewer"
   expect(host.textContent).toBe("");
 });
 
-it("reinforces through a cleared camp with its id and refuses it after the army leaves", async () => {
+it("reinforces through an Outpost with its id and refuses it after the army leaves", async () => {
   const fixture = armyBesideHome();
   const camp = getNeighborHexes(fixture.beside.col, fixture.beside.row).find(
     (hex) => hex.col !== fixture.home.col || hex.row !== fixture.home.row,
@@ -325,7 +325,7 @@ it("reinforces through a cleared camp with its id and refuses it after the army 
   const site = {
     game_id: 1,
     entity_id: 711n,
-    category: StructureType.Camp,
+    category: StructureType.VeilBoss,
     initial_guard_count: 1300_000_000_000n,
     alt: false,
     col: camp.col,

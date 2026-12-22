@@ -126,6 +126,12 @@ export const HudQuestLine = ({ end, children }: { end?: ReactNode; children: Rea
   </span>
 );
 
+export const HudQuestDetail = ({ children }: { children: ReactNode }) => (
+  <span className="ui-quest__detail" data-quest-detail="">
+    {children}
+  </span>
+);
+
 export const HudQuestTrack = ({
   share,
   label,

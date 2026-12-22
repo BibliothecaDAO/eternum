@@ -40,11 +40,8 @@ it("draws every Frontier building, each painted model once, without changing oth
   for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
     expect(MODE_MODEL_PATHS.blitz.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(baseBuildings[type]);
   }
-  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([
-    FRONTIER_CAMP_MODEL_PATH,
-    ...getStructureModelPaths()[StructureType.Camp].slice(1),
-  ]);
-  expect(frontier.structureModelPaths[StructureType.Camp].at(-1)).toBe(SUPPLY_POST_MODEL_PATH);
+  expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([FRONTIER_CAMP_MODEL_PATH]);
+  expect(frontier.structureModelPaths[StructureType.VeilBoss]).toEqual([SUPPLY_POST_MODEL_PATH]);
   expect(frontier.structureModelPaths[StructureType.Rift]).toEqual(getStructureModelPaths()[StructureType.Rift]);
   expect(frontier.structureModelPaths[StructureType.Realm]).toEqual(getStructureModelPaths()[StructureType.Realm]);
   for (const group of [BUILDINGS_GROUPS.REALMS, BUILDINGS_GROUPS.VILLAGE]) {

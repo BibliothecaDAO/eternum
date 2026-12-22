@@ -282,14 +282,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     let discovery = crate::logic::discovery::lore_rules(0, 1, crate::research::LORE_WELLS.into());
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let root = super::registrar::discovery_root(
-            game_id,
-            discovery,
-            100,
-            0,
-            Some(world_test_support::tests::registrar::any_relic()),
-            crate::discovery::Discovery::Well,
-        );
+        let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Well);
         let (maximum, oaths) = snforge_std::interact_with_state(
             d.games,
             || {
@@ -1042,12 +1035,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
 
 fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     super::registrar::discovery_root(
-        key.game_id,
-        super::registrar::next_finds(d, key),
-        100,
-        0,
-        Some(world_test_support::tests::registrar::any_relic()),
-        crate::discovery::Discovery::Shrine,
+        key.game_id, super::registrar::next_finds(d, key), 100, 0, crate::discovery::Discovery::Shrine,
     )
 }
 
@@ -1063,9 +1051,8 @@ fn only_detection_finds(game_id: u32, rules: crate::expeditions::FrontierDiscove
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        let relic = Some(world_test_support::tests::registrar::any_relic());
-        if crate::logic::discovery::frontier(detected, 100, empty, relic, seed) == crate::discovery::Discovery::Camp
-            && crate::logic::discovery::frontier(rules, 100, empty, relic, seed) == crate::discovery::Discovery::None {
+        if crate::logic::discovery::frontier(detected, 100, empty, seed) == crate::discovery::Discovery::Camp
+            && crate::logic::discovery::frontier(rules, 100, empty, seed) == crate::discovery::Discovery::None {
             return raw_root;
         }
     }
@@ -1273,21 +1260,11 @@ fn garrisoning_copies_oaths_and_active_combat_relics_preserves_oaths_on_reinforc
     snforge_std::interact_with_state(
         d.games,
         || {
-            let site = crate::resources::ResourceKey { game_id, entity_id: 980001 };
-            crate::logic::army_relics::store_ruin(
-                site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank: 2 },
-            );
-            crate::logic::army_relics::award(
-                key, site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
-            );
+            let mut loadout = crate::logic::army_relics::read(key);
+            loadout.blade = 2;
+            loadout.ward = 3;
+            crate::logic::army_relics::write(key, loadout);
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Blade, 2, FIXTURE_START + 10, 1800);
-            let ward_site = crate::resources::ResourceKey { game_id, entity_id: 980002 };
-            crate::logic::army_relics::store_ruin(
-                ward_site, crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Ward, rank: 3 },
-            );
-            crate::logic::army_relics::award(
-                key, ward_site, FIXTURE_START + 10, crate::balance::rules::RELIC_SECONDS_PER_RANK,
-            );
             crate::logic::army_relics::activate(key, crate::army_relics::RelicKind::Ward, 3, FIXTURE_START + 10, 1800);
         },
     );

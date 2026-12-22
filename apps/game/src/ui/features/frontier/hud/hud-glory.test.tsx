@@ -1,10 +1,11 @@
+import { HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAtIndex, dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { ownHeldGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { raceScenario } from "@/lab/game/race-scenario";
@@ -22,9 +23,8 @@ const GAME_ID = 1;
 const OWN_HOME = 7n;
 const ALLY_HOME = 9n;
 
-function siteIdOf(key: (typeof deepSites)[number]["key"]): bigint {
-  return BigInt(800 + deepSites.find((site) => site.key === key)!.id);
-}
+const poisonAt = (store: NativeFactStore, id: bigint, now: number) =>
+  deepSitesInLab(store, now, GAME_ID).find((site) => site.id === id)!.rates.poison;
 
 function setGuard(
   store: NativeFactStore,
@@ -79,7 +79,7 @@ function claimSiteWithoutGuards(store: NativeFactStore, siteId: bigint) {
 }
 
 function clearAltarGuards(store: NativeFactStore) {
-  const altar = siteIdOf("altar");
+  const altar = siteId(HELD_SITE);
   const slotKey = store.wireKeyOf("GarrisonSlot", { game_id: GAME_ID, structure_id: altar, slot: 1 })!;
   const guardKey = store.wireKeyOf("Guard", { game_id: GAME_ID, structure_id: altar, slot: 1 })!;
   store.applyFacts([
@@ -103,7 +103,7 @@ describe("HUD Glory reader", () => {
   it("reads confirmed Glory from the same board source and keeps it confirmed-only across ticks", () => {
     const scenario = raceScenario();
     const { store, startsAt } = scenario;
-    const altar = siteIdOf("altar");
+    const altar = siteId(HELD_SITE);
     clearAltarGuards(store);
     setGuard(store, altar, 0, OWN_HOME, 500n * RESOURCE_PRECISION_BIGINT, "a");
 
@@ -136,7 +136,7 @@ describe("HUD Glory reader", () => {
   it("halves the earning rate once the realm has won today's Glory line, and not for a line passed another day", () => {
     const { store, startsAt } = raceScenario();
     clearAltarGuards(store);
-    setGuard(store, siteIdOf("altar"), 0, OWN_HOME, 1000n * RESOURCE_PRECISION_BIGINT, "c");
+    setGuard(store, siteId(HELD_SITE), 0, OWN_HOME, 1000n * RESOURCE_PRECISION_BIGINT, "c");
     const full = readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt);
     const today = dayOf(readExpeditionRules(store, GAME_ID)!, startsAt)!.index;
     const line = BigInt(release.definition.economy.glory.Some.daily_line) * RESOURCE_PRECISION_BIGINT;
@@ -172,10 +172,10 @@ describe("HUD Glory reader", () => {
   it("splits active Glory rate by next-tick surviving troops across Foundation and Altar, ignoring Core and Mine", () => {
     const scenario = raceScenario();
     const { store, startsAt } = scenario;
-    const foundation = siteIdOf("foundation");
-    const core = siteIdOf("core");
-    const mine = siteIdOf("mine");
-    const loss = store.require("DeepRules", { game_id: GAME_ID }).loss_per_tick;
+    const foundation = siteId("foundation");
+    const core = siteId("core");
+    const mine = siteId("mine");
+    const loss = poisonAt(store, foundation, startsAt);
     const interval = Number(store.require("SliceRules", { game_id: GAME_ID }).tick_config.armies_tick_in_seconds);
 
     claimSiteWithoutGuards(store, foundation);
@@ -195,8 +195,8 @@ describe("HUD Glory reader", () => {
   it("drops active earning rate to zero when guards die on the next tick, after day-end, or when race ends", () => {
     const scenario = raceScenario();
     const { store, startsAt } = scenario;
-    const altar = siteIdOf("altar");
-    const loss = store.require("DeepRules", { game_id: GAME_ID }).loss_per_tick;
+    const altar = siteId(HELD_SITE);
+    const loss = poisonAt(store, altar, startsAt);
     clearAltarGuards(store);
 
     setGuard(store, altar, 0, OWN_HOME, loss, "20");
@@ -226,7 +226,7 @@ describe("HUD Glory reader", () => {
     expect(showHudGlory(idleZero)).toBe(false);
 
     clearAltarGuards(store);
-    setGuard(store, siteIdOf("altar"), 0, OWN_HOME, 500n * RESOURCE_PRECISION_BIGINT, "30");
+    setGuard(store, siteId(HELD_SITE), 0, OWN_HOME, 500n * RESOURCE_PRECISION_BIGINT, "30");
     const earningZero = readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt)!;
     expect(earningZero.glory).toBe(0);
     expect(earningZero.active).toBe(true);

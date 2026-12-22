@@ -6,6 +6,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading } from "@/ui/design-system/kit/hud-elements";
 import {
   HudQuestClaim,
+  HudQuestDetail,
   HudQuestLine,
   HudQuestClose,
   HudQuestPanel,
@@ -38,6 +39,7 @@ import { QUEST_STANDINGS, type QuestStanding } from "./quest-standing";
 export interface DayQuestFace extends QuestLine {
   icon: IconMeaning;
   name: string;
+  detail?: string;
 }
 
 export interface DayQuestReading {
@@ -131,6 +133,7 @@ export const QuestDockView = ({
       {quest && reading ? (
         <>
           <HudQuestLine>{questLine(quest, reading.target)}</HudQuestLine>
+          {quest.detail && <HudQuestDetail>{quest.detail}</HudQuestDetail>}
           <HudQuestTrack
             share={reading.progress / reading.target}
             label={words.dayBanner.count(reading.progress, reading.target, quest.unit)}

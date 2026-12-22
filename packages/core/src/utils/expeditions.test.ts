@@ -25,6 +25,7 @@ import {
   structureEntryPosition,
   structureMapPosition,
   structureLocalPosition,
+  siteHoldsOath,
   siteReward,
   spireEtherealView,
   viewInLayer,
@@ -344,6 +345,16 @@ describe("siteReward", () => {
     expect(rewardOf(siteOf(StructureType.Camp), { RingRules: { pay_percent: 0 } })).toBeNull();
     for (const category of [StructureType.Camp, StructureType.Rift])
       expect(rewardOf(siteOf(category, { clear: { explorer_id: 1n, home_id: 7n, reward: null } }))).toBeNull();
+  });
+
+  it("pays no resource for a Veil boss, and reads a ranged Veil herd as a herd that holds no Oath", () => {
+    const archers = { Guard: { troops: { category: "Archer" } } };
+    const herd = (row: number) => ({ ...(siteOf(StructureType.Beasts) as object), row }) as never;
+    const oathAt = (row: number) => siteHoldsOath(storeWith({ ...expeditionRules, ...archers }) as never, herd(row));
+    expect(rewardOf(siteOf(StructureType.VeilBoss))).toBeNull();
+    expect(oathAt(5)).toBe(true);
+    expect(oathAt(15)).toBe(false);
+    expect(oathAt(25)).toBe(true);
   });
 
   it("leaves the reward unknown until the beast's guard and the ring's rules are known", () => {

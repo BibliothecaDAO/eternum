@@ -23,7 +23,7 @@ pub mod ConstructionLogic {
     use crate::ownership::StoryEvent;
     use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
     use crate::structures::StructureBase;
-    use crate::troops::Coord;
+    use crate::troops::{Coord, IBattleResolutionDispatcherTrait};
     component!(path: BuildingState, storage: buildings, event: BuildingEvent);
     impl BuildingInternal = BuildingState::InternalImpl<ContractState>;
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
@@ -80,6 +80,14 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
+    impl VeilBosses of crate::veil_boss::IVeilBoss<ContractState> {
+        fn raise_veil_boss(
+            ref self: ContractState, home: ResourceKey, center: Coord, context: crate::commands::ActionContext,
+        ) {
+            crate::logic::discovery::raise_veil_boss(home, center, context);
+        }
+    }
+    #[abi(embed_v0)]
     impl BuildingCommands of crate::buildings::IBuildingCommands<ContractState> {
         fn create_building(
             ref self: ContractState,
@@ -117,6 +125,7 @@ pub mod ConstructionLogic {
             if crate::logic::stores::is_store_building(command.category) {
                 self.unload_cart(key, context);
             }
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
             ()
         }
         fn destroy_building(
@@ -181,6 +190,8 @@ pub mod ConstructionLogic {
             let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
             assert!(base.category == crate::taxonomy::REALM_CATEGORY, "research requires a realm board");
             crate::research::assert_troop_choice(command.row, command.troop);
+            crate::logic::combat::combat_troops(game_id)
+                .expire_home_armies(key, crate::commands::action_context(context));
             let row = crate::logic::research::row(command.row);
             let before = crate::logic::research::level(key, command.row);
             let level = before + 1;
@@ -193,6 +204,7 @@ pub mod ConstructionLogic {
                 crate::logic::research::write(key, command.row, level);
                 self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
             }
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }
 
@@ -239,8 +251,8 @@ pub mod ConstructionLogic {
             }
         }
         fn unload_cart(ref self: ContractState, key: ResourceKey, context: crate::commands::ExecutionContext) {
-            crate::resources::ICartUnloadingDispatcherTrait::unload_cart(
-                crate::resources::ICartUnloadingLibraryDispatcher {
+            crate::resources::IRealmStoresDispatcherTrait::unload_cart(
+                crate::resources::IRealmStoresLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
                 },
                 key,

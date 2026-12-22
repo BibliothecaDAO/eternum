@@ -23,13 +23,15 @@ const definition = release.definition;
 const board = definition.structures.board.Some;
 const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
+const deepRings = definition.economy.deep_rings;
+const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }) => sites.length > 0);
 const quests = definition.economy.quests.Some;
+const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
 const banes = definition.economy.banes.Some;
 const seasonRace = definition.economy.race.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
-const layers = definition.settlement.depths;
 const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
@@ -65,6 +67,7 @@ const firstLaborByCastle = () =>
 const generatedResearch = () => ({
   firstEssence: researchRules.first_essence.map(whole),
   doctrineStepPercent: percent(researchRules.doctrine_step_bps),
+  homecomingStepPercent: percent(researchRules.homecoming_step_bps),
   rows: Object.fromEntries(
     researchRules.rows.map(({ row, opens_at, last_level, ladder }) => [
       named(researchRowIds, row),
@@ -187,14 +190,10 @@ function generatedSeasonOne(): Design {
     relics: {
       bladePercentPerTier: percent(rules.RELIC_BLADE_BPS),
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
-      plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
       antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
-      oddsPercentByLayer: layers.map(({ chest }) =>
-        [chest.common, chest.uncommon, chest.rare, chest.epic, chest.legendary].map(percent),
-      ),
     },
     exploration: {
       siteOddsPercentByLayerAndRing: rings.rules.map((layer) =>
@@ -203,7 +202,6 @@ function generatedSeasonOne(): Design {
           band: percent(discovery.band_bps),
           camp: percent(discovery.camp_bps),
           rift: percent(discovery.rift_bps),
-          ruin: percent(discovery.ruin_bps),
           shrine: percent(discovery.shrine_bps),
           well: percent(discovery.well_bps),
         })),
@@ -220,21 +218,25 @@ function generatedSeasonOne(): Design {
       troopsByLayerAndRing: rings.rules.map((layer) => layer.map(({ troops }) => troops)),
       spreadPercent: Math.max(...rings.rules.flat().map(({ spread_percent }) => spread_percent)),
       darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
+      veilBoss: {
+        firstPoints: rings.veil_boss.points_base,
+        lastPoints: rings.veil_boss.points_limit,
+        troopsPerPoint: rings.veil_boss.troops_per_point,
+        firstRingCountPercent: rings.veil_boss.first_ring_percent,
+      },
     },
     fragments: {
-      troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
-      cachePercentByLayer: [
-        fragments.SURFACE_CACHE_PERCENT,
-        fragments.VEIL_CACHE_PERCENT,
-        fragments.HOLLOW_CACHE_PERCENT,
-      ],
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
       welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
       oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
       ancientSeal: fragments.SEAL_FRAGMENTS,
     },
     quest: {
-      baseCounts: quests.base_counts,
+      deploy: questTargets(questRules.DEPLOY),
+      map: questTargets(questRules.MAP),
+      hunt: questTargets(questRules.HUNT),
+      upgrade: questTargets(questRules.UPGRADE),
+      upgradeDaysBefore: questRules.UPGRADE_DAYS_BEFORE,
       labor: Number(quests.labor),
       essence: Number(quests.essence),
       bonusPercent: quests.bonus_percent,
@@ -259,13 +261,11 @@ function generatedSeasonOne(): Design {
     deep: {
       ringSpacing: deep.ring_spacing,
       growth: deep.growth,
-      edgeRings: deep.edge_rings,
-      siteKinds: rules.DEEP_KIND_COUNT,
-      troopsLostPerTick: whole(deep.loss_per_tick),
-      beasts: deep.beasts.map(({ count, bow }) => ({ troops: whole(count), bow })),
+      sites: deepRings.map((rings) => rings.flatMap(({ sites }) => sites).length),
+      guardTroops: deepRings.map((rings) => siteRings(rings).map(({ guard }) => whole(guard))),
+      poisonPerTick: deepRings.map((rings) => rings.map(({ poison }) => whole(poison))),
+      payPerTick: deepRings.map((rings) => siteRings(rings).map(({ pay }) => whole(pay))),
       buildingPay: deep.building_pay,
-      coreEssencePerTick: whole(deep.core_per_tick),
-      mineLaborPerTick: whole(deep.mine_per_tick),
       slots: rules.DEEP_GUARD_SLOTS,
     },
     race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },

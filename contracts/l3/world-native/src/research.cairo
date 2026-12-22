@@ -16,6 +16,7 @@ pub const DOCTRINE_KIND: u8 = 8;
 pub const DOCTRINE_KNIGHTS: u8 = 1;
 pub const DOCTRINE_ARCHERS: u8 = 2;
 pub const DOCTRINE_SCOUTS: u8 = 3;
+pub const HOMECOMING_RESEARCH: u8 = 9;
 pub const OATH_SLOTS_FIRST: u8 = 1;
 
 // Building categories used by construction and research.

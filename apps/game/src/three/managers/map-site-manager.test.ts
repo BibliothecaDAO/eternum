@@ -182,12 +182,12 @@ describe("the Deep's sites on the map", () => {
       noGates() as never,
     );
     await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(ALL_KIND_NAMES));
-    expect(models.map(({ count }) => count)).toEqual([1, 1, 1, 1]);
+    expect(models.map(({ count }) => count)).toEqual(deepSites.map(() => 1));
     expect(load).not.toHaveBeenCalled();
     manager.destroy();
   });
 
-  it("stands each kind's beast alone on its site while it guards it, the altar's Basilisk on its own model, and gives the site its building back once armies hold it", async () => {
+  it("stands each kind's beast alone on its site while it guards it, the altar's Lich on its own model, and gives the site its building back once armies hold it", async () => {
     mode.id = "frontier";
     clock.tick = 100;
     models.length = 0;
@@ -224,14 +224,11 @@ describe("the Deep's sites on the map", () => {
       plates as never,
       noGates() as never,
     );
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core")));
     expect(load).toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path);
-    expect(load).not.toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.core)].path);
-    const basilisk = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
-    expect(basilisk.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
-    expect(basilisk.scale.x).toBeCloseTo(
-      riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale),
-    );
+    const lich = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
+    expect(lich.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
+    expect(lich.scale.x).toBeCloseTo(riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale));
     expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
     expect(altarPlate.position.y).toBeCloseTo(
@@ -243,7 +240,7 @@ describe("the Deep's sites on the map", () => {
     beastTroops.set(altar, 0n);
     for (const listener of listeners)
       listener([{ model: "Guard", key: "altar", current: { structure_id: BigInt(altar) } }]);
-    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation"));
+    expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("core", "altar"));
     await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", "Essence core"]));
     manager.destroy();
   });
@@ -253,22 +250,23 @@ describe("the Deep's sites on the map", () => {
     expect(models).toEqual([]);
     expect(standingBeasts(scene)).toEqual([]);
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
     clock.tick = undefined;
     useChainTimeStore.setState({ nowMs: 0 });
-    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core"));
+    expect(standingBeasts(scene)).toEqual(everyDeepBeastBut());
     manager.destroy();
   });
 
   it("counts a guarded Deep site as drawn only once its beast stands on it", async () => {
     const { manager, scene } = guardedSites(undefined);
+    const altars = deepSites.filter(({ family }) => family === "altar").map(({ key }) => key as string);
     const altarBeast = FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path;
     const drawModel = siteOrBeastModelOfHeight(2);
     load.mockImplementation((path: string) => (path === altarBeast ? new Promise(() => {}) : drawModel(path)));
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut(...altars)));
     expect(publish.mock.lastCall![0].drawnSites).toEqual(
-      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, key === "altar" ? 0 : 1])),
+      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, altars.includes(key) ? 0 : 1])),
     );
     manager.destroy();
   });
@@ -276,10 +274,10 @@ describe("the Deep's sites on the map", () => {
   it("stands a beast beaten yesterday back on its site when the day turns, with no site fact arriving", async () => {
     const altar = 10 + deepSites.findIndex(({ key }) => key === "altar");
     const { manager, scene } = guardedSites(100, ["altar"]);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut("altar")));
     beastTroops.set(altar, 5_000n);
     headAt(clock.day + 100);
-    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
     manager.destroy();
     clock.tick = 0;
   });
@@ -576,15 +574,15 @@ describe("the Deep's sites on the map", () => {
       [],
     ]);
     const altar = plateOf(altarSite);
-    const basilisk = beastModel(DEEP_BEASTS.altar);
+    const lich = beastModel(DEEP_BEASTS.altar);
     expect([altar.relation, altar.named, altar.beast, altar.place, altar.icon, altar.reward, altar.guards]).toEqual([
       "neutral",
       false,
       undefined,
       ringKinds.find(({ key }) => key === "altar")!.name,
-      beastMeaning(basilisk),
+      beastMeaning(lich),
       words.deep.altarPlate,
-      [{ type: "archer", tier: null, count: 5_000, beast: basilisk }],
+      [{ type: "archer", tier: null, count: 5_000, beast: lich }],
     ]);
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
@@ -840,8 +838,11 @@ const speciesOfPath = (path: string) =>
 
 const beastsOn = (scene: Scene) => scene.getObjectByName("rigged-frontier-beasts")?.children ?? [];
 
-const deepBeastsOf = (...keys: (typeof deepSites)[number]["key"][]) =>
-  keys.map((key) => beastModel(DEEP_BEASTS[key])).toSorted();
+const everyDeepBeastBut = (...beaten: string[]) =>
+  deepSites
+    .filter(({ key }) => !beaten.includes(key))
+    .map(({ family }) => beastModel(DEEP_BEASTS[family]))
+    .toSorted();
 
 const standingBeasts = (scene: Scene) =>
   beastsOn(scene)

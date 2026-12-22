@@ -1,6 +1,6 @@
 ---
 title: Beasts
-description: Beast families across the Surface, Veil, and Hollow, guard sizes by layer, and ruin guard tiers
+description: Beast families across the Surface, Veil, and Hollow, and guard sizes by layer
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -9,9 +9,11 @@ import { GameIcon } from "@/components/GameIcon";
 # Beasts
 
 Every guard above the Deep belongs to one of {FRONTIER.beastFamiliesCount} families. The beast species changes as you go
-deeper, while its mark stays the same. Camps, rifts, herds, and Oathsworn share one guard size set by layer and ring
-(rings are {FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less; Dark
-guards also grow for each Dark tile revealed. Ruin guards follow the ruin's relic tier instead.
+deeper, and its mark stays the same on the {FRONTIER.depths[0].name} and in the {FRONTIER.depths[2].name}. In the
+{FRONTIER.depths[1].name}, herds are the only beasts found besides the boss and fight with today's Veil Boss's mark,
+melee or ranged. Camps, rifts, herds, and Oathsworn share one guard size set by layer and ring (rings are
+{FRONTIER.rings.width} tiles wide, with the Dark outside them), {FRONTIER.rings.spread} more or less; Dark guards also
+grow for each Dark tile revealed.
 
 ## The {FRONTIER.beastFamiliesCount} beast families
 
@@ -21,7 +23,6 @@ guards also grow for each Dark tile revealed. Ruin guards follow the ruin's reli
 | <GameIcon name={FRONTIER.beastFamilies[1].icon} /> **{FRONTIER.beastFamilies[1].name}** | {FRONTIER.beastFamilies[1].weapon} | {FRONTIER.beastFamilies[1].bring} | {FRONTIER.beastFamilies[1].pays} | {FRONTIER.beastFamilies[1].surface} | {FRONTIER.beastFamilies[1].veil} | {FRONTIER.beastFamilies[1].hollow} |
 | <GameIcon name={FRONTIER.beastFamilies[2].icon} /> **{FRONTIER.beastFamilies[2].name}** | {FRONTIER.beastFamilies[2].weapon} | {FRONTIER.beastFamilies[2].bring} | {FRONTIER.beastFamilies[2].pays} | {FRONTIER.beastFamilies[2].surface} | {FRONTIER.beastFamilies[2].veil} | {FRONTIER.beastFamilies[2].hollow} |
 | <GameIcon name={FRONTIER.beastFamilies[3].icon} /> **{FRONTIER.beastFamilies[3].name}** | {FRONTIER.beastFamilies[3].weapon} | {FRONTIER.beastFamilies[3].bring} | {FRONTIER.beastFamilies[3].pays} | {FRONTIER.beastFamilies[3].surface} | {FRONTIER.beastFamilies[3].veil} | {FRONTIER.beastFamilies[3].hollow} |
-| <GameIcon name={FRONTIER.beastFamilies[4].icon} /> **{FRONTIER.beastFamilies[4].name}** | {FRONTIER.beastFamilies[4].weapon} | {FRONTIER.beastFamilies[4].bring} | {FRONTIER.beastFamilies[4].pays} | {FRONTIER.beastFamilies[4].surface} | {FRONTIER.beastFamilies[4].veil} | {FRONTIER.beastFamilies[4].hollow} |
 
 See the [find odds by layer and ring](/frontier/expedition). For the {FRONTIER.deep.sitesCount} Deep beasts, see
 [The Deep](/frontier/deep).
@@ -34,13 +35,5 @@ See the [find odds by layer and ring](/frontier/expedition). For the {FRONTIER.d
 | {FRONTIER.rings.layers[1].name} | {FRONTIER.rings.layers[1].guards[0]} | {FRONTIER.rings.layers[1].guards[1]} | {FRONTIER.rings.layers[1].guards[2]} | {FRONTIER.rings.layers[1].guards[3]} | {FRONTIER.rings.layers[1].darkGrowth} |
 | {FRONTIER.rings.layers[2].name} | {FRONTIER.rings.layers[2].guards[0]} | {FRONTIER.rings.layers[2].guards[1]} | {FRONTIER.rings.layers[2].guards[2]} | {FRONTIER.rings.layers[2].guards[3]} | {FRONTIER.rings.layers[2].darkGrowth} |
 
-## Ruin guards by layer and tier
-
-| Layer                              | Lowest tier                      | Middle tier                      | Highest tier                      |
-| ---------------------------------- | -------------------------------- | -------------------------------- | --------------------------------- |
-| {FRONTIER.ruinGuardTable[0].layer} | {FRONTIER.ruinGuardTable[0].low} | {FRONTIER.ruinGuardTable[0].mid} | {FRONTIER.ruinGuardTable[0].high} |
-| {FRONTIER.ruinGuardTable[1].layer} | {FRONTIER.ruinGuardTable[1].low} | {FRONTIER.ruinGuardTable[1].mid} | {FRONTIER.ruinGuardTable[1].high} |
-| {FRONTIER.ruinGuardTable[2].layer} | {FRONTIER.ruinGuardTable[2].low} | {FRONTIER.ruinGuardTable[2].mid} | {FRONTIER.ruinGuardTable[2].high} |
-
-A site pays once, and armies can walk across a cleared tile. Cleared sites draw no flag on the map (only cleared camps
-keep a supply post marker); tapping the tile still shows what it paid.
+A site pays once, and armies can walk across a cleared tile. Cleared sites draw no flag on the map (only a defeated Veil
+Boss keeps an Outpost marker); tapping the tile still shows what it paid.

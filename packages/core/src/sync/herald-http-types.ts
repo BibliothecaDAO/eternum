@@ -189,7 +189,7 @@ export interface HeraldFrontierLeaderboardEntry {
   structure_id: string;
   /** Immutable founding identity from the complete game; null explicitly identifies an ordinary home. */
   rank: number;
-  sites_cleared: { total: number; camps: number; rifts: number; ruins: number; beasts: number };
+  sites_cleared: { total: number; camps: number; rifts: number; ruins: number; beasts: number; veil_bosses: number };
   chests_earned: number;
   rewards: { lords: string; essence: string; labor: string };
   /** The deepest Ethereal reach the realm has gone to (0 before the first): its badge on the board. */

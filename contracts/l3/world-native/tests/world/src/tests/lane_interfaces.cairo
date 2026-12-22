@@ -76,34 +76,23 @@ struct DeepSiteVector {
     at_1024: (u32, u32),
 }
 
-#[derive(Serde, Drop)]
-struct DeepEdgeVector {
-    size: u8,
-    spacing: u32,
-    axial: (i32, i32),
-    offset: (u32, u32),
-    distance: u128,
-    on_map: bool,
-}
-
 fn coord(offset: (u32, u32)) -> Coord {
     let (x, y) = offset;
     Coord { alt: false, x, y }
 }
 
 #[test]
-fn deep_site_slots_and_map_boundaries_match_the_vectors() {
+fn deep_site_slots_and_gates_match_the_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/deep-map-sites.txt"));
     let mut fields = data.span();
     let settings = crate::balance::deep::DEEP_SETTINGS;
     assert_eq!(deep::site_count(1), 13);
     assert_eq!(deep::site_count(2), 25);
-    assert_eq!(deep::site_count(3), 43);
     let sites: Span<DeepSiteVector> = Serde::deserialize(ref fields).unwrap();
     for row in sites {
         assert_eq!(deep::site_slot(*row.index), *row.slot);
         assert_eq!(deep::slot_index(*row.slot), *row.index);
-        for size in 1_u8..4 {
+        for size in 1_u8..3 {
             assert_eq!(deep::is_present(size, *row.slot), size >= *row.size);
         }
         let (q, r) = *row.axial;
@@ -117,27 +106,49 @@ fn deep_site_slots_and_map_boundaries_match_the_vectors() {
         assert_eq!(deep::gate(*size, *point, 100, settings), coord(*at_100));
         assert_eq!(deep::gate(*size, *point, 1024, settings), coord(*at_1024));
     }
-    let edges: Span<DeepEdgeVector> = Serde::deserialize(ref fields).unwrap();
-    for row in edges {
-        let (q, r) = *row.axial;
-        let tile = coord(*row.offset);
-        assert_eq!(deep::to_coord(q, r, *row.spacing), tile);
-        assert_eq!(deep::from_heart(tile, *row.spacing), *row.distance);
-        assert_eq!(deep::on_map(tile, *row.spacing, settings, *row.size), *row.on_map);
-        assert_eq!(deep::contains(tile, *row.spacing, settings), *row.distance <= 36);
-    }
-    assert!(!deep::fits(73, settings));
-    assert!(deep::fits(74, settings));
-    let fits: Span<(u32, (i32, i32), (u32, u32), bool, bool, bool)> = Serde::deserialize(ref fields).unwrap();
-    for (spacing, axial, offset, alt, on_map, contains) in fits {
-        let (q, r) = *axial;
-        let tile = coord(*offset);
-        assert_eq!(deep::to_coord(q, r, *spacing), tile);
-        let tile = Coord { alt: *alt, ..tile };
-        assert_eq!(deep::on_map(tile, *spacing, settings, 3), *on_map);
-        assert_eq!(deep::contains(tile, *spacing, settings), *contains);
-    }
     assert!(fields.is_empty());
+}
+
+#[derive(Serde, Drop)]
+struct DeepPoisonVector {
+    size: u8,
+    ring: u8,
+    axial: (i32, i32),
+    poison: u128,
+    troops: u128,
+    minutes: u64,
+    left: u128,
+}
+
+#[test]
+fn every_ring_of_both_sizes_takes_its_own_poison_up_to_its_borders() {
+    let data = read_txt(@FileTrait::new("../fixtures/deep-map-poison.txt"));
+    let mut fields = data.span();
+    let rows: Span<DeepPoisonVector> = Serde::deserialize(ref fields).unwrap();
+    assert!(fields.is_empty());
+    let settings = crate::balance::deep::DEEP_SETTINGS;
+    for row in rows {
+        let (q, r) = *row.axial;
+        for spacing in array![200_u32, 1024] {
+            let distance = deep::from_heart(deep::to_coord(q, r, spacing), spacing);
+            assert_eq!(deep::ring_at(distance, settings, *row.size), *row.ring);
+        }
+        let poison = crate::logic::deep_rules::ring_rules(*row.size, *row.ring).poison;
+        assert_eq!(poison, *row.poison);
+        assert_eq!(deep::troops_after_ticks(*row.troops, 10, 10 + *row.minutes, poison), *row.left);
+    }
+}
+
+#[test]
+fn the_deep_is_its_whole_region_and_nothing_above_it() {
+    let spacing = 200;
+    let inside = Coord { alt: false, x: spacing - 1, y: 4 * spacing - 1 };
+    assert!(deep::contains(inside, spacing));
+    assert!(deep::contains(Coord { alt: false, x: 0, y: 3 * spacing }, spacing));
+    assert!(!deep::contains(Coord { x: spacing, ..inside }, spacing));
+    assert!(!deep::contains(Coord { y: 4 * spacing, ..inside }, spacing));
+    assert!(!deep::contains(Coord { y: 3 * spacing - 1, ..inside }, spacing));
+    assert!(!deep::contains(Coord { alt: true, ..inside }, spacing));
 }
 
 #[derive(Serde, Drop)]
@@ -203,7 +214,7 @@ fn deep_seats_and_kinds_match_the_daily_draw_vectors() {
         for ring in 0..*row.size + 2 {
             let draw = deep::ring_draw(*row.root, *row.game_id, ring, *row.day);
             assert_eq!(draw, *(*row.ring_draws).at(ring.into()));
-            kinds_by_ring.append(deep::ring_kinds(draw, *row.size, ring));
+            kinds_by_ring.append(deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(*row.size, ring)));
         }
         assert_eq!((*row.kinds).len(), deep::site_count(*row.size).into());
         for index in 0..deep::site_count(*row.size) {
@@ -224,32 +235,40 @@ fn deep_troop_projection_stops_at_zero_and_never_drains_a_future_cursor() {
 }
 
 #[test]
-fn daily_quests_match_the_client_calendar_vector() {
-    let expected = array![6_u8, 4, 0, 3, 1, 2, 5, 0, 2, 6, 3, 1, 4, 5, 4, 5, 2, 1, 3, 0, 6];
-    for day in 0_u32..expected.len() {
-        assert_eq!(crate::quests::daily_quest(5, day.into()), *expected.at(day));
+fn two_hundred_daily_quests_match_the_client_and_herald_calendar() {
+    let expected = array![
+        0x932739d8788d9cc64ec6d2784_u128, 0xe72e46cb4c6721e4e1b4b4b78, 0x8dd26c4ed2d2c9c9d8e44ee4d,
+        0x2c9b49cd26c4b72398d8d3639,
+    ];
+    for part in 0_u32..expected.len() {
+        let mut packed = 0_u128;
+        for index in 0_u32..50 {
+            packed = packed * 4 + crate::quests::daily_quest(5, (part * 50 + index).into()).into();
+        }
+        assert_eq!(packed, *expected.at(part));
     }
 }
 
 #[test]
-fn every_week_has_every_quest_and_no_boundary_repeats() {
-    for seed in 0_u32..10 {
+fn every_four_days_have_every_quest_and_no_day_repeats_the_one_before() {
+    for seed in 0_u32..3 {
         let mut previous = 255_u8;
-        for week in 0_u64..8 {
-            let mut seen = 0_u32;
-            for index in 0_u64..7 {
-                let quest = crate::quests::daily_quest(seed.into(), week * 7 + index);
+        for round in 0_u64..50 {
+            let mut seen = array![false, false, false, false];
+            for index in 0_u64..4 {
+                let quest = crate::quests::daily_quest(seed.into(), round * 4 + index);
                 assert!(quest < crate::quests::QUEST_COUNT);
                 assert!(quest != previous);
-                let mut bit = 1_u32;
-                for _ in 0..quest {
-                    bit *= 2;
+                let mut next = array![];
+                for kind in 0_u8..4 {
+                    let found = *seen.at(kind.into());
+                    assert!(kind != quest || !found);
+                    next.append(found || kind == quest);
                 }
-                assert_eq!(seen & bit, 0);
-                seen = seen | bit;
+                seen = next;
                 previous = quest;
             }
-            assert_eq!(seen, 127);
+            assert_eq!(seen, array![true, true, true, true]);
         }
     }
 }

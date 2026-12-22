@@ -18,7 +18,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
+import { ARMY_RELIC_KINDS, type AttackRefusal, type CombatMark, type Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   type QuestBonusSource,
@@ -354,12 +354,11 @@ const SITES = "Sites";
 const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
-const timesADay = (count: number) => (count === 1 ? "once" : `${formatExact(count)} times`);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Full bar, ${timesADay(nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT)} per army each game day · above the ${DEEP}`,
+    detail: `No daily limit · ${formatPercent(nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT / 100)} less each repeat on the same army today · resets each day · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -444,14 +443,14 @@ const OATH_PICK = {
 } as const;
 const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
 const SUPPLY_POST = {
-  title: "Supply Post",
-  chip: "Post",
-  open: "Post open",
-  rule: "Clearing opens a Supply Post: refill adjacent armies until day end",
+  title: "Outpost",
+  chip: "Outpost",
+  open: "Outpost open",
+  rule: "Beating the boss opens an Outpost: reinforce armies beside it until day end",
   drawsFrom: "Draws from Realm stock",
   endsIn: (seconds: number | undefined) => `Ends in ${dayLength(seconds)}`,
   inRange: "Armies in range",
-  beside: (count: number) => `${formatExact(count)} beside post`,
+  beside: (count: number) => `${formatExact(count)} beside Outpost`,
 } as const;
 const SEASON_CLIMB = {
   rule: "Ranked by sites cleared, then deepest depth",
@@ -824,6 +823,7 @@ const DAY_BANNER_WORDS = {
   beastBane: (percent: number) => `Site guards have ${formatExact(percent)}% strength during the bane`,
   staminaBane: (percent: number) => `Stamina regen is ${formatExact(percent)}% during the bane`,
   productionBane: (percent: number) => `Realm production is ${formatExact(percent)}% during the bane`,
+  upgradeDetail: (days: number) => `Anything you built or researched in the last ${formatExact(days)} days counts too.`,
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
   fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
   undrawnTitle: "Today's quest",
@@ -1543,6 +1543,9 @@ const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
+  nextRefill: (gain: number, max: number) =>
+    `Next ${SHOP_ITEM_WORDS.StaminaRefill.name}: +${formatExact(gain)} ${STAMINA} (${formatPercent(Math.round((gain * 100) / max) / 100)} of bar)`,
+  refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
@@ -2660,12 +2663,10 @@ const AUTOMATION_RUNNER_WORDS = {
   waiting: "No answer yet: automation is waiting.",
 } as const;
 
-const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
+const ARMY_RELIC_SLOTS = ARMY_RELIC_KINDS.length;
 const RELIC_WORDS = {
   useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (glory: number) => `Ancient cache: ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
-  cacheGlory: (glory: number) => `${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
   kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",
@@ -2674,22 +2675,9 @@ const RELIC_WORDS = {
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
   lasts: (duration: string) => `Lasts ${duration}`,
-  lastsOnceUsed: (duration: string) => `Lasts ${duration} once used`,
-  guards: (relic: string) => `Reward: ${relic}`,
-  reading: "Loading relics…",
-  readingRuin: "Loading ruin reward…",
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
-  previewCollected: (kind: string) => `Fills your ${kind} slot`,
-  previewMerged: (from: string, to: string) => `Merges ${from} → ${to}`,
-  previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
-  previewDiscarded: (held: string) => `Lost on clear: you already carry ${held}`,
-  previewExtended: (held: string) => `Adds time to active ${held}`,
-  previewReplacedActive: (from: string, to: string, left: string) =>
-    `Ends active ${from} now, losing its ${left} left · Carries ${to} unused`,
-  previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
-  timeAdded: (duration: string) => `+${duration}`,
   filling: "Filling…",
   fillFailed: "Could not fill relic slots.",
 } as const;
@@ -2702,7 +2690,6 @@ const PICK_EFFECT_WORDS = {
   damageTakenScope: (scope: string) => `Damage taken ${scope}`,
   staminaRegen: `${STAMINA_TITLE} regen`,
   oathStaminaRegen: `${STAMINA} regen`,
-  clearedSiteRewards: `Cleared site ${LABOR.toLowerCase()} & ${ESSENCE}`,
   battleDamageDealt: "battle damage dealt",
   battleDamageTaken: "battle damage taken",
   damageTakenGuarding: "damage taken guarding",

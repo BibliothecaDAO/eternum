@@ -19,6 +19,7 @@ export const FRONTIER_COST_GROWTH_BPS = 10000;
 const frontierRings = {
   width: seasonOneDesign.beasts.ringWidth,
   emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
+  veilBoss: seasonOneDesign.beasts.veilBoss,
   layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
     guards,
     spreadPercent: seasonOneDesign.beasts.spreadPercent,
@@ -55,11 +56,13 @@ export const researchRowIds = {
   stamina: research.STAMINA_RESEARCH,
   rations: research.RATIONS_RESEARCH,
   doctrine: research.DOCTRINE_RESEARCH,
+  homecoming: research.HOMECOMING_RESEARCH,
 } satisfies Record<keyof typeof seasonOneDesign.research.rows, number>;
 
 const researchRules = {
   firstEssence: seasonOneDesign.research.firstEssence,
   doctrineStepBps: seasonOneDesign.research.doctrineStepPercent * 100,
+  homecomingStepBps: seasonOneDesign.research.homecomingStepPercent * 100,
   rows: (Object.keys(researchRowIds) as (keyof typeof researchRowIds)[]).map((name) => ({
     row: researchRowIds[name],
     ...seasonOneDesign.research.rows[name],
@@ -147,17 +150,14 @@ export const frontierPreset = {
     {
       ...ringOneGuards(0),
       revealSiteNeighbors: false,
-      chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
     {
       ...ringOneGuards(1),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
     {
       ...ringOneGuards(2),
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },
     {
       siteGuardLower: 9300,
@@ -170,7 +170,6 @@ export const frontierPreset = {
       beastStrongLower: 3440,
       beastStrongUpper: 3760,
       revealSiteNeighbors: false,
-      chest: { common: 0, uncommon: 0, rare: 0, epic: 6400, legendary: 3600 },
     },
   ],
 } satisfies NativePreset;

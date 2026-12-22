@@ -371,6 +371,27 @@ fn each_account_skin_unlocks_itself_alone() {
     assert_eq!(names.realm_skin(home).family, DEVCON_REALM_SKIN);
 }
 
+fn army_skins() -> Array<u8> {
+    let mut skins = array![crate::names::GIFT_ARCHER_SKIN.try_into().unwrap()];
+    for skin in crate::names::KNIGHT_SKINS.span() {
+        skins.append((*skin).try_into().unwrap());
+    }
+    skins
+}
+
+#[test]
+fn a_realm_wears_no_army_skin_its_account_holds() {
+    let (d, home, _, _) = setup();
+    let names = INamesDispatcher { contract_address: d.games };
+    let realm = home.entity_id;
+    let owner = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().owner;
+    for skin in army_skins() {
+        hold_skin(d, owner, skin);
+        assert_terminal_rejection(d, wear(realm, skin), NOW);
+    }
+    assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
+}
+
 #[test]
 fn an_account_wears_the_skin_it_holds_in_every_game() {
     let (d, _, _, _) = setup();
@@ -409,7 +430,9 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
         );
         assert_eq!(names.realm_skin(home).family, family);
     }
-    assert!(!super::resource_commands::execute_in_game(d, game_id, wear(realm, 7), NOW));
+    for skin in army_skins() {
+        assert!(!super::resource_commands::execute_in_game(d, game_id, wear(realm, skin), NOW));
+    }
     assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
 }
 

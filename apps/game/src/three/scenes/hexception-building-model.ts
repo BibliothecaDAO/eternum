@@ -61,6 +61,7 @@ const KEEP_NAMES: Record<StructureType, string> = {
   [StructureType.Ruin]: "Ruin",
   [StructureType.Beasts]: "Beasts",
   [StructureType.DeepSite]: "Hyperstructure",
+  [StructureType.VeilBoss]: "Beasts",
 };
 
 export function getBuildingDisplayName(

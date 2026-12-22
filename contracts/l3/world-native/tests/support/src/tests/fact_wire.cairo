@@ -28,6 +28,7 @@ pub struct FactWire {
     pub realm_slot: crate::troops::RealmSlot,
     pub expedition_spire_key: crate::spires::ExpeditionSpireKey,
     pub expedition_spire: crate::spires::ExpeditionSpire,
+    pub veil_boss: crate::veil_boss::VeilBoss,
     pub deep_site: crate::deep::DeepSite,
     pub garrison_slot: crate::deep::GarrisonSlot,
     pub deep_army: crate::deep::DeepArmy,
@@ -42,6 +43,7 @@ pub struct FactWire {
     pub production: crate::resources::Production,
     pub weight: crate::resources::Weight,
     pub realm_cart: crate::resources::RealmCart,
+    pub realm_homecoming: crate::resources::RealmHomecoming,
     pub player_entry: crate::settlement::PlayerEntry,
     pub settlement_progress: crate::settlement::SettlementProgress,
     pub structure: crate::structures::Structure,
@@ -61,7 +63,6 @@ pub struct FactWire {
     pub army_slot_rules: crate::rules::ArmySlotRules,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
     pub deep_day: crate::deep::DeepDay,
-    pub deep_beast: crate::deep::DeepBeast,
     pub deep_pay: crate::deep::DeepPay,
     pub shop_pack: crate::fragments::ShopPackId,
 }

@@ -195,12 +195,12 @@ pub fn discovered_structure(
         Discovery::Rift => (
             crate::taxonomy::RIFT_CATEGORY, crate::taxonomy::RIFT_OCCUPIER, 0, capacities.camp_capacity,
         ),
-        Discovery::Ruin(_) => (
-            crate::taxonomy::RUIN_CATEGORY, crate::taxonomy::RUIN_OCCUPIER, 0, capacities.camp_capacity,
-        ),
         Discovery::Beasts |
         Discovery::BeastBand => (
             crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, 0, capacities.camp_capacity,
+        ),
+        Discovery::VeilBoss => (
+            crate::taxonomy::VEIL_BOSS_CATEGORY, crate::taxonomy::VEIL_BOSS_OCCUPIER, 0, capacities.camp_capacity,
         ),
         Discovery::None | Discovery::Shrine | Discovery::Well |
         Discovery::Spire => panic!("discovery is not a structure"),

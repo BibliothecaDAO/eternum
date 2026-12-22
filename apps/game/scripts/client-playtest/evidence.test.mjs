@@ -632,16 +632,30 @@ describe("evaluatePlaytestSummary", () => {
     expect(evaluation.warnings).toEqual(["webgpu-auto #1: the page reloaded during open-map (6761ms to playable)"]);
   });
 
-  it("fails when WebGPU falls back without a reason", () => {
-    const evaluation = evaluatePlaytestSummary({
+  const fellBack = (fallbackReason, attached) =>
+    evaluatePlaytestSummary({
       results: [
         {
           ...bootedRun,
-          diagnostics: { activeMode: "webgl2-fallback", fallbackReason: null, requestedMode: "webgpu-auto" },
+          machine: { attached },
+          diagnostics: { activeMode: "webgl2-fallback", fallbackReason, requestedMode: "webgpu-auto" },
         },
       ],
     });
-    expect(evaluation.failures).toEqual(["webgpu-auto #1: fallback happened without a fallback reason"]);
+
+  it("fails a WebGPU run that fell back in the browser the playtest launched, whatever the reason", () => {
+    expect(fellBack("webgpu-init-error", false).failures).toEqual([
+      "webgpu-auto #1: WebGPU was asked for, but webgl2-fallback ran: webgpu-init-error",
+    ]);
+  });
+
+  it("lets a phone's own browser fall back, if it says why", () => {
+    expect(fellBack("webgpu-init-error", true)).toEqual({
+      failures: [],
+      ok: true,
+      warnings: ["webgpu-auto #1: native WebGPU fell back: webgpu-init-error"],
+    });
+    expect(fellBack(null, true).failures).toEqual(["webgpu-auto #1: fallback happened without a fallback reason"]);
   });
 });
 

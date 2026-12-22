@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/client.gen";
 import {
   accountSkins,
   DRAWN_REALM_SKINS,
@@ -90,6 +91,15 @@ describe("the families a realm holds, as the chain decides them", () => {
     const store = storeWith(undefined, { skins: [STARKNET_REALM_SKIN, SEASON_ONE_REALM_SKIN] }) as never;
     expect(accountSkins(store, 99n)).toEqual([SEASON_ONE_REALM_SKIN, STARKNET_REALM_SKIN]);
     expect(accountSkins(store, 98n)).toEqual([]);
+  });
+
+  it("reads the army skins an account holds, which no Realm wears", () => {
+    const skins = Object.values(nativeIdentifiers.armySkin);
+    expect(accountSkins(storeWith(undefined, { skins }) as never, 99n)).toEqual(skins);
+    for (const family of skins) {
+      const store = storeWith(family, { skins, devModeOn: true, aspect: 2 }) as never;
+      expect(realmWornSkinFamily(store, realm(false))).toBe(BASE_REALM_SKIN);
+    }
   });
 });
 

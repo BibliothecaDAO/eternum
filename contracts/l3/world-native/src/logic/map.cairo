@@ -125,11 +125,12 @@ pub mod MapState {
         let key = TileKey { game_id: site_key.game_id, alt: site.alt, col: site.col, row: site.row };
         let previous = crate::logic::map::occupancy(key).expect('missing site blocker');
         assert!(previous.is_structure && previous.entity_id == site_key.entity_id, "site blocker mismatch");
-        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site.category));
+        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site));
     }
 
-    fn cleared_site_occupancy(site_id: u64, category: u8) -> Option<TileOccupancy> {
-        if category == crate::taxonomy::CAMP_CATEGORY {
+    fn cleared_site_occupancy(site_id: u64, site: crate::expeditions::ExpeditionSite) -> Option<TileOccupancy> {
+        let won = site.clear.map(|receipt| receipt.home_id != 0).unwrap_or(false);
+        if won && site.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
             Some(
                 TileOccupancy {
                     entity_id: site_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,
@@ -293,13 +294,9 @@ pub mod MapLogic {
             assert!(crate::expeditions::is_site_category(category), "invalid guarded structure category");
             let guards = {
                 let coord = crate::structures::structure_coord(key);
-                let guard = if category == crate::taxonomy::RUIN_CATEGORY {
-                    let relic = crate::logic::army_relics::ruin(key).expect('missing ruin relic');
-                    let layer = crate::logic::expeditions::depth_at(key.game_id, coord);
-                    crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
-                } else {
-                    crate::logic::expeditions::site_guard(key.game_id, coord, category, band, seed, rules, timestamp)
-                };
+                let guard = crate::logic::expeditions::site_guard(
+                    key.game_id, coord, category, band, seed, rules, timestamp,
+                );
                 array![guard].span()
             };
             assert!(base.troop_max_guard_count <= 4, "invalid guard slot limit");

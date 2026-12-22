@@ -23,7 +23,7 @@ function frontierBuildingModels() {
 
 function frontierStructureModels() {
   const paths = getStructureModelPaths();
-  paths[StructureType.Camp] = [FRONTIER_CAMP_MODEL_PATH, ...paths[StructureType.Camp].slice(1)];
+  paths[StructureType.Camp] = [FRONTIER_CAMP_MODEL_PATH];
   return paths;
 }
 

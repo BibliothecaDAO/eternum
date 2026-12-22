@@ -627,10 +627,15 @@ fn drained(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> u6
     set_stamina_at(d, key, maximum, at)
 }
 
+fn refilled_from_empty(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> u64 {
+    drained(d, key, at);
+    super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
+    stamina(d, key)
+}
+
 fn assert_refill_fills(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) {
     let maximum = drained(d, key, at);
-    super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
-    assert_eq!(stamina(d, key), maximum);
+    assert_eq!(refilled_from_empty(d, key, at), maximum);
 }
 
 fn refused_refill(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> ByteArray {
@@ -665,11 +670,73 @@ fn muster_in_slot(
     crate::troops::ExplorerKey { game_id: home.game_id, explorer_id }
 }
 
+fn assert_five_refills_fade(d: super::Deployment, key: crate::troops::ExplorerKey) {
+    hold_refills(d, key.game_id, 5);
+    let maximum = drained(d, key, REFILL_AT);
+    let decay: u64 = crate::fragments::STAMINA_REFILL_DECAY_PERCENT.into();
+    let mut kept: u64 = 1;
+    let mut whole: u64 = 1;
+    for _ in 0_u8..5 {
+        assert_eq!(refilled_from_empty(d, key, REFILL_AT), maximum * kept / whole);
+        kept *= 100 - decay;
+        whole *= 100;
+    }
+    assert_eq!(held_items(d, key.game_id, ShopItemKind::StaminaRefill), 0);
+}
+
 #[test]
-fn an_army_s_refill_fills_its_bar_once_a_game_day_and_the_second_is_refused_keeping_the_item() {
+fn five_refills_of_one_army_in_a_day_each_give_a_fifth_less_than_the_one_before() {
+    let (d, _, key) = super::registrar::setup_frontier_relics();
+    assert_five_refills_fade(d, key);
+}
+
+#[test]
+fn five_refills_fade_by_the_same_share_on_a_longer_bar() {
+    let (d, _, key) = super::registrar::setup_frontier_relics();
+    let base = drained(d, key, REFILL_AT);
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let progress = crate::logic::progression::require(key);
+            crate::logic::progression::write(
+                key, crate::progression::ArmyProgress { oaths: crate::oaths::bit(crate::oaths::TITANS), ..progress },
+            );
+        },
+    );
+    assert_eq!(drained(d, key, REFILL_AT), base + crate::oaths::TITANS_STAMINA.into());
+    assert_five_refills_fade(d, key);
+}
+
+#[test]
+fn a_refill_larger_than_the_room_left_stops_at_the_full_bar() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     hold_refills(d, game_id, 2);
     assert_refill_fills(d, key, REFILL_AT);
+    let maximum = set_stamina_at(d, key, 1, REFILL_AT);
+    super::resource_commands::assert_executes(d, game_id, refill(key), REFILL_AT);
+    assert_eq!(stamina(d, key), maximum);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
+}
+
+#[test]
+fn a_refill_that_would_add_nothing_is_refused_and_keeps_the_item() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    hold_refills(d, game_id, 1);
+    let maximum = drained(d, key, REFILL_AT);
+    let mut used = 0_u8;
+    while crate::fragments::stamina_refill_gain(maximum, used) != 0 {
+        used += 1;
+    }
+    let refills = used;
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let record = crate::logic::troops::explorer(key).unwrap().into_record();
+            for _ in 0..refills {
+                crate::logic::slot_rows::take_refill(key, record);
+            }
+        },
+    );
     assert_eq!(refused_refill(d, key, REFILL_AT), "no refill left today");
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
 }
@@ -686,7 +753,7 @@ fn the_next_game_day_restores_a_full_bar_again() {
 }
 
 #[test]
-fn a_disbanded_and_redeployed_army_keeps_its_day_s_refill_used_while_another_army_starts_full() {
+fn a_disbanded_and_redeployed_army_keeps_its_refill_count_while_another_army_starts_at_a_full_bar() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     let (_, other) = super::registrar::expedition_armies(d, home_of(d, key));
     hold_refills(d, game_id, 3);
@@ -699,9 +766,10 @@ fn a_disbanded_and_redeployed_army_keeps_its_day_s_refill_used_while_another_arm
     );
     let redeployed = muster_in_slot(d, home_of(d, other), 0, REFILL_AT);
     assert!(redeployed.explorer_id != key.explorer_id);
-    assert_eq!(refused_refill(d, redeployed, REFILL_AT), "no refill left today");
+    let maximum = drained(d, redeployed, REFILL_AT);
+    assert_eq!(refilled_from_empty(d, redeployed, REFILL_AT), crate::fragments::stamina_refill_gain(maximum, 1));
     assert_refill_fills(d, other, REFILL_AT);
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
 }
 
 #[test]
@@ -725,7 +793,7 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
             relics
                 .army_relic_effects
                 .write(
-                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::Plunder)),
+                    (game_id, key.explorer_id, crate::army_relics::kind_id(RelicKind::StaminaRegen)),
                     Some((2, FIXTURE_START + 10)),
                 );
         },
@@ -734,7 +802,6 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
     let loadout = snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key));
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Blade), 3);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Ward), 0);
-    assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Plunder), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::StaminaRegen), 1);
     assert_eq!(crate::army_relics::rank_of(loadout, RelicKind::Antidote), 1);
     assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), 0);
@@ -742,11 +809,15 @@ fn fill_relics_item_fills_only_empty_non_active_slots_to_tier_one() {
 
 #[test]
 #[should_panic(expected: "no empty relic slots")]
-fn fill_relics_item_refuses_when_no_slot_is_fillable() {
+fn fill_relics_gives_an_empty_army_the_four_kinds_at_rank_one_and_refuses_a_second_fill() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into() * 2);
     buy_item(d, game_id, ShopItemKind::FillRelics, 2);
     use_item(d, key, ShopItemKind::FillRelics);
+    assert_eq!(
+        snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key)),
+        crate::army_relics::ArmyRelics { blade: 1, ward: 1, plunder: 0, stamina_regen: 1, antidote: 1 },
+    );
     use_item(d, key, ShopItemKind::FillRelics);
 }
 

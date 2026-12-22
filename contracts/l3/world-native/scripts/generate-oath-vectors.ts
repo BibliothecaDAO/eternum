@@ -109,7 +109,7 @@ function oathFightVectors(): string[] {
 
 function oathDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
-  const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
+  const base = BigInt(frontierSeasonOnePreset.deep.sizes[0]!.at(-1)!.poison) * precision;
   const vitriol = base - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * precision;
   const mask = 1 << (oaths.VITRIOL - 1);
   const power = 1 << (oaths.POWER - 1);
@@ -132,7 +132,7 @@ function oathDeepLossVectors(): string[] {
 
 function antidoteDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
-  const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
+  const base = BigInt(frontierSeasonOnePreset.deep.sizes[0]!.at(-1)!.poison) * precision;
   const vitriolMask = 1 << (oaths.VITRIOL - 1);
   const lossFor = (held: number, rank: number): bigint => {
     const vitriolTroops = (held & vitriolMask) !== 0 ? oaths.VITRIOL_TROOPS_PER_TICK : 0;

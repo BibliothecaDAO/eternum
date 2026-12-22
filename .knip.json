@@ -207,6 +207,9 @@
         "@bibliothecadao/eternum/troop-stamina": [
           "../../packages/core/src/managers/troop-stamina.ts"
         ],
+        "@bibliothecadao/eternum/starknet-wallet-grant": [
+          "../../packages/core/src/utils/starknet-wallet-grant.ts"
+        ],
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"
         ]

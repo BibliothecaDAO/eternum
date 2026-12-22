@@ -197,6 +197,7 @@ const seasonDetail = (entry: Entry): SeasonDetail => ({
     rifts: entry.sites_cleared.rifts,
     ruins: entry.sites_cleared.ruins,
     beasts: entry.sites_cleared.beasts,
+    veil_bosses: entry.sites_cleared.veil_bosses,
   },
   chests: entry.chests_earned,
   lords: wholeLords(entry.rewards.lords),

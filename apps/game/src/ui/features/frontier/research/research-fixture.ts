@@ -23,6 +23,7 @@ export function researchRulesFact() {
       game_id: 1,
       first_essence: rules.firstEssence.map((essence) => String(BigInt(essence) * RESOURCE_PRECISION_BIGINT)),
       doctrine_step_bps: rules.doctrineStepBps,
+      homecoming_step_bps: rules.homecomingStepBps,
       rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
         row,
         opens_at: opensAt,

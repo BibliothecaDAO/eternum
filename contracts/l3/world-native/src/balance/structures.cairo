@@ -99,7 +99,9 @@ pub const RESEARCH_FIRST_ESSENCE: [u128; 4] = [1000000000000, 2000000000000, 400
 
 pub const DOCTRINE_STEP_BPS: u16 = 1000;
 
-pub const RESEARCH_ROWS: [ResearchRow; 8] = [
+pub const HOMECOMING_STEP_BPS: u16 = 300;
+
+pub const RESEARCH_ROWS: [ResearchRow; 9] = [
     ResearchRow { row: 0, opens_at: 0, last_level: 0, ladder: true },
     ResearchRow { row: 1, opens_at: 0, last_level: 0, ladder: true },
     ResearchRow { row: 2, opens_at: 1, last_level: 0, ladder: true },
@@ -108,6 +110,7 @@ pub const RESEARCH_ROWS: [ResearchRow; 8] = [
     ResearchRow { row: 5, opens_at: 3, last_level: 0, ladder: true },
     ResearchRow { row: 6, opens_at: 3, last_level: 19, ladder: true },
     ResearchRow { row: 7, opens_at: 2, last_level: 0, ladder: true },
+    ResearchRow { row: 9, opens_at: 3, last_level: 0, ladder: true },
 ];
 
 pub const NATURE_GAINS: [NatureGain; 20] = [

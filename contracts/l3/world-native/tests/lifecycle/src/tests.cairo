@@ -15,6 +15,7 @@ mod entry;
 mod expedition_spires;
 
 mod frontier_extension;
+mod homecoming;
 
 mod quest_producers;
 mod quests;
@@ -25,7 +26,7 @@ mod season_finish;
 mod settlement;
 mod starting_armies;
 
-mod supply_posts;
 mod the_dark;
 mod transfer_commitments;
+mod veil_boss;
 mod village;

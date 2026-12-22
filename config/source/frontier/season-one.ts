@@ -4,12 +4,6 @@ import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
 import { seasonOneDesign } from "./season-one-design";
 
-const layerRuinOdds = [
-  { common: 6000, uncommon: 3000, rare: 1000, epic: 0, legendary: 0 },
-  { common: 0, uncommon: 6000, rare: 3000, epic: 1000, legendary: 0 },
-  { common: 0, uncommon: 0, rare: 6000, epic: 3000, legendary: 1000 },
-];
-
 function firstCopyCosts() {
   const { opensAt, firstLaborByCastle } = seasonOneDesign.buildings;
   return Object.fromEntries(
@@ -74,10 +68,7 @@ export const frontierSeasonOnePreset = {
     ),
   },
   orderAspects,
-  depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
-    ...depth,
-    chest: layerRuinOdds[index]!,
-  })),
+  depths: frontierPreset.depths.slice(0, frontierPreset.rings.layers.length),
   board: {
     ...frontierPreset.board!,
     workshopRate: 120 / 3600,
@@ -88,7 +79,12 @@ export const frontierSeasonOnePreset = {
     opensAt: seasonOneDesign.buildings.opensAt,
   },
   labor: null,
-  dailyQuest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 },
+  dailyQuest: {
+    baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
+    labor: 1000,
+    essence: 1000,
+    bonusPercent: 150,
+  },
   banes: {
     quietDays: 3,
     chanceStep: 10,
@@ -99,25 +95,37 @@ export const frontierSeasonOnePreset = {
     questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
   },
   deep: {
-    ringSpacing: 6,
-    growth: [100, 200],
-    edgeRings: 1,
-    beasts: {
-      foundation: { count: 15000, bow: false },
-      core: { count: 12000, bow: true },
-      mine: { count: 10000, bow: false },
-      altar: { count: 15000, bow: true },
-    },
-    lossPerTick: 200,
-    corePerTick: 400,
-    minePerTick: 400,
-    buildingPay: { center: 2, ring: 1 },
+    ringSpacing: 5,
+    growth: [150],
+    drawnDarkRings: 7,
+    bows: { foundation: false, core: true, mine: false, altar: true },
+    sizes: [
+      [
+        { guard: 20000, poison: 400, pay: 0, sites: { foundation: 1 } },
+        { guard: 15000, poison: 300, pay: 0, sites: { travellerAltar: 2, hunterAltar: 2, workerAltar: 2 } },
+        { guard: 10000, poison: 200, pay: 400, sites: { core: 3, mine: 3 } },
+      ],
+      [
+        { guard: 25000, poison: 500, pay: 0, sites: { foundation: 1 } },
+        { guard: 20000, poison: 400, pay: 0, sites: { foundation: 4, warriorAltar: 2 } },
+        {
+          guard: 15000,
+          poison: 300,
+          pay: 800,
+          sites: { travellerAltar: 2, hunterAltar: 2, workerAltar: 2, richCore: 3, richMine: 3 },
+        },
+        { guard: 10000, poison: 200, pay: 400, sites: { core: 3, mine: 3 } },
+      ],
+    ],
+    gatePoison: 100,
+    darkPoison: 2000,
+    buildingPay: { center: 3, ring: 1 },
     altarThreshold: 1000,
   },
   pointsToWin: null,
   race: {
     seasonDays: 50,
-    stageHeight: 2000,
+    stageHeight: 20_000,
     clearMistPercent: 200,
     secondWindPercent: 200,
     paleMoonPercent: 50,
@@ -125,7 +133,6 @@ export const frontierSeasonOnePreset = {
   },
   glory: {
     dailyLine: 1000,
-    ruinsADay: 10,
     siteTake: 100,
     siteHeldSeconds: 3600,
     altarFire: 300,

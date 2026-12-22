@@ -707,15 +707,8 @@ pub mod StructuresLogic {
             crate::logic::structure_actions::resources_dispatcher(game_id)
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             match discovery {
-                Discovery::Camp => {},
-                Discovery::Rift | Discovery::Beasts | Discovery::BeastBand => {},
-                Discovery::Ruin(reward) => {
-                    crate::logic::army_relics::store_ruin(key, reward);
-                    let depth = crate::logic::expeditions::depth_at(game_id, coord);
-                    if crate::fragments::holds_cache(seed, depth) {
-                        crate::logic::army_relics::store_cache(key, reward, depth);
-                    }
-                },
+                Discovery::Camp | Discovery::Rift | Discovery::Beasts | Discovery::BeastBand |
+                Discovery::VeilBoss => {},
                 Discovery::None | Discovery::Shrine | Discovery::Well |
                 Discovery::Spire => panic!("discovery is not a structure"),
             }

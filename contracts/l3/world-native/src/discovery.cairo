@@ -4,12 +4,12 @@ pub enum Discovery {
     None,
     Camp,
     Rift,
-    Ruin: crate::army_relics::ArmyRelic,
     Beasts,
     Shrine,
     Well,
     Spire,
     BeastBand,
+    VeilBoss,
 }
 
 #[cfg(feature: "blitz")]

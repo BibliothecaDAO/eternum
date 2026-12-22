@@ -32,10 +32,6 @@ fn credit(d: super::Deployment, home: ResourceKey, amount: u32, timestamp: u64) 
     interact_with_state(d.games, || crate::logic::glory::credit(home, glory(amount), 0, timestamp));
 }
 
-fn clear_ruin(d: super::Deployment, home: ResourceKey, cache: u128, timestamp: u64) {
-    interact_with_state(d.games, || crate::logic::glory::win(home, crate::glory::GloryWin::Ruin(cache), timestamp));
-}
-
 fn beat_band(d: super::Deployment, home: ResourceKey, depth: u8, timestamp: u64) {
     interact_with_state(d.games, || crate::logic::glory::win(home, crate::glory::GloryWin::Band(depth), timestamp));
 }
@@ -65,21 +61,6 @@ fn past_the_daily_line_a_realm_wins_half_until_the_next_day() {
     assert_eq!(won(d, home), glory(line + 100));
     credit(d, home, 300, tomorrow);
     assert_eq!(won(d, home), glory(line + 400));
-}
-
-#[test]
-fn ruin_caches_pay_their_glory_up_to_the_day_cap() {
-    let (d, home) = realm();
-    let (today, tomorrow) = (day(d, home, 1), day(d, home, 2));
-    let cap: u32 = rules().ruins_a_day.into();
-    for _ in 0..cap {
-        clear_ruin(d, home, 12, today);
-    }
-    assert_eq!(won(d, home), glory(12 * cap));
-    clear_ruin(d, home, 12, today);
-    assert_eq!(won(d, home), glory(12 * cap));
-    clear_ruin(d, home, 12, tomorrow);
-    assert_eq!(won(d, home), glory(12 * cap + 12));
 }
 
 #[test]

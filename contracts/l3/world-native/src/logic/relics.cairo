@@ -137,16 +137,6 @@ pub mod RelicState {
             let context = crate::commands::execution_context(site.game_id, context);
             let explorer_key = ExplorerKey { game_id: site.game_id, explorer_id };
             let explorer = crate::logic::troops::command_explorer(explorer_key, None, context.timestamp, context);
-            if crate::logic::expeditions::expedition_site(site)
-                .expect('missing expedition site')
-                .category == crate::taxonomy::RUIN_CATEGORY {
-                let regen_changed = crate::logic::army_relics::award(
-                    explorer_key, site, context.timestamp, context.rules.unbox().relic_seconds_per_rank,
-                );
-                if regen_changed {
-                    crate::logic::army_relics::start_stamina_regen(explorer_key, explorer);
-                }
-            }
             let depth = crate::logic::expeditions::depth_at(site.game_id, explorer.coord);
             if depth < 3 && crate::logic::expeditions::is_band(site) {
                 crate::logic::oaths::offer(explorer_key, explorer.coord, context.raw_root);

@@ -185,9 +185,7 @@ fn an_empty_surface_tile_pays_one_percent_of_the_army_in_labor_and_the_veil_and_
         let resources = IResourceOperationsDispatcher { contract_address: d.games };
         let essence = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::ESSENCE };
         let essence_before = resources.resource_balance(essence);
-        let root = discovery_root(
-            game_id, next_finds(d, key), 100, 0, Some(any_relic()), crate::discovery::Discovery::None,
-        );
+        let root = discovery_root(game_id, next_finds(d, key), 100, 0, crate::discovery::Discovery::None);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, NOW + 1));
         assert_eq!(
             resources.resource_balance(ResourceSlot { resource_type: crate::resources::LABOR, ..essence }),
@@ -264,6 +262,9 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     let site_key = ResourceKey { game_id, entity_id: id };
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let home = ResourceKey { game_id, entity_id: army.owner };
+    if layer == crate::expeditions::VEIL {
+        raise_veil_boss(d, home, crate::expeditions::region_center(coord, SETTLEMENT_SPACING_STEPS), NOW);
+    }
     let wheat = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::WHEAT };
     let cap = super::building_commands::store_limit(d, home, crate::resources::WHEAT);
     if full {
@@ -317,13 +318,15 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
         ),
     );
     assert_eq!(beaten.troops.count, 0);
-    assert_eq!(
-        beaten.troops.category, if band {
-            crate::troops::TroopType::Archer
-        } else {
-            crate::troops::TroopType::Knight
-        },
-    );
+    let side = if layer == crate::expeditions::VEIL {
+        let boss = snforge_std::interact_with_state(d.games, || crate::logic::veil_boss::kind_at(game_id, coord));
+        crate::veil_boss::troop_of(boss)
+    } else if band {
+        crate::troops::TroopType::Archer
+    } else {
+        crate::troops::TroopType::Knight
+    };
+    assert_eq!(beaten.troops.category, side);
     assert!(beaten.destroyed_tick != 0);
     assert!(next.is_none());
     assert!(
@@ -498,7 +501,7 @@ fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
         } else {
             crate::discovery::Discovery::None
         };
-        let root = discovery_root(game_id, next_finds(d, key), 100, count, Some(any_relic()), expected);
+        let root = discovery_root(game_id, next_finds(d, key), 100, count, expected);
         let time = NOW + 1 + Into::<u8, u64>::into(index);
         assert!(time < tomorrow);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, time));
@@ -546,15 +549,6 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
         for (discovery, category, offset) in array![
             (crate::discovery::Discovery::Camp, crate::taxonomy::CAMP_CATEGORY, 0_u32),
             (crate::discovery::Discovery::Rift, crate::taxonomy::RIFT_CATEGORY, 1),
-            (
-                crate::discovery::Discovery::Ruin(
-                    crate::army_relics::ArmyRelic {
-                        kind: crate::army_relics::RelicKind::Blade, rank: (depth_index + 1).try_into().unwrap(),
-                    },
-                ),
-                crate::taxonomy::RUIN_CATEGORY,
-                2,
-            ),
             (crate::discovery::Discovery::Beasts, crate::taxonomy::BEASTS_CATEGORY, 3),
             (crate::discovery::Discovery::BeastBand, crate::taxonomy::BEASTS_CATEGORY, 4),
         ] {
@@ -568,27 +562,27 @@ fn frontier_sites_persist_the_seeded_guard_and_initial_count() {
                 );
             let guard = IGuardsDispatcher { contract_address: d.games }
                 .guard(GuardKey { game_id, structure_id: id, slot: 0 });
-            let expected = if let crate::discovery::Discovery::Ruin(relic) = discovery {
-                crate::troops::ruin_guard(relic, depth_index.try_into().unwrap(), seed, context.rules.unbox(), NOW)
-            } else {
-                snforge_std::interact_with_state(
-                    d.games,
-                    || crate::logic::expeditions::site_guard(
-                        game_id,
-                        coord,
-                        category,
-                        discovery == crate::discovery::Discovery::BeastBand,
-                        seed,
-                        context.rules.unbox(),
-                        NOW,
-                    ),
-                )
-            };
+            let expected = snforge_std::interact_with_state(
+                d.games,
+                || crate::logic::expeditions::site_guard(
+                    game_id,
+                    coord,
+                    category,
+                    discovery == crate::discovery::Discovery::BeastBand,
+                    seed,
+                    context.rules.unbox(),
+                    NOW,
+                ),
+            );
             assert_eq!(guard.troops, expected);
             if category == crate::taxonomy::BEASTS_CATEGORY {
                 assert_eq!(
                     guard.troops.category,
-                    if discovery == crate::discovery::Discovery::BeastBand {
+                    if depth_index == crate::expeditions::VEIL.into() {
+                        snforge_std::interact_with_state(
+                            d.games, || crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(game_id, coord)),
+                        )
+                    } else if discovery == crate::discovery::Discovery::BeastBand {
                         crate::troops::TroopType::Archer
                     } else {
                         crate::troops::TroopType::Knight
@@ -644,7 +638,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         let mut chosen = None;
         for sample in 0_u64..10000 {
             let seed: u256 = sample.into();
-            if crate::logic::discovery::frontier(enabled, 100, 0, Some(any_relic()), seed) == expected {
+            if crate::logic::discovery::frontier(enabled, 100, 0, seed) == expected {
                 chosen = Some(seed);
                 break;
             }
@@ -734,24 +728,20 @@ fn open_frontier_settlement_uses_only_each_players_home_and_entry() {
 
 
 #[test]
-fn frontier_ruin_clear_awards_its_stored_relic_without_lords() {
+fn a_frontier_camp_clear_pays_once_without_lords_or_a_capture() {
     let (d, game_id, key) = setup_frontier_relics();
     let army = strong_frontier_army(d, game_id, key);
     let coord = crate::geometry::neighbor(army.coord, 0);
-    let site_key = place_ruin(d, ResourceKey { game_id, entity_id: army.owner }, coord, RELIC, 123, NOW);
+    let site_key = place_camp(d, ResourceKey { game_id, entity_id: army.owner }, coord, 123, NOW);
     let site = site_key.entity_id;
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
-    assert_eq!(structures.structure(site_key).unwrap().base.category, crate::taxonomy::RUIN_CATEGORY);
+    assert_eq!(structures.structure(site_key).unwrap().base.category, crate::taxonomy::CAMP_CATEGORY);
     // The card and the clear read the one row stored at discovery.
     let initial = snforge_std::interact_with_state(
         d.games, || crate::logic::expeditions::expedition_site(site_key).unwrap(),
     );
-    assert_eq!(structures.structure(site_key).unwrap().base.category, crate::taxonomy::RUIN_CATEGORY);
-    assert!(
-        initial.initial_guard_count >= 900
-            * RESOURCE_PRECISION && initial.initial_guard_count <= 1100
-            * RESOURCE_PRECISION,
-    );
+    assert_eq!(structures.structure(site_key).unwrap().base.category, crate::taxonomy::CAMP_CATEGORY);
+    assert_ring_guard(d, coord, initial.initial_guard_count);
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let lords = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::LORDS };
     let before = resources.resource_balance(lords);
@@ -762,23 +752,15 @@ fn frontier_ruin_clear_awards_its_stored_relic_without_lords() {
         Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site }),
         NOW + 1,
     );
-    assert!(captured, "relic capture failed");
+    assert!(captured, "camp clear failed");
     assert_eq!(resources.resource_balance(lords), before);
-    assert_eq!(
-        crate::army_relics::rank_of(
-            snforge_std::interact_with_state(d.games, || crate::logic::army_relics::read(key)), RELIC.kind,
-        ),
-        RELIC.rank,
-    );
-    let tile = crate::geometry::tile_key(game_id, coord);
-    assert!(snforge_std::interact_with_state(d.games, || crate::logic::map::occupancy(tile)).is_none());
     assert_site_removed(d, site_key);
     let receipt = snforge_std::interact_with_state(
         d.games, || crate::logic::expeditions::expedition_site(site_key).unwrap().clear.unwrap(),
     );
     assert_eq!(receipt.explorer_id, key.explorer_id);
     assert_eq!(receipt.home_id, army.owner);
-    assert!(receipt.reward.is_none());
+    assert_eq!(receipt.reward.unwrap().resource_type, crate::resources::LABOR);
     let mut payouts = 0;
     for (_, event) in spy.get_events().emitted_by(d.games).events.span() {
         if *event.keys.at(0) == selector!("StoryEvent") {
@@ -790,8 +772,8 @@ fn frontier_ruin_clear_awards_its_stored_relic_without_lords() {
             }
             if let crate::ownership::Story::SitePayout(payout) = story.story {
                 payouts += 1;
-                assert_eq!(payout.category, crate::taxonomy::RUIN_CATEGORY);
-                assert_eq!(payout.reward, None);
+                assert_eq!(payout.category, crate::taxonomy::CAMP_CATEGORY);
+                assert_eq!(payout.reward, receipt.reward);
             }
         }
     }
@@ -799,14 +781,14 @@ fn frontier_ruin_clear_awards_its_stored_relic_without_lords() {
 }
 
 #[test]
-fn two_ruins_at_the_same_depth_award_relics_without_closing_the_other_or_paying_lords() {
+fn two_camps_at_the_same_depth_clear_without_closing_the_other_or_paying_lords() {
     let (d, game_id, key) = setup_frontier_relics();
     let army = strong_frontier_army(d, game_id, key);
     let first_coord = crate::geometry::neighbor(army.coord, 0);
     let second_coord = crate::geometry::neighbor(army.coord, 1);
     let home = ResourceKey { game_id, entity_id: army.owner };
-    let first = place_ruin(d, home, first_coord, RELIC, 123, NOW);
-    let second = place_ruin(d, home, second_coord, RELIC, 123, NOW);
+    let first = place_camp(d, home, first_coord, 123, NOW);
+    let second = place_camp(d, home, second_coord, 123, NOW);
     let before = snforge_std::interact_with_state(
         d.games, || crate::logic::resources::balance(home, crate::resources::LORDS),
     );
@@ -832,7 +814,7 @@ fn two_ruins_at_the_same_depth_award_relics_without_closing_the_other_or_paying_
                 let receipt = crate::logic::expeditions::expedition_site(target).unwrap().clear.unwrap();
                 assert_eq!(receipt.home_id, home.entity_id);
                 assert_eq!(receipt.explorer_id, key.explorer_id);
-                assert!(receipt.reward.is_none());
+                assert_eq!(receipt.reward.unwrap().resource_type, crate::resources::LABOR);
                 assert_eq!(crate::logic::resources::balance(home, crate::resources::LORDS), before);
                 if target == first {
                     assert!(crate::logic::map::occupancy(crate::geometry::tile_key(game_id, second_coord)).is_some());
@@ -846,12 +828,6 @@ fn two_ruins_at_the_same_depth_award_relics_without_closing_the_other_or_paying_
     snforge_std::interact_with_state(
         d.games,
         || {
-            let carried = crate::logic::army_relics::read(key);
-            assert_eq!(crate::army_relics::rank_of(carried, RELIC.kind), RELIC.rank + 1);
-            assert_eq!(carried.ward, 0);
-            assert_eq!(carried.plunder, 0);
-            assert_eq!(carried.stamina_regen, 0);
-            assert_eq!(carried.antidote, 0);
             assert_eq!(
                 crate::logic::expeditions::depth_at(game_id, first_coord),
                 crate::logic::expeditions::depth_at(game_id, second_coord),

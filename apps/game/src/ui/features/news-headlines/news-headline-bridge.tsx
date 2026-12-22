@@ -150,8 +150,8 @@ const deepCapture = (
     structureId: safeInteger(current.entity_id),
     site: {
       name: kind.name,
-      icon: DEEP_SITE_FACES[kind.key].icon,
-      beast: DEEP_BEASTS[kind.key].name,
+      icon: DEEP_SITE_FACES[kind.family].icon,
+      beast: DEEP_BEASTS[kind.family].name,
       at: structureMapPosition(store, structure),
     },
     newOwner: BigInt(structure.owner),

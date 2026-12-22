@@ -178,6 +178,7 @@ function buildResearchRules(
   return {
     first_essence: rules.firstEssence.map((essence) => scaled(essence, precision)),
     doctrine_step_bps: rules.doctrineStepBps,
+    homecoming_step_bps: rules.homecomingStepBps,
     rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
       row,
       opens_at: opensAt,
@@ -251,6 +252,12 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
 function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rings"]>) {
   return {
     width: rings.width,
+    veil_boss: {
+      points_base: rings.veilBoss.firstPoints,
+      points_limit: rings.veilBoss.lastPoints,
+      troops_per_point: rings.veilBoss.troopsPerPoint,
+      first_ring_percent: rings.veilBoss.firstRingCountPercent,
+    },
     rules: rings.layers.map((layer) =>
       layer.guards.map((troops, ring) => ({
         troops,
@@ -270,7 +277,7 @@ function buildRingFinds(percents: Record<FindKind, number>, emptyRevealLimit: nu
     band_bps: percents.band * 100,
     camp_bps: percents.camp * 100,
     rift_bps: percents.rift * 100,
-    ruin_bps: percents.ruin * 100,
+    ruin_bps: 0,
     shrine_bps: percents.shrine * 100,
     well_bps: percents.well * 100,
     empty_reveal_limit: emptyRevealLimit,
@@ -292,7 +299,7 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
       rift_guard_lower: depth.riftGuardLower,
       rift_guard_upper: depth.riftGuardUpper,
       reveal_site_neighbors: depth.revealSiteNeighbors,
-      chest: depth.chest,
+      chest: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
       guard_step: depth.guardStep,
       beast_weak_lower: depth.beastWeakLower,
       beast_weak_upper: depth.beastWeakUpper,
@@ -341,6 +348,7 @@ function buildEconomy(
             golden_essence: BigInt(preset.labor.goldenEssence),
           }),
     deep: buildDeep(preset),
+    ...(preset.deep && { deep_rings: buildDeepRings(preset.deep) }),
     discovery: new CairoOption(CairoOptionVariant.None),
     quests: buildQuests(preset),
     banes: buildBanes(preset),
@@ -492,11 +500,11 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
   return new CairoOption(CairoOptionVariant.Some, {
     ring_spacing: deep.ringSpacing,
     growth: [...deep.growth],
-    edge_rings: deep.edgeRings,
-    beasts: deepBeasts(deep).map(({ count, bow }) => ({ count: scaled(count), bow })),
-    loss_per_tick: scaled(deep.lossPerTick),
-    core_per_tick: scaled(deep.corePerTick),
-    mine_per_tick: scaled(deep.minePerTick),
+    edge_rings: deep.drawnDarkRings,
+    beasts: deepKinds.map(({ family }) => ({ count: 0n, bow: deep.bows[family] })),
+    loss_per_tick: 0n,
+    core_per_tick: 0n,
+    mine_per_tick: 0n,
     building_pay: deep.buildingPay,
     altar_threshold: deep.altarThreshold,
   });
@@ -504,42 +512,43 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
 
 type DeepPreset = NonNullable<ReturnType<typeof nativePresetForId>["deep"]>;
 
-function deepBeasts(deep: DeepPreset) {
-  return [...deepSites].sort((left, right) => left.id - right.id).map(({ key }) => deep.beasts[key]);
+const deepKinds = [...deepSites].sort((left, right) => left.id - right.id);
+
+function buildDeepRings(deep: DeepPreset) {
+  const emptyRing = (poison: number) => ({ guard: 0, poison, pay: 0, sites: {} });
+  return deep.sizes.map((rings) =>
+    [...rings, emptyRing(deep.gatePoison), emptyRing(deep.darkPoison)].map(({ guard, poison, pay, sites }) => ({
+      guard: scaled(guard),
+      poison: scaled(poison),
+      pay: scaled(pay),
+      sites: deepKinds.flatMap(({ id, key }) => Array<number>(sites[key] ?? 0).fill(id)),
+    })),
+  );
 }
 
 function validateDeep(deep: DeepPreset, spacing: number) {
-  const amounts = [
-    ...deepBeasts(deep).map(({ count }) => count),
-    deep.lossPerTick,
-    deep.corePerTick,
-    deep.minePerTick,
-    deep.buildingPay.center,
-    deep.buildingPay.ring,
-    deep.altarThreshold,
-  ];
+  const { ringSpacing, drawnDarkRings, growth, buildingPay, altarThreshold } = deep;
+  const whole = (value: number, least = 1) => Number.isSafeInteger(value) && value >= least && value <= 0xffff_ffff;
+  const poisons = [...deep.sizes.flat().map(({ poison }) => poison), deep.gatePoison, deep.darkPoison];
   if (
-    amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
-    deep.altarThreshold > 0xffff_ffff ||
-    deep.buildingPay.center > 0xffff_ffff ||
-    deep.buildingPay.ring > deep.buildingPay.center
+    ![...poisons, buildingPay.center, buildingPay.ring, altarThreshold].every((value) => whole(value)) ||
+    buildingPay.ring > buildingPay.center
   )
     throw new Error("Invalid Deep tick amounts");
-
-  const { ringSpacing, edgeRings, growth } = deep;
   if (
-    !Number.isSafeInteger(ringSpacing) ||
-    ringSpacing <= 0 ||
-    !Number.isSafeInteger(edgeRings) ||
-    edgeRings < 1 ||
-    edgeRings > 255 ||
-    growth.some(
-      (threshold, index) =>
-        !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0) || threshold > 0xffff_ffff,
-    )
+    deep.sizes.length !== growth.length + 1 ||
+    !deep.sizes.every((rings, index) => rings.length === index + 3) ||
+    !deep.sizes.flat().every(({ guard, pay }) => whole(guard) && whole(pay, 0))
+  )
+    throw new Error("Invalid Deep rings");
+  if (
+    !whole(ringSpacing) ||
+    !whole(drawnDarkRings) ||
+    drawnDarkRings > 255 ||
+    growth.some((threshold, index) => !whole(threshold, (growth[index - 1] ?? 0) + 1))
   )
     throw new Error("Invalid Deep map settings");
-  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing)
+  if (2 * ringSpacing * (growth.length + 3 + drawnDarkRings) + 2 > spacing)
     throw new Error("Invalid Deep map: it does not fit the settlement spacing");
 }
 
@@ -576,7 +585,6 @@ function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
   validateGlory(glory);
   return new CairoOption(CairoOptionVariant.Some, {
     daily_line: glory.dailyLine,
-    ruins_a_day: glory.ruinsADay,
     site_take: glory.siteTake,
     site_held_seconds: BigInt(glory.siteHeldSeconds),
     altar_fire: glory.altarFire,
@@ -598,7 +606,7 @@ function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["
     glory.hollowBand,
     glory.baneDay,
   ];
-  const caps = [glory.ruinsADay, glory.bandsADay];
+  const caps = [glory.bandsADay];
   if (
     amounts.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff_ffff) ||
     caps.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff) ||
@@ -664,7 +672,7 @@ function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
   if (!rules || preset.dayUnitSeconds === 0 || preset.orderAspects.length === 0 || preset.labor !== null)
     throw new Error("Daily quests require Aspect expeditions and replace labor claims");
   if (
-    rules.baseCounts.length !== quest.QUEST_COUNT ||
+    rules.baseCounts.length !== quest.QUEST_COUNT * 4 ||
     rules.baseCounts.some((count) => !Number.isSafeInteger(count) || count <= 0 || count > 0xffff_ffff)
   )
     throw new Error("Invalid daily quest counts");

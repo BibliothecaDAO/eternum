@@ -16,7 +16,7 @@ import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { campBeside, relicEffectFact, SITE_TILE } from "./site-fixture";
+import { campBeside, SITE_TILE } from "./site-fixture";
 import { readSiteCard } from "./site-card-plan";
 import { readClearedSite } from "./site-receipt";
 
@@ -164,16 +164,4 @@ it("leaves the Deep unchanged and refuses unknown effect facts", () => {
   ]);
   expect(readSiteReward(store, site).known).toBeUndefined();
   expect(getGuardsByStructure(structure, store)).toBeUndefined();
-});
-
-it("composes Spoils with Plunder at the selected attack second", () => {
-  const { store, site, structure, attack, at } = effectSite(false, false, true);
-  const action = { ...attack({ col: 41, row: 2, alt: false }), timestamp: at };
-  store.applyFacts([relicEffectFact("Plunder", 1, at + 50)]);
-  expect(readSiteCard(store, site, structure, action)).toMatchObject({
-    payout: { amount: 1980, fits: 1980 },
-  });
-  expect(readSiteCard(store, site, structure, { ...action, timestamp: at + 50 })).toMatchObject({
-    payout: { amount: 1650, fits: 1650 },
-  });
 });

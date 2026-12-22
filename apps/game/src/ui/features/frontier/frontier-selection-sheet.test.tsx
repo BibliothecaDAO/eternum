@@ -84,14 +84,13 @@ const sheetFor = (occupierType: number | null) => {
   return sheet;
 };
 
-/** The camp beside the realm cleared by army 201 and its structure gone, the army standing on it if `occupied`. */
-const clearedCamp = ({ occupied, reload }: { occupied: boolean; reload: boolean }) => {
-  const fixture = campBeside();
+const clearedSite = (kind: "Camp" | "VeilBoss", { occupied, reload }: { occupied: boolean; reload: boolean }) => {
+  const fixture = campBeside(kind);
   fixture.store.applyFacts([
     {
       model: "TileOccupancy",
       key: "0x90",
-      value: { game_id: 1, ...SITE_TILE, entity_id: SITE, category: TileOccupier.Camp, is_structure: true },
+      value: { game_id: 1, ...SITE_TILE, entity_id: SITE, category: TileOccupier[kind], is_structure: true },
     },
   ]);
   fixture.store.applyFacts([
@@ -131,9 +130,9 @@ const clearedCamp = ({ occupied, reload }: { occupied: boolean; reload: boolean 
 
 describe("Frontier's selection sheet", () => {
   it.each([false, true])(
-    "opens the player's supply post on what it draws from and the army beside it, whose row opens its reinforcement (reload: %s)",
+    "opens the player's Outpost on what it draws from and the army beside it, whose row opens its reinforcement (reload: %s)",
     async (reload) => {
-      const store = clearedCamp({ occupied: false, reload });
+      const store = clearedSite("VeilBoss", { occupied: false, reload });
       tiles.current = [];
       useAccountStore.setState({ account: { address: "0x111" } as never });
       useUIStore.getState().setMapLayer(false);
@@ -154,7 +153,6 @@ describe("Frontier's selection sheet", () => {
         expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
-        expect(sheet.textContent).not.toContain(words.siteCleared.cleared(BEASTS.troll.name));
         const army = store.entityOccupancy(1, 201)!;
         await act(async () => sheet.querySelector<HTMLButtonElement>("[data-supply-army]")!.click());
         expect(useUIStore.getState().mapSelection).toEqual({
@@ -171,9 +169,9 @@ describe("Frontier's selection sheet", () => {
   );
 
   it.each([
-    { reload: false, occupied: true, foreign: false, renamed: false },
-    { reload: true, occupied: true, foreign: false, renamed: false },
-    { reload: true, occupied: true, foreign: false, renamed: true },
+    { reload: false, occupied: false, foreign: false, renamed: false },
+    { reload: true, occupied: false, foreign: false, renamed: false },
+    { reload: true, occupied: false, foreign: false, renamed: true },
     { reload: false, occupied: true, foreign: true, renamed: false },
     { reload: true, occupied: true, foreign: true, renamed: false },
     { reload: true, occupied: true, foreign: true, renamed: true },
@@ -182,7 +180,7 @@ describe("Frontier's selection sheet", () => {
     async ({ reload, occupied, foreign, renamed }) => {
       // The army on the tile is the viewer's own, or, seen from another account, someone else's.
       const viewer = foreign ? "0x222" : "0x111";
-      const store = clearedCamp({ occupied, reload });
+      const store = clearedSite(foreign ? "Camp" : "VeilBoss", { occupied, reload });
       const expectedName = renamed ? "North Watch" : siteName(SITE);
       if (renamed) setEntityNameLocalStorage(SITE, expectedName);
       expect(store.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
@@ -240,8 +238,8 @@ describe("Frontier's selection sheet", () => {
 
   // Owner, 28 October 2026: "when I click on a tile that was cleared but an army is standing on it, army panel must be
   // displayed not the cleared one".
-  it("opens no card over the player's own army on a cleared site; the clear's Feed link opens its post", async () => {
-    const store = clearedCamp({ occupied: true, reload: false });
+  it("opens no card over the player's own army on a cleared camp; the clear's Feed link opens its receipt, never an Outpost", async () => {
+    const store = clearedSite("Camp", { occupied: true, reload: false });
     tiles.current = [
       {
         occupierType: TileOccupier.ExplorerKnightT1,
@@ -272,9 +270,9 @@ describe("Frontier's selection sheet", () => {
       expect(host.querySelector("[data-kit-sheet]")).toBeNull();
       // The clear's row in the Feed selects the tile itself, as every match link does (openOnMap's "tile").
       await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
-      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(words.supplyPost.title);
-      expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
-      expect(host.textContent).toContain(words.supplyPost.drawsFrom);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(siteName(SITE));
+      expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
+      expect(host.textContent).not.toContain(words.supplyPost.drawsFrom);
     } finally {
       act(() => root.unmount());
       giveBackPositions();

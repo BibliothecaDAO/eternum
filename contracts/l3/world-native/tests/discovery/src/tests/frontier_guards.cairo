@@ -51,6 +51,11 @@ fn every_found_guard_holds_its_rings_troops_ten_percent_more_or_less_two_times_b
             let coord = ring_tile(layer, ring, 0);
             assert_eq!(crate::logic::expeditions::ring_at(coord), ring);
             let (lower, upper) = *surface.at((ring - 1).into());
+            if layer == crate::expeditions::VEIL {
+                let boss = crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(1, coord));
+                assert_guards_within(rules, coord, BEASTS_CATEGORY, false, boss, lower * times, upper * times);
+                continue;
+            }
             for (category, band, troop) in array![
                 (crate::taxonomy::CAMP_CATEGORY, false, TroopType::Knight), (RIFT_CATEGORY, false, TroopType::Archer),
                 (BEASTS_CATEGORY, false, TroopType::Knight), (BEASTS_CATEGORY, true, TroopType::Archer),
@@ -72,60 +77,48 @@ fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts
         for opened in 0_u32..4 {
             assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, dark)).opened, opened);
             let grown = base * (100 + growth * opened.into()) / 100;
-            assert_guards_within(rules, dark, camp, false, TroopType::Knight, grown * 9 / 10, grown * 11 / 10);
+            assert_guards_within(rules, dark, camp, false, camp_side(layer, dark), grown * 9 / 10, grown * 11 / 10);
             crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(1, elsewhere));
         }
         let tomorrow = ring_tile(layer, crate::expeditions::DARK, 1);
         assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, tomorrow)).opened, 0);
-        assert_guards_within(rules, tomorrow, camp, false, TroopType::Knight, base * 9 / 10, base * 11 / 10);
+        let side = camp_side(layer, tomorrow);
+        assert_guards_within(rules, tomorrow, camp, false, side, base * 9 / 10, base * 11 / 10);
     }
 }
 
-#[test]
-fn ruin_guards_follow_their_relics_place_on_the_layer_doubled_each_layer_down() {
-    let rules = release_rules();
-    for (depth, rank, base) in array![
-        (0_u8, 1_u8, 1000_u128), (0, 2, 1500), (0, 3, 2500), (1, 2, 2000), (1, 3, 3000), (1, 4, 5000), (2, 3, 4000),
-        (2, 4, 6000), (2, 5, 10000),
-    ] {
-        let lower = base - base / 10;
-        let upper = base + base / 10;
-        let mut saw_lower = false;
-        let mut saw_upper = false;
-        for seed in 0_u32..1000 {
-            let guard = crate::troops::ruin_guard(
-                crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank },
-                depth,
-                seed.into(),
-                rules,
-                360,
-            );
-            let count = guard.count / RESOURCE_PRECISION;
-            assert!(count >= lower && count <= upper);
-            assert_eq!((count - lower) % 50, 0);
-            assert_eq!(guard.category, TroopType::Knight);
-            assert_eq!(guard.tier, TroopTier::T1);
-            saw_lower = saw_lower || count == lower;
-            saw_upper = saw_upper || count == upper;
-        }
-        assert!(saw_lower && saw_upper);
+fn camp_side(layer: u8, coord: crate::troops::Coord) -> TroopType {
+    if layer == crate::expeditions::VEIL {
+        crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(1, coord))
+    } else {
+        TroopType::Knight
     }
-}
-
-#[test]
-#[should_panic(expected: "relic outside its layer")]
-fn a_ruin_refuses_a_relic_below_its_layer() {
-    crate::army_relics::ruin_strength(1, 1);
-}
-
-#[test]
-#[should_panic(expected: "relic outside its layer")]
-fn a_ruin_refuses_a_relic_above_its_layer() {
-    crate::army_relics::ruin_strength(4, 0);
 }
 
 fn release_rules() -> crate::rules::SliceRules {
     crate::game::IGameDispatcherTrait::rules(
         crate::game::IGameDispatcher { contract_address: super::setup(true).games }, 1,
     )
+}
+
+#[test]
+fn every_beast_of_the_veil_is_of_the_days_boss_side_and_other_layers_keep_their_own() {
+    let rules = release_rules();
+    let mut melee = 0_u32;
+    for day in 0_u64..6 {
+        let boss = crate::veil_boss::troop_of(crate::veil_boss::kind_of_day(0, 7, day));
+        if boss == TroopType::Knight {
+            melee += 1;
+        }
+        for ring in 1_u8..5 {
+            let coord = ring_tile(1, ring, day);
+            let beast = crate::logic::expeditions::site_guard(1, coord, BEASTS_CATEGORY, false, 9, rules, 360);
+            assert_eq!(beast.category, boss);
+        }
+        let surface = crate::logic::expeditions::site_guard(
+            1, ring_tile(0, 2, day), BEASTS_CATEGORY, false, 9, rules, 360,
+        );
+        assert_eq!(surface.category, TroopType::Knight);
+    }
+    assert_eq!(melee, 3);
 }

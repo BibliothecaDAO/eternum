@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "2e58113d4765fc058500fbca4ebcec4abca72b074c4bdde3b3d36e0aa040fd38",
+  "schemaIdentity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05",
   "commandAbi": [
     {
       "type": "interface",
@@ -1176,6 +1176,10 @@
       "scope": "game"
     },
     {
+      "name": "VeilBoss",
+      "scope": "game"
+    },
+    {
       "name": "ExpeditionDark",
       "scope": "game"
     },
@@ -1300,6 +1304,10 @@
       "scope": "game"
     },
     {
+      "name": "QuestUpgrade",
+      "scope": "game"
+    },
+    {
       "name": "WorldBane",
       "scope": "game"
     },
@@ -1325,6 +1333,10 @@
     },
     {
       "name": "DeepRules",
+      "scope": "game"
+    },
+    {
+      "name": "DeepRing",
       "scope": "game"
     },
     {
@@ -1537,6 +1549,10 @@
     },
     {
       "name": "RealmCart",
+      "scope": "game"
+    },
+    {
+      "name": "RealmHomecoming",
       "scope": "game"
     },
     {
