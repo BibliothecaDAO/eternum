@@ -104,8 +104,13 @@ it.each([
   clear = drawn.clear;
   const edges = (label: string) => {
     const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
-    return { left: pageLeft(part), right: pageLeft(part) + parseFloat(part.style.width) };
+    return {
+      left: pageLeft(part),
+      right: pageLeft(part) + parseFloat(part.style.width),
+      foot: pageTop(part) + parseFloat(part.style.height),
+    };
   };
   expect(edges("lesson").left).toBeGreaterThanOrEqual(edges("tabs").right);
   expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armySlot.title).left);
+  expect(edges("lesson").foot).toBe(height);
 });

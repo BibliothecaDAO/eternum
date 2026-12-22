@@ -209,11 +209,10 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
 
 const lessonOverMap = (look: HudLook, view: FrameView, open: number, room: number): UiBox => {
   const lesson = drawn(look, view.partIn("lesson"), Math.min(open, SIDE_COLUMN), room);
-  return column([lesson && row([lesson], { element: { tag: "div", attributes: HUD_FOOT_MARK } })], {
+  return stack([lesson && row([lesson], { element: { tag: "div", attributes: HUD_FOOT_MARK } })], {
     width: open,
     height: room,
-    align: "center",
-    justify: "end",
+    align: "end",
   });
 };
 
