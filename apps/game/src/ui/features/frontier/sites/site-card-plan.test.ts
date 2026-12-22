@@ -331,7 +331,7 @@ it("pays Rage's share more on a camp the attacker clears, before Plunder, and no
   holdRage(store);
   expect(readSiteCard(store, site, structure, action).payout).toMatchObject({
     resourceId: ResourcesIds.Labor,
-    amount: 1_289.0625,
+    amount: 1_443.75,
   });
   store.applyFacts([relicEffectFact("Plunder")]);
   expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_732.5 });

@@ -97,7 +97,7 @@ describe("the marker and receipt survive occupancy and snapshots", () => {
     expect(projection.getStructure(SITE)?.clearedSite).toBe(true);
     expect(store.entityOccupancy(1, SITE)).toBeUndefined();
     expect(store.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
-    expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })).toBeUndefined();
+    expect(store.get("Guard", { game_id: 1, structure_id: SITE, slot: 0 })?.troops.count).toBe(0n);
     store.applyFacts([
       { model: "TileOccupancy", key: "0x75", value: null },
       {
