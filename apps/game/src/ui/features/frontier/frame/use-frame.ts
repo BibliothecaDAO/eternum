@@ -10,6 +10,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import type { HudMode } from "@/tokens";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 
+import { followFrameRoom } from "./frame-room";
 import { frameScreen, type FrameView, type SafeArea } from "./frame-screen";
 
 const LEAST_MARGIN = 8;
@@ -43,29 +44,34 @@ const safeAreaOf = (surface: HTMLElement): SafeArea => {
   return safe;
 };
 
+type OpenedFrame = ReturnType<typeof openGameView> & { room: ReturnType<typeof followFrameRoom> };
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
 export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): void => {
-  const opened = useRef<ReturnType<typeof openGameView> | null>(null);
+  const opened = useRef<OpenedFrame | null>(null);
   const style = useMemo(() => kitOf(look).viewStyle, [look]);
   const keyboard = useKeyboardHeight();
 
   useEffect(() => {
     const frame = openGameView("frame", style);
-    opened.current = frame;
+    const room = followFrameRoom(frame.surface);
+    opened.current = { ...frame, room };
     return () => {
+      room.stop();
       frame.close();
       opened.current = null;
     };
   }, [style]);
 
   useEffect(() => {
-    const { view, surface } = opened.current!;
+    const { view, surface, room } = opened.current!;
     const safe = safeAreaOf(surface);
     const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
-    const show = () =>
+    const show = () => {
       view.show((width, height) => frameScreen(look, { ...draw(roll), keyboard, safe, partIn }, width, height));
+      room.frameShown();
+    };
     show();
     const stopRolling = roll.follow(show);
     const stopPlaces = framePlaces.follow(show);

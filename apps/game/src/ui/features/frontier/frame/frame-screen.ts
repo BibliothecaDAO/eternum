@@ -5,8 +5,6 @@ import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node"
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 import { words } from "@/ui/design-system/kit/words";
 
-import { FRAME_FLOAT_MARK } from "./frame-room";
-
 const GAP = 6;
 const EDGE = 16;
 const BAR = 40;
@@ -155,7 +153,6 @@ const floatRow = (float: readonly UiNode[]): UiBox | false =>
     gap: FLOAT_GAP,
     align: "start",
     pad: [0, FLOAT_END, 0, 0],
-    element: { tag: "div", attributes: FRAME_FLOAT_MARK },
   });
 
 const underSheet = (view: FrameView, width: number, height: number): UiNode | null => {
