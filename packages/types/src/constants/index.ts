@@ -13,6 +13,7 @@ export * from "./relics";
 export * from "./shop";
 export * from "./resources";
 export * from "./structures";
+export * from "./troop-skins";
 export * from "./troops";
 export * from "./utils";
 

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveRendererFxCapabilities } from "../renderer-fx-capabilities";
 import { ResourceFXManager } from "./resource-fx-manager";
 import { collectObjectTypes } from "@/testing/three-tree";
 
@@ -33,7 +32,7 @@ describe("ResourceFXManager", () => {
     vi.unstubAllGlobals();
   });
 
-  it("routes resource fx through the webgpu-safe backend and cleans up active effects", async () => {
+  it("routes resource fx through one flat mesh and cleans up active effects", async () => {
     vi.spyOn(THREE.TextureLoader.prototype, "load").mockImplementation((_, onLoad) => {
       const texture = new THREE.Texture() as THREE.Texture<HTMLImageElement>;
       onLoad?.(texture);
@@ -41,11 +40,7 @@ describe("ResourceFXManager", () => {
     });
 
     const scene = new THREE.Scene();
-    const manager = new ResourceFXManager(scene, 1.2, {
-      capabilities: resolveRendererFxCapabilities({
-        activeMode: "webgpu",
-      }),
-    });
+    const manager = new ResourceFXManager(scene, 1.2);
 
     const promise = manager.playResourceFxAtCoords(1, 5, 0, 0, 0, {
       duration: 0.2,

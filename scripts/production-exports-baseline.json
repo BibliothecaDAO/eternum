@@ -47,7 +47,6 @@
   "apps/game/src/three/perf/renderer-gpu-telemetry.ts": 1,
   "apps/game/src/three/render-profile.ts": 1,
   "apps/game/src/three/renderer-build-mode.ts": 1,
-  "apps/game/src/three/renderer-fx-capabilities.ts": 1,
   "apps/game/src/three/scenes/hexception-models.ts": 1,
   "apps/game/src/three/scenes/warp-travel-chunk-runtime.ts": 1,
   "apps/game/src/three/scenes/worldmap-camera-view-profile.ts": 1,
