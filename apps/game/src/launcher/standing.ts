@@ -36,7 +36,7 @@ export const PLACE_FILES = {
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
-export type PlaceTrouble = "blocked" | "failed";
+type PlaceTrouble = "blocked" | "failed";
 
 export interface StandingPlace {
   name: PlaceName;

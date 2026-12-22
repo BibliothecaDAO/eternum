@@ -19,7 +19,7 @@ import { type DirectoryGame, gameRefOf, useRealmsPlayer } from "@/shell/herald";
 const SITE_MODELS = ["DeepSite", "SliceRules"] as const;
 const SEEN_KEY = "realms.seen-guard-attack";
 
-export interface GuardAttack {
+interface GuardAttack {
   kind: "guard-attacked" | "guard-fell";
   siteId: bigint;
   at: number;

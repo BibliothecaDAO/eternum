@@ -9,7 +9,7 @@ import { type DirectoryGame, gameRefOf, useAwaitDirectoryBlock, useRealmsPlayer 
 import { directoryDay } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
 
-export interface QuestDay {
+interface QuestDay {
   home: number;
   day: number;
   objective: string;
@@ -22,7 +22,7 @@ export interface TodayQuest extends QuestDay {
   claim: () => void;
 }
 
-export const questDayOf = (game: DirectoryGame, now: number): QuestDay | null => {
+const questDayOf = (game: DirectoryGame, now: number): QuestDay | null => {
   const quest = game.player_state?.today_quest;
   const realm = seasonRealm(game);
   const { day } = directoryDay(game, now);
@@ -37,7 +37,7 @@ export const questDayOf = (game: DirectoryGame, now: number): QuestDay | null =>
   };
 };
 
-export const isCollected = (snapshot: HeraldGameSnapshot, { home, day }: Pick<QuestDay, "home" | "day">): boolean =>
+const isCollected = (snapshot: HeraldGameSnapshot, { home, day }: Pick<QuestDay, "home" | "day">): boolean =>
   snapshot.models
     .filter(({ model }) => model === "LaborGrant")
     .some(({ rows }) => rows.some(({ value }) => Number(value.home) === home && Number(value.day) === day));

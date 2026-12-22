@@ -19,7 +19,7 @@ export interface OrderWindowFacts {
   close: () => void;
 }
 
-export const orderWindow = ({ aspect, picked, members, pick, confirm, close }: OrderWindowFacts): SmallWindow => {
+const orderWindow = ({ aspect, picked, members, pick, confirm, close }: OrderWindowFacts): SmallWindow => {
   const choices = ordersOfAspect(aspect);
   const chosen = choices.find(({ orderId }) => orderId === picked);
   return smallWindow({
