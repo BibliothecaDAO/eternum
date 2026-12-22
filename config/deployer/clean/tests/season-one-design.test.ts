@@ -24,6 +24,7 @@ const board = definition.structures.board.Some;
 const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
 const quests = definition.economy.quests.Some;
+const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
 const banes = definition.economy.banes.Some;
 const seasonRace = definition.economy.race.Some;
 const stamina = definition.rules.troop_stamina_config;
@@ -226,7 +227,11 @@ function generatedSeasonOne(): Design {
       ancientSeal: fragments.SEAL_FRAGMENTS,
     },
     quest: {
-      baseCounts: quests.base_counts,
+      deploy: questTargets(questRules.DEPLOY),
+      map: questTargets(questRules.MAP),
+      hunt: questTargets(questRules.HUNT),
+      upgrade: questTargets(questRules.UPGRADE),
+      upgradeDaysBefore: questRules.UPGRADE_DAYS_BEFORE,
       labor: Number(quests.labor),
       essence: Number(quests.essence),
       bonusPercent: quests.bonus_percent,

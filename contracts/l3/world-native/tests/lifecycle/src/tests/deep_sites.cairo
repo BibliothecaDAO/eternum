@@ -730,6 +730,26 @@ fn beating_a_garrison_counts_its_size_for_the_cull_and_the_cleared_site_for_the_
 }
 
 #[test]
+fn beating_a_rivals_deep_guard_counts_one_for_the_hunt_whatever_its_size() {
+    let mut seed = 900_u64;
+    while crate::quests::daily_quest(seed.into(), 0) != crate::quests::HUNT {
+        seed += 1;
+    }
+    let (d, game_id) = setup(seed.into());
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let holder_player = player(d, 9001);
+    let guard = deployed(holder_player, game_id, 1, 100);
+    seize(holder_player, guard, target, 0);
+    let rival = player(d, 9002);
+    let attacker = deployed(rival, game_id, 2, 1500);
+    beside(d, attacker, target, 1);
+    let home = ResourceKey { game_id, entity_id: army(d, attacker).owner };
+    world_test_support::tests::play_fixture::raise_army_cap(d, home, 5);
+    applied(rival, game_id, fight(attacker, target), FIXTURE_START);
+    assert_eq!(interact_with_state(d.games, || crate::logic::quests::read(home, 0).progress), 1);
+}
+
+#[test]
 fn a_garrison_loses_the_rule_amount_each_tick_and_an_emptied_slot_is_released() {
     let (d, game_id) = setup(88);
     let target = site(d, game_id, crate::rules::DEEP_MINE);

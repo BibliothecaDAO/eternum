@@ -843,6 +843,9 @@ pub mod TroopsLogic {
                 .initialize_explorer_resources(
                     ResourceKey { game_id, entity_id: id }, command.amount, crate::commands::resource_context(context),
                 );
+            crate::logic::quest_progress::deployed(
+                ResourceKey { game_id, entity_id: command.structure_id }, home.base.category, context.timestamp,
+            );
             self
                 .emit_troop_story(
                     game_id,

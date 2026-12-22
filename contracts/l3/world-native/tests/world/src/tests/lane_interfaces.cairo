@@ -224,32 +224,40 @@ fn deep_troop_projection_stops_at_zero_and_never_drains_a_future_cursor() {
 }
 
 #[test]
-fn daily_quests_match_the_client_calendar_vector() {
-    let expected = array![6_u8, 4, 0, 3, 1, 2, 5, 0, 2, 6, 3, 1, 4, 5, 4, 5, 2, 1, 3, 0, 6];
-    for day in 0_u32..expected.len() {
-        assert_eq!(crate::quests::daily_quest(5, day.into()), *expected.at(day));
+fn two_hundred_daily_quests_match_the_client_and_herald_calendar() {
+    let expected = array![
+        0x932739d8788d9cc64ec6d2784_u128, 0xe72e46cb4c6721e4e1b4b4b78, 0x8dd26c4ed2d2c9c9d8e44ee4d,
+        0x2c9b49cd26c4b72398d8d3639,
+    ];
+    for part in 0_u32..expected.len() {
+        let mut packed = 0_u128;
+        for index in 0_u32..50 {
+            packed = packed * 4 + crate::quests::daily_quest(5, (part * 50 + index).into()).into();
+        }
+        assert_eq!(packed, *expected.at(part));
     }
 }
 
 #[test]
-fn every_week_has_every_quest_and_no_boundary_repeats() {
-    for seed in 0_u32..10 {
+fn every_four_days_have_every_quest_and_no_day_repeats_the_one_before() {
+    for seed in 0_u32..3 {
         let mut previous = 255_u8;
-        for week in 0_u64..8 {
-            let mut seen = 0_u32;
-            for index in 0_u64..7 {
-                let quest = crate::quests::daily_quest(seed.into(), week * 7 + index);
+        for round in 0_u64..50 {
+            let mut seen = array![false, false, false, false];
+            for index in 0_u64..4 {
+                let quest = crate::quests::daily_quest(seed.into(), round * 4 + index);
                 assert!(quest < crate::quests::QUEST_COUNT);
                 assert!(quest != previous);
-                let mut bit = 1_u32;
-                for _ in 0..quest {
-                    bit *= 2;
+                let mut next = array![];
+                for kind in 0_u8..4 {
+                    let found = *seen.at(kind.into());
+                    assert!(kind != quest || !found);
+                    next.append(found || kind == quest);
                 }
-                assert_eq!(seen & bit, 0);
-                seen = seen | bit;
+                seen = next;
                 previous = quest;
             }
-            assert_eq!(seen, 127);
+            assert_eq!(seen, array![true, true, true, true]);
         }
     }
 }

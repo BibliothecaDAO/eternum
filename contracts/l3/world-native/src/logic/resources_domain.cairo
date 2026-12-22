@@ -99,7 +99,7 @@ pub mod ResourcesLogic {
             crate::logic::expeditions::clear_site(
                 key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
             );
-            crate::logic::quest_progress::cleared(home, category, site.initial_guard_count, context.timestamp);
+            crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;
             crate::logic::stories::emit_entity_story(
                 key,

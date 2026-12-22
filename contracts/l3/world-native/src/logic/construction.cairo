@@ -108,6 +108,7 @@ pub mod ConstructionLogic {
             );
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
             ()
         }
         fn destroy_building(
@@ -186,6 +187,7 @@ pub mod ConstructionLogic {
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
             crate::logic::research::write(key, command.row, level);
             self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }
 

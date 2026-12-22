@@ -1,13 +1,11 @@
 use core::poseidon::poseidon_hash_span;
 
-pub const HUNT: u8 = 0;
-pub const CAMPS: u8 = 1;
-pub const RIFTS: u8 = 2;
-pub const RELICS: u8 = 3;
-pub const VETERANS: u8 = 4;
-pub const FINDS: u8 = 5;
-pub const REVEALS: u8 = 6;
-pub const QUEST_COUNT: u8 = 7;
+pub const DEPLOY: u8 = 0;
+pub const MAP: u8 = 1;
+pub const HUNT: u8 = 2;
+pub const UPGRADE: u8 = 3;
+pub const QUEST_COUNT: u8 = 4;
+pub const UPGRADE_DAYS_BEFORE: u8 = 3;
 pub const STAND: u8 = 7;
 pub const LIGHTS: u8 = 8;
 pub const CULL: u8 = 9;
@@ -49,12 +47,12 @@ pub trait IQuestProgress<T> {
 }
 
 pub fn daily_quest(seed: felt252, day: u64) -> u8 {
-    let week = day / QUEST_COUNT.into();
-    let bag = shuffled_bag(seed, week);
+    let round = day / QUEST_COUNT.into();
+    let bag = shuffled_bag(seed, round);
     let index: u32 = (day % QUEST_COUNT.into()).try_into().unwrap();
-    if week != 0 && index < 2 {
-        let previous = shuffled_bag(seed, week - 1);
-        if *previous.at(6) == *bag.at(0) {
+    if round != 0 && index < 2 {
+        let previous = shuffled_bag(seed, round - 1);
+        if *previous.at(QUEST_COUNT.into() - 1) == *bag.at(0) {
             return *bag.at(1 - index);
         }
     }
@@ -62,9 +60,9 @@ pub fn daily_quest(seed: felt252, day: u64) -> u8 {
     selected
 }
 
-fn shuffled_bag(seed: felt252, week: u64) -> Array<u8> {
-    let mut bag = array![HUNT, CAMPS, RIFTS, RELICS, VETERANS, FINDS, REVEALS];
-    let seed: u256 = poseidon_hash_span(array![seed, week.into(), 'daily-quest'].span()).into();
+fn shuffled_bag(seed: felt252, round: u64) -> Array<u8> {
+    let mut bag = array![DEPLOY, MAP, HUNT, UPGRADE];
+    let seed: u256 = poseidon_hash_span(array![seed, round.into(), 'daily-quest'].span()).into();
     let mut remaining: u32 = QUEST_COUNT.into();
     while remaining > 1 {
         let chosen: u32 = crate::random::range(seed, remaining.into(), remaining.into()).try_into().unwrap();
@@ -83,6 +81,10 @@ fn shuffled_bag(seed: felt252, week: u64) -> Array<u8> {
         remaining -= 1;
     }
     bag
+}
+
+pub fn upgraded_lately(upgrade_day: u64, day: u64) -> bool {
+    upgrade_day + UPGRADE_DAYS_BEFORE.into() >= day
 }
 
 pub fn reward(labor: u128, essence: u128, percent: u16, level: u8) -> (u128, u128) {

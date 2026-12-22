@@ -146,6 +146,7 @@
     "packed by tier_slot": "match row { 0 => (0x1, 8), 1 => (0x80, 8), 2 => (0x4000, 8), 4 => (0x1000000, 8), 5 => (0x8000000, 8), 6 => (0x40000000, 4), 7 => (0x100000000, 4), 11 => (0x400000000, 4), 10 => (0x1000000000000, 4), _ => panic!(\"invalid research row\"), }",
     "packed by toggle_alternate": "0x20000000000",
     "quests.progress": "Map<(u32, u64, u64), (u128, u8)>",
+    "quests.upgrade_days": "Map<(u32, u64), Option<u64>>",
     "realms.catalogue_count": "u32",
     "realms.catalogue_digest": "felt252",
     "realms.order_count": "Map<u8, u16>",

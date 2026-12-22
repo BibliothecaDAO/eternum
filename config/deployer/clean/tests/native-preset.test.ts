@@ -946,7 +946,12 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   }
 });
 
-const questFixture = () => ({ baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 });
+const questFixture = () => ({
+  baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
+  labor: 1000,
+  essence: 1000,
+  bonusPercent: 150,
+});
 
 test("the daily quest codec replaces legacy labor and preserves whole reward units", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
@@ -960,15 +965,15 @@ test("the daily quest codec replaces legacy labor and preserves whole reward uni
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
     expect(built.economy.labor.isNone()).toBe(true);
     expect(built.economy.quests.unwrap()).toEqual({
-      base_counts: [1, 1, 1, 1, 1, 2, 15],
+      base_counts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
       labor: 1000n,
       essence: 1000n,
       bonus_percent: 150,
     });
     for (const invalid of [
       { ...questFixture(), baseCounts: [1] },
-      { ...questFixture(), baseCounts: [1, 1, 1, 0, 1, 2, 15] },
-      { ...questFixture(), baseCounts: [1, 1, 1, 1, 1, 2, 0x1_0000_0000] },
+      { ...questFixture(), baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 0, 1, 1, 1, 1] },
+      { ...questFixture(), baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 0x1_0000_0000] },
       { ...questFixture(), labor: 0 },
       { ...questFixture(), essence: 0.5 },
       { ...questFixture(), bonusPercent: 99 },

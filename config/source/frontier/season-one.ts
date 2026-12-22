@@ -88,7 +88,12 @@ export const frontierSeasonOnePreset = {
     opensAt: seasonOneDesign.buildings.opensAt,
   },
   labor: null,
-  dailyQuest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 },
+  dailyQuest: {
+    baseCounts: [1, 2, 3, 4, 5, 10, 15, 20, 1, 2, 3, 4, 1, 1, 1, 1],
+    labor: 1000,
+    essence: 1000,
+    bonusPercent: 150,
+  },
   banes: {
     quietDays: 3,
     chanceStep: 10,

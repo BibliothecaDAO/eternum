@@ -1556,6 +1556,15 @@ export function defineFactModels({ struct, model: declare }) {
       struct("quests::QuestProgress"),
     ),
     model(
+      "QuestUpgrade",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "home", type: "core::integer::u64" },
+      ],
+      [{ name: "day", type: "core::integer::u64" }],
+    ),
+    model(
       "WorldBane",
       "game",
       [
@@ -2062,6 +2071,7 @@ export const syncScopes = {
   AltarBar: "shared",
   BaneGrant: { owners: ["account"] },
   QuestProgress: { entities: ["home"] },
+  QuestUpgrade: { entities: ["home"] },
   HomeAspect: "shared",
   AspectMembers: "shared",
   VillagePass: byOwner,
