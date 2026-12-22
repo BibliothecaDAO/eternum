@@ -79,6 +79,9 @@ fn carried(d: Deployment, key: PowerEffectsKey) -> PowerEffects {
 
 fn ready(d: Deployment, key: ExplorerKey, count: u128, now: u64) {
     swell(d, key, TroopType::Knight, count);
+    let home = ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner };
+    let day = day_of(d, key);
+    interact_with_state(d.games, || crate::logic::deep_shadow::went_down(home, day, whole(count)));
     fill_stamina(d, key, now);
 }
 
@@ -484,42 +487,49 @@ fn share_of(troops: u128, points: u8) -> u128 {
     troops * points.into() / 100 / RESOURCE_PRECISION * RESOURCE_PRECISION
 }
 
-#[test]
-fn beating_ammit_shields_every_army_until_nightfall_and_a_deploy_or_a_reinforce_fills_it() {
-    for points in array![10_u8, 30] {
-        let veil = at_points(1, VeilBossKind::Ammit, points);
-        let d = veil.expedition.d;
-        let game_id = veil.home.game_id;
-        let key = veil.expedition.key;
-        let second = ExplorerKey { game_id, explorer_id: next_army(veil) };
-        assert_eq!(effects(d, key), Default::default());
-        kill_boss(veil);
-        for each in array![key, second] {
-            assert_eq!(effects(d, each).shield, share_of(left(d, each), points));
-        }
-
-        world_test_support::tests::play_fixture::raise_army_cap(d, veil.home, 3);
-        for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
-            grant(d, veil.home, crate::troops::troop_resource(category, 0), whole(2_000));
-        }
-        stand(d, key, out(veil.center, 0, 1));
-        rest(veil, 1_000);
-        interact_with_state(d.games, || crate::logic::boss_powers::remove_army(key));
-        applied(d, game_id, recruit(veil, key, boss(veil).site_id), veil.now);
-        assert_eq!(effects(d, key).shield, share_of(whole(1_001), points));
-
-        applied(d, game_id, muster(veil.home.entity_id, 2, 2, 1_000), veil.now);
-        let slot = RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 2 };
-        let third = ExplorerKey { game_id, explorer_id: slot_army(d, slot) };
-        assert_eq!(effects(d, third).shield, whole(10 * points.into()));
-
-        let tomorrow = day_start(d, game_id, veil.expedition.day + 1);
-        applied(d, game_id, muster(veil.home.entity_id, 2, 2, 500), tomorrow);
-        let fresh = ExplorerKey { game_id, explorer_id: slot_army(d, slot) };
-        for gone in array![third, fresh] {
-            assert_eq!(effects(d, gone), Default::default());
-        }
+fn ammit_shields_a_realm_until_nightfall(points: u8) {
+    let veil = at_points(1, VeilBossKind::Ammit, points);
+    let d = veil.expedition.d;
+    let game_id = veil.home.game_id;
+    let key = veil.expedition.key;
+    let second = ExplorerKey { game_id, explorer_id: next_army(veil) };
+    assert_eq!(effects(d, key), Default::default());
+    kill_boss(veil);
+    for each in array![key, second] {
+        assert_eq!(effects(d, each).shield, share_of(left(d, each), points));
     }
+
+    world_test_support::tests::play_fixture::raise_army_cap(d, veil.home, 3);
+    for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
+        grant(d, veil.home, crate::troops::troop_resource(category, 0), whole(2_000));
+    }
+    stand(d, key, out(veil.center, 0, 1));
+    rest(veil, 1_000);
+    interact_with_state(d.games, || crate::logic::boss_powers::remove_army(key));
+    applied(d, game_id, recruit(veil, key, boss(veil).site_id), veil.now);
+    assert_eq!(effects(d, key).shield, share_of(whole(1_001), points));
+
+    applied(d, game_id, muster(veil.home.entity_id, 2, 2, 1_000), veil.now);
+    let slot = RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 2 };
+    let third = ExplorerKey { game_id, explorer_id: slot_army(d, slot) };
+    assert_eq!(effects(d, third).shield, whole(10 * points.into()));
+
+    let tomorrow = day_start(d, game_id, veil.expedition.day + 1);
+    applied(d, game_id, muster(veil.home.entity_id, 2, 2, 500), tomorrow);
+    let fresh = ExplorerKey { game_id, explorer_id: slot_army(d, slot) };
+    for gone in array![third, fresh] {
+        assert_eq!(effects(d, gone), Default::default());
+    }
+}
+
+#[test]
+fn beating_ammit_at_ten_points_shields_every_army_until_nightfall_and_a_deploy_or_a_reinforce_fills_it() {
+    ammit_shields_a_realm_until_nightfall(10);
+}
+
+#[test]
+fn beating_ammit_at_thirty_points_shields_every_army_until_nightfall_and_a_deploy_or_a_reinforce_fills_it() {
+    ammit_shields_a_realm_until_nightfall(30);
 }
 
 #[test]
