@@ -495,7 +495,7 @@ it("lists every member of a roster longer than one page of Herald's", async () =
   }
 });
 
-it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and Stage Triumph rules shown", async () => {
+it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and one bar to the goal on each Aspect", async () => {
   const { canonicalRealm } = await import("@bibliothecadao/eternum");
   const { aspectName, catalogOrder } = await import("@bibliothecadao/types");
   const ownRealm = canonicalRealm(1);
@@ -557,20 +557,12 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("6400");
     expect(container.textContent).toContain("Day 4 of 30");
     expect(container.textContent).not.toContain("LORDS");
-    const triumphTracks = [...container.querySelectorAll("[data-stage-triumphs]")];
-    expect(triumphTracks).toHaveLength(4);
-    expect(triumphTracks.map((track) => track.querySelectorAll("[data-triumph][data-reached]").length)).toEqual([
-      4, 2, 0, 0,
-    ]);
-    const triumphs = [...triumphTracks[0]!.querySelectorAll("[data-triumph]")]
-      .map((triumph) => triumph.getAttribute("aria-label"))
-      .join();
-    expect(triumphs).toContain("Clear Mist");
-    expect(triumphs).toContain("1,500 height");
-    expect(triumphs).toContain(words.dayBanner.triumphRule[1](150));
-    expect(triumphs).toContain("Second Wind");
-    expect(triumphs).toContain("Pale Moon");
-    expect(triumphs).toContain("Spoils");
+    const bars = [...container.querySelectorAll('[data-aspect-id] [role="meter"]')];
+    expect(bars.map((bar) => bar.getAttribute("aria-valuenow"))).toEqual(["6400", "4100", "100", "0"]);
+    expect(bars.map((bar) => bar.getAttribute("aria-valuemax"))).toEqual(["7500", "7500", "7500", "7500"]);
+    expect(
+      [...container.querySelectorAll("[data-aspect-id][data-own]")].map((card) => card.getAttribute("data-aspect-id")),
+    ).toEqual([String(ownAspect)]);
     await vi.waitFor(() => expect(container.querySelector('[data-roster="0"]')?.textContent).toContain("Canzi"));
     expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.season.globalRoster(35));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
@@ -646,8 +638,9 @@ it.each([1440, 390])(
       expect(cards).toHaveLength(4);
       expect(cards.map((card) => card.getAttribute("data-height"))).toEqual(["6400", "4100", "0", "0"]);
       expect(raceStatus(container)).toContain(words.seasonBoard.goal(7_500));
-      expect(container.querySelectorAll(`button[aria-label="${words.app.whatsNew}"]`)).toHaveLength(1);
-      expect(cards.map((card) => card.getAttribute("data-stage"))).toEqual(["4", "2", "0", "0"]);
+      expect(
+        [...container.querySelectorAll("button")].filter(({ textContent }) => textContent === words.app.whatsNew),
+      ).toHaveLength(1);
       ["40", "38", "34", "30"].forEach((members, index) => expect(cards[index]!.textContent).toContain(members));
       expect(container.textContent).toContain("Day 4 of 30");
       expect(container.textContent).not.toContain("LORDS");

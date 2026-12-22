@@ -30,7 +30,6 @@ import {
   aspectRaceStandings,
   directoryDay,
   endedSeasons,
-  RACE_STAGE_COUNT,
   seasonDayLabel,
   seasonDaysOf,
   seasonEnded,
@@ -162,15 +161,13 @@ const useStanding = (season: AspectSeasonGame | null): StandingState | null => {
   const { name, order, aspect } = seasonPlayerHome(season);
   if (!season || !name || aspect === null) return null;
   const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  const { height, stage } = byAspect[aspect];
+  const { height } = byAspect[aspect];
   return {
     name,
     aspect,
     order: order && { orderId: order.orderId, orderName: order.orderName },
     height,
     finishHeight,
-    stage,
-    stages: RACE_STAGE_COUNT,
     enter: season.status === "Live" ? () => navigate(entryHref(season)) : null,
   };
 };

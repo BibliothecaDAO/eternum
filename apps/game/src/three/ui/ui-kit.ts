@@ -358,6 +358,7 @@ export const {
   rule,
   chip,
   badge,
+  bar,
   page,
   doorPage,
   card,

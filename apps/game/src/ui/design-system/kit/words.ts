@@ -1048,6 +1048,7 @@ const TRIUMPH_WORDS = {
 } as const;
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
+const raceProgress = (height: number) => `${formatExact(height)} Progress`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
@@ -1056,7 +1057,8 @@ const SEASON_BOARD_WORDS = {
   altar: ALTAR_CHARGE,
   altarCharge,
   altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
-  goal: (height: number) => `Goal: ${formatExact(height)}`,
+  progress: raceProgress,
+  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
