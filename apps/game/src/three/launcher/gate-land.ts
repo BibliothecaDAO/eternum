@@ -32,7 +32,7 @@ const standPosts = (heightAt: (x: number, z: number) => number) =>
     }).flat(),
   );
 
-export const tearBreach = () => {
+const tearBreach = () => {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   const at = uv().sub(0.5).mul(2);
   const ragged = mx_fractal_noise_float(vec3(at.x.mul(1.2), at.y.mul(2.1).sub(time.mul(0.35)), time.mul(0.15)), 4).mul(
@@ -54,7 +54,7 @@ export const tearBreach = () => {
   return breach;
 };
 
-export const sealedDoor = () => {
+const sealedDoor = () => {
   const parts = [];
   for (const side of SIDES)
     for (let course = 0; course < 6; course++)

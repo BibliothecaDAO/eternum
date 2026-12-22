@@ -10,6 +10,7 @@ import {
   ENTRY_DAY_SUMMARY_WAIT_MS,
   findGameEntry,
   markGameEntryExpression,
+  PLAY_LINK,
   SIGN_IN_STATE,
   signInIfSignedOut,
 } from "./player-entry.mjs";
@@ -17,7 +18,10 @@ import { wordAt } from "../words-table.mjs";
 import { readOf } from "./browser-session.mjs";
 
 const page = (html) => {
-  const dom = new JSDOM(`<!doctype html><body>${html}</body>`, { runScripts: "outside-only" });
+  const dom = new JSDOM(`<!doctype html><html data-screen-holder="place"><body>${html}</body></html>`, {
+    runScripts: "outside-only",
+    url: "https://dev.test/",
+  });
   dom.window.__playtest = { step: (name) => JSON.stringify({ step: name, t: 7 }) };
   return dom;
 };
@@ -60,7 +64,7 @@ describe("the runner's entry", () => {
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
     expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
-    expect(run.mock.calls).toEqual([[["click", 'a[href="/islands"]']]]);
+    expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
   });
 
   it("looks for the game among the island's games", async () => {
@@ -117,7 +121,7 @@ describe("the optional wallet invitation", () => {
     const dom = page(`${ENTER}
       <section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>`);
     const run = playsOn(dom);
-    const browser = { read: readsLikeTheBrowser(dom), run };
+    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
     const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
     expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
     expect(run).toHaveBeenCalledOnce();

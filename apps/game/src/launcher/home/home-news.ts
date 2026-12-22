@@ -13,7 +13,7 @@ export interface HomeNews {
   title: string;
   line: string | null;
   danger?: true;
-  action?: { word: string; press: () => void; busy?: string };
+  action?: { word: string; press: () => void; busy?: boolean };
 }
 
 export interface HomeHappenings {
@@ -43,7 +43,7 @@ const questNews = ({
     action: {
       word: words.dayBanner.claim,
       press: claim,
-      busy: standing === "claiming" ? words.dayBanner.claiming : undefined,
+      busy: standing === "claiming",
     },
   };
 };

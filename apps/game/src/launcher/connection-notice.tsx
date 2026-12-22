@@ -8,12 +8,12 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { SETTINGS_WIDTH } from "./home/home-screen";
 import { type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceNotice } from "./use-place-view";
 
 const HEAD_HEIGHT = 44;
 const NOTICE = { width: 340, height: 56 };
-const HOME_SETTINGS_WIDTH = 76;
 const UNDER_HEAD = {
   home: { edge: { phone: 12, desktop: 20 }, gap: 14 },
   place: { edge: { phone: 12, desktop: 16 }, gap: 8 },
@@ -46,7 +46,7 @@ const readAgainOnceBack = () => {
 const noticeUnderHead = (isHome: boolean, { width, height, phone }: PlaceScreen): UiBox => {
   const { edge, gap } = UNDER_HEAD[isHome ? "home" : "place"];
   const side = edge[phone ? "phone" : "desktop"];
-  const room = width - side * 2 - (isHome ? HOME_SETTINGS_WIDTH : 0);
+  const room = width - side * 2 - (isHome ? SETTINGS_WIDTH : 0);
   return column([{ ...reconnecting(), width: phone ? room : NOTICE.width, height: NOTICE.height, align: "center" }], {
     width,
     height,

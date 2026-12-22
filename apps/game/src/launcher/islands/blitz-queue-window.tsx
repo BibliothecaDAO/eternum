@@ -33,7 +33,7 @@ const seats = (taken: number): UiBox =>
     },
   );
 
-export const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWindow | null => {
+const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWindow | null => {
   if (match)
     return smallWindow({
       title: queueWords.matchFound,

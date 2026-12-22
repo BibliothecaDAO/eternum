@@ -54,14 +54,14 @@ const attackOf = ({ value }: HeraldHistoryEvent): GuardAttack & { defender: bigi
   };
 };
 
-export const guardAttacksOn = (battles: readonly HeraldHistoryEvent[], player: string): GuardAttack[] =>
+const guardAttacksOn = (battles: readonly HeraldHistoryEvent[], player: string): GuardAttack[] =>
   battles
     .map(attackOf)
     .filter(({ defender, garrison }) => garrison !== 0n && defender === BigInt(player))
     .map(({ kind, siteId, at, x, y }) => ({ kind, siteId, at, x, y }))
     .toSorted((left, right) => right.at - left.at);
 
-export const attackedSiteOf = (
+const attackedSiteOf = (
   attacks: readonly GuardAttack[],
   snapshot: Pick<HeraldGameSnapshot, "models">,
 ): AttackedSite | null => {
@@ -101,7 +101,7 @@ const keepSeen = (at: number): void => {
   }
 };
 
-export const isStanding = ({ at, kind }: GuardAttack, seen: number, now: number): boolean =>
+const isStanding = ({ at, kind }: GuardAttack, seen: number, now: number): boolean =>
   at > seen && at + lifetimeOf(kind) > now * 1000;
 
 export const useGuardAttack = (game: DirectoryGame | null, now: number) => {
