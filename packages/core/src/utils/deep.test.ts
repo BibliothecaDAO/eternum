@@ -699,8 +699,8 @@ describe("unsettled Deep Essence and Labor projection", () => {
       day: 0,
       rates,
       garrisons: [
-        { slot: 1, home: 2n, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
-        { slot: 0, home: 1n, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
+        { slot: 1, home: 2n, oaths: 0, venom: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
+        { slot: 0, home: 1n, oaths: 0, venom: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
       ],
     };
     const nextTickProjected = projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420);
@@ -710,7 +710,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
     const dyingSite = {
       day: 0,
       rates,
-      garrisons: [{ slot: 0, home: 1n, oaths: 0, troops: { count: loss } }],
+      garrisons: [{ slot: 0, home: 1n, oaths: 0, venom: 0, troops: { count: loss } }],
     };
     expect(activeDeepSitePayPerMinute(store, 7, dyingSite, 1n, amountPerTick, 360)).toBe(0n);
 
@@ -733,8 +733,8 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     const garrisons = [
-      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
-      { slot: 1, home: 2n, oaths: 0, troops: { count: 600n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 0, home: 1n, oaths: vitriol, venom: 0, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 1, home: 2n, oaths: 0, venom: 0, troops: { count: 600n * RESOURCE_PRECISION_BIGINT } },
     ];
     rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
     expect(
