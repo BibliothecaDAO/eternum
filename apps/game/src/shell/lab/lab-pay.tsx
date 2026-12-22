@@ -146,7 +146,7 @@ const LabPick = ({ wallet, view }: Pick<OtherTokensWindowProps, "wallet" | "view
   const [chosen, choose] = useState<string | null>(null);
   return (
     <OtherTokensWindow
-      cents={100}
+      cents={purchaseSummary(PACK).cents}
       wallet={wallet}
       view={view.kind === "pick" && chosen ? { ...view, chosen } : view}
       onChoose={choose}
