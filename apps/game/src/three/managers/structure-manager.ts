@@ -1982,13 +1982,14 @@ export class StructureManager {
     foe: Readonly<Vector3>,
     troops: TroopType | undefined,
   ): Fighter | undefined {
-    const renderable = this.worldSpatialProjection.getStructure(entityId);
     const site = this.store?.get("ExpeditionSite", {
       game_id: configManager.getActiveGameId(),
       entity_id: entityId,
     });
-    const beast = this.store && site?.clear ? siteFrontierBeast(this.store, site, troops) : undefined;
-    if (!renderable || !site || !beast) return undefined;
+    if (!this.store || !site?.clear) return undefined;
+    const beast = siteFrontierBeast(this.store, site, troops);
+    const renderable = this.worldSpatialProjection.getStructure(entityId);
+    if (!beast || !renderable) return undefined;
     if (!this.riggedBeasts.hasSpecies(beast.beast)) {
       void this.preloadBeast(beast.beast);
       return undefined;
