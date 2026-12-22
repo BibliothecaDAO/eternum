@@ -1,3 +1,5 @@
+import "./gifted-seal-codes-list.css";
+
 import type { ReactNode } from "react";
 
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";

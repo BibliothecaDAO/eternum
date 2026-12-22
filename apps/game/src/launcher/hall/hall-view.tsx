@@ -12,7 +12,7 @@ import { useRealmsAccount } from "@/shell/herald";
 import { NothingHere } from "@/shell/not-found";
 import { PartnerCheckFlow, usePartners } from "@/shell/partners/partner-check";
 import { realmsIdOfPlayerKey } from "@/shell/profile/player-route";
-import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/profile-view";
+import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/season-standing";
 import { nextOf } from "@/shell/return-path";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiNode } from "@/three/ui/ui-node";

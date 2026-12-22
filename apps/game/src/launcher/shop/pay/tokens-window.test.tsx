@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => new Map<bigint, bigint>());
 const cost = vi.hoisted(() => vi.fn());
@@ -16,7 +16,10 @@ vi.mock("@realms-world/chain", async (original) => ({
     return { sellAmount: most, maxSellAmount: most, calls: [] };
   },
 }));
-vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: vi.fn() }));
+vi.mock("@/ui/modules/identity/wallet-send", async (original) => ({
+  ...(await original<typeof import("@/ui/modules/identity/wallet-send")>()),
+  defaultWalletFeeOf: vi.fn(),
+}));
 vi.mock("@/runtime/l2-rpc", async (original) => ({
   ...(await original<typeof import("@/runtime/l2-rpc")>()),
   l2Provider: () => ({
@@ -26,7 +29,11 @@ vi.mock("@/runtime/l2-rpc", async (original) => ({
     ],
   }),
 }));
-vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
+vi.mock("@/hooks/context/starknet-provider", () => ({
+  get StarknetProvider() {
+    return StandInStarknetProvider;
+  },
+}));
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 
@@ -34,10 +41,14 @@ import { appQueryClient } from "@/runtime/query-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
-import { useHoldings } from "../profile/wallet-holdings";
-import { useTokenBalances, WALLET_TOKENS } from "../value/token-balance";
-import { useLordsBalance } from "../value/use-lords-balance";
-import { PayWith } from "./pay-with";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { identityClient } from "@/hooks/context/identity-session";
+import { StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
+import { useHoldings } from "@/shell/profile/wallet-holdings";
+import { useTokenBalances, WALLET_TOKENS } from "@/shell/value/token-balance";
+import { useLordsBalance } from "@/shell/value/use-lords-balance";
+import { TokensWindow } from "./tokens-window";
 
 const WEI = 10n ** 18n;
 const SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_660n * WEI);
@@ -53,7 +64,9 @@ const QUOTE = {
 };
 
 const mounted: (() => void)[] = [];
-afterEach(() => {
+beforeAll(giveTestPageAnInterfaceSurface);
+afterEach(async () => {
+  await leaveLauncherPages();
   for (const unmount of mounted.splice(0)) unmount();
   held.clear();
   unanswered.clear();
@@ -61,27 +74,31 @@ afterEach(() => {
 });
 
 const tile = (page: HTMLElement, token: keyof typeof MAINNET_TOKENS) =>
-  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].find((button) =>
+  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]")].find((button) =>
     button.textContent?.startsWith(MAINNET_TOKENS[token].symbol),
   )!;
 const openTiles = (page: HTMLElement) =>
-  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button:not(:disabled)")].map(
-    (button) => button.textContent,
-  );
+  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]:not(:disabled)")].map((button) => button.textContent);
 
 const mount = async () => {
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PayWith payer="0x4a1" passkey={false} quote={QUOTE} cents={999} onAsking={() => {}} onSent={() => {}} />
-      </QueryClientProvider>,
-    ),
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 999, cents: 999, quote: QUOTE });
+  const { page } = await openLauncherPage(
+    {
+      "/shop": (
+        <TokensWindow
+          from={{ address: "0x4a1", name: words.wallet.payoutWallet, passkey: false }}
+          order={999}
+          game={{ chainId: "0x52", gameId: 7 }}
+          onAsking={() => () => {}}
+          onPaid={() => {}}
+          onSwitch={() => {}}
+          onClose={() => {}}
+        />
+      ),
+    },
+    { at: "/shop" },
   );
-  mounted.push(() => act(() => root.unmount()));
-  return container;
+  return page;
 };
 
 it("lists every token it takes, native USDC open to a wallet holding enough, the rest greyed with what the wallet holds", async () => {
@@ -89,7 +106,7 @@ it("lists every token it takes, native USDC open to a wallet holding enough, the
   cost.mockResolvedValue(10_164_679n);
   const page = await mount();
   await vi.waitFor(() => expect(openTiles(page)).toHaveLength(1));
-  const offered = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")];
+  const offered = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-token]")];
   expect(offered).toHaveLength(Object.keys(MAINNET_TOKENS).length);
   const open = offered.filter((button) => !button.disabled).map((button) => button.textContent);
   expect(open).toHaveLength(1);
@@ -140,7 +157,7 @@ it("picks no token for the player while an earlier one is unread, and never says
   cost.mockResolvedValue(10_164_679n);
   const page = await mount();
   await vi.waitFor(() => expect(tile(page, "usdc").disabled).toBe(false));
-  expect(page.querySelector('[data-pay-tokens] [aria-pressed="true"]')).toBeNull();
+  expect(page.querySelector('[data-pay-token][aria-pressed="true"]')).toBeNull();
   expect(page.textContent).toContain(words.fragmentsPage.pricingTokens);
   await act(async () => tile(page, "usdc").click());
   expect(tile(page, "usdc").getAttribute("aria-pressed")).toBe("true");
