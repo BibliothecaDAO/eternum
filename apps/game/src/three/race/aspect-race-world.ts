@@ -1,7 +1,7 @@
 import { Biome, NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { deepCenter, deepZoneAt, deepZoneBounds, type DeepGeometryRules } from "@bibliothecadao/eternum/game-client";
 import type { AspectId, HexPosition } from "@bibliothecadao/types";
-import { type ColorRepresentation, type PerspectiveCamera, Vector3 } from "three";
+import { type ColorRepresentation, PerspectiveCamera, Vector3 } from "three";
 
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { TERRAIN_DEEP_FOG_COLOR } from "@/three/terrain/terrain-fog-style";
@@ -96,6 +96,14 @@ export const SEASON_RACE_LOOKS = {
   },
 } as const satisfies Record<string, RaceLook>;
 
+export interface RaceStand {
+  target: readonly [x: number, y: number, z: number];
+  distance: number;
+  tilt: number;
+  turn: number;
+  fov: number;
+}
+
 export type RaceDeep = DeepGeometryRules & { spacing: number };
 
 const deepHexAt = (deep: RaceDeep, col: number, row: number) => {
@@ -168,6 +176,22 @@ export function frameAspectRaceCamera(camera: PerspectiveCamera, look: RaceLook)
   }
   camera.updateMatrixWorld();
   return center;
+}
+
+export function raceStand(look: RaceLook, aspect: number): RaceStand {
+  const camera = new PerspectiveCamera(CAMERA_FOV, aspect);
+  const center = frameAspectRaceCamera(camera, look);
+  const distance = camera.position.distanceTo(center);
+  const seen = 2 * distance * Math.tan((CAMERA_FOV * Math.PI) / 360);
+  const pitch = (look.pitchDegrees * Math.PI) / 180;
+  const lift = look.liftShare * seen;
+  return {
+    target: [center.x, center.y - lift * Math.cos(pitch), center.z + lift * Math.sin(pitch)],
+    distance,
+    tilt: 90 - look.pitchDegrees,
+    turn: 0,
+    fov: CAMERA_FOV,
+  };
 }
 
 export function raceFogRange({ fog }: RaceLook, aspect: number): { near: number; far: number } {

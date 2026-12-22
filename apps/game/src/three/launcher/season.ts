@@ -1,0 +1,88 @@
+import type { AspectId } from "@bibliothecadao/types";
+import { Fog, PerspectiveCamera } from "three";
+
+import {
+  advanceRaceWorld,
+  createRaceWorld,
+  disposeRaceWorld,
+  type RaceWorld,
+  settleRaceWorld,
+  standTowers,
+} from "@/three/race/aspect-race-scene";
+import {
+  projectRacePlateAnchors,
+  type RaceDeep,
+  raceFogRange,
+  type RaceLook,
+  raceStand,
+  type RaceTowerEntry,
+  SEASON_RACE_LOOKS,
+} from "@/three/race/aspect-race-world";
+import { settledGraphics, settledRenderProfile } from "@/three/render-profile";
+
+import { setCameraToPose } from "./camera-walk";
+import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
+
+export interface TowerFoot {
+  aspectId: AspectId;
+  x: number;
+  y: number;
+}
+
+export interface SeasonPlace extends Place {
+  standTowers(entries: readonly RaceTowerEntry[], goal: number): void;
+  feet(screen: PlaceScreen): readonly TowerFoot[];
+}
+
+const FOOT_RANGE = [3, 97] as const;
+
+const lookOf = ({ phone }: PlaceScreen): RaceLook => SEASON_RACE_LOOKS[phone ? "phone" : "desktop"];
+const aspectOf = ({ width, height }: PlaceScreen): number => width / height;
+
+export const seasonPlace = (deep: RaceDeep): PlaceFiles<SeasonPlace> => ({
+  load: async () => {},
+  async build({ compile, screen }: PlaceBuilding) {
+    const eye = new PerspectiveCamera();
+    const world = await createRaceWorld({
+      camera: eye,
+      compile,
+      display: settledRenderProfile().visuals,
+      look: lookOf(screen()),
+      deep,
+      standings: [],
+      finishHeight: 0,
+    });
+    return standSeason(world, screen);
+  },
+});
+
+function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
+  const movesAtRest = settledGraphics()?.device.look.seasonMovesAtRest ?? true;
+  if (!movesAtRest) settleRaceWorld(world);
+  return {
+    scene: world.scene,
+    stand: (at) => raceStand(lookOf(at), aspectOf(at)),
+    standTowers: (entries, goal) => standTowers(world, entries, goal),
+    feet(at) {
+      const { camera, entries, towerHeights } = world;
+      camera.clearViewOffset();
+      camera.aspect = aspectOf(at);
+      setCameraToPose(camera, raceStand(lookOf(at), aspectOf(at)));
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      return projectRacePlateAnchors(camera, entries, towerHeights, FOOT_RANGE).map(
+        ({ aspectId, leftPercent, topPercent }) => ({
+          aspectId,
+          x: (leftPercent / 100) * at.width,
+          y: (topPercent / 100) * at.height,
+        }),
+      );
+    },
+    advance(seconds) {
+      const at = screen();
+      if (world.scene.fog instanceof Fog) Object.assign(world.scene.fog, raceFogRange(lookOf(at), aspectOf(at)));
+      if (movesAtRest) advanceRaceWorld(world, seconds);
+    },
+    dispose: () => disposeRaceWorld(world),
+  };
+}
