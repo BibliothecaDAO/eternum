@@ -5,7 +5,11 @@ const press = () => {};
 const PLAYERS = Array.from({ length: 40 }, (_, index) => ({ index, own: index === 11 }));
 
 export const listSamples: PartSamples = ({ kit, iconUrl, width }) =>
-  [{ key: "boxed", boxed: true }, { key: "plain" }].map((shape) =>
+  [
+    { key: "boxed", boxed: true },
+    { key: "plain" },
+    { key: "headed", rowHeight: 40, heads: { title: "Who", figures: ["Held", "Won"] } },
+  ].map((shape) =>
     column(
       [
         kit.list({
@@ -18,7 +22,10 @@ export const listSamples: PartSamples = ({ kit, iconUrl, width }) =>
             title: own ? "Your row" : `Row ${index + 1}`,
             press,
           }),
-          figuresOf: ({ index }) => [{ iconUrl, value: String((40 - index) * 125), label: "what it counts" }],
+          figuresOf: ({ index }) => [
+            { iconUrl, value: String((40 - index) * 125), label: "what it counts", strong: shape.heads !== undefined },
+            ...(shape.heads ? [{ value: String(40 - index), label: "what it counts", tint: "ink" as const }] : []),
+          ],
           visibleRows: 4,
         }),
       ],

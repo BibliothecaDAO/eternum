@@ -26,6 +26,7 @@ import type { UnitDetailsSubject } from "../troops/unit-details";
 import { attackStamina, fightArena, fightPortrait, spoilsRow } from "./fight-screen";
 import type { SiteFight } from "./site-card-plan";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
+import { bossPowerLine, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
 export type SiteVerb =
   | {
@@ -61,6 +62,7 @@ export interface SiteCard {
   pay: { icon: IconMeaning; amount: number; fits?: number } | null;
   holdsOath?: boolean;
   opensPost?: boolean;
+  boss?: VeilBossWorths;
   verb: SiteVerb | null;
   receipt?: (look: HudLook) => UiNode;
   onRealm?: () => void;
@@ -101,7 +103,12 @@ const siteWord = ({ site, beast }: SiteCard): string => attackTargetName(site, b
 export const siteTitle = (card: SiteCard): string =>
   card.name ? words.siteTitle(card.name, siteWord(card), card.beast?.name) : siteWord(card);
 
-export const siteCard = (card: SiteCard, bane: BaneCut | null, { look, width, height }: FrameSpace): UiBox => {
+export const siteCard = (
+  card: SiteCard,
+  bane: BaneCut | null,
+  openHelp: () => void,
+  { look, width, height }: FrameSpace,
+): UiBox => {
   const facing = facingOf(card.army, card.guard, card.fight);
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
@@ -121,7 +128,9 @@ export const siteCard = (card: SiteCard, bane: BaneCut | null, { look, width, he
     body: [
       column(
         [
-          card.army ? forecastOf(card, card.army, facing, guarded, look) : guardHead(card, guarded, look),
+          card.boss && card.army && bossPowerLine(card.boss, look),
+          card.army ? forecastOf(card, card.army, facing, guarded, look) : standingHead(card, guarded, look),
+          card.boss && bossWins(card.boss, openHelp, look),
           guarded && cutLine(look, guarded),
           card.receipt?.(look),
           foot.line,
@@ -276,6 +285,11 @@ const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look
     },
   );
 };
+
+const standingHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox =>
+  card.boss
+    ? bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, look)
+    : guardHead(card, bane, look);
 
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {
   const { type, tone } = look;

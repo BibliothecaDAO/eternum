@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import type { UiNode } from "../ui-node";
+import type { UiNode, UiRows, UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { button, list, listRow } = kitOf(APP_LOOK);
@@ -82,13 +82,33 @@ it("reads every figure of a row with what it counts, and says which row is the p
   expect(surface.querySelector("[data-own]")!.textContent).toContain("Maelis");
 });
 
+const wordsIn = (node: UiNode): UiText[] => {
+  if (node.kind === "text") return [node];
+  return "children" in node ? node.children.filter((each) => !!each).flatMap(wordsIn) : [];
+};
+
 it("says a detail whole when the row wraps, on one line when it does not", () => {
-  const texts = (node: UiNode): UiNode[] =>
-    node.kind === "text" ? [node] : "children" in node ? node.children.filter((each) => !!each).flatMap(texts) : [];
   const detailOf = (wraps: boolean) =>
-    texts(listRow({ key: "seal", title: "Seal", detail: "Its whole line", wraps })).find(
-      (node) => node.kind === "text" && node.text === "Its whole line",
+    wordsIn(listRow({ key: "seal", title: "Seal", detail: "Its whole line", wraps })).find(
+      ({ text }) => text === "Its whole line",
     );
   expect(detailOf(false)).toHaveProperty("lines", 1);
   expect(detailOf(true)).not.toHaveProperty("lines");
+});
+
+it("draws a strong figure in the strong letters, and the figure beside it in the label's", () => {
+  const { children } = list({
+    key: "worth",
+    entries: ["Troops"],
+    rowOf: (name) => ({ key: name, title: name }),
+    figuresOf: () => [
+      { value: "18,000", label: "Now", strong: true },
+      { value: "30,000", label: "At most" },
+    ],
+    visibleRows: 1,
+  });
+  const drawn = wordsIn((children[0] as UiRows).rowAt(0));
+  const styleOf = (value: string) => drawn.find(({ text }) => text === value)?.style;
+  expect(styleOf("18,000")).toEqual(APP_LOOK.type.strong);
+  expect(styleOf("30,000")).toEqual(APP_LOOK.type.label);
 });

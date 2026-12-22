@@ -1,6 +1,7 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { readSiteCard } from "@/ui/features/frontier/sites/site-card-plan";
+import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   BiomeType,
@@ -17,6 +18,7 @@ import { revealedTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export const SUPPLY_POST = 711;
+const BOSS_POINTS = 13;
 const BOSS_TROOPS = 13_000n * RESOURCE_PRECISION_BIGINT;
 const BOSS_TROOPS_LEFT = 5_000n * RESOURCE_PRECISION_BIGINT;
 const ARMY_TROOPS = 20_000n * RESOURCE_PRECISION_BIGINT;
@@ -70,6 +72,20 @@ export function veilBossScenario(): LabScenario {
       "VeilBoss",
       BOSS_TROOPS,
     ),
+    {
+      model: "VeilBoss",
+      key: "0x1ab97",
+      value: wire({
+        game_id: 1,
+        structure_id: 7n,
+        epoch: dayOf(readExpeditionRules(store, 1)!, game.startsAt)!.index,
+        kind: "Kitsune",
+        points: BOSS_POINTS,
+        troops_counted: 0n,
+        site_id: BigInt(SITE),
+        beaten: false,
+      }),
+    },
   ] as never);
   return {
     ...game,

@@ -40,6 +40,7 @@ import {
   formatFigure,
   frontierTroopName,
   type TroopType,
+  type VeilBossKind,
   formatPercent,
   formatCount,
   formatDate,
@@ -455,6 +456,32 @@ const SUPPLY_POST = {
   endsIn: (seconds: number | undefined) => `Ends in ${dayLength(seconds)}`,
   inRange: "Armies in range",
   beside: (count: number) => `${formatExact(count)} beside Outpost`,
+} as const;
+const ofAHundred = (percent: number): string => formatPercent(percent / 100);
+const VEIL_BOSS = {
+  now: "Now",
+  most: "At most",
+  power: "Power",
+  powerOf: {
+    Hydra: (n) => `Venom ${formatExact(n)}`,
+    Wyvern: (n) => `Inferno ${ofAHundred(n)}`,
+    Ammit: (n) => `Thick Hide ${ofAHundred(n)}`,
+    Kappa: (n) => `Drain ${formatExact(n)}`,
+    Kitsune: (n) => `Charm ${ofAHundred(n)}`,
+    Basilisk: (n) => `Execution ${ofAHundred(n)}`,
+  } satisfies Record<VeilBossKind, (strength: number) => string>,
+  wins: {
+    Hydra: (n) => `Beat it: until the day ends, foes you hit lose ${formatExact(n)} troops a minute.`,
+    Wyvern: (n) => `Beat it: until the day ends, hits in a row on one foe add ${ofAHundred(n)} damage (up to 3).`,
+    Ammit: (n) => `Beat it: until the day ends, a shield of ${ofAHundred(n)} of your troops takes losses first.`,
+    Kappa: (n) => `Beat it: until the day ends, each hit takes ${formatExact(n)} stamina from a rival army.`,
+    Kitsune: (n) => `Beat it: until the day ends, foes you hit deal ${ofAHundred(n)} less damage.`,
+    Basilisk: (n) => `Beat it: until the day ends, a hit that kills ${ofAHundred(n)} of a foe kills it all.`,
+  } satisfies Record<VeilBossKind, (strength: number) => string>,
+  against: "The boss uses this power against you while it lives.",
+  grows: (troops: number, inTheFirstRing: number) =>
+    `Beating Veil beasts adds 1 point per ${formatExact(troops)} troops (${formatExact(inTheFirstRing)} in ring 1).`,
+  outpost: "Its tile becomes your Outpost until the day ends.",
 } as const;
 const SEASON_CLIMB = {
   rule: "Ranked by sites cleared, then deepest depth",
@@ -3101,6 +3128,7 @@ const en = {
   oathPick: OATH_PICK,
   siteOath: SITE_OATH,
   supplyPost: SUPPLY_POST,
+  veilBoss: VEIL_BOSS,
   seasonClimb: SEASON_CLIMB,
   lordsEarned: LORDS_EARNED,
   settingsWord: SETTINGS,

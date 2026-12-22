@@ -1,0 +1,100 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
+import { formatExact, sharedWords } from "@bibliothecadao/types";
+
+import { TARGET_MARKS } from "./site-marks";
+
+export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most">;
+
+const SIGN = 24;
+
+export const bossPowerLine = ({ kind, now }: VeilBossWorths, { type, tone }: HudLook): UiBox =>
+  row(
+    [
+      image(iconUrl("skull"), SIGN),
+      text(words.veilBoss.power, type.body, tone.ink),
+      text(words.veilBoss.powerOf[kind](now.power), type.strong, tone.gold),
+    ],
+    { gap: 8, align: "center" },
+  );
+
+export const bossWorths = (
+  { kind, now, most }: VeilBossWorths,
+  standing: { art: IconMeaning; troops: number },
+  look: HudLook,
+): UiBox => {
+  const rows = [
+    { sign: standing.art, name: words.troops, now: formatExact(standing.troops), most: formatExact(most.troops) },
+    {
+      sign: "skull" as const,
+      name: words.veilBoss.power,
+      now: words.veilBoss.powerOf[kind](now.power),
+      most: words.veilBoss.powerOf[kind](most.power),
+    },
+    {
+      sign: "fragment" as const,
+      name: sharedWords.fragments,
+      now: formatExact(now.fragments),
+      most: formatExact(most.fragments),
+    },
+  ];
+  return kitOf(look).list({
+    key: "boss-worths",
+    entries: rows,
+    rowOf: ({ sign, name }) => ({ key: name, lead: [image(iconUrl(sign), SIGN)], title: name }),
+    figuresOf: (worth) => [
+      { value: worth.now, label: words.veilBoss.now, tint: "gold", strong: true },
+      { value: worth.most, label: words.veilBoss.most, tint: "muted", strong: true },
+    ],
+    heads: { title: "", figures: [words.veilBoss.now, words.veilBoss.most] },
+    visibleRows: rows.length,
+    rowHeight: look.control,
+  });
+};
+
+export const bossWins = ({ kind, now }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox =>
+  row(
+    [
+      column([kitOf(look).paragraph({ parts: [{ bold: words.veilBoss.wins[kind](now.power) }] })], { grow: 1 }),
+      kitOf(look).iconButton(TARGET_MARKS.VeilBoss.word, iconUrl("help"), openHelp, { size: "small" }),
+    ],
+    { gap: 12, align: "center" },
+  );
+
+const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
+  { sign: "skull", line: words.veilBoss.against },
+  {
+    sign: "beasts",
+    line: words.veilBoss.grows(
+      rules.VEIL_BOSS_TROOPS_PER_POINT,
+      (rules.VEIL_BOSS_TROOPS_PER_POINT * 100) / rules.VEIL_BOSS_FIRST_RING_PERCENT,
+    ),
+  },
+  { sign: "flag", line: words.veilBoss.outpost },
+];
+
+export const bossHelp = (close: () => void, { look, width, height }: FrameSpace): UiBox =>
+  kitOf(look).frame({
+    title: TARGET_MARKS.VeilBoss.word,
+    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    width,
+    maxHeight: height,
+    attributes: { "data-kit-sheet": "" },
+    body: [
+      column(
+        BOSS_FACTS.map(({ sign, line }) =>
+          kitOf(look).listRow({
+            key: sign,
+            lead: [image(iconUrl(sign), SIGN)],
+            title: kitOf(look).paragraph({ parts: [line] }),
+          }),
+        ),
+        { gap: 8 },
+      ),
+    ],
+  });

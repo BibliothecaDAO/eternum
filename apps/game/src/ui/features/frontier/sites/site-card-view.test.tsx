@@ -48,6 +48,71 @@ const markOf = (side: Element | null, label: string) => side?.querySelector(`[ro
 const army = { art: "knight-t1" as const, troops: 5_000 };
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[role=dialog] button")];
 
+describe("the Veil boss's card", () => {
+  const worth = (points: number, power: number) => ({ points, troops: points * 1_000, fragments: points, power });
+  const boss = { kind: "Hydra" as const, now: worth(18, 18), most: worth(30, 30) };
+  const show = (card: Partial<SiteCard>) =>
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="VeilBoss"
+          beast={{ name: "Hydra", beast: "hydra", combatClass: "Archer" }}
+          army={null}
+          guard={18_000}
+          fight={undefined}
+          pay={null}
+          boss={boss}
+          verb={null}
+          onClose={() => {}}
+          {...card}
+        />,
+      ),
+    );
+  const dialog = () => document.querySelector("section[role=dialog]")!;
+  const rows = () => [...dialog().querySelectorAll("li")].map((row) => row.textContent);
+  const { veilBoss } = wordTable;
+  const wins = veilBoss.wins.Hydra(18);
+
+  it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {
+    show({ guard: 5_000 });
+    expect(rows()).toHaveLength(3);
+    expect(rows()[0]).toContain("5,000");
+    expect(rows()[0]).toContain("30,000");
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(18));
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(rows()[2]).toContain("18");
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+  });
+
+  it("gives the fight its place before an army, and keeps today's power and what beating it wins", () => {
+    show({
+      army,
+      fight: { troopsLost: 180, guardLeft: 0 },
+      verb: { kind: "attack", stamina: 30, onAttack: () => {} },
+    });
+    expect(rows()).toEqual([]);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+    expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(18));
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+  });
+
+  it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
+    show({});
+    const press = (name: string) =>
+      act(() =>
+        buttons()
+          .find((button) => button.getAttribute("aria-label") === name)!
+          .click(),
+      );
+    press(TARGET_MARKS.VeilBoss.word);
+    const told = dialog().textContent!.replace(/\s+/g, "");
+    for (const line of [veilBoss.against, veilBoss.grows(1_000, 2_000), veilBoss.outpost])
+      expect(told).toContain(line.replace(/\s+/g, ""));
+    press(wordTable.close);
+    expect(rows()).toHaveLength(3);
+  });
+});
+
 describe("a guarded site's card", () => {
   it("renders a Surface herd's reward beside its Victory verdict", () => {
     const { store, site, structure, attack } = campBeside("Beasts");

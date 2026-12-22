@@ -96,6 +96,7 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
           onClose: () => {},
         },
         null,
+        () => {},
         { look: FRONTIER_LOOK, width: 380, height: 700 },
       ),
     ),
