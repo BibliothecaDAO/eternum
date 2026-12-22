@@ -69,6 +69,7 @@ const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, pi
     pictureUrl: iconUrl(icon, 128),
     pictureSize: picture,
     state: worn ? "own" : standing === "owned" ? "plain" : "locked",
+    vivid: true,
     chosen: picked,
     corner:
       standing === "owned"

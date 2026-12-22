@@ -27,6 +27,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   foot?: UiNode;
   tint?: UiTint;
   state?: "plain" | "own" | "locked";
+  vivid?: boolean;
   chosen?: boolean;
   inPanel?: boolean;
   corner?: UiNode | null;
@@ -89,11 +90,10 @@ export const cardsOf = (look: UiLook) => {
   };
 
   const underPicture = (options: UiCardOptions): UiBox => {
-    const picture = pictureOf(options, PICTURE_SIZE.top);
     const { foot, ...told } = options;
     return column(
       [
-        column([headOf(options), picture && row([picture], { justify: "center" }), wordsOf(told, "center")], {
+        column([cornered(options), wordsOf(told, "center")], {
           gap: 4,
           pad: [0, PAD, 0, PAD],
           leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
@@ -102,6 +102,14 @@ export const cardsOf = (look: UiLook) => {
       ],
       { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
     );
+  };
+
+  const cornered = (options: UiCardOptions): UiBox | false => {
+    const head = headOf(options);
+    const picture = pictureOf(options, PICTURE_SIZE.top);
+    if (!picture) return head;
+    const over = head && { ...head, height: 0, offset: [0, -(options.pictureSize ?? PICTURE_SIZE.top)] as const };
+    return column([row([picture], { justify: "center" }), over]);
   };
 
   const overPicture = (options: UiCardOptions): UiBox => {
@@ -209,10 +217,10 @@ export const cardsOf = (look: UiLook) => {
       pad: CLEAR_OF_CARVING,
     });
 
-  const pictureOf = ({ pictureUrl, pictureSize, state }: UiCardOptions, usual: number): UiNode | undefined => {
+  const pictureOf = ({ pictureUrl, pictureSize, state, vivid }: UiCardOptions, usual: number): UiNode | undefined => {
     if (pictureUrl === undefined) return undefined;
     const size = pictureSize ?? usual;
-    return state === "locked" ? lockedPicture(pictureUrl, size) : image(pictureUrl, size);
+    return state === "locked" && !vivid ? lockedPicture(pictureUrl, size) : image(pictureUrl, size);
   };
 
   const wordsOf = ({ title, line, foot, state, pictureAt }: UiCardOptions, align: "start" | "center"): UiBox => {
