@@ -1822,11 +1822,11 @@ fn an_army_loses_the_poison_of_its_ring_each_minute_in_the_grown_deep() {
 fn every_core_and_mine_of_the_grown_deep_pays_its_rings_minute_shared_by_its_guards_troops() {
     let board = full_grown_board(14, 0);
     size_two_play(board, "size-two paid tick", board.day_start + TICK);
-    let mut rich = 0;
-    let mut plain = 0;
-    interact_with_state(
+    let paid = interact_with_state(
         board.d.games,
         || {
+            let mut rich = 0;
+            let mut plain = 0;
             for index in 0..board.guards.len() {
                 let guard = *board.guards.at(index);
                 let site = crate::logic::deep_sites::site(
@@ -1841,21 +1841,21 @@ fn every_core_and_mine_of_the_grown_deep_pays_its_rings_minute_shared_by_its_gua
                 } else {
                     continue;
                 };
-                let pay = if site.ring == 2 {
+                if site.ring == 2 {
                     rich += 1;
-                    800
                 } else {
                     plain += 1;
-                    400
-                };
+                }
+                let pay = crate::logic::deep_rules::ring_rules(2, site.ring).pay;
                 assert_eq!(
                     crate::logic::resources::balance(home, resource),
-                    pay * crate::rules::RESOURCE_PRECISION / crate::rules::DEEP_GUARD_SLOTS.into(),
+                    pay / crate::rules::DEEP_GUARD_SLOTS.into(),
                 );
             }
+            (rich, plain)
         },
     );
-    assert_eq!((rich, plain), (24, 24));
+    assert_eq!(paid, (24, 24));
 }
 
 #[derive(Drop, Serde)]
