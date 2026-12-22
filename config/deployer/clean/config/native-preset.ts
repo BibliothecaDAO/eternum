@@ -224,6 +224,19 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
   };
 }
 
+function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rings"]>) {
+  return {
+    width: rings.width,
+    guards: rings.layers.map(({ guards, spreadPercent, darkGrowthPercent }) =>
+      guards.map((troops, ring) => ({
+        troops,
+        spread_percent: spreadPercent,
+        growth_percent: ring === guards.length - 1 ? darkGrowthPercent : 0,
+      })),
+    ),
+  };
+}
+
 function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   return {
     mode: new CairoCustomEnum({ Single: {} }),
@@ -246,6 +259,7 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
       beast_strong_lower: depth.beastStrongLower,
       beast_strong_upper: depth.beastStrongUpper,
     })),
+    ...(preset.rings && { rings: buildRings(preset.rings) }),
     realms: {
       resources: amounts(config.startingResources, config.resources.resourcePrecision),
       starting_troops: preset.startingTroops.map((name) => new CairoCustomEnum({ [name]: {} })),

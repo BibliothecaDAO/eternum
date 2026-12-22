@@ -369,39 +369,6 @@ pub fn spend_stamina(
         );
 }
 
-pub fn frontier_guard(
-    category: u8,
-    depth: crate::expeditions::DepthRules,
-    seed: u256,
-    rules: crate::rules::SliceRules,
-    timestamp: u64,
-    band: bool,
-) -> Troops {
-    let (lower, upper): (u128, u128) = if category == crate::taxonomy::RIFT_CATEGORY {
-        (depth.rift_guard_lower.into(), depth.rift_guard_upper.into())
-    } else {
-        (depth.site_guard_lower.into(), depth.site_guard_upper.into())
-    };
-    let count = if category == crate::taxonomy::BEASTS_CATEGORY {
-        let (lower, upper) = if !band {
-            (depth.beast_weak_lower, depth.beast_weak_upper)
-        } else {
-            (depth.beast_strong_lower, depth.beast_strong_upper)
-        };
-        Into::<u16, u128>::into(lower) + crate::random::range(seed, 1, (upper - lower).into() + 1)
-    } else {
-        // Preset validation makes both inclusive endpoints reachable on the grid.
-        let step: u128 = depth.guard_step.into();
-        lower + step * crate::random::range(seed, 1, (upper - lower) / step + 1)
-    };
-    let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
-        TroopType::Archer
-    } else {
-        TroopType::Knight
-    };
-    discovered_guard(troop, TroopTier::T1, count, rules, timestamp)
-}
-
 pub fn ruin_guard(
     relic: crate::army_relics::ArmyRelic, depth: u8, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> Troops {

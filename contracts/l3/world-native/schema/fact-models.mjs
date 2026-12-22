@@ -839,6 +839,20 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::expeditions::RingGuard",
+    members: [
+      { name: "troops", type: "core::integer::u32" },
+      { name: "spread_percent", type: "core::integer::u8" },
+      { name: "growth_percent", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::ExpeditionDark",
+    members: [{ name: "opened", type: "core::integer::u32" }],
+  },
+  {
+    type: "struct",
     name: "world_native::map::TileOpt",
     members: [
       {
@@ -1159,6 +1173,7 @@ const presetDerivedModels = new Set([
   "RealmGrants",
   "VillageRules",
   "DepthRules",
+  "RingGuard",
   "ChestRules",
   "DeepRules",
 ]);
@@ -1299,6 +1314,7 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositSource"),
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
+    model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
       "game",
@@ -1743,6 +1759,16 @@ export function defineFactModels({ struct, model: declare }) {
       struct("expeditions::DepthRules"),
     ),
     model(
+      "RingGuard",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "layer", type: "core::integer::u8" },
+        { name: "ring", type: "core::integer::u8" },
+      ],
+      struct("expeditions::RingGuard"),
+    ),
+    model(
       "GameRelease",
       "game",
       [{ name: "game_id", type: "core::integer::u32" }],
@@ -1931,6 +1957,7 @@ export const syncScopes = {
       "StaminaTierRules",
       "ArmySlotRules",
       "DepthRules",
+      "RingGuard",
       "GameRegistry",
       "GameRelease",
       "SliceRules",
@@ -1997,6 +2024,7 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
   AspectActivity: shared,

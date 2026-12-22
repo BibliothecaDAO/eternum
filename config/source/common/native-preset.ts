@@ -141,4 +141,12 @@ export interface NativePreset {
     revealSiteNeighbors: boolean;
     chest: ChestTiers;
   }>;
+  rings?: {
+    width: number;
+    layers: ReadonlyArray<{
+      guards: readonly number[];
+      spreadPercent: number;
+      darkGrowthPercent: number;
+    }>;
+  };
 }

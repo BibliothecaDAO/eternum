@@ -823,7 +823,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
     let precision = crate::rules::RESOURCE_PRECISION;
     let perfection = detection | crate::oaths::bit(crate::oaths::PERFECTION);
     let army_troops = 2000 * precision;
-    let reveal_base = army_troops * crate::logic::expeditions::depth_rules(0).reveal_percent.into() / 100;
+    let reveal_base = army_troops * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into() / 100;
     for (oaths, found, reveal_percent, clear_percent) in array![
         (detection, true, 100_u128, 100_u128), (0, false, 100, 0), (detection | brilliance | rage, true, 125, 125),
         (perfection, true, 100, 150),
@@ -863,7 +863,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
         let receipt = snforge_std::interact_with_state(
             d.games, || crate::logic::expeditions::expedition_site(site).unwrap().clear.unwrap(),
         );
-        let camp_base = guard * crate::logic::expeditions::depth_rules(0).camp_labor_bps.into() / 10000;
+        let camp_base = guard * crate::logic::expedition_rules::depth_rules(0).camp_labor_bps.into() / 10000;
         assert_eq!(
             receipt.reward,
             Some(
@@ -928,7 +928,12 @@ fn detection_uses_only_its_armys_streak_on_the_next_explore() {
 fn detection_leaves_the_spire_chance_of_a_reveal_unchanged() {
     for oaths in array![0_u16, crate::oaths::bit(crate::oaths::DETECTION)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let army = super::registrar::strong_frontier_army(d, game_id, key);
+        let strong = super::registrar::strong_frontier_army(d, game_id, key);
+        let center = crate::expeditions::region_center(strong.coord, crate::logic::settlement::spacing());
+        let army = crate::troops::ExplorerTroops {
+            coord: crate::geometry::neighbor_at_distance(center, 0, 13), ..strong,
+        };
+        super::resource_commands::set_explorer_fixture(d.games, key, army);
         let home = snforge_std::interact_with_state(
             d.games,
             || {

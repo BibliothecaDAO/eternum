@@ -28,6 +28,8 @@ pub mod deposits;
 pub mod discovery;
 pub mod economy;
 pub mod entry;
+#[cfg(not(feature: "blitz"))]
+pub mod expedition_rules;
 pub mod expeditions;
 pub mod extraction;
 pub mod fragments;
@@ -80,4 +82,4 @@ pub mod troops;
 pub mod upgrades;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{construction, stores};
+pub use blitz::{construction, expedition_rules, stores};

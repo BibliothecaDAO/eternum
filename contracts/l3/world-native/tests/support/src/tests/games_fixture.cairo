@@ -27,7 +27,13 @@ pub mod GamesFixture {
         TContractState, +Drop<TContractState>,
     > of crate::expeditions::IExpeditionRules<TContractState> {
         fn depth_rules(self: @TContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
-            crate::logic::expeditions::depth_rules(depth)
+            crate::logic::expedition_rules::depth_rules(depth)
+        }
+        fn ring_guard(self: @TContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingGuard {
+            crate::logic::expedition_rules::ring_guard(layer, ring)
+        }
+        fn expedition_dark(self: @TContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
+            crate::logic::expeditions::dark(key)
         }
     }
 

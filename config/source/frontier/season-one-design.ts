@@ -187,11 +187,14 @@ export const seasonOneDesign = {
     riftEssencePercentByLayer: [150, 150, 150],
   },
   beasts: {
-    herdByLayer: [350, 700, 1400],
-    bandByLayer: [450, 900, 1800],
-    campByLayer: [1300, 2600, 5200],
-    riftByLayer: [1500, 3000, 6000],
+    ringWidth: 5,
+    troopsByLayerAndRing: [
+      [1_000, 2_000, 4_000, 8_000],
+      [2_000, 4_000, 8_000, 16_000],
+      [2_000, 4_000, 8_000, 16_000],
+    ],
     spreadPercent: 10,
+    darkGrowthPercentByLayer: [5, 10, 10],
   },
   fragments: {
     troopsPerCacheGlory: 100,

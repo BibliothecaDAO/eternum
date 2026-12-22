@@ -189,6 +189,10 @@ pub mod MapState {
                 storage_key,
                 next.map(|occupancy| crate::map::occupancy_bits(occupancy)).unwrap_or(0).try_into().unwrap(),
             );
+        let coord = crate::troops::Coord { alt: key.alt, x: key.col, y: key.row };
+        if next.is_none() && crate::logic::expedition_rules::is_dark(coord) {
+            write_terrain(key, 0);
+        }
         let mut keys = array![];
         key.serialize(ref keys);
         match next {
@@ -288,17 +292,13 @@ pub mod MapLogic {
             // Every guarded structure an expedition discovers is a site whose guard follows its kind and depth.
             assert!(crate::expeditions::is_site_category(category), "invalid guarded structure category");
             let guards = {
-                let depth = crate::logic::expeditions::depth_rules_at(
-                    key.game_id, crate::structures::structure_coord(key),
-                );
+                let coord = crate::structures::structure_coord(key);
                 let guard = if category == crate::taxonomy::RUIN_CATEGORY {
                     let relic = crate::logic::army_relics::ruin(key).expect('missing ruin relic');
-                    let layer = crate::logic::expeditions::depth_at(
-                        key.game_id, crate::structures::structure_coord(key),
-                    );
+                    let layer = crate::logic::expeditions::depth_at(key.game_id, coord);
                     crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
                 } else {
-                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp, band)
+                    crate::logic::expeditions::site_guard(key.game_id, coord, category, band, seed, rules, timestamp)
                 };
                 array![guard].span()
             };

@@ -77,15 +77,6 @@ export const frontierSeasonOnePreset = {
   depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
     ...depth,
     campLaborBps: seasonOneDesign.exploration.campLaborPercentByLayer[index]! * 100,
-    siteGuardLower: 1170 * 2 ** index,
-    siteGuardUpper: 1430 * 2 ** index,
-    riftGuardLower: 1350 * 2 ** index,
-    riftGuardUpper: 1650 * 2 ** index,
-    guardStep: 10,
-    beastWeakLower: 315 * 2 ** index,
-    beastWeakUpper: 385 * 2 ** index,
-    beastStrongLower: 405 * 2 ** index,
-    beastStrongUpper: 495 * 2 ** index,
     chest: layerRuinOdds[index]!,
   })),
   board: {

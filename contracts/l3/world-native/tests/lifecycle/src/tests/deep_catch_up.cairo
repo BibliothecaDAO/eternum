@@ -1162,7 +1162,7 @@ fn two_to_three_rollover_fits_when_yesterdays_armies_occupy_every_new_site() {
     let new_count = crate::deep::site_count(3);
     assert_eq!(site_count(d, game_id), old_count);
 
-    let source = prepare_descent(owner, game_id, home, 1, now);
+    let source = prepare_descent(owner, game_id, home, now);
     let tiles = interact_with_state(
         d.games,
         || {
@@ -1385,11 +1385,11 @@ fn battlefield_position(d: Deployment, army: ExplorerKey, coord: crate::troops::
     );
 }
 
-fn prepare_descent(d: Deployment, game_id: u32, home: u64, day: u64, now: u64) -> ExplorerKey {
-    prepare_descent_with_root(d, game_id, home, day, now, 987654321)
+fn prepare_descent(d: Deployment, game_id: u32, home: u64, now: u64) -> ExplorerKey {
+    prepare_descent_with_root(d, game_id, home, now, 987654321)
 }
 
-fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, day: u64, now: u64, root: u256) -> ExplorerKey {
+fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, now: u64, root: u256) -> ExplorerKey {
     let count = 10;
     world_test_support::tests::resource_commands::grant(
         d,
@@ -1407,11 +1407,6 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, day: u64, n
     let spacing = crate::logic::settlement::spacing();
     let coord = crate::troops::Coord { y: explorer.coord.y + 2 * spacing, ..explorer.coord };
     battlefield_position(d, army, coord);
-    let key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch: day, depth: 2 };
-    let spire = crate::geometry::neighbor(coord, 0);
-    interact_with_state(d.games, || {
-        while !crate::logic::spires::discover(key, spire, 0) {}
-    });
     army
 }
 
@@ -1473,12 +1468,12 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     battlefield_position(owner, old_shell, crowd_tile(tiles, 1));
     battlefield_position(owner, old_other, crowd_tile(tiles, 2));
 
-    let first = prepare_descent(owner, game_id, home, 1, now);
+    let first = prepare_descent(owner, game_id, home, now);
     applied(owner, game_id, enter_deep(first), now);
     assert_eq!(super::army_activity::army(owner, first).coord, crowd_tile(tiles, 0));
     interact_with_state(owner.games, || assert!(crate::logic::troops::explorer(old_gate).is_none()));
 
-    let second = prepare_descent(second_owner, game_id, second_home, 1, now);
+    let second = prepare_descent(second_owner, game_id, second_home, now);
     applied(second_owner, game_id, enter_deep(second), now);
     assert_eq!(super::army_activity::army(owner, second).coord, crowd_tile(tiles, 1));
     interact_with_state(
@@ -1556,7 +1551,7 @@ fn an_arrival_through_two_hundred_live_armies_fits_one_play() {
     let home = *homes.at(0);
     let crowd = crowd_vector();
     let now = roll_to_point_zero(owner, game_id, home, crowd.root);
-    let army = prepare_descent(owner, game_id, home, 1, now);
+    let army = prepare_descent(owner, game_id, home, now);
     let tiles = crowd.tiles;
     let mut occupied = array![];
     for index in 0..count {
@@ -1681,7 +1676,6 @@ fn assert_jump(whole: bool) {
     let visitor_home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, visitor.actor));
     let old_army = first_army(d, game_id, visitor_home);
     let spacing = crate::logic::settlement::spacing();
-    assert_eq!(spacing, 100);
     let old_edge = crate::deep::to_coord(12, 12, spacing);
     battlefield_position(d, old_army, old_edge);
     let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_sites::rules());
@@ -1703,9 +1697,9 @@ fn assert_jump(whole: bool) {
             crate::logic::deep_sites::record_day_draw(game_id, 1, root);
         });
         unbudgeted_roll(d, game_id, end, 54321);
-        prepare_descent(owner, game_id, home, 1, end)
+        prepare_descent(owner, game_id, home, end)
     } else {
-        let arrival = prepare_descent_with_root(owner, game_id, home, 1, end, root);
+        let arrival = prepare_descent_with_root(owner, game_id, home, end, root);
         assert_eq!(stored_day(d, game_id, 1).unwrap().size, 3);
         assert!(!day_ready(d, game_id, 1));
         assert!(interact_with_state(d.games, || crate::logic::deep::on_map(game_id, outside)));
@@ -1753,7 +1747,7 @@ fn a_refused_arrival_advances_rollover_without_costing_the_army() {
     let home = *homes.at(0);
     set_entries(d, game_id, 0, JUMP_ENTRIES);
     let end = to_the_day_turn(d, game_id, 0);
-    let arrival = prepare_descent_with_root(owner, game_id, home, 1, end, JUMP_ROOT);
+    let arrival = prepare_descent_with_root(owner, game_id, home, end, JUMP_ROOT);
     let rolled = rolled_sites(d, game_id, 1);
     assert_partial_roll(d, game_id, 1);
     let before = interact_with_state(
@@ -1803,7 +1797,7 @@ fn growth_moves_the_edge_with_the_day() {
     roll_until_ready(owner, game_id, home, 2, next, 54321);
     assert_eq!(stored_day(d, game_id, 2).unwrap().size, 2);
     assert_eq!(interact_with_state(d.games, || crate::logic::map::tile(outside_key)).unwrap().data, before);
-    let arrival = prepare_descent(owner, game_id, home, 2, next);
+    let arrival = prepare_descent(owner, game_id, home, next);
     applied(owner, game_id, enter_deep(arrival), next);
     battlefield_position(d, arrival, edge);
     applied(
