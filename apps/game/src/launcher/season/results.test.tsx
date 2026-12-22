@@ -51,6 +51,7 @@ const boardEntry = (address: string, rank: number, total: number) => ({
   level: 0,
 });
 const names = { row: null as number | null };
+const prized = { is: false };
 
 const signIn = () =>
   useIdentitySessionStore.setState({
@@ -63,6 +64,7 @@ const signIn = () =>
 
 beforeEach(() => {
   names.row = null;
+  prized.is = false;
   shard.isListed = false;
   appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
@@ -77,8 +79,13 @@ beforeEach(() => {
       "/api/guardian": () => GUARDIAN,
       "/games/3/leaderboard": () => ({
         mode: "frontier",
-        entries: [boardEntry("0xa1", 1, 90), boardEntry(OWN, 2, 60)],
-        prize: null,
+        entries: [
+          boardEntry("0xa1", 1, 90),
+          { ...boardEntry(OWN, 2, 60), rewards: { lords: "1500", essence: "0", labor: "0" } },
+        ],
+        prize: prized.is
+          ? { pool: "90000", top_n: 3, count: 2, awards: [{ rank: 2, address: OWN, lords: "30000" }] }
+          : null,
       }),
       "/api/directory/history": () => ({ games: [], next: null, failures: [] }),
       "/api/profiles": () => ({ profiles: {} }),
@@ -154,6 +161,15 @@ it("shows a player of a listed ended season their place and what they did", asyn
   const page = await open(LISTED);
   await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("2")}`));
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
+});
+
+it("tells a prized player's prize apart from the LORDS they earned in play", async () => {
+  shard.isListed = true;
+  prized.is = true;
+  signIn();
+  const page = await open(LISTED);
+  await settled(() => expect(resultIn(page)).toContain(`30,000 ${sharedWords.lords}${words.recap.prize}`));
+  expect(resultIn(page)).toContain(`1.5K${sharedWords.lords}`);
 });
 
 const SEASON_ONE_END = `${SEASON_ONE}?end`;

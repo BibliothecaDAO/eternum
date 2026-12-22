@@ -158,6 +158,7 @@ vi.mock("@/shell/frame/environment", async (original) => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
+import type { ShopPaymentMethods } from "@realms-world/identity";
 import { bundleForFragments, formatDollars, RealmLevels, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -841,8 +842,25 @@ it("offers a player short of Fragments the bundle that covers a supply, and open
   const bundle = bundleForFragments(supplyPrice)!;
   const { page } = await openShop();
   await askSupply(page);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.short(0, bundle.fragments, bundle.cents));
   await press(page, words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)));
   await settled(() => expect(price).toHaveBeenCalledWith(GAME, bundle.fragments));
+});
+
+it("asks which wallet only once the ways to pay are read, never over a token window already open", async () => {
+  const read = Promise.withResolvers<ShopPaymentMethods>();
+  vi.mocked(identityClient.shopPaymentMethods).mockReturnValue(read.promise);
+  const price = pricesFragments();
+  const { page } = await openInGame();
+  await askInGame(GAME, 500, null);
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.walletPending));
+  expect(payTokens(page)).toEqual([]);
+  expect(price).not.toHaveBeenCalled();
+  await act(async () =>
+    read.resolve({ starknet: true, evm: null, stripe: { publishableKey: "pk_test" }, layerswap: null }),
+  );
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.methods.stripe));
+  expect(price).not.toHaveBeenCalled();
 });
 
 it("sells nothing into a practice game its link names, and says why", async () => {
