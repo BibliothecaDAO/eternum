@@ -1,4 +1,4 @@
-import { type ComponentType, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { useQuery } from "@tanstack/react-query";
 import type { Partner } from "@realms-world/identity";
@@ -6,8 +6,7 @@ import type { Partner } from "@realms-world/identity";
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
-import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
-import type { StandingPopup as PopupContent } from "@/ui/features/frontier/popups/standing-popup-screen";
+import { MessageCard } from "@/launcher/windows/message-card";
 
 import { useStandingPrompt } from "../standing-prompts";
 
@@ -111,9 +110,7 @@ export const PartnerCheckCard = ({
   step,
   onCheck,
   onClose,
-  Card,
 }: {
-  Card: ComponentType<PopupContent>;
   partner: Partner;
   step: PartnerCheckStep;
   onCheck: () => void;
@@ -122,8 +119,8 @@ export const PartnerCheckCard = ({
   const view = cardViewOf(partner, step);
   const waiting = WAITING.includes(step);
   return (
-    <Card
-      prompt="partner-check"
+    <MessageCard
+      name="partner-check"
       title={view.title}
       painting="season-citadel"
       focus={[0.5, 0.3]}
@@ -145,9 +142,7 @@ export const PartnerCheckFlow = ({
   privyAppId,
   opening,
   onClose,
-  Card,
 }: {
-  Card: ComponentType<PopupContent>;
   partner: Partner;
   privyAppId: string | null;
   opening: PartnerCheckStep;
@@ -164,7 +159,7 @@ export const PartnerCheckFlow = ({
   };
   return (
     <>
-      <PartnerCheckCard Card={Card} partner={partner} step={step} onCheck={check} onClose={onClose} />
+      <PartnerCheckCard partner={partner} step={step} onCheck={check} onClose={onClose} />
       {privyAppId && WAITING.includes(step) && (
         <Suspense fallback={null}>
           <PartnerWalletProof key={attempt} partner={partner} privyAppId={privyAppId} onStep={setStep} />
@@ -186,13 +181,5 @@ export const PartnerCheckPopup = ({ clear }: { clear: boolean }) => {
     if (prompt.open && partner !== null) setAsked(partner);
   }, [prompt.open, partner]);
   if (!prompt.open || partner === null) return null;
-  return (
-    <PartnerCheckFlow
-      Card={StandingPopup}
-      partner={partner}
-      privyAppId={privyAppId}
-      opening="ask"
-      onClose={prompt.close}
-    />
-  );
+  return <PartnerCheckFlow partner={partner} privyAppId={privyAppId} opening="ask" onClose={prompt.close} />;
 };

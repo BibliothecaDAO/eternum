@@ -4,8 +4,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
 
-import { PageFrame } from "./frame/page-frame";
-
 export const NothingHere = () => (
   <div className="state-card-stage" data-state-card="not-found">
     <AppPanel className="w-full max-w-dialog">
@@ -21,10 +19,4 @@ export const NothingHere = () => (
       </div>
     </AppPanel>
   </div>
-);
-
-export const NotFoundPage = () => (
-  <PageFrame painting="stormy" stage>
-    <NothingHere />
-  </PageFrame>
 );

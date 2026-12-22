@@ -33,7 +33,7 @@ import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
 import { FrontierDesktop } from "@/ui/features/frontier/hud/frontier-desktop";
 import { PhoneTabBar, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
-import { WhatsNewPopupCard } from "@/ui/features/frontier/whats-new-popup";
+import { NewsCard } from "@/launcher/windows/news-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
@@ -966,7 +966,7 @@ export const HudLab = () => {
             reason={lab.alertsReason ?? "calm"}
           />
         )}
-        {lab.whatsNew && <WhatsNewPopupCard close={noop} />}
+        {lab.whatsNew && <NewsCard close={noop} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}

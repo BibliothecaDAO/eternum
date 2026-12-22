@@ -15,6 +15,7 @@ import { switchOf } from "./parts/switch";
 import { overSceneOf } from "./parts/over-scene";
 import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
+import { messageCardOf } from "./parts/message-card";
 import { nameOf } from "./parts/name";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
@@ -354,6 +355,7 @@ export const kitOf = (look: UiLook) => {
     menu: menuOf(look),
     ...fieldsOf(look),
     ...windowsOf(look),
+    messageCard: messageCardOf(look, button),
   };
 };
 
@@ -391,6 +393,7 @@ export const {
   posterSheet,
   litIcon,
   frame,
+  messageCard,
   switch: switchNode,
   typingField,
   codeBoxes,

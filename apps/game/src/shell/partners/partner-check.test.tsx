@@ -10,7 +10,6 @@ import { nonEmpty } from "@/testing/non-empty";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
 import { words } from "@/ui/design-system/kit/words";
-import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
 
 import { PartnerCheckCard, PartnerCheckFlow, PartnerCheckPopup, type PartnerCheckStep } from "./partner-check";
 
@@ -85,7 +84,7 @@ it("keeps the popup up on the verified card once the account is tagged, until th
     partners.mockResolvedValue({ privyAppId: "privy", partners: [TAGGED] });
     return { verdict: "verified", wallet: WALLET, verifiedAt: 1_765_300_000 };
   });
-  const line = () => document.body.querySelector("[data-popup-line]")?.textContent ?? null;
+  const line = () => document.body.querySelector("[data-message-line]")?.textContent ?? null;
   const popup = await render(<PartnerCheckPopup clear />);
   await vi.waitFor(() => expect(line()).toBe(words.partnerCheck.line("clash-of-coins")));
 
@@ -142,14 +141,13 @@ it("says on the card what each step of the check means and offers the one thing 
     const pressed: string[] = [];
     const card = await render(
       <PartnerCheckCard
-        Card={StandingPopup}
         partner="clash-of-coins"
         step={step}
         onCheck={() => pressed.push("check")}
         onClose={() => pressed.push("close")}
       />,
     );
-    expect(document.body.querySelector("[data-popup-line]")?.textContent).toBe(say.line);
+    expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(say.line);
     if (say.action) await card.press(say.action);
     await card.press(say.dismiss);
     expect(pressed).toEqual(say.action ? ["check", "close"] : ["close"]);
@@ -159,17 +157,11 @@ it("says on the card what each step of the check means and offers the one thing 
 
 it("says the check could not run when no wallet chooser is configured, instead of waiting for a wallet", async () => {
   const card = await render(
-    <PartnerCheckFlow
-      Card={StandingPopup}
-      partner="clash-of-coins"
-      privyAppId={null}
-      opening="ask"
-      onClose={() => undefined}
-    />,
+    <PartnerCheckFlow partner="clash-of-coins" privyAppId={null} opening="ask" onClose={() => undefined} />,
   );
 
   await card.press(words.partnerCheck.check);
 
-  expect(document.body.querySelector("[data-popup-line]")?.textContent).toBe(words.partnerCheck.failed);
+  expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(words.partnerCheck.failed);
   await card.done();
 });

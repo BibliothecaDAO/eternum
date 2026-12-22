@@ -30,7 +30,7 @@ import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
-import { NotFoundPage } from "../not-found";
+import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { PlacePage } from "@/launcher/place-page";
@@ -100,7 +100,7 @@ import {
   sharedPoolsKey,
   type SeasonRewardLedgerRead,
 } from "../value/season-reward";
-import { SeasonRewardProvider } from "../value/season-end-popup";
+import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 
@@ -167,7 +167,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="*" element={<LostPage />} />
         </Routes>
       </SeasonRewardProvider>
     </PageAddress.Provider>
