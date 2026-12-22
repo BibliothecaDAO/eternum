@@ -16,7 +16,7 @@ import { ownerOf, walletDeploymentOf } from "./default-wallets";
 import type { DefaultWalletRow } from "./default-wallets";
 import { PaymasterRefusedError, walletExecutionOf } from "./paymaster";
 import type { Paymaster } from "./paymaster";
-import { queueRecoveryPushes } from "./wallet-recovery-push";
+import { queueRecoveryPushes, recoveryNoticeId } from "./wallet-recovery-push";
 
 /**
  * A lost passkey's recovery of a default wallet, on the Ready 0.5 account's own owner escape: the guardian starts it,
@@ -365,12 +365,23 @@ const recordExecution = (
     db
       .prepare(`INSERT OR IGNORE INTO wallet_change_notices (id, email, address, kind) VALUES (?, ?, ?, 'recovery')`)
       .bind(attempt, email, row.address),
-    queueRecoveryPushes(db, row.realms_id, attempt),
+    queueRecoveryPushes(db, row.realms_id, attempt, "recovery"),
   ]);
 
 /** This attempt, proven unsent: it and its notice go; any other attempt is untouched. */
 const releaseAttempt = (db: D1Database, realmsId: string, attempt: string) =>
   db.batch(forgetAttempt(db, realmsId, attempt));
+
+const tellRecovered = (db: D1Database, { attempt, realms_id, address }: RecoveryAttempt) => [
+  db
+    .prepare(
+      `INSERT OR IGNORE INTO wallet_change_notices (id, email, address, kind)
+       SELECT ?1, "email", ?2, 'recovered' FROM "user" WHERE "realmsId" = ?3
+         AND EXISTS (SELECT 1 FROM wallet_recoveries WHERE realms_id = ?3 AND attempt = ?4)`,
+    )
+    .bind(recoveryNoticeId(attempt, "recovered"), address, realms_id, attempt),
+  queueRecoveryPushes(db, realms_id, attempt, "recovered"),
+];
 
 const forgetAttempt = (db: D1Database, realmsId: string, attempt: string) => [
   db.prepare(`DELETE FROM wallet_recoveries WHERE realms_id = ? AND attempt = ?`).bind(realmsId, attempt),
@@ -390,6 +401,7 @@ const settle = (
           db
             .prepare(`UPDATE default_wallets SET credential_id = ?, public_key_x = ? WHERE realms_id = ?`)
             .bind(adopted.credentialId, adopted.publicKeyX, attempt.realms_id),
+          ...tellRecovered(db, attempt),
         ]
       : []),
     ...forgetAttempt(db, attempt.realms_id, attempt.attempt),

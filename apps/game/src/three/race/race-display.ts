@@ -9,15 +9,13 @@ export interface RaceDisplay {
   shadows: boolean;
 }
 
-const FULL_WEBGPU_PIXEL_RATIO_CAP = 2;
-
 export function raceDisplay(
   device: GraphicsDevice,
   { quality, shadows }: GraphicsPreferences,
   devicePixelRatio: number,
 ): RaceDisplay {
   const { maxFps, visuals } = createRenderProfile(quality, shadows);
-  const cap = device.drawsWithWebGpu && quality === "high" ? FULL_WEBGPU_PIXEL_RATIO_CAP : visuals.pixelRatio;
+  const cap = (quality === "high" && device.look.highRacePixelRatio) || visuals.pixelRatio;
   return {
     maxFps,
     pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio, cap }),

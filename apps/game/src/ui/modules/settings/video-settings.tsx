@@ -1,3 +1,4 @@
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { pageNavigation } from "@/utils/page-navigation";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import {
@@ -13,7 +14,11 @@ import { words } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { useState } from "react";
 
-const NO_RENDERER_YET: GraphicsDevice = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: false };
+const NO_RENDERER_YET: GraphicsDevice = {
+  look: BACKEND_LOOKS.webgpu,
+  compilesShadersSynchronously: false,
+  isPhone: false,
+};
 
 export function VideoSettings() {
   const graphics = settledGraphics();

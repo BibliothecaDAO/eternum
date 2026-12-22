@@ -81,6 +81,44 @@ export const walletRecoveryEmail = (options: {
   });
 };
 
+export const walletRecoveredEmail = (options: {
+  to: string;
+  wallet: string;
+  appUrl: string;
+  contactUrl: string;
+  idempotencyKey: string;
+}): Email => {
+  const done = "A new passkey now opens your Realms wallet. The old passkey no longer works.";
+  const label = "Your Realms wallet";
+  const notYou: readonly Line[] = [
+    { heading: "Not you?" },
+    "Recovery is finished and can no longer be cancelled.",
+    "1. Change your email password.",
+    {
+      parts: [
+        "2. ",
+        { text: "Contact us on Discord", link: options.contactUrl },
+        " so we can help with your Realms account.",
+      ],
+    },
+  ];
+  return playerEmail({
+    to: options.to,
+    appUrl: options.appUrl,
+    idempotencyKey: options.idempotencyKey,
+    subject: "Realms wallet recovery finished",
+    preheader: "A new passkey now opens your Realms wallet. Not you? Contact us.",
+    art: "wallet-recovered",
+    lines: [done],
+    detail: options.wallet,
+    detailLabel: label,
+    after: notYou,
+    action: "Open Realms",
+    because: `Sent to ${options.to} for your Realms account.`,
+    text: [done, `${label}: ${options.wallet}`, ...notYou.flatMap(plainLine)].join("\n\n"),
+  });
+};
+
 export const newsEmail = (options: {
   to: string;
   appUrl: string;
@@ -100,6 +138,7 @@ type Link = { text: string; link: string };
 
 export type Line =
   | string
+  | { heading: string }
   | { parts: readonly (string | Link)[] }
   | { image: InlineImage; alt: string }
   | { label: string; codes: readonly string[] }
@@ -107,6 +146,7 @@ export type Line =
 
 const plainLine = (line: Line): string[] => {
   if (typeof line === "string") return [line];
+  if ("heading" in line) return [line.heading];
   if ("parts" in line)
     return [line.parts.map((part) => (typeof part === "string" ? part : `${part.text} (${part.link})`)).join("")];
   if ("codes" in line) return [`${line.label}: ${line.codes.join(", ")}`];
@@ -126,6 +166,8 @@ interface PlayerMessage {
   code?: string;
   /** A value to check, such as an address, drawn whole. */
   detail?: string;
+  detailLabel?: string;
+  after?: readonly Line[];
   /** The one button, to the app. */
   action?: string;
   note?: string;
@@ -189,6 +231,7 @@ const linked = (part: string | Link) =>
 
 function lineRow(line: Line, padding: string): string {
   if (typeof line === "string") return row(padding, escape(line), text);
+  if ("heading" in line) return row(padding, `<b>${escape(line.heading)}</b>`, text);
   if ("parts" in line) return row(padding, line.parts.map(linked).join(""), text);
   if ("button" in line) return row("24px 40px 0", button(line.button, line.link));
   if ("image" in line)
@@ -230,11 +273,12 @@ function playerHtml(message: PlayerMessage): string {
       row(
         "16px 40px 0",
         box(
-          escape(message.detail),
+          `${message.detailLabel ? `<div style="${small}">${escape(message.detailLabel)}</div>` : ""}${escape(message.detail)}`,
           `padding:14px 16px;font-family:${MONO};font-size:14px;line-height:22px;color:${GOLD2};word-break:break-all`,
         ),
       ),
     );
+  rows.push(...(message.after ?? []).map((line, index) => lineRow(line, `${index === 0 ? 28 : 8}px 40px 0`)));
   if (message.action) rows.push(row("24px 40px 0", button(message.action, message.appUrl)));
   if (message.note) rows.push(row("24px 40px 0", escape(message.note), small));
   rows.push(

@@ -18,12 +18,7 @@ import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs"
 import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
 import { LAB_COPY_RULE, labCopyGuardConfigs } from "./lab-copy-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
-import {
-  POINT_LIGHT_RULE,
-  SOURCE_SCAN_RULE,
-  sourceRuleGuardConfigs,
-  UNSWEPT_NOISE_RULE,
-} from "./source-rule-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -462,7 +457,6 @@ const BASELINES = [
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
-  { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
   {
     rule: RENDERER_INTERFACE_RULE,
     file: "renderer-interface-baseline.json",

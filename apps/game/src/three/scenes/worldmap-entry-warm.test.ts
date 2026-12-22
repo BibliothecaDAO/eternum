@@ -1,89 +1,79 @@
+import { configManager } from "@bibliothecadao/eternum";
+import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
 import { afterEach, expect, it, vi } from "vitest";
-import type { GraphicsDevice } from "@/three/graphics-preferences";
+import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { settleGraphics } from "@/three/render-profile";
+import WorldmapScene from "./worldmap";
 
-const preparation = vi.hoisted(() => ({ settle: vi.fn() }));
-vi.mock("@/three/model-preparation", async (original) => ({
-  ...(await original<typeof import("@/three/model-preparation")>()),
-  whenModelPreparationSettles: preparation.settle,
-}));
+const KINDS_OF_CASTER = 4;
+const FIRST_DRAW = [
+  "compile the view",
+  "draw 0 kinds of shadow",
+  "draw 1 kinds of shadow",
+  "draw 2 kinds of shadow",
+  "draw 3 kinds of shadow",
+  "draw 4 kinds of shadow",
+];
+const WARM_UP = ["realm", "explore sites", "explore structures", "explore armies", "explore spire"];
 
-const { whenModelPreparationSettles } =
-  await vi.importActual<typeof import("@/three/model-preparation")>("@/three/model-preparation");
-const { configManager } = await import("@bibliothecadao/eternum");
-const { settleGraphics } = await import("@/three/render-profile");
-const { default: WorldmapScene } = await import("./worldmap");
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
-
-const NEVER_ENDS = () => new Promise<void>(() => {});
-
-const DESKTOP_ON_WEBGL = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: false };
-const PHONE_ON_WEBGL = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
-const PHONE_ON_WEBGPU = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true };
-
-const enteringTheMap = (device: GraphicsDevice, exploreSites?: () => Promise<void>) => {
-  const order: string[] = [];
-  const compilesBlockFrames = device.compilesShadersSynchronously;
-  settleGraphics(device);
-  const step = (name: string) => async () => void order.push(name);
-  vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
-  preparation.settle.mockImplementation(async (atMostMs: number, afterWork: Promise<unknown>) => {
-    const outcome = await whenModelPreparationSettles(atMostMs, afterWork);
-    order.push(`models ${outcome}`);
-    return outcome;
+const aStart = ({ oneShaderAtATime, isPhone }: { oneShaderAtATime: boolean; isPhone: boolean }) => {
+  settleGraphics({
+    look: BACKEND_LOOKS[oneShaderAtATime ? "webgl2-fallback" : "webgpu"],
+    compilesShadersSynchronously: oneShaderAtATime,
+    isPhone,
   });
-  const scene = Object.assign(Object.create(WorldmapScene.prototype), {
-    armyManager: { prepareCharacterRuntime: () => order.push("troops"), prewarmExploreModels: step("explore armies") },
-    mapSiteManager: { prewarmExploreSites: exploreSites ?? step("explore sites") },
-    structureManager: { prewarmExploreModels: step("explore structures") },
-    spireManager: { prewarmExploreModel: step("explore spire") },
-    sceneManager: { getSceneByName: () => ({ prepareAhead: () => order.push("realm") }) },
-    compilePipelines: Object.assign(async () => void order.push("compile the view"), {
-      blocksFrames: () => compilesBlockFrames,
-    }),
-    explorePrewarmCancelled: false,
-    scene: {},
+  vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
+  const casters = Array.from({ length: KINDS_OF_CASTER }, () => {
+    const cutOut = new MeshStandardMaterial({ alphaTest: 0.5 });
+    return Object.assign(new Mesh(new BoxGeometry(), cutOut), { castShadow: true });
+  });
+  const played: string[] = [];
+  const plays = (step: string) => async () => void played.push(step);
+  const mapSiteManager = { prewarmExploreSites: plays("explore sites") };
+  const start = Object.assign(Object.create(WorldmapScene.prototype), {
+    sceneManager: { getSceneByName: () => ({ prepareAhead: plays("realm") }) },
+    mapSiteManager,
+    structureManager: { prewarmExploreModels: plays("explore structures") },
+    armyManager: { prepareCharacterRuntime: plays("troops"), prewarmExploreModels: plays("explore armies") },
+    spireManager: { prewarmExploreModel: plays("explore spire") },
+    compilePipelines: Object.assign(plays("compile the view"), { blocksFrames: () => oneShaderAtATime }),
+    scene: new Scene().add(...casters),
+    drawWithShadows: async () => {
+      played.push(`draw ${casters.filter(({ layers }) => layers.mask !== 0).length} kinds of shadow`);
+      return true;
+    },
   }) as { waitForEntryModels(): Promise<void> };
-  return { order, entered: scene.waitForEntryModels() };
+  return { start, played, mapSiteManager };
 };
 
-it("warms the realm and every explore kind behind the doorway on a desktop where a compile would block the map's frames", async () => {
-  const { order, entered } = enteringTheMap(DESKTOP_ON_WEBGL);
-  await entered;
-  expect(order).toEqual([
-    "troops",
-    "realm",
-    "explore sites",
-    "explore structures",
-    "explore armies",
-    "explore spire",
-    "models settled",
-    "compile the view",
-  ]);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-it("leaves the realm and the explore kinds to after the map is interactive where compiles run beside the frames", async () => {
-  const { order, entered } = enteringTheMap(PHONE_ON_WEBGPU);
-  await entered;
-  expect(order).toEqual(["troops", "models settled", "compile the view"]);
+it.each([
+  { device: "a phone that compiles one shader at a time", oneShaderAtATime: true, isPhone: true, warmUp: [] },
+  { device: "a desktop that compiles one shader at a time", oneShaderAtATime: true, isPhone: false, warmUp: WARM_UP },
+  { device: "a desktop that compiles beside the frames", oneShaderAtATime: false, isPhone: false, warmUp: [] },
+])("starts on $device with one new kind of shadow a frame", async ({ warmUp, ...device }) => {
+  const { start, played } = aStart(device);
+
+  await start.waitForEntryModels();
+
+  expect(played).toEqual(["troops", ...warmUp, ...FIRST_DRAW]);
 });
 
-it("warms nothing behind the doorway on a phone that compiles one shader at a time", async () => {
-  const { order, entered } = enteringTheMap(PHONE_ON_WEBGL);
-  await entered;
-  expect(order).toEqual(["troops", "models settled", "compile the view"]);
-});
+it("draws the map after 10 s when the warm-up never ends", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { start, played, mapSiteManager } = aStart({ oneShaderAtATime: true, isPhone: false });
+  mapSiteManager.prewarmExploreSites = () => new Promise(() => {});
 
-it("enters the map 10 s after a warm-up step that never ends, as for models that never settle", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const { order, entered } = enteringTheMap(DESKTOP_ON_WEBGL, NEVER_ENDS);
-  await vi.advanceTimersByTimeAsync(9_999);
-  expect(order).toEqual(["troops", "realm"]);
-
-  await vi.advanceTimersByTimeAsync(1);
+  const entered = start.waitForEntryModels();
+  await vi.advanceTimersByTimeAsync(9_900);
+  expect(played).toEqual(["troops", "realm"]);
+  await vi.advanceTimersByTimeAsync(200);
   await entered;
-  expect(order).toEqual(["troops", "realm", "models timed-out", "compile the view"]);
+
+  expect(played).toEqual(["troops", "realm", ...FIRST_DRAW]);
 });

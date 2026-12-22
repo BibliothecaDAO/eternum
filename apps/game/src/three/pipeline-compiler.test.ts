@@ -2,7 +2,6 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  DirectionalLight,
   Group,
   HalfFloatType,
   InstancedMesh,
@@ -15,7 +14,7 @@ import {
   PointLight,
   Points,
   PointsMaterial,
-  RenderTarget,
+  type RenderTarget,
   Scene,
   Texture,
   type Camera,
@@ -224,99 +223,6 @@ describe("createPipelineCompiler", () => {
     expect(populatedPoints.visible).toBe(false);
   });
 
-  it("compiles against the screen the map draws to and the shadow pass for shadow casters, then restores state", async () => {
-    vi.stubGlobal(
-      "Image",
-      class {
-        src = "";
-        onload: (() => void) | null = null;
-      },
-    );
-    const scene = new Scene();
-    const camera = new PerspectiveCamera();
-    const sun = new DirectionalLight();
-    sun.castShadow = true;
-    const shadowMap = new RenderTarget(512, 512);
-    sun.shadow.map = shadowMap;
-    scene.add(sun);
-
-    const caster = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    caster.castShadow = true;
-    const nonCaster = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    nonCaster.castShadow = false;
-    const model = new Group().add(caster, nonCaster);
-
-    let activeTarget: RenderTarget | null = null;
-    let activeMRT: unknown = null;
-    let liveSceneOverrideDuringShadowCompile: unknown = null;
-    const calls: Array<{
-      camera: unknown;
-      target: RenderTarget | null;
-      mrt: unknown;
-      overrideShadow: boolean;
-      targetSceneIsLive: boolean;
-      nonCasterVisible: boolean;
-    }> = [];
-    const renderer = {
-      shadowMap: { enabled: true },
-      getRenderTarget: () => activeTarget,
-      setRenderTarget: (target: RenderTarget | null) => {
-        activeTarget = target;
-      },
-      getMRT: () => activeMRT,
-      setMRT: (mrtNode: unknown) => {
-        activeMRT = mrtNode;
-      },
-      initTexture: vi.fn(),
-      compileAsync: vi.fn(async (_object: Object3D, compileCamera: unknown, targetScene: Scene) => {
-        const overrideShadow = Boolean(
-          (targetScene.overrideMaterial as { isShadowPassMaterial?: boolean } | null)?.isShadowPassMaterial,
-        );
-        if (overrideShadow) liveSceneOverrideDuringShadowCompile = scene.overrideMaterial;
-        calls.push({
-          camera: compileCamera,
-          target: activeTarget,
-          mrt: activeMRT,
-          overrideShadow,
-          targetSceneIsLive: targetScene === scene,
-          nonCasterVisible: nonCaster.visible,
-        });
-      }),
-    };
-
-    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
-    const compile = createPipelineCompiler({
-      getRenderer: () => renderer,
-      getCamera: () => camera,
-      compileObjectAsync: (object, viewer, targetScene) => finish.compileObjectAsync(object, viewer, targetScene),
-    });
-
-    await compile(model, scene);
-
-    expect(calls).toHaveLength(2);
-    expect(calls[0].camera).toBe(camera);
-    expect(calls[0].target).toBeNull();
-    expect(calls[0].mrt).toBeNull();
-    expect(calls[0].overrideShadow).toBe(false);
-    expect(calls[0].targetSceneIsLive).toBe(true);
-    expect(calls[0].nonCasterVisible).toBe(true);
-
-    expect(calls[1].camera).toBe(sun.shadow.camera);
-    expect(calls[1].target).toBe(shadowMap);
-    expect(calls[1].mrt).toBeNull();
-    expect(calls[1].overrideShadow).toBe(true);
-    expect(calls[1].targetSceneIsLive).toBe(false);
-    expect(liveSceneOverrideDuringShadowCompile).toBeNull();
-    expect(calls[1].nonCasterVisible).toBe(false);
-
-    expect(activeTarget).toBeNull();
-    expect(activeMRT).toBeNull();
-    expect(scene.overrideMaterial).toBeNull();
-    expect(nonCaster.visible).toBe(true);
-    finish.dispose();
-    shadowMap.dispose();
-  });
-
   it("renders live frames to the screen without overrideMaterial while compileAsync is paused mid-await", async () => {
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 });
     vi.stubGlobal(
@@ -331,14 +237,7 @@ describe("createPipelineCompiler", () => {
     const overlayScene = new Scene();
     overlayScene.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
     const camera = new PerspectiveCamera();
-    const sun = new DirectionalLight();
-    sun.castShadow = true;
-    const shadowMap = new RenderTarget(512, 512);
-    sun.shadow.map = shadowMap;
-    scene.add(sun);
-
     const caster = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    caster.castShadow = true;
     const model = new Group().add(caster);
 
     let activeTarget: unknown = null;
@@ -442,22 +341,11 @@ describe("createPipelineCompiler", () => {
     expect(activeMRT).toBe(mainCompileMRT);
     releaseCompile.shift()!();
 
-    await vi.waitFor(() => expect(releaseCompile).toHaveLength(1));
-    expect(activeTarget).toBe(shadowMap);
-    expect(activeMRT).toBeNull();
-    expect(scene.overrideMaterial).toBeNull();
-    backend.renderFrame({ mainScene: scene, mainCamera: camera, overlayPasses });
-    expect(observedFrames[1]).toEqual({ target: null, mrt: null, overrideMaterial: null });
-    expect(observedOverlays[1]).toEqual({ target: null, mrt: null, overrideMaterial: null });
-    expect(activeTarget).toBe(shadowMap);
-    releaseCompile.shift()!();
-
     await compilation;
     expect(activeTarget).toBeNull();
     expect(activeMRT).toBeNull();
     expect(scene.overrideMaterial).toBeNull();
 
     backend.dispose();
-    shadowMap.dispose();
   });
 });
