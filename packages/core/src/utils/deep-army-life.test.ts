@@ -19,6 +19,7 @@ const calendar = {
 const tick = 600;
 const rows: Record<string, unknown> = {
   DeepRules: { loss_per_tick: 20n },
+  DeepArmy: { last_tick: BigInt(start / tick) },
   ArmyProgress: { oaths: 0 },
   SliceRules: { day_unit_seconds: 14_400, tick_config: { armies_tick_in_seconds: tick } },
   GameRegistry: {

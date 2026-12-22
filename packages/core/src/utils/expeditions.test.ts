@@ -362,14 +362,14 @@ describe("siteReward", () => {
       expect(rewardOf(siteOf(category, { clear: { explorer_id: 1n, home_id: 7n, reward: null } }))).toBeNull();
   });
 
-  it("pays no resource for a Veil boss, and reads a ranged Veil herd as a herd that holds no Oath", () => {
+  it("pays no resource for a Veil boss, and leaves the Oaths to the Surface's bands, as the contract does", () => {
     const archers = { Guard: { troops: { category: "Archer" } } };
     const herd = (row: number) => ({ ...(siteOf(StructureType.Beasts) as object), row }) as never;
     const oathAt = (row: number) => siteHoldsOath(storeWith({ ...expeditionRules, ...archers }) as never, herd(row));
     expect(rewardOf(siteOf(StructureType.VeilBoss))).toBeNull();
     expect(oathAt(5)).toBe(true);
     expect(oathAt(15)).toBe(false);
-    expect(oathAt(25)).toBe(true);
+    expect(oathAt(25)).toBe(false);
   });
 
   it("leaves the reward unknown until the beast's guard and the ring's rules are known", () => {
@@ -378,7 +378,7 @@ describe("siteReward", () => {
     expect(rewardOf(siteOf(StructureType.Camp), { RingRules: undefined })).toBeUndefined();
   });
 
-  it("reads the row of the layer and ring the site stands in, counted outward on the Surface and inward below", () => {
+  it("reads the row of the layer and ring the site stands in, counted outward on the Surface and inward in the Veil, and none in the Hollow, which pays nothing", () => {
     const spacing = 40;
     const asked: unknown[] = [];
     const rows = storeWith({ ...expeditionRules, SettlementRules: { spacing } });
@@ -403,7 +403,7 @@ describe("siteReward", () => {
     const outward = [1, 1, 2, 2, 3, 3, 4];
     const inward = [3, 3, 2, 2, 1, 1, 4];
     expect(asked).toEqual(
-      [outward, inward, inward].flatMap((rings, layer) => rings.map((ring) => ({ game_id: 7, layer, ring }))),
+      [outward, inward].flatMap((rings, layer) => rings.map((ring) => ({ game_id: 7, layer, ring }))),
     );
   });
 });
