@@ -8,10 +8,11 @@ vi.mock("@/ui/modules/identity/passkey", async (actual) => ({
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { WalletAlert } from "./wallet-alert";
-import { settled, signInWithWallet, WALLET } from "./wallet.test-support";
+import { signInWithWallet, WALLET } from "./wallet.test-support";
 import { WalletRecoveryWindow } from "./wallet-recovery-window";
 import { openWindowInTestPage } from "./window.test-support";
 

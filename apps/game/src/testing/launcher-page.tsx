@@ -1,0 +1,92 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { vi } from "vitest";
+
+import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { launcherLayers } from "@/three/game-ui/game-layers";
+
+const Where = () => {
+  const { pathname, search, hash } = useLocation();
+  return <output data-where>{`${pathname}${search}${hash}`}</output>;
+};
+
+const leavings: (() => Promise<void>)[] = [];
+
+export interface LauncherPage {
+  page: HTMLElement;
+  leave: () => Promise<void>;
+  draw: () => Promise<void>;
+}
+
+export const openLauncherPage = async (
+  places: Readonly<Record<string, ReactNode>>,
+  { at, width = 1440 }: { at: string; width?: number },
+): Promise<LauncherPage> => {
+  setViewportWidth(width);
+  const page = document.createElement("div");
+  const react = document.createElement("div");
+  page.append(react);
+  document.body.append(page);
+  const leaveLayers = launcherLayers.standIn(page);
+  launcherLayers.resize({ width, height: window.innerHeight });
+  const root = createRoot(react);
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const draw = () =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={queries}>
+          <MemoryRouter initialEntries={[at]}>
+            <Routes>
+              {Object.entries(places).map(([path, place]) => (
+                <Route key={path} path={path} element={place} />
+              ))}
+              <Route path="*" element={<Where />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>,
+      ),
+    );
+  await draw();
+  let isLeft = false;
+  const leave = async () => {
+    if (isLeft) return;
+    isLeft = true;
+    await act(async () => root.unmount());
+    leaveLayers();
+    page.remove();
+  };
+  leavings.push(leave);
+  return { page, leave, draw };
+};
+
+export const leaveLauncherPages = async (): Promise<void> => {
+  for (const leave of leavings.splice(0)) await leave();
+};
+
+const spokenBy = (button: Element): string => button.getAttribute("aria-label") ?? button.textContent ?? "";
+
+export const buttonSaying = (page: Element, said: string): HTMLButtonElement | undefined =>
+  [...page.querySelectorAll<HTMLButtonElement>("button, a, [role=tab]")].find((button) =>
+    spokenBy(button).includes(said),
+  );
+
+export const press = (page: Element, said: string): Promise<void> =>
+  act(async () => {
+    const button = buttonSaying(page, said);
+    if (!button)
+      throw new Error(`no button says "${said}" among: ${[...page.querySelectorAll("button")].map(spokenBy)}`);
+    button.click();
+  });
+
+export const dialogIn = (page: Element): HTMLElement | null => page.querySelector<HTMLElement>('[role="dialog"]');
+
+export const settled = (check: () => void): Promise<void> =>
+  vi.waitFor(
+    async () => {
+      await act(async () => {});
+      check();
+    },
+    { timeout: 4_000 },
+  );

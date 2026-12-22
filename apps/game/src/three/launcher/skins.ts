@@ -25,7 +25,7 @@ export interface SkinsPlace extends Place {
 const CASTLE_SCALE = 1.9;
 const SKINS_POSES = {
   desktop: { target: [0.2, 0.95, 0], distance: 12.6, tilt: 73, turn: 24, fov: 42 },
-  phone: { target: [0, 0.35, 0], distance: 12.4, tilt: 75, turn: 22, fov: 50 },
+  phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: 22, fov: 50 },
 } as const satisfies Record<string, Pose>;
 
 const modelPathOf = ({ code, aspect, rank }: ShownCastle): string =>

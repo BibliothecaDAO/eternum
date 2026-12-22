@@ -9,6 +9,7 @@ import { mapCenter, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
   deepSites,
+  FRAGMENT_SPEND_COMMANDS,
   orderAspect,
   realmName,
   STORE_PRODUCTS,
@@ -26,6 +27,7 @@ import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-scre
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
+import type { BlitzQueue } from "../blitz-queue/blitz-queue";
 import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -117,6 +119,7 @@ const owned = {
   ancient_seal: false,
   structures: [REALM],
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
+  fragment_spends: [...FRAGMENT_SPEND_COMMANDS],
 };
 
 const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
@@ -314,6 +317,7 @@ const questDone = (): DirectoryGame => {
 /** One state per screen the painted pass draws. */
 export const LAB_SCREENS = {
   "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
+  "blitz-open": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
   preseason: { signedIn: false, games: [] },
@@ -1039,4 +1043,18 @@ export const LAB_SEASON_ROWS = {
     { model: "SliceRules", rows: [{ key: "1", value: { map_center_offset: LAB_MAP_CENTER_OFFSET } }] },
     { model: "LaborGrant", rows: [] },
   ],
+};
+
+const BLITZ_OPENS_IN = 12 * 60 + 40;
+let labQueuePlace: BlitzQueue["place"] = null;
+export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => {
+  if (method === "POST") labQueuePlace = { joinedAt: new Date(NOW * 1000).toISOString(), found: 3, noMatch: false };
+  if (method === "DELETE") labQueuePlace = null;
+  const open = screen === "blitz-open";
+  const at = (seconds: number) => new Date((NOW + seconds) * 1000).toISOString();
+  return {
+    window: { open, opensAt: open ? null : at(BLITZ_OPENS_IN), closesAt: open ? at(BLITZ_OPENS_IN) : null },
+    place: labQueuePlace,
+    match: null,
+  };
 };

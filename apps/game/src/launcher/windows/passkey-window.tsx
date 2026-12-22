@@ -23,6 +23,8 @@ interface PasskeyQuestion {
   verb?: string;
   kind?: UiButtonKind;
   onLanded: () => void;
+  onSent?: (hash: string) => void;
+  lordsBought?: bigint;
   onCancel?: () => void;
   onClose: () => void;
 }
@@ -66,13 +68,16 @@ const OwnerQuestion = ({ wallet, ...question }: PasskeyQuestion & { wallet: Defa
   }
 };
 
-const PendingSend = ({
+export const PendingSend = ({
   title,
   uncertain,
   onLanded,
+  onSent,
   onClose,
-}: PasskeyQuestion & { uncertain: ReturnType<typeof useUncertainSend> }) => {
-  const { busy, error, again } = useSendAgain(uncertain, onLanded);
+}: Pick<PasskeyQuestion, "title" | "onLanded" | "onSent" | "onClose"> & {
+  uncertain: ReturnType<typeof useUncertainSend>;
+}) => {
+  const { busy, error, again } = useSendAgain(uncertain, onLanded, onSent);
   useSmallWindow(
     smallWindow({
       title,

@@ -20,8 +20,8 @@ const readQueue = async (init: RequestInit = {}): Promise<BlitzQueue> => {
   return payload as BlitzQueue;
 };
 
-export const useBlitzQueue = () =>
-  useQuery({ queryKey: QUEUE_KEY, queryFn: () => readQueue(), refetchInterval: 5_000 });
+export const useBlitzQueue = (signedIn = true) =>
+  useQuery({ queryKey: QUEUE_KEY, queryFn: () => readQueue(), refetchInterval: 5_000, enabled: signedIn });
 
 export const useBlitzQueueAction = () => {
   const client = useQueryClient();

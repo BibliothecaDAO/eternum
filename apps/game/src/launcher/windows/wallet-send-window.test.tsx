@@ -29,9 +29,10 @@ vi.mock("@/ui/modules/identity/passkey", async (actual) => ({
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { shortAddress } from "@/ui/design-system/kit/address";
+import { settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
-import { settled, signInWithWallet, WALLET } from "./wallet.test-support";
+import { signInWithWallet, WALLET } from "./wallet.test-support";
 import { WalletSendWindow } from "./wallet-send-window";
 import { openWindowInTestPage } from "./window.test-support";
 

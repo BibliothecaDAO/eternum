@@ -33,14 +33,15 @@ import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
+import { PlacePage } from "@/launcher/place-page";
+import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
-import { SettingsRedirect } from "../profile/profile-pages";
+import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
-import { PlacePage } from "@/launcher/place-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -64,6 +65,7 @@ import {
   LAB_NO_HISTORY_SCREENS,
   LAB_SCREENS,
   LAB_SEASON_HISTORY,
+  labBlitzQueue,
   LAB_SEASON_ROWS,
   LAB_SESSION,
   LAB_GLOBAL_CHAT,
@@ -85,8 +87,9 @@ import {
   LAB_SHARE_CODE,
   type LabScreen,
 } from "./app-lab-fixtures";
-import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, LabWalletPay } from "./app-lab-flows";
+import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
+import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
@@ -142,6 +145,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlacePage name="home" />} />
+          <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
+          <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
           <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
@@ -157,7 +162,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
-          <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
+          <Route path="pay/:state" element={<LabPay />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
@@ -372,7 +377,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
   const history = LAB_SEASON_HISTORY[screen];
-  const answers: Record<string, (url: URL) => Response> = {
+  const answers: Record<string, (url: URL, method: string) => Response> = {
     "/api/directory": () =>
       json({ shard: field === null && !history ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
@@ -383,6 +388,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
         failures: [],
       }),
     "/api/guardian": () => json(LAB_GUARDIAN),
+    "/api/blitz/queue": (_url, method) => json(labBlitzQueue(screen, method)),
     [`/games/${LAB_FINISHED_BLITZ.game_id}/snapshot`]: () => json(LAB_FINISHED_BLITZ_ROWS),
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
@@ -402,7 +408,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
     if (isEkuboRead(url)) return Promise.resolve(answerEkuboRead(url));
     const answer = answers[url.pathname];
-    return answer ? Promise.resolve(answer(url)) : network(input, init);
+    return answer ? Promise.resolve(answer(url, init?.method ?? "GET")) : network(input, init);
   };
 };
 

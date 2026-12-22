@@ -1,0 +1,199 @@
+import type { ShopPaymentMethods } from "@realms-world/identity";
+
+import { purchaseSummary, type ShopGameRef } from "@/shell/shop/fragment-payment";
+import type { ShopOrder } from "@/shell/shop/fragments-route";
+import { PAY_TOKEN_MARKS, WALLET_PAY_CHAIN_MARKS } from "@/shell/shop/pay-marks";
+import { type PaymentInFlight, useCheckoutStage } from "@/shell/shop/payment-in-flight";
+import { type OtherWallet, type OtherWalletChains, PrivyWallets, usePayingWallet } from "@/shell/shop/privy-wallet";
+import {
+  useWalletPay,
+  type WalletPayOption,
+  type WalletPayProblem,
+  type WalletPayView,
+} from "@/shell/shop/use-wallet-pay";
+import { button, loadingRows, notice } from "@/three/ui/ui-kit";
+import type { UiChildren, UiNode } from "@/three/ui/ui-node";
+import { words } from "@/ui/design-system/kit/words";
+
+import { failureText } from "../../windows/failure-text";
+import { smallWindow } from "../../windows/small-window";
+import { useSmallWindow } from "../../windows/window-slot";
+import { RefusedWindow } from "./refused-window";
+import { payingFrom, tokenRow } from "./token-row";
+
+const said = words.fragmentsPage.walletPay;
+
+interface OtherWalletWindowProps {
+  chain: "ethereum" | "solana";
+  game: ShopGameRef;
+  methods: ShopPaymentMethods;
+  order: ShopOrder;
+  onPaid: (payment: PaymentInFlight) => void;
+  onSwitch: () => void;
+  onClose: () => void;
+}
+
+export const OtherWalletWindow = (props: OtherWalletWindowProps) => {
+  const { chain, methods } = props;
+  if (!methods.layerswap) return null;
+  const chains = { ethereum: chain === "ethereum", solana: chain === "solana" };
+  const { privyAppId } = methods.layerswap;
+  return (
+    <PrivyWallets appId={privyAppId} chains={chains}>
+      <PayingWallet {...props} appId={privyAppId} chains={chains} />
+    </PrivyWallets>
+  );
+};
+
+const PayingWallet = ({
+  appId,
+  chains,
+  ...props
+}: OtherWalletWindowProps & { appId: string; chains: OtherWalletChains }) => {
+  const { wallet, pick } = usePayingWallet(appId, chains);
+  if (!wallet) return <ConnectWindow connect={pick} onSwitch={props.onSwitch} onClose={props.onClose} />;
+  return <WalletPays key={wallet.address} {...props} wallet={wallet} onSwitch={pick} />;
+};
+
+const ConnectWindow = ({
+  connect,
+  onSwitch,
+  onClose,
+}: {
+  connect: () => void;
+  onSwitch: () => void;
+  onClose: () => void;
+}) => {
+  useSmallWindow(
+    smallWindow({
+      title: words.fragmentsPage.connectWalletHeading,
+      close: onClose,
+      body: () => [
+        button(words.fragmentsPage.chooseWallet, connect, { kind: "primary", size: "large" }),
+        button(said.switchWallet, onSwitch, { size: "large" }),
+      ],
+    }),
+  );
+  return null;
+};
+
+const WalletPays = ({
+  wallet,
+  methods,
+  game,
+  order,
+  onPaid,
+  onSwitch,
+  onClose,
+}: OtherWalletWindowProps & { wallet: OtherWallet }) => {
+  const checkout = useCheckoutStage();
+  const pay = useWalletPay({ wallet, game, checkout, directEvm: methods.evm ?? undefined, order, onPaid });
+  const { cents, label } = purchaseSummary(order);
+  const { view } = pay;
+  if (view.kind === "pick" && view.problem?.kind === "declined")
+    return (
+      <RefusedWindow
+        title={label}
+        line={said.declined}
+        again={pay.press}
+        other={{ word: said.pick, press: () => pay.choose(view.chosen) }}
+        onClose={onClose}
+      />
+    );
+  return (
+    <OtherTokensWindow
+      cents={cents}
+      wallet={{ name: wallet.meta.name, address: wallet.address }}
+      view={view}
+      onChoose={pay.choose}
+      onPay={pay.press}
+      onRetry={pay.readAgain}
+      onSwitch={onSwitch}
+      onClose={onClose}
+    />
+  );
+};
+
+export interface OtherTokensWindowProps {
+  cents: number;
+  wallet: { name: string; address: string };
+  view: WalletPayView;
+  onChoose: (key: string) => void;
+  onPay: () => void;
+  onRetry: () => void;
+  onSwitch: () => void;
+  onClose: () => void;
+}
+
+export const OtherTokensWindow = (props: OtherTokensWindowProps) => {
+  const { wallet, view, onSwitch, onClose } = props;
+  const isSending = view.kind === "pick" && view.sending;
+  useSmallWindow(
+    smallWindow({
+      title: said.pick,
+      close: onClose,
+      body: () => [payingFrom(wallet.name, wallet.address, isSending ? null : onSwitch), ...viewNodes(props)],
+    }),
+  );
+  return null;
+};
+
+const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTokensWindowProps): UiChildren => {
+  switch (view.kind) {
+    case "reading":
+      return [loadingRows(words.fragmentsPage.walletPending, 2)];
+    case "readFailed":
+      return [failed(said.readFailed, onRetry)];
+    case "nothing":
+      return [
+        failureText(said.nothingPayable(cents)),
+        button(said.switchWallet, onSwitch, { kind: "primary", size: "large" }),
+      ];
+    case "notice":
+      return [notice({ tint: "warn", line: view.line, urgent: true })];
+    case "pick": {
+      const chosen = view.options.find(({ key }) => key === view.chosen) ?? view.options[0]!;
+      return [
+        ...view.options.map((option) => optionRow(option, option === chosen, view.sending, () => onChoose(option.key))),
+        view.problem && problemNode(view.problem, chainOf(chosen), onPay),
+        button(said.pay(cents, chosen.token, chainOf(chosen)), onPay, {
+          kind: "primary",
+          size: "large",
+          busy: view.sending ? words.wallet.checkWallet : undefined,
+        }),
+      ];
+    }
+  }
+};
+
+const chainOf = ({ network }: WalletPayOption): string => said.chains[network];
+
+const optionRow = (option: WalletPayOption, chosen: boolean, disabled: boolean, choose: () => void): UiNode =>
+  tokenRow({
+    key: option.key,
+    icon: PAY_TOKEN_MARKS[option.token],
+    chain: WALLET_PAY_CHAIN_MARKS[option.network],
+    title: said.token(option.token, chainOf(option)),
+    detail: [said.balance(option.held, option.token), option.gasless && said.noFee].filter(Boolean).join(" · "),
+    chosen,
+    disabled,
+    choose,
+  });
+
+const failed = (line: string, retry: () => void): UiNode =>
+  notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
+
+const problemNode = (problem: WalletPayProblem, chain: string, retry: () => void): UiNode => {
+  switch (problem.kind) {
+    case "priceFailed":
+      return failed(said.priceFailed, retry);
+    case "walletFailed":
+      return failed(words.fragmentsPage.checkoutFailed.wallet, retry);
+    case "declined":
+      return notice({ tint: "warn", line: said.declined, urgent: true });
+    case "switchChain":
+      return notice({ tint: "warn", line: said.switchChain(chain), urgent: true });
+    case "notice":
+      return notice({ tint: "warn", line: problem.line, urgent: true });
+  }
+};

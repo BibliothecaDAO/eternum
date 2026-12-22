@@ -25,7 +25,7 @@ export const SkinsView = () => {
   usePlaceView((screen) =>
     placeFrame(
       {
-        title: words.cosmetics.title,
+        title: words.launcherHome.skins,
         purse,
         open,
         body: skinsScreen(view, { linkWallet: () => open(WALLET_PATH), open }, screen),

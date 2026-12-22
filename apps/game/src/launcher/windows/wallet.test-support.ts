@@ -1,5 +1,4 @@
 import type { Session } from "@realms-world/identity";
-import { act } from "react";
 import { vi } from "vitest";
 
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
@@ -35,9 +34,3 @@ export const signInWithWallet = ({
   useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
   return answerWalletReads(recovering);
 };
-
-export const settled = (check: () => void) =>
-  vi.waitFor(async () => {
-    await act(async () => {});
-    check();
-  });

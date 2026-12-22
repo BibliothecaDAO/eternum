@@ -1,14 +1,15 @@
-import { formatExact, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   packSavingsPercent,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_PRICE,
+  type ShopItemKind,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
 
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { badge, button, card, cardGrid, loadingRows, notice, plate, price, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, card, cardGrid, loadingRows, notice, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
 import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -26,7 +27,7 @@ const PAD = 14;
 const GAP = 8;
 const ACROSS = 3;
 const PICTURE = { phone: 64, desktop: 84 } as const;
-const SHELF_HEIGHT = { phone: 480, desktop: 560 } as const;
+const ABOVE_SHELF = 190;
 const OFFER_PICTURE = 46;
 const OFFER_HEIGHT = 60;
 const SHOP_TABS: Record<ShopTab, string> = {
@@ -38,6 +39,7 @@ const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 interface ShopLinks {
   askSeal: () => void;
+  askItem: (kind: ShopItemKind) => void;
   askCode: () => void;
 }
 
@@ -50,6 +52,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
       view.sellsInDollars &&
         tabs({
           label: words.app.shop,
+          face: "boxed",
           chosen: view.tab,
           choose: view.chooseTab,
           choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
@@ -58,7 +61,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
       view.notice !== null && notice({ tint: "muted", line: view.notice }),
       column(shelfNow(view, links, inside, layout), {
         gap: GAP,
-        scroll: { maxHeight: Math.min(SHELF_HEIGHT[layout], size.height * 0.68) },
+        scroll: { maxHeight: size.height - ABOVE_SHELF },
       }),
     ],
     size,
@@ -110,14 +113,14 @@ const shelf = (view: ShopView, links: ShopLinks, width: number, layout: keyof ty
     case "fragments":
       return [grid(PRODUCTS.map((product) => fragmentsCard(view, product, PICTURE[layout])))];
     case "items":
-      return view.items.map(itemRow);
+      return view.items.map((kind) => itemRow(view, kind, links.askItem));
   }
 };
 
 const storeShelf = (view: ShopView, links: ShopLinks): UiChildren => [
   sealRow(view, links.askSeal),
   view.sealFailure !== null && notice({ tint: "bad", line: view.sealFailure, urgent: true }),
-  ...view.items.map(itemRow),
+  ...view.items.map((kind) => itemRow(view, kind, links.askItem)),
   row([codeButton(links.askCode)], { justify: "center" }),
 ];
 
@@ -150,7 +153,7 @@ const offerRow = ({ key, pictureUrl, name, line, price, attributes }: Offer): Ui
       ],
       { key, height: OFFER_HEIGHT, gap: 10, pad: [0, 8, 0, 8], align: "center", element: { tag: "div", attributes } },
     ),
-    { face: "strip" },
+    { face: "quiet" },
   );
 
 interface Sale {
@@ -158,10 +161,15 @@ interface Sale {
   spoken: string;
   buy: (() => void) | null;
   owned?: boolean;
+  inFragments?: boolean;
 }
 
-const priceButton = ({ word, spoken, buy, owned = false }: Sale): UiBox => {
-  const drawn = button(owned ? words.shop.owned : word, buy ?? (() => {}), { size: "small", disabled: buy === null });
+const priceButton = ({ word, spoken, buy, owned = false, inFragments = false }: Sale): UiBox => {
+  const drawn = button(owned ? words.shop.owned : word, buy ?? (() => {}), {
+    size: "small",
+    disabled: buy === null,
+    iconUrl: inFragments && !owned ? iconUrl("fragment") : undefined,
+  });
   return { ...drawn, element: { ...drawn.element!, label: `${spoken}, ${owned ? words.shop.owned : word}` } };
 };
 
@@ -181,15 +189,18 @@ const sealRow = ({ owned, sales, canBuyNow, sellsInDollars, questBonusPercent }:
       spoken: words.shop.pass,
       buy: isSold ? ask : null,
       owned: owned.seal,
+      inFragments: !sellsInDollars,
     }),
     attributes: { "data-shop-seal": "", ...(owned.seal && { "data-owned": "" }) },
   });
 };
 
+const shelfCard = (offer: Parameters<typeof card>[0]): UiBox => plate(card(offer), { face: "quiet" });
+
 const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox => {
   const owned = packId === "Welcome" && view.owned.welcome;
   const percent = packSavingsPercent(packId);
-  return card({
+  return shelfCard({
     key: packId,
     title: words.shop.packs[packId],
     pictureUrl: shopPackArt(packId),
@@ -207,7 +218,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
 
 const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pictureSize: number): UiBox => {
   const { fragments, cents } = STORE_PRODUCTS[product];
-  return card({
+  return shelfCard({
     key: product,
     title: `+${formatExact(fragments)}`,
     pictureUrl: fragmentBundleArt(product),
@@ -221,19 +232,16 @@ const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pic
   });
 };
 
-const itemRow = (kind: ShopView["items"][number]): UiBox =>
+const itemRow = (view: ShopView, kind: ShopItemKind, ask: (kind: ShopItemKind) => void): UiBox =>
   offerRow({
     key: kind,
     pictureUrl: iconUrl(shopItemMeaning(kind)),
     name: words.shop.items[kind].name,
-    price: price({
-      amounts: [
-        {
-          iconUrl: iconUrl("fragment"),
-          value: formatExact(SHOP_ITEM_PRICE[kind]),
-          label: sharedWords.fragments.other,
-        },
-      ],
+    price: priceButton({
+      word: formatExact(SHOP_ITEM_PRICE[kind]),
+      spoken: words.shop.items[kind].name,
+      buy: view.buyItem ? () => ask(kind) : null,
+      inFragments: true,
     }),
     attributes: { "data-shop-supply": kind },
   });

@@ -1546,6 +1546,8 @@ const SHOP_WORDS = {
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
+  getFragments: (fragments: number, dollars: string) =>
+    `+${formatCount(fragments, sharedWords.fragments)} · ${dollars}`,
   gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
@@ -1966,6 +1968,7 @@ const DOORWAY_WORDS = {
   /** What each step of the track does while it runs, over the bar. */
   account: "Signing in",
   realm: "Preparing your realm",
+  loadingRealm: "Loading your Realm",
   map: "Loading the map",
   play: "Entering the world",
   secondsLeft: (seconds: number) => `About ${seconds} s left`,
@@ -3135,6 +3138,7 @@ const HOLDINGS_WORDS = {
 } as const;
 
 const LAUNCHER_HOME_WORDS = {
+  tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",
   place: (rank: number) => `${formatOrdinal(rank)} in the race`,
@@ -3147,6 +3151,10 @@ const LAUNCHER_HOME_WORDS = {
   prizeReady: "Your prize is ready",
   prizeOnTheWay: "Your prize is on the way",
   gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
+} as const;
+const LAUNCHER_ISLANDS_WORDS = {
+  notOpenYet: "Not open yet",
+  youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
 } as const;
 
 const en = {
@@ -3387,6 +3395,7 @@ const en = {
   invalidRealmNumber: INVALID_REALM_NUMBER,
   homeStep: HOME_STEP_WORDS,
   launcherHome: LAUNCHER_HOME_WORDS,
+  launcherIslands: LAUNCHER_ISLANDS_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,
   seasonPrizes: SEASON_PRIZES,
   prizeUnheld: PRIZE_UNHELD,

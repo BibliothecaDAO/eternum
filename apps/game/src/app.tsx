@@ -19,7 +19,7 @@ import { appQueryClient } from "./runtime/query-client";
 import { AppShell } from "./shell/app-shell";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { NotFoundPage } from "./shell/not-found";
-import { SettingsRedirect } from "./shell/profile/profile-pages";
+import { SettingsRedirect } from "./shell/profile/settings-redirect";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";

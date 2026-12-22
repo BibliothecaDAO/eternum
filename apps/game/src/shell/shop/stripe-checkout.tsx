@@ -1,3 +1,5 @@
+import "./stripe-checkout.css";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { StripePaymentIntent } from "@realms-world/identity";
 

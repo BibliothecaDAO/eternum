@@ -8,6 +8,7 @@ import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { outlined } from "./place-dressing";
 import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
@@ -29,7 +30,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
-      row([text(title, TYPE.title, TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
+      row([text(title, outlined(TYPE.title), TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
         grow: 1,
         shrink: true,
         justify: phone ? "start" : "center",
@@ -41,7 +42,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   return stack([body, column([head], { pad: [edge, edge, 0, edge] })], { width, height });
 }
 
-const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void): UiBox =>
+export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void): UiBox =>
   plate(
     row(
       [

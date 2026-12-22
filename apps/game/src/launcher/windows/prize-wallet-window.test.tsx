@@ -33,13 +33,14 @@ vi.mock("@/ui/modules/identity/passkey", async (actual) => ({
 import { identityClient } from "@/hooks/context/identity-session";
 import { linkWalletHref } from "@/shell/profile/settings-route";
 import { shortAddress } from "@/ui/design-system/kit/address";
+import { settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 
 import { AddressedWindow } from "./addressed-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
-import { settled, signInWithWallet, WALLET } from "./wallet.test-support";
+import { signInWithWallet, WALLET } from "./wallet.test-support";
 import { openWindowInTestPage } from "./window.test-support";
 
 const OWN = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
@@ -96,8 +97,8 @@ it("links a player's own Starknet wallet with its signature and the emailed code
   await open({ linked: null, hasWallet: false });
   await page.press(words.wallet.linkOwnWallet);
   await settled(() => expect(page.title()).toBe(words.wallet.chooseWallet));
-  await settled(() => expect(page.buttonWith("Ready")).toBeDefined());
-  await page.click(page.buttonWith("Ready")!);
+  await settled(() => expect(page.button(words.wallet.ready)).toBeDefined());
+  await page.press(words.wallet.ready);
   await settled(() => expect(page.text()).toContain(shortAddress(PROOF.address)));
   await typeCode("123456");
   expect(link).toHaveBeenCalledWith({ ...PROOF, code: "123456" });
