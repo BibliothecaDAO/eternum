@@ -13,7 +13,7 @@ import { nextOf } from "@/shell/return-path";
 
 import type { SettingsPart } from "./settings-menu";
 
-export type AddressedWindow =
+type AddressedWindow =
   | { kind: "chat" }
   | { kind: "news" }
   | { kind: "prizes"; next: string }

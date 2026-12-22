@@ -24,7 +24,7 @@ export interface ConvertReview {
   line: string;
 }
 
-export interface ConvertSell {
+interface ConvertSell {
   holding: Holding;
   worth: string;
 }
