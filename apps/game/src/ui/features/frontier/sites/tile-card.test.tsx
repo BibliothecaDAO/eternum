@@ -182,7 +182,7 @@ describe("the tile card", () => {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
       expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(host.querySelector(`header [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
+      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
