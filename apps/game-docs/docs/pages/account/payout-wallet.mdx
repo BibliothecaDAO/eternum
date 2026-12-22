@@ -23,8 +23,10 @@ screen lock, and that passkey owns the wallet. It becomes your payout wallet imm
 minutes ago, you also type the six-digit code sent to your email. Every wallet change asks for this code.
 
 There is no seed phrase. The passkey syncs to your other devices through your phone's or computer's password manager
-(iCloud Keychain, Google Password Manager). Realms co-signs as the wallet's guardian but cannot move your LORDS on its
-own. Every send needs your passkey.
+(iCloud Keychain, Google Password Manager).
+
+{PAYOUT_WALLET.sendNeeds}, so Realms cannot send on its own. Realms can start a recovery, which gives the wallet to a
+new passkey after 7 days unless you cancel it with your passkey.
 
 Your LORDS show under **You**, **Wallet**, **Payout wallet**, with **Send**. Paste an address (an exchange deposit
 address or your own wallet), choose the amount, tap **Review**, then **Confirm with your passkey**. Each send pays its

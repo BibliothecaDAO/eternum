@@ -2085,6 +2085,8 @@ const PROFILE_WORDS = {
   install: "Install",
 } as const;
 
+const WALLET_SEND_NEEDS = "Every send needs your passkey and Realms";
+
 /**
  * Deleting a Realms account (apps/realms/server/account-deletion.ts): what goes and what stays, read by Settings'
  * Delete account and by the public page that explains it, so both say the same.
@@ -2103,7 +2105,7 @@ const ACCOUNT_DELETION_WORDS = {
   ],
   staysTitle: "What stays",
   stays: [
-    "Your Realms wallet stays on Starknet with everything in it: Realms cannot take or move it. Only your passkey controls it now. This app can no longer send from it, and email recovery ends, including any in progress. Move what you want to keep first.",
+    `Your Realms wallet stays on Starknet, but you can no longer send from it. ${WALLET_SEND_NEEDS}. Email recovery ends too. Send everything out before you delete.`,
     "Your game accounts stay on chain with their progress. No one can sign in to them or add a device to them again; a device already added keeps its key on chain.",
     "Ratings stay on chain under the wallets that played.",
     "Messages you sent stay with the players who got them and in chat rooms until they are 30 days old, then they are deleted.",
@@ -2149,6 +2151,7 @@ const WALLET_WORDS = {
   createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
+  sendNeeds: WALLET_SEND_NEEDS,
   sendTo: "To",
   sendToHint: "An exchange deposit address, or another wallet of yours",
   sendAmount: "Amount",

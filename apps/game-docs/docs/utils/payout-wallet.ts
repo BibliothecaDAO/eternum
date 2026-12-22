@@ -6,6 +6,7 @@ import { STARKNET_WALLET_NAME_LIST, WALLET_TO_GET } from "../../../game/src/ui/m
 export const PAYOUT_WALLET = {
   changeHoldHours: PAYOUT_WALLET_CHANGE_SECONDS / 3600,
   claimWindowDays: RACE_CLAIM_WINDOW_SECONDS / 86400,
+  sendNeeds: words.wallet.sendNeeds,
   wallets: new Intl.ListFormat("en", { type: "disjunction" }).format(STARKNET_WALLET_NAME_LIST),
   walletToGet: {
     name: WALLET_TO_GET.name,
