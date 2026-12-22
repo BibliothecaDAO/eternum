@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { appRoutes, RetiredRedirect } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
+import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { windowAt } from "@/launcher/windows/window-address";
@@ -39,10 +40,10 @@ const CONTROLS = "a[href], button, input, select, textarea";
 /** The pages still drawn by the old frame: every other address of the shell is a place or a window of the launcher. */
 const framedPaths = (): string[] => {
   const shell = createRoutesFromChildren(appRoutes).find((route) => route.path === undefined) as RouteObject;
-  const byLauncher: readonly unknown[] = [PlacePage, LostPage, RetiredRedirect, SettingsRedirect];
+  const byLauncher: readonly unknown[] = [PlacePage, LinkPlace, LostPage, RetiredRedirect, SettingsRedirect];
   return nonEmpty(shell.children ?? [])
     .filter(({ element }) => !byLauncher.includes((element as ReactElement).type))
-    .map((route) => `/${route.path}`.replace(":code", "ABCD2345").replace(/:\w+/, "0x111"))
+    .map((route) => `/${route.path}`.replace(/:\w+/, "0x111"))
     .filter((path) => windowAt({ pathname: path, search: "", hash: "" }) === null);
 };
 

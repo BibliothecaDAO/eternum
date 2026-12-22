@@ -20,6 +20,7 @@ import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/te
 
 import { AddressedWindow } from "./addressed-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
+import "./starknet-wallet-window";
 
 const OWN = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
 const NEW_PASSKEY = expect.objectContaining({ credentialId: Buffer.from("passkey-1").toString("base64url") });

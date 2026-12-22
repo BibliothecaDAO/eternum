@@ -125,16 +125,18 @@ const reloadPage = async () => {
 };
 
 const press = async (label: string) => {
-  const button = [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  const button = [...document.body.querySelectorAll("button")].find(
+    (candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label,
+  );
   await act(async () => button!.click());
 };
 
 const INVITE_CARD = {
   title: words.invitePopupTitle,
-  says: `${words.invitePopupTitle}${words.referrals.reward}${words.notNow}${words.referrals.invite}`,
+  says: `${words.invitePopupTitle}${words.referrals.reward}${words.referrals.invite}`,
 };
 
-it("opens on the last counted game open, saying what a friend earns, with Not now and Invite friends", async () => {
+it("opens on the last counted game open, saying what a friend earns, with Invite friends", async () => {
   expect(await openGame()).toBeNull();
   expect(await openGame()).toBeNull();
   expect([...service.reached]).toEqual(GAME_OPENS.slice(0, 2));
