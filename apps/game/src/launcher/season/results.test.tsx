@@ -1,4 +1,4 @@
-import { sharedWords } from "@bibliothecadao/types";
+import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -14,8 +14,8 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
-import { entryHref } from "@/shell/game-links";
-import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { gameEndHref, gameOfResults } from "@/shell/season-tab/results-link";
+import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ResultsPage } from "../results-page";
@@ -147,27 +147,28 @@ it("draws the Playtest from its saved board, with no Aspect race and no season n
   expect(boardIn(page)).not.toContain(words.recap.seasonOneScale);
 });
 
-it("leads a player of an ended season still on its shard back into it, where its LORDS are withdrawn", async () => {
+it("shows a player of a listed ended season their place and what they did", async () => {
   shard.isListed = true;
   signIn();
   const page = await open(LISTED);
   await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("2")}`));
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
-  await press(page, words.withdraw);
-  expect(page.querySelector("[data-where]")?.textContent).toBe(entryHref({ chainId: "0x52", game_id: 3 }));
 });
 
-it("offers no way to withdraw to a visitor, nor from a season whose shard is gone", async () => {
-  shard.isListed = true;
-  const visited = await open(LISTED);
-  await settled(() => expect(visited.querySelectorAll("[data-roster] ol > li")).toHaveLength(2));
-  expect(buttonSaying(visited, words.withdraw)).toBeUndefined();
-  await leaveLauncherPages();
+it("ends a season's match on the victory place, with the player's figures, and shows its Results behind the button", async () => {
   names.row = 37;
   signIn();
-  const gone = await open(SEASON_ONE);
-  await settled(() => expect(resultIn(gone)).toContain("Ungrim"));
-  expect(buttonSaying(gone, words.withdraw)).toBeUndefined();
+  const { page } = await openLauncherPage(
+    { "/results/:id": <ResultsPage /> },
+    { at: gameEndHref(gameOfResults(SEASON_ONE.split("/").at(-1))!), land: false },
+  );
+  await settled(() => expect(page.querySelector("h1")?.textContent).toBe(words.fightResult.victory));
+  expect(page.textContent).toContain(words.aspectPage.won("Havoc"));
+  expect(page.textContent).toContain(`${formatOrdinal(18)}${words.recap.ofAspectRealms("264", "Havoc")}`);
+  expect(page.textContent).toContain(`5,228${sharedWords.lords}`);
+  expect(page.querySelector("[data-roster]")).toBeNull();
+  await press(page, words.app.results);
+  await settled(() => expect(boardIn(page)).toContain("Volcanic"));
 });
 
 it("says there is nothing at an address that names no finished season, and leads home", async () => {

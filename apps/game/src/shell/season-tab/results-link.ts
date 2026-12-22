@@ -8,6 +8,10 @@ import { formatAmount } from "@bibliothecadao/types";
  */
 export const resultsHref = (game: GameRef) => `/results/${game.chainId}-${game.gameId}`;
 
+const END = "end";
+export const gameEndHref = (game: GameRef) => `${resultsHref(game)}?${END}`;
+export const isGameEnd = (search: string): boolean => new URLSearchParams(search).has(END);
+
 /** The game a Results address names, or null for one that names none. */
 export const gameOfResults = (id: string | undefined): GameRef | null => {
   const match = /^(0x[0-9a-fA-F]+)-(\d+)$/.exec(id ?? "");

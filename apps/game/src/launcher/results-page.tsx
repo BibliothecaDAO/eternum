@@ -1,16 +1,17 @@
 import { useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 import { gameKey } from "@/shell/play/play-board";
 import { markResultsSeen } from "@/shell/play/seen-results";
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
-import { gameOfResults } from "@/shell/season-tab/results-link";
+import { gameOfResults, isGameEnd } from "@/shell/season-tab/results-link";
 
 import { PlacePage } from "./place-page";
 import { LostPage } from "./windows/lost-page";
 
 export const ResultsPage = () => {
   const { id } = useParams();
+  const { search } = useLocation();
   const ref = useMemo(() => gameOfResults(id), [id]);
   const game = useFinishedGame(ref);
   useEffect(() => {
@@ -18,5 +19,6 @@ export const ResultsPage = () => {
   }, [ref]);
   if (ref && game === undefined) return null;
   if (game?.mode === "blitz") return <PlacePage name="victory" />;
-  return game?.mode === "frontier" ? <PlacePage name="season" /> : <LostPage />;
+  if (game?.mode !== "frontier") return <LostPage />;
+  return <PlacePage name={isGameEnd(search) ? "victory" : "season"} />;
 };

@@ -10,6 +10,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useSeasonVictory } from "../season/use-season-victory";
 import { ISLANDS_PATH } from "../places-route";
 import { shareResults } from "../share-results";
 import { usePlaceView } from "../use-place-view";
@@ -32,14 +33,20 @@ const Drawn = ({ facts }: { facts: VictoryFacts }) => {
 };
 
 export const VictoryView = () => {
-  const navigate = useNavigate();
   const { id } = useParams();
   const game = useFinishedGame(useMemo(() => gameOfResults(id), [id]));
+  if (!game) return null;
+  return game.mode === "frontier" ? <SeasonVictory season={game} /> : <BlitzVictory game={game} />;
+};
+
+const SeasonVictory = ({ season }: { season: DirectoryGame }) => <Drawn facts={useSeasonVictory(season)} />;
+
+const BlitzVictory = ({ game }: { game: DirectoryGame }) => {
+  const navigate = useNavigate();
   const { data: viewer } = useRealmsPlayer();
   const [listing, setListing] = useState(false);
-  const settled = game?.status === "Settled";
-  const standings = useBlitzStandings(game && settled ? gameRefOf(game) : null);
-  if (!game) return null;
+  const settled = game.status === "Settled";
+  const standings = useBlitzStandings(settled ? gameRefOf(game) : null);
 
   const own = viewer ? BigInt(viewer) : null;
   const mine = standings.data?.find(({ player }) => player === own) ?? null;
