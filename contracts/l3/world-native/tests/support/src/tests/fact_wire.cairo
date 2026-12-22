@@ -65,6 +65,8 @@ pub struct FactWire {
     pub army_slot_rules: crate::rules::ArmySlotRules,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
     pub deep_day: crate::deep::DeepDay,
+    pub deep_shadow_key: crate::deep::DeepShadowKey,
+    pub deep_shadow: crate::deep::DeepShadow,
     pub deep_pay: crate::deep::DeepPay,
     pub shop_pack: crate::fragments::ShopPackId,
 }
