@@ -1433,7 +1433,7 @@ fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
             if *kind == crate::rules::DEEP_FOUNDATION {
                 height += pay;
             } else if crate::deep::is_altar(*kind) {
-                charge += pay;
+                charge += 1;
             }
         }
     }
