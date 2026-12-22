@@ -26,28 +26,32 @@ export const watchBackup = (db: D1Database, realmsId: string, now: number) =>
     .bind(realmsId, now);
 
 export const tellBackupStarts = async (world: WatchWorld): Promise<void> => {
-  const { results } = await world.db
-    .prepare(
-      `SELECT w.realms_id, d.address, w.added_at, w.warned_ready_at FROM wallet_backup_watches w
-       JOIN default_wallets d ON d.realms_id = w.realms_id WHERE w.read_at <= ? ORDER BY w.read_at LIMIT ?`,
-    )
-    .bind(world.now() - READ_EVERY_MS, WALLETS_PER_PASS)
-    .all<WatchedWallet>();
-  const failures = (await Promise.allSettled(results.map((wallet) => readWatched(world, wallet)))).filter(
+  const due = await takeDueWallets(world.db, world.now());
+  const failures = (await Promise.allSettled(due.map((wallet) => readWatched(world, wallet)))).filter(
     (read) => read.status === "rejected",
   );
   if (failures.length > 0)
     throw new Error(`backup_watches_unread: ${failures.length}: ${messageOf(failures[0]!.reason)}`);
 };
 
+const takeDueWallets = async (db: D1Database, now: number) =>
+  (
+    await db
+      .prepare(
+        `UPDATE wallet_backup_watches SET read_at = ?1 WHERE realms_id IN
+           (SELECT realms_id FROM wallet_backup_watches WHERE read_at <= ?2 ORDER BY read_at LIMIT ?3)
+         RETURNING realms_id, added_at, warned_ready_at,
+           (SELECT address FROM default_wallets d WHERE d.realms_id = wallet_backup_watches.realms_id) AS address`,
+      )
+      .bind(now, now - READ_EVERY_MS, WALLETS_PER_PASS)
+      .all<WatchedWallet>()
+  ).results;
+
 const readWatched = async ({ db, now, readBackup, readEscape }: WatchWorld, wallet: WatchedWallet) => {
   const [backup, escape] = await Promise.all([readBackup(wallet.address), readEscape(wallet.address)]);
   if (backup === null) return stopWatching(db, wallet, now());
   const readyAt = startOf(escape);
-  await db.batch([
-    ...(readyAt !== null && readyAt !== wallet.warned_ready_at ? tellStart(db, wallet, backup, readyAt) : []),
-    db.prepare(`UPDATE wallet_backup_watches SET read_at = ? WHERE realms_id = ?`).bind(now(), wallet.realms_id),
-  ]);
+  if (readyAt !== null && readyAt !== wallet.warned_ready_at) await db.batch(tellStart(db, wallet, backup, readyAt));
 };
 
 const startOf = (escape: WalletEscape) =>

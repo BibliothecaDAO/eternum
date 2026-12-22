@@ -110,7 +110,8 @@ it("leaves an email recovery to its own notices", async () => {
 it("keeps watching a backup not on chain yet for a day, then forgets a wallet without one", async () => {
   chain.backup = null;
   await passAfter(HOUR);
-  expect(await watched()).toBe(1);
+  await passAfter(HOUR - 1);
+  expect([await watched(), chain.reads]).toEqual([1, 1]);
   await passAfter(DAY);
   expect(await watched()).toBe(0);
 });
@@ -123,12 +124,14 @@ it("starts the day over for a backup added again", async () => {
   expect(await watched()).toBe(1);
 });
 
-it("says when a wallet could not be read, and reads it again on the next pass", async () => {
+it("says when a wallet could not be read, and reads it again an hour later", async () => {
   chain.escape = started;
   chain.down = true;
   await expect(passAfter(HOUR)).rejects.toThrow("backup_watches_unread: 1");
   expect(await told()).toEqual({ emails: [], pushes: [] });
   chain.down = false;
-  await passAfter(0);
+  await passAfter(HOUR - 1);
+  expect(chain.reads).toBe(1);
+  await passAfter(1);
   expect((await told()).emails).toEqual([tellingOf(READY_AT).email]);
 });
