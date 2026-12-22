@@ -280,7 +280,7 @@ fn raids(scale: u8) {
     for key in array![first, second] {
         ready(d, key, 200_000, FIXTURE_START);
     }
-    let held = |of| counted(d, of, RAIDER);
+    let held = |realm| counted(d, realm, RAIDER);
 
     let now = wait(d, home, FIXTURE_START, 61);
     wound_beast(d, mine, 0);
