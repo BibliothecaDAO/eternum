@@ -11,7 +11,6 @@ export interface BossPower {
   points: number;
 }
 
-/** What a side brings to an exchange: its power, what earlier hits left on it, and whether it is an army. */
 export interface Stance {
   power?: BossPower;
   charm: number;
@@ -84,7 +83,6 @@ export const armyVenom = (
   return effects && effects.venom > 0 ? effects : undefined;
 };
 
-/** Deep poison and Venom take troops by the tick; an army under either has fewer troops than its row says. */
 export const isPoisoned = (store: Pick<NativeFactStore, "get">, key: ReadKeys<"ExplorerTroops">): boolean =>
   store.get("DeepArmy", key) !== undefined || armyVenom(store, key) !== undefined;
 
