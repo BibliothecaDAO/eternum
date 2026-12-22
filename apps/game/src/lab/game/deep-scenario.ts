@@ -20,7 +20,7 @@ import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
-export const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["key"];
+const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["key"];
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
 export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
