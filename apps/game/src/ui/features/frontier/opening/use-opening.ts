@@ -26,7 +26,7 @@ import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@b
 import { useCallback, useEffect } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
-import { useOpeningOwner } from "@/shell/standing-prompts";
+import { useIsStandingPromptOpen, useOpeningOwner } from "@/shell/standing-prompts";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FIRST_BUILD } from "../build/first-build";
 import { useQuestDockOpen } from "../day/quest-dock";
@@ -96,8 +96,10 @@ export function useOpening(
   dismiss: () => void;
   skipAll: () => void;
   offerDue: boolean;
+  lessonOwed: boolean;
 } {
   const owner = useOpeningOwner();
+  const isPromptOpen = useIsStandingPromptOpen();
   useEffect(() => {
     const retry = () => void flush();
     const timer = setInterval(retry, RETRY_MS);
@@ -114,7 +116,7 @@ export function useOpening(
   const storeState = useOpeningStore((state) => state);
   const progress = accountProgress(owner, storeState);
   const canEvaluate = Boolean(realm) && progress.known && storeState.loaded;
-  const { onState, transition, activeLine } = useOpeningReading(rules, realm, openedSurface, {
+  const { onState, transition, activeLine, isRead } = useOpeningReading(rules, realm, openedSurface, {
     reached: progress.reached,
     seen: progress.seen,
     showing: storeState.showing,
@@ -154,11 +156,12 @@ export function useOpening(
 
   return {
     opened: parts,
-    line,
+    line: isPromptOpen ? null : line,
     dismiss,
     skipAll,
     offerDue:
       Boolean(realm) && races === true && siteAlertOfferDue(opened, progress.seen, progress.known, SITE_ALERT_OFFER),
+    lessonOwed: !isRead || (activeLine !== null && !isPromptOpen),
   };
 }
 
@@ -226,7 +229,12 @@ type OpeningProgress = Pick<Parameters<typeof stepTutorialMachine>[0], "showing"
   canEvaluate: boolean;
 };
 
-type OpeningReading = { onState: OpeningMoment[]; transition: TutorialTransition; activeLine: TutorialDisplay | null };
+type OpeningReading = {
+  onState: OpeningMoment[];
+  transition: TutorialTransition;
+  activeLine: TutorialDisplay | null;
+  isRead: boolean;
+};
 
 const NO_TRANSITION: TutorialTransition = { nextShowing: null, confirmedMoment: null, newlyCompleted: [] };
 
@@ -272,7 +280,8 @@ function readOpeningStep(
 ): OpeningReading {
   const onState = reachedOnContext(ctx);
   const transition = canEvaluate ? stepTutorialMachine({ showing, confirmed, ctx, rules, seen }) : NO_TRANSITION;
-  return { onState, transition, activeLine: canEvaluate && rules ? activeLineOf(transition, rules) : null };
+  const isRead = canEvaluate && rules !== null;
+  return { onState, transition, activeLine: isRead ? activeLineOf(transition, rules) : null, isRead };
 }
 
 const activeLineOf = (transition: TutorialTransition, rules: OpeningRules): TutorialDisplay | null => {

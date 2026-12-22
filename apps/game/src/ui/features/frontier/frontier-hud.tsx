@@ -73,9 +73,16 @@ export const FrontierHud = (props: FrontierHudProps) => {
   const realm = useFrontierRealm();
   const visit = useRealmVisit();
   const [openedSurface, setOpenedSurface] = useState<HudSurface | null>(null);
-  const { opened, line, dismiss, skipAll, offerDue } = useOpening(props.rules, visit ? null : realm, openedSurface);
+  const { opened, line, dismiss, skipAll, offerDue, lessonOwed } = useOpening(
+    props.rules,
+    visit ? null : realm,
+    openedSurface,
+  );
   const offer = useSiteAlertOffer(offerDue);
-  const opening = useMemo(() => ({ line, offer, dismiss, skipAll }), [line, offer, dismiss, skipAll]);
+  const opening = useMemo(
+    () => ({ line, offer, dismiss, skipAll, lessonOwed }),
+    [line, offer, dismiss, skipAll, lessonOwed],
+  );
   return (
     <OpeningProvider opened={opened}>
       <FrontierHudBody {...props} opening={opening} onSurfaceChange={setOpenedSurface} />
@@ -91,7 +98,7 @@ function FrontierHudBodyView({
   opening,
   onSurfaceChange,
 }: FrontierHudProps & {
-  opening: Pick<ReturnType<typeof useOpening>, "line" | "dismiss" | "skipAll"> & {
+  opening: Pick<ReturnType<typeof useOpening>, "line" | "dismiss" | "skipAll" | "lessonOwed"> & {
     offer: ReturnType<typeof useSiteAlertOffer>;
   };
   onSurfaceChange: (surface: HudSurface | null) => void;
@@ -266,7 +273,7 @@ function FrontierHudBodyView({
       <FrontierSurfaces realm={realm} rules={rules} />
       {showsCard && card?.sheet}
       {railSheet}
-      {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} />}
+      {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} lessonOwed={opening.lessonOwed} />}
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />

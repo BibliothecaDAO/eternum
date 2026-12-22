@@ -124,7 +124,11 @@ const accountHistory = vi.hoisted(() => ({
   current: { purchases: [], credits: [], gifts: [], redeemed: [] } as AccountHistory,
 }));
 /** The signed-in Realms account whose links the share sheet makes. */
-const SIGNED_IN = vi.hoisted(() => ({ status: "signed-in" as const, session: { user: { realmsId: "0xa11ce" } } }));
+const BEFORE_EVERY_NOTE = "2026-01-01T00:00:00.000Z";
+const SIGNED_IN = vi.hoisted(() => ({
+  status: "signed-in" as const,
+  session: { user: { realmsId: "0xa11ce", createdAt: undefined as string | undefined } },
+}));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => SIGNED_IN,
@@ -244,6 +248,7 @@ beforeEach(() => {
   herald.now = BEFORE_PLAYING_ON.now;
   herald.game = { end_at: "1793439960" };
   alerts.owner = null;
+  SIGNED_IN.session.user.createdAt = BEFORE_EVERY_NOTE;
   facts.credits = null;
   accountHistory.current = { purchases: [], credits: [], gifts: [], redeemed: [] };
   for (const call of Object.values(shares)) call.mockClear();
@@ -267,11 +272,16 @@ const SUMMARY_SHOWN = "section[aria-label$=' complete']";
 
 let client: QueryClient;
 /** Draws the HUD's day end at the clock as it stands. */
-const draw = (visiting = false) =>
+const draw = (visiting = false, lessonOwed = false) =>
   root.render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/play"]}>
-        <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting={visiting} />
+        <DayDone
+          rules={{ ...RULES, endAt: Number(herald.game.end_at) }}
+          realm={REALM_7}
+          visiting={visiting}
+          lessonOwed={lessonOwed}
+        />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -582,6 +592,29 @@ describe("the newest patch note, shown once to each account", () => {
     expect(card()).toBeNull();
   });
 
+  it("waits with every other popup while a tutorial step is owed, and opens once none is", async () => {
+    day2Seen();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => draw(false, true));
+    await readsSettled(client);
+    expect(document.body.querySelector("[role='dialog']")).toBeNull();
+    expect([...answers.seen]).toEqual([]);
+    await act(async () => draw());
+    expect(card()).not.toBeNull();
+  });
+
+  it.each([
+    ["the day after the note", new Date(Date.parse(newest.date) + 24 * 3_600_000).toISOString(), false],
+    ["at an unknown date", undefined, false],
+    ["the day of the note", `${newest.date}T23:59:59.000Z`, true],
+  ])("reaches an account made %s: %s, %s", async (_, createdAt, opens) => {
+    SIGNED_IN.session.user.createdAt = createdAt;
+    day2Seen();
+    await enter();
+    expect(card() !== null).toBe(opens);
+    expect(answers.seen.has(NEWEST_NOTE_LINE)).toBe(opens);
+  });
+
   it("opens nothing on another player's realm", async () => {
     day2Seen();
     await enter(true);
@@ -799,7 +832,12 @@ describe("a device arriving in a new day", () => {
       root.render(
         <QueryClientProvider client={client}>
           <MemoryRouter>
-            <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={realm} visiting={visiting} />
+            <DayDone
+              rules={{ ...RULES, endAt: Number(herald.game.end_at) }}
+              realm={realm}
+              visiting={visiting}
+              lessonOwed={false}
+            />
           </MemoryRouter>
         </QueryClientProvider>,
       ),

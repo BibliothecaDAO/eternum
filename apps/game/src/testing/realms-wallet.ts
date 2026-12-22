@@ -19,6 +19,7 @@ interface TestPlayer {
   hasWallet?: boolean;
   recovering?: boolean;
   holdsPasskey?: boolean;
+  createdAt?: string;
 }
 
 export const signInTestPlayer = ({
@@ -26,11 +27,12 @@ export const signInTestPlayer = ({
   hasWallet = true,
   recovering = false,
   holdsPasskey = true,
+  createdAt,
 }: TestPlayer = {}) => {
   const realmsId = `0x${(++players).toString(16)}`;
   const session: Session = {
     session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
-    user: { id: "u", realmsId, name: "Ysolde", email: "you@mail.test", ...(linked && { address: linked }) },
+    user: { id: "u", realmsId, name: "Ysolde", email: "you@mail.test", createdAt, ...(linked && { address: linked }) },
   };
   const device = giveTestPageAPasskeyDevice();
   const wallet: DefaultWallet = {

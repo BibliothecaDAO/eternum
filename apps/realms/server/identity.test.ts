@@ -393,6 +393,7 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
   const session = async () =>
     (await (await request("/api/auth/get-session")).json()) as {
       user: {
+        createdAt: string;
         walletLinkedAt: number | null;
         email: string;
         id: string;
@@ -2314,6 +2315,15 @@ describe("identity Worker", () => {
     });
     expect(response.status).toBe(401);
     expect((await browser.session())!.user.address).toBeNull();
+  });
+
+  it("tells the account the day it was made, which its news starts from", async () => {
+    const browser = createBrowser();
+    const before = Date.now();
+    await signInWithCode(browser, "made-today@realms.test");
+    const { createdAt } = (await browser.session())!.user;
+    expect(new Date(createdAt).toISOString()).toBe(createdAt);
+    expect(Math.abs(Date.parse(createdAt) - before)).toBeLessThan(60_000);
   });
 
   it("exposes only the current linked wallet immediately after each change", async () => {

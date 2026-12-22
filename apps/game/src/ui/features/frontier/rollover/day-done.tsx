@@ -29,10 +29,12 @@ export const DayDone = ({
   rules,
   realm,
   visiting,
+  lessonOwed,
 }: {
   rules: ExpeditionRules;
   realm: NativeRows["Structure"];
   visiting: boolean;
+  lessonOwed: boolean;
 }) => {
   const now = useNowSeconds();
   const player = useAccountStore((state) => state.account?.address ?? null);
@@ -106,7 +108,7 @@ export const DayDone = ({
   // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
   // is coming for its push.
   const isInFront = useIsMatchInFront();
-  const clear = isInFront && !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
+  const clear = isInFront && !visiting && !lessonOwed && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
   return (
     <>
       <DayEndScreen summary={summary} />

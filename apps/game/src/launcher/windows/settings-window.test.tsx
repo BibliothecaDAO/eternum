@@ -166,6 +166,15 @@ it("opens on the newest release, and turns to older ones and back", async () => 
   expect(page.text()).toContain(newest!.title);
 });
 
+it.each([
+  ["2026-01-01T00:00:00.000Z", true],
+  [undefined, false],
+])("marks the newest release unread only to an account it came after: made %s, %s", async (createdAt, marked) => {
+  player = signInTestPlayer({ createdAt });
+  await openSettings();
+  expect(page.text().includes(words.chat.unread)).toBe(marked);
+});
+
 it("asks a visitor to sign in to chat", async () => {
   visitor();
   page = await openWindowInTestPage(<ChatWindow onClose={onClose} />);
