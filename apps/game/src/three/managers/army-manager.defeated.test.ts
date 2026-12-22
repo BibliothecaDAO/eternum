@@ -1,22 +1,13 @@
 import { Scene } from "three";
+import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { expect, it, vi } from "vitest";
-import type { WorldFxBackend } from "../fx/world-fx-backends";
 import { ArmyManager } from "./army-manager";
 import { FXManager } from "./fx-manager";
 
-const spyBackend = () => {
-  const handle = { end: vi.fn(), promise: Promise.resolve() };
-  return {
-    kind: "legacy-sprite",
-    setVisible: vi.fn(),
-    spawnIconFx: vi.fn(() => handle),
-    spawnTextFx: vi.fn(() => handle),
-    update: vi.fn(),
-    destroy: vi.fn(),
-  } as unknown as WorldFxBackend & { spawnIconFx: ReturnType<typeof vi.fn>; spawnTextFx: ReturnType<typeof vi.fn> };
-};
+const effectsIn = (scene: Scene) => scene.getObjectByName("world-fx")!.children;
 
-const armyOnTheMap = (backend: WorldFxBackend) => {
+const armyOnTheMap = () => {
+  const scene = new Scene();
   const fall = vi.fn();
   const presentations = new Map([[42, { entityId: 42, isMine: false, hexCoords: { col: 3, row: 4 } }]]);
   const manager = Object.create(ArmyManager.prototype) as ArmyManager;
@@ -25,28 +16,26 @@ const armyOnTheMap = (backend: WorldFxBackend) => {
     armyModel: { setMovementCompleteCallback: vi.fn(), releaseEntity: vi.fn() },
     pathRenderer: { removePath: vi.fn() },
     clipTroopArmyLayer: { fall },
-    fxManager: new FXManager(new Scene(), { backendFactory: () => backend }),
+    fxManager: new FXManager(scene),
     toNumericId: (id: number) => id,
     cleanupMovementSourceBucket: vi.fn(),
     removeVisibleArmy: () => 0,
     markVisibleArmyPresentationDirty: vi.fn(),
   });
-  return { manager, fall, presentations };
+  return { manager, fall, presentations, scene };
 };
 
 it("draws no marker where a defeated army leaves the map: its troops fall and no effect is spawned", () => {
-  const backend = spyBackend();
-  const { manager, fall } = armyOnTheMap(backend);
+  const { manager, fall, scene } = armyOnTheMap();
 
   manager.removeArmy(42);
 
   expect(fall).toHaveBeenCalledWith(42);
-  expect(backend.spawnIconFx).not.toHaveBeenCalled();
-  expect(backend.spawnTextFx).not.toHaveBeenCalled();
+  expect(effectsIn(scene)).toHaveLength(0);
 });
 
 it("lets an army that leaves the map undefeated go without a fall", () => {
-  const { manager, fall, presentations } = armyOnTheMap(spyBackend());
+  const { manager, fall, presentations } = armyOnTheMap();
 
   manager.removeArmy(42, { defeated: false });
 
@@ -55,11 +44,12 @@ it("lets an army that leaves the map undefeated go without a fall", () => {
 });
 
 it("gives the map's effects one job over an army, its troop count's change, never an icon over it", () => {
-  const backend = spyBackend();
-  const fx = new FXManager(new Scene(), { backendFactory: () => backend });
+  const scene = new Scene();
 
-  void fx.playTroopDiffFx(-120, 0, 3, 0);
+  void new FXManager(scene).playTroopDiffFx(-120, 0, 3, 0);
 
-  expect(backend.spawnTextFx).toHaveBeenCalledWith(expect.objectContaining({ text: "-120" }));
-  expect(backend.spawnIconFx).not.toHaveBeenCalled();
+  expect(effectsIn(scene)).toHaveLength(1);
+  expect(scene.getObjectsByProperty("isMesh", true)).toHaveLength(0);
+  const labels = scene.getObjectsByProperty("isCSS2DObject", true) as CSS2DObject[];
+  expect(labels.map((label) => label.element.textContent)).toEqual(["-120"]);
 });

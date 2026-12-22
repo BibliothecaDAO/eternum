@@ -2,14 +2,11 @@ import * as THREE from "three";
 import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { HUD_COLORS } from "@/tokens";
 import type { PipelineCompiler } from "../pipeline-compiler";
-import type { RendererFxCapabilities } from "../renderer-fx-capabilities";
 
 // The HUD sheet's face (tokens.ts, the reading face), as the map's labels read it: an effect's words are the HUD's.
 const HUD_LABEL_FACE = "var(--hud-font)";
 
 const WORLD_FX_RENDER_ORDER = 10_000;
-
-export type WorldFxBackendKind = "legacy-sprite" | "webgpu-billboard";
 
 interface IconFxAnimationRuntime {
   readonly baseSize: number;
@@ -53,22 +50,6 @@ export interface WorldFxHandle {
   promise: Promise<void>;
 }
 
-export interface WorldFxBackend {
-  readonly kind: WorldFxBackendKind;
-  destroy(): void;
-  /** Hides every effect at once (the far zoom band); effects keep running so their promises still settle. */
-  setVisible(visible: boolean): void;
-  spawnIconFx(spec: IconFxSpec): WorldFxHandle;
-  spawnTextFx(spec: TextFxSpec): WorldFxHandle;
-  update(deltaTime: number): void;
-  warmIconTexture?(texture: THREE.Texture, compilePipelines: PipelineCompiler | undefined): Promise<void>;
-}
-
-export interface CreateWorldFxBackendOptions {
-  capabilities: RendererFxCapabilities;
-  scene: THREE.Scene;
-}
-
 interface ManagedWorldFxEffect {
   isDestroyed: boolean;
   onComplete(resolve: () => void): void;
@@ -77,7 +58,7 @@ interface ManagedWorldFxEffect {
   update(deltaTime: number): boolean;
 }
 
-abstract class BaseIconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnimationRuntime {
+class IconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnimationRuntime {
   public readonly group: THREE.Group;
   public readonly initialX: number;
   public readonly initialY: number;
@@ -85,18 +66,21 @@ abstract class BaseIconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnim
   public readonly baseSize: number;
   public isDestroyed = false;
 
-  protected readonly animateCallback: IconFxSpec["animate"];
-  protected readonly label?: CSS2DObject;
-  protected age = 0;
-  protected resolvePromise?: () => void;
+  private readonly material: THREE.MeshBasicMaterial;
+  private readonly pivot = new THREE.Group();
+  private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly baseScale = new THREE.Vector3();
+  private readonly animateCallback: IconFxSpec["animate"];
+  private readonly label?: CSS2DObject;
+  private age = 0;
+  private resolvePromise?: () => void;
   private endStartTime = 0;
   private readonly endDuration = 0.5;
   private isEnding = false;
 
   constructor(
-    protected readonly parent: THREE.Object3D,
-    protected readonly spec: IconFxSpec,
-    labelEnabled: boolean,
+    parent: THREE.Object3D,
+    private readonly spec: IconFxSpec,
   ) {
     this.group = new THREE.Group();
     this.group.renderOrder = WORLD_FX_RENDER_ORDER;
@@ -107,7 +91,7 @@ abstract class BaseIconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnim
     this.baseSize = spec.size;
     this.animateCallback = spec.animate;
 
-    if (labelEnabled && spec.labelText) {
+    if (spec.labelText) {
       const div = document.createElement("div");
       div.className = "fx-label";
       div.textContent = spec.labelText;
@@ -122,7 +106,18 @@ abstract class BaseIconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnim
       this.group.add(this.label);
     }
 
-    this.parent.add(this.group);
+    this.material = createIconMaterial(spec.texture);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
+    this.mesh.renderOrder = WORLD_FX_RENDER_ORDER;
+    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      this.pivot.quaternion.copy(camera.quaternion);
+      this.applyScale();
+    };
+    this.setScale(spec.size, spec.size, spec.size);
+    this.pivot.add(this.mesh);
+    this.group.add(this.pivot);
+
+    parent.add(this.group);
   }
 
   public onComplete(resolve: () => void): void {
@@ -200,90 +195,6 @@ abstract class BaseIconWorldFxEffect implements ManagedWorldFxEffect, IconFxAnim
     this.group.position.set(x, y, z);
   }
 
-  public abstract setOpacity(opacity: number): void;
-  public abstract setRotation(rotation: number): void;
-  public abstract setScale(x: number, y: number, z: number): void;
-  protected abstract disposeVisuals(): void;
-}
-
-function createLegacySpriteIconMaterial(texture: THREE.Texture): THREE.SpriteMaterial {
-  return new THREE.SpriteMaterial({
-    depthTest: false,
-    depthWrite: false,
-    map: texture,
-    opacity: 0,
-    transparent: true,
-  });
-}
-
-function createBillboardIconMaterial(texture: THREE.Texture): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({
-    depthTest: false,
-    depthWrite: false,
-    map: texture,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    transparent: true,
-  });
-}
-
-class LegacySpriteWorldFxEffect extends BaseIconWorldFxEffect {
-  private readonly material: THREE.SpriteMaterial;
-  private readonly sprite: THREE.Sprite;
-  private readonly baseScale = new THREE.Vector3();
-
-  constructor(parent: THREE.Object3D, spec: IconFxSpec, labelEnabled: boolean) {
-    super(parent, spec, labelEnabled);
-
-    this.material = createLegacySpriteIconMaterial(spec.texture);
-
-    this.sprite = new THREE.Sprite(this.material);
-    this.setScale(spec.size, spec.size, spec.size);
-    this.group.add(this.sprite);
-  }
-
-  public setOpacity(opacity: number): void {
-    this.material.opacity = opacity;
-  }
-
-  public setRotation(rotation: number): void {
-    this.material.rotation = rotation;
-  }
-
-  public setScale(x: number, y: number, z: number): void {
-    this.baseScale.set(x, y, z);
-    this.sprite.scale.set(this.baseScale.x, -this.baseScale.y, this.baseScale.z);
-  }
-
-  protected disposeVisuals(): void {
-    this.material.dispose();
-    this.sprite.geometry.dispose();
-  }
-}
-
-class WebGpuBillboardWorldFxEffect extends BaseIconWorldFxEffect {
-  private readonly material: THREE.MeshBasicMaterial;
-  private readonly pivot: THREE.Group;
-  private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  private readonly baseScale = new THREE.Vector3();
-
-  constructor(parent: THREE.Object3D, spec: IconFxSpec, labelEnabled: boolean) {
-    super(parent, spec, labelEnabled);
-
-    this.material = createBillboardIconMaterial(spec.texture);
-
-    this.pivot = new THREE.Group();
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
-    this.mesh.renderOrder = WORLD_FX_RENDER_ORDER;
-    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
-      this.pivot.quaternion.copy(camera.quaternion);
-      this.applyScale();
-    };
-    this.setScale(spec.size, spec.size, spec.size);
-    this.pivot.add(this.mesh);
-    this.group.add(this.pivot);
-  }
-
   public setOpacity(opacity: number): void {
     this.material.opacity = opacity;
   }
@@ -297,7 +208,7 @@ class WebGpuBillboardWorldFxEffect extends BaseIconWorldFxEffect {
     this.applyScale();
   }
 
-  protected disposeVisuals(): void {
+  private disposeVisuals(): void {
     this.material.dispose();
     this.mesh.geometry.dispose();
     this.pivot.clear();
@@ -307,6 +218,17 @@ class WebGpuBillboardWorldFxEffect extends BaseIconWorldFxEffect {
     const aspectRatio = resolveTextureAspectRatio(this.spec.texture);
     this.mesh.scale.set(this.baseScale.x * aspectRatio, this.baseScale.y, this.baseScale.z);
   }
+}
+
+function createIconMaterial(texture: THREE.Texture): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    depthTest: false,
+    depthWrite: false,
+    map: texture,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    transparent: true,
+  });
 }
 
 class TextWorldFxEffect implements ManagedWorldFxEffect {
@@ -417,15 +339,11 @@ class TextWorldFxEffect implements ManagedWorldFxEffect {
   }
 }
 
-abstract class BaseWorldFxBackend implements WorldFxBackend {
-  public abstract readonly kind: WorldFxBackendKind;
-  protected readonly activeEffects = new Set<ManagedWorldFxEffect>();
-  protected readonly root = new THREE.Group();
+export class WorldFx {
+  private readonly activeEffects = new Set<ManagedWorldFxEffect>();
+  private readonly root = new THREE.Group();
 
-  constructor(
-    protected readonly scene: THREE.Scene,
-    protected readonly capabilities: RendererFxCapabilities,
-  ) {
+  constructor(private readonly scene: THREE.Scene) {
     this.root.name = "world-fx";
     scene.add(this.root);
   }
@@ -453,16 +371,27 @@ abstract class BaseWorldFxBackend implements WorldFxBackend {
   }
 
   public spawnTextFx(spec: TextFxSpec): WorldFxHandle {
-    if (!this.capabilities.supportsDomLabelFx) {
-      return createNoopWorldFxHandle();
-    }
-
     return this.registerEffect(new TextWorldFxEffect(this.root, spec));
   }
 
-  public abstract spawnIconFx(spec: IconFxSpec): WorldFxHandle;
+  public spawnIconFx(spec: IconFxSpec): WorldFxHandle {
+    return this.registerEffect(new IconWorldFxEffect(this.root, spec));
+  }
 
-  protected registerEffect(effect: ManagedWorldFxEffect): WorldFxHandle {
+  public async warmIconTexture(texture: THREE.Texture, compilePipelines: PipelineCompiler): Promise<void> {
+    const material = createIconMaterial(texture);
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = WORLD_FX_RENDER_ORDER;
+    try {
+      await compilePipelines(mesh, this.scene);
+    } finally {
+      material.dispose();
+      geometry.dispose();
+    }
+  }
+
+  private registerEffect(effect: ManagedWorldFxEffect): WorldFxHandle {
     this.activeEffects.add(effect);
 
     const cleanup = () => {
@@ -501,81 +430,6 @@ abstract class BaseWorldFxBackend implements WorldFxBackend {
       promise,
     };
   }
-}
-
-class LegacySpriteWorldFxBackend extends BaseWorldFxBackend {
-  public readonly kind = "legacy-sprite" as const;
-
-  public spawnIconFx(spec: IconFxSpec): WorldFxHandle {
-    return this.registerEffect(new LegacySpriteWorldFxEffect(this.root, spec, this.capabilities.supportsDomLabelFx));
-  }
-
-  public async warmIconTexture(texture: THREE.Texture, compilePipelines: PipelineCompiler | undefined): Promise<void> {
-    if (!compilePipelines) return;
-    const material = createLegacySpriteIconMaterial(texture);
-    const sprite = new THREE.Sprite(material);
-    try {
-      await compilePipelines(sprite, this.scene);
-    } finally {
-      material.dispose();
-      sprite.geometry.dispose();
-    }
-  }
-}
-
-class WebGpuBillboardWorldFxBackend extends BaseWorldFxBackend {
-  public readonly kind = "webgpu-billboard" as const;
-
-  public spawnIconFx(spec: IconFxSpec): WorldFxHandle {
-    if (!this.capabilities.supportsBillboardMeshFx) {
-      return createNoopWorldFxHandle();
-    }
-
-    return this.registerEffect(new WebGpuBillboardWorldFxEffect(this.root, spec, this.capabilities.supportsDomLabelFx));
-  }
-
-  public async warmIconTexture(texture: THREE.Texture, compilePipelines: PipelineCompiler | undefined): Promise<void> {
-    if (!compilePipelines || !this.capabilities.supportsBillboardMeshFx) return;
-    await warmMeshIconMaterial(this.scene, createBillboardIconMaterial(texture), compilePipelines);
-  }
-}
-
-async function warmMeshIconMaterial(
-  scene: THREE.Scene,
-  material: THREE.MeshBasicMaterial,
-  compilePipelines: PipelineCompiler,
-): Promise<void> {
-  const geometry = new THREE.PlaneGeometry(1, 1);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.renderOrder = WORLD_FX_RENDER_ORDER;
-  try {
-    await compilePipelines(mesh, scene);
-  } finally {
-    material.dispose();
-    geometry.dispose();
-  }
-}
-
-export function createWorldFxBackend(options: CreateWorldFxBackendOptions): WorldFxBackend {
-  // Prefer the billboard mesh path whenever it is available so travel/explore
-  // icon FX stay visually aligned across legacy WebGL and WebGPU renderers.
-  if (options.capabilities.supportsBillboardMeshFx) {
-    return new WebGpuBillboardWorldFxBackend(options.scene, options.capabilities);
-  }
-
-  if (options.capabilities.supportsSpriteSceneFx) {
-    return new LegacySpriteWorldFxBackend(options.scene, options.capabilities);
-  }
-
-  return new WebGpuBillboardWorldFxBackend(options.scene, options.capabilities);
-}
-
-function createNoopWorldFxHandle(): WorldFxHandle {
-  return {
-    dispose: () => {},
-    end: () => {},
-    promise: Promise.resolve(),
-  };
 }
 
 function resolveTextureAspectRatio(texture: THREE.Texture): number {

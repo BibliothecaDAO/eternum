@@ -1,30 +1,20 @@
 import type * as THREE from "three";
-import { createWorldFxBackend, type WorldFxBackend, type WorldFxHandle } from "../fx/world-fx-backends";
-import type { RendererFxCapabilities } from "../renderer-fx-capabilities";
-import { snapshotRendererFxCapabilities } from "../renderer-fx-capabilities";
-
-interface FXManagerOptions {
-  backendFactory?: typeof createWorldFxBackend;
-  capabilities?: RendererFxCapabilities;
-}
+import { WorldFx, type WorldFxHandle } from "../fx/world-fx";
 
 export class FXManager {
-  private readonly backend: WorldFxBackend;
+  private readonly worldFx: WorldFx;
   private readonly activeLabelFx: Set<WorldFxHandle> = new Set();
 
-  constructor(scene: THREE.Scene, options: FXManagerOptions = {}) {
-    this.backend = (options.backendFactory ?? createWorldFxBackend)({
-      capabilities: options.capabilities ?? snapshotRendererFxCapabilities(),
-      scene,
-    });
+  constructor(scene: THREE.Scene) {
+    this.worldFx = new WorldFx(scene);
   }
 
   public setVisible(visible: boolean): void {
-    this.backend.setVisible(visible);
+    this.worldFx.setVisible(visible);
   }
 
   public update(deltaTime: number): void {
-    this.backend.update(deltaTime);
+    this.worldFx.update(deltaTime);
   }
 
   public hasActiveLabelFx(): boolean {
@@ -36,7 +26,7 @@ export class FXManager {
       return Promise.resolve();
     }
 
-    const handle = this.backend.spawnTextFx({
+    const handle = this.worldFx.spawnTextFx({
       color: diff > 0 ? "rgb(94, 232, 94)" : "rgb(255, 80, 80)",
       text: diff > 0 ? `+${diff}` : `${diff}`,
       x,
@@ -54,6 +44,6 @@ export class FXManager {
 
   public destroy(): void {
     this.activeLabelFx.clear();
-    this.backend.destroy();
+    this.worldFx.destroy();
   }
 }
