@@ -39,7 +39,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityUsername: (session: { user: { id: string; name: string } }) =>
     session.user.name === session.user.id ? null : session.user.name,
 }));
-vi.mock("../play/play-page", () => ({ PlayPage: () => <p>Fixture home</p> }));
+vi.mock("@/launcher/place-page", () => ({ PlacePage: () => <p>Fixture home</p> }));
+vi.mock("../play/play-page", () => ({ PlayPage: () => null }));
 vi.mock("../play/age-pages", () => ({ DominionPage: () => null, EternumPage: () => null, FrontierPage: () => null }));
 vi.mock("../profile/profile-pages", () => ({
   PlayerPage: () => null,

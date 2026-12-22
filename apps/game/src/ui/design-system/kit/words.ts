@@ -3127,6 +3127,10 @@ const LAUNCHER_HOME_WORDS = {
   prizeOnTheWay: "Your prize is on the way",
   gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
 } as const;
+const LAUNCHER_ISLANDS_WORDS = {
+  notOpenYet: "Not open yet",
+  youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
+} as const;
 
 const en = {
   untrained: UNTRAINED,
@@ -3214,6 +3218,7 @@ const en = {
   castleUpgrade: CASTLE_UPGRADE_WORDS,
   events: EVENTS_WORDS,
   settings: SETTINGS_WORDS,
+  back: "Back",
   exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,
@@ -3365,6 +3370,7 @@ const en = {
   invalidRealmNumber: INVALID_REALM_NUMBER,
   homeStep: HOME_STEP_WORDS,
   launcherHome: LAUNCHER_HOME_WORDS,
+  launcherIslands: LAUNCHER_ISLANDS_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,
   seasonPrizes: SEASON_PRIZES,
   prizeUnheld: PRIZE_UNHELD,

@@ -1,4 +1,4 @@
-import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -39,8 +39,6 @@ const FACTS: HomeFacts = {
     { icon: "shop", word: words.desktopAppPlace.shop, href: "/shop" },
   ],
   settings: { icon: "settings", word: words.profile.settings, href: "/profile#settings" },
-  walletHref: "/profile#wallet",
-  shopHref: "/shop",
   profileHref: "/profile",
   follow,
 };
@@ -65,21 +63,31 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it.each(SIZES)("shows every word whole at $width wide, in its fullest state", (screen) => {
-  const player = { ...FACTS.player!, rank: 1_240 };
-  stand(
-    { player, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf({ ...QUIET, quest: QUEST }) },
-    screen,
-  );
-  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-});
+const ATTACK = { kind: "guard-attacked", siteName: "Altar of the Traveller", go } as const;
+const PRIZE = { seasonTitle: "Season 12", line: home.prize("12,400"), open: vi.fn() };
+const NEWS: Record<string, HomeHappenings> = {
+  "a quest ready": { ...QUIET, quest: QUEST },
+  "a claim that failed": { ...QUIET, quest: { ...QUEST, standing: "failed" } },
+  "a claim on its way": { ...QUIET, quest: { ...QUEST, standing: "claiming" } },
+  "an attack": { ...QUIET, attack: ATTACK },
+  "a prize": { ...QUIET, prize: PRIZE },
+};
 
-it("gives the whole line of the race where it fits, and the rank alone where it does not", () => {
-  stand({});
-  expect(surface.textContent).toContain(home.place(12));
-  stand({ player: { ...FACTS.player!, rank: 1_240 }, purse: { lords: "99.9K", fragments: "99.9K" } }, SIZES[0]);
+it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ ...screen, screen, name, news }))))(
+  "shows every word whole at $width wide with $name",
+  ({ screen, news }) => {
+    const player = { ...FACTS.player!, rank: 1_240 };
+    stand({ player, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf(news) }, screen);
+    expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  },
+);
+
+it("gives the whole line of the race where it fits, and less of it where it does not", () => {
+  const player = { ...FACTS.player!, rank: 1_240 };
+  stand({ player }, SIZES[2]);
+  expect(surface.textContent).toContain(home.place(1_240));
+  stand({ player, purse: { lords: "99.9K", fragments: "99.9K" } }, SIZES[0]);
   expect(surface.textContent).not.toContain(home.place(1_240));
-  expect(surface.textContent).toContain(formatOrdinal(1_240));
 });
 
 it("opens the wallet from the LORDS a phone shows, and Settings from its own door", () => {
@@ -106,7 +114,11 @@ it("claims a finished quest from home, and cannot be pressed again while it is o
 
 it("offers the claim again when it could not be sent", () => {
   const news = homeNewsOf({ ...QUIET, quest: { ...QUEST, standing: "failed" } });
-  expect(news).toMatchObject({ line: home.claimFailed, action: { word: words.dayBanner.claim, busy: undefined } });
+  expect(news).toMatchObject({
+    title: home.claimFailed,
+    line: null,
+    action: { word: words.dayBanner.claim, busy: undefined },
+  });
 });
 
 it("tells an attack before a prize, and a prize before the quest", () => {

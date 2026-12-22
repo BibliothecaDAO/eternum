@@ -2,6 +2,7 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, type TroopType } from "@bibliothecadao/types";
 import type { Object3D, Vector3 } from "three";
 
+import type { FrontierSpecies } from "@/three/structures/frontier-beast";
 import type { SpireLayerVariant } from "@/three/structures/spire-layer";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
@@ -49,6 +50,7 @@ export interface LandSet {
   troops: readonly Troop[];
   towers: readonly (Standing & { progress: number })[];
   spires: readonly (Standing & { layer: SpireLayerVariant })[];
+  beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;
 }
 

@@ -1,4 +1,4 @@
-import { TroopTier } from "@bibliothecadao/types";
+import { beastOfModel, TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
   DirectionalLight,
@@ -9,6 +9,7 @@ import {
   Matrix4,
   Mesh,
   type Object3D,
+  PerspectiveCamera,
   Scene,
   Texture,
   Vector3,
@@ -19,7 +20,10 @@ import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-ar
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import type { Lens } from "@/three/map-finish";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
+import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
+import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
+import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
@@ -29,7 +33,7 @@ import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 
-import type { Pose } from "./camera-walk";
+import { type Pose, setCameraToPose } from "./camera-walk";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
@@ -116,10 +120,11 @@ async function buildLand(
       .scale(new Vector3(scale, scale, scale))
       .setPosition(spotOf(at));
 
-  const standModel = async (model: StandingModel, at: Omit<Piece, "path">) => {
+  const standModel = async (model: StandingModel, at: Omit<Piece, "path">, finish?: () => void) => {
     releases.push(() => model.dispose());
     model.setCount(1);
     model.setMatrixAt(0, placeOf(at));
+    finish?.();
     await compile(model.group, scene);
     scene.add(model.group);
     updates.push((delta) => model.updateAnimations(delta));
@@ -146,11 +151,32 @@ async function buildLand(
   };
   const standTower = ({ progress, ...at }: LandSet["towers"][number]) => {
     const model = new HyperstructureModel(1);
-    model.setConstructionAt(0, { entityId: 17, progress, completed: progress === 100 });
-    return standModel(model, at);
+    return standModel(model, at, () =>
+      model.setConstructionAt(0, { entityId: 17, progress, completed: progress === 100 }),
+    );
   };
   const standSpire = ({ layer, ...at }: LandSet["spires"][number]) =>
     standModel(new SpireModel(createSpireKit(layer), 1), at);
+
+  const eye = new PerspectiveCamera();
+  const standBeasts = async () => {
+    if (!set.beasts?.length) return;
+    const effects = new RiggedBeastEffects(scene, eye);
+    releases.push(() => effects.dispose());
+    for (const { species, yaw = 0, scale = 1, ...at } of set.beasts) {
+      const template = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
+      const actor = new RiggedBeastActor(template, species, { castShadow: true });
+      releases.push(() => {
+        actor.dispose();
+        releaseMeshes(template.scene);
+      });
+      actor.setPlacement(spotOf(at), yaw, beastOfModel(species).scale * scale);
+      await compile(actor.root, scene);
+      scene.add(actor.root);
+      updates.push((delta) => actor.update(delta, effects, true));
+    }
+    updates.push((delta) => effects.update(delta));
+  };
 
   const troops = new ClipTroopArmyLayer(scene, compile);
   releases.push(() => troops.dispose());
@@ -187,6 +213,7 @@ async function buildLand(
       ...set.towers.map((tower) => () => standTower(tower)),
       ...set.spires.map((spire) => () => standSpire(spire)),
       standTroops,
+      standBeasts,
       () =>
         set.dress({
           add: (object) => void scene.add(object),
@@ -209,7 +236,9 @@ async function buildLand(
   return {
     scene,
     stand,
-    advance(delta, { target, distance }) {
+    advance(delta, pose) {
+      const { target, distance } = pose;
+      setCameraToPose(eye, pose);
       for (const update of updates) update(delta);
       terrain.update(delta);
       lights.sun.target.position.set(...target);
