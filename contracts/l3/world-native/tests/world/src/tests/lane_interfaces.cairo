@@ -1,6 +1,5 @@
 use snforge_std::fs::{FileTrait, read_txt};
 use crate::aspects::{order_aspect, pack};
-use crate::banes::{BaneEffects, BaneWindow, required};
 use crate::deep::{self, DeepSlot};
 use crate::quests::{ClaimDailyQuest, reward};
 use crate::troops::Coord;
@@ -23,36 +22,10 @@ fn quest_rewards_double_at_every_level_and_both_receive_the_bonus() {
 }
 
 #[test]
-fn bane_quorum_rounds_up_from_active_members() {
-    assert_eq!(required(0, 25), 0);
-    assert_eq!(required(1, 25), 1);
-    assert_eq!(required(4, 25), 1);
-    assert_eq!(required(5, 25), 2);
-    assert_eq!(required(21, 25), 6);
-    assert_eq!(required(0xffffffff, 100), 0xffffffff);
-}
-
-#[test]
-fn claim_and_effect_consumers_share_the_published_wire_shapes() {
+fn a_daily_quest_claim_keeps_its_published_wire_shape() {
     let mut claim = array![];
     ClaimDailyQuest { home: 7, day: 3 }.serialize(ref claim);
     assert_eq!(claim.span(), array![7, 3].span());
-    let mut effects = array![];
-    BaneEffects {
-        windows: array![BaneWindow { kind: 1, start: 10, end: 20 }].span(),
-        beast_percent: 140,
-        stamina_percent: 50,
-        production_percent: 70,
-    }
-        .serialize(ref effects);
-    assert_eq!(effects.span(), array![1, 1, 10, 20, 140, 50, 70].span());
-}
-
-#[test]
-fn each_world_bane_names_its_shared_quest_kind() {
-    assert_eq!(crate::banes::quest_kind(crate::banes::BLOOD_MOON), crate::quests::STAND);
-    assert_eq!(crate::banes::quest_kind(crate::banes::MIST_TIDE), crate::quests::LIGHTS);
-    assert_eq!(crate::banes::quest_kind(crate::banes::ASH_FALL), crate::quests::CULL);
 }
 
 #[test]

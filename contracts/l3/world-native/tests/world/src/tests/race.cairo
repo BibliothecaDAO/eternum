@@ -12,7 +12,7 @@ fn an_archive_pays_three_at_the_heart_and_one_on_every_ring() {
 
 #[test]
 fn the_heart_alone_reaches_the_hundred_thousand_goal_in_33334_minutes() {
-    let goal = crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into();
+    let goal = crate::balance::race::RACE_GOAL.height;
     let heart = crate::balance::deep::DEEP_SETTINGS.building_pay.center;
     assert_eq!(goal, 100000);
     assert!(33333 * heart < goal && 33334 * heart >= goal);

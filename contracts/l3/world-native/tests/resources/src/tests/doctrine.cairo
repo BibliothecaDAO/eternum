@@ -130,3 +130,66 @@ fn a_troop_kind_is_asked_for_by_the_doctrine_alone() {
     assert_eq!(research_level(d, home, DOCTRINE_KIND), 0);
     assert_eq!(research_level(d, home, FIELDS_RESEARCH), 0);
 }
+
+fn on_workers_day(d: super::Deployment, home: ResourceKey, resource: u8, blessed: bool) -> u64 {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let game = crate::logic::game::game(home.game_id);
+            let today = crate::days::day_of(game, crate::clock::day_unit_seconds(game), NOW);
+            let aspect = crate::logic::aspects::home_aspect(home);
+            let key = crate::boons::BoonDayKey { game_id: home.game_id, aspect, day: today.index };
+            let kind = crate::boons::BoonKind::Worker;
+            if crate::logic::boons::on_day(key) == crate::boons::BoonDay { boon: None, banes: array![].span() } {
+                if blessed {
+                    crate::logic::boons::bless(key, kind);
+                } else {
+                    crate::logic::boons::curse(key, crate::boons::SentBane { kind, sender: 4 });
+                }
+            }
+            let rates = crate::logic::boon_effects::read_worker_rates(home, array![resource].span(), NOW, NOW + 1);
+            *rates.at(0).at(0).rate
+        },
+    )
+}
+
+fn worked(sum: u64, doctrine_levels: u64, blessed: bool) -> u64 {
+    let worker: u64 = crate::balance::boons::BOON_RULES.worker_percent.into() * 100;
+    let whole = 10000 + doctrine_levels * DOCTRINE_STEP_BPS.into();
+    sum * (if blessed {
+        whole + worker
+    } else {
+        whole - worker
+    }) / 10000
+}
+
+#[test]
+fn the_workers_percent_adds_to_the_doctrines_on_what_the_buildings_make() {
+    for (blessed, percent) in array![(true, 155_u64), (false, 105)] {
+        let (d, home) = research_world();
+        build(d, home, BARRACKS, array![0_u8].span(), NOW);
+        build(d, home, RANGE, array![3_u8].span(), NOW);
+        for _ in 0_u8..3 {
+            buy(d, home, DOCTRINE_KNIGHTS, NOW);
+        }
+        assert_eq!(rate(d, home, made_by(BARRACKS)), base_of(BARRACKS) * 130 / 100);
+        assert_eq!(on_workers_day(d, home, made_by(BARRACKS), blessed), base_of(BARRACKS) * percent / 100);
+        assert_eq!(on_workers_day(d, home, made_by(BARRACKS), blessed), worked(base_of(BARRACKS), 3, blessed));
+        assert_eq!(on_workers_day(d, home, made_by(RANGE), blessed), worked(base_of(RANGE), 0, blessed));
+    }
+}
+
+#[test]
+fn a_farm_of_348_an_hour_makes_435_on_the_workers_day_and_the_castles_labor_stays() {
+    let (d, home) = research_world();
+    build(d, home, crate::research::FARM, array![0_u8].span(), NOW);
+    let farm = rate(d, home, made_by(crate::research::FARM));
+    assert_eq!(on_workers_day(d, home, made_by(crate::research::FARM), true), farm * 125 / 100);
+    assert_eq!(348 * worked(farm, 0, true) / farm, 435);
+    let castle = rate(d, home, crate::resources::LABOR);
+    assert!(castle != 0);
+    assert_eq!(on_workers_day(d, home, crate::resources::LABOR, true), castle);
+    build(d, home, crate::research::WORKSHOP, array![3_u8].span(), NOW);
+    let workshop = rate(d, home, crate::resources::LABOR) - castle;
+    assert_eq!(on_workers_day(d, home, crate::resources::LABOR, true), castle + worked(workshop, 0, true));
+}

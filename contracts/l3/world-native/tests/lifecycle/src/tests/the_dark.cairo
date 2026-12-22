@@ -8,7 +8,7 @@ use super::army_activity::{army, found, slot_army};
 pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, now: u64) {
     let home = ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner };
     let tile = crate::geometry::neighbor(army(d, key).coord, direction);
-    let (rules, find_percent, empty) = interact_with_state(
+    let (rules, empty) = interact_with_state(
         d.games,
         || {
             let rules = crate::logic::discovery::lore_rules(
@@ -18,12 +18,11 @@ pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discove
             );
             (
                 rules,
-                crate::logic::triumphs::effects(home, now).find_percent,
                 crate::logic::army_discovery::read(key).unwrap(),
             )
         },
     );
-    let root = world_test_support::tests::registrar::discovery_root(key.game_id, rules, find_percent, empty, expected);
+    let root = world_test_support::tests::registrar::discovery_root(key.game_id, rules, empty, expected);
     let mut events = spy_events();
     if !world_test_support::tests::play_fixture::play(
         d.games,

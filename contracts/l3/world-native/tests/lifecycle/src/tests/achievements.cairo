@@ -111,9 +111,9 @@ fn finish_quest(d: Deployment, home: ResourceKey, day: u64) {
     interact_with_state(
         d.games,
         || {
-            let kind = crate::logic::banes::quest_kind(home, day);
+            let kind = crate::logic::quests::quest_kind(home.game_id, day);
             let castle = crate::logic::structures::record(home).base.level + 1;
-            let amount = crate::logic::banes::target(kind, castle);
+            let amount = crate::logic::quests::target(kind, castle);
             crate::logic::quest_progress::record(home, kind, amount, now);
         },
     );
@@ -519,18 +519,6 @@ fn an_archive_pays_archivist_steps_from_the_progress_the_realm_already_has() {
     assert_eq!(progress(), whole(pay) * ticks.into());
     assert_eq!(glory(d, home), taken + step_glory(1));
     assert_eq!(*counts(d, home).at((ARCHIVIST - 1).into()), 0);
-}
-
-#[test]
-fn a_bane_day_won_pays_no_glory_and_one_daily_quest() {
-    let (d, home, _) = realm();
-    super::banes::given_world_bane(d, home.game_id, 1, crate::banes::MIST_TIDE);
-    finish_quest(d, home, 1);
-    let won = (home.game_id, home.entity_id, 1_u64);
-    assert!(interact_with_state(d.games, || crate::state::read().banes.bonus_grants.read(won)).is_some());
-    assert_only(d, home, array![].span());
-    assert_eq!(glory(d, home), 0);
-    assert_eq!(renown(d, home), Renown { earned: 0, quests: 1 });
 }
 
 #[test]

@@ -282,7 +282,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     let discovery = crate::logic::discovery::lore_rules(0, 1, crate::research::LORE_WELLS.into());
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
-        let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Well);
+        let root = super::registrar::discovery_root(game_id, discovery, 0, crate::discovery::Discovery::Well);
         let (maximum, oaths) = snforge_std::interact_with_state(
             d.games,
             || {
@@ -1035,7 +1035,7 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
 
 fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
     super::registrar::discovery_root(
-        key.game_id, super::registrar::next_finds(d, key), 100, 0, crate::discovery::Discovery::Shrine,
+        key.game_id, super::registrar::next_finds(d, key), 0, crate::discovery::Discovery::Shrine,
     )
 }
 

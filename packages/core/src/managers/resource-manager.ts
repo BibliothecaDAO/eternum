@@ -1,6 +1,6 @@
 import { currentResourceWeight, DEEP_PAYOUT_MODELS, projectedDeepResourcePayout } from "../utils/deep";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { BANE_MODELS, productionPercentAt, readBaneEffects } from "../client/views/banes";
+import { BOON_MODELS, readWorkerRates } from "../client/views/boons";
 import { SCOPE_INPUT_MODELS } from "../sync/model-manifest";
 import { productionOutput } from "../utils/production-output";
 import { isModeRuleEnabled } from "../utils/mode-rules";
@@ -25,7 +25,7 @@ import { configManager } from "./config-manager";
 
 export const RESOURCE_PRODUCTION_MODELS = [
   ...SCOPE_INPUT_MODELS,
-  ...BANE_MODELS,
+  ...BOON_MODELS,
   ...DEEP_PAYOUT_MODELS,
   "ResourceBalance",
   "ResourceProduction",
@@ -41,7 +41,7 @@ export const RESOURCE_PRODUCTION_MODELS = [
 
 type Production = Pick<
   NativeRows["ResourceProduction"],
-  "building_count" | "production_rate" | "output_amount_left" | "last_settled_at" | "remainder"
+  "building_count" | "production_rate" | "output_amount_left" | "last_settled_at"
 >;
 interface ResourceState {
   balance: bigint;
@@ -314,20 +314,22 @@ export class ResourceManager {
 
   private productionAt(resourceId: ResourcesIds, production: Production, timestamp: number) {
     if (production.building_count === 0 || !ResourceManager.hasActiveProduction(production, resourceId))
-      return { amount: 0n, remainder: production.remainder, rateNumerator: 0n };
-    const effects = readBaneEffects(
+      return { amount: 0n, rate: 0n };
+    const worker = readWorkerRates(
       this.store,
       this.gameId,
       this.entityId,
+      resourceId,
+      production.production_rate,
       Math.min(production.last_settled_at, timestamp),
       timestamp + 1,
     );
-    if (!effects.known) return undefined;
-    const { windows, productionPercent } = effects.known;
-    const output = productionOutput(production, timestamp, windows, productionPercent);
+    if (!worker.known) return undefined;
+    const { windows } = worker.known;
+    const running = windows.find(({ start, end }) => start <= timestamp && timestamp < end);
     return {
-      ...output,
-      rateNumerator: production.production_rate * BigInt(productionPercentAt(effects.known, timestamp)),
+      amount: productionOutput(production, timestamp, windows),
+      rate: running?.rate ?? production.production_rate,
     };
   }
 
@@ -364,8 +366,8 @@ export class ResourceManager {
     const { production } = resource;
     const settled = this.productionAt(resourceId, production, timestamp);
     if (!settled) return undefined;
-    const productionPerSecond = Number(settled.rateNumerator) / (100 * RESOURCE_PRECISION);
-    const isProducing = production.building_count > 0 && settled.rateNumerator !== 0n;
+    const productionPerSecond = Number(settled.rate) / RESOURCE_PRECISION;
+    const isProducing = production.building_count > 0 && settled.rate !== 0n;
     if (ResourceManager.neverRunsOut(production, resourceId)) {
       return {
         productionPerSecond,
@@ -380,7 +382,7 @@ export class ResourceManager {
       productionPerSecond,
       isProducing: isProducing && remaining > 0n,
       outputRemaining: Number(remaining) / RESOURCE_PRECISION,
-      timeRemainingSeconds: secondsUntilPaid(remaining, settled.rateNumerator, settled.remainder),
+      timeRemainingSeconds: secondsUntilPaid(remaining, settled.rate),
     };
   }
 }
@@ -403,9 +405,5 @@ const heldAfter = (balance: bigint, amountProduced: bigint, amountProducedLimite
   amountProducedLimited,
 });
 
-/** Estimate at the current rate; a future bane or quorum can change it. */
-const secondsUntilPaid = (remaining: bigint, rateNumerator: bigint, remainder: number): number => {
-  if (remaining <= 0n || rateNumerator <= 0n) return 0;
-  const unpaid = remaining * 100n - BigInt(remainder);
-  return Number((unpaid + rateNumerator - 1n) / rateNumerator);
-};
+const secondsUntilPaid = (remaining: bigint, rate: bigint): number =>
+  remaining <= 0n || rate <= 0n ? 0 : Number((remaining + rate - 1n) / rate);

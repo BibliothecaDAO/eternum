@@ -128,7 +128,7 @@ fn a_scout_reveals_for_ten_stamina() {
     super::resource_commands::set_explorer_fixture(d.games, key, army);
     set_bar(d, key, 10, FIXTURE_START + 10);
     let target = exploration_destination(d, key);
-    let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Camp);
+    let root = super::registrar::discovery_root(game_id, discovery, 0, crate::discovery::Discovery::Camp);
     explore(d, key, root, FIXTURE_START + 10);
     assert_eq!(bar(d, key, game_id), 0);
     let map = crate::map::IMapLogicDispatcher { contract_address: d.games };

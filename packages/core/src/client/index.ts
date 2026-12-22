@@ -21,8 +21,6 @@ export {
   nativeOathConstants,
   nativeRuleConstants,
   nativeQuestConstants,
-  nativeBaneConstants,
-  nativeRaceConstants,
   nativeFragmentConstants,
   nativeStructureConstants,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -52,12 +50,10 @@ export {
 export {
   compareAspectMembers,
   gloryAmount,
-  raceFinishHeight,
-  raceStage,
-  raceStageHeight,
   rankRaceStandings,
   readRaceBoard,
   RACE_MODELS,
+  type AltarBar,
   type RaceBoard,
   type RaceMemberRow,
 } from "./views/race";
@@ -99,14 +95,15 @@ export {
 } from "../utils/deep-geometry";
 export { dailyQuest, questWeek } from "../utils/daily-quest";
 export {
-  readActiveTriumphs,
-  TRIUMPH_MODELS,
-  TRIUMPH_STAGES,
-  triumphPercentsOf,
-  type TriumphStage,
-} from "./views/triumphs";
-export { readAspectBaneDay, worldBanePercent, type BaneDay } from "./views/banes";
-
+  BOON_KINDS,
+  BOON_MODELS,
+  boonPercent,
+  foesSent,
+  readBoonDay,
+  readBoonPercentAt,
+  type BoonDay,
+  type BoonKind,
+} from "./views/boons";
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";
 export {
   BEST_VALUE_PACK,
