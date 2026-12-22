@@ -136,7 +136,7 @@ export const expeditionCenter = (rules: Pick<ExpeditionRules, "spacing">, tile: 
   return { col: centerOf(tile.col), row: centerOf(tile.row) };
 };
 
-export const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): number => {
+const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): number => {
   const { DARK, RING_COUNT, RING_WIDTH_STEPS } = nativeRingConstants;
   const center = expeditionCenter(rules, tile);
   const steps = journeyDistance({ x: tile.col, y: tile.row }, { x: center.col, y: center.row });

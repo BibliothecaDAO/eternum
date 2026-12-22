@@ -157,8 +157,10 @@ describe("Frontier guard identity", () => {
         ([category, guard]) =>
           readStandingFrontierBeast(facts(category, depth, guard, { spacing: 100, stepsOut }), 1, 9)?.name,
       );
-    expect(standing(0, 15)).toEqual(["Cyclops", "Orc", "Fairy", "Wraith", "Wyvern"]);
-    expect(standing(0, 16)).toEqual(["Tarrasque", "Ettin", "Banshee", "Wraith", "Wyvern"]);
+    const own = [BEASTS.cyclops.name, BEASTS.troll.name, BEASTS.fairy.name, BEASTS.wraith.name, BEASTS.wyvern.name];
+    const inTheDark = [BEASTS.tarrasque.name, BEASTS.ettin.name, BEASTS.banshee.name, ...own.slice(3)];
+    expect(standing(0, 15)).toEqual(own);
+    expect(standing(0, 16)).toEqual(inTheDark);
     expect(standing(1, 16)).toEqual(standing(1, 0));
     expect(standing(2, 16)).toEqual(standing(2, 0));
   });

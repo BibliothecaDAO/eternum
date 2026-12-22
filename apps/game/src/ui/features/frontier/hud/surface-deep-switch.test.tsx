@@ -3,6 +3,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapLayers } from "./map-layers";
 import { words } from "@/ui/design-system/kit/words";
+import type { OpeningMoment } from "../opening/opening";
+import { OpeningProvider } from "../opening/opening-context";
 import { PlaceSwitch } from "./surface-deep-switch";
 
 let host: HTMLDivElement;
@@ -61,6 +63,28 @@ describe("the place switch", () => {
     expect([realmTab().getAttribute("aria-pressed"), placeShown()]).toEqual(["true", "Realm"]);
     expect(host.querySelector("[data-place-pill]")!.textContent).toBe("Surface");
     expect(rowsOfMenu().map((row) => row.getAttribute("aria-selected"))).toEqual(["false", "false", "false", "false"]);
+  });
+
+  it("shows the Surface alone until the realm learns Shrine lore, then every depth, locked until its own lore", () => {
+    const layers: MapLayers = { layers: [0], shown: 0, go: vi.fn() };
+    const draw = (reached: OpeningMoment[]) =>
+      act(() =>
+        root.render(
+          <OpeningProvider opened={new Set(reached)}>
+            <PlaceSwitch isMapView layers={layers} onGoRealm={vi.fn()} onGoSurface={vi.fn()} />
+          </OpeningProvider>,
+        ),
+      );
+    draw(["well-lore"]);
+    act(() => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+    expect(document.querySelector("[data-surface-deep-switch]")).toBeNull();
+    draw(["well-lore", "shrine-lore"]);
+    expect(rowsOfMenu().map((row) => [row.getAttribute("aria-label"), row.disabled])).toEqual([
+      ["Surface", false],
+      ["Veil", true],
+      ["Hollow", true],
+      ["Deep", true],
+    ]);
   });
 
   it("lists each layer with what stands there, each locked one with what opens it, and closes on a choice", () => {

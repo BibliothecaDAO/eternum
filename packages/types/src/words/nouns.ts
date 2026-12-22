@@ -217,7 +217,7 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   ruin: { ...BEASTS.hydra, family: "ruin", layer: 3, scale: 1.2 },
 } as const satisfies Record<BeastFamily, BeastRow>;
 
-export const SURFACE_DARK_BEASTS = {
+const SURFACE_DARK_BEASTS = {
   herd: { ...BEASTS.tarrasque, layer: 0 },
   camp: { ...BEASTS.ettin, layer: 0 },
   rift: { ...BEASTS.banshee, family: "rift", layer: 0 },
@@ -234,6 +234,7 @@ const NAMED_BEASTS: readonly DeepBeastRow[] = [
 export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
   ...NAMED_BEASTS,
   ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+  ...Object.values(SURFACE_DARK_BEASTS),
   DEEP_SHADOW,
 ];
 

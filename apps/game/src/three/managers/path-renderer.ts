@@ -364,7 +364,7 @@ const trailMesh = (): InstancedMesh => {
 const marksMesh = (): Mesh => {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(MAX_FLAT_VERTICES * 3), 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(new Float32Array(MAX_FLAT_VERTICES * 3), 3));
+  geometry.setAttribute("color", new Float32BufferAttribute(new Float32Array(MAX_FLAT_VERTICES * 4), 4));
   geometry.setDrawRange(0, 0);
   const mesh = new Mesh(geometry, groundMaterial());
   mesh.name = "army-path-marks";
@@ -382,7 +382,7 @@ const prepared = <T extends Mesh>(mesh: T): T => {
  * A stock material, lit by nothing, writing no depth, held off the ground's surface. Flat on the ground, its marks are
  * seen from either face in one pass: a transparent double-sided material would otherwise draw twice, back then front.
  */
-const groundMaterial = (map?: DataTexture): MeshBasicMaterial =>
+export const groundMaterial = (map?: DataTexture): MeshBasicMaterial =>
   new MeshBasicMaterial({
     map: map ?? null,
     vertexColors: !map,
@@ -434,7 +434,7 @@ class FlatWriter {
     if ((this.vertices + 3) * 3 > this.position.length) return;
     for (const point of [a, b, c]) {
       this.position.set([point.x, point.y, point.z], this.vertices * 3);
-      this.color.set([colour.r, colour.g, colour.b], this.vertices * 3);
+      this.color.set([colour.r, colour.g, colour.b, 1], this.vertices * 4);
       this.vertices += 1;
     }
   }

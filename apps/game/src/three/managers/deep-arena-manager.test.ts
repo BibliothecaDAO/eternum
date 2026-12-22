@@ -22,6 +22,7 @@ vi.mock("@/ui/config", async (importOriginal) => ({
 beforeEach(() => {
   viewer.address = null;
   vi.spyOn(configManager, "getTick").mockReturnValue(1);
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   setBlockTimestampSource(() => firstTime);
 });
 

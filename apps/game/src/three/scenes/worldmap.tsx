@@ -89,6 +89,7 @@ import {
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
+import { darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
 import {
   armyOaths,
   armyRealmSpire,
@@ -2283,12 +2284,18 @@ export default class WorldmapScene extends WarpTravel {
         ? configManager.getExploreStaminaCost(army.troops.category, armyOaths(this.game.store, army))
         : 0,
       food: armyTroops ? orderFood(path, armyTroops) : { wheat: 0, fish: 0 },
+      guardGrowth: this.guardGrowthAt(hexCoords),
       explored: this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true,
       refusal,
       short: this.refusedNeedHeld(refusal),
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
     });
+  }
+
+  private guardGrowthAt(hexCoords: HexPosition): number | undefined {
+    const tile = { col: hexCoords.col + FELT_CENTER(), row: hexCoords.row + FELT_CENTER() };
+    return darkGrowthPercent(this.game.store, configManager.getActiveGameId(), tile);
   }
 
   /** The selected army's troops row, or undefined when the selection is no army. */

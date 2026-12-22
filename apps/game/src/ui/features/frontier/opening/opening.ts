@@ -199,7 +199,7 @@ export const OPENING = {
   "shrine-lore": {
     icon: "shrine",
     teacher: 4,
-    parts: [],
+    parts: ["depth-tabs"],
     reachedWhen: (ctx) => ctx.hasShrineLore,
     showsWhen: (ctx) => ctx.hasShrineLore,
   },

@@ -633,6 +633,26 @@ describe("the order bar", () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it("says in the Dark how much larger the next guards are, and nothing before they grow", () => {
+    const explore = (guardGrowth: number) =>
+      act(() =>
+        root.render(
+          <OrderBar
+            kind="explore"
+            stamina={covered}
+            wheat={{ cost: 100, held: 4_410, wait: undefined }}
+            guardGrowth={guardGrowth}
+            onCancel={() => {}}
+            onGo={() => {}}
+          />,
+        ),
+      );
+    explore(10);
+    expect(host.textContent).toContain(wordTable.guardsLarger(10));
+    explore(0);
+    expect(host.textContent).toBe("90 → 60−100Explore");
+  });
+
   it("stands the refill in the row when the order's stamina is short", () => {
     act(() =>
       root.render(

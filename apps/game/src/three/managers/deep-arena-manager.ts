@@ -23,7 +23,8 @@ import { FELT_CENTER } from "@/ui/config";
 import { Group, Mesh, Object3D, type Scene } from "three";
 import { createDeepGateKit, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
 import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
-import { placeHexagonEdge, placeRegionEdge, REGION_EDGE } from "../terrain/region-edge";
+import { createRingLines, MAP_RINGS, placeMapRings } from "../terrain/map-rings";
+import { placeBlitzEdge, BLITZ_EDGE } from "../terrain/blitz-edge";
 import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { publishMapSelection } from "@/observability/map-selection";
@@ -34,6 +35,7 @@ export const DEEP_GATEWAY_HEIGHT = DEEP_GATE_HEIGHT + 0.25;
 
 export class DeepArenaManager {
   private readonly group = new Group();
+  private readonly ringLines = createRingLines();
   private readonly gates: Record<AspectId, Group>;
   private readonly unsubscribeStore: () => void;
   private readonly unsubscribeOrigin: () => void;
@@ -51,7 +53,7 @@ export class DeepArenaManager {
     this.group.visible = false;
     this.gates = Object.fromEntries(aspects.map(({ id }) => [id, gateSlot(id)])) as Record<AspectId, Group>;
     this.group.add(...Object.values(this.gates));
-    scene.add(this.group);
+    scene.add(this.group, this.ringLines);
     for (const { id } of aspects) {
       this.buildGate(id);
     }
@@ -80,8 +82,9 @@ export class DeepArenaManager {
     clearTimeout(this.dayTimer);
     this.unsubscribeStore();
     this.unsubscribeOrigin();
-    this.scene.remove(this.group);
+    this.scene.remove(this.group, this.ringLines);
     disposeObjectTree(this.group);
+    disposeObjectTree(this.ringLines);
   }
 
   private buildGate(aspect: AspectId): void {
@@ -104,8 +107,8 @@ export class DeepArenaManager {
   private place(): void {
     clearTimeout(this.dayTimer);
     const gameId = configManager.getActiveGameId();
-    placeRegionEdge(REGION_EDGE, readExpeditionRules(this.store, gameId)?.spacing ?? null);
-    placeHexagonEdge(REGION_EDGE, blitzMapBounds(this.store, gameId));
+    placeMapRings(MAP_RINGS, this.ringLines, readExpeditionRules(this.store, gameId));
+    placeBlitzEdge(BLITZ_EDGE, blitzMapBounds(this.store, gameId));
     const known = readDefaultTick();
     if (known === undefined || !this.store.absenceKnown("DeepRules", { game_id: gameId }).known) return;
     const rules = this.store.get("DeepRules", { game_id: gameId });

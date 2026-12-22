@@ -73,7 +73,7 @@ import {
   aspects,
   baneQuests,
   beastOf,
-  SURFACE_DARK_BEASTS,
+  siteBeastOf,
   buildingName,
   castleLaborScale,
   CONTRACT,
@@ -710,10 +710,12 @@ const beastFamilies = [
   },
 ] as const;
 
+const surfaceDarkBeast = (family: "herd" | "camp" | "rift") =>
+  siteBeastOf(family, 0, { gameHasDeep: true, inTheDark: true }).name;
 const surfaceDark = {
-  herd: SURFACE_DARK_BEASTS.herd.name,
-  camp: SURFACE_DARK_BEASTS.camp.name,
-  rift: SURFACE_DARK_BEASTS.rift.name,
+  herd: surfaceDarkBeast("herd"),
+  camp: surfaceDarkBeast("camp"),
+  rift: surfaceDarkBeast("rift"),
 };
 
 const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));

@@ -3194,6 +3194,7 @@ const en = {
   exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,
+  guardsLarger: (percent: number) => `guards ${formatPercent(percent / 100, { signed: true })}`,
   move: MOVE,
   cancel: CANCEL,
   unexplored: UNEXPLORED,
