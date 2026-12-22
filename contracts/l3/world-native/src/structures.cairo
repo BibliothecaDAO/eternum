@@ -199,6 +199,9 @@ pub fn discovered_structure(
         Discovery::BeastBand => (
             crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, 0, capacities.camp_capacity,
         ),
+        Discovery::VeilBoss => (
+            crate::taxonomy::VEIL_BOSS_CATEGORY, crate::taxonomy::VEIL_BOSS_OCCUPIER, 0, capacities.camp_capacity,
+        ),
         Discovery::None | Discovery::Shrine | Discovery::Well |
         Discovery::Spire => panic!("discovery is not a structure"),
     };

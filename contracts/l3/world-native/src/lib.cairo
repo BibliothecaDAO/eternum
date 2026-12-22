@@ -69,6 +69,7 @@ pub mod transport;
 pub mod troop_management;
 pub mod troops;
 pub mod upgrades;
+pub mod veil_boss;
 pub mod village;
 pub mod vrf;
 pub mod vrf_class;

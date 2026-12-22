@@ -84,6 +84,7 @@ pub mod transfer_loadout;
 pub mod triumphs;
 pub mod troops;
 pub mod upgrades;
+pub mod veil_boss;
 pub mod village;
 #[cfg(feature: "blitz")]
 pub use blitz::{combat as family_combat, construction, expedition_rules, slot_rows, stores};

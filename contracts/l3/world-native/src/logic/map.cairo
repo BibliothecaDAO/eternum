@@ -125,11 +125,12 @@ pub mod MapState {
         let key = TileKey { game_id: site_key.game_id, alt: site.alt, col: site.col, row: site.row };
         let previous = crate::logic::map::occupancy(key).expect('missing site blocker');
         assert!(previous.is_structure && previous.entity_id == site_key.entity_id, "site blocker mismatch");
-        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site.category));
+        write_occupancy(key, cleared_site_occupancy(site_key.entity_id, site));
     }
 
-    fn cleared_site_occupancy(site_id: u64, category: u8) -> Option<TileOccupancy> {
-        if category == crate::taxonomy::CAMP_CATEGORY {
+    fn cleared_site_occupancy(site_id: u64, site: crate::expeditions::ExpeditionSite) -> Option<TileOccupancy> {
+        let won = site.clear.map(|receipt| receipt.home_id != 0).unwrap_or(false);
+        if won && site.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
             Some(
                 TileOccupancy {
                     entity_id: site_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,

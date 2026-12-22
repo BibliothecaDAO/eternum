@@ -190,7 +190,7 @@ pub mod MovementLogic {
                     origin,
                     command.depth,
                     today,
-                    crate::commands::biome_context(context),
+                    context,
                 )
             };
             let location = tile_key(game_id, destination);

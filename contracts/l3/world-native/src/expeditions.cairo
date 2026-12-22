@@ -7,6 +7,7 @@ pub fn is_site_category(category: u8) -> bool {
     category == crate::taxonomy::CAMP_CATEGORY
         || category == crate::taxonomy::RIFT_CATEGORY
         || category == crate::taxonomy::BEASTS_CATEGORY
+        || category == crate::taxonomy::VEIL_BOSS_CATEGORY
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -58,15 +59,6 @@ pub fn site_reward(
         return None;
     };
     Some(ResourceAmount { resource_type, amount: site.initial_guard_count * pay_percent.into() / 100 })
-}
-
-
-pub fn is_supply_post(site: ExpeditionSite, home: u64, today: u64, spacing: u32) -> bool {
-    !site.alt
-        && site.category == crate::taxonomy::CAMP_CATEGORY
-        && (site.row / spacing) % 4 < 3
-        && Into::<u32, u64>::into(site.row / spacing / 4) == today
-        && site.clear.map(|receipt| receipt.home_id == home).unwrap_or(false)
 }
 
 pub fn validate_game(game: crate::game::GameRegistry) {
@@ -128,6 +120,7 @@ pub fn region_center(coord: Coord, spacing: u32) -> Coord {
     Coord { alt: false, x: coord.x / spacing * spacing + spacing / 2, y: coord.y / spacing * spacing + spacing / 2 }
 }
 
+pub const VEIL: u8 = 1;
 pub const RING_COUNT: u32 = 3;
 pub const DARK: u8 = 4;
 

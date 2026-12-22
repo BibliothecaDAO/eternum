@@ -9,6 +9,7 @@ pub enum Discovery {
     Well,
     Spire,
     BeastBand,
+    VeilBoss,
 }
 
 #[cfg(feature: "blitz")]

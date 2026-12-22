@@ -888,6 +888,22 @@ export const factWireTypes = [
     ],
   },
   {
+    type: "enum",
+    name: "world_native::veil_boss::VeilBossKind",
+    variants: ["Hydra", "Wyvern", "Ammit", "Kappa", "Kitsune", "Basilisk"].map((name) => ({ name, type: "()" })),
+  },
+  {
+    type: "struct",
+    name: "world_native::veil_boss::VeilBoss",
+    members: [
+      { name: "kind", type: "world_native::veil_boss::VeilBossKind" },
+      { name: "points", type: "core::integer::u8" },
+      { name: "troops_counted", type: "core::integer::u128" },
+      { name: "site_id", type: "core::integer::u64" },
+      { name: "beaten", type: "core::bool" },
+    ],
+  },
+  {
     type: "struct",
     name: "world_native::expeditions::ExpeditionDark",
     members: [{ name: "opened", type: "core::integer::u32" }],
@@ -1261,6 +1277,13 @@ export function defineFactModels({ struct, model: declare }) {
             ? "No eligible Spire reveals on this home, day and layer yet."
             : "No cleared ruin is recorded for this home and day.",
       };
+    if (row.name === "VeilBoss")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "unused",
+        meaning: "No army of this home has landed in the Veil on this day.",
+      };
     if (row.name === "ArmyDiscovery")
       row.absence = {
         parent: "ExplorerTroops",
@@ -1377,6 +1400,7 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositSource"),
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
+    model("VeilBoss", "game", struct("expeditions::ExpeditionDiscoveryKey"), struct("veil_boss::VeilBoss")),
     model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
@@ -2125,6 +2149,7 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  VeilBoss: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },

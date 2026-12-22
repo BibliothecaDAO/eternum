@@ -1002,20 +1002,17 @@ pub mod troop_helpers {
             let Some(site_id) = supply_post else {
                 return super::army_home(home, context);
             };
-            let site = crate::logic::expeditions::expedition_site(ResourceKey { entity_id: site_id, ..home })
-                .expect('missing supply post');
             let today = crate::logic::army_days::today(context.game.unbox(), context.timestamp);
-            let spacing = self.expedition_spacing(home.game_id);
-            let coord = Coord { alt: site.alt, x: site.col, y: site.row };
-            assert!(
-                crate::expeditions::is_supply_post(site, home.entity_id, today, spacing),
-                "not today's cleared home camp",
-            );
-            coord
-        }
-
-        fn expedition_spacing(self: @TContractState, game_id: u32) -> u32 {
-            crate::logic::settlement::spacing()
+            let key = crate::expeditions::ExpeditionDiscoveryKey {
+                game_id: home.game_id, structure_id: home.entity_id, epoch: today,
+            };
+            assert!(crate::logic::veil_boss::outpost(key) == Some(site_id), "not today's Outpost");
+            crate::expeditions::site(
+                crate::logic::settlement::spacing(),
+                crate::entity_ids::namespace(home.entity_id),
+                today,
+                crate::expeditions::VEIL,
+            )
         }
 
         fn expire_home_armies(

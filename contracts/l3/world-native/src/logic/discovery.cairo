@@ -15,30 +15,53 @@ pub fn reveal(
     crate::logic::map::MapState::reveal(key, crate::logic::map::biome(key, biome));
     let home = crate::state::read().troops.explorers.entry((key.game_id, explorer_id)).owner.read();
     let result = roll(key, explorer_id, seed, context);
+    let coord = Coord { alt: key.alt, x: key.col, y: key.row };
     let guarded = match result {
         crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift | crate::discovery::Discovery::Beasts |
         crate::discovery::Discovery::BeastBand => true,
         _ => false,
     };
     if guarded {
-        crate::structures::IStructureOperationsDispatcherTrait::create_discovery(
-            crate::structures::IStructureOperationsLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(key.game_id, crate::slots::STRUCTURES),
-            },
-            key.game_id,
-            home,
-            Coord { alt: key.alt, x: key.col, y: key.row },
-            result,
-            seed,
-            context.timestamp,
-            context,
+        raise_guarded(
+            crate::resources::ResourceKey { game_id: key.game_id, entity_id: home }, coord, result, seed, context,
         );
     }
-    let coord = Coord { alt: key.alt, x: key.col, y: key.row };
     if crate::logic::expedition_rules::is_dark(coord) {
         crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(key.game_id, coord));
     }
     result
+}
+
+pub fn raise_veil_boss(home: crate::resources::ResourceKey, center: Coord, context: crate::commands::ActionContext) {
+    let key = crate::expeditions::ExpeditionDiscoveryKey {
+        game_id: home.game_id,
+        structure_id: home.entity_id,
+        epoch: crate::expeditions::region_day(center, crate::logic::settlement::spacing()),
+    };
+    if crate::logic::veil_boss::read(key).is_none() {
+        crate::logic::veil_boss::open(key, raise_guarded(home, center, Discovery::VeilBoss, 0, context));
+    }
+}
+
+fn raise_guarded(
+    home: crate::resources::ResourceKey,
+    coord: Coord,
+    find: Discovery,
+    seed: u256,
+    context: crate::commands::ActionContext,
+) -> u64 {
+    crate::structures::IStructureOperationsDispatcherTrait::create_discovery(
+        crate::structures::IStructureOperationsLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(home.game_id, crate::slots::STRUCTURES),
+        },
+        home.game_id,
+        home.entity_id,
+        coord,
+        find,
+        seed,
+        context.timestamp,
+        context,
+    )
 }
 
 pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::FrontierDiscoveryRules {

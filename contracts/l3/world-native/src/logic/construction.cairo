@@ -79,6 +79,14 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
+    impl VeilBosses of crate::veil_boss::IVeilBoss<ContractState> {
+        fn raise_veil_boss(
+            ref self: ContractState, home: ResourceKey, center: Coord, context: crate::commands::ActionContext,
+        ) {
+            crate::logic::discovery::raise_veil_boss(home, center, context);
+        }
+    }
+    #[abi(embed_v0)]
     impl BuildingCommands of crate::buildings::IBuildingCommands<ContractState> {
         fn create_building(
             ref self: ContractState,

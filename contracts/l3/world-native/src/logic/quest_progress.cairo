@@ -48,7 +48,7 @@ pub fn guard_beaten(home: ResourceKey, guard_count: u128, timestamp: u64) {
 pub fn cleared(home: ResourceKey, category: u8, guard_count: u128, timestamp: u64) {
     site_cleared(home, timestamp);
     guard_beaten(home, guard_count, timestamp);
-    let quest = if category == crate::taxonomy::BEASTS_CATEGORY {
+    let quest = if category == crate::taxonomy::BEASTS_CATEGORY || category == crate::taxonomy::VEIL_BOSS_CATEGORY {
         Some(crate::quests::HUNT)
     } else if category == crate::taxonomy::CAMP_CATEGORY {
         Some(crate::quests::CAMPS)
