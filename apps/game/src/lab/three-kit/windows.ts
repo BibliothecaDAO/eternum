@@ -20,3 +20,37 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
     }),
   ];
 };
+
+export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, phone }) => {
+  const page = { width, height: 700, phone };
+  const said = {
+    pictureUrl,
+    focus: [0.5, 0.3] as const,
+    signUrl: iconUrl,
+    closing: { label: "Shut it", iconUrl, close: press },
+  };
+  return [
+    kit.messageCard(
+      { ...said, title: "A message", lines: [{ text: LINES[0]! }], action: { label: "Act", press } },
+      page,
+    ),
+    kit.messageCard(
+      {
+        ...said,
+        title: "A message with rows",
+        lines: [{ text: "What it says first", strong: true }, { text: LINES[0]! }],
+        rows: [kit.bar({ value: 2, max: 5 }), kit.notice({ tint: "muted", line: "A row", iconUrl })],
+        action: { label: "Act", press, busy: "Working" },
+      },
+      page,
+    ),
+  ];
+};
+
+export const dockedPanelSamples: PartSamples = ({ kit, width, phone }) =>
+  (["side", "foot"] as const).map((at) =>
+    kit.dockedPanel(
+      { label: "A docked panel", at, width: 320, body: () => [kit.read(LINES[0]!), kit.button("Act", press)] },
+      { width, height: 200, phone },
+    ),
+  );

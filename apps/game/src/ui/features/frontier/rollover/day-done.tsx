@@ -10,7 +10,7 @@ import { AlertsPopup, AttackAlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
 import { InvitePopup } from "../invite-popup";
-import { WhatsNewPopup } from "../whats-new-popup";
+import { NewsPrompt } from "@/launcher/windows/news-card";
 import { PartnerCheckPopup } from "@/shell/partners/partner-check";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
@@ -109,7 +109,7 @@ export const DayDone = ({
     <>
       <DayEndScreen summary={summary} />
       {summary && sheet}
-      <WhatsNewPopup player={player} clear={clear} />
+      <NewsPrompt player={player} clear={clear} />
       <AlertsPopup clear={clear} />
       <AttackAlertsPopup clear={clear} />
       <InvitePopup clear={clear} />

@@ -13,9 +13,15 @@ const TEXT_ROLES = /^type$/i;
 const FACES = new Set(["hover", "paint"]);
 const ROOMS = new Set(["gap", "leastSidePad", "pad"]);
 const DRAWN = /(Mesh|Material)$/;
+const FRAMED_BY = ["box", "options"];
+const PRESSED_TAGS = new Set(["a", "button"]);
 
 const messages = {
   face: "A screen paints no plate of its own: use a part of the interface kit (src/three/ui), or give the kit the part that is missing.",
+  frame:
+    "A screen frames nothing by hand: use the kit's element that is already framed (panel, card, chip, notice, messageCard), or give the kit the one that is missing.",
+  press:
+    "A screen builds no button or link of its own: use the kit's button, iconButton, textLink, listRow or card, or give the kit the part that is missing.",
   colour: "A screen makes no colour of its own: name a tint or a tone of the interface kit's look.",
   letters: "A screen sets no letters of its own: use a text role of the interface kit's look (type.body, type.label).",
   room: "A screen's gaps and pads are steps of the spacing scale (SPACING in src/tokens.ts).",
@@ -23,6 +29,12 @@ const messages = {
 };
 
 const nameOf = ({ key }) => key?.name ?? key?.value;
+const calledName = ({ callee }) => callee.name ?? callee.property?.name;
+
+const literalsIn = (node) =>
+  node.type === "ConditionalExpression"
+    ? [...literalsIn(node.consequent), ...literalsIn(node.alternate)]
+    : [node.expression ?? node].filter(({ type }) => type === "Literal").map(({ value }) => value);
 
 export const readSpacingSteps = (source = readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8")) => {
   const { ast } = tseslint.parser.parseForESLint(source);
@@ -63,11 +75,13 @@ const composesParts = {
         const name = nameOf(node);
         if (FACES.has(name)) hit(node, "face");
         if (LETTERS.has(name) && node.parent.properties.some(spreadsRole)) hit(node, "letters");
+        if (name === "tag" && literalsIn(node.value).some((tag) => PRESSED_TAGS.has(tag))) hit(node, "press");
         if (ROOMS.has(name))
           for (const number of numbersIn(node.value)) if (!SPACING_STEPS.has(number.value)) hit(number, "room");
       },
       CallExpression(node) {
         if (COLOUR_MAKERS.has(node.callee.name)) hit(node, "colour");
+        if (calledName(node) === "plate" && node.arguments.length <= FRAMED_BY.length) hit(node, "frame");
       },
       NewExpression(node) {
         if (DRAWN.test(node.callee.name ?? "")) hit(node, "mesh");

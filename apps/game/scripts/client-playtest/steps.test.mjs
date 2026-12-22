@@ -1572,10 +1572,10 @@ describe("a place pressed under a standing popup", () => {
 
   it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
     const dom = new JSDOM(
-      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-message="invite-popup"><button>Not now</button></section>`,
       { runScripts: "outside-only" },
     );
-    const popup = () => dom.window.document.querySelector("[data-standing-popup]");
+    const popup = () => dom.window.document.querySelector("[data-message]");
     let seen = { ...onTheMap, playable: true, timeOrigin: 1 };
     const presses = [];
     const browser = {

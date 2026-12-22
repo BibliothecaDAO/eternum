@@ -126,7 +126,7 @@ describe("the invite popup's step on a page", () => {
   const drawPopup = (dom) => {
     const popup = dom.window.document.createElement("div");
     popup.setAttribute("role", "dialog");
-    popup.dataset.standingPopup = "invite-popup";
+    popup.dataset.message = "invite-popup";
     const invite = dom.window.document.createElement("button");
     invite.textContent = wordAt("referrals.invite");
     invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));

@@ -64,8 +64,10 @@ const read = () => {
   return (
     card && {
       title: card.getAttribute("aria-label"),
-      lines: [...card.querySelectorAll("h2, [data-popup-line]")].map((line) => line.textContent),
-      buttons: [...card.querySelectorAll("button")].map((button) => button.textContent),
+      lines: [...card.querySelectorAll("h2, [data-message-line]")].map((line) => line.textContent),
+      buttons: [...card.querySelectorAll("button")].map(
+        (button) => button.getAttribute("aria-label") ?? button.textContent,
+      ),
     }
   );
 };
@@ -81,7 +83,9 @@ const open = async (clear = true, device: "same" | "another" = "same") => {
   return draw(clear);
 };
 const button = (label: string) =>
-  [...document.body.querySelectorAll("button")].find((candidate) => candidate.textContent === label);
+  [...document.body.querySelectorAll("button")].find(
+    (candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label,
+  );
 const press = async (label: string) => {
   await act(async () => button(label)!.click());
 };

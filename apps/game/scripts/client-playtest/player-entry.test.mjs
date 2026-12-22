@@ -204,7 +204,7 @@ describe("a turned day's summary over the map", () => {
 
 describe("a standing popup over a clear map", () => {
   const popup = (prompt) =>
-    `<section role="dialog" aria-label="A popup" data-standing-popup="${prompt}"><button>Not now</button></section>`;
+    `<section role="dialog" aria-label="A popup" data-message="${prompt}"><button>Not now</button></section>`;
   const pageWith = (html) => {
     const dom = page(html);
     const press = vi.fn((key) => {

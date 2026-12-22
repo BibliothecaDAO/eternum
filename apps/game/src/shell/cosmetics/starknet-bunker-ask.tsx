@@ -6,7 +6,7 @@ import { STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
-import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
+import { MessageCard } from "@/launcher/windows/message-card";
 
 import { useDirectory } from "../herald";
 import { WALLET_PATH } from "../profile/settings-route";
@@ -34,8 +34,8 @@ export const StarknetBunkerAskPopup = ({ clear }: { clear: boolean }) => {
 export const StarknetBunkerAskCard = ({ ask }: { ask: StarknetBunkerAsk }) => {
   const navigate = useNavigate();
   return (
-    <StandingPopup
-      prompt="starknet-bunker-ask"
+    <MessageCard
+      name="starknet-bunker-ask"
       title={words.cosmetics.bunkerAsk.title}
       painting="winter-fortress"
       focus={[0.5, 0.4]}
@@ -44,7 +44,6 @@ export const StarknetBunkerAskCard = ({ ask }: { ask: StarknetBunkerAsk }) => {
       lines={[{ text: words.cosmetics.bunkerAsk.line(nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS) }]}
       action={{
         label: words.cosmetics.connectWallet,
-        icon: "backpack",
         press: () => {
           ask.close();
           navigate(WALLET_PATH);

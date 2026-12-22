@@ -4,7 +4,7 @@ import { create } from "zustand";
 
 import { registerGameServiceWorker } from "./register-service-worker";
 
-/** A new version waiting to take over; the app's update notice reads it. */
+/** A new version waiting to take over; the update card reads it. */
 const usePwaUpdateState = create<{ takeOver: (() => void) | null }>(() => ({ takeOver: null }));
 
 /** Registers the service worker at the app root, so an update is known on any route. */

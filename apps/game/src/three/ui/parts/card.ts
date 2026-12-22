@@ -28,6 +28,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   tint?: UiTint;
   state?: "plain" | "own" | "locked";
   chosen?: boolean;
+  inPanel?: boolean;
   corner?: UiNode | null;
   press?: () => void;
   attributes?: UiElement["attributes"];
@@ -66,21 +67,21 @@ export const cardsOf = (look: UiLook) => {
   const { type, tone, radius } = look;
 
   const card = (options: UiCardOptions): UiBox => {
-    const { key, width, press, chosen } = options;
+    const { key, width, press, chosen, inPanel } = options;
     const paint = faceOf(options);
     const inside = drawnAt[options.pictureAt ?? "top"](options);
-    const hover = press && !chosen ? look.surface.card.hover : undefined;
+    const hover = press && !chosen ? look.surface[inPanel ? "quiet" : "card"].hover : undefined;
     return { ...inside, key, width, paint, hover, element: elementOf(options) };
   };
 
-  const faceOf = ({ state, chosen, tint, pictureAt }: UiCardOptions): UiPaint => {
+  const faceOf = ({ state, chosen, tint, pictureAt, inPanel }: UiCardOptions): UiPaint => {
     const color = tint && tintOf(look, tint);
     if (color && pictureAt === "side")
       return {
         ...look.surface.card.rest,
         glow: { color: withAlpha(color, 0.38), radius: 22 },
       };
-    const face = look.surface.card;
+    const face = look.surface[inPanel ? "quiet" : "card"];
     if (state === "locked") return face.off;
     if (chosen) return face.chosen;
     return face.rest;

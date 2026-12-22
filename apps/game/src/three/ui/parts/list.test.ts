@@ -81,3 +81,14 @@ it("reads every figure of a row with what it counts, and says which row is the p
   ]);
   expect(surface.querySelector("[data-own]")!.textContent).toContain("Maelis");
 });
+
+it("says a detail whole when the row wraps, on one line when it does not", () => {
+  const texts = (node: UiNode): UiNode[] =>
+    node.kind === "text" ? [node] : "children" in node ? node.children.filter((each) => !!each).flatMap(texts) : [];
+  const detailOf = (wraps: boolean) =>
+    texts(listRow({ key: "seal", title: "Seal", detail: "Its whole line", wraps })).find(
+      (node) => node.kind === "text" && node.text === "Its whole line",
+    );
+  expect(detailOf(false)).toHaveProperty("lines", 1);
+  expect(detailOf(true)).not.toHaveProperty("lines");
+});

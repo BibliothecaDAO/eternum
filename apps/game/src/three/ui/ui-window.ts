@@ -48,7 +48,9 @@ export const overPage = ({ width, height, phone }: UiPage, dialog: UiBox, close?
     element: { tag: "div", layer: { modal: true, close } },
   });
 
-export const windowsOf = (look: UiLook) => {
+type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
+
+export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
   const { type, tone } = look;
 
   const frame = ({
@@ -93,7 +95,7 @@ export const windowsOf = (look: UiLook) => {
               ],
               { grow: 1, gap: 8, align: "center", justify: "center" },
             ),
-            closing && closeMark(closing, look.control),
+            closing && iconButton(closing.label, closing.iconUrl, closing.close),
           ],
           {
             gap: 8,
@@ -125,17 +127,6 @@ export const windowsOf = (look: UiLook) => {
     ...type.title,
     size: TITLE_SIZES.find(({ from }) => width > from)!.size,
   });
-
-  const closeMark = ({ label, iconUrl, close }: UiClosing, size: number): UiBox =>
-    row([image(iconUrl, 22)], {
-      width: size,
-      height: size,
-      align: "center",
-      justify: "center",
-      paint: look.disc.button.rest,
-      hover: look.disc.button.hover,
-      element: { tag: "button", label, press: close },
-    });
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
 

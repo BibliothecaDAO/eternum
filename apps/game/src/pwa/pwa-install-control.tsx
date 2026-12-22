@@ -1,11 +1,9 @@
 import { words } from "@/ui/design-system/kit/words";
-import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { useEffect } from "react";
 
 import { AppIconButton } from "@/ui/design-system/kit/app-elements";
-import { Sheet } from "@/ui/design-system/kit/sheet";
 
-import { isAppleMobile, isInstalledApp } from "./browser-capabilities";
+import { isInstalledApp } from "./browser-capabilities";
 import { type InstallPrompt, useInstall, useInstallState } from "./install-state";
 
 export const InstallButton = () => {
@@ -14,12 +12,8 @@ export const InstallButton = () => {
   return <AppIconButton icon="download" label={words.appState.install} onClick={() => void install()} />;
 };
 
-/**
- * Listen at the app root so a later Install cannot miss Chrome's install event, and hold the install steps' sheet for
- * browsers that offer no prompt (Safari).
- */
+/** Listen at the app root so a later Install cannot miss Chrome's install event. */
 export function PwaInstallRuntime() {
-  const steps = useInstallState((state) => state.steps);
   useEffect(() => {
     useInstallState.setState({ installed: isInstalledApp() });
     const ready = (event: Event) => {
@@ -35,38 +29,5 @@ export function PwaInstallRuntime() {
       window.removeEventListener("appinstalled", installed);
     };
   }, []);
-  return steps ? <InstallSheet onClose={() => useInstallState.setState({ steps: false })} /> : null;
+  return null;
 }
-
-/** The browser's steps, as its own words on pictograms: Safari on an iPhone, or on a Mac. */
-const InstallSheet = ({ onClose }: { onClose: () => void }) => {
-  const steps: [IconMeaning, string][] = isAppleMobile()
-    ? [
-        ["share", words.appState.share],
-        ["download", words.appState.addToHomeScreen],
-        ["check", words.appState.add],
-      ]
-    : [
-        ["menu", words.appState.file],
-        ["download", words.appState.addToDock],
-      ];
-  // Held at the app root, outside any page: the install prompt is the shell's, in a game too.
-  return (
-    <div data-surface="shell" className="contents">
-      <Sheet label={words.appState.install} onClose={onClose}>
-        <ol className="flex flex-col gap-2 py-2">
-          {steps.map(([icon, word], index) => (
-            <li
-              key={word}
-              className="flex min-h-14 items-center gap-3 rounded-control border border-kit-line bg-kit-plate px-3"
-            >
-              <span className="font-body text-xl font-extrabold text-kit-peach">{index + 1}</span>
-              <SemanticIcon name={icon} size={28} />
-              <span className="font-body text-base font-semibold text-kit-cream">{word}</span>
-            </li>
-          ))}
-        </ol>
-      </Sheet>
-    </div>
-  );
-};

@@ -5,13 +5,11 @@ import { badgeSamples } from "./badge";
 import {
   buttonSamples,
   emptyStateSamples,
-  failureSamples,
   iconButtonSamples,
   loadingRowsSamples,
   panelSamples,
   readSamples,
   ruleSamples,
-  textLinkSamples,
   tipSamples,
 } from "./basics";
 import { chipSamples } from "./chip";
@@ -21,25 +19,20 @@ import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
-import { frameSamples } from "./windows";
+import { dockedPanelSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
-import { bigButtonSamples, bigTitleSamples, placeTitleSamples, shadeSamples } from "./over-scene";
+import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
-import { bulletsSamples } from "./bullets";
 import { paragraphSamples } from "./paragraph";
 import { plateSamples } from "./plate";
 import { floatingSamples } from "./floating";
-import { risingSamples } from "./rising";
-import { artSamples } from "./art";
 import { cardGridSamples, cardSamples } from "./card";
-import { doorPageSamples, pageSamples } from "./page";
-import { litIconSamples, posterCardSamples, posterSheetSamples, storyTicksSamples } from "./poster";
 import { portraitSamples } from "./portrait";
 
 type Kit = ReturnType<typeof kitOf>;
@@ -56,11 +49,10 @@ export interface GalleryStand {
 
 export type PartSamples = (stand: GalleryStand) => readonly UiNode[];
 
-const GALLERY = {
+export const GALLERY = {
   read: readSamples,
   button: buttonSamples,
   iconButton: iconButtonSamples,
-  textLink: textLinkSamples,
   chip: chipSamples,
   badge: badgeSamples,
   mark: markSamples,
@@ -74,7 +66,6 @@ const GALLERY = {
   price: priceSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,
-  placeTitle: placeTitleSamples,
   bigTitle: bigTitleSamples,
   notice: noticeSamples,
   name: nameSamples,
@@ -86,27 +77,19 @@ const GALLERY = {
   tabs: tabsSamples,
   list: listSamples,
   listRow: listRowSamples,
-  page: pageSamples,
-  doorPage: doorPageSamples,
-  art: artSamples,
-  posterAt: posterCardSamples,
-  posterSheet: posterSheetSamples,
-  litIcon: litIconSamples,
-  storyTicks: storyTicksSamples,
   card: cardSamples,
   cardGrid: cardGridSamples,
   plate: plateSamples,
-  rising: risingSamples,
   floating: floatingSamples,
   paragraph: paragraphSamples,
-  bullets: bulletsSamples,
   menu: menuSamples,
   panel: panelSamples,
   frame: frameSamples,
+  dockedPanel: dockedPanelSamples,
+  messageCard: messageCardSamples,
   tip: tipSamples,
   loadingRows: loadingRowsSamples,
   emptyState: emptyStateSamples,
-  failure: failureSamples,
 } satisfies Record<Exclude<keyof Kit, "viewStyle" | "outlined">, PartSamples>;
 
 const SIDE = 16;

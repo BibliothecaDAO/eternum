@@ -13,6 +13,7 @@ import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
@@ -20,7 +21,7 @@ import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
 import { AppShell } from "./shell/app-shell";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
-import { NotFoundPage } from "./shell/not-found";
+import { LostPage } from "./launcher/windows/lost-page";
 import { SettingsRedirect } from "./shell/profile/settings-redirect";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
@@ -124,7 +125,7 @@ export const appRoutes = (
           </LazyRoute>
         }
       />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<LostPage />} />
     </Route>
     <Route
       path="/g/:chain/:game/*"
@@ -175,6 +176,7 @@ function App() {
         <AppPages />
         <AddressedWindow />
         <WalletAlert />
+        <InstallCard />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

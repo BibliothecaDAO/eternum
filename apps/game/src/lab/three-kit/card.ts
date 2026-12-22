@@ -29,6 +29,7 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
       width,
     }),
   ),
+  kit.card({ title: "In a panel", pictureUrl: iconUrl, inPanel: true, press, width: 160 }),
   ...(["plain", "locked"] as const).map((state) =>
     kit.card({ title: "A plaque", line: state, pictureUrl: iconUrl, pictureAt: "plaque", state }),
   ),
@@ -43,7 +44,7 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
       pictureAt: "side",
       pictureMark: kit.mark({ iconUrl, label: "On its picture", size: 24, tint }),
       tint,
-      corner: kit.textLink("Skip", "#gallery", press),
+      corner: kit.button("Skip", press, { href: "#gallery", kind: "quiet", size: "small" }),
       foot: kit.button("Claim", press, { kind: "primary", size: "small" }),
       width,
     }),

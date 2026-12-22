@@ -242,6 +242,7 @@ const OFFLINE_BANNER = {
 } as const;
 const TRY_AGAIN = "Try again";
 const LATER = "Later";
+const OPEN = "Open";
 const CLOSE = "Close";
 const closeNamed = (name: string) => `Close ${name}`;
 const MAX = "Max";
@@ -322,7 +323,7 @@ const COSMETICS_WORDS = {
   wonderOnly: "Wonder Realms only",
   shortcutTitle: "Realm Cosmetics",
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
-  open: "Open",
+  open: OPEN,
 } as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
@@ -1944,7 +1945,7 @@ const CHAT_WORDS = {
   cancelReply: "Cancel reply",
   /** Asked before a link off Realms' own sites opens: its whole address, then Cancel or Open. */
   leavingRealms: "Leaving Realms",
-  open: "Open",
+  open: OPEN,
   /** Beside the field: the place selected on the map goes with the message. */
   sharePlace: "Share selected place",
   /** Over the field while a place goes with the message: take it off. */
@@ -2269,7 +2270,7 @@ const REWARD_WORDS = {
   rating: "Blitz rating",
   chest: "Chest",
   arrives: "Arrives with the results",
-  open: "Open",
+  open: OPEN,
   inCollection: "In your collection",
   traded: "In another collection",
   cosmetic: "Cosmetic",
@@ -2333,6 +2334,7 @@ const NEWS_WORDS = {
   fullRules: "Full rules",
   olderUpdate: "Older update",
   nextUpdate: "Next update",
+  open: OPEN,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

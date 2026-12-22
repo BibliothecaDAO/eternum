@@ -30,4 +30,4 @@ export const useLandings = (roll: FigureRoll): ((target: string) => Landing | un
 };
 
 export const withLanding = (look: HudLook, figure: UiBox, landing: Landing | undefined): UiBox =>
-  landing ? kitOf(look).rising(figure, landing.amount, landing.share) : figure;
+  landing ? kitOf(look).floating(landing.amount, "ink", { over: figure, share: landing.share }) : figure;
