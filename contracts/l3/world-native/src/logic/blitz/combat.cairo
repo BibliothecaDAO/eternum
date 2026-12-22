@@ -57,4 +57,15 @@ pub fn capture(
 }
 
 #[inline(always)]
+pub fn clear_with_the_last_army(
+    _explorer_key: ExplorerKey,
+    _fallen: ExplorerTroops,
+    key: ResourceKey,
+    _target: Structure,
+    _context: ExecutionContext,
+) {
+    crate::logic::combat::clear_for_nobody(key, 0);
+}
+
+#[inline(always)]
 pub fn uncover(_actor: ContractAddress, _army: ExplorerKey, _tile: TileKey, _context: ExecutionContext) {}

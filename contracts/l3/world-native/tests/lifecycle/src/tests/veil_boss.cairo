@@ -139,6 +139,19 @@ fn kill_boss(veil: Veil) {
     fight(veil, boss(veil).site_id, out(veil.center, 0, 1), STRONG);
 }
 
+pub fn fall_with_the_boss(d: Deployment, home: ResourceKey, site_id: u64) {
+    let slot = GuardKey { game_id: home.game_id, structure_id: site_id, slot: 0 };
+    interact_with_state(
+        d.games,
+        || {
+            let mut guard = crate::logic::guards::guard(slot);
+            guard.troops.count = RESOURCE_PRECISION;
+            guard.troops.boosts.incr_damage_dealt_percent_num = 40000;
+            crate::logic::guards::GuardState::save(slot, guard);
+        },
+    );
+}
+
 fn recruit(veil: Veil, key: ExplorerKey, post: u64) -> Command {
     Command::ManageTroops(
         ManageTroops::RecruitExplorer(
@@ -277,23 +290,36 @@ fn a_second_army_landing_the_same_day_finds_the_same_boss() {
 }
 
 #[test]
-fn a_boss_that_falls_to_no_home_pays_no_fragments_and_leaves_no_outpost() {
+fn a_boss_that_falls_with_the_last_army_is_won_by_its_realm() {
     let veil = landed(1);
     let d = veil.expedition.d;
+    let game_id = veil.home.game_id;
     let raised = boss(veil);
-    let key = ResourceKey { entity_id: raised.site_id, ..veil.home };
-    let fragments = interact_with_state(d.games, || crate::logic::fragments::balance(key.game_id, d.actor));
-    interact_with_state(
-        d.games,
-        || crate::logic::expeditions::clear_site(
-            key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None },
+    let fragments = interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor));
+    fall_with_the_boss(d, veil.home, raised.site_id);
+    fight(veil, raised.site_id, out(veil.center, 0, 1), 2);
+
+    assert!(interact_with_state(d.games, || crate::logic::troops::explorer(veil.expedition.key)).is_none());
+    assert_eq!(boss(veil), VeilBoss { beaten: true, ..raised });
+    let paid = interact_with_state(d.games, || crate::logic::fragments::balance(game_id, d.actor)) - fragments;
+    assert_eq!(paid, VEIL_BOSS_POINTS_BASE.into());
+    assert_eq!(
+        site(veil, raised.site_id).clear,
+        Some(
+            crate::expeditions::SiteClear {
+                explorer_id: veil.expedition.key.explorer_id, home_id: veil.home.entity_id, reward: None,
+            },
         ),
     );
-    assert!(occupier(d, key.game_id, veil.center).is_none());
-    assert_eq!(boss(veil), raised);
-    beat_beast(veil, 0, RING_TWO, 3_000);
-    assert_eq!(boss(veil), raised);
-    assert_eq!(interact_with_state(d.games, || crate::logic::fragments::balance(key.game_id, d.actor)), fragments);
+
+    let next = ExplorerKey {
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: veil.home.entity_id, slot: 1 }),
+    };
+    stand(d, next, out(veil.center, 0, 1));
+    let before = army(d, next).troops;
+    grant(d, veil.home, crate::troops::troop_resource(before.category, 0), 10 * RESOURCE_PRECISION);
+    applied(d, game_id, recruit(veil, next, raised.site_id), veil.now);
+    assert_eq!(army(d, next).troops.count, before.count + RESOURCE_PRECISION);
 }
 
 #[test]

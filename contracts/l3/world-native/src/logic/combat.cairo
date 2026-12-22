@@ -478,7 +478,7 @@ pub fn try_capture(
     context: ExecutionContext,
 ) {
     if explorer.troops.count == 0 {
-        clear_site_left_unguarded(key, target);
+        clear_site_left_unguarded(explorer_key, explorer, key, target, context);
         return;
     }
     if (crate::rules::ONLY_UNOWNED_TARGETS && target.owner != 0.try_into().unwrap())
@@ -492,13 +492,19 @@ pub fn try_capture(
     family::capture(explorer_key, explorer, key, target, clean, context);
 }
 
-fn clear_site_left_unguarded(key: ResourceKey, target: Structure) {
+fn clear_site_left_unguarded(
+    explorer_key: ExplorerKey, fallen: ExplorerTroops, key: ResourceKey, target: Structure, context: ExecutionContext,
+) {
     if crate::logic::expeditions::expedition_site(key).is_none()
         || crate::logic::guards::GuardState::next(key, target.base.troop_max_guard_count).is_some() {
         return;
     }
+    family::clear_with_the_last_army(explorer_key, fallen, key, target, context);
+}
+
+pub fn clear_for_nobody(key: ResourceKey, tick: u64) {
     crate::logic::expeditions::clear_site(
-        key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None },
+        key, crate::expeditions::SiteClear { explorer_id: 0, home_id: 0, reward: None }, tick,
     );
 }
 

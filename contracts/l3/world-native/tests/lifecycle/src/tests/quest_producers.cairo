@@ -405,6 +405,15 @@ fn a_bane_day_keeps_its_own_quest_from_a_purchase_and_still_notes_the_purchase()
 
 #[test]
 fn a_veil_boss_beaten_counts_one_for_the_hunt() {
+    beaten_boss_counts_one(false);
+}
+
+#[test]
+fn a_veil_boss_that_falls_with_the_last_army_counts_one_for_the_hunt() {
+    beaten_boss_counts_one(true);
+}
+
+fn beaten_boss_counts_one(both_fall: bool) {
     let (d, key) = setup(crate::quests::HUNT);
     let home = home(d, key);
     stand_in_ring(d, key, 1, 3);
@@ -416,6 +425,10 @@ fn a_veil_boss_beaten_counts_one_for_the_hunt() {
     world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, standing);
     let site = world_test_support::tests::registrar::raise_guardian(d, home, center, FIXTURE_START);
     world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
+    if both_fall {
+        super::veil_boss::fall_with_the_boss(d, home, site);
+        super::ambush::swell(d, key, standing.troops.category, 2);
+    }
     assert_eq!(progress(d, home), 0);
     apply(
         d,
@@ -423,4 +436,6 @@ fn a_veil_boss_beaten_counts_one_for_the_hunt() {
         Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site }),
     );
     assert_eq!(progress(d, home), 1);
+    let fallen = interact_with_state(d.games, || crate::logic::troops::explorer(key)).is_none();
+    assert_eq!(fallen, both_fall);
 }
