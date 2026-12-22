@@ -850,7 +850,8 @@ export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEE
       const sites = browser.read("window.__eternumMapSelection?.siteHexes");
       const heart = sites?.["deep:foundation"];
       const inner = sites?.[HELD_SITE.key];
-      const center = !onADesktop() && heart && inner ? { col: (heart.col + inner.col) / 2, row: heart.row } : heart;
+      const center =
+        !onADesktop() && heart && inner ? { col: Math.floor((heart.col + inner.col) / 2), row: heart.row } : heart;
       await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
       await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
