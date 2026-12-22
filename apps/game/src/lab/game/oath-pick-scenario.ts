@@ -6,13 +6,14 @@ import {
   nativeResearchConstants as research,
 } from "@bibliothecadao/eternum/game-client";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
-import { RESOURCE_PRECISION_BIGINT, ResourcesIds, type TroopType } from "@bibliothecadao/types";
+import { ResourcesIds, type TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { spireScenario } from "./spire-scenario";
 import { freshPlace, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario";
+import { troopStock } from "./troop-stock";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
@@ -44,15 +45,8 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
   const army = store.require("ExplorerTroops", key);
   const rules = store.require("SliceRules", { game_id: key.game_id });
   const slot = realmSlotKey(army, 0);
-  const archers = { game_id: key.game_id, entity_id: army.owner, resource_type: ResourcesIds.Archer };
   store.applyFacts([
-    {
-      model: "ResourceBalance",
-      key:
-        store.wireKeyOf("ResourceBalance", archers) ??
-        `${archers.game_id}:${archers.entity_id}:${archers.resource_type}`,
-      value: wire({ ...archers, balance: ARCHERS_AT_HOME * RESOURCE_PRECISION_BIGINT }),
-    },
+    ...troopStock(store, army.owner, ResourcesIds.Archer, ARCHERS_AT_HOME),
     ...seasonOneResearchPrices(store),
     {
       model: "ExplorerTroops",
