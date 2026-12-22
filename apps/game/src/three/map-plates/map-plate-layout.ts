@@ -512,13 +512,11 @@ const placeOrderLine = (
   );
 };
 
-/** The order line's faces: its order at the body size, its cost at the label size. */
 const FONTS = {
   body: `${HUD_TYPE.body.weight} ${HUD_TYPE.body.size} ${FACES.body}`,
   label: `${HUD_TYPE.label.weight} ${HUD_TYPE.label.size} ${FACES.body}`,
 } as const;
 
-/** A text's drawn width in one of the order line's faces. */
 const measure = (() => {
   let context: CanvasRenderingContext2D | null | undefined;
   return (text: string, font: keyof typeof FONTS) => {

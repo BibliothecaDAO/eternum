@@ -453,7 +453,6 @@
   };
   raw.requestAnimationFrame(onFrame);
 
-  // The map labels' unseen elements: their count is what they cost the page's layout and style work.
   const labelNodes = () =>
     document.querySelector('[data-game-layer="labels"]')?.getElementsByTagName("*").length ?? null;
   // The selected army's stamina as its plate reads it ("Stamina 84 of 150"), or null while no army plate is selected.

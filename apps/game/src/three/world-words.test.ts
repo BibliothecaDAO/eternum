@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 

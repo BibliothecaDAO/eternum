@@ -13,25 +13,13 @@ import {
   type PlateWatched,
 } from "@/three/map-plates/map-plate-model";
 
-/**
- * What a token says: whose, what kind, how strong (tier and count, or undefended), an army's stamina. Never what a site
- * holds (the owner, 2026-10-20: "dont display the rift essence and the camp labor"): its opened plate tells it.
- */
 export interface TokenReading {
   icon: IconMeaning;
-  /**
-   * The strongest tier and the whole count: an army's troops, a structure's guard; none for an undefended one. A beast's
-   * guard has no tier to tell: its species (the disk's portrait, `beast` in words) stands for its strength.
-   */
   strength: { tier: PlateTroops["tier"] | null; count: number } | null;
-  /** A Frontier beast guarding the site, by its species' name. */
   beast: string | null;
-  /** A structure with guard slots and none filled; a Frontier realm, with no guard to tell, is not undefended. */
   undefended: boolean;
   combat: CombatMarkLook | null;
-  /** An army's stamina. */
   stamina: StaminaBar | null;
-  /** To a watching viewer, its player's initial on the disk, in their seat's colour. */
   mark: PlateWatched["mark"];
   crest: AspectId | null;
   distance: number | null;
@@ -75,7 +63,6 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
 
 export const combatOfStack = (troops: PlateTroops): CombatMarkLook => combatMarkOf(plateTroopCategory(troops.type));
 
-/** A mark in words, for whoever reads the map without seeing it: its strength and stamina. */
 export const tokenWords = (reading: TokenReading): string =>
   [
     reading.combat?.label,

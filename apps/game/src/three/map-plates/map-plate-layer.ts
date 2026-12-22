@@ -38,10 +38,8 @@ export interface MapPlateScope {
   dispose(): void;
 }
 
-/** A thing at rest is its token; hovered, its plate. */
 export type LabelView = "token" | "open";
 
-/** How the labels look, handed in by the interface: a label's face, and whether the moment leaves the map bare. */
 export interface MapLabelDrawing {
   style: UiViewStyle;
   faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
@@ -57,10 +55,8 @@ interface PlateEntry {
   key: string;
   entityId: ID;
   plate: MapPlate;
-  /** What the plate says, as one string: a plate built again from unchanged facts costs no drawing. */
   says: string;
   position: Vector3;
-  /** Its faces as drawn, each kept until what it says, its ring or the look changes. */
   faces: Map<string, LabelFace>;
 }
 
@@ -68,7 +64,6 @@ interface PlateEntry {
 const RELATION_PRIORITY = { own: 60, enemy: 40, ally: 30, neutral: 10 } as const;
 const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 
-/** What the layer cannot observe (the HUD's columns) is read again at least this often. */
 const RELAYOUT_MS = 500;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
@@ -90,13 +85,6 @@ const OUTLINES: Record<MapPlate["kind"], Outline> = {
   structure: { halfWidth: (HEX_SIZE * Math.sqrt(3)) / 2, overTop: PLATE_CLEARANCE },
 };
 
-/**
- * The map's labels over the world (map labels, the owner's plan D of 2026-10-19: "icons everywhere, full plate on
- * hover"): one drawn view under the HUD, and per frame only where each label stands. Every thing is its token, right
- * above it; hovered, its full plate replaces the token in place, and the order line stands beside its tile
- * (`placePlates`). The managers decide which things carry a label (the zoom band's gate); the layer decides only where
- * each stands. No label takes a pointer (owner, 2026-10-20: "the label must not be clickable").
- */
 export class MapPlateLayer {
   private readonly shown: ReturnType<typeof openGameView>;
   private readonly entries = new Map<string, PlateEntry>();
@@ -123,7 +111,6 @@ export class MapPlateLayer {
     this.shown = openGameView("labels", drawing.style);
   }
 
-  /** The world map shows its labels while it is the scene on screen; another scene hides them, at once: no frame of theirs comes then. */
   public setVisible(visible: boolean): void {
     if (this.visible === visible) return;
     this.visible = visible;
@@ -175,11 +162,6 @@ export class MapPlateLayer {
     this.invalidate();
   }
 
-  /**
-   * Places every plate for this frame's camera. A frame changes nothing when none of the layout's inputs did: the
-   * labels and what they say, the camera's place and projection, the viewport; what the layer cannot observe
-   * is read again every RELAYOUT_MS.
-   */
   public update(camera: Camera, width: number, height: number): void {
     const hidden = this.drawing.isHidden();
     if (hidden !== this.hidden) {
@@ -275,7 +257,6 @@ export class MapPlateLayer {
     return this.closed.has(entry.key) ? "token" : this.askedViewOf(entry);
   }
 
-  /** What the labels say changed: the next frame draws them again, and lays them all out. */
   private invalidate(): void {
     this.contentDirty = true;
     this.layoutDirty = true;
@@ -307,7 +288,6 @@ export class MapPlateLayer {
     });
   }
 
-  /** The page changed size or its letters came: every face is drawn, measured and placed again. */
   private forgetFaces(): void {
     for (const entry of this.entries.values()) entry.faces.clear();
     this.layoutDirty = true;
@@ -338,7 +318,6 @@ export class MapPlateLayer {
     });
   }
 
-  /** Each thing on screen, where its token stands. */
   private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
     const placed: { entry: PlateEntry; x: number; y: number }[] = [];
     for (const entry of this.entries.values()) {
@@ -359,7 +338,6 @@ export class MapPlateLayer {
     if (this.arrange(width, height)) this.show();
   }
 
-  /** Stands every label for the last frame's camera; whether a plate the layout could not open, or could again, changed. */
   private arrange(width: number, height: number): boolean {
     const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
       const asked = this.askedViewOf(entry);
