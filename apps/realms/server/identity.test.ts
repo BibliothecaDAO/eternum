@@ -3583,6 +3583,28 @@ describe("default wallet", () => {
       resetPaymaster();
     });
 
+    it.each([
+      ["canceled", { owner: false, nonceSpent: true }],
+      ["done", { owner: true }],
+    ])("sends no email or push still waiting about a recovery once it is %s", async (_, chain) => {
+      resetPaymaster();
+      const { realmsId, wallet } = await startedRecovery(async () => {
+        throw new TypeError("connection reset");
+      });
+      await env.DB.prepare(
+        "INSERT INTO wallet_recovery_pushes SELECT attempt, 'device', realms_id, 1 FROM wallet_recoveries WHERE realms_id = ?",
+      )
+        .bind(realmsId)
+        .run();
+      const pushes = async () =>
+        (await env.DB.prepare("SELECT * FROM wallet_recovery_pushes WHERE realms_id = ?").bind(realmsId).all()).results;
+      const waiting = async () => [(await recoveryNotices(wallet.address)).results.length, (await pushes()).length];
+      expect(await waiting()).toEqual([1, 1]);
+      await finishWith(wallet.address, { escape: { status: "none", readyAt: null, newOwner: null }, ...chain });
+      expect(await waiting()).toEqual([0, 0]);
+      resetPaymaster();
+    });
+
     /**
      * A chain that answers per block: at block 100 no escape and the nonce unspent; from block 101 the start has landed
      * (escape waiting, nonce spent). It moves to block 101 after the first read, as a real chain may between reads.

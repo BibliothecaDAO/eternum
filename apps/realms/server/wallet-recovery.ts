@@ -370,11 +370,13 @@ const recordExecution = (
 
 /** This attempt, proven unsent: it and its notice go; any other attempt is untouched. */
 const releaseAttempt = (db: D1Database, realmsId: string, attempt: string) =>
-  db.batch([
-    db.prepare(`DELETE FROM wallet_recoveries WHERE realms_id = ? AND attempt = ?`).bind(realmsId, attempt),
-    db.prepare(`DELETE FROM wallet_change_notices WHERE id = ?`).bind(attempt),
-    db.prepare(`DELETE FROM wallet_recovery_pushes WHERE attempt = ?`).bind(attempt),
-  ]);
+  db.batch(forgetAttempt(db, realmsId, attempt));
+
+const forgetAttempt = (db: D1Database, realmsId: string, attempt: string) => [
+  db.prepare(`DELETE FROM wallet_recoveries WHERE realms_id = ? AND attempt = ?`).bind(realmsId, attempt),
+  db.prepare(`DELETE FROM wallet_change_notices WHERE id = ?`).bind(attempt),
+  db.prepare(`DELETE FROM wallet_recovery_pushes WHERE attempt = ?`).bind(attempt),
+];
 
 /** The attempt ended: the wallet's owner becomes the new passkey when it won, and the attempt is forgotten. */
 const settle = (
@@ -390,7 +392,5 @@ const settle = (
             .bind(adopted.credentialId, adopted.publicKeyX, attempt.realms_id),
         ]
       : []),
-    db
-      .prepare(`DELETE FROM wallet_recoveries WHERE realms_id = ? AND attempt = ?`)
-      .bind(attempt.realms_id, attempt.attempt),
+    ...forgetAttempt(db, attempt.realms_id, attempt.attempt),
   ]);
