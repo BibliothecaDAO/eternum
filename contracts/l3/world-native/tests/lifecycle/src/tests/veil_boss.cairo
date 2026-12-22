@@ -1,6 +1,6 @@
 use snforge_std::{interact_with_state, spy_events, start_cheat_caller_address, stop_cheat_caller_address};
 use starknet::storage::StorageMapWriteAccess;
-use world_test_support::tests::play_fixture::{FIXTURE_START, fixture_params};
+use world_test_support::tests::play_fixture::{FIXTURE_SEASON_SECONDS, FIXTURE_START, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, day_start, place_camp};
 use world_test_support::tests::resource_commands::grant;
 use crate::balance::expeditions::{
@@ -36,7 +36,13 @@ struct Veil {
 
 fn landed(scale: u8) -> Veil {
     let (d, game_id) = super::aspects::setup_aspects_with(
-        CreateGameParams { seed: 93, clock_scale: scale, dev_mode_on: scale != 1, ..fixture_params('veil') },
+        CreateGameParams {
+            seed: 93,
+            clock_scale: scale,
+            dev_mode_on: scale != 1,
+            duration_seconds: FIXTURE_SEASON_SECONDS / scale.into(),
+            ..fixture_params('veil'),
+        },
     );
     let expedition = expedition(d, game_id, 1);
     let now = FIXTURE_START + 600;
