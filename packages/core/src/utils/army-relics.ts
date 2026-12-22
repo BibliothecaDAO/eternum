@@ -1,5 +1,10 @@
-import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { nativeFactModels, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import {
+  sharedWords,
+  RESOURCE_PRECISION_BIGINT,
+  type ArmyRelicKind,
+  type ServedRelicKind,
+} from "@bibliothecadao/types";
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { oathDeepLossPerTick } from "./oaths";
@@ -10,14 +15,7 @@ export function armyRelicsEnabled(store: Pick<NativeFactStore, "get">, gameId: n
 }
 
 type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
-type ServedRelicKind = NativeRows["ArmyRelicEffect"]["kind"];
-export type ArmyRelicKind = Exclude<ServedRelicKind, "Plunder">;
 type PercentRelicKind = Exclude<ArmyRelicKind, "Antidote">;
-
-const isArmyRelicKind = (kind: string): kind is ArmyRelicKind => kind !== "Plunder";
-
-export const ARMY_RELIC_KINDS: readonly ArmyRelicKind[] =
-  nativeFactModels.ArmyRelicEffect.fields.kind.enum.filter(isArmyRelicKind);
 
 const RELIC_KIND_NAMES: Record<ServedRelicKind, string> = sharedWords.armyRelicKindNames;
 
