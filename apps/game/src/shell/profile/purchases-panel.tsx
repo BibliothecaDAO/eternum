@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
 import { formatDollars } from "@bibliothecadao/types";
-import { isShopPackId } from "@bibliothecadao/eternum/game-client";
+import { isPackForSale } from "@bibliothecadao/eternum/game-client";
 
 import { type IconMeaning, Icon } from "@/ui/design-system/icon";
 import { AppChip, AppEmpty, AppPanel, AppRow, AppSkeleton } from "@/ui/design-system/kit/app-elements";
@@ -77,7 +77,7 @@ const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
   if (target.kind === "fragments") return target.fragments;
   const gift = target.gift ? { gift: true as const } : {};
   if (target.kind === "seal") return { kind: "seal", ...gift };
-  return isShopPackId(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
+  return isPackForSale(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
 };
 
 const purchaseRow = (purchase: AccountPurchase) => {
@@ -106,7 +106,7 @@ const gameNameOf = (games: readonly DirectoryGame[], credit: AccountCredit) => {
 const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
   if (credit.kind === "seal") return { kind: "seal" };
   if (credit.kind === "pack")
-    return credit.packId && isShopPackId(credit.packId) ? { kind: "pack", packId: credit.packId } : null;
+    return credit.packId && isPackForSale(credit.packId) ? { kind: "pack", packId: credit.packId } : null;
   return credit.codeKind ? CODE_PURCHASES[credit.codeKind] : null;
 };
 

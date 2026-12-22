@@ -4,6 +4,7 @@ import { SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
+import { deliverFirstPurchaseGifts } from "./first-purchase-gift";
 import { handleGloryCarry, handleOperatorCredit, handleSkinGrant } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { awardCodeMinterOf } from "./seal-codes";
@@ -170,6 +171,24 @@ it("records each labelled operator credit to the player's game account and lists
     },
   ]);
   expect(listed.redeemed).toEqual([{ kind: "welcome-pack", redeemedAt: 1700000100 }]);
+});
+
+it("brings no first purchase gift with an award or a credit of ours", async () => {
+  const { db, env, award } = await setup({ seal: false, welcome: false });
+  expect(await award("giveaway-1:ana", "seal")).toEqual([200, { id: "giveaway-1:ana", given: "credit", kind: "seal" }]);
+  const credited = await handleOperatorCredit(
+    new Request("https://realms.test/api/operator/credits/pack", {
+      method: "POST",
+      body: JSON.stringify({ ...GAME, realmsId: PLAYER, id: "thanks:ana", packId: "Expedition", label: "Thanks" }),
+    }),
+    env as unknown as IdentityEnv,
+    "pack",
+    () => NOW,
+  );
+  expect(credited.status).toBe(200);
+  const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x1" }));
+  await deliverFirstPurchaseGifts({ db, creditFirstPurchaseGift });
+  expect(creditFirstPurchaseGift.mock.calls).toEqual([]);
 });
 
 it("sends a Season 1 Glory carry to the relay as given and keeps no credit record of it, its receipt being on the chain", async () => {

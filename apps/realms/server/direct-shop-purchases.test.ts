@@ -411,13 +411,13 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
   expect(directSeals).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${SEAL_HASH}` }]);
 });
 
-it("prices every offer of the table that is always sold, and refuses the ones that wait for their moment", () => {
+it("prices every offer of the table that has a price, and refuses the gift, which has none", () => {
   const priceOf = (packId: string) => {
     const purchase = parseDirectTargetBody({ target: { kind: "pack", packId } });
     return "error" in purchase ? purchase.error : purchase.cents;
   };
   expect(Object.keys(nativeOffers).map(priceOf)).toEqual(
-    Object.values(nativeOffers).map(({ moment, cents }) => (moment === "always" ? cents : "invalid_pack")),
+    Object.values(nativeOffers).map(({ cents }) => cents ?? "invalid_pack"),
   );
 });
 
@@ -1274,3 +1274,72 @@ it("a Seal bought as a gift by card leaves the buyer free to buy their own Seal"
     },
   ]);
 });
+
+const GIFT_RAILS = [
+  ["LORDS for Fragments", "lords", { kind: "fragments", usdCents: 100 }],
+  ["LORDS for a pack", "lords", { kind: "pack", packId: "Expedition" }],
+  ["a card for Fragments", "card", { kind: "fragments", usdCents: 100 }],
+  ["a card for a Seal", "card", { kind: "seal" }],
+  ["a card for a Seal given to a friend", "card", { kind: "seal", gift: true }],
+] as const;
+
+it.each(GIFT_RAILS)(
+  "brings the first purchase gift once, on the next minute, to a payer by %s",
+  async (_, rail, target) => {
+    const { db, stripeWorld, lordsWorld, receipts } = await setup();
+    const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x3" }));
+    const minuteWorld = { ...lordsWorld, creditFirstPurchaseGift };
+    const mintGiftCode = async () => {};
+    if (rail === "card") {
+      const cents = "usdCents" in target ? target.usdCents : SEAL_PRICE_CENTS;
+      await handleStripeIntent(
+        new Request("https://realms.test/api/shop/stripe/intent", {
+          method: "POST",
+          body: JSON.stringify({ chain: "0x1", game: 7, target }),
+        }),
+        signedIn(OWNER),
+        stripeWorld,
+      );
+      const payload = JSON.stringify({
+        type: "payment_intent.succeeded",
+        data: { object: { id: "pi_direct_1", amount_received: cents, currency: "usd" } },
+      });
+      await handleStripeWebhook(
+        new Request("https://realms.test/api/shop/stripe/webhook", {
+          method: "POST",
+          headers: { "stripe-signature": await signWebhook(payload, CREDS.webhookSecret, NOW) },
+          body: payload,
+        }),
+        { ...stripeWorld, mintGiftCode },
+      );
+    } else {
+      const query =
+        "packId" in target ? `targetKind=pack&packId=${target.packId}` : new URLSearchParams({ fragments: "100" });
+      const priced = await handleFragmentPrice(
+        new Request(`https://realms.test/api/shop/fragments?chain=0x1&game=7&${query}`),
+        signedIn(OWNER),
+        {
+          db,
+          access: async () => true,
+          readEntitlements: lordsWorld.readEntitlements,
+          readLordsQuote: async (cents) => lordsFor(cents),
+          payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+          now: () => NOW,
+        },
+      );
+      const { quote } = (await priced.json()) as { quote: { id: string; lordsWei: string } };
+      receipts.set("0x777", payingLords(BigInt(quote.lordsWei)));
+      await handleFragmentPay(
+        new Request("https://realms.test/api/shop/fragments/pay", {
+          method: "POST",
+          body: JSON.stringify({ quoteId: quote.id, transactionHash: "0x777" }),
+        }),
+        signedIn(OWNER),
+        lordsWorld,
+      );
+    }
+    await settleFragmentPayments(minuteWorld);
+    await settleFragmentPayments(minuteWorld);
+    expect(creditFirstPurchaseGift.mock.calls).toEqual([[{ chainId: "0x1", gameId: 7, realmsId: OWNER }]]);
+  },
+);

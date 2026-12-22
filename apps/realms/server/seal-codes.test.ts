@@ -18,6 +18,7 @@ import {
 } from "./seal-codes";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { DirectSealGrant, PackCredit } from "./fragment-credit";
+import { deliverFirstPurchaseGifts } from "./first-purchase-gift";
 import { recordApprovedAccount } from "./realms-accounts";
 import type { EnteredGames, NamedGame, OpenFrontierGame } from "./shop-game";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
@@ -479,6 +480,17 @@ it("mints Welcome Pack codes, credits one redeemed code's pack once in the playe
 
   expect((await mint({ label: "welcome-giveaway", count: 2, kind: "seal" })).status).toBe(409);
   expect((await mint({ label: "other", count: 1, kind: "skin" })).status).toBe(400);
+});
+
+it("brings no first purchase gift with a redeemed Seal or Welcome Pack code", async () => {
+  const { db, redeem, mint } = await sealCodes([GAME]);
+  for (const kind of ["seal", "welcome-pack"]) {
+    const { codes } = (await (await mint({ label: `no-gift-${kind}`, count: 1, kind })).json()) as { codes: string[] };
+    expect((await redeem(PLAYER, codes[0]!))[0]).toBe(200);
+  }
+  const creditFirstPurchaseGift = vi.fn(async () => Response.json({ id: "0x1" }));
+  await deliverFirstPurchaseGifts({ db, creditFirstPurchaseGift });
+  expect(creditFirstPurchaseGift).not.toHaveBeenCalled();
 });
 
 it("keeps a Welcome Pack queued until the player enters a game, then credits it once", async () => {

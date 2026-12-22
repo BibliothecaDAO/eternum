@@ -1,4 +1,4 @@
-import { FRAGMENT_CENTS, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, RealmLevels, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants, nativeOffers } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -7,11 +7,21 @@ type OfferId = keyof typeof nativeOffers;
 export type ShopPackId = {
   [Id in OfferId]: (typeof nativeOffers)[Id]["moment"] extends "always" ? Id : never;
 }[OfferId];
+export type PackForSale = {
+  [Id in OfferId]: (typeof nativeOffers)[Id]["moment"] extends "firstPayment" ? never : Id;
+}[OfferId];
+type BoonPackId = {
+  [Id in PackForSale]: (typeof nativeOffers)[Id]["repeat"] extends "boon" ? Id : never;
+}[PackForSale];
+export type PackClaim = Exclude<PackForSale, BoonPackId> | `${BoonPackId}:${number}`;
 
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 const isOfferId = (id: string): id is OfferId => Object.hasOwn(nativeOffers, id);
 export const isShopPackId = (id: unknown): id is ShopPackId =>
   typeof id === "string" && isOfferId(id) && nativeOffers[id].moment === "always";
+export const isPackForSale = (id: unknown): id is PackForSale =>
+  typeof id === "string" && isOfferId(id) && nativeOffers[id].moment !== "firstPayment";
+const isBoonPack = (packId: PackForSale): packId is BoonPackId => nativeOffers[packId].repeat === "boon";
 export const SHOP_PACK_IDS: readonly ShopPackId[] = Object.keys(nativeOffers).filter(isShopPackId);
 
 const isSeasonItem = (kind: ShopItemKind): boolean =>
@@ -38,24 +48,76 @@ interface ShopPack {
   readonly items: readonly { readonly kind: ShopItemKind; readonly count: number }[];
 }
 
-export const SHOP_PACKS: Readonly<Record<ShopPackId, ShopPack>> = nativeOffers;
+export const SHOP_PACKS: Readonly<Record<PackForSale, ShopPack>> = nativeOffers;
 
 export const directShopTargetCents = (
-  target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId },
+  target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale },
 ): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACKS[target.packId].cents);
 
-export const isOnceOnlyShopPack = (packId: ShopPackId): boolean => SHOP_PACKS[packId].repeat !== "always";
+export const needsBlitzSeason = (packId: PackForSale): boolean =>
+  SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
+
+export const isOnceOnlyShopPack = (packId: PackForSale): boolean => SHOP_PACKS[packId].repeat !== "always";
 
 export const ONCE_ONLY_SHOP_PACKS: readonly ShopPackId[] = SHOP_PACK_IDS.filter(isOnceOnlyShopPack);
+
+export const SEASON_CLAIMED_PACKS = Object.keys(nativeOffers)
+  .filter(isPackForSale)
+  .filter((packId): packId is Exclude<PackForSale, BoonPackId> => nativeOffers[packId].repeat === "season");
+
+export const boonPackClaim = (packId: BoonPackId, day: number): PackClaim => `${packId}:${day}`;
+
+export const readPackClaim = (claim: unknown): { packId: PackForSale; boonDay?: number } | null => {
+  const [packId, day, ...rest] = typeof claim === "string" ? claim.split(":") : [];
+  if (!isPackForSale(packId) || rest.length > 0) return null;
+  if (!isBoonPack(packId)) return day === undefined ? { packId } : null;
+  return day !== undefined && /^\d+$/.test(day) ? { packId, boonDay: Number(day) } : null;
+};
+
+export interface ShopStanding {
+  readonly castleLevel: RealmLevels | null;
+  readonly veilBossBeaten: boolean;
+  readonly boonDay: number | null;
+  readonly blitzSeason: number | null;
+}
+
+type SaleMoment = (typeof nativeOffers)[PackForSale]["moment"];
+const hasCastle = ({ castleLevel }: ShopStanding, level: RealmLevels) => castleLevel !== null && castleLevel >= level;
+const IS_REACHED: Record<SaleMoment, (standing: ShopStanding) => boolean> = {
+  always: () => true,
+  cityCastle: (standing) => hasCastle(standing, RealmLevels.City),
+  kingdomCastle: (standing) => hasCastle(standing, RealmLevels.Kingdom),
+  empireCastle: (standing) => hasCastle(standing, RealmLevels.Empire),
+  firstVeilBoss: ({ veilBossBeaten }) => veilBossBeaten,
+  aspectBoon: ({ boonDay }) => boonDay !== null,
+};
+
+const claimToday = (packId: PackForSale, { boonDay }: ShopStanding): PackClaim | null => {
+  if (!isBoonPack(packId)) return packId;
+  return boonDay === null ? null : boonPackClaim(packId, boonDay);
+};
+
+const isOnSale = (packId: PackForSale, standing: ShopStanding): boolean =>
+  IS_REACHED[nativeOffers[packId].moment](standing) && (standing.blitzSeason !== null || !needsBlitzSeason(packId));
+
+type ShopOfferState = { readonly state: "closed" | "taken" } | { readonly state: "open"; readonly claim: PackClaim };
+
+export const shopOfferState = (
+  packId: PackForSale,
+  standing: ShopStanding,
+  claimed: ReadonlySet<PackClaim>,
+): ShopOfferState => {
+  const claim = claimToday(packId, standing);
+  if (claim === null || !isOnSale(packId, standing)) return { state: "closed" };
+  return isOnceOnlyShopPack(packId) && claimed.has(claim) ? { state: "taken" } : { state: "open", claim };
+};
 
 export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
   (packId): packId is Exclude<ShopPackId, "Welcome"> => !isOnceOnlyShopPack(packId),
 );
 
-const needsSeason = (packId: ShopPackId): boolean => SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
-
 export const shopPacksOffered = (season: number | null): readonly Exclude<ShopPackId, "Welcome">[] =>
-  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsSeason(packId));
+  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsBlitzSeason(packId));
 
 export const packRetailCents = (packId: ShopPackId): number => {
   const content = SHOP_PACKS[packId];

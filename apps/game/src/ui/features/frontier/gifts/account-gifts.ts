@@ -1,5 +1,5 @@
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
-import { isShopPackId, type NativeFactStore, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { isPackForSale, type NativeFactStore, type PackForSale } from "@bibliothecadao/eternum/game-client";
 import { creditKeyOf, giftLine, SEAL_CREDIT, sealGiftLine, type SentGift } from "@realms-world/identity";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -10,7 +10,7 @@ type GiftOf<Kind extends string, Fields = object> = { kind: Kind; line: string; 
 
 export type AccountGift =
   | GiftOf<"fragments", { amount: number }>
-  | GiftOf<"pack", { packId: ShopPackId }>
+  | GiftOf<"pack", { packId: PackForSale }>
   | GiftOf<"seal">
   | GiftOf<"bunker", { amount: number }>;
 
@@ -48,7 +48,7 @@ export const readAccountGifts = (
   }
   for (const row of ownRows(store.rows("PackCredit"), at)) {
     const packId = row.pack_id;
-    if (!isShopPackId(packId)) continue;
+    if (!isPackForSale(packId)) continue;
     const line = giftLine(at.gameId, BigInt(row.id));
     take(creditKeyOf(BigInt(row.id)), line, (reason) => ({ kind: "pack", line, packId, reason }));
   }
