@@ -1,6 +1,6 @@
 import { MAINNET_TOKENS } from "@realms-world/chain";
 import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { notifyManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { act, type ReactElement } from "react";
 import { hash, WalletAccount } from "starknet";
 import { afterEach, expect, it, vi } from "vitest";
@@ -54,7 +54,8 @@ import { TokensWindow } from "../shop/pay/tokens-window";
 import { WalletAlert } from "./wallet-alert";
 import { WalletSendWindow } from "./wallet-send-window";
 
-const REDRAWN_AFTER_MS = 20;
+notifyManager.setScheduler(queueMicrotask);
+
 const WEI = 10n ** 18n;
 const LINKED = "0x04a1000000000000000000000000000000000000000000000000000000003e9f";
 const FRIEND = "0x0213c67ed78bc280887234fe5ed5e77272465317978ae86c25a71531d9332a2d";
@@ -85,7 +86,6 @@ const Window = ({ children }: { children: ReactElement }) => {
 const readAgain = async () => {
   await act(async () => {
     await Promise.all([invalidateWalletBalances(queries), appQueryClient.invalidateQueries()]);
-    await new Promise((drawn) => setTimeout(drawn, REDRAWN_AFTER_MS));
   });
   await settled(() => expect(queries.isFetching() + appQueryClient.isFetching()).toBe(0));
 };
