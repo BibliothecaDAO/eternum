@@ -344,7 +344,7 @@ describe("panel sweep in-browser collector", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 740 });
     document.body.innerHTML = `
-      <section class="frontier-army-tray-panel" aria-label="Army Tray">
+      <section data-picked-army="1,498 Knights" aria-label="Army Tray">
         <div data-oath-slots="5" aria-label="5 Oath slots">
           <span class="oath-socket" aria-label="Enlightenment">E</span>
           <button type="button" class="oath-socket" aria-label="Open">+</button>
@@ -361,7 +361,7 @@ describe("panel sweep in-browser collector", () => {
       <div role="tooltip" id="tip-offscreen">Offscreen tip</div>
       <div data-popover-panel="quick-attack" id="popover-offscreen">Forecast</div>
     `;
-    const tray = document.querySelector(".frontier-army-tray-panel")!;
+    const tray = document.querySelector("[data-picked-army]")!;
     const strip = document.querySelector("[data-oath-slots]")!;
     const slots = [...strip.children];
     const primaryClip = document.querySelector("#primary-clip")!;
@@ -382,7 +382,7 @@ describe("panel sweep in-browser collector", () => {
     setRect(tip, 290, 480, 120, 28);
     setRect(popover, 280, 200, 120, 140);
 
-    const verdict = judgePanelGeometry(collect(".frontier-army-tray-panel"));
+    const verdict = judgePanelGeometry(collect("[data-picked-army]"));
     expect(verdict.ok).toBe(false);
     const kinds = new Set(verdict.failures.map((f: { kind: string }) => f.kind));
     expect(kinds.has("strip-wrapped")).toBe(true);

@@ -431,6 +431,7 @@ describe("judgePanelGeometry", () => {
         {
           label: "5 Oath slots",
           items: [
+            { label: "Oaths 0/1", rect: box(220, 624, 60, 20) },
             { label: "Enlightenment", rect: box(20, 616, 36, 36) },
             { label: "Open slot", rect: box(60, 616, 36, 36) },
             { label: "Locked", rect: box(100, 616, 36, 36) },
