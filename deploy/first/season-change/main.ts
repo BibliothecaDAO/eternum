@@ -12,8 +12,10 @@ import { command, shell } from "../process";
 import { deploymentRevision } from "../revision";
 import { environments, root, type Target } from "../settings";
 import { isBackup } from "../teardown";
+import { boardMarks, clientCarries } from "./live-client";
 import { runStep, showSteps, type Chosen, type Runner } from "./run";
 import {
+  BOARD_FILE,
   boardIsSaved,
   carryCommand,
   chainIdOf,
@@ -74,6 +76,7 @@ async function readFacts({ target, ...change }: Change, store: PrivateStore): Pr
   return {
     box,
     boardSaved: boardIsSaved(),
+    boardShown: () => clientCarries(boardMarks(BOARD_FILE), (path) => siteText(target, path)),
     relay: () => siteJson<RelayHealth>(target, "/api/value/health", [503]),
     listed: directory.shard && {
       chainId: directory.shard.chainId,
@@ -105,6 +108,12 @@ const site = (target: Target, path: string) =>
     headers: { "User-Agent": "realms-deployment/1" },
     signal: AbortSignal.timeout(20_000),
   });
+
+async function siteText(target: Target, path: string): Promise<string> {
+  const response = await site(target, path);
+  if (!response.ok) throw new PublicError(`${path} does not answer`, response.status);
+  return response.text();
+}
 
 async function siteJson<T>(target: Target, path: string, alsoRead: number[] = []): Promise<T> {
   const response = await site(target, path);

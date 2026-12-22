@@ -4,8 +4,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
 import { changeArguments, refuseBackupHours } from "./season-change/main";
+import { boardMarks, clientCarries } from "./season-change/live-client";
 import { runStep, showSteps } from "./season-change/run";
-import { chainIdOf, changeSteps, planFile, type Change, type ChangeFacts, type Command } from "./season-change/steps";
+import {
+  BOARD_FILE,
+  chainIdOf,
+  changeSteps,
+  planFile,
+  type Change,
+  type ChangeFacts,
+  type Command,
+} from "./season-change/steps";
 import { environments } from "./settings";
 
 const BACKUP = "/opt/athanor/backups/season-1-final";
@@ -22,7 +31,8 @@ class Season {
   readonly carried = new Set<CarryPart>();
   relay: Awaited<ReturnType<ChangeFacts["relay"]>> = PAID;
   guardian = false;
-  facts: Omit<ChangeFacts, "relay" | "guardianServes" | "carried"> = {
+  boardShown = true;
+  facts: Omit<ChangeFacts, "relay" | "guardianServes" | "carried" | "boardShown"> = {
     box: {
       chain: "SEASON_1",
       initialized: true,
@@ -98,6 +108,7 @@ class Season {
       ...structuredClone(this.facts),
       relay: async () => this.relay,
       guardianServes: async () => this.guardian,
+      boardShown: async () => this.boardShown,
       carried: async (part) => this.carried.has(part),
     }),
     record: (what: NonNullable<ChangeStep["record"]>) => {
@@ -121,7 +132,7 @@ class Season {
     for (const { id } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push("frontier-1799308800");
-      if (["board", "paid", "opening"].includes(id)) continue;
+      if (["board", "paid", "results", "opening"].includes(id)) continue;
       if (gated.includes(id)) await this.runApproved(id);
       else await this.run(id);
     }
@@ -254,4 +265,33 @@ test("the arguments are one step and its approval, or none", () => {
   expect(changeArguments(["dev", "/p", "--step", "remove", "--go", "x"]).chosen).toEqual({ step: "remove", go: "x" });
   for (const wrong of [["dev"], ["dev", "/p", "--step"], ["dev", "/p", "--go", "x"], ["dev", "/p", "--step", "a", "b"]])
     expect(() => changeArguments(wrong)).toThrow("Usage");
+});
+
+test("Season 1's shard is neither removed nor unlisted until the live site shows its results", async () => {
+  const season = new Season();
+  season.boardShown = false;
+  await season.runUntil("results");
+  for (const step of ["remove", "unlist"])
+    await expect(season.run(step, "season-1-final")).rejects.toThrow(`The next step is results, not ${step}`);
+  await expect(season.run("results")).rejects.toThrow("the live client does not carry the saved board");
+  expect(season.ran.some((line) => /teardown|unlist/.test(line))).toBe(false);
+  season.boardShown = true;
+  await season.runApproved("remove");
+  expect(await season.run("unlist")).toBe(true);
+});
+
+test("the live client carries the board only when a file its first page leads to holds it", async () => {
+  const board = readFileSync(BOARD_FILE, "utf8");
+  const siteOf =
+    (files: Record<string, string>) =>
+    async (path: string): Promise<string> =>
+      files[path] ?? "<!doctype html>";
+  const shell = {
+    "/": '<script src="/assets/main-1.js">',
+    "/assets/main-1.js": 'import("./hall-2.js");import("./main-1.js")',
+  };
+  const marks = boardMarks(BOARD_FILE);
+  expect(await clientCarries(marks, siteOf({ ...shell, "/assets/hall-2.js": board }))).toBe(true);
+  expect(await clientCarries(marks, siteOf({ ...shell, "/assets/unused-3.js": board }))).toBe(false);
+  await expect(clientCarries(marks, siteOf({}))).rejects.toThrow("names no client file");
 });
