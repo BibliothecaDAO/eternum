@@ -1,4 +1,5 @@
 pub use snforge_std::{start_cheat_caller_address, stop_cheat_caller_address};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 pub use crate::arrivals::{ArrivalKey, has_arrived};
 pub use crate::commands::{Command, ExecutionContext};
 pub use crate::game::{IGameDispatcher, IGameDispatcherTrait};
@@ -57,7 +58,6 @@ pub fn size_army(deployment: Deployment, key: ExplorerKey, troops: u128) {
     size_capacity(deployment, key, before, army.troops.count);
 }
 fn size_capacity(deployment: Deployment, key: ExplorerKey, before: u128, after: u128) {
-    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
     snforge_std::interact_with_state(
         deployment.games,
         || {
