@@ -115,6 +115,8 @@ export const nativeAchievementConstants = {
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 3,
+  "TACTICIAN_FOE_PERCENT": 50,
+  "TACTICIAN_LOSS_PERCENT": 15,
   "GLORY_BY_STEPS": [
     100,
     200,

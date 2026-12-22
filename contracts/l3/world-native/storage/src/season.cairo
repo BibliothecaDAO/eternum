@@ -13,6 +13,7 @@ pub struct SeasonPointsStorage {
     pub glory_days: Map<(u32, u64), (u64, u128)>,
     pub glory_caps: Map<(u32, u64, felt252, u64), u16>,
     pub site_held_at: Map<(u32, u64), u64>,
+    pub rivalries: Map<(u32, u64, u64), u128>,
     pub triumph_days: Map<(u32, u8, u8), Option<u64>>,
     pub race_winners: Map<u32, Option<u8>>,
     pub player_points: Map<(u32, ContractAddress), u128>,

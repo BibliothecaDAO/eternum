@@ -77,6 +77,7 @@ pub fn end_guard_fight(fight: GuardFight, army_after: Troops, guard_after: Troop
         count_killed(key.game_id, army.owner, army_before - army_after.count, context);
         count_killed(key.game_id, guard.home, guard_before - guard_after.count, context);
     }
+    family::record_guard_exchange(fight, army_after.count, guard_after.count);
     combat_troops(key.game_id).finish_battle(key, army, army_before, crate::commands::action_context(context));
     save_guard_defender(guard, context);
     family::guard_struck(fight, guard_after);
@@ -338,6 +339,9 @@ pub fn battle(
     let fighters = (family::army_fighter(attacker_key, attacker), family::army_fighter(defender_key, defender));
     let (attacker_after, defender_after) = resolve_battle(
         game_id, fighters, attacker.troops, defender.troops, combat, context,
+    );
+    family::record_battle_exchange(
+        attacker_key, attacker, defender_key, defender, attacker_after.count, defender_after.count,
     );
     attacker.troops = attacker_after;
     defender.troops = defender_after;

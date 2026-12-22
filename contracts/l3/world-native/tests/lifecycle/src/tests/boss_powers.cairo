@@ -30,12 +30,12 @@ use super::veil_boss::{
 };
 
 #[derive(Copy, Drop)]
-struct Rivals {
-    d: Deployment,
-    rival: Deployment,
-    game_id: u32,
-    hunter: ExplorerKey,
-    prey: ExplorerKey,
+pub struct Rivals {
+    pub d: Deployment,
+    pub rival: Deployment,
+    pub game_id: u32,
+    pub hunter: ExplorerKey,
+    pub prey: ExplorerKey,
 }
 
 fn full_bar() -> u64 {
@@ -46,11 +46,11 @@ fn attack_stamina() -> u64 {
     crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_attack_req.into()
 }
 
-fn whole(troops: u128) -> u128 {
+pub fn whole(troops: u128) -> u128 {
     troops * RESOURCE_PRECISION
 }
 
-fn rivals(seed: felt252) -> Rivals {
+pub fn rivals(seed: felt252) -> Rivals {
     let (d, game_id) = super::aspects::setup_aspects(seed);
     let rival = player(d, seed + 1);
     let hunter = deployed(d, game_id, 1, 1000);
@@ -86,7 +86,7 @@ pub fn carried(d: Deployment, key: PowerEffectsKey) -> PowerEffects {
     interact_with_state(d.games, || crate::logic::boss_powers::read(key))
 }
 
-fn ready(d: Deployment, key: ExplorerKey, count: u128, now: u64) {
+pub fn ready(d: Deployment, key: ExplorerKey, count: u128, now: u64) {
     swell(d, key, TroopType::Knight, count);
     let home = ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner };
     let day = day_of(d, key);
@@ -100,11 +100,11 @@ fn stamina_of(d: Deployment, key: ExplorerKey) -> u64 {
     crate::stamina::StaminaSourceTrait::inline(resolved.troops.stamina).amount
 }
 
-fn left(d: Deployment, key: ExplorerKey) -> u128 {
+pub fn left(d: Deployment, key: ExplorerKey) -> u128 {
     army(d, key).troops.count
 }
 
-fn attack(d: Deployment, attacker: ExplorerKey, defender: ExplorerKey) {
+pub fn attack(d: Deployment, attacker: ExplorerKey, defender: ExplorerKey) {
     attack_at(d, attacker, defender, FIXTURE_START);
 }
 
@@ -115,14 +115,14 @@ fn attack_at(d: Deployment, attacker: ExplorerKey, defender: ExplorerKey, now: u
     applied(d, attacker.game_id, Command::Battle(command), now);
 }
 
-fn duel(at: Rivals, hunter: u128, prey: u128) -> (u128, u128) {
+pub fn duel(at: Rivals, hunter: u128, prey: u128) -> (u128, u128) {
     ready(at.d, at.hunter, hunter, FIXTURE_START);
     ready(at.rival, at.prey, prey, FIXTURE_START);
     attack(at.d, at.hunter, at.prey);
     (whole(hunter) - left(at.d, at.hunter), whole(prey) - left(at.d, at.prey))
 }
 
-fn interval(d: Deployment, game_id: u32) -> u64 {
+pub fn interval(d: Deployment, game_id: u32) -> u64 {
     crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds
 }
 

@@ -305,6 +305,10 @@ function generatedSeasonOne(): Design {
       questRenownPercent: gloryRules.quest_renown_percent,
       renownQuestLimit: gloryRules.renown_quest_limit,
       gardenPlaceKinds: gloryRules.garden_place_kinds,
+      tacticianFoePercent: gloryRules.tactician_foe_percent,
+      tacticianLossPercent: gloryRules.tactician_loss_percent,
+      raiderHeldTicks: gloryRules.raider_held_ticks,
+      warlordTroopsPerRealm: whole(gloryRules.warlord_troops_per_realm),
       achievements: generatedAchievements(),
     },
   };

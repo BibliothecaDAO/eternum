@@ -603,6 +603,10 @@ function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
     quest_renown_percent: glory.questRenownPercent,
     renown_quest_limit: glory.renownQuestLimit,
     garden_place_kinds: glory.gardenPlaceKinds,
+    tactician_foe_percent: glory.tacticianFoePercent,
+    tactician_loss_percent: glory.tacticianLossPercent,
+    raider_held_ticks: glory.raiderHeldTicks,
+    warlord_troops_per_realm: scaled(glory.warlordTroopsPerRealm),
     achievement_steps: Object.values(glory.achievements).flatMap((steps) => paddedSteps(steps, glory.byStep.length)),
   });
 }
@@ -624,7 +628,16 @@ function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["
     );
   };
   if (
-    ![...glory.byStep, glory.questRenownPercent, glory.renownQuestLimit, glory.gardenPlaceKinds].every(isCount) ||
+    ![
+      ...glory.byStep,
+      glory.questRenownPercent,
+      glory.renownQuestLimit,
+      glory.gardenPlaceKinds,
+      glory.tacticianFoePercent,
+      glory.tacticianLossPercent,
+      glory.raiderHeldTicks,
+      glory.warlordTroopsPerRealm,
+    ].every(isCount) ||
     !Object.values(glory.achievements).every(climbs)
   )
     throw new Error("Invalid Glory rules");

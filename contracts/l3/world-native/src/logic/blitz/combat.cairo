@@ -1,7 +1,7 @@
 use starknet::ContractAddress;
 use crate::combat::CombatContext;
 use crate::commands::ExecutionContext;
-use crate::logic::combat::GuardSource;
+use crate::logic::combat::{GuardFight, GuardSource};
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::structures::Structure;
@@ -66,6 +66,19 @@ pub fn clear_with_the_last_army(
 ) {
     crate::logic::combat::clear_for_nobody(key, 0);
 }
+
+#[inline(always)]
+pub fn record_guard_exchange(_fight: GuardFight, _army_after: u128, _guard_after: u128) {}
+
+#[inline(always)]
+pub fn record_battle_exchange(
+    _attacker_key: ExplorerKey,
+    _attacker: ExplorerTroops,
+    _defender_key: ExplorerKey,
+    _defender: ExplorerTroops,
+    _attacker_after: u128,
+    _defender_after: u128,
+) {}
 
 #[inline(always)]
 pub fn guard_struck(_fight: crate::logic::combat::GuardFight, _guard_after: Troops) {}
