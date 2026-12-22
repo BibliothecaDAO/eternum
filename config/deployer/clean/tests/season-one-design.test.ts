@@ -224,6 +224,12 @@ function generatedSeasonOne(): Design {
         troopsPerPoint: rings.veil_boss.troops_per_point,
         firstRingCountPercent: rings.veil_boss.first_ring_percent,
       },
+      deepShadow: {
+        deepGuardsPercent: rings.deep_shadow.guards_percent,
+        deadPercent: rings.deep_shadow.dead_percent,
+        stragglerPercent: rings.deep_shadow.straggler_percent,
+      },
+      stragglersPerRelic: rings.stragglers_per_relic,
     },
     fragments: {
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,

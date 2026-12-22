@@ -559,6 +559,7 @@ function expeditionsModule(definition: PresetDefinition): string {
   if (!rings) throw new Error("Season 1 maps have rings: their rules are required");
   assertRingsPlayable(rings, depths.length);
   assertVeilBossPlayable(rings.veil_boss);
+  assertDeepShadowPlayable(rings.deep_shadow, rings.stragglers_per_relic);
   for (const { discovery } of rings.rules.flat())
     assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
   return [
@@ -570,6 +571,10 @@ function expeditionsModule(definition: PresetDefinition): string {
     `pub const VEIL_BOSS_POINTS_LIMIT: u8 = ${rings.veil_boss.points_limit};`,
     `pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = ${rings.veil_boss.troops_per_point};`,
     `pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = ${rings.veil_boss.first_ring_percent};`,
+    `pub const DEEP_SHADOW_GUARDS_PERCENT: u8 = ${rings.deep_shadow.guards_percent};`,
+    `pub const DEEP_SHADOW_DEAD_PERCENT: u8 = ${rings.deep_shadow.dead_percent};`,
+    `pub const DEEP_SHADOW_STRAGGLER_PERCENT: u8 = ${rings.deep_shadow.straggler_percent};`,
+    `pub const STRAGGLERS_PER_RELIC: u8 = ${rings.stragglers_per_relic};`,
     table("RING_RULES", "RingRules", rings.rules.flat(), { discovery: "FrontierDiscoveryRules" }),
   ].join("\n\n");
 }
@@ -689,6 +694,13 @@ function assertVeilBossPlayable(boss: Rings["veil_boss"]): void {
   if (boss.points_limit < boss.points_base || boss.points_limit > 255)
     throw new Error("The Veil boss's last points must lie between its first points and 255");
   if (boss.first_ring_percent > 100) throw new Error("A first-ring beast adds no more than its own troops");
+}
+
+function assertDeepShadowPlayable(shadow: Rings["deep_shadow"], stragglersPerRelic: number): void {
+  if ([...Object.values(shadow), stragglersPerRelic].some((n) => !Number.isSafeInteger(n) || n < 0 || n > 255))
+    throw new Error("The Deep Shadow's numbers must be whole and lie between 0 and 255");
+  if (shadow.guards_percent < 1) throw new Error("The Deep Shadow must stand with at least one troop at dawn");
+  if (stragglersPerRelic < 1) throw new Error("A relic falls from one straggler in at least one");
 }
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {

@@ -202,10 +202,10 @@ export const seasonOneDesign = {
         { herd: 12, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
       ],
       [
-        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
-        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
-        { herd: 3, band: 7, camp: 3, rift: 3, shrine: 0, well: 0 },
-        { herd: 3, band: 0, camp: 3, rift: 3, shrine: 0, well: 0 },
+        { herd: 15, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
+        { herd: 20, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
+        { herd: 25, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
+        { herd: 30, band: 0, camp: 0, rift: 0, shrine: 0, well: 0 },
       ],
     ],
     emptyRevealsBeforeFind: 7,
@@ -227,6 +227,8 @@ export const seasonOneDesign = {
     spreadPercent: 10,
     darkGrowthPercentByLayer: [5, 10, 10],
     veilBoss: { firstPoints: 10, lastPoints: 30, troopsPerPoint: 1_000, firstRingCountPercent: 50 },
+    deepShadow: { deepGuardsPercent: 100, deadPercent: 100, stragglerPercent: 50 },
+    stragglersPerRelic: 20,
   },
   fragments: {
     sealDailyQuest: 20,

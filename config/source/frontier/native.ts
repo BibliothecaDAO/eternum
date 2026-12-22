@@ -20,6 +20,8 @@ const frontierRings = {
   width: seasonOneDesign.beasts.ringWidth,
   emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
   veilBoss: seasonOneDesign.beasts.veilBoss,
+  deepShadow: seasonOneDesign.beasts.deepShadow,
+  stragglersPerRelic: seasonOneDesign.beasts.stragglersPerRelic,
   layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
     guards,
     spreadPercent: seasonOneDesign.beasts.spreadPercent,

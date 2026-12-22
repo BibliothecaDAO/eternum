@@ -258,6 +258,12 @@ function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rin
       troops_per_point: rings.veilBoss.troopsPerPoint,
       first_ring_percent: rings.veilBoss.firstRingCountPercent,
     },
+    deep_shadow: {
+      guards_percent: rings.deepShadow.deepGuardsPercent,
+      dead_percent: rings.deepShadow.deadPercent,
+      straggler_percent: rings.deepShadow.stragglerPercent,
+    },
+    stragglers_per_relic: rings.stragglersPerRelic,
     rules: rings.layers.map((layer) =>
       layer.guards.map((troops, ring) => ({
         troops,
