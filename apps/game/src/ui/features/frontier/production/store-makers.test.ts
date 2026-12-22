@@ -47,7 +47,7 @@ it("gives the realm card, the building panel and Build one rate per store, moved
     buildingPanel: "+19/min",
     buildTimesStanding: "+19/min",
   });
-  expect(surfaces({ bane: { kind: "Worker", sender: 1 } }, "wheat", BuildingType.ResourceWheat)).toEqual({
+  expect(surfaces({ banes: [{ kind: "Worker", sender: 1 }] }, "wheat", BuildingType.ResourceWheat)).toEqual({
     realmCard: "+14/min",
     buildingPanel: "+14/min",
     buildTimesStanding: "+14/min",
@@ -62,7 +62,7 @@ it("gives the realm card, the building panel and Build one rate per store, moved
     buildingPanel: "+3.4/min",
     buildTimesStanding: "+3.4/min",
   });
-  expect(surfaces({ bane: { kind: "Worker", sender: 1 } }, "troops", BuildingType.ResourceKnightT1)).toEqual({
+  expect(surfaces({ banes: [{ kind: "Worker", sender: 1 }] }, "troops", BuildingType.ResourceKnightT1)).toEqual({
     realmCard: "+2.5/min",
     buildingPanel: "+2.5/min",
     buildTimesStanding: "+2.5/min",

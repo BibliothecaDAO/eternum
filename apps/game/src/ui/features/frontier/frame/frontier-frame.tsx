@@ -53,9 +53,6 @@ import { useViewerView, useVisitView } from "./use-watching";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
-const QUEST_IN_FULL = 680;
-const QUEST_NAMED = 560;
-const DAY_RING = 320;
 
 interface FrontierFrameProps {
   rules: ExpeditionRules;
@@ -224,12 +221,10 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           ? null
           : (width, upright) => tabBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
         crown: desktop
-          ? (named, room) => [
-              placeSwitch(look, switchViews.switcher, named),
-              finished ? finishedPill(look, finished) : dayPill(look, day, room > DAY_RING),
-              ...(quest
-                ? [questPill(look, quest, room > QUEST_IN_FULL ? "all" : room > QUEST_NAMED ? "name" : "none")]
-                : []),
+          ? (form) => [
+              placeSwitch(look, switchViews.switcher, form.named),
+              finished ? finishedPill(look, finished) : dayPill(look, day, form.dayRing),
+              ...(quest ? [questPill(look, quest, form.quest)] : []),
               ...boonMarks,
             ]
           : null,

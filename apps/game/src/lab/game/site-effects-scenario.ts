@@ -14,7 +14,7 @@ export function siteEffectsScenario(): LabScenario {
     ...homeCampBesideArmy(store),
     { model: "RaceGoal", key: "0xc100", value: wire(raceGoal()) },
     { model: "HomeAspect", key: "0xc101", value: { game_id: 1, home: "7", aspect: 1 } },
-    ...boonDayFacts(store, 1, 0, { boon: "Hunter", bane: { kind: "Warrior", sender: 2 } }),
+    ...boonDayFacts(store, 1, 0, { boon: "Hunter", banes: [{ kind: "Warrior", sender: 2 }] }),
   ] as never);
   return scenario;
 }

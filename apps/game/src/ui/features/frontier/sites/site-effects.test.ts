@@ -41,7 +41,7 @@ function effectSite(today: LabBoonDay) {
 const swarming = { kind: "Warrior", sender: 2 } as const;
 
 it("shows the guards the contract stored, already moved by the Warrior, on the map and the card", () => {
-  const { store, site, structure } = effectSite({ bane: swarming });
+  const { store, site, structure } = effectSite({ banes: [swarming] });
   const guard = store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 });
   const sent = 1_265n * RESOURCE_PRECISION_BIGINT;
   store.applyFacts([{ model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, count: sent } } }]);

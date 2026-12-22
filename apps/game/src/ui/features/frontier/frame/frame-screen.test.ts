@@ -114,3 +114,66 @@ it.each([
   expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armySlot.title).left);
   expect(edges("lesson").foot).toBe(height);
 });
+
+describe("the top row of a computer", () => {
+  const crownAt = (width: number, marks: number) => {
+    const wide = { all: 300, name: 200, none: 100 };
+    const view: FrameView = {
+      ...desktop,
+      crown: ({ quest }) => [
+        column([], { width: wide[quest], height: 40, element: { tag: "section", label: quest } }),
+        ...Array.from({ length: marks }, () =>
+          column([], { width: 32, height: 32, element: { tag: "section", attributes: { "data-mark": "" } } }),
+        ),
+      ],
+      places: column([], { width: 400, height: 40, element: { tag: "section", label: words.hud.places } }),
+    };
+    const drawn = drawPart(look, frameScreen(look, view, width, 900));
+    clear = drawn.clear;
+    const right = Math.max(
+      ...[...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")].map((mark) => pageLeft(mark) + 32),
+    );
+    const placesLeft = pageLeft(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.places}"]`));
+    const quest = (["all", "name", "none"] as const).find((form) =>
+      drawn.surface.querySelector(`section[aria-label="${form}"]`),
+    );
+    return { quest, clearOfThePlaces: right <= placesLeft };
+  };
+
+  it("shortens the quest's words before a mark of the day slides under the places", () => {
+    expect(crownAt(1200, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
+    expect(crownAt(1200, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
+    expect(crownAt(1100, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
+  });
+});
+
+describe("the day's marks beside a phone's lesson", () => {
+  it("stand two to a row, so five of them leave the lesson its width", () => {
+    let lessonWidth = 0;
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: (name) =>
+        name === "lesson"
+          ? {
+              build: ({ width }) => {
+                lessonWidth = width;
+                return column([], { width, height: 100 });
+              },
+            }
+          : null,
+      realmCard: null,
+      float: Array.from({ length: 5 }, () =>
+        column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
+      ),
+    };
+    const drawn = drawPart(look, frameScreen(look, view, 360, 800));
+    clear = drawn.clear;
+    const marks = [...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")];
+    const perRow = Map.groupBy(marks, pageTop);
+    expect([...perRow.entries()].toSorted(([one], [other]) => one - other).map(([, row]) => row.length)).toEqual([
+      2, 2, 1,
+    ]);
+    expect(lessonWidth).toBeGreaterThan(220);
+  });
+});
