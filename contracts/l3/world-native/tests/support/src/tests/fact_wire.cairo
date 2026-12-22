@@ -51,6 +51,7 @@ pub struct FactWire {
     pub board_rules: crate::buildings::BoardRules,
     pub frontier_discovery_rules: crate::expeditions::FrontierDiscoveryRules,
     pub race_rules: crate::race::RaceRules,
+    pub research_row: crate::research::ResearchRow,
     pub resource_rule: crate::resources::ResourceRule,
     pub resource_slot: crate::resources::ResourceSlot,
     pub upgrade_limits: crate::upgrades::UpgradeLimits,
