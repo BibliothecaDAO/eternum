@@ -6,6 +6,7 @@ import { AppPageHead } from "@/ui/design-system/kit/app-elements";
 
 import { paintingSources, type Painting } from "@/ui/design-system/kit/paintings";
 import { useAppNotice } from "./app-notice";
+import { WalletRecoveryNotice } from "../value/wallet-recovery-notice";
 import { useDesktopKeys } from "./desktop-keys";
 import { AppFooter } from "./footer";
 import { useLayout } from "./layout";
@@ -88,6 +89,9 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
         <PhoneHead title={title} />
         <TopBarEnd />
       </header>
+      <div className="shrink-0 px-gutter pb-2 empty:hidden">
+        <WalletRecoveryNotice />
+      </div>
       {/* The page fills the first screen at least, so the footer starts below it and no fold falls among its links. */}
       <div
         className={
@@ -138,6 +142,9 @@ const DesktopFrame = ({
       <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
       <DesktopBar notice={notice} />
       <div className="app-frame__page">
+        <div className="empty:hidden">
+          <WalletRecoveryNotice />
+        </div>
         {title ? (
           <div data-band="title">
             <AppPageHead title={title} aside={aside} />

@@ -156,13 +156,12 @@ export const passkeyOwnerSignature = (owner: PasskeyOwner, hash: string, asserti
   if (bytesToBigInt(authenticatorData.subarray(0, 32)) !== bytesToBigInt(sha256(utf8(owner.rpId))))
     throw new PasskeyAssertionError("passkey_wrong_relying_party");
   const flags = authenticatorData[32]!;
-  if ((flags & USER_PRESENT_AND_VERIFIED) !== USER_PRESENT_AND_VERIFIED)
-    throw new PasskeyAssertionError("passkey_unverified_user");
+  if (!isUserVerified(flags)) throw new PasskeyAssertionError("passkey_unverified_user");
   const signCount = bytesToBigInt(authenticatorData.subarray(33, 37));
-  const opening = `{"type":"webauthn.get","challenge":"${base64Url(passkeyChallenge(hash))}","origin":"${owner.origin}"`;
+  const opening = clientDataOpening(owner, hash);
   const json = new TextDecoder().decode(clientDataJSON);
   const outro = clientDataOutro(json, opening);
-  const signed = sha256(new Uint8Array([...authenticatorData, ...sha256(clientDataJSON)]));
+  const signed = signedDigest(authenticatorData, clientDataJSON);
   const { r, s, yParity } = lowSWithParity(assertion.signature, signed, BigInt(owner.publicKeyX));
   return [
     SIGNER_WEBAUTHN,
@@ -175,6 +174,66 @@ export const passkeyOwnerSignature = (owner: PasskeyOwner, hash: string, asserti
     yParity,
   ].map(toHex);
 };
+
+const isUserVerified = (flags: number) => (flags & USER_PRESENT_AND_VERIFIED) === USER_PRESENT_AND_VERIFIED;
+
+const clientDataOpening = (owner: PasskeyOwner, hash: string) =>
+  `{"type":"webauthn.get","challenge":"${base64Url(passkeyChallenge(hash))}","origin":"${owner.origin}"`;
+
+const signedDigest = (authenticatorData: Uint8Array, clientDataJSON: Uint8Array) =>
+  sha256(new Uint8Array([...authenticatorData, ...sha256(clientDataJSON)]));
+
+export const isPasskeyOwnerSignature = (owner: PasskeyOwner, hash: string, signature: readonly string[]): boolean => {
+  try {
+    return provesOwner(owner, hash, signature.map(BigInt));
+  } catch {
+    return false;
+  }
+};
+
+const provesOwner = (owner: PasskeyOwner, hash: string, felts: readonly bigint[]): boolean => {
+  const signer = [SIGNER_WEBAUTHN, ...webauthnSignerFelts(owner)];
+  if (!signer.every((felt, index) => felts[index] === felt)) return false;
+  const outroLength = Number(felts[signer.length]);
+  const outroStart = signer.length + 1;
+  const outro = bytesOf(felts.slice(outroStart, outroStart + outroLength));
+  const rest = felts.slice(outroStart + outroLength);
+  if (outro.length !== outroLength || rest.length !== SIGNATURE_TAIL_FELTS) return false;
+  const [flags, signCount, rLow, rHigh, sLow, sHigh, yParity] = rest as [
+    bigint,
+    bigint,
+    bigint,
+    bigint,
+    bigint,
+    bigint,
+    bigint,
+  ];
+  if (flags > 0xffn || !isUserVerified(Number(flags)) || signCount > 0xffffffffn || yParity > 1n) return false;
+  if ([rLow, rHigh, sLow, sHigh].some((half) => half > U128_MAX)) return false;
+  if (outroLength > 0 && outro[0] !== COMMA) return false;
+  const ecdsa = new p256.Signature(rLow + (rHigh << 128n), sLow + (sHigh << 128n));
+  if (ecdsa.hasHighS()) return false;
+  const authenticatorData = new Uint8Array([...sha256(utf8(owner.rpId)), Number(flags), ...uint32(signCount)]);
+  const clientDataJSON = new Uint8Array([
+    ...utf8(clientDataOpening(owner, hash)),
+    ...(outroLength > 0 ? outro : utf8("}")),
+  ]);
+  const recovered = ecdsa
+    .addRecoveryBit(Number(yParity))
+    .recoverPublicKey(signedDigest(authenticatorData, clientDataJSON));
+  return recovered.toAffine().x === BigInt(owner.publicKeyX);
+};
+
+const SIGNATURE_TAIL_FELTS = 7;
+const U128_MAX = (1n << 128n) - 1n;
+const COMMA = 0x2c;
+
+const bytesOf = (felts: readonly bigint[]): Uint8Array => {
+  if (felts.some((felt) => felt < 0n || felt > 0xffn)) throw new PasskeyAssertionError("passkey_signature_malformed");
+  return Uint8Array.from(felts, Number);
+};
+
+const uint32 = (value: bigint): number[] => [24n, 16n, 8n, 0n].map((shift) => Number((value >> shift) & 0xffn));
 
 /** A call as a surface asks it: its target, its entrypoint by name, its calldata as felts. */
 export interface AskedCall {
@@ -269,6 +328,9 @@ export const walletEscapeOf = (result: readonly string[]): WalletEscape => {
     newOwner: hasNewOwner ? toHex(BigInt(result[3]!)) : null,
   };
 };
+
+export const isRecoveryStanding = ({ status }: Pick<WalletEscape, "status">): boolean =>
+  status === "waiting" || status === "ready";
 
 /** `Signer::Webauthn(passkey).into_guid()`: how the account stores a passkey owner, and names an escape's new owner. */
 export const passkeySignerGuid = (owner: PasskeyOwner): string =>

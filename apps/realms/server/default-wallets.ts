@@ -15,13 +15,18 @@ export interface DefaultWalletRow {
   rp_id: string;
 }
 
+const WALLET_COLUMNS = "realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id";
+
 export const readDefaultWallet = (db: D1Database, realmsId: string) =>
   db
-    .prepare(
-      `SELECT realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id
-       FROM default_wallets WHERE realms_id = ?`,
-    )
+    .prepare(`SELECT ${WALLET_COLUMNS} FROM default_wallets WHERE realms_id = ?`)
     .bind(realmsId)
+    .first<DefaultWalletRow>();
+
+export const readDefaultWalletAt = (db: D1Database, address: string) =>
+  db
+    .prepare(`SELECT ${WALLET_COLUMNS} FROM default_wallets WHERE address = ?`)
+    .bind(`0x${BigInt(address).toString(16)}`)
     .first<DefaultWalletRow>();
 
 /** The passkey that owns the wallet today, as the account's signer names it. */

@@ -676,15 +676,18 @@ export const AppNotice = ({
   tone,
   icon,
   actions,
+  stacks = false,
   ...words
 }: {
   tone?: Tone;
   icon?: IconMeaning;
   actions?: ReactNode;
+  stacks?: boolean;
 } & ({ line: string } | { label: string })) => (
   <div
     className="app-notice"
     data-tone={tone}
+    data-stacks={stacks || undefined}
     role={tone === "bad" ? "alert" : "status"}
     aria-label={"label" in words ? words.label : undefined}
   >
