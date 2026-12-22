@@ -5,7 +5,9 @@ import {
   TileOccupier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  ResourcesIds,
 } from "@bibliothecadao/types";
+import { ResourceManager } from "@bibliothecadao/eternum";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { fight } from "./after-battle-scenario";
@@ -18,6 +20,19 @@ const LAB_BEASTS: readonly { entity: number; guard: TroopType; cleared: boolean 
   { entity: 963, guard: "Knight", cleared: true },
   { entity: 964, guard: "Archer", cleared: true },
 ];
+
+const WHEAT_ROOM = 100n * RESOURCE_PRECISION_BIGINT;
+
+const almostFullWheatStore = (store: LabScenario["store"]): LabFact => {
+  const key = { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wheat };
+  const limit = new ResourceManager(store, 7, 1).storeLimit(ResourcesIds.Wheat);
+  if (limit === undefined) throw new Error("The lab's realm has no wheat store");
+  return {
+    model: "ResourceBalance",
+    key: store.wireKeyOf("ResourceBalance", key)!,
+    value: wire({ ...key, balance: limit - WHEAT_ROOM }),
+  };
+};
 
 export const beastsScenario = (): LabScenario => {
   const game = spireScenario();
@@ -84,6 +99,7 @@ export const beastsScenario = (): LabScenario => {
   store.applyFacts([
     ...unseen.map((hex, index) => revealedTile(`0xbe0${index}`, hex, BiomeType.Grassland)),
     ...facts,
+    almostFullWheatStore(store),
   ] as never);
   return {
     ...game,

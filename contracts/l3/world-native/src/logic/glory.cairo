@@ -118,7 +118,7 @@ fn take_daily(home: ResourceKey, source: felt252, limit: u16, timestamp: u64) ->
     true
 }
 
-fn day(game_id: u32, timestamp: u64) -> u64 {
+pub fn day(game_id: u32, timestamp: u64) -> u64 {
     let game = crate::logic::game::game(game_id);
     crate::days::day_of(game, crate::clock::day_unit_seconds(game), core::cmp::min(timestamp, game.end_at - 1)).index
 }

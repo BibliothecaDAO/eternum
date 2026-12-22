@@ -57,6 +57,15 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::resources::RealmCart",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "wheat", type: "core::integer::u128" },
+      { name: "labor", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::production::ProductionRecipe",
     members: [
       { name: "simple_output", type: "core::integer::u64" },
@@ -1299,6 +1308,13 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This realm has not bought this research.",
       };
+    if (row.name === "RealmCart")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No haul waits at this realm's gate.",
+      };
     if (row.name === "ArmyStamina")
       row.absence = {
         parent: "ExplorerTroops",
@@ -1795,6 +1811,12 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "level", type: "core::integer::u16" }],
     ),
     model(
+      "RealmCart",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmCart"),
+    ),
+    model(
       "ResearchPrice",
       "game",
       [
@@ -2117,6 +2139,7 @@ export const syncScopes = {
   Building: { realms: ["structure_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
+  RealmCart: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },

@@ -309,14 +309,10 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
         d.games, || crate::logic::stores::store_limit(home, crate::resources::LABOR).unwrap(),
     );
     let store_room = labor_limit - resources.resource_balance(labor_supply);
-    let camp_credit = labor_room
-        .unwrap_or(
-            core::cmp::min(
-                site_before.initial_guard_count * ring_rules_at(d, coord).pay_percent.into() / 100, store_room,
-            ),
-        );
+    let camp_pay = site_before.initial_guard_count * ring_rules_at(d, coord).pay_percent.into() / 100;
+    let camp_credit = core::cmp::min(camp_pay, store_room);
     let camp_reward = Some(
-        crate::resources::ResourceAmount { resource_type: crate::resources::LABOR, amount: camp_credit },
+        crate::resources::ResourceAmount { resource_type: crate::resources::LABOR, amount: camp_pay },
     );
     let attack = Command::BattleGuard(crate::commands::Battle { attacker_id: explorer_id, defender_id: camp_id });
     let mut payout_events = snforge_std::spy_events();

@@ -113,6 +113,9 @@ pub mod ConstructionLogic {
             );
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
+            if crate::logic::stores::is_store_building(command.category) {
+                self.unload_cart(key, context);
+            }
             ()
         }
         fn destroy_building(
@@ -213,6 +216,7 @@ pub mod ConstructionLogic {
             if record.base.category == crate::taxonomy::REALM_CATEGORY && self.has_castle(key) {
                 self.raise_castle_labor(key, record.base.level, next_level, context);
             }
+            self.unload_cart(key, context);
             crate::logic::upgrades::emit_level_up(key, actor, next_level, context.timestamp);
             ()
         }
@@ -227,6 +231,15 @@ pub mod ConstructionLogic {
                     .resources_dispatcher(key.game_id)
                     .settle_production(key, context.timestamp, crate::commands::resource_context(context));
             }
+        }
+        fn unload_cart(ref self: ContractState, key: ResourceKey, context: crate::commands::ExecutionContext) {
+            crate::resources::ICartUnloadingDispatcherTrait::unload_cart(
+                crate::resources::ICartUnloadingLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
+                },
+                key,
+                context.timestamp,
+            );
         }
         fn erect_building(
             ref self: ContractState,

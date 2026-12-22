@@ -314,6 +314,7 @@ export interface NativeRows {
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number; readonly resources: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly wheat: bigint; readonly labor: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
   ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
@@ -432,6 +433,7 @@ export interface NativeKeys {
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
   ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
@@ -2208,6 +2210,29 @@ export const nativeFactModels = {
       "meaning": "This realm has not bought this research."
     }
   },
+  "RealmCart": {
+    "keys": [
+      "game_id",
+      "structure_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "day": "u64",
+      "wheat": "u128",
+      "labor": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "No haul waits at this realm's gate."
+    }
+  },
   "ResearchPrice": {
     "keys": [
       "game_id",
@@ -2917,6 +2942,11 @@ export const nativeSyncScopes = {
     ]
   },
   "RealmResearch": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmCart": {
     "realms": [
       "structure_id"
     ]

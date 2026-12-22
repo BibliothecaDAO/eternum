@@ -1532,6 +1532,10 @@
       "scope": "game"
     },
     {
+      "name": "RealmCart",
+      "scope": "game"
+    },
+    {
       "name": "ResearchPrice",
       "scope": "game"
     },
