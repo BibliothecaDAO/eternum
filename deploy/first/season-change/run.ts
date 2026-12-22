@@ -33,7 +33,8 @@ export async function runStep(steps: ChangeStep[], { step: id, go }: Chosen, run
   const before = await step.look(await runner.read());
   if (before.waiting) throw new PublicError(`${id} waits: ${before.waiting}`);
   if (step.approve && !(await isApproved(step, go, runner))) return false;
-  for (const command of step.commands) await runner.execute(command);
+  const commands = typeof step.commands === "function" ? step.commands(await runner.read()) : step.commands;
+  for (const command of commands) await runner.execute(command);
   if (step.record) runner.record(step.record);
   const after = await step.look(await runner.read());
   runner.output(`${id}: ${after.done ? "done" : "not done"}; ${after.detail}`);

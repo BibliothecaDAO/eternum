@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 LOGS = Path("/opt/athanor/logs")
 COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
 OPERATOR_TOKEN = "/opt/athanor/operator-token"
+BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
 
 
 def facts(directory, backup):
@@ -32,6 +33,8 @@ def facts(directory, backup):
         "originalKept": directory.with_name(f"{directory.name}-kept").exists(),
         "cosignerChains": [shard["chainId"] for shard in (as_root_json(COSIGNER_CONFIG) or {}).get("shards", [])],
         "missing": [path for path in (OPERATOR_TOKEN, COSIGNER_CONFIG) if not exists(path)],
+        "backupUnits": backup_units_hash(),
+        "backupTimerActive": as_root("systemctl", "is-active", "--quiet", "shard-backup.timer").returncode == 0,
         "operatorTokenHash": operator_token_hash(),
         "freeGigabytes": shutil.disk_usage("/opt/athanor").free // 10**9,
         "availableMemoryGigabytes": available_memory() // 10**9,
@@ -59,6 +62,11 @@ def exists(path):
 
 def as_root_json(path):
     return json.loads(as_root("cat", str(path)).stdout) if exists(str(path)) else None
+
+
+def backup_units_hash():
+    units = as_root("cat", *BACKUP_UNITS)
+    return hashlib.sha256(units.stdout.encode()).hexdigest() if units.returncode == 0 else None
 
 
 def operator_token_hash():

@@ -24,6 +24,9 @@ class BoxFactsTest(unittest.TestCase):
         self.token = self.root / "operator-token"
         self.token.write_text("secret\n")
         self.enterContext(patch.object(box_facts, "OPERATOR_TOKEN", str(self.token)))
+        self.units = [self.root / f"shard-backup.{kind}" for kind in ("service", "timer")]
+        self.enterContext(patch.object(box_facts, "BACKUP_UNITS", [str(unit) for unit in self.units]))
+        self.timer_active = False
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
         self.enterContext(patch.object(box_facts.time, "sleep"))
@@ -34,6 +37,8 @@ class BoxFactsTest(unittest.TestCase):
         if command[0] == "docker":
             asked = command[-1].removeprefix("name=")
             return subprocess.CompletedProcess(command, 0, "id\n" if asked in self.containers else "", "")
+        if command[0] == "systemctl":
+            return subprocess.CompletedProcess(command, 0 if self.timer_active else 3, "", "")
         return subprocess.run(command, capture_output=True, text=True)
 
     def block_number(self, port):
@@ -65,7 +70,16 @@ class BoxFactsTest(unittest.TestCase):
         self.assertEqual(self.facts(), {
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
             "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
-            "missing": [], "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
+            "missing": [], "backupUnits": None, "backupTimerActive": False,
+            "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
+
+    def test_the_backup_s_two_files_are_read_together_and_neither_alone(self):
+        self.units[0].write_text("service\n")
+        self.assertIsNone(self.facts()["backupUnits"])
+        self.units[1].write_text("timer\n")
+        self.timer_active = True
+        found = self.facts()
+        self.assertEqual((found["backupUnits"], found["backupTimerActive"]), (hashlib.sha256(b"service\ntimer\n").hexdigest(), True))
 
     def test_what_a_later_step_reads_on_the_box_is_missed_before_the_change(self):
         self.token.unlink()

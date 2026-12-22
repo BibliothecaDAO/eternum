@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CarryPart } from "../../../apps/realms/scripts/season-one-carry";
+import { isSeasonGame } from "../../../packages/types/src/constants/seasons";
+import { boxSsh } from "../box";
 import { PublicError } from "../errors";
 import type { Observation } from "../run";
 import { root, type Environment, type Target } from "../settings";
@@ -10,6 +12,7 @@ export interface ChangeSettings {
   backup: string;
   replacedGuardianKey: string;
   archives: { seasonOne: string; seasonZero: string; devconHolders: string };
+  blitz?: boolean;
 }
 
 export interface BoxFacts {
@@ -24,6 +27,8 @@ export interface BoxFacts {
   originalKept: boolean;
   cosignerChains: string[];
   missing: string[];
+  backupUnits: string | null;
+  backupTimerActive: boolean;
   operatorTokenHash: string | null;
   freeGigabytes: number;
   availableMemoryGigabytes: number;
@@ -43,7 +48,9 @@ export interface ChangeFacts {
   boardSaved: boolean;
   boardShown: () => Promise<boolean>;
   relay: () => Promise<RelayHealth>;
-  listed: { chainId: string; games: string[] } | null;
+  listed: { chainId: string; games: { game_id: number; name: string }[] } | null;
+  blitzSeason: () => Promise<number | null>;
+  hourlyCopiesExpire: () => Promise<boolean>;
   guardianKey: string | null;
   guardianServes: () => Promise<boolean>;
   calendarSeason: number | null;
@@ -65,7 +72,7 @@ export interface ChangeStep {
   does: string;
   wayBack: string;
   look: (facts: ChangeFacts) => Observation | Promise<Observation>;
-  commands: Command[];
+  commands: Command[] | ((facts: ChangeFacts) => Command[]);
   dryRun?: Command[];
   approve?: () => Approval;
   record?: "proof" | "copy-removed" | "players" | "site";
@@ -87,7 +94,13 @@ export interface Change {
 
 const NEXT_SEASON = 2;
 const NO_WAY_BACK = "none";
+export const BLITZ_UNDECIDED = "season-change.json does not say whether Blitz opens this season: blitz, true or false";
 export const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
+
+const BACKUP_BUCKET = "eternum-backups";
+const HOURLY_EXPIRY = "hourly-expire";
+const HOURLY_COPIES = "hourly-";
+const BACKUP_UNITS = ["shard-backup.service", "shard-backup.timer"].map((unit) => `deploy/athanor/host/${unit}`);
 
 const NODE_FLUSH = "--flush-every-n-blocks=1000";
 
@@ -99,6 +112,36 @@ export function nodeFlushes(compose = readFileSync(join(root, "deploy/shard/comp
 export const boardIsSaved = () => existsSync(BOARD_FILE);
 export const chainIdOf = (name: string) => `0x${Buffer.from(name, "ascii").toString("hex")}`;
 export const planFile = (directory: string, part: CarryPart) => join(directory, `carry-${part}.json`);
+
+const lifecycle = (action: "add" | "list", ...rest: string[]): Command => ({
+  argv: [
+    "pnpm",
+    "--dir",
+    "apps/realms",
+    "exec",
+    "wrangler",
+    "r2",
+    "bucket",
+    "lifecycle",
+    action,
+    BACKUP_BUCKET,
+    ...rest,
+  ],
+});
+export const listExpiries = lifecycle("list");
+
+export const expiresHourlyCopies = (listed: string) =>
+  listed.split(/\n\s*\n/).some((rule) => {
+    const says = (label: string, value: RegExp) => new RegExp(`^${label}:\\s+${value.source}$`, "m").test(rule);
+    return says("enabled", /Yes/) && says("prefix", /hourly-/) && says("action", /Expire objects after 1 days?/);
+  });
+
+export const backupUnits = () =>
+  createHash("sha256")
+    .update(BACKUP_UNITS.map((unit) => readFileSync(join(root, unit), "utf8")).join(""))
+    .digest("hex");
+
+const seasonGame = (listed: ChangeFacts["listed"]) => listed?.games.find(({ name }) => isSeasonGame(name));
 
 const pnpm = (...argv: string[]): Command => ({ argv: ["pnpm", "run", ...argv] });
 
@@ -354,6 +397,7 @@ export function changeSteps(change: Change): ChangeStep[] {
         ),
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
+    ...(environment === "production" ? hourlyBackups(target) : []),
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
     {
       id: "calendar",
@@ -372,10 +416,36 @@ export function changeSteps(change: Change): ChangeStep[] {
       does: `Season ${NEXT_SEASON}'s game opens by itself at its start`,
       wayBack: "not needed",
       look: ({ listed }) => {
-        const season = listed?.games.filter((name) => name.startsWith("frontier-")) ?? [];
-        return season.length ? done(season.join(", ")) : waiting("the game is not open yet");
+        const season = seasonGame(listed);
+        return season ? done(`${season.name}, game ${season.game_id}`) : waiting("the game is not open yet");
       },
       commands: [],
+    },
+    {
+      id: "blitz",
+      does: "Blitz's season is the game just opened, or Blitz stays closed: its swords and shields are sold with it",
+      wayBack: `${NO_WAY_BACK}: only another game can take its place`,
+      look: async ({ listed, blitzSeason }) => {
+        if (settings.blitz === undefined) return waiting(BLITZ_UNDECIDED);
+        if (!settings.blitz) return done("Blitz stays closed, as season-change.json says");
+        const named = await blitzSeason();
+        return look(
+          named === seasonGame(listed)!.game_id,
+          `game ${named}`,
+          `Blitz's season is ${named ?? "not named"}`,
+        );
+      },
+      commands: ({ listed }) => [
+        {
+          argv: [
+            "bun",
+            "--no-env-file",
+            join(root, "deploy/first/season-change/blitz-season.ts"),
+            environment,
+            String(seasonGame(listed)!.game_id),
+          ],
+        },
+      ],
     },
     carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
     {
@@ -402,6 +472,38 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
   ];
 }
+
+const hourlyBackups = (target: Target): ChangeStep[] => [
+  {
+    id: "expiry",
+    does: "The bucket deletes hourly copies after a day, before the first one is sent",
+    wayBack: `wrangler r2 bucket lifecycle remove ${BACKUP_BUCKET} --name ${HOURLY_EXPIRY}`,
+    look: async ({ hourlyCopiesExpire }) => look(await hourlyCopiesExpire(), "after a day", "no such rule"),
+    commands: [lifecycle("add", HOURLY_EXPIRY, HOURLY_COPIES, "--expire-days", "1", "--force")],
+  },
+  {
+    id: "backups",
+    does: "The box backs the new chain up with this commit's own service and timer",
+    wayBack: "the earlier commit's two files, installed the same way",
+    look: ({ box }) =>
+      look(
+        box.backupTimerActive && box.backupUnits === backupUnits(),
+        "this commit's files, and the timer is active",
+        box.backupTimerActive ? "other files than this commit's" : "the timer is not active",
+      ),
+    commands: [
+      {
+        argv: boxSsh(target, "bash", "-s"),
+        input: `set -euo pipefail
+sudo -n install -m 0644 ${BACKUP_UNITS.map((unit) => `/opt/eternum/${unit}`).join(" ")} /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable shard-backup.timer
+sudo -n systemctl restart shard-backup.timer
+`,
+      },
+    ],
+  },
+];
 
 const unlistCommand = ({ origin }: Target): Command => ({
   argv: ["bun", "--no-env-file", join(root, "deploy/first/season-change/unlist.ts"), origin],

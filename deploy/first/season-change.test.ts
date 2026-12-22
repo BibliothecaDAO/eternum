@@ -7,6 +7,7 @@ import { changeArguments, refuseBackupHours } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";
 import {
   missing,
+  requireBlitzDecision,
   requireDatesAhead,
   requireReleaseRecord,
   requireReplacedKey,
@@ -16,8 +17,10 @@ import {
 import { runStep, showSteps } from "./season-change/run";
 import {
   BOARD_FILE,
+  backupUnits,
   chainIdOf,
   changeSteps,
+  expiresHourlyCopies,
   nodeFlushes,
   planFile,
   type Change,
@@ -32,6 +35,8 @@ import { environments, root } from "./settings";
 
 const BACKUP = "/opt/athanor/backups/season-1-final";
 const OLD_KEY = "0xabc";
+const DEV_GAME = { game_id: 6, name: "testnet-1799308000" };
+const OPENED = { game_id: 7, name: "frontier-1799308800" };
 const PAID = { success: true, held: [], shard: { value: { deferred: [] } } };
 
 let directory: string;
@@ -45,8 +50,13 @@ class Season {
   relay: Awaited<ReturnType<ChangeFacts["relay"]>> = PAID;
   guardian = false;
   boardShown = true;
+  blitzSeason: number | null = null;
+  hourlyCopiesExpire = false;
   missing: string[] = [];
-  facts: Omit<ChangeFacts, "missing" | "relay" | "guardianServes" | "carried" | "boardShown"> = {
+  facts: Omit<
+    ChangeFacts,
+    "missing" | "relay" | "guardianServes" | "carried" | "boardShown" | "blitzSeason" | "hourlyCopiesExpire"
+  > = {
     box: {
       chain: "SEASON_1",
       initialized: true,
@@ -59,6 +69,8 @@ class Season {
       originalKept: false,
       cosignerChains: [chainIdOf("SEASON_1")],
       missing: [],
+      backupUnits: "last season's",
+      backupTimerActive: true,
       operatorTokenHash: "same",
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
@@ -66,7 +78,7 @@ class Season {
     operatorTokenHash: "same",
     nodeFlushes: true,
     boardSaved: true,
-    listed: { chainId: chainIdOf("SEASON_1"), games: ["frontier-1796212800"] },
+    listed: { chainId: chainIdOf("SEASON_1"), games: [{ game_id: 1, name: "frontier-1796212800" }] },
     guardianKey: OLD_KEY,
     calendarSeason: null,
     proofPassed: false,
@@ -82,6 +94,7 @@ class Season {
       backup: BACKUP,
       replacedGuardianKey: OLD_KEY,
       archives: { seasonOne: "/kept/one", seasonZero: "/kept/zero", devconHolders: "/kept/devcon.json" },
+      blitz: true,
     },
     revision: "a".repeat(40),
     today: "2026-12-31",
@@ -121,6 +134,9 @@ class Season {
     [/carry\.ts send .*eternal\.json/, () => this.carried.add("eternal")],
     [/carry\.ts send .*fragments\.json/, () => this.carried.add("fragments")],
     [/run season production/, () => (this.facts.calendarSeason = 2)],
+    [/blitz-season\.ts production 7$/, () => (this.blitzSeason = 7)],
+    [/lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /, () => (this.hourlyCopiesExpire = true)],
+    [/bash -s$/, () => (this.facts.box.backupUnits = backupUnits())],
   ];
 
   private publish() {
@@ -144,6 +160,8 @@ class Season {
       relay: async () => this.relay,
       guardianServes: async () => this.guardian,
       boardShown: async () => this.boardShown,
+      blitzSeason: async () => this.blitzSeason,
+      hourlyCopiesExpire: async () => this.hourlyCopiesExpire,
       carried: async (part) => this.carried.has(part),
     }),
     record: (what: NonNullable<ChangeStep["record"]>) => {
@@ -167,7 +185,7 @@ class Season {
     const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
     for (const { id } of this.steps) {
       if (id === last) return;
-      if (id === "opening") this.facts.listed!.games.push("frontier-1799308800");
+      if (id === "opening") this.facts.listed!.games.push(DEV_GAME, OPENED);
       if (["ready", "node", "board", "paid", "results", "opening"].includes(id)) continue;
       if (gated.includes(id)) await this.runApproved(id);
       else await this.run(id);
@@ -194,9 +212,12 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "genesis-proof.sh",
     "-- prepare",
     "-- chain REALMS",
+    "lifecycle add eternum-backups",
+    "bash -s",
     "eternal https",
     "send /kept/one",
     "run season production",
+    "blitz-season.ts production 7",
     "fragments https",
     "send /kept/one",
     "final-copy remove",
@@ -220,6 +241,61 @@ test("whatever a later step needs is asked for at once, before anything is close
     "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
   );
   expect(season.ran).toEqual([]);
+});
+
+test("nothing starts until season-change.json says whether Blitz opens, for its swords and shields are sold with it", () => {
+  expect(() => requireBlitzDecision({})).toThrow("does not say whether Blitz opens this season");
+  expect(() => requireBlitzDecision({ blitz: false })).not.toThrow();
+  expect(() => requireBlitzDecision({ blitz: true })).not.toThrow();
+});
+
+test("Blitz's season is named after the opening, or left closed when it is planned closed", async () => {
+  const open = new Season();
+  await open.runUntil("blitz");
+  await expect(open.run("carry-fragments")).rejects.toThrow("The next step is blitz, not carry-fragments");
+  open.blitzSeason = 6;
+  expect(await open.run("blitz")).toBe(true);
+  expect(open.blitzSeason).toBe(7);
+
+  const closed = new Season();
+  closed.change.settings.blitz = false;
+  await closed.runUntil("blitz");
+  expect(await closed.run("carry-fragments")).toBe(false);
+  expect(closed.blitzSeason).toBe(null);
+
+  const undecided = new Season();
+  delete undecided.change.settings.blitz;
+  await undecided.runUntil("blitz");
+  await expect(undecided.run("blitz")).rejects.toThrow("does not say whether Blitz opens this season");
+});
+
+test("the bucket's hourly rule is recognised only when it is on, for hourly copies, and deletes after one day", () => {
+  const rule = (name: string, enabled: string, prefix: string, action: string) =>
+    `name:     ${name}\nenabled:  ${enabled}\nprefix:   ${prefix}\naction:   ${action}`;
+  const nightly = rule("nightly-expire", "Yes", "nightly-", "Expire objects after 7 days");
+  const listed = (...rules: string[]) =>
+    ["Listing lifecycle rules for bucket 'eternum-backups'...", [nightly, ...rules].join("\n\n")].join("\n");
+  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 1 days")))).toBe(
+    true,
+  );
+  expect(expiresHourlyCopies(listed())).toBe(false);
+  expect(expiresHourlyCopies(listed(rule("hourly-expire", "No", "hourly-", "Expire objects after 1 days")))).toBe(
+    false,
+  );
+  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 10 days")))).toBe(
+    false,
+  );
+});
+
+test("the hourly backup is set up on production alone, its bucket rule before its timer", async () => {
+  const season = new Season();
+  await season.runUntil("expiry");
+  await expect(season.run("backups")).rejects.toThrow("The next step is expiry, not backups");
+  await season.run("expiry");
+  season.facts.box.backupTimerActive = false;
+  await expect(season.run("backups")).rejects.toThrow("backups ran but its check does not pass");
+  const dev = changeSteps({ ...season.change, environment: "dev", target: environments.dev }).map(({ id }) => id);
+  expect(dev.filter((id) => id === "expiry" || id === "backups")).toEqual([]);
 });
 
 test("something lost after Season 1's shard stopped does not block the steps that bring a chain back", async () => {

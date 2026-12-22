@@ -16,7 +16,7 @@ import type { PrivateStore } from "../private-store";
 import { command } from "../process";
 import { requireServiceKeys } from "../service-keys";
 import { root, type Inputs, type Target } from "../settings";
-import type { Change } from "./steps";
+import { BLITZ_UNDECIDED, listExpiries, type Change, type ChangeSettings } from "./steps";
 
 export type Need = [what: string, check: () => unknown];
 
@@ -50,7 +50,12 @@ export const operatorTokenHash = (store: PrivateStore) =>
     .digest("hex");
 
 export function needsOf(change: Change, store: PrivateStore): Need[] {
-  return [...commitNeeds(change, store), ...privateNeeds(change, store), ...archiveNeeds(change)];
+  return [
+    ...commitNeeds(change, store),
+    ...privateNeeds(change, store),
+    ...bucketNeeds(change),
+    ...archiveNeeds(change),
+  ];
 }
 
 function commitNeeds({ target }: Change, store: PrivateStore): Need[] {
@@ -71,10 +76,16 @@ function privateNeeds({ environment, target, directory, settings }: Change, stor
     ["season dates and inputs", () => requireNextSeason(inputs(), target)],
     ["service credentials", () => requireCredentials(store, inputs())],
     ["guardian key", () => requireReplacedKey(store, settings.replacedGuardianKey)],
+    ["Blitz", () => requireBlitzDecision(settings)],
     ["Cloudflare", () => requireCloudflareResources(new Platform(target, inputs(), store, false))],
     ["Workers' secrets", () => requireWorkerSecrets(new Platform(target, inputs(), store, false))],
   ];
 }
+
+const bucketNeeds = ({ environment }: Change): Need[] =>
+  environment === "production"
+    ? [["the backup bucket's rules, read with wrangler's own login", () => command(listExpiries)]]
+    : [];
 
 const archiveNeeds = ({ settings: { archives } }: Change): Need[] => [
   ["Season 1's archive", () => requireChecksums(archives.seasonOne)],
@@ -129,6 +140,10 @@ function requireNextSeason(inputs: Inputs, target: Target) {
 export function requireDatesAhead({ frontierStart, frontierEnd }: SeasonDates, now: number) {
   if (seconds(frontierStart) * 1000 <= now)
     throw new PublicError(`inputs.json holds a season that has begun, ${frontierStart} to ${frontierEnd}`);
+}
+
+export function requireBlitzDecision({ blitz }: Pick<ChangeSettings, "blitz">) {
+  if (typeof blitz !== "boolean") throw new PublicError(BLITZ_UNDECIDED);
 }
 
 function requireCredentials(store: PrivateStore, inputs: Inputs) {

@@ -393,8 +393,9 @@ is refused, and a step stopped halfway is asked again.
 Step `ready` comes first and lists everything a later step would refuse without: the services' public keys in
 `deploy/release/production.json`, the chain's storage and release records, the pinned classes, the address book, the
 private directory with its credentials and season dates, Cloudflare's resources, each Worker's secrets, the archives'
-checksums, and the box's operator token and co-signer settings. It is asked again before every step until the season's
-own shard stops. The release record is written on the commit production deploys, with N that commit's last release:
+checksums, the box's operator token and co-signer settings, and whether Blitz opens. It is asked again before every step
+until the season's own shard stops. The release record is written on the commit production deploys, with N that commit's
+last release:
 
 ```sh
 bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N
@@ -402,6 +403,14 @@ bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N
 
 Step `node` stops the whole change before it starts while `deploy/shard/compose.yml` starts the node without
 `--flush-every-n-blocks=1000`: the pinned node can fail to reopen after a crash without it.
+
+Step `blitz` names the game the calendar just opened as Blitz's season, or does nothing when `blitz` is `false`. Its
+game id comes from the directory. Swords and shields are sold only in that game, so `season-change.json` has to say
+which it is: without `blitz`, step `ready` refuses.
+
+On production, steps `expiry` and `backups` set up the hourly backup once `/opt/eternum` is at this commit: first the
+bucket's rule that deletes hourly copies after a day, then the box's service and timer. The rule needs wrangler's own
+login (`wrangler login`), not the private directory's token.
 
 Step `results` holds back the removal of the running copy until the site players open carries the season's saved board.
 It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
@@ -422,7 +431,8 @@ names the exact plan that was checked, so a plan made again after the owner read
 {
   "backup": "/opt/athanor/backups/season-1-final",
   "replacedGuardianKey": "0xPUBLIC_KEY",
-  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" }
+  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" },
+  "blitz": true
 }
 ```
 

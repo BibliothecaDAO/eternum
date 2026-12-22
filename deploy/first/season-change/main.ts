@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CarryPart } from "../../../apps/realms/scripts/season-one-carry";
+import { readHerald } from "../../../packages/core/src/sync/herald-routes";
+import { GAME_FAMILIES } from "../../../config/source/common/native-preset-modes";
 import { boxSsh } from "../box";
 import { accountIdentity } from "../chain";
 import { deploymentEnvironment } from "../deploy";
@@ -21,6 +23,8 @@ import {
   carryCommand,
   chainIdOf,
   changeSteps,
+  expiresHourlyCopies,
+  listExpiries,
   nodeFlushes,
   type BoxFacts,
   type Change,
@@ -37,6 +41,7 @@ const PROGRESS_FILE = "season-change-progress.json";
 const READ_ONLY = "not read";
 const NIGHTLY_BACKUP_HOURS_UTC = [8, 9];
 
+type ListedShard = NonNullable<ChangeFacts["listed"]> & { url: string };
 type Progress = Partial<Record<NonNullable<ChangeStep["record"]>, string>>;
 
 export function changeArguments(args: string[]) {
@@ -76,7 +81,7 @@ async function readFacts(
   const deviceGuardian = store.read<Secrets>("secrets.json")?.deviceGuardian;
   const [box, directory, calendar] = await Promise.all([
     readBox(target, change.settings.backup),
-    siteJson<{ shard: { chainId: string; games: { name: string }[] } | null }>(target, "/api/directory"),
+    siteJson<{ shard: ListedShard | null }>(target, "/api/directory"),
     siteJson<{ phases: { phase: string; season?: number }[] }>(target, "/api/factory/calendar"),
   ]);
   return {
@@ -87,10 +92,9 @@ async function readFacts(
     boardSaved: boardIsSaved(),
     boardShown: () => clientCarries(boardMarks(BOARD_FILE), (path) => siteText(target, path)),
     relay: () => siteJson<RelayHealth>(target, "/api/value/health", [503]),
-    listed: directory.shard && {
-      chainId: directory.shard.chainId,
-      games: directory.shard.games.map(({ name }) => name),
-    },
+    listed: directory.shard,
+    blitzSeason: () => readBlitzSeason(directory.shard!),
+    hourlyCopiesExpire: async () => expiresHourlyCopies(await command(listExpiries)),
     guardianKey: deviceGuardian ? accountIdentity(deviceGuardian).publicKey : null,
     guardianServes: async () => (await site(target, `/api/guardian/${chainIdOf(target.chainName)}`)).ok,
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
@@ -100,6 +104,13 @@ async function readFacts(
     playersNamed: progress.players !== undefined,
     carried: (part) => isCarried(change, store, part),
   };
+}
+
+async function readBlitzSeason({ url, games }: ListedShard): Promise<number | null> {
+  const { models } = await readHerald(url, "snapshot", { id: games[0]!.game_id, models: ["CurrentSeason"] });
+  const seasons = models.find(({ model }) => model === "CurrentSeason")?.rows ?? [];
+  const blitz = seasons.find(({ value }) => Number(value.family) === GAME_FAMILIES.blitz);
+  return blitz ? Number(blitz.value.season_game_id) : null;
 }
 
 async function readBox(target: Target, backup: string): Promise<BoxFacts> {
