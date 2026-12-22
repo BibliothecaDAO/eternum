@@ -4,5 +4,7 @@
   "public_herald_url": "https://herald.realms.party",
   "l2_gas_bound": "0x47868c00",
   "player_capacity": 2000,
-  "block_time": "1s"
+  "block_time": "1s",
+  "launcher_public_key": "0x466dafdd6471da3c7ae40f9fb1bcd9b84ff4b6f091aeca71fd6b67751a4b8aa",
+  "relay_public_key": "0x57adab9be2bc783fdc4c362ce1e55552e01f87288a061f9a0b071bfd9bfd2b5"
 }

@@ -3,14 +3,17 @@
     teardown.py dev [/opt/athanor/backups/NAME]
     teardown.py production /opt/athanor/backups/NAME
 
-A chain the directory lists under its environment's permanent name is refused. Dev's shard is disposable until then.
+A box whose own chain the directory lists is refused: unlist it first. Dev's shard is disposable until it is listed.
 Production's is removed only after `backup.py verify` accepts a copy of it under
 /opt/athanor/backups: proven to restore, of the running chain, taken after its writes closed and with no transaction
 since (backup.py quiesce, then capture). Dev takes the same backup when given one, so production's path is rehearsed
 on dev. Once a backup verifies, /opt/athanor/logs/teardown-ENVIRONMENT.json records it with the shard's chain before
-anything is removed. While the chain's volume exists every run verifies again; only a run stopped after the volumes
-are gone resumes from that record, and never from another backup or another chain's. A finished teardown keeps its record as
-teardown-CHAIN.json.
+anything is stopped. While the node runs every run verifies again; only a run whose node is stopped resumes from that
+record, and never from another backup or another chain's. A finished teardown keeps its record as teardown-CHAIN.json.
+
+A shard removed after a backup is stopped and kept, not deleted: its volumes and its run directory take the name
+SHARD-kept (kept_shard.py). final_copy.py puts it back until another chain stands in its place, and deletes it after.
+Dev's shard without a backup is deleted, and so is, after its own backup, a shard that stands in a kept one's place.
 """
 from contextlib import redirect_stdout, redirect_stderr
 import json
@@ -22,10 +25,12 @@ import sys
 import time
 
 import deploy
+import kept_shard
 import shard
 
 
 BACKUPS = Path("/opt/athanor/backups")
+NODE_STOP_SECONDS = "300"
 USAGE = "Teardown takes dev, or production with a verified backup under /opt/athanor/backups"
 
 
@@ -51,38 +56,19 @@ def verification_record(environment):
     return LOGS / f"teardown-{environment}.json"
 
 
-def chain_data_exists(project):
-    """Whether the shard's chain volume is still there: until compose down removes it, the node can be asked. Docker
-    lists volumes whether or not this one exists, so an empty list proves it is gone; a listing that fails proves
-    nothing, and the teardown stops before removing anything."""
-    volume = f"{project}_chain"
-    listed = subprocess.run([*shard.DOCKER, "volume", "ls", "--quiet", "--filter", f"name={volume}"],
-                            capture_output=True, text=True)
-    if listed.returncode != 0:
-        raise RuntimeError(f"Docker could not list volumes, so {volume} may still exist; nothing was removed: "
-                           f"{listed.stderr.strip()}")
-    return volume in listed.stdout.split()
-
-
 def require_verified_backup(environment, directory, backup):
     """The backup verified for this shard now, by the checkout's backup.py verify as root (the copy is root's), and
-    recorded before anything is removed. While the chain's data exists it is always verified again, so a shard that
-    reopened its writes after an earlier verification is never removed on that record. Only once its volumes are gone,
-    where nothing can be asked, does the record of this chain and backup let a stopped removal finish."""
+    recorded before anything is stopped. While the node runs it is always verified again, so a shard that reopened its
+    writes after an earlier verification is never removed on that record. Only once its node is stopped, where nothing
+    can be asked, does the record of this chain and backup let a stopped removal finish."""
     path = verification_record(environment)
     recorded = json.loads(path.read_text()) if path.exists() else None
-    if not (directory / ".env").exists():
-        # A removal stopped part way: only a record of this backup, from the run that began it, lets it finish.
-        if recorded and recorded["backup"] == str(backup):
-            return
-        raise ValueError("This shard can no longer be identified and no teardown of it verified this backup; "
-                         "nothing more was removed")
-    identity = shard.run_identity(directory)
+    identity = kept_shard.identity(directory)
     expected = {**identity, "backup": str(backup)}
-    if not chain_data_exists(identity["project"]):
+    if not deploy.running(directory, "madara"):
         if recorded == expected:
             return
-        raise ValueError("This shard's chain is gone and no teardown of it verified this backup; nothing more was removed")
+        raise ValueError("This shard's node does not run and no teardown of it verified this backup; nothing was removed")
     check = subprocess.run(["sudo", "-n", sys.executable, str(shard.ROOT / "deploy/shard/backup.py"), "verify",
                             identity["project"], str(backup)], capture_output=True, text=True)
     if check.returncode != 0:
@@ -108,25 +94,35 @@ def teardown(arguments, report_stage):
     directory = Path(target["runDirectory"])
     with shard.isolated_stack_lock(f"teardown {environment}"):
         if directory.exists():
-            deploy.refuse_second_genesis(target["origin"] + "/api", target["chainName"])
+            deploy.refuse_second_genesis(target["origin"] + "/api", deploy.chain_identity(directory, target))
         if directory.exists() and backup is not None:
             report_stage("verify backup")
             require_verified_backup(environment, directory, backup)
-        if directory.exists():
+        if directory.exists() and backup is not None and not kept_shard.kept_directory(directory).exists():
+            report_stage("stop and keep the shard")
+            stop(directory, "--timeout", NODE_STOP_SECONDS)
+            kept_shard.keep(directory)
+        elif directory.exists():
             report_stage("stop and remove volumes")
             if (directory / "compose.yml").exists():
-                subprocess.run([*deploy.compose(directory), "down", "--volumes", "--remove-orphans"], check=True,
-                               stdout=sys.stdout, stderr=sys.stderr)
+                stop(directory, "--volumes")
             report_stage("keep deployment logs")
             LOGS.mkdir(mode=0o700, exist_ok=True)
             for log in directory.glob("deploy-*.log"):
                 shutil.copyfile(log, LOGS / log.name)
                 (LOGS / log.name).chmod(0o600)
             report_stage("remove run directory")
-            shutil.rmtree(directory)
+            removed = directory.with_name(f"{directory.name}-removed")
+            shutil.rmtree(removed, ignore_errors=True)
+            directory.rename(removed)
+            shutil.rmtree(removed)
         if backup is not None:
             complete_verification_record(environment)
 
+
+def stop(directory, *arguments):
+    subprocess.run([*deploy.compose(directory), "down", "--remove-orphans", *arguments], check=True,
+                   stdout=sys.stdout, stderr=sys.stderr)
 
 
 def run(arguments):

@@ -4,6 +4,7 @@ import { seconds } from "./dates";
 import { PublicError } from "./errors";
 import type { Deployment } from "./main";
 import type { Step } from "./run";
+import { chainIdOf } from "./season-change/steps";
 
 export type Season = Omit<Deployment, "revision">;
 
@@ -37,6 +38,14 @@ async function currentCalendar(context: Season) {
 }
 const holdsThisSeason = (phases: readonly SeasonPhase[]) =>
   phases.some(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
+async function requireListedChain(context: Season) {
+  const { chainName, origin } = context.target;
+  const { shard } = await service<{ shard: { chainId: string } | null }>(context, "/api/directory");
+  if (shard?.chainId !== chainIdOf(chainName))
+    throw new PublicError(
+      `${origin} does not list ${chainName} yet: these dates would open the season on another chain`,
+    );
+}
 export function seasonSteps(context: Season): Step[] {
   const wait = (detail: string) => ({ done: false, waiting: detail, detail });
   return [
@@ -64,6 +73,7 @@ export function seasonSteps(context: Season): Step[] {
         if (!(ends > Date.now() / 1000)) throw new PublicError(PHASE_END_ERROR);
         if (frontierSeasonAt(begins * 1000) !== FRONTIER_SEASON)
           throw new PublicError(`The saved dates are not season ${FRONTIER_SEASON}'s`);
+        await requireListedChain(context);
         context.output(
           `Setting frontier calendar: ${new Date(begins * 1000).toISOString()} to ${new Date(ends * 1000).toISOString()}.`,
         );

@@ -30,3 +30,5 @@ export async function fetchIdentityProfiles(
   const payload = (await response.json()) as { profiles: Record<string, IdentityProfile> };
   return payload.profiles;
 }
+
+export const SEASON_ONE_PLAYERS_PATH = "/api/seasons/1/players";

@@ -556,7 +556,7 @@ test("only a dev chain lets browsers read the RPC's request timings", async () =
   });
   try {
     for (const [chain, allowed] of [
-      ["REALMS_DEV", "*"],
+      ["REALMS_DEV_2", "*"],
       ["REALMS", null],
     ] as const) {
       const identity = { ...playIdentity, chainId: chainNamed(chain) };

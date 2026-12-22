@@ -1,14 +1,26 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { text as textOf } from "node:stream/consumers";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { SEASON_ONE_CARRY } from "@realms-world/identity";
+import { creditIdOf, firstAccountClassOn, realmsAccountAddress } from "@realms-world/identity/account";
 
-import { checkPlan, seasonOneCarryPlan, sendPlan, type KeptAccount, type KeptSeasons } from "./season-one-carry";
+import {
+  checkPlan,
+  readBack,
+  seasonOneCarryPlan,
+  sendPlan,
+  type KeptAccount,
+  type KeptSeasons,
+} from "./season-one-carry";
 
 const REALMS = "0x5245414c4d53";
 const shard = (names: string[], chainId = REALMS) => ({
@@ -31,16 +43,24 @@ const kept = (
   ...held,
 });
 const NO_DEVCON = { seasonZero: [], devcon: { golden: [], regular: [] } };
-const planFor = (seasonOne: readonly KeptAccount[], games: ReturnType<typeof shard>) =>
-  seasonOneCarryPlan({ seasonOne, ...NO_DEVCON }, games);
+const planFor = (part: "eternal" | "fragments", seasonOne: readonly KeptAccount[], games: ReturnType<typeof shard>) =>
+  seasonOneCarryPlan(part, { seasonOne, ...NO_DEVCON }, games);
 const { SEASON_ONE_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, STARKNET_REALM_SKIN } = REALM_SKIN_FAMILIES;
 
-it("carries an account's Glory ten times over to its last fraction, and its Fragments as they are into the one Season game, the same requests on every run", () => {
-  const accounts = [kept("0xAB", "629250000000", 150), kept(null, "18000000000", 40), kept(null, "0", 100, "0xCD")];
-  const plan = planFor(accounts, shard(["testnet-1797276600", "frontier-1798000000"]));
-  const label = SEASON_ONE_CARRY.label;
-  expect(plan).toEqual([
+const CARRIED = [kept("0xAB", "629250000000", 150), kept(null, "18000000000", 40), kept(null, "0", 100, "0xCD")];
+
+it("carries an account's Glory ten times over to its last fraction, and its skins, before any game exists", () => {
+  expect(planFor("eternal", CARRIED, shard([]))).toEqual([
     { path: "/api/operator/glory-carry", body: { chainId: REALMS, realmsId: "0xAB", glory: "6292500000000" } },
+    { path: "/api/operator/skin-grant", body: { chainId: REALMS, realmsId: "0xCD", skin: STARKNET_REALM_SKIN } },
+  ]);
+});
+
+it("carries an account's Fragments as they are into the one Season game, the same requests on every run", () => {
+  const games = shard(["testnet-1797276600", "frontier-1798000000"]);
+  const label = SEASON_ONE_CARRY.label;
+  const plan = planFor("fragments", CARRIED, games);
+  expect(plan).toEqual([
     {
       path: "/api/operator/credits/fragments",
       body: { chainId: REALMS, gameId: 2, realmsId: "0xAB", id: "season-1-carry:fragments:0xab", amount: 150, label },
@@ -49,9 +69,8 @@ it("carries an account's Glory ten times over to its last fraction, and its Frag
       path: "/api/operator/credits/fragments",
       body: { chainId: REALMS, gameId: 2, realmsId: "0xCD", id: "season-1-carry:fragments:0xcd", amount: 100, label },
     },
-    { path: "/api/operator/skin-grant", body: { chainId: REALMS, realmsId: "0xCD", skin: STARKNET_REALM_SKIN } },
   ]);
-  expect(planFor(accounts, shard(["testnet-1797276600", "frontier-1798000000"]))).toEqual(plan);
+  expect(planFor("fragments", CARRIED, games)).toEqual(plan);
 });
 
 it("grants each account the skins it held: Season 1 by its Seal, the Bunker by its wallet, Devcon by the list, golden with regular", () => {
@@ -67,7 +86,7 @@ it("grants each account the skins it held: Season 1 by its Seal, the Bunker by i
     ],
     devcon: { golden: ["0x2"], regular: ["0x051", "0x52"] },
   } satisfies KeptSeasons;
-  expect(seasonOneCarryPlan(archives, shard(["frontier-1798000000"])).map(({ path, body }) => [path, body])).toEqual(
+  expect(seasonOneCarryPlan("eternal", archives, shard([])).map(({ path, body }) => [path, body])).toEqual(
     [
       ["0xA", SEASON_ONE_REALM_SKIN],
       ["0xA", STARKNET_REALM_SKIN],
@@ -78,14 +97,16 @@ it("grants each account the skins it held: Season 1 by its Seal, the Bunker by i
     ].map(([realmsId, skin]) => ["/api/operator/skin-grant", { chainId: REALMS, realmsId, skin }]),
   );
   expect(() =>
-    seasonOneCarryPlan({ ...archives, devcon: { golden: [], regular: ["0x99"] } }, shard(["frontier-1798000000"])),
+    seasonOneCarryPlan("eternal", { ...archives, devcon: { golden: [], regular: ["0x99"] } }, shard([])),
   ).toThrow("a Devcon holder has no Realms id in the archives");
 });
 
-it("refuses a chain that is not permanent, and a chain with no Season game or more than one", () => {
-  expect(() => planFor([], shard(["frontier-1798000000"], "0x1"))).toThrow("0x1 is not a permanent chain");
-  expect(() => planFor([], shard(["testnet-1797276600"]))).toThrow("the chain lists 0 Season games, not one");
-  expect(() => planFor([], shard(["frontier-1798000000", "frontier-1799000000"]))).toThrow(
+it("refuses a chain that is not permanent, and Fragments on a chain with no Season game or more than one", () => {
+  expect(() => planFor("eternal", [], shard([], "0x1"))).toThrow("0x1 is not a permanent chain");
+  expect(() => planFor("fragments", [], shard(["testnet-1797276600"]))).toThrow(
+    "the chain lists 0 Season games, not one",
+  );
+  expect(() => planFor("fragments", [], shard(["frontier-1798000000", "frontier-1799000000"]))).toThrow(
     "the chain lists 2 Season games, not one",
   );
 });
@@ -151,12 +172,11 @@ describe("the check of a plan against the archive", () => {
     writeFileSync(join(directory, "SHA256SUMS"), sums.join(""));
   };
   const isSkin = ({ path }: { path: string }) => path === "/api/operator/skin-grant";
-  const planOf = (seasonOne: readonly KeptAccount[]) => {
-    const requests = seasonOneCarryPlan(
-      { seasonOne, seasonZero: SEASON_ZERO, devcon: DEVCON },
-      shard(["frontier-1798000000"]),
-    );
+  const planOf = (part: "eternal" | "fragments", seasonOne: readonly KeptAccount[], seasonZero = SEASON_ZERO) => {
+    const kept = { seasonOne, seasonZero, devcon: DEVCON };
+    const requests = seasonOneCarryPlan(part, kept, shard(part === "eternal" ? [] : ["frontier-1798000000"]));
     return {
+      part,
       origin: ORIGIN,
       requests: [...requests.filter((request) => !isSkin(request)), ...requests.filter(isSkin)],
     };
@@ -179,11 +199,11 @@ describe("the check of a plan against the archive", () => {
     vi.restoreAllMocks();
   });
 
-  it("passes the right plan and counts what it holds", () => {
-    expect(checkPlan(files(), planOf(ACCOUNTS))).toEqual({
+  it("passes each right part and counts what it holds", () => {
+    expect(checkPlan(files(), planOf("eternal", ACCOUNTS))).toEqual({
       summary: {
+        part: "eternal",
         glory: { accounts: 2, total: 8000n, skipped: 1, skippedTotal: BigInt(UNLINKED_GLORY) },
-        fragments: { accounts: 3, total: 290n, skipped: 7, skippedTotal: 955n },
         skins: {
           requests: 138,
           bySkin: {
@@ -194,6 +214,14 @@ describe("the check of a plan against the archive", () => {
           },
           skipped: 4,
         },
+        differences: 0,
+      },
+      differences: [],
+    });
+    expect(checkPlan(files(), planOf("fragments", ACCOUNTS))).toEqual({
+      summary: {
+        part: "fragments",
+        fragments: { accounts: 3, total: 290n, skipped: 7, skippedTotal: 955n },
         games: [1],
         differences: 0,
       },
@@ -201,15 +229,23 @@ describe("the check of a plan against the archive", () => {
     });
   });
 
+  it("finds a request of the other part, so Fragments never leave with Glory", () => {
+    const eternal = planOf("eternal", ACCOUNTS);
+    const [credit] = planOf("fragments", ACCOUNTS).requests;
+    expect(found({ ...eternal, requests: [...eternal.requests, credit!] })).toEqual([
+      `unknown request path: plan request ${eternal.requests.length + 1}`,
+    ]);
+  });
+
   it("finds two swapped amounts, though the total is right", () => {
-    expect(found(planOf(withGlory("300", "500")))).toEqual([
+    expect(found(planOf("eternal", withGlory("300", "500")))).toEqual([
       "glory amount differs: accounts.jsonl:1",
       "glory amount differs: accounts.jsonl:2",
     ]);
   });
 
   it("finds an amount off by one, and Glory sent at the archive's own scale", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     const withFirstGlory = (glory: string) => ({
       ...right,
       requests: right.requests.map((request, index) =>
@@ -224,31 +260,38 @@ describe("the check of a plan against the archive", () => {
 
   it("finds a missing account, an extra one and one listed twice under another spelling of its id", () => {
     const [, second] = ACCOUNTS;
-    const right = planOf(ACCOUNTS);
     const left = ["0x0cd", "0xBEE"];
     const total = "glory total differs from the board: board.json";
-    expect(
-      found({ ...right, requests: right.requests.filter(({ body }) => !left.includes(String(body.realmsId))) }),
-    ).toEqual([
+    const without = (part: "eternal" | "fragments") => {
+      const right = planOf(part, ACCOUNTS);
+      return { ...right, requests: right.requests.filter(({ body }) => !left.includes(String(body.realmsId))) };
+    };
+    expect(found(without("eternal"))).toEqual([
       "glory missing: accounts.jsonl:2",
-      "fragments missing: accounts.jsonl:2",
-      "fragments missing: accounts.jsonl:11",
       "skin 2 missing: accounts.jsonl:2",
       "skin 6 missing: accounts.jsonl:11",
       total,
     ]);
-    expect(found(planOf([...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual(["glory not due: plan request 6", total]);
-    expect(found(planOf(withGlory("500", "300", UNLINKED_GLORY, "7")))).toEqual([
-      "glory not due: plan request 5",
+    expect(found(without("fragments"))).toEqual([
+      "fragments missing: accounts.jsonl:2",
+      "fragments missing: accounts.jsonl:11",
+    ]);
+    expect(found(planOf("eternal", [...ACCOUNTS, kept("0x99", "7", 0)]))).toEqual([
+      "glory not due: plan request 3",
       total,
     ]);
-    expect(
-      found(planOf([...ACCOUNTS, { ...second!, realms_id: "0xCD", fragments: 0, seal_granted_at: null }])),
-    ).toEqual(["glory listed twice: accounts.jsonl:2", total]);
+    expect(found(planOf("eternal", withGlory("500", "300", UNLINKED_GLORY, "7")))).toEqual([
+      "glory not due: plan request 3",
+      total,
+    ]);
+    expect(found(planOf("eternal", [...ACCOUNTS, { ...second!, realms_id: "0xCD", seal_granted_at: null }]))).toEqual([
+      "glory listed twice: accounts.jsonl:2",
+      total,
+    ]);
   });
 
   it("finds another chain, another origin and a Seal, which the season keeps", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     const onDev = right.requests.map((request, index) =>
       index === 2 || index === 3
         ? { ...request, body: { ...request.body, chainId: "0x5245414c4d535f444556" } }
@@ -269,8 +312,8 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds Fragments that are missing, extra, twice, of another amount, under another credit id or in another game", () => {
-    const right = planOf(ACCOUNTS);
-    const [, firstFragments, , secondFragments] = right.requests;
+    const right = planOf("fragments", ACCOUNTS);
+    const [firstFragments, secondFragments] = right.requests;
     const changed = (body: Record<string, string | number>) => ({
       ...right,
       requests: right.requests.map((request) =>
@@ -279,12 +322,12 @@ describe("the check of a plan against the archive", () => {
     });
     const withFragments = (...amounts: number[]) =>
       ACCOUNTS.map((account, index) => ({ ...account, fragments: amounts[index] ?? account.fragments }));
-    expect(found(planOf(withFragments(40, 150)))).toEqual([
+    expect(found(planOf("fragments", withFragments(40, 150)))).toEqual([
       "fragments amount differs: accounts.jsonl:1",
       "fragments amount differs: accounts.jsonl:2",
     ]);
-    expect(found(planOf(withFragments(150, 0)))).toEqual(["fragments missing: accounts.jsonl:2"]);
-    expect(found(planOf(withFragments(150, 40, 355, 7)))).toEqual(["fragments not due: plan request 5"]);
+    expect(found(planOf("fragments", withFragments(150, 0)))).toEqual(["fragments missing: accounts.jsonl:2"]);
+    expect(found(planOf("fragments", withFragments(150, 40, 355, 7)))).toEqual(["fragments not due: plan request 3"]);
     expect(found({ ...right, requests: [...right.requests, secondFragments!] })).toEqual([
       "fragments listed twice: accounts.jsonl:2",
     ]);
@@ -296,7 +339,7 @@ describe("the check of a plan against the archive", () => {
 
   it("finds an unlinked account with Fragments beyond the known ones", () => {
     writeArchive([...ACCOUNTS, { ...kept(null, "0", 5), season_one_address: "0x99" }]);
-    expect(found(planOf(ACCOUNTS))).toEqual([
+    expect(found(planOf("fragments", ACCOUNTS))).toEqual([
       `fragments skipped accounts: ${[3, ...Array.from({ length: 6 }, (_, index) => index + 5), 12]
         .map((line) => `accounts.jsonl:${line}`)
         .join(", ")}`,
@@ -304,7 +347,7 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds an archive that changed, repeats an id, skips a second account or does not add up", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     appendFileSync(join(directory, "realms.jsonl"), "\n");
     expect(found(right)).toEqual(["archive file changed: realms.jsonl"]);
 
@@ -326,7 +369,7 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds a Bunker grant whose Realms id is another account's, or not the account's own", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     writeArchive([...ACCOUNTS, { ...kept(null, "0", 0, "0xab"), season_one_address: "0x99" }]);
     expect(found(right)).toEqual(["Realms id twice in the archive: accounts.jsonl:12"]);
     writeArchive([...ACCOUNTS, { ...kept("0x77", "0", 0, "0x78"), season_one_address: "0x99" }]);
@@ -337,7 +380,7 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds a skin that is missing, extra, listed twice or another one than its holder held", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     const at = right.requests.findIndex(isSkin);
     const seal = right.requests[at]!;
     const others = right.requests.filter((request) => request !== seal);
@@ -363,7 +406,7 @@ describe("the check of a plan against the archive", () => {
   });
 
   it("finds a skin holder with no Realms id beyond the four known, a changed Season 0 archive and another Devcon list", () => {
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     const [golden] = DEVCON.golden;
     writeArchive([...ACCOUNTS, kept(null, "0", 0, null, { season_one_address: "0x99", seal_granted_at: 5 })]);
     expect(found(right)).toEqual([
@@ -381,7 +424,7 @@ describe("the check of a plan against the archive", () => {
 
   it("names the line it cannot read, never what the line holds", () => {
     writeArchive([{ ...ACCOUNTS[0]!, realms_id: "a-player" }]);
-    expect(() => checkPlan(files(), planOf(ACCOUNTS))).toThrow(/^accounts\.jsonl:1 cannot be read$/);
+    expect(() => checkPlan(files(), planOf("eternal", ACCOUNTS))).toThrow(/^accounts\.jsonl:1 cannot be read$/);
   });
 
   it("sends nothing from a wrong plan, and a retry sends the whole plan again, never the report of what failed", async () => {
@@ -389,12 +432,12 @@ describe("the check of a plan against the archive", () => {
     const post = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 503 }));
     vi.stubGlobal("fetch", post);
 
-    writeFileSync(planFile, JSON.stringify(planOf(withGlory("300", "500"))));
+    writeFileSync(planFile, JSON.stringify(planOf("eternal", withGlory("300", "500"))));
     expect(await sendPlan(files(), planFile, "token")).toBe(false);
     expect(post).not.toHaveBeenCalled();
     expect(existsSync(`${planFile}.failed`)).toBe(false);
 
-    const right = planOf(ACCOUNTS);
+    const right = planOf("eternal", ACCOUNTS);
     writeFileSync(planFile, JSON.stringify(right));
     expect(await sendPlan(files(), planFile, "token")).toBe(false);
     expect(JSON.parse(readFileSync(`${planFile}.failed`, "utf8"))).toEqual({ failed: right.requests });
@@ -408,5 +451,98 @@ describe("the check of a plan against the archive", () => {
       right.requests.map(({ path, body }) => [`${ORIGIN}${path}`, body]),
     );
     expect(JSON.parse(readFileSync(`${planFile}.failed`, "utf8"))).toEqual({ failed: [] });
+  });
+
+  describe("the read-back of a sent plan", () => {
+    const GAMES = "0x5";
+    const REALMS_IDS = { first: "0xAB", second: "0x0cd" };
+    const text = (value: string) => `0x${Buffer.from(value).toString("hex")}`;
+    const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, firstAccountClassOn(REALMS), GAMES);
+    const event = (model: string, keys: readonly (string | number)[], values: readonly (string | number)[]) => ({
+      keys: ["0x7", "0x8", "0x1", text(model)],
+      data: [keys.length, ...keys, values.length, ...values].map((felt) => `0x${BigInt(felt).toString(16)}`),
+    });
+    const glory = (realmsId: string, total: number) => event("AccountGlory", [accountOf(realmsId)], [total]);
+    const skin = (realmsId: string, family: number) => event("AccountSkin", [accountOf(realmsId), family], [1]);
+    const HOLDERS_OF_TWO_IDS = SEASON_ZERO.map((holder, index) => ({
+      ...holder,
+      realms_id: devconAccount(index < 8 ? 0 : 8).realms_id,
+    }));
+    const sentPlan = (part: "eternal" | "fragments") => planOf(part, ACCOUNTS, HOLDERS_OF_TWO_IDS);
+    beforeEach(() => writeSeasonZero(HOLDERS_OF_TWO_IDS));
+    const sentSkins = () =>
+      sentPlan("eternal")
+        .requests.filter(isSkin)
+        .map(({ body }) => skin(String(body.realmsId), Number(body.skin)));
+
+    const PAGE = 4;
+    let node: Server | undefined;
+    const serve = async (events: readonly object[], chain = REALMS) => {
+      node?.close();
+      node = createServer(async (request, response) => {
+        const { id, method, params } = JSON.parse(await textOf(request)) as {
+          id: number;
+          method: string;
+          params?: { filter?: { continuation_token?: string } };
+        };
+        const from = Number(params?.filter?.continuation_token ?? 0);
+        const page = { events: events.slice(from, from + PAGE) };
+        const answers: Record<string, unknown> = {
+          starknet_chainId: chain,
+          starknet_specVersion: "0.10.2",
+          starknet_getEvents: from + PAGE < events.length ? { ...page, continuation_token: String(from + PAGE) } : page,
+        };
+        response.end(JSON.stringify({ jsonrpc: "2.0", id, result: answers[method] }));
+      });
+      await once(node.listen(0, "127.0.0.1"), "listening");
+      const { port } = node.address() as AddressInfo;
+      const manifest = { chainId: chain, rpcUrl: `http://127.0.0.1:${port}/rpc`, contracts: { games: GAMES } };
+      vi.stubGlobal("fetch", async () => Response.json({ shard: { chainId: chain, games: [], manifest } }));
+    };
+    afterEach(() => void node?.close());
+    const readPlanBack = (part: "eternal" | "fragments") => {
+      const planFile = join(directory, "plan.json");
+      writeFileSync(planFile, JSON.stringify(sentPlan(part)));
+      return readBack(files(), planFile);
+    };
+    const reported = () => vi.mocked(console.error).mock.calls.map(([line]) => line as string);
+
+    it("finds every carried amount and skin on the chain, also once an account won more", async () => {
+      await serve([
+        glory(REALMS_IDS.first, 5000),
+        glory(REALMS_IDS.second, 3000),
+        glory(REALMS_IDS.first, 5700),
+        ...sentSkins(),
+      ]);
+      expect(await readPlanBack("eternal")).toBe(true);
+      expect(reported()).toEqual([]);
+    });
+
+    it("names what the chain lacks and an amount that differs", async () => {
+      const [, ...others] = sentSkins();
+      await serve([glory(REALMS_IDS.first, 5000), glory(REALMS_IDS.second, 300), ...others]);
+      expect(await readPlanBack("eternal")).toBe(false);
+      expect(reported()).toEqual(["not on the chain: plan request 2", "not on the chain: plan request 3"]);
+    });
+
+    it("reads Fragments by their credit in the season's game, to the account and the amount", async () => {
+      const credits = sentPlan("fragments").requests.map(({ body }) =>
+        event(
+          "FragmentCredit",
+          [Number(body.gameId), creditIdOf(String(body.id)).toString()],
+          [accountOf(String(body.realmsId)), Number(body.amount)],
+        ),
+      );
+      await serve(credits);
+      expect(await readPlanBack("fragments")).toBe(true);
+      await serve(credits.slice(1));
+      expect(await readPlanBack("fragments")).toBe(false);
+      expect(reported()).toEqual(["not on the chain: plan request 1"]);
+    });
+
+    it("refuses to read another chain than the carry's", async () => {
+      await serve([], "0x5245414c4d535f444556");
+      await expect(readPlanBack("eternal")).rejects.toThrow("the directory lists 0x5245414c4d535f444556");
+    });
   });
 });

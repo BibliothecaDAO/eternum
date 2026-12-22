@@ -18,6 +18,7 @@ BUN=$ROOT/usr/local/bin/bun
 PNPM_TOOLS=$ROOT/opt/pnpm
 COSIGNER=$CHECKOUT/deploy/athanor/cosigner
 WEBHOOK=$SETTINGS/discord-webhook
+HERALD=http://127.0.0.1:8081
 UNITS=$ROOT/etc/systemd/system
 ALERT_UNITS=(payout-alerts.service payout-alerts.timer)
 
@@ -71,6 +72,11 @@ start() {
   sudo systemctl daemon-reload
   sudo systemctl enable --quiet payout-cosigner.service
   sudo systemctl restart payout-cosigner.service
+  await_health "$port"
+}
+
+await_health() {
+  local port=$1
   for _ in $(seq 30); do
     if curl -fsS "http://127.0.0.1:$port/health" 2>/dev/null; then echo; return; fi
     sleep 1
@@ -78,6 +84,29 @@ start() {
   echo "The co-signer did not answer on 127.0.0.1:$port; see journalctl -u payout-cosigner" >&2
   exit 1
 }
+
+chain() {
+  local name=$1 manifest config
+  [ -n "$name" ] || usage
+  manifest=$(curl -fsS "$HERALD/manifest")
+  config=$(sudo cat "$SETTINGS/config.json" | python3 -c "$FOLLOW_CHAIN" "$name" "$manifest" "$HERALD")
+  start <<<"$config"
+}
+
+FOLLOW_CHAIN='
+import json, sys
+name, manifest, herald = sys.argv[1], json.loads(sys.argv[2]), sys.argv[3]
+chain_id = manifest["chainId"]
+running = bytes.fromhex(chain_id.removeprefix("0x")).decode()
+if running != name:
+    raise SystemExit(f"This box runs {running}, not {name}; the co-signer keeps its chain")
+config = json.load(sys.stdin)
+config["shards"] = [{"chainId": chain_id, "gamesAddress": manifest["contracts"]["games"],
+                     "firstRelease": min(map(int, manifest["releases"])),
+                     "rpcUrl": "http://127.0.0.1:8080", "heraldUrl": herald}]
+print(json.dumps(config, indent=2))
+'
+
 
 cosigner_running() {
   sudo test -f "$SETTINGS/config.json" && systemctl is-active --quiet payout-cosigner.service
@@ -124,13 +153,14 @@ alerts() {
 }
 
 usage() {
-  echo "usage: install.sh prepare REVISION | start < config.json | alerts inspect|install < webhook" >&2
+  echo "usage: install.sh prepare REVISION | start < config.json | chain NAME | alerts inspect|install < webhook" >&2
   exit 1
 }
 
 case "${1:-}" in
   prepare) prepare "${2:-}" ;;
   start) start ;;
+  chain) chain "${2:-}" ;;
   alerts) case "${2:-}" in inspect | install) alerts "$2" ;; *) usage ;; esac ;;
   *) usage ;;
 esac
