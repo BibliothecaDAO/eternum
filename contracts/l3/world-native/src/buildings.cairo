@@ -168,7 +168,7 @@ pub struct BuildingRow {
     pub simple_count: u32,
     pub complex_count: u32,
 }
-#[derive(Copy, Drop)]
+#[derive(Copy, Drop, Serde)]
 pub struct NatureGain {
     pub place: u8,
     pub building: u8,

@@ -47,6 +47,7 @@ pub struct FactWire {
     pub village_pass: crate::village::VillagePass,
     pub mine_weight: crate::mines::MineWeight,
     pub board_rules: crate::buildings::BoardRules,
+    pub nature_gain: crate::buildings::NatureGain,
     pub frontier_discovery_rules: crate::expeditions::FrontierDiscoveryRules,
     pub race_rules: crate::race::RaceRules,
     pub research_row: crate::research::ResearchRow,
