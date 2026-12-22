@@ -59,6 +59,16 @@
     "RaceRules": "shared",
     "BlitzRules": "shared",
     "RaceMember": "shared",
+    "Achievement": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "Renown": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "GlorySpent": "shared",
     "GloryDay": {
       "entities": [

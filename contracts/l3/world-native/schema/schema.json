@@ -27,7 +27,9 @@
       "DEEP_GUARD_SLOTS": 4
     },
     "ring": {
+      "SURFACE": 0,
       "VEIL": 1,
+      "DEEP": 3,
       "RING_COUNT": 3,
       "DARK": 4
     },
@@ -56,6 +58,30 @@
       "SECOND_WIND_STAGE": 2,
       "PALE_MOON_STAGE": 3,
       "SPOILS_STAGE": 4
+    },
+    "achievement": {
+      "CROWN": 1,
+      "BUILDER": 2,
+      "SCHOLAR": 3,
+      "GARDENER": 4,
+      "FIGHTER": 5,
+      "OATHKEEPER": 6,
+      "WELL_FINDER": 7,
+      "TACTICIAN": 8,
+      "EXPLORER": 9,
+      "CHAMPION": 10,
+      "SLAYER": 11,
+      "CONQUEROR": 12,
+      "SEEKER": 13,
+      "RELIC_MASTER": 14,
+      "BREAKER": 15,
+      "ARCHIVIST": 16,
+      "ALTAR_GUARD": 17,
+      "MINER": 18,
+      "ALLY": 19,
+      "RAIDER": 20,
+      "DUELIST": 21,
+      "WARLORD": 22
     },
     "arrival": {
       "SLOTS_PER_DAY": 48
@@ -3214,6 +3240,89 @@
         "parent": "Structure",
         "value": "zero",
         "meaning": "This home has earned no Glory or height contribution yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Achievement",
+      "identity": "0x416368696576656d656e74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "achievement",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "count",
+          "type": "core::integer::u128",
+          "id": "0x636f756e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has counted nothing for this yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "Renown",
+      "identity": "0x52656e6f776e",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "earned",
+          "type": "core::integer::u128",
+          "id": "0x6561726e6564",
+          "feltLength": 1
+        },
+        {
+          "name": "quests",
+          "type": "core::integer::u16",
+          "id": "0x717565737473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
         "parentKeys": {
           "game_id": "game_id",
           "entity_id": "entity_id"
@@ -8583,11 +8692,6 @@
           "wireId": 80
         },
         {
-          "name": "SpendGlory",
-          "type": "world_native::fragments::SpendGlory",
-          "wireId": 89
-        },
-        {
           "name": "UseItem",
           "type": "world_native::fragments::UseItem",
           "wireId": 82
@@ -9630,20 +9734,6 @@
         {
           "name": "SwordsShields5",
           "type": "()"
-        }
-      ]
-    },
-    "world_native::fragments::SpendGlory": {
-      "type": "struct",
-      "name": "world_native::fragments::SpendGlory",
-      "members": [
-        {
-          "name": "home",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "amount",
-          "type": "core::integer::u128"
         }
       ]
     },
@@ -12639,5 +12729,5 @@
       ]
     }
   },
-  "identity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05"
+  "identity": "65371e9a9050168060c013ebcbd044d001296dbc195fd299c5f95479cb7047ee"
 }

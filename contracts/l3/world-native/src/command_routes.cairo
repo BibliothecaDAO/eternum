@@ -9,8 +9,8 @@ pub struct CommandRoute {
 }
 
 pub const COMMAND_IDS: [u32; 43] = [
-    74, 83, 80, 82, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53,
-    54, 55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79,
+    74, 83, 80, 82, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53, 54,
+    55, 56, 57, 58, 59, 60, 64, 65, 66, 67, 69, 79,
 ];
 pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
     Some(CommandRoute { logic: 6, selector: selector!("create_explorer"), items_offset: None, batch: false }),
