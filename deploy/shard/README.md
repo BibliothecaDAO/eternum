@@ -169,7 +169,8 @@ sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 
 `DEST` then holds the VRF key in the clear: delete it when done. To put the copy back into service, copy `DEST` to the
 box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
-[`pnpm run restore`](../first/README.md#restore).
+[`pnpm run restore`](../first/README.md#restore), or run it next to the shard with
+[`pnpm run beside`](../first/README.md#a-chain-kept-beside).
 
 A node that no longer starts is repaired before any backup is restored, since a restore loses every block made after the
 backup and takes a chain its node refuses for a dead one. With the node stopped, `prove` repairs a copy of the volume

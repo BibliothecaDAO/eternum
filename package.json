@@ -68,6 +68,7 @@
     "season": "bun --no-env-file deploy/first/owner-command.ts season",
     "teardown": "bun --no-env-file deploy/first/teardown.ts",
     "restore": "bun --no-env-file deploy/first/restore.ts",
+    "beside": "bun --no-env-file deploy/first/beside.ts",
     "icons:build": "node scripts/icons/build.mjs",
     "icons:check": "node --test scripts/icons/*.test.mjs && node scripts/icons/build.mjs --check",
     "shell:check": "node --test scripts/shell-tokens/*.test.mjs && node scripts/shell-tokens/check.mjs",
