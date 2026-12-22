@@ -1,3 +1,4 @@
+import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import {
@@ -40,7 +41,7 @@ import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { ResultsPage } from "../season-tab/results-page";
+import { ResultsPage } from "@/launcher/results-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -100,6 +101,7 @@ import {
   sharedPoolsKey,
   type SeasonRewardLedgerRead,
 } from "../value/season-reward";
+import { ConnectionNotice } from "@/launcher/connection-notice";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -171,6 +173,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
           <Route path="*" element={<LostPage />} />
         </Routes>
+        <ConnectionNotice />
       </SeasonRewardProvider>
     </PageAddress.Provider>
   );
@@ -214,6 +217,7 @@ const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: n
 };
 
 const labAspectRoster = (
+  gameId: number,
   aspectId: AspectId,
   total: number,
   ownAspect: AspectId | null,
@@ -237,7 +241,7 @@ const labAspectRoster = (
     };
   });
   return {
-    game_id: "1",
+    game_id: String(gameId),
     aspect: aspectId,
     total,
     offset: 0,
@@ -253,6 +257,18 @@ const labAspectRoster = (
   };
 };
 
+type LabSeason = (typeof LAB_SCREENS)[LabScreen]["games"][number];
+
+const seedLabRosters = (client: QueryClient, gameId: number, season: LabSeason | null) => {
+  const ownAspect = seasonPlayerAspect(season);
+  const own = season ? seasonRealm(season) : null;
+  for (const { id } of aspects)
+    client.setQueryData(
+      ["shell", "aspect-roster", LAB_CHAIN, gameId, id],
+      labAspectRoster(gameId, id, season?.aspect_members?.[id] ?? 12, ownAspect, own),
+    );
+};
+
 const createLabClient = (screen: LabScreen, field: number | null) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   if (field === null)
@@ -265,12 +281,9 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN })),
     LAB_SCREENS[screen].signedIn,
   );
-  const ownAspect = seasonPlayerAspect(season);
-  const own = season ? seasonRealm(season) : null;
-  for (const { id } of aspects) {
-    const total = season?.aspect_members?.[id] ?? 12;
-    client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, own));
-  }
+  seedLabRosters(client, season?.game_id ?? 1, season ?? null);
+  for (const game of LAB_SCREENS[screen].games)
+    if (game.aspect_members && game.game_id !== season?.game_id) seedLabRosters(client, game.game_id, game);
   seedLabSeasonReward(client, screen);
   seedLabRaceRecap(client, screen);
   return client;
@@ -340,7 +353,7 @@ const seedLabRaceRecap = (client: QueryClient, screen: LabScreen) => {
   if (!ended || !realm || aspect === null) throw new Error(`${screen} holds no Realm in an ended season`);
   const home = realm.entity_id;
   const members = ended.aspect_members?.[aspect] ?? 1;
-  const roster = labAspectRoster(aspect, members, aspect, realm).members;
+  const roster = labAspectRoster(ended.game_id, aspect, members, aspect, realm).members;
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, home), null);
   client.setQueryData(raceDeedsKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, home), { home, ...LAB_RACE_DEEDS });
@@ -374,6 +387,8 @@ const json = (body: unknown) =>
  * shard is listed with its manifest and its Frontier board answered at Herald's path, a site on for the player at each
  * read.
  */
+const LAB_SEASON_ONE_ROW = 37;
+
 const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
@@ -395,6 +410,11 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
       json({ profiles: profilesOf(screen, url.searchParams.get("accounts")?.split(",") ?? []) }),
+    [SEASON_ONE_PLAYERS_PATH]: () =>
+      json({
+        profiles: { 1: { name: "Volcanic", portrait: null }, [LAB_SEASON_ONE_ROW]: { name: "Maelis", portrait: null } },
+        own: LAB_SCREENS[screen].signedIn ? LAB_SEASON_ONE_ROW : null,
+      }),
     "/api/value/held-realms": () => {
       const held = LAB_HELD_REALMS[screen] ?? [];
       return json({ realms: held.map(({ realmId }) => realmId), held });

@@ -39,6 +39,7 @@ import {
   type TroopType,
   formatPercent,
   formatCount,
+  formatDate,
   type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
@@ -1394,6 +1395,8 @@ const RECAP_WORDS = {
   next: "Next card",
   previous: "Previous card",
   fileName: "my-season.png",
+  seasonOneScale:
+    "Season 1 Glory is shown at 10× for everyone to match the new scale. Places and prizes did not change.",
 } as const;
 
 /**
@@ -1537,6 +1540,7 @@ const SHOP_WORDS = {
   valuePacks: "Value packs",
   tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
   fragmentsHeading: sharedWords.fragments.other,
+  opensOn: (startsAt: number) => `The Shop opens on ${formatDate(startsAt)}.`,
   itemsHeading: "Items",
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
@@ -1611,7 +1615,7 @@ const WALLET_PAY_WORDS = {
   pick: "Choose a token",
   chains: WALLET_PAY_CHAIN_NAMES,
   token: (token: string, chain: string) => `${token} on ${chain}`,
-  balance: (held: string, token: string) => `Balance: ${held} ${token}`,
+  balance: (held: string) => `Holds ${held}`,
   noFee: "No network fee",
   pay: (cents: number, token: string, chain: string) => `Pay ${formatDollars(cents)} with ${token} on ${chain}`,
   back: "Back to Shop",
@@ -1827,6 +1831,7 @@ const FOOTER_WORDS = {
   terms: "Terms of Service",
   privacy: "Privacy Policy",
   credits: "Credits and licences",
+  short: { terms: "Terms", privacy: "Privacy", credits: "Credits" },
   owner: "© 2026 BibliothecaDAO",
 } as const;
 

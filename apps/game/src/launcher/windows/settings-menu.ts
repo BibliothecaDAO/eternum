@@ -1,8 +1,10 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { badge, portrait, switchNode } from "@/three/ui/ui-kit";
+import { badge, button, portrait, switchNode } from "@/three/ui/ui-kit";
+import { row, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
+import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { deviceSwitch } from "./alerts-window";
 import { settingRow } from "./setting-row";
@@ -29,6 +31,7 @@ interface SettingsMenu {
   signIn: () => void;
   open: (part: SettingsPart) => void;
   openGuide: () => void;
+  openText: (path: string) => void;
   close: () => void;
 }
 
@@ -70,8 +73,23 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow =>
           danger: true,
           press: () => view.open("deletion"),
         }),
+      legalTexts(view.openText),
     ],
   });
+
+const LEGAL_TEXTS = [
+  { word: words.footer.short.terms, path: SHELL_ROUTE_PATHS.terms },
+  { word: words.footer.short.privacy, path: SHELL_ROUTE_PATHS.privacy },
+  { word: words.footer.short.credits, path: SHELL_ROUTE_PATHS.credits },
+];
+
+const legalTexts = (open: (path: string) => void): UiBox =>
+  row(
+    LEGAL_TEXTS.map(({ word, path }) =>
+      button(word, () => open(path), { kind: "quiet", size: "small", href: path, grow: 1 }),
+    ),
+    { gap: 8 },
+  );
 
 const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, open: SettingsMenu["open"]) => [
   settingRow({

@@ -12,7 +12,7 @@ export const LostPage = () => (
   </>
 );
 
-const LostCard = () => {
+export const LostCard = () => {
   const navigate = useNavigate();
   const goHome = () => navigate("/", { replace: true });
   return (

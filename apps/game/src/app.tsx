@@ -25,7 +25,7 @@ import { SettingsRedirect } from "./shell/profile/settings-redirect";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";
-import { ResultsPage } from "./shell/season-tab/results-page";
+import { ResultsPage } from "./launcher/results-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";

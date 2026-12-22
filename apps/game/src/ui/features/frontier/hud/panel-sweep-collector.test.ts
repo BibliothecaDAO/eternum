@@ -180,19 +180,19 @@ describe("panel sweep in-browser collector", () => {
     expect(verdict.failures.some((f: { label?: string }) => f.label === "Long title")).toBe(false);
   });
 
-  it("rejects shell captures that fell through to the NotFound / NothingHere state card", () => {
+  it("rejects shell captures that fell through to the lost page's card", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
     document.body.innerHTML = `
       <div data-surface="shell">
         <main data-band="body">
-          <div data-state-card="not-found">Nothing here</div>
+          <div data-message="lost">Nothing here</div>
         </main>
       </div>
     `;
     const shell = document.querySelector('[data-surface="shell"]')!;
     const main = document.querySelector("main")!;
-    const card = document.querySelector('[data-state-card="not-found"]')!;
+    const card = document.querySelector('[data-message="lost"]')!;
     setRect(shell, 0, 0, 1440, 900);
     setRect(main, 0, 64, 1440, 836);
     setRect(card, 400, 200, 640, 300);

@@ -1,6 +1,6 @@
 import { mainnet } from "@starknet-react/chains";
 import { braavos, ready, StarknetConfig } from "@starknet-react/core";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { RpcProvider, WalletAccount } from "starknet";
 import { afterEach, beforeEach, vi, type MockInstance } from "vitest";
 
@@ -28,17 +28,19 @@ const chain = Object.assign(new RpcProvider({ nodeUrl: "https://identity-rpc.rea
   getNonceForAddress: async () => "0x5",
   waitForTransaction: async () => ({ isReverted: () => false }),
 });
-const connectors = [ready(), braavos()];
 
 /**
  * The wallet chunk's provider for a test that runs the real wallet rows and send: the two extension connectors, which
  * meet whatever `installWallet` put in the page. Ready by email and Controller are pages of their own and are left out.
  */
-export const StandInStarknetProvider = ({ children }: { children: ReactNode }) => (
-  <StarknetConfig chains={[mainnet]} provider={() => chain} connectors={connectors}>
-    {children}
-  </StarknetConfig>
-);
+export const StandInStarknetProvider = ({ children }: { children: ReactNode }) => {
+  const [connectors] = useState(() => [ready(), braavos()]);
+  return (
+    <StarknetConfig chains={[mainnet]} provider={() => chain} connectors={connectors}>
+      {children}
+    </StarknetConfig>
+  );
+};
 
 type Asked = { type: string; params?: { silent_mode?: boolean; calls?: object[] } };
 

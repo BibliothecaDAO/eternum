@@ -15,14 +15,14 @@ import {
   loadingRows,
   name,
   notice,
-  plate,
+  dockedPanel,
   portrait,
   tabs,
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
-import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
@@ -38,9 +38,6 @@ import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
 const PANEL_WIDTH = 440;
-const PHONE_EDGE = 8;
-const DESKTOP_EDGE = 60;
-const PAD = 14;
 const GAP = 10;
 const BODY_HEIGHT = { phone: 300, desktop: 380 } as const;
 const PORTRAIT = 72;
@@ -134,24 +131,11 @@ export const hallStranger = (
     size,
   );
 
-export function hallPanel(body: UiChildren, shown: string, { width, height, phone }: UiPageSize): UiBox {
-  const edge = phone ? PHONE_EDGE : DESKTOP_EDGE;
-  const panel = plate(
-    column(body, {
-      width: phone ? width - PHONE_EDGE * 2 : PANEL_WIDTH,
-      gap: PAD,
-      pad: [PAD, PAD, PAD, PAD],
-      element: { tag: "section", label: words.hall.title, attributes: { "data-hall": shown } },
-    }),
+export const hallPanel = (body: UiChildren, shown: string, size: UiPageSize): UiBox =>
+  dockedPanel(
+    { label: words.hall.title, body: () => body, width: PANEL_WIDTH, attributes: { "data-hall": shown } },
+    size,
   );
-  return stack([panel], {
-    width,
-    height,
-    align: phone ? "end" : "center",
-    justify: phone ? "center" : "end",
-    pad: [0, edge, phone ? PHONE_EDGE : 0, edge],
-  });
-}
 
 const hallTabs = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs): UiBox =>
   tabs({
@@ -222,6 +206,15 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
     : text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" }),
   player.own && !player.realm && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
+  player.own &&
+    !player.realm &&
+    listRow({
+      key: "code",
+      lead: [icon(iconUrl("final-seal"), ROW_ICON)],
+      title: words.sealCode.haveCode,
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: links.askCode,
+    }),
   ...player.partners.map(({ partner, tag }) =>
     listRow({
       key: partner,
@@ -269,7 +262,7 @@ const playerHead = (player: HallPlayer): UiBox => {
         { gap: 4, grow: 1 },
       ),
     ],
-    { gap: PAD, align: "center" },
+    { gap: 14, align: "center" },
   );
 };
 
@@ -290,8 +283,9 @@ const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks):
         key: "realms",
         lead,
         title: words.yourRealms,
-        detail: words.profile.noWallet,
-        controls: linkWallet ? [button(words.fragmentsPage.linkWallet, linkWallet)] : undefined,
+        detail: linkWallet ? words.homeStep.linkWallet : words.profile.noWallet,
+        wraps: true,
+        controls: linkWallet ? [button(words.linkWallet, linkWallet, { size: "small" })] : undefined,
       });
     case "empty":
       return listRow({ key: "realms", lead, title: words.yourRealms, detail: words.noHeldRealms });

@@ -1,11 +1,11 @@
 import { act, type ReactElement } from "react";
 
 import { standGameInterfaceInTestPage } from "./game-interface";
-import { buttonSaying, openLauncherPage, press } from "./launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "./launcher-page";
 
 export const openWindowInTestPage = async (window: ReactElement, at = "/") => {
   standGameInterfaceInTestPage();
-  const { leave } = await openLauncherPage({ "*": window }, { at, width: 390 });
+  const { leave } = await openLauncherPage({ "*": window }, { at, width: 390, land: false });
   const dialog = () => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1) ?? null;
   const field = (label: string) => dialog()?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
   return {
@@ -24,6 +24,9 @@ export const openWindowInTestPage = async (window: ReactElement, at = "/") => {
         input.setSelectionRange(value.length, value.length);
         input.dispatchEvent(new Event("input", { bubbles: true }));
       }),
-    close: leave,
+    close: async () => {
+      await leave();
+      await leaveLauncherPages();
+    },
   };
 };

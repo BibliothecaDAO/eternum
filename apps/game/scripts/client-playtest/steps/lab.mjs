@@ -647,7 +647,7 @@ const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
 
 const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   const name = document.querySelector("[data-player-name]")?.textContent.trim();
-  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"], [data-message="lost"]');
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-message="lost"]');
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 

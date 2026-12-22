@@ -1,3 +1,4 @@
+import { seasonTitle } from "../season";
 import { sharedWords, formatAmount, formatClockTime, formatOrdinal } from "@bibliothecadao/types";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -14,7 +15,9 @@ import { resultsHref } from "./results-link";
 export const ageOfGame = (game: DirectoryGame): AgeMode => (game.mode === "frontier" ? "frontier" : "blitz");
 
 export const gameTitle = (game: DirectoryGame) =>
-  `${ageOf(ageOfGame(game)).name} ${formatClockTime(game.clock.start_main_at)}`;
+  game.mode === "frontier"
+    ? seasonTitle(game)
+    : `${ageOf(ageOfGame(game)).name} ${formatClockTime(game.clock.start_main_at)}`;
 
 const usePlace = (game: DirectoryGame, player: string) => {
   const board = useLeaderboard(game);

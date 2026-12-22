@@ -9,16 +9,20 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { aspects, type AspectId } from "@bibliothecadao/types";
+import { aspects, formatExact, rankName, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { requireOpenShard } from "@/runtime/world/shards";
+import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectSeasonGame, gameRefOf, useRealmsPlayer } from "../herald";
 import { seasonPlayerAspect } from "../season";
 import { seasonRealm } from "../season-pick";
 import { wholeLordsOf } from "../value/ledger";
+import { isSeasonOne, seasonOneDeeds, seasonOneLords, seasonOnePlayerOf } from "./archive/season-one";
 import { useSeasonRewardLedger, useSeasonRewardRoster } from "../value/season-reward";
 
 const HOME_MODELS = ["Structure", "RaceMember", "QuestProgress"] as const;
@@ -74,7 +78,9 @@ const siteTotals = (payouts: readonly HeraldHistoryEvent[]): RaceDeeds["sites"] 
   return sites;
 };
 
-const readRaceDeeds = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<RaceDeeds> => {
+const readRaceDeeds = async (ref: GameRef, owner: string, home: number): Promise<RaceDeeds> => {
+  if (isSeasonOne(ref)) return seasonOneDeeds(home);
+  const { chainId, gameId } = ref;
   const { url } = await requireOpenShard(chainId);
   const told = (read: { model?: string; story?: string; before?: string }) =>
     readHerald(url, "history", { id: gameId, owner, limit: HISTORY_PAGE_LIMIT, ...read });
@@ -100,7 +106,7 @@ const readRaceDeeds = async ({ chainId, gameId }: GameRef, owner: string, home: 
   return { home, ...homeFacts(snapshot, home), sites: siteTotals(payouts), battles, tiles };
 };
 
-type RaceHomeRead =
+export type RaceHomeRead =
   | { state: "none" }
   | { state: "reading" }
   | { state: "failed"; error: unknown; retry: () => void }
@@ -109,27 +115,30 @@ type RaceHomeRead =
 export const raceDeedsKey = ({ chainId, gameId }: GameRef, home: number | undefined) =>
   ["shell", "race-deeds", chainId, gameId, home] as const;
 
-export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
-  const { data: player, isPending: namingPlayer } = useRealmsPlayer();
-  const ref = gameRefOf(game);
-  const realm = seasonRealm(game);
+export const useRaceHome = (game: AspectSeasonGame | null): RaceHomeRead => {
+  const onChain = useRealmsPlayer();
+  const ref = game && gameRefOf(game);
+  const realm = game && seasonRealm(game);
+  const saved = ref && realm && isSeasonOne(ref) ? realm.entity_id : null;
+  const player = saved === null ? onChain.data : seasonOnePlayerOf(saved);
   const aspect = seasonPlayerAspect(game);
-  const held = player && realm && aspect !== null ? { player, home: realm.entity_id, aspect } : null;
+  const held = ref && player && realm && aspect !== null ? { ref, player, home: realm.entity_id, aspect } : null;
   const roster = useSeasonRewardRoster(ref, held?.aspect ?? null);
-  const paid = useSeasonRewardLedger(ref, held?.home ?? null).data?.paid?.amount ?? 0n;
+  const paid = useSeasonRewardLedger(saved === null ? ref : null, held?.home ?? null).data?.paid?.amount ?? 0n;
+  const lords = saved === null ? wholeLordsOf(paid) : seasonOneLords(saved);
   const deeds = useQuery({
-    queryKey: raceDeedsKey(ref, held?.home),
-    queryFn: held ? () => readRaceDeeds(ref, held.player, held.home) : skipToken,
+    queryKey: held ? raceDeedsKey(held.ref, held.home) : ["shell", "race-deeds", "none"],
+    queryFn: held ? () => readRaceDeeds(held.ref, held.player, held.home) : skipToken,
     staleTime: Infinity,
   });
   const home = useMemo(
     () =>
       player && aspect !== null && roster.data && deeds.data
-        ? raceHomeOf({ player, aspect, paid }, roster.data, deeds.data)
+        ? raceHomeOf({ player, aspect, lords }, roster.data, deeds.data)
         : null,
-    [player, aspect, paid, roster.data, deeds.data],
+    [player, aspect, lords, roster.data, deeds.data],
   );
-  if (!held) return { state: realm && namingPlayer ? "reading" : "none" };
+  if (!held) return { state: realm && onChain.isPending ? "reading" : "none" };
   const failed = [roster, deeds].filter((read) => read.isError && read.data === undefined);
   if (failed[0])
     return { state: "failed", error: failed[0].error, retry: () => failed.forEach((read) => void read.refetch()) };
@@ -138,7 +147,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
 };
 
 const raceHomeOf = (
-  { player, aspect, paid }: { player: string; aspect: AspectId; paid: bigint },
+  { player, aspect, lords }: { player: string; aspect: AspectId; lords: number },
   roster: readonly HeraldAspectRosterMember[],
   deeds: RaceDeeds,
 ): RaceHome | null => {
@@ -151,7 +160,7 @@ const raceHomeOf = (
     rank: member.rank,
     members: roster.length,
     glory: gloryOf(member),
-    lords: wholeLordsOf(paid),
+    lords,
   };
 };
 
@@ -159,6 +168,20 @@ export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): num
   const shown = gloryAmount(glory);
   return shown < 1 ? 0 : shown;
 };
+
+export type Deed = { icon: IconMeaning; value: string; label: string };
+
+const tallyText = ({ count, more }: Tally): string =>
+  more ? words.recap.atLeast(formatExact(count)) : formatExact(count);
+
+export const deedsOf = (home: RaceHome): Deed[] =>
+  [
+    { icon: "hyperstructure", value: formatExact(home.height), label: words.recap.heightAdded, done: home.height > 0 },
+    { icon: "attack", value: tallyText(home.battles), label: words.recap.battles, done: home.battles.count > 0 },
+    { icon: "explore", value: tallyText(home.tiles), label: words.recap.tiles, done: home.tiles.count > 0 },
+    { icon: "quest-pathfinders", value: formatExact(home.quests), label: words.recap.quests, done: home.quests > 0 },
+    { icon: realmMeaning(home.level), value: rankName(home.level), label: words.recap.realm, done: true },
+  ].flatMap(({ done, ...deed }) => (done ? [deed as Deed] : []));
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);

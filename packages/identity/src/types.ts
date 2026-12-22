@@ -21,6 +21,11 @@ export interface IdentityProfile {
   realmsId?: string;
 }
 
+export interface SeasonOnePlayers {
+  profiles: Record<number, IdentityProfile>;
+  own: number | null;
+}
+
 export interface IdentitySessionRecord {
   id: string;
   expiresAt: string | Date;

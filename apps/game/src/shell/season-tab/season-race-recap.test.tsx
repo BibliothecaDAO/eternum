@@ -133,7 +133,6 @@ import { type AspectSeasonGame, gameRefOf } from "../herald";
 import { seasonRewardLedgerKey } from "../value/season-reward";
 import { useRaceHome } from "./race-home";
 import { resultsHref } from "./results-link";
-import { ResultsPage } from "./results-page";
 import { SeasonRaceRecap } from "./season-race-recap";
 
 const RACE: AspectSeasonGame = {
@@ -312,21 +311,6 @@ it("gives a player who earned no Glory and was paid nothing their Aspect and who
   const losing = card(await mount(lost as AspectSeasonGame), "place");
   expect(losing.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(3)));
   expect(losing.querySelector("[data-race-winner]")?.textContent).toBe(words.aspectPage.won(aspectName(2)));
-});
-
-it("leaves a player with cards their sharing on Results, with no Continue beside it; a visitor has Continue", async () => {
-  const steps = async () => {
-    const host = await mount(OWN_RACE, <ResultsPage />);
-    return [...host.querySelectorAll("[data-kind]")].map((step) => step.textContent);
-  };
-  signIn();
-  const own = await steps();
-  expect(own.some((step) => step?.includes(words.share.post))).toBe(true);
-  expect(own).not.toContain(words.continue);
-  await unmount();
-
-  useIdentitySessionStore.setState({ status: "anonymous", session: null });
-  expect((await steps()).at(-1)).toBe(words.continue);
 });
 
 it("gives a player who fought but cleared no site and earned no Glory their own cards too", async () => {

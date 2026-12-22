@@ -27,23 +27,33 @@ export type SeasonThanksCreditOf = ReturnType<typeof seasonThanksCredits>[number
 
 export const SEASON_ONE_CARRY = { label: "From Season 1" } as const;
 
-interface SeasonOneHolding extends SeasonThanksPlayer {
-  glory: string;
-  fragments: number;
-  skins: readonly number[];
-}
+type CarriedAccount = Pick<SeasonThanksPlayer, "chainId" | "realmsId">;
 
 const seasonOneCarryId = (realmsId: string): string => `season-1-carry:fragments:${realmsId.toLowerCase()}`;
 
-export const seasonOneCarries = ({ glory, fragments, skins, ...player }: SeasonOneHolding) => {
-  const { label } = SEASON_ONE_CARRY;
-  const { chainId, realmsId } = player;
-  const fragmentsKept = { ...player, id: seasonOneCarryId(player.realmsId), amount: fragments, label };
-  return [
-    ...(BigInt(glory) > 0n ? [{ kind: "glory", body: { chainId, realmsId, glory } } as const] : []),
-    ...(fragments > 0 ? [{ kind: "fragments", body: fragmentsKept } as const] : []),
-    ...skins.map((skin) => ({ kind: "skin", body: { chainId, realmsId, skin } }) as const),
-  ];
-};
+export const eternalCarries = ({
+  glory,
+  skins,
+  chainId,
+  realmsId,
+}: CarriedAccount & { glory: string; skins: readonly number[] }) => [
+  ...(BigInt(glory) > 0n ? [{ kind: "glory", body: { chainId, realmsId, glory } } as const] : []),
+  ...skins.map((skin) => ({ kind: "skin", body: { chainId, realmsId, skin } }) as const),
+];
 
-export type SeasonOneCarry = ReturnType<typeof seasonOneCarries>[number];
+export const fragmentsCarries = ({ fragments, ...player }: SeasonThanksPlayer & { fragments: number }) =>
+  fragments > 0
+    ? [
+        {
+          kind: "fragments",
+          body: {
+            ...player,
+            id: seasonOneCarryId(player.realmsId),
+            amount: fragments,
+            label: SEASON_ONE_CARRY.label,
+          },
+        } as const,
+      ]
+    : [];
+
+export type FragmentsCarry = ReturnType<typeof fragmentsCarries>[number];

@@ -15,8 +15,8 @@ import {
   mark,
   notice,
   name,
+  outlined,
   panel,
-  plate,
   read,
   rule,
   tabs,
@@ -27,6 +27,7 @@ import {
 import { column, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectCardData, isStatusLoading } from "@/ui/features/frontier/aspect/aspect-status-model";
 
@@ -41,8 +42,15 @@ export interface PlayerFace {
   portraitUrl: string | null;
 }
 
-export interface RosterRow extends GloryRow {
-  aspect: AspectId;
+export interface ResultFigure {
+  icon?: IconMeaning;
+  value: string;
+  label: string;
+}
+
+export interface RosterRow extends Omit<GloryRow, "glory" | "aspect"> {
+  aspect: AspectId | null;
+  figures: readonly (ResultFigure & { icon: IconMeaning })[];
   face: PlayerFace;
   open?: () => void;
 }
@@ -60,6 +68,19 @@ export interface StandingState {
   finishHeight: number;
   enter: (() => void) | null;
 }
+
+export type ResultState =
+  | { state: "loading" }
+  | { state: "failed"; error: unknown; retry: () => void }
+  | {
+      state: "read";
+      name: string;
+      aspect: AspectId | null;
+      order: { orderId: number; orderName: string } | null;
+      figures: readonly ResultFigure[];
+      deeds: readonly ResultFigure[];
+      share: () => void;
+    };
 
 export interface PastSeasonRow {
   key: string;
@@ -82,19 +103,22 @@ export interface SeasonRace {
   gameName: string;
   status: string;
   over: boolean;
+  seeSeason: (() => void) | null;
+  outcome: { line: string; aspect: AspectId | null } | null;
+  note: string | null;
   players: number;
   newsUnread: boolean;
-  goal: number;
+  goal: number | null;
   cards: readonly AspectCardData[];
   board: AspectId | 0;
   roster: RosterState;
   standing: StandingState | null;
+  result: ResultState | null;
 }
 
 export type SeasonView =
   | { state: "failed"; line: string; retry: () => void }
   | { state: "loading" }
-  | { state: "none"; past: readonly PastSeasonRow[] }
   | { state: "race"; race: SeasonRace; past: readonly PastSeasonRow[] };
 
 interface ScreenSize {
@@ -105,11 +129,12 @@ interface ScreenSize {
 
 const PAGE_MAX_WIDTH = 1680;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
-const CARDS_TOP_SHARE = { phone: 0.66, desktop: 0.69 } as const;
+const CARDS_TOP_SHARE = { phone: 0.64, desktop: 0.77 } as const;
 const HEADER_HEIGHT = { phone: 230, desktop: 180 } as const;
 const FOOT_SIZE = { phone: 32, desktop: 46 } as const;
 const RACE_BAR = 7;
 const HEAD_ROOM = 72;
+const SECTION_GAP = { phone: 16, desktop: 24 } as const;
 
 const aspectTone = (aspect: AspectId): UiColor => APP_LOOK.aspect[aspect];
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
@@ -122,20 +147,23 @@ export function seasonScreen(
   purse: Purse | null,
   size: ScreenSize,
 ): UiBox {
-  const side = Math.max(size.phone ? 16 : 40, (size.width - PAGE_MAX_WIDTH) / 2);
+  const side = Math.max(size.phone ? 16 : 24, (size.width - PAGE_MAX_WIDTH) / 2);
   const page = column([...pageParts(view, actions, size), footerLinks(actions)], {
     key: "page",
     width: size.width,
-    height: size.height,
-    gap: size.phone ? 16 : 24,
-    pad: [HEAD_ROOM, side, 32, side],
+    height: size.height - HEAD_ROOM,
+    gap: SECTION_GAP[size.phone ? "phone" : "desktop"],
+    pad: [0, side, 32, side],
     scroll: {},
     element: { tag: "div", attributes: { "data-season-page": view.state } },
   });
-  const body = stack([view.state === "race" && towerFeet(feet, view.race.cards, size), page], {
-    width: size.width,
-    height: size.height,
-  });
+  const body = stack(
+    [view.state === "race" && towerFeet(feet, view.race.cards, size), column([page], { pad: [HEAD_ROOM, 0, 0, 0] })],
+    {
+      width: size.width,
+      height: size.height,
+    },
+  );
   return placeFrame({ title: words.app.season, purse, open: actions.open, body }, size);
 }
 
@@ -149,6 +177,7 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
         iconUrl: art(aspectMeaning(aspectId)),
         label: aspectName(aspectId),
         tint: aspectId === own ? "gold" : aspectTone(aspectId),
+        state: aspectId === own ? "waiting" : "lit",
       }),
       offset: [x - size / 2, y - size / 2] as const,
     })),
@@ -157,44 +186,48 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
 };
 
 function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): UiNode[] {
-  if (view.state === "failed")
-    return [
-      panel({
-        body: [notice({ tint: "bad", line: view.line, action: button(words.tryAgain, view.retry), urgent: true })],
-        flush: true,
-      }),
-    ];
+  if (view.state === "failed") return [panel({ body: [failed(view.line, view.retry)], flush: true })];
   if (view.state === "loading") return [panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
-  if (view.state === "none")
-    return [
-      panel({ body: [emptyState(art("leaderboard"), words.season.boardEmpty, playButton(actions))] }),
-      ...pastSeasons(view.past),
-    ];
   const { race, past } = view;
+  const layout = size.phone ? "phone" : "desktop";
   const board = gloryBoard(race, actions, size);
-  const aside = [yourStanding(race.standing, actions, size), ...pastSeasons(past)];
+  const finished = race.cards.length === 0 || race.outcome !== null;
+  const aside = [
+    race.result && yourResult(race.result),
+    !finished && yourStanding(race.standing, actions, size),
+    ...pastSeasons(past),
+  ].filter((part) => part !== null && part !== false);
+  const towers = race.cards.length > 0;
   return [
     column([raceHeader(race, actions)], {
-      height: Math.max(
-        HEADER_HEIGHT[size.phone ? "phone" : "desktop"],
-        size.height * CARDS_TOP_SHARE[size.phone ? "phone" : "desktop"],
-      ),
+      height: towers
+        ? Math.max(HEADER_HEIGHT[layout], size.height * CARDS_TOP_SHARE[layout] - HEAD_ROOM - SECTION_GAP[layout])
+        : undefined,
       element: { tag: "section", label: race.gameName, attributes: { "data-season-race": "" } },
     }),
-    size.phone
-      ? column(race.cards.map(aspectCard), { gap: 8 })
-      : row(race.cards.map(aspectCard), { gap: 12, align: "stretch" }),
+    ...(!towers
+      ? []
+      : size.phone
+        ? [column(race.cards.map(aspectCard), { gap: 8 })]
+        : [row(race.cards.map(aspectCard), { gap: 12, align: "stretch" })]),
     ...(size.phone
-      ? [board, ...aside]
-      : [row([{ ...board, grow: 1.65 }, column(aside, { gap: 24, grow: 1 })], { gap: 24, align: "start" })]),
+      ? finished
+        ? [...aside, board]
+        : [board, ...aside]
+      : aside.length === 0
+        ? [board]
+        : [row([{ ...board, grow: 1.65 }, column(aside, { gap: 24, grow: 1 })], { gap: 24, align: "start" })]),
   ];
 }
+
+const failed = (line: string, retry: () => void): UiBox =>
+  notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
 
 const footerLinks = ({ open }: SeasonActions): UiBox =>
   column(
     FOOTER_COLUMNS.map(({ title, links }) =>
       row(
-        links.map(({ word, to }) => button(word, () => open(to), { href: to, kind: "quiet", size: "small" })),
+        links.map(({ word, to }) => button(word, () => open(to), { kind: "quiet", size: "small", href: to })),
         { key: title, gap: 8, wrap: true, justify: "center", element: { tag: "section", label: title } },
       ),
     ),
@@ -207,7 +240,18 @@ const playButton = ({ play }: SeasonActions): UiBox =>
 const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
   column(
     [
-      text(race.gameName, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+      row(
+        [
+          text(race.gameName, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+          race.outcome &&
+            text(
+              race.outcome.line,
+              outlined(TYPE.heading),
+              race.outcome.aspect ? aspectTone(race.outcome.aspect) : TONE.ink,
+            ),
+        ],
+        { gap: 16, wrap: true, align: "center" },
+      ),
       row(
         [
           chip(race.status, {
@@ -215,10 +259,11 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
             tint: race.over ? undefined : "gold",
           }),
           chip(formatCount(race.players, words.count.player), { iconUrl: art("people") }),
+          race.goal !== null && chip(words.seasonBoard.goal(race.goal), { iconUrl: art("crown") }),
         ],
         { gap: 8, wrap: true, align: "center" },
       ),
-      chip(words.seasonBoard.goal(race.goal), { iconUrl: art("crown") }),
+      race.seeSeason && button(words.seasonReward.seeSeason, race.seeSeason, { kind: "primary" }),
       !race.over &&
         button(words.app.whatsNew, actions.readNews, {
           iconUrl: art("book"),
@@ -230,52 +275,50 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
 
 const aspectCard = (card: AspectCardData): UiBox => {
   const tone = aspectTone(card.aspectId);
-  return plate(
-    column(
-      [
-        row(
+  return {
+    ...panel({
+      label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
+      chosen: card.own,
+      attributes: {
+        "data-aspect-id": String(card.aspectId),
+        "data-height": String(card.height),
+        ...(card.own && { "data-own": "" }),
+      },
+      body: [
+        column(
           [
-            altarMark(card),
-            text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
-            card.own && badge({ word: words.app.you, tint: "gold", size: "large" }),
-            column([], { grow: 1 }),
-            text(formatExact(card.height), TYPE.strong, TONE.ink),
+            row(
+              [
+                altarMark(card),
+                text(aspectName(card.aspectId), TYPE.heading, tone, { shrink: true, lines: 1 }),
+                card.own && badge({ word: words.app.you, tint: "good", size: "large" }),
+                column([], { grow: 1 }),
+                text(formatExact(card.height), TYPE.strong, TONE.ink),
+              ],
+              { gap: 8, align: "center" },
+            ),
+            bar({
+              label: words.aspectPage.height(card.height, card.finishHeight),
+              value: card.height,
+              max: card.finishHeight,
+              tint: tone,
+              height: RACE_BAR,
+            }),
+            row(
+              [
+                row(membersOf(card), { gap: 6, align: "center" }),
+                row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
+              ],
+              { justify: "between", align: "center", height: 32 },
+            ),
           ],
-          { gap: 8, align: "center" },
-        ),
-        bar({
-          label: words.aspectPage.height(card.height, card.finishHeight),
-          value: card.height,
-          max: card.finishHeight,
-          tint: tone,
-          height: RACE_BAR,
-        }),
-        row(
-          [
-            row(membersOf(card), { gap: 6, align: "center" }),
-            row([...card.badges.map(effectMark), isStatusLoading(card) && loadingMark()], { gap: 6 }),
-          ],
-          { justify: "between", align: "center", height: 32 },
+          { gap: 8 },
         ),
       ],
-      {
-        key: `aspect-${card.aspectId}`,
-        grow: 1,
-        gap: 8,
-        pad: [12, 16, 12, 16],
-        element: {
-          tag: "article",
-          label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
-          attributes: {
-            "data-aspect-id": String(card.aspectId),
-            "data-height": String(card.height),
-            ...(card.own && { "data-own": "" }),
-          },
-        },
-      },
-    ),
-    { chosen: card.own },
-  );
+    }),
+    key: `aspect-${card.aspectId}`,
+    grow: 1,
+  };
 };
 
 const membersOf = ({ members }: AspectCardData): UiNode[] =>
@@ -312,54 +355,56 @@ const effectMark = ({ kind, label, detail, icon: meaning }: AspectCardData["badg
     tip: tip({ title: label, rule: detail }),
   });
 
+const boardTabs = (race: SeasonRace, actions: SeasonActions, phone: boolean): UiBox =>
+  column(
+    [
+      tabs<AspectId | 0>({
+        label: words.season.gloryLeaderboard,
+        choices: [
+          { key: 0, label: words.season.allPlayers },
+          ...aspects.map(({ id, name }) => ({
+            key: id,
+            label: name,
+            iconUrl: art(aspectMeaning(id)),
+            tint: aspectTone(id),
+          })),
+        ],
+        chosen: race.board,
+        choose: actions.chooseBoard,
+      }),
+    ],
+    { pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16] },
+  );
+
 const gloryBoard = (race: SeasonRace, actions: SeasonActions, { phone }: ScreenSize): UiBox =>
   panel({
-    title: words.season.gloryLeaderboard,
+    title: race.cards.length > 0 ? words.season.gloryLeaderboard : words.standings,
     iconUrl: art("leaderboard"),
     flush: true,
     attributes: { "data-roster": String(race.board) },
     body: [
-      column(
-        [
-          tabs<AspectId | 0>({
-            label: words.season.gloryLeaderboard,
-            choices: [
-              { key: 0, label: words.season.allPlayers },
-              ...aspects.map(({ id, name }) => ({
-                key: id,
-                label: name,
-                iconUrl: art(aspectMeaning(id)),
-                tint: aspectTone(id),
-              })),
-            ],
-            chosen: race.board,
-            choose: actions.chooseBoard,
-          }),
-        ],
-        { pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16] },
-      ),
-      rule(),
+      ...(race.cards.length > 0 ? [boardTabs(race, actions, phone), rule()] : []),
       ...rosterParts(race, actions, phone),
     ],
   });
 
-function rosterParts({ board, roster }: SeasonRace, actions: SeasonActions, phone: boolean): UiNode[] {
-  if (roster.state === "failed")
-    return [
-      notice({ tint: "bad", line: words.seasonError, action: button(words.tryAgain, roster.retry), urgent: true }),
-    ];
+function rosterParts({ board, roster, note }: SeasonRace, actions: SeasonActions, phone: boolean): UiNode[] {
+  if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
   if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
   if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, playButton(actions))];
   return [
-    row([text(roster.heading, TYPE.label, TONE.muted)], { pad: [8, 16, 8, 16] }),
+    column([text(roster.heading, TYPE.label, TONE.muted), note !== null && read(note)], {
+      gap: 4,
+      pad: [8, 16, 8, 16],
+    }),
     list({
       key: `board-${board}`,
       entries: roster.rows,
       isOwn: ({ own }) => own,
-      figuresOf: ({ glory }) => [{ iconUrl: art("victory"), value: glory, label: words.aspectPage.glory }],
+      figuresOf: ({ figures }) => figures.map(({ icon: meaning, ...rest }) => ({ iconUrl: art(meaning), ...rest })),
       rowOf: (entry) => ({
         key: entry.key,
-        lead: [rankMark(entry.rank), aspectIcon(entry.aspect, 20)],
+        lead: [rankMark(entry.rank), entry.aspect !== null && aspectIcon(entry.aspect, 20)],
         title: playerName(entry, phone),
         press: entry.open,
       }),
@@ -389,7 +434,7 @@ const playerName = ({ face, own, aspect, sealed, order }: RosterRow, phone: bool
   name({
     grow: 1,
     own,
-    tint: aspectTone(aspect),
+    tint: aspect === null ? TONE.ink : aspectTone(aspect),
     portraitUrl: face.portraitUrl,
     seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
     crest: order
@@ -416,26 +461,7 @@ const yourStanding = (standing: StandingState | null, actions: SeasonActions, { 
     body: [
       column(
         [
-          row(
-            [
-              aspectIcon(aspect, 46),
-              column(
-                [
-                  text(name, TYPE.heading, TONE.ink, { lines: 1 }),
-                  row(
-                    [
-                      text(aspectName(aspect), TYPE.label, aspectTone(aspect)),
-                      order && icon(iconUrl(orderMeaning(order.orderId)), 16),
-                      order && text(order.orderName, TYPE.label, TONE.muted),
-                    ],
-                    { gap: 6, wrap: true, align: "center" },
-                  ),
-                ],
-                { grow: 1 },
-              ),
-            ],
-            { gap: 12, align: "center" },
-          ),
+          realmHead({ name, aspect, order }),
           figure({
             value: words.seasonBoard.progress(height),
             caption: words.aspectPage.height(height, finishHeight),
@@ -451,6 +477,76 @@ const yourStanding = (standing: StandingState | null, actions: SeasonActions, { 
           ),
         ],
         { gap: 16 },
+      ),
+    ],
+  });
+};
+
+const realmHead = ({
+  name: realm,
+  aspect,
+  order,
+}: Pick<StandingState, "name" | "order"> & { aspect: AspectId | null }) =>
+  row(
+    [
+      aspect !== null && aspectIcon(aspect, 46),
+      column(
+        [
+          text(realm, TYPE.heading, TONE.ink, { lines: 1 }),
+          row(
+            [
+              aspect !== null && text(aspectName(aspect), TYPE.label, aspectTone(aspect)),
+              order && icon(iconUrl(orderMeaning(order.orderId)), 16),
+              order && text(order.orderName, TYPE.label, TONE.muted),
+            ],
+            { gap: 6, wrap: true, align: "center" },
+          ),
+        ],
+        { grow: 1 },
+      ),
+    ],
+    { gap: 12, align: "center" },
+  );
+
+const DEEDS_A_ROW = 2;
+
+const yourResult = (result: ResultState): UiBox => {
+  const frame = { title: words.recap.season, iconUrl: art("crown"), attributes: { "data-result": result.state } };
+  if (result.state === "loading") return panel({ ...frame, body: [loadingRows(words.homeStep.loading, 3)] });
+  if (result.state === "failed") return panel({ ...frame, body: [failed(failureLine("results"), result.retry)] });
+  const { figures, deeds, share } = result;
+  const deedRows = Array.from({ length: Math.ceil(deeds.length / DEEDS_A_ROW) }, (_, index) =>
+    deeds.slice(index * DEEDS_A_ROW, (index + 1) * DEEDS_A_ROW),
+  );
+  return panel({
+    ...frame,
+    body: [
+      column(
+        [
+          realmHead(result),
+          row(
+            figures.map(({ value, label }) => figure({ key: label, value, caption: label, well: true, grow: 1 })),
+            { gap: 8, align: "stretch" },
+          ),
+          ...deedRows.map((deedRow) =>
+            row(
+              deedRow.map(({ icon: meaning, value, label }) =>
+                figure({
+                  key: label,
+                  value,
+                  caption: label,
+                  iconUrl: meaning && art(meaning),
+                  layout: "beside",
+                  align: "start",
+                  grow: 1,
+                }),
+              ),
+              { gap: 8 },
+            ),
+          ),
+          button(words.share.share, share, { kind: "primary", iconUrl: art("share") }),
+        ],
+        { gap: 12 },
       ),
     ],
   });

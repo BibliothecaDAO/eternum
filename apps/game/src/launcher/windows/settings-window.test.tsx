@@ -57,6 +57,15 @@ it("offers a visitor sign-in, and nothing of an account", async () => {
     expect(page.text()).not.toContain(accountRow);
 });
 
+it("opens the terms, the privacy policy and the credits beside the game, signed in or not", async () => {
+  visitor();
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  await openSettings();
+  for (const word of ["terms", "privacy", "credits"] as const) await page.press(words.footer.short[word]);
+  expect(opened.mock.calls.map(([address]) => address)).toEqual(["/terms", "/privacy", "/credits"]);
+  opened.mockRestore();
+});
+
 it("asks before it signs a player out, and keeps them signed in when they stay", async () => {
   player = signInTestPlayer();
   const signOut = vi.spyOn(identityClient, "signOut").mockResolvedValue();

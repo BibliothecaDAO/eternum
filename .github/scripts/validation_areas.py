@@ -204,6 +204,7 @@ AREAS = {
         "apps/realms/server/error-message.ts",
         "apps/realms/server/evm-nodes.ts",
         "apps/realms/server/paymaster.ts",
+        "apps/realms/scripts/season-one-*",
         "deploy/release/**",
         "deploy/shard/**",
         "scripts/generate-realm-metadata.py"

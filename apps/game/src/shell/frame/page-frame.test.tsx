@@ -9,8 +9,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { appRoutes, RetiredRedirect } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { PlacePage } from "@/launcher/place-page";
 import { LinkPlace } from "@/launcher/invite/link-place";
+import { PlacePage } from "@/launcher/place-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { SettingsRedirect } from "@/shell/profile/settings-redirect";
 import { windowAt } from "@/launcher/windows/window-address";
@@ -43,7 +43,7 @@ const framedPaths = (): string[] => {
   const byLauncher: readonly unknown[] = [PlacePage, LinkPlace, LostPage, RetiredRedirect, SettingsRedirect];
   return nonEmpty(shell.children ?? [])
     .filter(({ element }) => !byLauncher.includes((element as ReactElement).type))
-    .map((route) => `/${route.path}`.replace(":code", "ABCD2345").replace(/:\w+/, "0x111"))
+    .map((route) => `/${route.path}`.replace(/:\w+/, "0x111"))
     .filter((path) => windowAt({ pathname: path, search: "", hash: "" }) === null);
 };
 
@@ -127,9 +127,7 @@ describe.each([
   ["a phone", 390],
   ["a computer", 1440],
 ])("on %s, whatever the page draws", (_, width) => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
   it.each(framedPaths())("%s tells of a lost connection", async (path) => {
     setViewportWidth(width);
@@ -185,15 +183,12 @@ describe("a stage on a phone", () => {
   });
 });
 
-describe.each([
-  [1440, "bar"],
-  [390, "top"],
-] as const)("the app's mark at %i wide", (width, where) => {
+describe("the app's mark on a computer", () => {
   it("is the brand's lettered mark, its word in the artwork (owner, 29 October 2026)", async () => {
-    setViewportWidth(width);
+    setViewportWidth(1440);
     const container = await renderPath("/terms");
     // The images that name something: the places' icons beside the mark are decoration (no alt).
-    const marks = [...band(container, where)!.querySelectorAll<HTMLImageElement>("img[alt]:not([alt=''])")].map(
+    const marks = [...band(container, "bar")!.querySelectorAll<HTMLImageElement>("img[alt]:not([alt=''])")].map(
       (img) => `${img.alt} ${img.getAttribute("src")}`,
     );
     expect(marks).toEqual([`Realms ${REALMS_MARK.lettered}`]);

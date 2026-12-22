@@ -53,7 +53,9 @@ const render = async (node: ReactNode) => {
     text: () => document.body.textContent ?? "",
     press: (label: string) =>
       act(async () =>
-        [...document.body.querySelectorAll("button")].find((button) => button.textContent === label)?.click(),
+        [...document.body.querySelectorAll("button")]
+          .find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label)!
+          .click(),
       ),
     done: async () => {
       await act(async () => root.unmount());

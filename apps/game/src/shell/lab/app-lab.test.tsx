@@ -2,10 +2,11 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
@@ -40,10 +41,13 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityUsername: (session: { user: { id: string; name: string } }) =>
     session.user.name === session.user.id ? null : session.user.name,
 }));
-vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
+vi.mock("@/launcher/results-page", () => ({ ResultsPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
+beforeEach(standWithNoLand);
 afterEach(async () => {
+  await leaveLauncherPages();
+  vi.restoreAllMocks();
   await act(async () => root?.unmount());
   container?.remove();
   vi.unstubAllGlobals();
@@ -138,8 +142,6 @@ it("draws a new account's refused name as refused", async () => {
   expect(lab.querySelector('input[aria-invalid="true"]')).not.toBeNull();
 });
 
-// The pages this file draws for real: a reading page and the terms, neither one any place holds (qa-app-1 P3-3:
-// the legal pages lit What's new).
 it.each([
   ["pre-registration", []],
   ["terms", []],

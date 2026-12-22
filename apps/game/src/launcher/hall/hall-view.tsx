@@ -9,7 +9,6 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { openedFrom } from "@/shell/frame/opened-from";
 import { useRealmsAccount } from "@/shell/herald";
-import { NothingHere } from "@/shell/not-found";
 import { PartnerCheckFlow, usePartners } from "@/shell/partners/partner-check";
 import { realmsIdOfPlayerKey } from "@/shell/profile/player-route";
 import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/season-standing";
@@ -26,6 +25,7 @@ import { placeFrame } from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { LostCard } from "../windows/lost-page";
 import { serviceFailure, useReportedFailure } from "../windows/service-failure";
 import {
   guestHall,
@@ -85,7 +85,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const [opened, openWindow] = useState<HallWindow | null>(null);
   const player = useHallPlayer(account, true, useOwnSeasonStanding(account));
   const realms = useHeldRealmsView();
-  const wins = useHallWins(account);
+  const wins = useHallWins(account, true);
   const wallet = useHallWallet(owner);
   const friends = useHallFriends();
   const { privyAppId } = usePartners(owner);
@@ -129,7 +129,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
 
 const NamedHall = ({ playerKey }: { playerKey: string }) => {
   const realmsId = realmsIdOfPlayerKey(playerKey);
-  if (realmsId === null) return <NothingHere />;
+  if (realmsId === null) return <LostCard />;
   return <ReadHall realmsId={realmsId} />;
 };
 
@@ -152,7 +152,7 @@ const OtherHall = ({ account, realmsId }: { account: string; realmsId: string })
   const location = useLocation();
   const identity = useIdentitySession();
   const player = useHallPlayer(account, false, useSeasonStanding(account, false));
-  const wins = useHallWins(account);
+  const wins = useHallWins(account, false);
   const { openConversation } = useRealtimeChatActions();
   const { muted, toggle } = useMute(realmsId);
   const nothing = () => {};
