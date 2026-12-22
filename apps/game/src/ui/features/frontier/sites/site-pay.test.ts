@@ -1,4 +1,5 @@
 import { readPlateReward } from "@/three/map-plates/plate-reward";
+import { nonEmpty } from "@/testing/non-empty";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { configManager, type SiteKind } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT, resourceName, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -46,7 +47,7 @@ afterEach(() => vi.restoreAllMocks());
 it.each(RINGS)("says on the card and the plate the $share% the contract pays in layer $layer, ring $ring", (place) => {
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
   const amount = (place.troops * place.share) / 100;
-  for (const [kind, resourceId] of Object.entries(PAID) as [keyof typeof PAID, ResourcesIds][]) {
+  for (const [kind, resourceId] of nonEmpty(Object.entries(PAID) as [keyof typeof PAID, ResourcesIds][])) {
     const { store, site, structure } = siteInRing(kind, place);
     const card = readSiteCard(store, site, structure, null).payout;
     const plate = readPlateReward(store, { entityId: SITE });

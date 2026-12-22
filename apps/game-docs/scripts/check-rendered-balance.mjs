@@ -426,8 +426,8 @@ export const frontierPhrases = (
     {
       page: "frontier/oaths",
       phrases: [
-        `to open a pick of ${n(contract.oathDrawCount)} Oaths and remove the shrine.`,
-        `award a pick of ${n(contract.oathDrawCount)} Oaths to the army that lands the last hit.`,
+        `to open an Oath pick of ${n(contract.oathDrawCount)} Oaths and remove the shrine.`,
+        `Clearing one opens an Oath pick of ${n(contract.oathDrawCount)} Oaths for the army that lands the last hit and pays no resources.`,
         `All ${aspectOrderCount} Oaths`,
         ...aspectOrders.map(
           (order) =>

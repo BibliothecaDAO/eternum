@@ -179,7 +179,7 @@ describe("the tile card", () => {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
       expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(host.querySelector("header [aria-label=`${BEASTS.troll.name} 1,100`]")).not.toBeNull();
+      expect(host.querySelector(`header [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
@@ -626,7 +626,7 @@ it("takes what the realm's production fills out of a camp's pay as the clock run
         {
           model: "ResourceBalance",
           key: store.wireKeyOf("ResourceBalance", labor) ?? "0x7a1",
-          value: { ...labor, balance: String((limit - 900n) * RESOURCE_PRECISION_BIGINT) },
+          value: { ...labor, balance: String((limit - 700n) * RESOURCE_PRECISION_BIGINT) },
         },
         {
           model: "ResourceProduction",
@@ -642,9 +642,9 @@ it("takes what the realm's production fills out of a camp's pay as the clock run
         },
       ] as never),
     );
-    expect(host.textContent).toContain("+900");
+    expect(host.textContent).toContain("+700");
     runTo(360);
-    expect(host.textContent).toContain("+800");
+    expect(host.textContent).toContain("+600");
   } finally {
     unmount();
   }
