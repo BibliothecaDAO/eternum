@@ -42,6 +42,8 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
 const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
   const { aspect, completed, action, line = "" } = lesson;
   const { type, tone } = look;
+  const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
+  const taught = [text(line, type.body, tone.ink, { shrink: true }), action && lessonAction(action, look)];
   return questPanel(
     {
       tint: completed ? "good" : look.aspect[aspect],
@@ -50,34 +52,28 @@ const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiB
       kicker: lesson.speaker,
       title: lesson.shownTitle,
       label: `${lesson.speaker}: ${lesson.title}`,
-      controls: [...skipControls(lesson, look), !lesson.skipping?.asked && questClose(lesson.close, look)],
+      controls: [!look.phone && skips, !lesson.skipping?.asked && questClose(lesson.close, look)],
       attributes: lesson.attributes,
       body: [
         questLine(
-          [
-            text(line, type.body, tone.ink, { shrink: true }),
-            action &&
-              row(
-                [
-                  image(iconUrl(action.icon), ACTION_ICON_SIZE),
-                  text(action.label, type.strong, tone.gold, { shrink: true }),
-                ],
-                {
-                  gap: 6,
-                  align: "center",
-                  shrink: true,
-                  element: { tag: "span", attributes: { "data-tutorial-action": "" } },
-                },
-              ),
-          ],
+          [look.phone ? column(taught, { grow: 1, gap: 4 }) : row(taught, { grow: 1, gap: 6, align: "center" })],
           completed ? questDone(words.opening.completedLabel, look) : undefined,
         ),
+        look.phone && skips,
       ],
     },
     look,
     width,
   );
 };
+
+const lessonAction = ({ icon, label }: NonNullable<EmissaryLesson["action"]>, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl(icon), ACTION_ICON_SIZE), text(label, type.strong, tone.gold, { shrink: true })], {
+    gap: 6,
+    align: "center",
+    shrink: true,
+    element: { tag: "span", attributes: { "data-tutorial-action": "" } },
+  });
 
 const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiBox[], width: number): UiBox =>
   kitOf(look).plate(
