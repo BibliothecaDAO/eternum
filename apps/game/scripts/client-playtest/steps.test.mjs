@@ -1427,10 +1427,10 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
           return;
         document.body.insertAdjacentHTML(
           "beforeend",
-          `<div data-rail-panel><section data-kit-sheet aria-label="Deploy">
+          `<div data-frontier-rail><section data-kit-sheet aria-label="Deploy">
             <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
             <div data-size-row=""><input type="range" /></div>
-            <div class="ui-window__foot"><button data-kind="primary">Deploy</button></div>
+            <button aria-label="Deploy"></button>
           </section></div>`,
         );
       },

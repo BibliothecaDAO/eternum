@@ -31,11 +31,11 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
-import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { StructureType, TroopType } from "@bibliothecadao/types";
+import { StructureType } from "@bibliothecadao/types";
 import { ReinforceSheet, useSelectedReinforcement } from "./reinforce";
 import { transferArmies } from "./transfer-fixture";
 import { words } from "@/ui/design-system/kit/words";
+import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -113,6 +113,7 @@ const render = (fixture: ReturnType<typeof armyBesideHome>, tile = fixture.besid
         value={{ store: fixture.store, systemCalls: { explorer_add: add } } as never}
         account={{ address: "0x111" } as never}
       >
+        <DrawnSheet />
         <Card realm={fixture.realm as never} onClose={close} />
       </GameProvider>,
     ),
@@ -128,8 +129,19 @@ const press = async (text: string) => {
   expect(button(text)).toBeDefined();
   await act(async () => button(text)!.click());
 };
-const troops = () => host.querySelector(".reinforce-army__troops")?.textContent ?? null;
-const wheat = () => host.querySelector('.ui-price [role="img"]')?.getAttribute("aria-label") ?? null;
+const troops = () => {
+  const change = host.querySelector("[data-troop-change]");
+  return change && [...change.children].map((part) => part.textContent).join(" ");
+};
+const field = () => host.querySelector<HTMLInputElement>("[data-size-row] input:not([type=range])")!;
+const slider = () => host.querySelector<HTMLInputElement>("[data-size-row] input[type=range]")!;
+const give = (control: HTMLInputElement, value: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(control, value);
+    control.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const typeCount = (value: string) => give(field(), value);
+const wheat = () => host.querySelector('[role="img"][aria-label$=" Wheat"]')?.getAttribute("aria-label") ?? null;
 
 it("opens on the army beside the realm at the most it can take, and names the troops it adds on Reinforce", async () => {
   const fixture = armyBesideHome();
@@ -140,20 +152,15 @@ it("opens on the army beside the realm at the most it can take, and names the tr
   expect(wheat()).toBe("840 Wheat");
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="One fewer"]')!.click());
   expect(button("Reinforce")?.textContent).toBe("Reinforce +419");
-  const field = host.querySelector<HTMLInputElement>(".size-row .ui-field input")!;
-  const slider = host.querySelector<HTMLInputElement>("input[type=range]")!;
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "300");
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  expect([field.value, slider.value, troops(), button("Reinforce")?.textContent]).toEqual([
+  typeCount("300");
+  expect([field().value, slider().value, troops(), button("Reinforce")?.textContent]).toEqual([
     "300",
     "300",
     "600 → 900",
     "Reinforce +300",
   ]);
   await press("Max");
-  expect([field.value, slider.value]).toEqual(["420", "420"]);
+  expect([field().value, slider().value]).toEqual(["420", "420"]);
   await press("Reinforce");
   expect(add).toHaveBeenCalledOnce();
   expect(add.mock.calls[0][0]).toMatchObject({
@@ -204,12 +211,8 @@ it("keeps a typed count equal to Max as the wheat grows, and lowers it only when
   const fixture = armyBesideHome();
   fixture.holdWheat(100);
   render(fixture);
-  const field = host.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
-  for (const typed of ["49", "50"])
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, typed);
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+  typeCount("49");
+  typeCount("50");
   expect(troops()).toBe("600 → 650");
   act(() => fixture.holdWheat(200));
   expect(troops()).toBe("600 → 650");
@@ -265,11 +268,7 @@ it("still sends a count above Max that the wheat pays for, as the contract takes
   const { add } = render(fixture);
   await press("Max");
   expect(troops()).toBe("600 → 600");
-  const slider = host.querySelector<HTMLInputElement>("input[type=range]")!;
-  act(() => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(slider, "25");
-    slider.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  give(slider(), "25");
   expect(troops()).toBe("600 → 625");
   expect(wheat()).toBe("50 Wheat");
   await press("Reinforce");
@@ -341,17 +340,14 @@ it("reinforces through an Outpost with its id and refuses it after the army leav
         value={{ store: fixture.store, systemCalls: { explorer_add: add } } as never}
         account={{ address: "0x111" } as never}
       >
+        <DrawnSheet />
         <Card realm={fixture.realm as never} onClose={() => {}} />
       </GameProvider>,
     ),
   );
   expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Reinforce 600 Knights");
-  expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(711));
+  expect(host.querySelector("[data-kit-sheet]")?.textContent).toContain(siteName(711));
   expect(host.textContent).toContain(words.reinforce.stockReady("420"));
-  expect(host.querySelector(".reinforce-source [data-icon]")?.getAttribute("data-icon")).toBe(
-    troopTypeMeaning(TroopType.Knight),
-  );
-  expect(host.querySelector('[data-icon="troops"]')).toBeNull();
   expect(host.textContent).toContain("Ends in");
   await press("Max");
   await press("Reinforce");

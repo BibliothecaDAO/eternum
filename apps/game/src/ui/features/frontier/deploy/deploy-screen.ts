@@ -10,7 +10,7 @@ import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { heldOaths } from "@bibliothecadao/eternum";
 import { formatExact, formatWait, sharedWords, type TroopType } from "@bibliothecadao/types";
 
-import { staminaBar } from "../army/army-parts";
+import { iconLine, staminaBar } from "../army/army-parts";
 import { oathName, oathRule } from "../army/oath-details";
 import { combatMarkOf } from "../sites/combat-mark";
 import { pricesOf } from "../sites/site-card-screen";
@@ -167,18 +167,13 @@ const deploySize = ({ troopSelection, count = 0, amount, onCount, wheatLimit }: 
         touch: look.phone,
         onSize: onCount,
       }),
-      wheatLimit !== undefined && wheatLimit.troops > 0 && wheatLine(wheatStopLine(wheatLimit), look),
+      wheatLimit !== undefined &&
+        wheatLimit.troops > 0 &&
+        iconLine("wheat", wheatStopLine(wheatLimit), look, { "data-deploy-wheat": "" }),
     ],
     { gap: 6 },
   );
 };
-
-const wheatLine = (line: string, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("wheat"), 16), text(line, type.label, tone.muted, { shrink: true })], {
-    gap: 6,
-    align: "center",
-    element: { tag: "p", attributes: { "data-deploy-wheat": "" } },
-  });
 
 const openSlots = (
   open: SlotStart[],

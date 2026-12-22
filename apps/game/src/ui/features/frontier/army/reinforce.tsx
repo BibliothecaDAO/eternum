@@ -1,31 +1,20 @@
-import "./reinforce.css";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import {
-  HudButton,
-  HudChip,
-  HudLine,
-  HudNotice,
-  HudPortrait,
-  HudPrice,
-  HudSheet,
-  HudWindowFoot,
-} from "@/ui/design-system/kit/hud-elements";
 import { realmShortfall, shortfallLine, type Stock } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { configManager, isSupplyPost, readExpeditionRules, siteDisplayName } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
+import { frontierTroopName } from "@bibliothecadao/types";
 import { useCallback } from "react";
 import { type March, wheatStopLine, wheatStopsAt } from "../deploy/deploy-plan";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
-import { TARGET_MARKS } from "../sites/site-marks";
-import { SizeRow } from "../size-row";
 import { dayClock } from "../hud/day-clock";
+import { useFrameSheet } from "../use-frame-sheet";
 import { reinforcementSource, type ReinforcePlan } from "./reinforce-plan";
+import { type ReinforceView, reinforceScreen } from "./reinforce-screen";
 import { REINFORCE_MODELS, useReinforceOrder } from "./use-reinforce-order";
 
 export const useSelectedReinforcement = (
@@ -89,95 +78,50 @@ export const ReinforceSheet = ({
     army,
     post?.id,
   );
-
-  return (
-    <HudSheet
-      label={words.reinforce.title(army.label)}
-      cue={post && <HudChip icons={[TARGET_MARKS.VeilBoss.icon]}>{post.name}</HudChip>}
-      onClose={onClose}
-    >
-      {plan && (
-        <>
-          <ArmyGain army={army} before={plan.current} gain={shown} />
-          <div className="reinforce-size">
-            <SizeRow
-              label={words.deploy.howMany(words.troops)}
-              value={shown}
-              most={range.wheatMax}
-              max={range.max}
-              disabled={range.wheatMax === 0 || sending}
-              onChange={choose}
-            />
-          </div>
-        </>
-      )}
-      {plan && march && <ReinforceLimit plan={plan} march={march} wheatStop={wheatStop} wheat={wheat} />}
-      {plan && <ReinforceSource icon={army.art} stock={plan.stock} post={post !== undefined} />}
-      {plan && range.wheatMax > 0 && (
-        <HudWindowFoot note={<HudPrice prices={[{ of: "wheat", amount: plan.raise.wheatFor(shown) }]} />}>
-          <HudButton
-            kind="primary"
-            icon="military"
-            disabled={shown === 0}
-            busy={sending ? words.reinforce.sending : undefined}
-            onClick={reinforce}
-          >
-            {words.reinforce.verbAmount(formatExact(shown))}
-          </HudButton>
-        </HudWindowFoot>
-      )}
-    </HudSheet>
-  );
+  const endsIn = useOutpostEnds();
+  const title = words.reinforce.title(army.label);
+  const view: ReinforceView = {
+    title,
+    post: post && { name: post.name, endsIn },
+    order: plan
+      ? {
+          army: {
+            art: army.art,
+            name: frontierTroopName(army.troopsFact.category) ?? words.troops,
+            before: plan.current,
+          },
+          adding: shown,
+          amount: { most: range.wheatMax, max: range.max },
+          limit: march ? reinforceLimit(plan, march, wheatStop, wheat) : null,
+          stock: plan.stock,
+          wheatCost: plan.raise.wheatFor(shown),
+        }
+      : undefined,
+    sending,
+    onSize: choose,
+    onReinforce: reinforce,
+    onClose,
+  };
+  useFrameSheet({ label: title, close: onClose, build: (space) => reinforceScreen(view, space) });
+  return null;
 };
 
-const ReinforceSource = ({ icon, stock, post }: { icon: DockArmy["art"]; stock: number; post: boolean }) => (
-  <div className="reinforce-source">
-    <HudLine icon={icon} line={words.reinforce.stockReady(formatExact(stock))} />
-    {post && <SupplyPostEnds />}
-  </div>
-);
-
-const SupplyPostEnds = () => {
+const useOutpostEnds = (): string => {
   const { setup } = useGame();
   const rules = readExpeditionRules(setup.store, configManager.getActiveGameId());
   const now = useCurrentDefaultTick();
-  return (
-    <HudLine icon="hourglass" line={words.supplyPost.endsIn(rules ? dayClock(rules, now).secondsLeft : undefined)} />
-  );
+  return words.supplyPost.endsIn(rules ? dayClock(rules, now).secondsLeft : undefined);
 };
 
-const ArmyGain = ({ army, before, gain }: { army: DockArmy; before: number; gain: number }) => (
-  <div data-supply-army className="reinforce-army">
-    <HudPortrait icon={army.art} label={words.troops} />
-    <span className="reinforce-army__words">
-      <b>{frontierTroopName(army.troopsFact.category) ?? words.troops}</b>
-      <span className="reinforce-army__troops">
-        {formatExact(before)} <span className="reinforce-army__arrow">→</span>{" "}
-        <span className="reinforce-army__after">{formatExact(before + gain)}</span>
-      </span>
-    </span>
-    <HudChip icons={[army.art]} label={words.troops} tone="good">
-      {formatShort(gain, { signed: true })}
-    </HudChip>
-  </div>
-);
-
-/** Why the count stops where it does: no such troops at home, the army at its cap, or the wheat at the most. */
-const ReinforceLimit = ({
-  plan,
-  march,
-  wheatStop,
-  wheat,
-}: {
-  plan: ReinforcePlan;
-  march: March;
-  wheatStop: ReturnType<typeof wheatStopsAt>;
-  wheat: Stock;
-}) => {
-  if (plan.current >= plan.cap) return <HudNotice tone="warn" line={words.transferTroops.cap(plan.cap)} />;
-  if (plan.stock === 0) return <HudNotice tone="bad" line={words.noTroopsAtHome} />;
+const reinforceLimit = (
+  plan: ReinforcePlan,
+  march: March,
+  wheatStop: ReturnType<typeof wheatStopsAt>,
+  wheat: Stock,
+): NonNullable<ReinforceView["order"]>["limit"] => {
+  if (plan.current >= plan.cap) return { kind: "cap", line: words.transferTroops.cap(plan.cap) };
+  if (plan.stock === 0) return { kind: "no-troops", line: words.noTroopsAtHome };
   if (!wheatStop) return null;
-  if (wheatStop.troops > 0) return <HudLine icon="wheat" line={wheatStopLine(wheatStop)} />;
-  const line = shortfallLine(realmShortfall("wheat", wheat, plan.raise.wheatToGo(1, march)));
-  return <HudNotice tone="bad" icon="wheat" line={line} />;
+  if (wheatStop.troops > 0) return { kind: "wheat-stop", line: wheatStopLine(wheatStop) };
+  return { kind: "no-wheat", line: shortfallLine(realmShortfall("wheat", wheat, plan.raise.wheatToGo(1, march))) };
 };

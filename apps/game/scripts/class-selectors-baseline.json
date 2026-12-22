@@ -54,7 +54,6 @@
   "apps/game/src/ui/features/frontier/army/frontier-army.test.tsx": 9,
   "apps/game/src/ui/features/frontier/army/oath-pick.test.tsx": 25,
   "apps/game/src/ui/features/frontier/army/oath-sockets.test.tsx": 3,
-  "apps/game/src/ui/features/frontier/army/reinforce.test.tsx": 5,
   "apps/game/src/ui/features/frontier/army/transfer-troops.test.tsx": 3,
   "apps/game/src/ui/features/frontier/aspect/aspect-page.test.tsx": 2,
   "apps/game/src/ui/features/frontier/aspect/aspect-race-canvas.test.tsx": 1,
