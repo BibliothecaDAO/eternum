@@ -121,14 +121,6 @@ function generatedSeasonOne(): Design {
         ResourcesIds.Wheat,
       ),
     },
-    opensAtLevel: {
-      range: research.RANGE_LEVEL,
-      scoutsLodge: research.SCOUTS_LODGE_LEVEL,
-      conscriptionCamp: research.CONSCRIPTION_CAMP_LEVEL,
-      storeroom: research.STOREROOM_LEVEL,
-      rationsDepot: research.RATIONS_DEPOT_LEVEL,
-      supplyYard: research.SUPPLY_YARD_LEVEL,
-    },
     research: generatedResearch(),
     armies: {
       slots: definition.troops.army_slots,
