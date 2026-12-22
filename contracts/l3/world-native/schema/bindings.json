@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05",
+  "schemaIdentity": "af2da3be60cafb3286505988f8f2d86fef9ea89cdd71afeb7e650ebf0f660b39",
   "commandAbi": [
     {
       "type": "interface",
@@ -1225,6 +1225,14 @@
     },
     {
       "name": "PackClaimed",
+      "scope": "game"
+    },
+    {
+      "name": "AccountPackClaimed",
+      "scope": "deployment"
+    },
+    {
+      "name": "BoonPackClaimed",
       "scope": "game"
     },
     {
