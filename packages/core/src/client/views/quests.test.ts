@@ -305,8 +305,15 @@ describe("Upgrade, read from the Realm's last purchase", () => {
 
   it("stays unknown while the last purchase is not known", () => {
     const { store, read } = upgradeFixture(null);
+    store.applyFacts([
+      {
+        model: "QuestProgress",
+        key: "1:7",
+        value: { game_id: 1, home: 7, day: UPGRADE_DAY, progress: 0, completed_level: 0 },
+      },
+    ]);
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x222", timestamp: 100 });
-    expect(read()?.unknown).toBeDefined();
+    expect(read()?.unknown).toBe("OUTSIDE_SNAPSHOT_SCOPE: QuestUpgrade");
   });
 });
 
