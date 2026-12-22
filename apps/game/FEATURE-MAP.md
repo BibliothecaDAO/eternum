@@ -767,7 +767,8 @@ empire at true scale. City and kingdom have warm upper glass; empire has four lo
 windows. The treatment is baked into the three production models; there is no window-treatment selector. Settlement and
 wonders keep their own materials. A realm wearing a Devcon or Golden Devcon skin draws that kit (`devcon-realm-kit.ts`)
 on the map and cuts its realm view's castle and walls from it: `/lab/game?scenario=devcon-skin&scene=hex` and
-`scenario=devcon-golden-skin`, the built Kingdom in a dev game.
+`scenario=devcon-golden-skin`, the built Kingdom of an account that holds the skin. A neighbour's skin is drawn the
+same: `scenario=neighbour-skin`, then **Season** and **Visit** on the second realm.
 
 ### Troops on the map
 

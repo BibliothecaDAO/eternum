@@ -291,7 +291,11 @@ const accountHolding = (
 ): { signedIn: boolean; games: ReturnType<typeof game>[] } => ({
   signedIn: true,
   games: [
-    { ...frontier(true), realm_skin_enabled: true, player_state: { ...owned, ...state, skins } },
+    {
+      ...frontier(true),
+      realm_skin_enabled: true,
+      player_state: { ...owned, structures: [{ ...REALM, aspect: 2 }], ...state, skins },
+    },
     liveBlitz(false),
     eternum,
   ],
