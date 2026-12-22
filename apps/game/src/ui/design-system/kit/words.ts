@@ -167,7 +167,6 @@ const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: nu
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;
 };
 
-const PLAYERS = { one: "player", other: "players" } as const;
 const COUNTDOWN_WORDS = {
   opens: (date: string) => `Opens ${date}`,
   line: (aspectCount: number, days: number | null) =>
@@ -197,15 +196,15 @@ const PRESEASON_WORDS = {
   line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
   registered: "You are pre-registered",
   register: "Pre-register",
-  count: (players: number) => `${formatCount(players, PLAYERS)} pre-registered`,
+  count: (players: number) => `${formatCount(players, COUNT_WORDS.player)} pre-registered`,
   prizes: "Prizes",
   winRealmsNft: "Win a Realms NFT",
-  opensAt: (players: number) => `Opens at ${formatCount(players, PLAYERS)}`,
+  opensAt: (players: number) => `Opens at ${formatCount(players, COUNT_WORDS.player)}`,
   rules: "Rules",
   rulesTitle: (season: number) => `${sharedWords.seasonName(season)} pre-registration rules`,
   ticket: `Pre-register, then finish ${PREREGISTRATION_TICKETS.questsNeeded} of the first ${PREREGISTRATION_TICKETS.questDays} daily quests to earn ${formatCount(PREREGISTRATION_TICKETS.own, { one: "ticket", other: "tickets" })}.`,
   friendTicket: `+1 ticket for each friend who joins through your link and earns a ticket (up to ${PREREGISTRATION_TICKETS.mostForFriends}).`,
-  level: (players: number) => formatCount(players, PLAYERS),
+  level: (players: number) => formatCount(players, COUNT_WORDS.player),
   prize: {
     seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
     "welcome-pack": (count: number) =>
@@ -1552,11 +1551,9 @@ const WALLET_PAY_WORDS = {
 
 const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${sharedWords.fragments.other}`,
-  noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
   walletPay: WALLET_PAY_WORDS,
   webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
-  paymentMethodLabel: "Pay with",
   rails: PAY_RAIL_NAMES,
   methods: {
     stripe: PAY_RAIL_NAMES.stripe,
@@ -1960,7 +1957,6 @@ const PURCHASES_WORDS = {
   bought: "What you bought",
   credited: "Credited to your account",
   nothingBought: "Nothing bought yet.",
-  nothingCredited: "Nothing credited yet.",
   refunded: "Refunded",
   codeRedeemed: "Code redeemed",
   game: (gameId: number) => `Game ${formatExact(gameId)}`,

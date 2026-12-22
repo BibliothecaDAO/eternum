@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { identityClient } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
+import { useAnnouncedBanner } from "@/shell/standing-prompts";
 import { settled } from "@/testing/launcher-page";
 import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -85,7 +86,12 @@ const confirm = async (verb: string) => {
   await page.press(verb);
 };
 
-const buy = async (rail: "evm" | "solana") => {
+const HeadlineBanner = () => {
+  useAnnouncedBanner("news:1");
+  return null;
+};
+
+const buy = async (rail: "evm" | "solana", beside: ReactNode = null) => {
   vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 1_000 });
   vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [] });
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation(async ({ seen }) => ({
@@ -95,14 +101,17 @@ const buy = async (rail: "evm" | "solana") => {
   useConnected.setState({ wallet: MASK() });
   const onDone = vi.fn();
   page = await openWindowInTestPage(
-    <DeliveryWindow
-      inFlight={{ ...PAID, rail }}
-      questBonusPercent={null}
-      onSettled={() => {}}
-      onAgain={() => {}}
-      onClose={() => {}}
-      onDone={onDone}
-    />,
+    <>
+      {beside}
+      <DeliveryWindow
+        inFlight={{ ...PAID, rail }}
+        questBonusPercent={null}
+        onSettled={() => {}}
+        onAgain={() => {}}
+        onClose={() => {}}
+        onDone={onDone}
+      />
+    </>,
   );
   await settled(() => expect(page.button(words.shop.collect)).toBeTruthy());
   await act(async () => {});
@@ -208,6 +217,14 @@ it("offers the Ethereum wallet that just paid as a backup, once, and takes no fo
   await page.press(said.offerNo);
   expect(onDone).toHaveBeenCalledOnce();
   expect(useOpeningStore.getState().seen.has("backup-offer")).toBe(true);
+});
+
+it("collects at once under a headline banner, and keeps the backup offer for the next Ethereum payment", async () => {
+  standAs("open");
+  expect(await buy("evm", <HeadlineBanner />)).toHaveBeenCalledOnce();
+  await page.close();
+  await buy("evm");
+  await settled(() => expect(page.text()).toContain(said.offer(BACKUP)));
 });
 
 it("offers nothing after a Solana payment, or to a player who has a backup", async () => {

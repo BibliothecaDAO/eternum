@@ -8,7 +8,7 @@ import {
   menuOptionId,
 } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import type { AspectId } from "@bibliothecadao/types";
+import { MESSAGE_MAX_LENGTH, type AspectId } from "@bibliothecadao/types";
 import type { MentionablePlayer } from "../../hooks/use-chat-mentions";
 import { insertMention, mentionChoices, typedMention } from "../../model/mentions";
 import type { SharedPlace } from "../../model/place";
@@ -45,7 +45,7 @@ export function MessageComposer({
   disabled = false,
   isSending = false,
   minLength = 1,
-  maxLength = 2000,
+  maxLength = MESSAGE_MAX_LENGTH,
   mentions = NO_MENTIONS,
   replying,
 }: MessageComposerProps) {
