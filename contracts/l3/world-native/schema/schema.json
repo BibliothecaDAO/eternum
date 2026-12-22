@@ -95,6 +95,7 @@
       "DOCTRINE_KNIGHTS": 1,
       "DOCTRINE_ARCHERS": 2,
       "DOCTRINE_SCOUTS": 3,
+      "HOMECOMING_RESEARCH": 9,
       "OATH_SLOTS_FIRST": 1,
       "STOREROOM": 2,
       "WORKSHOP": 25,
@@ -6268,6 +6269,60 @@
       }
     },
     {
+      "name": "RealmHomecoming",
+      "identity": "0x5265616c6d486f6d65636f6d696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128",
+          "id": "0x6b6e6967687473",
+          "feltLength": 1
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128",
+          "id": "0x61726368657273",
+          "feltLength": 1
+        },
+        {
+          "name": "scouts",
+          "type": "core::integer::u128",
+          "id": "0x73636f757473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No troops ever came home to this realm at nightfall."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -6328,6 +6383,12 @@
           "name": "doctrine_step_bps",
           "type": "core::integer::u16",
           "id": "0x646f637472696e655f737465705f627073",
+          "feltLength": 1
+        },
+        {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16",
+          "id": "0x686f6d65636f6d696e675f737465705f627073",
           "feltLength": 1
         },
         {
@@ -10978,6 +11039,10 @@
           "type": "core::integer::u16"
         },
         {
+          "name": "homecoming_step_bps",
+          "type": "core::integer::u16"
+        },
+        {
           "name": "rows",
           "type": "core::array::Span::<world_native::research::ResearchRow>"
         }
@@ -11023,6 +11088,28 @@
         },
         {
           "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::resources::RealmHomecoming": {
+      "type": "struct",
+      "name": "world_native::resources::RealmHomecoming",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "knights",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "archers",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "scouts",
           "type": "core::integer::u128"
         }
       ]
@@ -12552,5 +12639,5 @@
       ]
     }
   },
-  "identity": "1152a8dcab5121722339d85f0b1803aa5e9b881b629324077a3f4731898d6972"
+  "identity": "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05"
 }

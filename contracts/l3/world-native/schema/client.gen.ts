@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "1152a8dcab5121722339d85f0b1803aa5e9b881b629324077a3f4731898d6972";
+export const nativeFactSchemaIdentity = "a17123856f6b393fd28e1f27c8a78801f2a6c8c634e9dc045b1ff22a2b20fd05";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -101,6 +101,7 @@ export const nativeIdentifiers = {
     "DOCTRINE_KNIGHTS": 1,
     "DOCTRINE_ARCHERS": 2,
     "DOCTRINE_SCOUTS": 3,
+    "HOMECOMING_RESEARCH": 9,
     "OATH_SLOTS_FIRST": 1,
     "STOREROOM": 2,
     "WORKSHOP": 25,
@@ -336,8 +337,9 @@ export interface NativeRows {
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
   RealmCart: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly wheat: bigint; readonly labor: bigint };
+  RealmHomecoming: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly knights: bigint; readonly archers: bigint; readonly scouts: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
-  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly doctrine_step_bps: number; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
+  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly doctrine_step_bps: number; readonly homecoming_step_bps: number; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
   NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
@@ -458,6 +460,7 @@ export interface NativeKeys {
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
   RealmCart: { readonly game_id: number; readonly structure_id: bigint };
+  RealmHomecoming: { readonly game_id: number; readonly structure_id: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
   ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
@@ -2324,6 +2327,30 @@ export const nativeFactModels = {
       "meaning": "No haul waits at this realm's gate."
     }
   },
+  "RealmHomecoming": {
+    "keys": [
+      "game_id",
+      "structure_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "day": "u64",
+      "knights": "u128",
+      "archers": "u128",
+      "scouts": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "No troops ever came home to this realm at nightfall."
+    }
+  },
   "ResearchPrice": {
     "keys": [
       "game_id",
@@ -2350,6 +2377,7 @@ export const nativeFactModels = {
         "u128"
       ],
       "doctrine_step_bps": "u16",
+      "homecoming_step_bps": "u16",
       "rows": [
         {
           "row": "u8",
@@ -3045,6 +3073,11 @@ export const nativeSyncScopes = {
     ]
   },
   "RealmCart": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmHomecoming": {
     "realms": [
       "structure_id"
     ]
