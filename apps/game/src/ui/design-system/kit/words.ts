@@ -1827,6 +1827,7 @@ const FOOTER_WORDS = {
   terms: "Terms of Service",
   privacy: "Privacy Policy",
   credits: "Credits and licences",
+  short: { terms: "Terms", privacy: "Privacy", credits: "Credits" },
   owner: "© 2026 BibliothecaDAO",
 } as const;
 
