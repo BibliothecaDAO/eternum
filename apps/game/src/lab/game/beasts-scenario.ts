@@ -12,7 +12,7 @@ import { fight } from "./after-battle-scenario";
 import { revealedTile, spireScenario } from "./spire-scenario";
 
 const TROOPS = 1_000n;
-export const LAB_BEASTS: readonly { entity: number; guard: TroopType; cleared: boolean }[] = [
+const LAB_BEASTS: readonly { entity: number; guard: TroopType; cleared: boolean }[] = [
   { entity: 961, guard: "Knight", cleared: false },
   { entity: 962, guard: "Archer", cleared: false },
   { entity: 963, guard: "Knight", cleared: true },

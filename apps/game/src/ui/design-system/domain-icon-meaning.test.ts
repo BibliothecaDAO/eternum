@@ -12,7 +12,8 @@ import {
   TroopType,
   getTroopResourceId,
 } from "@bibliothecadao/types";
-import { campBeside, guardSiteWith, SITE } from "@/ui/features/frontier/sites/site-fixture";
+import { guardSiteWith } from "@/testing/frontier/site-guards";
+import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import {

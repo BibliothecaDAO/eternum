@@ -1,3 +1,4 @@
+import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { HELD_SITE } from "@/lab/game/deep-scenario";
@@ -23,7 +24,6 @@ import { attackTargetName } from "./site-marks";
 import {
   blightglowRift,
   campBeside as campOffMap,
-  guardSiteWith,
   otherArmyAt,
   placeSite,
   relicEffectFact,

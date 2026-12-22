@@ -227,14 +227,6 @@ export const blightglowRift = ({
   return { ...fixture, attack };
 };
 
-export const guardSiteWith = (
-  store: NativeFactStore,
-  held: Partial<Pick<NativeRows["Guard"]["troops"], "category" | "count">>,
-) => {
-  const guard = store.require("Guard", { game_id: 1, structure_id: SITE, slot: 0 });
-  store.applyFacts([{ model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, ...held } } }]);
-};
-
 type ArmyTile = { col: number; row: number; alt: boolean };
 
 const standArmyAt = (store: NativeFactStore, tile: ArmyTile) => {
