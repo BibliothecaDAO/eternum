@@ -319,6 +319,7 @@ export interface NativeRows {
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
+  ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
@@ -433,6 +434,7 @@ export interface NativeKeys {
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
+  ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
@@ -1720,6 +1722,15 @@ export const nativeFactModels = {
       "game_id": "u32",
       "explorer_id": "u64",
       "level": "u16"
+    },
+    "absence": {
+      "parent": "ExplorerTroops",
+      "value": "zero",
+      "meaning": "This army deployed with no Stamina research.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "explorer_id": "explorer_id"
+      }
     }
   },
   "ArmyDiscovery": {
@@ -2143,6 +2154,15 @@ export const nativeFactModels = {
       "structure_id": "u64",
       "row": "u8",
       "level": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "This realm has not bought this research."
     }
   },
   "ResearchPrice": {
@@ -2158,6 +2178,26 @@ export const nativeFactModels = {
       "tier": "u8",
       "essence": "u128",
       "labor": "u128"
+    }
+  },
+  "ResearchRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "first_essence": [
+        "u128"
+      ],
+      "rows": [
+        {
+          "row": "u8",
+          "opens_at": "u8",
+          "last_level": "u16",
+          "ladder": "boolean"
+        }
+      ]
     }
   },
   "BoardRules": {
@@ -2608,6 +2648,7 @@ export const nativeSyncScopes = {
   "ProductionRecipe": "shared",
   "BoardRules": "shared",
   "ResearchPrice": "shared",
+  "ResearchRules": "shared",
   "BuildingRule": "shared",
   "ResourceRule": "shared",
   "UpgradeLimits": "shared",

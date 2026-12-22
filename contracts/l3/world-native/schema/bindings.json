@@ -1528,6 +1528,10 @@
       "scope": "game"
     },
     {
+      "name": "ResearchRules",
+      "scope": "game"
+    },
+    {
       "name": "BoardRules",
       "scope": "game"
     },

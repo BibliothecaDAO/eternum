@@ -5095,7 +5095,16 @@
         }
       ],
       "keyLength": 2,
-      "valueLength": 1
+      "valueLength": 1,
+      "absence": {
+        "parent": "ExplorerTroops",
+        "value": "zero",
+        "meaning": "This army deployed with no Stamina research.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "explorer_id": "explorer_id"
+        }
+      }
     },
     {
       "name": "ArmyDiscovery",
@@ -5941,7 +5950,16 @@
         }
       ],
       "keyLength": 3,
-      "valueLength": 1
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "This realm has not bought this research."
+      }
     },
     {
       "name": "ResearchPrice",
@@ -5980,6 +5998,35 @@
       ],
       "keyLength": 3,
       "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "ResearchRules",
+      "identity": "0x526573656172636852756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "first_essence",
+          "type": "core::array::Span::<core::integer::u128>",
+          "id": "0x66697273745f657373656e6365",
+          "feltLength": null
+        },
+        {
+          "name": "rows",
+          "type": "core::array::Span::<world_native::research::ResearchRow>",
+          "id": "0x726f7773",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
       "derivedFrom": "preset"
     },
     {
@@ -10450,6 +10497,42 @@
         {
           "name": "labor",
           "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::research::ResearchRow": {
+      "type": "struct",
+      "name": "world_native::research::ResearchRow",
+      "members": [
+        {
+          "name": "row",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "opens_at",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "last_level",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ladder",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::research::ResearchRules": {
+      "type": "struct",
+      "name": "world_native::research::ResearchRules",
+      "members": [
+        {
+          "name": "first_essence",
+          "type": "core::array::Span::<core::integer::u128>"
+        },
+        {
+          "name": "rows",
+          "type": "core::array::Span::<world_native::research::ResearchRow>"
         }
       ]
     },
