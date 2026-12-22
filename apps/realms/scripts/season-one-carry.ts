@@ -20,7 +20,7 @@ const PARTS = { eternal: ["glory", "skin"], fragments: ["fragments"] } as const 
   string,
   readonly (keyof typeof CARRY_PATHS)[]
 >;
-const GLORY_SCALE = 10n;
+export const GLORY_SCALE = 10n;
 const SENT_AT_ONCE = 8;
 const PASSES = 3;
 const CARRY_CHAIN = BigInt(shortString.encodeShortString("REALMS"));
