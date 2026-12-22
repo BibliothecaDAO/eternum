@@ -57,9 +57,10 @@ check_world() {
   node "$world/scripts/check-discovery-vectors.mjs"
   node "$world/scripts/check-blitz-marks.mjs"
   node "$world/scripts/check-clock-reads.mjs"
+  node "$world/scripts/check-call-circles.mjs"
   build_world
   build_blitz
-  node --test "$world/scripts/check-class-sizes.test.mjs" "$world/scripts/check-fact-wire.test.mjs" "$world/scripts/event-layouts.test.mjs" "$world/scripts/taxonomy.test.mjs" "$world/scripts/rule-constants.test.mjs" "$world/scripts/wire-types.test.mjs" "$world/scripts/wire-ids.test.mjs" "$world/scripts/check-discovery-vectors.test.mjs" "$world/scripts/check-blitz-marks.test.mjs" "$world/scripts/check-clock-reads.test.mjs" "$world/scripts/achievements-recorded.test.mjs" "$world/scripts/ledger-result-vector.test.mjs"
+  node --test "$world/scripts/check-class-sizes.test.mjs" "$world/scripts/check-fact-wire.test.mjs" "$world/scripts/event-layouts.test.mjs" "$world/scripts/taxonomy.test.mjs" "$world/scripts/rule-constants.test.mjs" "$world/scripts/wire-types.test.mjs" "$world/scripts/wire-ids.test.mjs" "$world/scripts/check-discovery-vectors.test.mjs" "$world/scripts/check-blitz-marks.test.mjs" "$world/scripts/check-clock-reads.test.mjs" "$world/scripts/check-call-circles.test.mjs" "$world/scripts/achievements-recorded.test.mjs" "$world/scripts/ledger-result-vector.test.mjs"
   node "$world/scripts/check-class-sizes.mjs"
   bun "$world/scripts/pin-games-class.ts"
   bun "$world/scripts/check-schema-line.ts"
