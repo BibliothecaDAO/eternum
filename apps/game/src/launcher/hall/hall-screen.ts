@@ -283,8 +283,9 @@ const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks):
         key: "realms",
         lead,
         title: words.yourRealms,
-        detail: words.profile.noWallet,
-        controls: linkWallet ? [button(words.fragmentsPage.linkWallet, linkWallet)] : undefined,
+        detail: linkWallet ? words.homeStep.linkWallet : words.profile.noWallet,
+        wraps: true,
+        controls: linkWallet ? [button(words.linkWallet, linkWallet, { size: "small" })] : undefined,
       });
     case "empty":
       return listRow({ key: "realms", lead, title: words.yourRealms, detail: words.noHeldRealms });
