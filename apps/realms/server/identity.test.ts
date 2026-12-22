@@ -4978,6 +4978,66 @@ describe("shared links", () => {
     expect(paidFor()).toEqual([[`friend:${friend.realmsId}`, 100]]);
   });
 
+  const earlierPayout = (
+    sharer: { realmsId: string },
+    { realmsId }: { realmsId: string },
+    paidAt: number | null,
+    refusedAt: number | null,
+  ) => [
+    env.DB.prepare(`UPDATE "share_joins" SET "activated_at" = 1 WHERE "friend" = ?`).bind(realmsId),
+    env.DB.prepare(
+      `INSERT INTO "share_payouts"
+         ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at", "paid_at", "refused_at")
+       VALUES (?, ?, ?, ?, ?, 100, 1, ?, ?)`,
+    ).bind(`friend:${realmsId}`, sharer.realmsId, realmsId, chainId, gameId, paidAt, refusedAt),
+  ];
+
+  it("pays once for one person whose accounts an earlier season refused, by browser or by mailbox", async () => {
+    const sharer = await player("refused-pair-sharer");
+    const code = await inviteCode(sharer);
+    const browserFirst = await joinBy(code, "refused-pair-browser");
+    const browserSecond = await joinOnBrowserOf(browserFirst, code, "refused-pair-browser-second");
+    const mailboxFirst = await joinBy(code, "refused-pair-mailbox");
+    const mailboxSecond = await joinBy(code, "refused-pair-mailbox+alt");
+    const pairs = [browserFirst, browserSecond, mailboxFirst, mailboxSecond];
+    const nextGame = openSecondSeason();
+    await env.DB.batch(pairs.flatMap((friend) => earlierPayout(sharer, friend, null, 1)));
+    publishBosses(nextGame, new Map(pairs.map(({ account }) => [account, true])));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toHaveLength(2);
+    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
+  });
+
+  it("pays for a person's other account when an earlier season refused the first, and lists the refused one as joined", async () => {
+    const sharer = await player("refused-idle-sharer");
+    const code = await inviteCode(sharer);
+    const idle = await joinBy(code, "refused-idle-browser");
+    const playing = await joinOnBrowserOf(idle, code, "refused-idle-playing");
+    const idleMailbox = await joinBy(code, "refused-idle-mailbox");
+    const playingMailbox = await joinBy(code, "refused-idle-mailbox+alt");
+    const nextGame = openSecondSeason();
+    await env.DB.batch([idle, idleMailbox].flatMap((friend) => earlierPayout(sharer, friend, null, 1)));
+    const seasonBosses = (idleWon: boolean) =>
+      new Map([
+        ...[playing, playingMailbox].map(({ account }) => [account, true] as const),
+        ...[idle, idleMailbox].map(({ account }) => [account, idleWon] as const),
+      ]);
+    publishBosses(nextGame, seasonBosses(false));
+    relay.mockClear();
+    await minuteCron();
+    const paid = [playing, playingMailbox].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort();
+    expect(askedIn(nextGame)).toEqual(paid);
+    const { friends } = (await (await sharer.browser.request("/api/shares/friends")).json()) as {
+      friends: { state: string }[];
+    };
+    expect(friends.map(({ state }) => state)).toEqual(["paid", "joined", "paid", "joined"]);
+    publishBosses(nextGame, seasonBosses(true));
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual(paid);
+  });
+
   it("pays for a friend an earlier season left unpaid or refused in the season of their first Veil boss, and never one it paid", async () => {
     const sharer = await player("earlier-season-sharer");
     const code = await inviteCode(sharer);
@@ -4985,19 +5045,11 @@ describe("shared links", () => {
     const paid = await joinBy(code, "earlier-season-paid");
     const refused = await joinBy(code, "earlier-season-refused");
     const idle = await joinBy(code, "earlier-season-idle");
-    const earlierPayout = ({ realmsId }: { realmsId: string }, paidAt: number | null, refusedAt: number | null) => [
-      env.DB.prepare(`UPDATE "share_joins" SET "activated_at" = 1 WHERE "friend" = ?`).bind(realmsId),
-      env.DB.prepare(
-        `INSERT INTO "share_payouts"
-           ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at", "paid_at", "refused_at")
-         VALUES (?, ?, ?, ?, ?, 100, 1, ?, ?)`,
-      ).bind(`friend:${realmsId}`, sharer.realmsId, realmsId, chainId, gameId, paidAt, refusedAt),
-    ];
     const nextGame = openSecondSeason();
     await env.DB.batch([
-      ...earlierPayout(left, null, null),
-      ...earlierPayout(paid, 1, null),
-      ...earlierPayout(refused, null, 1),
+      ...earlierPayout(sharer, left, null, null),
+      ...earlierPayout(sharer, paid, 1, null),
+      ...earlierPayout(sharer, refused, null, 1),
     ]);
     publishBosses(nextGame, new Map([left, paid, refused, idle].map(({ account }) => [account, false])));
     relay.mockClear();
