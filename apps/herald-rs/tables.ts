@@ -22,6 +22,7 @@ import { SCOPE_INPUT_MODELS, SCOPE_RULE_MODELS } from "../../packages/core/src/s
 import { worldView } from "../../packages/core/src/client/world-view";
 import schema from "../../contracts/l3/world-native/schema/schema.json";
 import { GAME_FAMILIES } from "../../config/source/common/native-preset-modes";
+import { FRONTIER_SEASONS } from "../../config/source/frontier/season";
 import { frontierSeasonOnePreset } from "../../config/source/frontier/season-one";
 import { QUEST_MODEL_SELECTOR } from "./quest-models";
 import {
@@ -57,6 +58,10 @@ const tables = {
   routes: Object.entries(HERALD_ROUTES).map(([name, route]) => ({ name, ...routeRow(route) })),
   stream: routeRow(HERALD_STREAM),
   aspects: aspects.map(({ id }) => id),
+  frontierSeasons: FRONTIER_SEASONS.map(({ season, gamesFrom }) => ({
+    season,
+    gamesFrom: Date.parse(gamesFrom) / 1000,
+  })),
   scopeInputModels: SCOPE_INPUT_MODELS,
   scopeRuleModels: SCOPE_RULE_MODELS,
   days: {

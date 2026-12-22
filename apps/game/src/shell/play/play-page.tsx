@@ -27,15 +27,18 @@ import { SeasonCountdown } from "./season-countdown";
 
 export const PlayPage = () => {
   const facts = usePlayFacts();
-  if (isPreseason(facts))
+  if (isPreseason(facts)) {
+    const results = [facts.board.lead, ...facts.board.results].filter((item) => item !== null);
     return (
       <SeasonCountdown
         opening={facts.opening}
         rehearsals={facts.board.rehearsals}
         signedIn={facts.signedIn}
         now={facts.now}
+        results={results.length > 0 && <UnseenResultsPanel items={results} />}
       />
     );
+  }
   const sessionLoading = facts.sessionStatus === "loading";
   const firstVisit = facts.sessionStatus === "anonymous" && facts.board?.lead?.verb === "play";
   const leadFrontier = facts.board?.lead?.game ?? null;
@@ -98,7 +101,7 @@ const isPreseason = (
   facts.sessionStatus !== "loading" &&
   facts.opening !== null &&
   facts.board !== undefined &&
-  facts.board.lead === null &&
+  (facts.board.lead === null || facts.board.lead.verb === "results") &&
   facts.gaps.length === 0;
 
 const LeadOrState = ({ facts }: { facts: PlayFacts }) => {

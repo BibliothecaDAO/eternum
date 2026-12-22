@@ -3,6 +3,7 @@ import { frontierSeasonOnePreset } from "../../../config/source/frontier/season-
 import { clockScaled, gameClockScale, seasonDayUnitSeconds } from "../../../config/source/common/season-clock";
 import type { NativePreset } from "../../../config/source/common/native-preset";
 import { FRONTIER_ARMIES_TICK_SECONDS } from "../../../config/source/frontier/clock";
+import type { LaunchedSeason } from "./season-game";
 
 /**
  * The season calendar: when each phase of the season runs. The operator sets each phase's start and end, and the cron tick
@@ -15,11 +16,12 @@ interface PhaseDates {
   endsAt: string;
 }
 
-export type FrontierSeasonPhase = PhaseDates & { phase: "frontier" };
+export type FrontierSeasonPhase = PhaseDates & { phase: "frontier"; season: number };
 export type SeasonPhase = FrontierSeasonPhase;
 
 export interface CalendarStore {
   list(): Promise<SeasonPhase[]>;
+  launched(gameName: string): Promise<LaunchedSeason | null>;
   set(phase: SeasonPhase, now: number): Promise<SeasonPhase>;
 }
 

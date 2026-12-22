@@ -116,6 +116,7 @@ const SHELL_ROUTE_SWEEP = {
   player: ["shell-player"],
   news: ["shell-news"],
   chat: ["shell-chat"],
+  "preregistration-rules": ["shell-preregistration-rules"],
   terms: ["shell-terms"],
   privacy: ["shell-privacy"],
   "account-delete": ["shell-account-delete"],

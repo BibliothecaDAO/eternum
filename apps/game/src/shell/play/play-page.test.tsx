@@ -451,10 +451,11 @@ it("says the season calendar did not answer when it fails", async () => {
 describe("the season's countdown, while its first day is ahead and Play has no game to lead with", () => {
   const now = Math.floor(Date.now() / 1000);
   const startsAt = now + 14 * DAY + 3 * HOUR + 20 * 60 + 9;
-  const seasonOne = (from: number): SeasonCalendar => ({
+  const seasonFrom = (from: number): SeasonCalendar => ({
     phases: [
       {
         phase: "frontier",
+        season: 2,
         startsAt: new Date(from * 1000).toISOString(),
         endsAt: new Date((from + 50 * DAY) * 1000).toISOString(),
       },
@@ -484,7 +485,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     const fixedStartsAt = fixedNow + 8 * DAY + 14 * HOUR + 5 * 60 + 9;
     reads.signedIn = false;
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(fixedStartsAt));
+    reads.calendar = answered(seasonFrom(fixedStartsAt));
     quietPlay();
     const page = await mount();
     const timer = page.container.querySelector('[role="timer"]')!;
@@ -508,7 +509,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     const fixedStartsAt = Date.UTC(2026, 11, 2, 12, 0, 0) / 1000;
     reads.signedIn = false;
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(fixedStartsAt));
+    reads.calendar = answered(seasonFrom(fixedStartsAt));
     quietPlay();
     const page = await mount();
     const countdown = page.container.querySelector("[data-season-countdown]")!;
@@ -536,13 +537,13 @@ describe("the season's countdown, while its first day is ahead and Play has no g
   it("shows Final testnet live as the single gold CTA for signed-out visitors when a testnet is live", async () => {
     reads.signedIn = false;
     reads.directory = answered({ games: [liveTestnet(false)] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const page = await mount();
     const countdown = page.container.querySelector("[data-season-countdown]")!;
     expect(countdown.textContent).toContain("Final testnet live");
     expect(countdown.textContent).not.toContain("testnet-1795479180");
-    expect(countdown.textContent).toContain(words.countdown.rehearsalLine(words.play.finalTestnet));
+    expect(countdown.textContent).toContain(words.countdown.rehearsalLine(words.play.finalTestnet, 2));
     expect(countdown.textContent).toContain(words.countdown.free);
     expect(countdown.textContent).not.toContain(words.countdown.create);
     const primaries = countdown.querySelectorAll('button[data-kind="primary"]');
@@ -568,7 +569,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     });
     reads.signedIn = false;
     reads.directory = answered({ games: [registrationRehearsal] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const pending = await mount();
     expect(pending.text()).not.toContain(words.play.finalTestnet);
@@ -592,7 +593,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("lands a signed-in player with no Aspect directly on the countdown with Play or Resume Final testnet and optional Aspect selection", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     const [giants, skill] = ordersOfAspect(1);
     reads.intent = { order: null, members: { [giants!.orderId]: 30, [skill!.orderId]: 9 } };
     quietPlay();
@@ -603,7 +604,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.querySelectorAll('[role="timer"]')).toHaveLength(1);
     expect(countdown.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
-    expect(countdown.textContent).toContain(words.preseason.optionalLine);
+    expect(countdown.textContent).toContain(words.preseason.line);
     expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(words.referrals.invite);
     expect(countdown.querySelector('[data-aspect="Prowess"]')?.textContent).toContain("39");
     expect(countdown.querySelector("[data-aspect-shared]")).toBeNull();
@@ -619,9 +620,71 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(resumable.container.querySelector('button[data-kind="primary"]')?.textContent).toBe("Resume Final testnet");
   });
 
+  it("counts every pre-registered player, signed in or out, and shows a player who picked that they are in", async () => {
+    reads.directory = answered({ games: [] });
+    reads.calendar = answered(seasonFrom(startsAt));
+    const [giants, skill] = ordersOfAspect(1);
+    reads.intent = { order: null, members: { [giants!.orderId]: 30, [skill!.orderId]: 9 } };
+    quietPlay();
+    reads.signedIn = false;
+    const visitor = await mount();
+    await settle();
+    expect(visitor.container.querySelector("[data-registered-players]")?.textContent).toBe(words.preseason.count(39));
+    expect(visitor.container.querySelector('button[data-kind="primary"]')?.textContent).toBe(words.preseason.register);
+    expect(visitor.container.querySelector("[data-registered]")).toBeNull();
+    await cleanup?.();
+
+    reads.signedIn = true;
+    reads.intent = { ...reads.intent, order: giants!.orderId };
+    const player = await mount();
+    await settle();
+    expect(player.container.querySelector("[data-registered]")?.textContent).toBe(words.preseason.registeredLine);
+  });
+
+  it("lists each level's prizes for the season they are given in, and none for another", async () => {
+    reads.directory = answered({ games: [] });
+    reads.calendar = answered(seasonFrom(startsAt));
+    quietPlay();
+    const page = await mount();
+    await settle();
+    expect(
+      [...page.container.querySelectorAll("[data-prize-level]")].map((level) => [
+        level.getAttribute("data-prize-level"),
+        [...level.querySelectorAll("dd span")].map((prize) => prize.textContent),
+      ]),
+    ).toEqual([
+      ["100", [words.preseason.prize["welcome-pack"](20)]],
+      ["250", [words.preseason.prize.seal(15)]],
+      ["500", [words.preseason.prize.fragments(20, 500)]],
+      ["750", [words.preseason.prize.seal(15), words.preseason.prize.fragments(5, 2_000)]],
+      ["1000", [words.preseason.prize["realms-nft"](1), words.preseason.prize.fragments(8, 2_500)]],
+    ]);
+    await cleanup?.();
+    reads.calendar = answered({ phases: seasonFrom(startsAt).phases.map((phase) => ({ ...phase, season: 3 })) });
+    const next = await mount();
+    await settle();
+    expect(next.container.querySelector("[data-season-countdown]")?.textContent).toContain(words.preseason.title(3));
+    expect(next.container.querySelector("[data-preregistration-prizes]")).toBeNull();
+  });
+
+  it("keeps the countdown for a player with results still to open, and shows those results beside it", async () => {
+    reads.directory = answered({ games: [] });
+    reads.calendar = answered(seasonFrom(startsAt));
+    reads.history = answered({
+      games: [game({ game_id: 3, season_number: 1, status: "Settled", player_state: ownSeason.player_state })],
+      next: null,
+      failures: [],
+    });
+    const page = await mount();
+    await settle();
+    const countdown = page.container.querySelector("[data-season-countdown]")!;
+    expect(countdown.querySelectorAll('[data-play-verb="results"]')).toHaveLength(1);
+    expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(0);
+  });
+
   it("lets a signed-in player pick an Aspect and Order, then switch to another Aspect and Order", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     const [giants] = ordersOfAspect(1);
     const [perfection] = ordersOfAspect(2);
     reads.intent = { order: giants!.orderId, members: { [giants!.orderId]: 30 } };
@@ -654,7 +717,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("puts the Aspect a friend invited the account to first and preselected, with who invited it; a game invite is ignored and the Aspect with the fewest members preselected", async () => {
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     reads.joined = { kind: "aspect", chainId: null, gameId: null, moment: 3, name: "Dana" };
     quietPlay();
     const page = await mount();
@@ -678,7 +741,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("renders SealCodeCard as a compact secondary disclosure with a secondary submit button and holds a valid code", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     reads.intent = { order: ordersOfAspect(1)[0]!.orderId, members: {} };
     quietPlay();
     const page = await mount();
@@ -717,7 +780,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("says a choice that was not kept did not go through, and keeps it on Try again", async () => {
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const keep = identityClient.chooseOrder;
     identityClient.chooseOrder = vi.fn(async () => {
@@ -750,7 +813,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("refetches the kept Order when chooseOrder returns 409 aspect_chosen after Season 1 starts", async () => {
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const titans = ordersOfAspect(1).at(-1)!;
     const keep = identityClient.chooseOrder;
@@ -780,7 +843,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("keeps the countdown and rehearsal CTA usable when orderIntent fails without showing fabricated member counts", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const keep = identityClient.getOrderIntent;
     identityClient.getOrderIntent = vi.fn(async () => {
@@ -800,7 +863,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
   it("keeps Play while a read has not answered", async () => {
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     reads.history = failed();
     const page = await mount();
     expect(page.container.querySelector("[data-season-countdown]")).toBeNull();
@@ -810,13 +873,13 @@ describe("the season's countdown, while its first day is ahead and Play has no g
   it("gives Play back once a game leads it, or once the first day has come", async () => {
     reads.signedIn = false;
     reads.directory = answered({ games: [ownSeason] });
-    reads.calendar = answered(seasonOne(startsAt));
+    reads.calendar = answered(seasonFrom(startsAt));
     quietPlay();
     const page = await mount();
     expect(page.container.querySelector("[data-season-countdown]")).toBeNull();
 
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonOne(now - 60));
+    reads.calendar = answered(seasonFrom(now - 60));
     await page.render();
     expect(page.container.querySelector("[data-season-countdown]")).toBeNull();
     expect(page.container.querySelector('[data-play-verb="results"]')).not.toBeNull();
@@ -1042,6 +1105,7 @@ it("disables every game-entry button on Play and Countdown while directory statu
     phases: [
       {
         phase: "frontier",
+        season: 2,
         startsAt: new Date(seasonStarts * 1000).toISOString(),
         endsAt: new Date((seasonStarts + 50 * DAY) * 1000).toISOString(),
       },

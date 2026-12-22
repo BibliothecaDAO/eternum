@@ -3,9 +3,11 @@ import "./play-page.css";
 import { aspectName, aspects, formatAmount, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { IdentityRequestError, type OrderIntent } from "@realms-world/identity";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import { identityClient } from "@/hooks/context/identity-session";
+import { useCopy } from "@/hooks/use-copy";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
@@ -23,12 +25,14 @@ import { StageFrame } from "../frame/stage-frame";
 import { Loading } from "../loading";
 import { seasonTitle, type SeasonOpening } from "../season";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
-import { useJoinedShare } from "../share/own-shares";
+import { useJoinedShare, useOwnInvite } from "../share/own-shares";
 import { useRequestSignIn } from "../sign-in/connect";
 import { ageOf } from "./ages";
 import { orderIntentKey, useOrderIntent } from "./order-intent";
 import type { PlayItem } from "./play-board";
 import { ItemVerbButton, RehearsalCard } from "./play-item";
+import { PREREGISTRATION_RULES_PATH } from "./preregistration-route";
+import { PREREGISTRATION, prizeText } from "./preregistration-prizes";
 import { SealCodeCard } from "./seal-code-card";
 
 type ChosenOrder = { orderId: number; orderName: string; fullOrderName: string; aspect: AspectId };
@@ -45,11 +49,13 @@ export const SeasonCountdown = ({
   rehearsals,
   signedIn,
   now,
+  results,
 }: {
   opening: SeasonOpening;
   rehearsals: readonly PlayItem[];
   signedIn: boolean;
   now: number;
+  results: ReactNode;
 }) => {
   const requestSignIn = useRequestSignIn();
   const { owner, intent } = useOrderIntent();
@@ -58,7 +64,7 @@ export const SeasonCountdown = ({
 
   const featuredRehearsal = rehearsals.find((item) => item.game.status === "Live") ?? rehearsals[0] ?? null;
   const otherRehearsals = featuredRehearsal ? rehearsals.filter((item) => item.key !== featuredRehearsal.key) : [];
-  const members = signedIn && intent.data ? intent.data.members : null;
+  const members = intent.data?.members ?? null;
   const chosenOrder = signedIn && intent.data?.order != null ? aspectOrderOf(intent.data.order) : null;
   const offered = signedIn && joined.status === "ready" ? aspectOffer(joined.joined, null) : null;
   const retryInvite = signedIn && joined.status === "failed" ? joined.retry : null;
@@ -75,9 +81,16 @@ export const SeasonCountdown = ({
   return (
     <StageFrame wide>
       <div data-season-countdown className="preseason-grid">
-        <CountdownHero opening={opening} rehearsal={featuredRehearsal} signedIn={signedIn} now={now} />
+        <CountdownHero
+          opening={opening}
+          rehearsal={featuredRehearsal}
+          signedIn={signedIn}
+          now={now}
+          registered={members && registeredPlayers(members)}
+        />
         <div className="preseason-side">
           <AspectAndInviteCard
+            season={opening.season}
             intentLoading={signedIn && !intent.data && !intent.isError}
             members={members}
             chosenOrder={chosenOrder}
@@ -96,6 +109,8 @@ export const SeasonCountdown = ({
             retryInvite={retryInvite}
             onPickAspect={handlePickAspect}
           />
+          {opening.season === PREREGISTRATION.season && <PrizesCard />}
+          {results}
           {signedIn && (
             <AppPanel>
               <SealCodeCard owner={owner} compact />
@@ -125,11 +140,13 @@ const CountdownHero = ({
   rehearsal,
   signedIn,
   now,
+  registered,
 }: {
   opening: SeasonOpening;
   rehearsal: PlayItem | null;
   signedIn: boolean;
   now: number;
+  registered: number | null;
 }) => (
   <section className="preseason-hero">
     <div className="preseason-hero__brand">
@@ -137,16 +154,21 @@ const CountdownHero = ({
       <AppChip icon="calendar" tone="gold">
         {words.countdown.opens(words.formatUtcOpening(opening.startsAt, now))}
       </AppChip>
-      <h1 className="preseason-hero__title">{words.countdown.title}</h1>
+      <h1 className="preseason-hero__title">{words.seasonNamed(opening.season)}</h1>
     </div>
     <CountdownClock startsAt={opening.startsAt} now={now} />
     <p className="preseason-hero__line text-app-body text-app-muted">
       {words.countdown.line(aspects.length, opening.seasonDays)}
     </p>
+    {registered !== null && (
+      <p data-registered-players className="preseason-hero__line text-app-strong text-app-ink">
+        {words.preseason.count(registered)}
+      </p>
+    )}
     {rehearsal !== null ? (
-      <RehearsalCallout item={rehearsal} signedIn={signedIn} now={now} />
+      <RehearsalCallout item={rehearsal} season={opening.season} signedIn={signedIn} now={now} />
     ) : (
-      !signedIn && <CreateAccount />
+      !signedIn && <CreateAccount word={words.preseason.register} />
     )}
   </section>
 );
@@ -172,7 +194,17 @@ const CountdownClock = ({ startsAt, now }: { startsAt: number; now: number }) =>
   );
 };
 
-const RehearsalCallout = ({ item, signedIn, now }: { item: PlayItem; signedIn: boolean; now: number }) => {
+const RehearsalCallout = ({
+  item,
+  season,
+  signedIn,
+  now,
+}: {
+  item: PlayItem;
+  season: number;
+  signedIn: boolean;
+  now: number;
+}) => {
   const name = seasonTitle(item.game);
   const isLive = item.game.status === "Live";
   return (
@@ -186,7 +218,7 @@ const RehearsalCallout = ({ item, signedIn, now }: { item: PlayItem; signedIn: b
           <AppClockChip prefix="starts" at={item.game.clock.start_main_at} now={now} />
         )}
         <p className="text-app-body text-app-ink">
-          {isLive ? words.countdown.rehearsalLine(name) : words.countdown.rehearsalOpeningLine(name)}
+          {isLive ? words.countdown.rehearsalLine(name, season) : words.countdown.rehearsalOpeningLine(name, season)}
         </p>
       </div>
       <div className="preseason-testnet__actions">
@@ -198,6 +230,7 @@ const RehearsalCallout = ({ item, signedIn, now }: { item: PlayItem; signedIn: b
 };
 
 const AspectAndInviteCard = ({
+  season,
   intentLoading,
   members,
   chosenOrder,
@@ -208,6 +241,7 @@ const AspectAndInviteCard = ({
   retryInvite,
   onPickAspect,
 }: {
+  season: number;
   intentLoading: boolean;
   members: OrderIntent["members"] | null;
   chosenOrder: ChosenOrder | null;
@@ -218,9 +252,11 @@ const AspectAndInviteCard = ({
   retryInvite: (() => void) | null;
   onPickAspect: (aspect: AspectId) => void;
 }) => (
-  <AppPanel title={words.preseason.aspectTitle} icon="crown">
+  <AppPanel title={words.preseason.title(season)} icon="crown">
     <div className="preseason-card-body">
-      <p className="text-app-label text-app-muted">{words.preseason.optionalLine}</p>
+      <p className="text-app-label text-app-muted" data-registered={chosenOrder !== null || undefined}>
+        {chosenOrder === null ? words.preseason.line : words.preseason.registeredLine}
+      </p>
       {intentError !== null ? (
         <ServiceFailure service="season" error={intentError} retry={retryIntent} />
       ) : intentLoading ? (
@@ -306,8 +342,52 @@ const PreseasonInviteStrip = () => (
       </span>
       <span className="text-app-label text-app-gold">{words.referrals.reward}</span>
     </div>
-    <InviteFriendsButton />
+    <div className="preseason-invite-strip__row">
+      <CopyInviteLink />
+      <InviteFriendsButton />
+    </div>
   </div>
+);
+
+const CopyInviteLink = () => {
+  const { code, url } = useOwnInvite();
+  const { copy, copied, failed } = useCopy<"link">();
+  if (code === undefined) return null;
+  return (
+    <>
+      <AppButton kind="secondary" icon="copy" onClick={() => copy("link", url("system"))}>
+        {copied("link") ? words.invite.copied : words.invite.copy}
+      </AppButton>
+      {failed && <AppNotice tone="bad" line={words.invite.copyFailed} />}
+    </>
+  );
+};
+
+const PrizesCard = () => (
+  <AppPanel title={words.preseason.prizes} icon="victory">
+    <div className="preseason-card-body" data-preregistration-prizes>
+      <p className="text-app-body text-app-ink">{words.preseason.ticket}</p>
+      <p className="text-app-body text-app-ink">{words.preseason.friendTicket}</p>
+      <dl className="preseason-prizes">
+        {PREREGISTRATION.levels.map(({ players, prizes }) => (
+          <div key={players} className="preseason-prizes__level" data-prize-level={players}>
+            <dt>{words.preseason.level(players)}</dt>
+            <dd>
+              {prizes.map((prize) => (
+                <span key={prize.kind}>{prizeText(prize)}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-app-label text-app-muted">
+        {words.preseason.levelsLine}{" "}
+        <Link to={PREREGISTRATION_RULES_PATH} className="text-app-accent underline">
+          {words.preseason.rules}
+        </Link>
+      </p>
+    </div>
+  </AppPanel>
 );
 
 const OrderPickWindow = ({
@@ -404,12 +484,12 @@ const OrderRows = ({
   </section>
 );
 
-export const CreateAccount = () => {
+export const CreateAccount = ({ word = words.countdown.create }: { word?: string }) => {
   const requestSignIn = useRequestSignIn();
   return (
     <div className="flex flex-col items-center gap-2">
       <AppButton kind="primary" size="lg" icon="play" step onClick={() => requestSignIn()}>
-        {words.countdown.create}
+        {word}
       </AppButton>
       <span className="text-app-label text-app-muted">{words.countdown.free}</span>
     </div>
@@ -418,6 +498,9 @@ export const CreateAccount = () => {
 
 const isAspectAlreadyChosen = (error: unknown) =>
   error instanceof IdentityRequestError && error.status === 409 && error.code === "aspect_chosen";
+
+const registeredPlayers = (members: OrderIntent["members"]) =>
+  Object.values(members).reduce((sum, count) => sum + count, 0);
 
 const aspectMembers = (members: OrderIntent["members"], aspect: AspectId) =>
   ordersOfAspect(aspect).reduce((sum, { orderId }) => sum + (members[orderId] ?? 0), 0);

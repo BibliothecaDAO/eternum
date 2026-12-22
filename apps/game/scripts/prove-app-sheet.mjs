@@ -156,11 +156,12 @@ const OPENING_PAGES = [
     ["preseason-sealed", "[data-seal-code=held]"],
     ["preseason-invited", "[data-shared-invite]", "/s/MRGHT234"],
     ["preseason-invited-pick", "[data-aspect-invited]"],
+    ["preseason-rules", "[data-reading]", "/pre-registration", "preseason"],
     ["preseason-testnet", "[data-preseason-testnet]"],
     ["preseason-testnet-chosen", "[data-preseason-testnet]"],
-  ].map(([screen, shown, page = ""]) => ({
+  ].map(([screen, shown, page = "", over = screen]) => ({
     name: `countdown-${screen}`,
-    path: `/lab/app/${screen}${page}?capture=1`,
+    path: `/lab/app/${over}${page}?capture=1`,
     shown,
   })),
   ...[

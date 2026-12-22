@@ -3,6 +3,7 @@
  * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
  * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
  */
+import { FRONTIER_SEASON } from "../../../../../../config/source/frontier/season";
 import { APP_HOST } from "../../../config/app-address";
 import {
   PRINTED_CODE_LENGTH,
@@ -164,8 +165,9 @@ const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: nu
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;
 };
 
+const seasonNamed = (season: number) => `${SEASON} ${season}`;
+const PLAYERS = { one: "player", other: "players" } as const;
 const COUNTDOWN_WORDS = {
-  title: "Season 1",
   opens: (date: string) => `Opens ${date}`,
   line: (aspectCount: number, days: number | null) =>
     days === null
@@ -178,17 +180,36 @@ const COUNTDOWN_WORDS = {
     seconds: "SEC",
   },
   rehearsalLive: (name: string) => `${name} live`,
-  rehearsalLine: (name: string) => `${name} is live. Learn the game before Season 1 opens and get a head start.`,
-  rehearsalOpeningLine: (name: string) =>
-    `${name} opens soon. Learn the game before Season 1 opens and get a head start.`,
+  rehearsalLine: (name: string, season: number) =>
+    `${name} is live. Learn the game before ${seasonNamed(season)} opens and get a head start.`,
+  rehearsalOpeningLine: (name: string, season: number) =>
+    `${name} opens soon. Learn the game before ${seasonNamed(season)} opens and get a head start.`,
   playRehearsal: (name: string) => `Play ${name}`,
   resumeRehearsal: (name: string) => `Resume ${name}`,
   create: "Create your Realm",
   free: "Free to play",
 } as const;
 const PRESEASON_WORDS = {
-  aspectTitle: "Season 1 Aspect",
-  optionalLine: "Optional: choose your Season 1 Aspect now or later. You can change it any time until Season 1 opens.",
+  title: (season: number) => `Pre-register for ${seasonNamed(season)}`,
+  line: "Pick your Aspect and Order to pre-register. You can change them until the season opens.",
+  registeredLine: "You are pre-registered. You can change your Aspect or Order until the season opens.",
+  register: "Pre-register",
+  count: (players: number) => `${formatCount(players, PLAYERS)} pre-registered`,
+  prizes: "Prizes",
+  rules: "Rules",
+  rulesTitle: (season: number) => `${seasonNamed(season)} pre-registration rules`,
+  ticket: "Finish 3 of the first 4 daily quests to earn 1 ticket.",
+  friendTicket: "Earn 1 more ticket for each friend who joins through your link and does the same, up to 10.",
+  level: (players: number) => formatCount(players, PLAYERS),
+  prize: {
+    seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
+    "welcome-pack": (count: number) =>
+      formatCount(count, { one: SHOP_PACK_WORDS.Welcome, other: `${SHOP_PACK_WORDS.Welcome}s` }),
+    fragments: (count: number, amount: number) =>
+      `${formatCount(count, { one: "prize", other: "prizes" })} of ${formatCount(amount, sharedWords.fragments)}`,
+    "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
+  },
+  levelsLine: "Each level opens when that many players earn a ticket, and adds its prizes. One account per person.",
   joined: "Joined",
   pick: "Choose your side",
   orderTitle: "Choose your Order",
@@ -1049,8 +1070,8 @@ const TRIUMPH_WORDS = {
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
 const SEASON_BOARD_WORDS = {
-  title: `${COUNTDOWN_WORDS.title} Leaderboard`,
-  phoneTitle: COUNTDOWN_WORDS.title,
+  title: `${seasonNamed(FRONTIER_SEASON)} Leaderboard`,
+  phoneTitle: seasonNamed(FRONTIER_SEASON),
   noRace: "No Season race in this world.",
   place: (rank: number) => formatOrdinal(rank),
   altar: ALTAR_CHARGE,
@@ -3184,6 +3205,7 @@ const en = {
   castleGives: CASTLE_GIVES,
   seasonWord: SEASON,
   standings: "Standings",
+  seasonNamed,
   rank: RANK,
   sites: SITES,
   sitesCleared: SITES_CLEARED,

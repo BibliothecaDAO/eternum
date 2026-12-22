@@ -10,7 +10,9 @@ import { LEGAL_PAGES } from "./frame/legal-pages";
 import { useLayout } from "./frame/layout";
 import { PageFrame } from "./frame/page-frame";
 import { ageOf } from "./play/ages";
+import { PREREGISTRATION, prizeText } from "./play/preregistration-prizes";
 import { ACCOUNT_DELETION_PAGE, DELETE_ACCOUNT_PATH } from "./profile/settings-route";
+import { SHELL_ROUTE_PATHS } from "./shell-routes";
 import { AppPanel } from "@/ui/design-system/kit/app-elements";
 import { STARKNET_WALLET_NAME_LIST } from "@/ui/modules/identity/starknet-wallets";
 
@@ -629,6 +631,103 @@ const ACCOUNT_DELETION: LegalSection[] = [
 
 export const AccountDeletionPage = () => (
   <LegalPage title={words.accountDeletion.page} updated="Dec 2026" sections={ACCOUNT_DELETION} />
+);
+
+const PREREGISTERED_SEASON = words.seasonNamed(PREREGISTRATION.season);
+
+const PREREGISTRATION_RULES: LegalSection[] = [
+  {
+    title: "Who can enter",
+    body: (
+      <p>
+        Any player can enter, with an old or a new Realms account. You do not need to buy anything. The{" "}
+        <Link to={SHELL_ROUTE_PATHS.terms} className="text-app-accent underline">
+          {words.footer.terms}
+        </Link>{" "}
+        apply: you must be at least 18.
+      </p>
+    ),
+  },
+  {
+    title: "How to pre-register",
+    body: (
+      <p>
+        Sign in on Play before {PREREGISTERED_SEASON} opens, then pick your Aspect and Order. You can change them until
+        the season opens. We keep the time you first pre-registered.
+      </p>
+    ),
+  },
+  {
+    title: "How to earn a ticket",
+    body: <p>Play {PREREGISTERED_SEASON} and finish at least 3 of the first 4 daily quests. This earns 1 ticket.</p>,
+  },
+  {
+    title: "Friends",
+    body: (
+      <p>
+        Share your invite link. You earn 1 more ticket for each friend who joins through it and also finishes 3 of the
+        first 4 daily quests. The link counts only for an account in its first 7 days. You can earn up to 10 tickets
+        from friends.
+      </p>
+    ),
+  },
+  {
+    title: "One account per person",
+    body: (
+      <p>
+        Each person can enter with one account. Before the draw we check the list by hand and remove duplicate accounts
+        and their tickets.
+      </p>
+    ),
+  },
+  {
+    title: "Prize levels",
+    body: (
+      <>
+        <p>A level opens when that many players earn a ticket. Each open level adds its prizes to the draw.</p>
+        <BulletList
+          lines={PREREGISTRATION.levels.map(
+            ({ players, prizes }) => `${words.preseason.level(players)}: ${prizes.map(prizeText).join(", ")}`,
+          )}
+        />
+      </>
+    ),
+  },
+  {
+    title: "The draw",
+    body: (
+      <p>
+        We draw the winners by hand, 1 to 2 days after the first 72 hours of {PREREGISTERED_SEASON}. Each person can win
+        one prize.
+      </p>
+    ),
+  },
+  {
+    title: "Questions",
+    body: (
+      <>
+        <p>If you think we removed an account by mistake, write to us:</p>
+        {CONTACT}
+      </>
+    ),
+  },
+  {
+    title: "Data we keep",
+    body: (
+      <p>
+        To check entries we use the time you pre-registered, your daily quests and the friends who joined through your
+        link.
+      </p>
+    ),
+  },
+];
+
+export const PreregistrationRulesPage = () => (
+  <LegalPage
+    title={words.preseason.rulesTitle(PREREGISTRATION.season)}
+    updated="Dec 2026"
+    sections={PREREGISTRATION_RULES}
+  />
 );
 
 export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;

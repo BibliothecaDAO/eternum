@@ -10,7 +10,7 @@ export const useOrderIntent = () => {
   const intent = useQuery({
     queryKey: orderIntentKey(owner),
     queryFn: () => identityClient.getOrderIntent(),
-    enabled: owner !== null,
+    enabled: identity.status !== "loading",
   });
   return { owner, intent };
 };

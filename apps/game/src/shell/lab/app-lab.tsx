@@ -28,7 +28,7 @@ import {
 import { PageAddress } from "../frame/page-address";
 import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
-import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
+import { AccountDeletionPage, CreditsPage, PreregistrationRulesPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
@@ -151,6 +151,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
           <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
           <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
+          <Route path={SHELL_ROUTE_PATHS["preregistration-rules"].slice(1)} element={<PreregistrationRulesPage />} />
           <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />

@@ -16,6 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
+import { FRONTIER_SEASON } from "../../../../config/source/frontier/season";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { IS_DEV_ENVIRONMENT } from "./frame/environment";
 import type { SeasonPhase } from "./season-calendar";
@@ -71,7 +72,7 @@ export const seasonTitle = (
   const archived = archivedSeason({ chainId: season.chainId, gameId: season.game_id });
   if (archived?.name) return archived.name;
   if (isRehearsal(season)) return isAccelerated(season) ? words.play.rehearsal : words.play.finalTestnet;
-  return season.season_number != null ? `${words.seasonWord} ${season.season_number}` : words.seasonWord;
+  return season.season_number != null ? words.seasonNamed(season.season_number) : words.seasonWord;
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
@@ -203,7 +204,7 @@ export const seasonPlayerHome = (season: Pick<DirectoryGame, "player_state"> | n
 export const seasonPlayerAspect = (season: Pick<DirectoryGame, "player_state"> | null | undefined): AspectId | null =>
   seasonPlayerHome(season).aspect;
 
-export type SeasonOpening = { startsAt: number; seasonDays: number | null };
+export type SeasonOpening = { season: number; startsAt: number; seasonDays: number | null };
 
 export const seasonOpening = (phases: readonly SeasonPhase[], now: number): SeasonOpening | null => {
   const frontier = phases.find((phase) => phase.phase === "frontier");
@@ -211,7 +212,8 @@ export const seasonOpening = (phases: readonly SeasonPhase[], now: number): Seas
   const startsAt = Date.parse(frontier.startsAt) / 1000;
   if (!(startsAt > now)) return null;
   return {
+    season: frontier.season,
     startsAt,
-    seasonDays: SEASON_DAYS,
+    seasonDays: frontier.season === FRONTIER_SEASON ? SEASON_DAYS : null,
   };
 };
