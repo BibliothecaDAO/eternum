@@ -36,7 +36,7 @@ const openAt = (timeOf: (dayEnd: number) => number) => {
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   act(() =>
     root.render(
-      <GameProvider value={{ store } as GameClientSetup}>
+      <GameProvider value={{ store } as GameClientSetup} account={{ address: "0x111" } as never}>
         <DrawnSheet />
         <CartSheet realm={realm} onClose={onClose} />
       </GameProvider>,
