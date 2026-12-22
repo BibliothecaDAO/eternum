@@ -122,9 +122,10 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    Presence reads run in parallel during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
-   already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it: it is part of the
-   address of every default wallet. `DEVICE_GUARDIAN_PRIVATE_KEY` approves the devices of game accounts and can be
-   replaced on a permanent chain:
+   already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. It stays installed: it is part of
+   the address of every default wallet made with it, and a newer co-signer is added beside it
+   (`apps/guardian/README.md`). `DEVICE_GUARDIAN_PRIVATE_KEY` approves the devices of game accounts and can be replaced
+   on a permanent chain:
 
    ```sh
    pnpm run device-guardian dev "$HOME/.realms-dev" PUBLIC_KEY_TO_REPLACE --apply

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   callsMatch,
+  coSignerReplacement,
   WALLET_GAS_TOKEN,
   passkeySignerGuid,
   walletEscapeOf,
@@ -326,5 +327,14 @@ describe("passkey signer GUID and escape", () => {
       newOwner: "0xabc",
     });
     expect(walletEscapeOf(["0x0", "0x0", "0x1", "0x0"])).toEqual({ status: "none", readyAt: null, newOwner: null });
+  });
+});
+
+it("replaces the co-signer as change_guardians takes it: the old key's GUID out, the new Starknet signer in", () => {
+  const guid = starknetHash.computePoseidonHash("0x537461726b6e6574205369676e6572", GUARDIAN);
+  expect(coSignerReplacement("0x5", GUARDIAN, "0x77")).toEqual({
+    contractAddress: "0x5",
+    entrypoint: "change_guardians",
+    calldata: ["0x1", guid, "0x1", "0x0", "0x77"],
   });
 });
