@@ -58,8 +58,7 @@ type PageFrameProps = {
  */
 export const PageFrame = (props: PageFrameProps) => {
   const layout = useLayout();
-  const appNotice = useAppNotice();
-  const framed = { ...props, notice: props.notice ?? appNotice };
+  const framed = { ...props, notice: useAppNotice(props.notice) };
   return (
     <div data-surface="shell" data-layout={layout} className="bg-kit-ground font-body text-kit-cream">
       {layout === "phone" ? <PhoneFrame {...framed} /> : <DesktopFrame {...framed} />}
@@ -155,38 +154,39 @@ const DesktopFrame = ({
   children,
 }: PageFrameProps) => {
   useDesktopKeys();
-  if (scene)
-    return (
-      <div className="app-frame h-dvh" data-scene>
-        <DesktopBar notice={notice} />
-        <main data-band="body" className="min-h-0 flex-1">
-          {children}
-        </main>
-        <AppChatDock />
-      </div>
-    );
   return (
-    <div className="app-frame min-h-dvh" data-stage={stage || undefined}>
-      <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
+    <div
+      className={scene ? "app-frame h-dvh" : "app-frame min-h-dvh"}
+      data-stage={stage || undefined}
+      data-scene={scene || undefined}
+    >
+      {!scene && (
+        <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
+      )}
       <DesktopBar notice={notice} />
-      <div className="app-frame__page">
-        <div className="empty:hidden">
+      <div className={scene ? "flex min-h-0 flex-1 flex-col" : "app-frame__page"}>
+        <div className={scene ? "px-10 py-3 empty:hidden" : "empty:hidden"}>
           <WalletRecoveryNotice />
         </div>
-        {title ? (
+        {title && !scene ? (
           <div data-band="title">
             <AppPageHead title={title} aside={aside} />
           </div>
         ) : null}
-        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
+        <main data-band="body" className={desktopBodyClass(fill, scene)}>
           {children}
         </main>
         {foot ? <div data-band="foot">{foot}</div> : null}
-        <AppFooter />
+        {!scene && <AppFooter />}
       </div>
       <AppChatDock />
     </div>
   );
+};
+
+const desktopBodyClass = (fill: boolean, scene: boolean): string => {
+  if (scene) return "min-h-0 flex-1";
+  return fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0";
 };
 
 /** The phone's top row: a place's lockup, or another page's title. */
