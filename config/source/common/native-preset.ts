@@ -14,6 +14,8 @@ export interface ChestTiers {
   legendary: number;
 }
 
+export type FindKind = "herd" | "band" | "camp" | "rift" | "ruin" | "shrine" | "well";
+
 export interface NativePreset {
   id: number;
   /**
@@ -101,18 +103,6 @@ export interface NativePreset {
     essence: number;
     bonusPercent: number;
   };
-  discovery: null | {
-    layers: ReadonlyArray<{
-      herdBps: number;
-      bandBps: number;
-      campBps: number;
-      riftBps: number;
-      ruinBps: number;
-      shrineBps: number;
-      wellBps: number;
-    }>;
-    emptyRevealLimit: number;
-  };
   labor: null | { amount: number; campaignEssence: number; goldenAmount: number; goldenEssence: number };
   chests: null | {
     poolBps: number;
@@ -122,10 +112,6 @@ export interface NativePreset {
     claimWindowSeconds: number;
   };
   depths: Array<{
-    revealPercent: number;
-    revealCap: number;
-    campLaborBps: number;
-    riftEssenceBps: number;
     siteGuardLower: number;
     siteGuardUpper: number;
     riftGuardLower: number;
@@ -140,10 +126,14 @@ export interface NativePreset {
   }>;
   rings?: {
     width: number;
+    emptyRevealLimit: number;
     layers: ReadonlyArray<{
       guards: readonly number[];
       spreadPercent: number;
       darkGrowthPercent: number;
+      guardPayPercents: readonly number[];
+      emptyTilePayPercent: number;
+      findPercents: ReadonlyArray<Record<FindKind, number>>;
     }>;
   };
 }

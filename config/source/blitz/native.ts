@@ -23,7 +23,6 @@ export const blitzPreset: NativePreset = {
   spacing: 6,
   dayUnitSeconds: 0,
   relicSecondsPerRank: 1800,
-  discovery: null,
   labor: null,
   chests: null,
   board: null,

@@ -1,5 +1,5 @@
 use starknet::ContractAddress;
-use crate::resources::{ESSENCE, LABOR, ResourceKey};
+use crate::resources::{LABOR, ResourceKey};
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExtractedReward {
@@ -32,30 +32,8 @@ pub trait IExplorationGrant<T> {
     );
 }
 
-fn reward_strength(troops: crate::troops::Troops, limits: crate::rules::TroopLimitConfig) -> u128 {
-    let tier_strength: u128 = match troops.tier {
-        crate::troops::TroopTier::T1 => limits.t1_tier_strength.into(),
-        crate::troops::TroopTier::T2 => limits.t2_tier_strength.into(),
-        crate::troops::TroopTier::T3 => limits.t3_tier_strength.into(),
-    };
-    troops.count * tier_strength
-}
-
-pub fn reveal_reward(
-    troops: crate::troops::Troops,
-    limits: crate::rules::TroopLimitConfig,
-    depth: crate::expeditions::DepthRules,
-    seed: u256,
-) -> crate::resources::ResourceAmount {
-    let uncapped = reward_strength(troops, limits) * depth.reveal_percent.into() / 100;
-    let amount = core::cmp::min(uncapped, depth.reveal_cap.into() * crate::rules::RESOURCE_PRECISION);
-    crate::resources::ResourceAmount {
-        resource_type: if crate::random::range(seed, 18, 2) == 0 {
-            ESSENCE
-        } else {
-            LABOR
-        }, amount,
-    }
+pub fn reveal_reward(troops: crate::troops::Troops, reveal_percent: u16) -> crate::resources::ResourceAmount {
+    crate::resources::ResourceAmount { resource_type: LABOR, amount: troops.count * reveal_percent.into() / 100 }
 }
 #[cfg(feature: "blitz")]
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

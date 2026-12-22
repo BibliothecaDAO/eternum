@@ -3,6 +3,7 @@ import {
   nativeQuestConstants as quest,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { DAYS_PER_BAG } from "@bibliothecadao/eternum/expeditions";
+import type { FindKind } from "../../../source/common/native-preset";
 import { buildingIds } from "../../../source/frontier/native";
 import { nativePresetForId, nativePresetIdFor } from "../../../source/native";
 import { loadNativePresetConfiguration } from "../registrar/native-preset";
@@ -241,13 +242,29 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
 function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rings"]>) {
   return {
     width: rings.width,
-    guards: rings.layers.map(({ guards, spreadPercent, darkGrowthPercent }) =>
-      guards.map((troops, ring) => ({
+    rules: rings.layers.map((layer) =>
+      layer.guards.map((troops, ring) => ({
         troops,
-        spread_percent: spreadPercent,
-        growth_percent: ring === guards.length - 1 ? darkGrowthPercent : 0,
+        spread_percent: layer.spreadPercent,
+        growth_percent: ring === layer.guards.length - 1 ? layer.darkGrowthPercent : 0,
+        pay_percent: required(layer.guardPayPercents, ring, "guard pay"),
+        reveal_percent: layer.emptyTilePayPercent,
+        discovery: buildRingFinds(required(layer.findPercents, ring, "find odds"), rings.emptyRevealLimit),
       })),
     ),
+  };
+}
+
+function buildRingFinds(percents: Record<FindKind, number>, emptyRevealLimit: number) {
+  return {
+    herd_bps: percents.herd * 100,
+    band_bps: percents.band * 100,
+    camp_bps: percents.camp * 100,
+    rift_bps: percents.rift * 100,
+    ruin_bps: percents.ruin * 100,
+    shrine_bps: percents.shrine * 100,
+    well_bps: percents.well * 100,
+    empty_reveal_limit: emptyRevealLimit,
   };
 }
 
@@ -257,10 +274,10 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
     spacing: preset.spacing,
     order_aspects: [...preset.orderAspects],
     depths: preset.depths.map((depth) => ({
-      reveal_percent: depth.revealPercent,
-      reveal_cap: depth.revealCap,
-      camp_labor_bps: depth.campLaborBps,
-      rift_essence_bps: depth.riftEssenceBps,
+      reveal_percent: 0,
+      reveal_cap: 0,
+      camp_labor_bps: 0,
+      rift_essence_bps: 0,
       site_guard_lower: depth.siteGuardLower,
       site_guard_upper: depth.siteGuardUpper,
       rift_guard_lower: depth.riftGuardLower,
@@ -315,7 +332,7 @@ function buildEconomy(
             golden_essence: BigInt(preset.labor.goldenEssence),
           }),
     deep: buildDeep(preset),
-    discovery: buildDiscovery(preset),
+    discovery: new CairoOption(CairoOptionVariant.None),
     quests: buildQuests(preset),
     banes: buildBanes(preset),
     race: buildRace(preset),
@@ -654,23 +671,4 @@ function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
     essence: BigInt(rules.essence),
     bonus_percent: rules.bonusPercent,
   });
-}
-
-function buildDiscovery(preset: ReturnType<typeof nativePresetForId>) {
-  const rules = preset.discovery;
-  if (rules === undefined || (rules !== null) !== (preset.dayUnitSeconds !== 0))
-    throw new Error("Explicit discovery rules are required for expedition presets only");
-  const discovery = rules && {
-    layers: rules.layers.map((odds) => ({
-      herd_bps: odds.herdBps,
-      band_bps: odds.bandBps,
-      camp_bps: odds.campBps,
-      rift_bps: odds.riftBps,
-      ruin_bps: odds.ruinBps,
-      shrine_bps: odds.shrineBps,
-      well_bps: odds.wellBps,
-    })),
-    empty_reveal_limit: rules.emptyRevealLimit,
-  };
-  return new CairoOption(discovery ? CairoOptionVariant.Some : CairoOptionVariant.None, discovery ?? undefined);
 }

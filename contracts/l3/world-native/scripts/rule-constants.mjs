@@ -15,33 +15,32 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance, discovery) {
+export function balanceIdentity(balance, ringRules) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
-  if (discovery) {
-    const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"];
-    const discoveryNumbers = [
-      discovery.empty_reveal_limit,
-      ...discovery.layers.flatMap((layer) => weights.map((name) => layer[name])),
-    ];
-    if (discoveryNumbers.some((number) => !Number.isSafeInteger(number)))
-      throw new Error("Frontier discovery balance must contain integer weights and an empty-reveal limit");
-    numbers.push(...discoveryNumbers);
+  if (ringRules) {
+    const ringNumbers = ringRules
+      .flat()
+      .flatMap(({ discovery, ...rule }) => [...Object.values(rule), ...Object.values(discovery)]);
+    if (ringNumbers.some((number) => !Number.isSafeInteger(number)))
+      throw new Error("Each ring's rules must be whole numbers");
+    numbers.push(...ringNumbers);
   }
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
 }
 
-export async function readDiscoveryBalance(root) {
+export async function readRingRules(root) {
   const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));
-  const discovery = release.definition.economy.discovery.Some;
-  if (!discovery) throw new Error("The Frontier release definition is missing its discovery balance");
-  return discovery;
+  const rules = release.definition.settlement.rings?.rules;
+  if (!rules) throw new Error("The Frontier release definition is missing its ring rules");
+  return rules;
 }
 
 export async function readBalanceConstants(root) {
   return {
     nativeRuleConstants: await readRuleConstants(root),
+    nativeRingConstants: await readRingConstants(root),
     nativeQuestConstants: await readQuestConstants(root),
     nativeBaneConstants: await readBaneConstants(root),
     nativeRaceConstants: await readRaceConstants(root),
@@ -81,6 +80,13 @@ function unsignedConstants(source, widths = "8|32") {
 
 export async function readBlitzMapConstants(root) {
   return unsignedConstants(await readFile(new URL("src/balance/blitz/map.cairo", root), "utf8"), "32|128");
+}
+
+async function readRingConstants(root) {
+  const [rings, balance] = await Promise.all(
+    ["expeditions", "balance/expeditions"].map((name) => readFile(new URL(`src/${name}.cairo`, root), "utf8")),
+  );
+  return { ...unsignedConstants(rings), ...unsignedConstants(balance) };
 }
 
 async function readQuestConstants(root) {

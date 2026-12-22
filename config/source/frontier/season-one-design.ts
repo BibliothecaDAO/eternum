@@ -156,17 +156,34 @@ export const seasonOneDesign = {
     ],
   },
   exploration: {
-    siteOddsPercentByLayer: [
-      { herd: 3, band: 3, camp: 3, rift: 3, ruin: 2, shrine: 2, well: 2 },
-      { herd: 3, band: 5, camp: 3, rift: 3, ruin: 3, shrine: 2, well: 2 },
-      { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 2, well: 2 },
+    siteOddsPercentByLayerAndRing: [
+      [
+        { herd: 4, band: 0, camp: 4, rift: 0, ruin: 0, shrine: 0, well: 2 },
+        { herd: 0, band: 1, camp: 4, rift: 3, ruin: 0, shrine: 2, well: 2 },
+        { herd: 0, band: 3, camp: 3, rift: 5, ruin: 0, shrine: 2, well: 2 },
+        { herd: 6, band: 0, camp: 7, rift: 7, ruin: 0, shrine: 0, well: 0 },
+      ],
+      [
+        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 2 },
+        { herd: 5, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 2 },
+        { herd: 4, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 2, well: 3 },
+        { herd: 12, band: 0, camp: 0, rift: 0, ruin: 0, shrine: 0, well: 0 },
+      ],
+      [
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 7, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+        { herd: 3, band: 0, camp: 3, rift: 3, ruin: 4, shrine: 0, well: 0 },
+      ],
     ],
     emptyRevealsBeforeFind: 7,
     spireFoundByReveal: 40,
-    revealPayPercentByLayer: [5, 5, 5],
-    revealCapByLayer: [500, 750, 1000],
-    campLaborPercentByLayer: [70, 70, 70],
-    riftEssencePercentByLayer: [150, 150, 150],
+    guardPayPercentByLayerAndRing: [
+      [50, 75, 100, 125],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ],
+    emptyTilePayPercentByLayer: [1, 0, 0],
   },
   beasts: {
     ringWidth: 5,

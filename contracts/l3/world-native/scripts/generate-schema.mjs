@@ -12,7 +12,7 @@ import {
   readBalanceConstants,
   readBlitzBuildingConstants,
   readBlitzMapConstants,
-  readDiscoveryBalance,
+  readRingRules,
   readDevconHolders,
   readLogicSlots,
   readReleaseConstants,
@@ -152,7 +152,7 @@ const gamesEvents = uniqueEventLayouts(Object.values(artifacts).flatMap(eventLay
 const productionAbi = Object.values(artifacts).flat();
 
 const balance = await readBalanceConstants(root);
-const discovery = await readDiscoveryBalance(root);
+const ringRules = await readRingRules(root);
 const releaseConstants = await readReleaseConstants(root);
 const schema = {
   identifierConstants: identifierConstants(balance),
@@ -441,7 +441,7 @@ await writeText(
     }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
     `export const nativeBlitzFinds = ${JSON.stringify(await readBlitzFinds(root), null, 2)} as const;`,
     `export const nativeLands = ${JSON.stringify(await readLands(root), null, 2)} as const;`,
-    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
+    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, ringRules))};`,
   ].join("\n") + "\n",
 );
 

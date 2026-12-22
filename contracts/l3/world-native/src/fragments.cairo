@@ -169,7 +169,5 @@ pub fn holds_cache(seed: u256, depth: u8) -> bool {
 }
 
 pub fn cache_glory(relic: crate::army_relics::ArmyRelic, depth: u8) -> u128 {
-    crate::expeditions::depth_reward(
-        crate::army_relics::ruin_strength(relic.rank, depth) / CACHE_TROOPS_PER_GLORY.into(), depth,
-    )
+    crate::army_relics::ruin_strength(relic.rank, depth) / CACHE_TROOPS_PER_GLORY.into() * (2 + depth.into()) / 2
 }

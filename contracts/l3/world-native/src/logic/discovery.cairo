@@ -41,8 +41,8 @@ pub fn reveal(
     result
 }
 
-pub fn lore_rules(depth: u8, lore: u16) -> crate::expeditions::FrontierDiscoveryRules {
-    let mut rules = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(depth.into());
+pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::FrontierDiscoveryRules {
+    let mut rules = crate::logic::expedition_rules::ring_rules(layer, ring).discovery;
     if lore < crate::research::LORE_SHRINES.into() {
         rules.shrine_bps = 0;
     }
@@ -118,11 +118,7 @@ fn roll(
         epoch: crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
     };
     let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
-    let mut rules = lore_rules(depth, lore);
-    if crate::logic::expedition_rules::is_dark(coord) {
-        rules.shrine_bps = 0;
-        rules.well_bps = 0;
-    }
+    let mut rules = lore_rules(depth, crate::logic::expeditions::ring_at(coord), lore);
     let army = crate::troops::ExplorerKey { game_id: key.game_id, explorer_id };
     rules
         .empty_reveal_limit =

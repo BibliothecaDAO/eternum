@@ -27,7 +27,7 @@
     "StaminaTierRules": "shared",
     "ArmySlotRules": "shared",
     "DepthRules": "shared",
-    "RingGuard": "shared",
+    "RingRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
     "SliceRules": "shared",

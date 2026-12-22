@@ -862,11 +862,14 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::expeditions::RingGuard",
+    name: "world_native::expeditions::RingRules",
     members: [
       { name: "troops", type: "core::integer::u32" },
       { name: "spread_percent", type: "core::integer::u8" },
       { name: "growth_percent", type: "core::integer::u8" },
+      { name: "pay_percent", type: "core::integer::u16" },
+      { name: "reveal_percent", type: "core::integer::u16" },
+      { name: "discovery", type: "world_native::expeditions::FrontierDiscoveryRules" },
     ],
   },
   {
@@ -1197,7 +1200,7 @@ const presetDerivedModels = new Set([
   "RealmGrants",
   "VillageRules",
   "DepthRules",
-  "RingGuard",
+  "RingRules",
   "ChestRules",
   "DeepRules",
 ]);
@@ -1808,14 +1811,14 @@ export function defineFactModels({ struct, model: declare }) {
       struct("expeditions::DepthRules"),
     ),
     model(
-      "RingGuard",
+      "RingRules",
       "game",
       [
         { name: "game_id", type: "core::integer::u32" },
         { name: "layer", type: "core::integer::u8" },
         { name: "ring", type: "core::integer::u8" },
       ],
-      struct("expeditions::RingGuard"),
+      struct("expeditions::RingRules"),
     ),
     model(
       "GameRelease",
@@ -2007,7 +2010,7 @@ export const syncScopes = {
       "StaminaTierRules",
       "ArmySlotRules",
       "DepthRules",
-      "RingGuard",
+      "RingRules",
       "GameRegistry",
       "GameRelease",
       "SliceRules",
