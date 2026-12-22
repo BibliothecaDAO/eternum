@@ -29,6 +29,7 @@ type TrayDrawing = (look: HudLook, roll: FigureRoll, width: number, maxHeight: n
 const SOCKET_SIZE = 36;
 
 export const useTrayView = (
+  stands: boolean,
   armies: readonly DockArmy[],
   openArmy: ((explorerId: number) => void) | undefined,
   staminaCut: BaneCut | undefined,
@@ -45,9 +46,9 @@ export const useTrayView = (
   const go = order && army ? () => requestOrderAt(order.target) : undefined;
   const cancel = () => useUIStore.getState().updateEntityActionHoveredHex(null);
   const goes = order && go && orderView(order, { go, cancel }).go;
-  useEnterConfirms(goes || undefined);
+  useEnterConfirms((stands && goes) || undefined);
 
-  if (!army) return null;
+  if (!stands || !army) return null;
   if (order && go)
     return (look, _roll, width) =>
       orderTray(

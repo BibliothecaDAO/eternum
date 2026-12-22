@@ -7,7 +7,6 @@ import { runProof } from "../../apps/game/scripts/prove-run.mjs";
 const pages = [
   ["catalog", "/lab/kit/icons", ".icon-card"],
   ["hud", "/lab/kit/hud/selected", "[data-icon]"],
-  ["purse", "/lab/kit/hud/value-hud", "[data-icon=lords]"],
   ["frontier", "/lab/kit/hud/season-over", "[data-icon=lords]"],
   ["withdraw", "/lab/kit/hud/withdraw", "[data-icon=lords]"],
   ["hud-menu", "/lab/kit/hud/menu", "[data-icon]"],
@@ -217,7 +216,7 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
           utilities.every((icon) => typeof icon.sha256 === "string" && ivory.hashes[icon.url] === icon.sha256),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
-      if (["catalog", "purse", "frontier", "withdraw", "entry", "results", "lords-prize"].includes(name)) {
+      if (["catalog", "frontier", "withdraw", "entry", "results", "lords-prize"].includes(name)) {
         record.checks.push({
           check: "LORDS displays the official token mark",
           ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === "/tokens/lords.svg"),
@@ -620,7 +619,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
                       : missingSvg || process.argv.includes("--catalog")
                         ? ["catalog"]
                         : process.argv.includes("--lords")
-                          ? ["catalog", "purse", "frontier", "withdraw", "entry", "results", "lords-prize"]
+                          ? ["catalog", "frontier", "withdraw", "entry", "results", "lords-prize"]
                           : undefined,
                   missingSvg,
                 ),

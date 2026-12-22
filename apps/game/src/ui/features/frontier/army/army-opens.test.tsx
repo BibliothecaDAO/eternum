@@ -17,6 +17,8 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: "signed-out", session: null }),
 }));
 
+const { ActionPaths, ActionType } = await import("@bibliothecadao/eternum");
+const { ORDER_REQUEST_EVENT, readOrderRequest } = await import("@/three/scenes/worldmap-order-request");
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { RESOURCE_PRECISION_BIGINT, ResourcesIds } = await import("@bibliothecadao/types");
@@ -364,5 +366,47 @@ describe.each([["desktop", true]])("the army's panel on a %s", (_, desktop) => {
     // The army is selected: for a player the dock's pick would reopen its panel.
     await pickInDock();
     expect(panel()).toBeNull();
+  });
+});
+
+describe("Enter with an order named at a tile", () => {
+  const TILE = { col: 4, row: 4 };
+  const enterAtTheTile = async () => {
+    await renderHud();
+    await select(ARMY);
+    await act(async () =>
+      useUIStore.setState((state) => ({
+        entityActions: {
+          ...state.entityActions,
+          hoveredHex: TILE,
+          actionPaths: new Map([
+            [
+              ActionPaths.posKey(TILE, true),
+              [
+                { hex: { col: 3, row: 4 }, actionType: ActionType.Move },
+                { hex: TILE, actionType: ActionType.Move, staminaCost: 0 },
+              ],
+            ],
+          ]),
+        },
+      })),
+    );
+    const asked: unknown[] = [];
+    const listen = (event: Event) => asked.push(readOrderRequest(event));
+    window.addEventListener(ORDER_REQUEST_EVENT, listen);
+    const key = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    await act(async () => void document.body.dispatchEvent(key));
+    window.removeEventListener(ORDER_REQUEST_EVENT, listen);
+    return { asked, taken: key.defaultPrevented };
+  };
+
+  it("sends it on a phone, whose tray shows the order", async () => {
+    layout(false);
+    expect(await enterAtTheTile()).toEqual({ asked: [TILE], taken: true });
+  });
+
+  it("sends nothing on a desktop, whose Enter is chat's", async () => {
+    layout(true);
+    expect(await enterAtTheTile()).toEqual({ asked: [], taken: false });
   });
 });

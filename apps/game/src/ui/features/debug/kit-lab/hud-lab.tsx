@@ -41,6 +41,7 @@ import { useHudMode } from "@/hooks/use-hud-mode";
 import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { MenuPage } from "@/ui/features/frontier/hud/menu-page";
 import { installLabRoom } from "./chat-lab";
+import { DrawnGround } from "./drawn-ground";
 import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
 import { FrontierFeedLine } from "@/ui/features/frontier/hud/frontier-feed";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
@@ -876,11 +877,7 @@ export const HudLab = () => {
     );
   return (
     <>
-      <div
-        aria-hidden
-        data-lab="frontier"
-        className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
-      />
+      <DrawnGround lab="frontier" />
       {lab.quest && <LabQuestCard quest={lab.quest} />}
       {lab.tutorial && <LabLesson moment={lab.tutorial} />}
       <LabBands

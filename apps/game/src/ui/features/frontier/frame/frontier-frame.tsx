@@ -138,7 +138,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const armies = useDockArmies(shown);
   useRolledStamina(armies, roll);
   const slots = useArmySlots(shown, armies, desktop ? props.openArmy : props.pickArmy, staminaCut);
-  const tray = useTrayView(armies, props.openArmy, staminaCut);
+  const tray = useTrayView(!desktop && isMapView, armies, props.openArmy, staminaCut);
 
   const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);
@@ -216,7 +216,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                 : tokenRow(look, drawn, width);
             }
           : null,
-        tray: !desktop && isMapView && tray ? (width, room) => tray(look, rolling, width, room) : null,
+        tray: tray ? (width, room) => tray(look, rolling, width, room) : null,
         tabs: desktop
           ? null
           : (width, upright) => tabBar(look, { places, switcher: switchViews.switcher }, { width, upright }),
