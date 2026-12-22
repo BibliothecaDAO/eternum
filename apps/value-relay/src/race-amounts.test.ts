@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   poolsSharedBy,
+  prizePoolStandings,
   RACE_POOL_LORDS,
   racePoolsOf,
   raceRewards,
@@ -118,6 +119,33 @@ describe("poolsSharedBy", () => {
       "race_member_invalid",
     );
     expect(() => racePoolsOf(fundedRace, realm(1, GLORY, 0n, 0, 2n * GLORY))).toThrow("race_member_invalid");
+  });
+});
+
+describe("prizePoolStandings", () => {
+  const rivals = rowsOf({
+    HomeAspect: [
+      { home: 5, aspect: 1 },
+      { home: 6, aspect: 2 },
+    ],
+    RaceMember: [
+      { entity_id: 5, glory: 300n, contribution: 0n },
+      { entity_id: 6, glory: 100n, contribution: 7n },
+    ],
+    Achievement: [5, 6].map((entity_id) => ({ entity_id, achievement: 11, count: 1 })),
+  });
+
+  it("gives a Realm its share of each pool so far, and none where it does not qualify", () => {
+    expect(prizePoolStandings(5n, 1n, rivals)).toEqual([
+      { name: "glory", lords: 100_000n * LORDS, share: 75_000n * LORDS },
+      { name: "progress", lords: 100_000n * LORDS, share: null },
+      { name: "winnersBonus", lords: 50_000n * LORDS, share: null },
+    ]);
+  });
+
+  it("counts the winners' bonus for a Realm of the Aspect given as the winner alone", () => {
+    const bonus = (winner: bigint | null) => prizePoolStandings(6n, winner, rivals)[2]!.share;
+    expect([bonus(2n), bonus(1n), bonus(null)]).toEqual([50_000n * LORDS, null, null]);
   });
 });
 

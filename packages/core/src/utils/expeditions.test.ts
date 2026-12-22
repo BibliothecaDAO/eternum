@@ -35,6 +35,7 @@ import {
   expeditionLandAt,
   darkGrowthPercent,
   isInTheDark,
+  ambushingFoesAt,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
@@ -520,6 +521,27 @@ describe("the Dark past a map's three rings", () => {
     for (const depth of [0, 1, 2])
       expect([15, 16, 90].map((steps) => isInTheDark({ spacing }, across(depth, steps)))).toEqual([false, true, true]);
     expect(isInTheDark({ spacing }, across(3, 90))).toBe(false);
+  });
+
+  it("holds ranged foes that strike first in the third ring, every foe in the Dark, and none in the Deep", () => {
+    const at = (depth: number, steps: number) => ambushingFoesAt({ spacing }, across(depth, steps));
+    expect([1, 10, 11, 15, 16, 90].map((steps) => at(0, steps))).toEqual([
+      undefined,
+      undefined,
+      "ranged",
+      "ranged",
+      "every",
+      "every",
+    ]);
+    for (const depth of [1, 2])
+      expect([1, 5, 6, 15, 16].map((steps) => at(depth, steps))).toEqual([
+        "ranged",
+        "ranged",
+        undefined,
+        undefined,
+        "every",
+      ]);
+    expect([1, 12, 90].map((steps) => at(3, steps))).toEqual([undefined, undefined, undefined]);
   });
 
   it("grows the next guards by the ring's percent for each tile opened there today", () => {

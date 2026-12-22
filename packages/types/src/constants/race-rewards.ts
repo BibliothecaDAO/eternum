@@ -32,15 +32,16 @@ export interface RaceTerms {
   winner: bigint | null;
 }
 
-type RacePoolName = "funded" | keyof typeof RACE_POOL_LORDS;
+export type PrizePoolName = keyof typeof RACE_POOL_LORDS;
+type RacePoolName = "funded" | PrizePoolName;
 
 interface RaceHolding {
   home: bigint;
   held: bigint;
 }
 
-export interface RacePool {
-  name: RacePoolName;
+export interface RacePool<Name extends RacePoolName = RacePoolName> {
+  name: Name;
   holdings: readonly RaceHolding[];
 }
 
@@ -68,6 +69,21 @@ export const racePoolsOf = (terms: RaceTerms, rows: RaceRows): RacePool[] =>
 export const poolsSharedBy = (home: bigint, pools: readonly RacePool[]): RacePoolName[] =>
   pools.filter(({ holdings }) => holdings.some((holding) => holding.home === home)).map(({ name }) => name);
 
+export interface PrizePoolStanding {
+  name: PrizePoolName;
+  lords: bigint;
+  share: bigint | null;
+}
+
+export function prizePoolStandings(home: bigint, winner: bigint | null, rows: RaceRows): PrizePoolStanding[] {
+  const pools = threePools({ winner }, rows);
+  return pools.map((pool) => {
+    const lords = RACE_POOL_LORDS[pool.name];
+    const share = poolRewards(pool, lords).find((reward) => reward.home === home)?.amount ?? null;
+    return { name: pool.name, lords, share };
+  });
+}
+
 export function raceRewards(pools: readonly RacePool[], funded: bigint): { total: bigint; rewards: RaceReward[] } {
   if (funded < 0n) throw new Error("race_pool_invalid");
   const amounts = new Map<bigint, bigint>();
@@ -87,7 +103,7 @@ function fundedPool(rows: RaceRows): RacePool {
   return poolOf("funded", homesOf(rows), held, RESOURCE_PRECISION_BIGINT);
 }
 
-function threePools({ winner }: RaceTerms, rows: RaceRows): RacePool[] {
+function threePools({ winner }: Pick<RaceTerms, "winner">, rows: RaceRows): RacePool<PrizePoolName>[] {
   const homes = homesOf(rows);
   const slayers = veilBossSlayers(rows);
   const glory = amountsByHome(rows, "RaceMember", "glory");
@@ -100,12 +116,12 @@ function threePools({ winner }: RaceTerms, rows: RaceRows): RacePool[] {
   ];
 }
 
-function poolOf(
-  name: RacePoolName,
+function poolOf<Name extends RacePoolName>(
+  name: Name,
   homes: readonly { home: bigint }[],
   heldBy: (home: bigint) => bigint,
   leastHeld = 1n,
-): RacePool {
+): RacePool<Name> {
   const holdings = homes.map(({ home }) => ({ home, held: heldBy(home) }));
   if (new Set(homes.map(({ home }) => home)).size !== homes.length) throw new Error("race_member_duplicated");
   if (holdings.some(({ home, held }) => home <= 0n || held < 0n)) throw new Error("race_member_invalid");

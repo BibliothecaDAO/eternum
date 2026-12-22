@@ -150,6 +150,17 @@ const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: Expeditio
 export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): boolean =>
   expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH && expeditionRing(rules, tile) === nativeRingConstants.DARK;
 
+export type AmbushingFoes = "every" | "ranged";
+
+export const ambushingFoesAt = (
+  rules: Pick<ExpeditionRules, "spacing">,
+  tile: ExpeditionTile,
+): AmbushingFoes | undefined => {
+  if (isInTheDark(rules, tile)) return "every";
+  const outsideTheDeep = expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH;
+  return outsideTheDeep && expeditionRing(rules, tile) === nativeRingConstants.RING_COUNT ? "ranged" : undefined;
+};
+
 export const DARK_GROWTH_MODELS = [
   "ExpeditionDark",
   "RingRules",
