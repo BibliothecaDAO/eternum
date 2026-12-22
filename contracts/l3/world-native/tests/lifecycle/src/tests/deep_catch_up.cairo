@@ -586,7 +586,7 @@ fn comparison_board(
         let first = deployed(visitor, game_id, 1, 10);
         let visitor_home = super::army_activity::army(d, first).owner;
         let second = super::army_activity::slot_army(
-            d, crate::troops::TroopSlotKey { game_id, structure_id: visitor_home, category: 0, slot: 1 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: visitor_home, slot: 1 },
         );
         super::deep_sites::descend(visitor, ExplorerKey { game_id, explorer_id: second }, START);
     }
@@ -1400,7 +1400,7 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, now: u64, r
     let muster = super::army_activity::muster(home, 0, 0, count);
     assert_eq!(measured_root(d, game_id, muster, now, root).refusal, "");
     let explorer_id = super::army_activity::slot_army(
-        d, crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 },
+        d, crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 0 },
     );
     let army = ExplorerKey { game_id, explorer_id };
     let explorer = super::army_activity::army(d, army);
@@ -1458,7 +1458,7 @@ fn expired_armies_on_the_gate_and_in_the_first_shell_leave_the_first_two_arrival
     let old_shell = ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            owner, crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 },
+            owner, crate::troops::RealmSlotKey { game_id, structure_id: home, slot: 1 },
         ),
     };
     super::deep_sites::descend(owner, old_shell, START);
@@ -1495,10 +1495,9 @@ fn place_deep_armies(
         || {
             let state = crate::state::write();
             let template_home = state.structures.structures.read((source.game_id, template.owner));
-            let template_slot = state.troops.troop_slots.read((source.game_id, template.owner, 0, 0));
+            let template_slot = state.troops.realm_slots.read((source.game_id, template.owner, 0)).unwrap();
             let progress = state.troops.progress.read((source.game_id, source.explorer_id));
             let weight = state.resources.weights.read((source.game_id, source.explorer_id));
-            assert!(template_slot.initialized);
             let mut armies = array![];
             for index in 0..tiles.len() {
                 let ordinal: u64 = index.into();
@@ -1521,12 +1520,9 @@ fn place_deep_armies(
                 state.troops.army_days.write(key, Some(1));
                 state
                     .troops
-                    .troop_slots
+                    .realm_slots
                     .write(
-                        (source.game_id, home, 0, 0),
-                        crate::troops::ArmySlotRecord {
-                            value: crate::troops::ArmySlot { explorer_id: id, ..template_slot.value }, ..template_slot,
-                        },
+                        (source.game_id, home, 0), Some(crate::troops::RealmSlot { explorer_id: id, ..template_slot }),
                     );
                 state.deep.army_ticks.write(key, Some(now / TICK));
                 state.troops.progress.write(key, progress);
@@ -1682,7 +1678,7 @@ fn assert_jump(whole: bool) {
     let edge_army = ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::TroopSlotKey { game_id, structure_id: visitor_home, category: 0, slot: 1 },
+            d, crate::troops::RealmSlotKey { game_id, structure_id: visitor_home, slot: 1 },
         ),
     };
     battlefield_position(d, edge_army, new_site);

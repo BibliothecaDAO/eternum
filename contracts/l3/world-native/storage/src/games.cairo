@@ -21,6 +21,7 @@ pub struct GamesStorage<
     TExpeditionSite,
     TExplorerTroops,
     TArmySlot,
+    TRealmSlot,
     TArmyProgress,
     TArmyCombat,
     TVillagePass,
@@ -58,6 +59,6 @@ pub struct GamesStorage<
     pub settlements: crate::settlement::SettlementStateStorage<TSettlementProgress, TPlayerEntry, TEntryEntitlement>,
     pub structures: crate::structures::StructureStateStorage<TStructureRecord, TExpeditionSite>,
     pub structure_rules: crate::structures::StructuresDomainStorage,
-    pub troops: crate::troops::TroopStateStorage<TExplorerTroops, TArmySlot, TArmyProgress, TArmyCombat>,
+    pub troops: crate::troops::TroopStateStorage<TExplorerTroops, TArmySlot, TRealmSlot, TArmyProgress, TArmyCombat>,
     pub village: crate::village::VillageStateStorage<TVillagePass>,
 }

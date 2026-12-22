@@ -109,7 +109,7 @@ export type StaminaEffects = {
 };
 
 export type Troops = Omit<NativeRows["ExplorerTroops"]["troops"], "stamina"> & {
-  readonly stamina: NativeRows["TroopSlot"]["stamina"];
+  readonly stamina: NativeRows["RealmSlot"]["stamina"];
   /** Derived from the slot army's current attributes; never a stored fact. */
   readonly staminaMax?: number;
   readonly staminaEffects?: StaminaEffects;

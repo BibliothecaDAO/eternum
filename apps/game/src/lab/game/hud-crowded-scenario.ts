@@ -88,12 +88,12 @@ const nearestOpenLand = (store: NativeFactStore, from: { col: number; row: numbe
 };
 
 const armySlot = (store: NativeFactStore, home: bigint, slot: number, explorerId: number): LabFact => {
-  const [firstKey, first] = [...store.entries("TroopSlot")].find(
+  const [firstKey, first] = [...store.entries("RealmSlot")].find(
     ([, row]) => row.structure_id === home && row.slot === 0,
   )!;
-  const held = [...store.entries("TroopSlot")].find(([, row]) => row.structure_id === home && row.slot === slot);
+  const held = [...store.entries("RealmSlot")].find(([, row]) => row.structure_id === home && row.slot === slot);
   return {
-    model: "TroopSlot",
+    model: "RealmSlot",
     key: held?.[0] ?? `${firstKey}${slot}`,
     value: wire({ ...first, slot, explorer_id: explorerId }),
   };

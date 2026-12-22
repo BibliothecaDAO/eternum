@@ -20,7 +20,7 @@ import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fi
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
 import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
@@ -43,7 +43,7 @@ export const deepScenario = (
   const slice = store.require("SliceRules", { game_id: 1 });
   const tickSeconds = Number(slice.tick_config.armies_tick_in_seconds);
   const tick = Math.floor(startsAt / tickSeconds);
-  const slot = store.require("TroopSlot", armySlotKey(army, 0));
+  const slot = store.require("RealmSlot", realmSlotKey(army, 0));
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const [allyHome, fieldAlly] = [9n, 399n];
   const rules = seasonOneDeepRules();
@@ -61,10 +61,11 @@ export const deepScenario = (
       value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: 0 } } }),
     },
     {
-      model: "TroopSlot",
-      key: store.wireKeyOf("TroopSlot", slot)!,
+      model: "RealmSlot",
+      key: store.wireKeyOf("RealmSlot", slot)!,
       value: wire({
         ...slot,
+        day,
         explorer_id: army.explorer_id,
         stamina: { amount: 40n, settled_at: startsAt - tickSeconds, remainder: 0 },
       }),

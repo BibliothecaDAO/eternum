@@ -132,7 +132,7 @@ export const seasonOneDesign = {
     angerAttackStamina: 20,
     furyRefundPercent: 50,
     titansStamina: 60,
-    enlightenmentStaminaPerHour: 75,
+    enlightenmentStaminaPerHour: 90,
     foxRevealDiscountPercent: 20,
     reflectionWellPercent: 80,
     detectionEmptyRevealLimit: 4,

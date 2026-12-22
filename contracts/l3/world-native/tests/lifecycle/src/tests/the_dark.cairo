@@ -2,7 +2,7 @@ use snforge_std::{interact_with_state, spy_events};
 use world_test_support::tests::Deployment;
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
-use crate::troops::{Coord, ExplorerKey, TroopSlotKey};
+use crate::troops::{Coord, ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, slot_army};
 
 pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, now: u64) {
@@ -83,9 +83,7 @@ pub fn out(center: Coord, direction: u8, distance: u32) -> Coord {
 fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_with_a_new_find() {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = found(d, game_id, 1);
-    let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
-    };
+    let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
     let center = crate::expeditions::region_center(army(d, key).coord, spacing);
     let mut now = world_test_support::tests::play_fixture::FIXTURE_START + 600;
@@ -110,7 +108,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
     assert!(count >= 9_200 - 920 && count <= 9_200 + 920, "the Dark guard after three tiles is 8,000 and 15%");
 
     let second = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 1 }),
     };
     stand(d, second, out(center, 3, 15));
     now += 60;
@@ -123,9 +121,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
 fn a_beast_found_on_the_veils_centre_holds_a_third_ring_guard() {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = found(d, game_id, 1);
-    let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
-    };
+    let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
     let surface = crate::expeditions::region_center(army(d, key).coord, spacing);
     let center = Coord { y: surface.y + spacing, ..surface };

@@ -5,7 +5,7 @@ use world_test_support::tests::resource_commands::{execute_in_game, grant, set_e
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
-use crate::troops::{BattleEvent, Coord, ExplorerKey, TroopSlotKey, TroopType};
+use crate::troops::{BattleEvent, Coord, ExplorerKey, RealmSlotKey, TroopType};
 use super::army_activity::{army, found, slot_army};
 use super::the_dark::{explore, found_guard, out, stand};
 
@@ -26,8 +26,7 @@ fn scene(category: TroopType, count: u128) -> Scene {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let key = ExplorerKey {
-        game_id,
-        explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 }),
     };
     let center = crate::expeditions::region_center(
         army(d, key).coord, interact_with_state(d.games, || crate::logic::settlement::spacing()),
@@ -84,11 +83,9 @@ fn guard_left(scene: Scene, site: u64) -> u128 {
         / RESOURCE_PRECISION
 }
 
-fn bar(scene: Scene, category: TroopType) -> crate::troops::ArmySlot {
-    let key = TroopSlotKey {
-        game_id: scene.key.game_id, structure_id: scene.home.entity_id, category: category.into(), slot: 0,
-    };
-    interact_with_state(scene.d.games, || crate::logic::army_slot_storage::read(key).unwrap())
+fn bar(scene: Scene) -> crate::troops::RealmSlot {
+    let key = RealmSlotKey { game_id: scene.key.game_id, structure_id: scene.home.entity_id, slot: 0 };
+    interact_with_state(scene.d.games, || crate::logic::slot_rows::read(key).unwrap())
 }
 
 fn battles(ref events: snforge_std::EventSpy, d: Deployment) -> Array<BattleEvent> {
@@ -111,11 +108,9 @@ fn third(strength: u128) -> u128 {
     (2 * strength + 3) / 6
 }
 
-fn assert_spent_the_new_tile_only(scene: Scene, category: TroopType) {
+fn assert_spent_the_new_tile_only(scene: Scene) {
     let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
-    assert_eq!(
-        bar(scene, category).stamina.amount, (stamina.stamina_knight_max - stamina.stamina_explore_stamina_cost).into(),
-    );
+    assert_eq!(bar(scene).stamina.amount, (stamina.stamina_knight_max - stamina.stamina_explore_stamina_cost).into());
 }
 
 #[test]
@@ -139,7 +134,7 @@ fn a_ranged_foe_of_the_third_ring_strikes_first_dies_and_leaves_its_site_taken_a
     let left = army(scene.d, scene.key);
     assert_eq!(left.troops.count, (25_000 - lost) * RESOURCE_PRECISION);
     assert_eq!(left.coord, origin);
-    assert_spent_the_new_tile_only(scene, TroopType::Knight);
+    assert_spent_the_new_tile_only(scene);
     assert_eq!(guard_left(scene, site.entity_id), 0);
     assert_eq!(site_at(scene, tile), None);
 
@@ -177,7 +172,7 @@ fn assert_waits_at_full_size(distance: u32, find: Discovery) {
     assert_eq!(battles(ref events, scene.d).len(), 0);
     let left = army(scene.d, scene.key);
     assert_eq!((left.troops.count, left.coord), (25_000 * RESOURCE_PRECISION, origin));
-    assert_spent_the_new_tile_only(scene, TroopType::Knight);
+    assert_spent_the_new_tile_only(scene);
     assert_eq!(guard_left(scene, site_at(scene, tile).unwrap()), found_guard(scene.d, scene.key.game_id, tile));
 }
 
@@ -200,7 +195,7 @@ fn a_melee_foe_of_the_dark_strikes_first_and_lives_on_its_tile_until_the_army_at
     let left = army(scene.d, scene.key);
     assert_eq!(left.troops.count, (25_000 - third(foe)) * RESOURCE_PRECISION);
     assert_eq!(left.coord, origin);
-    assert_spent_the_new_tile_only(scene, TroopType::Knight);
+    assert_spent_the_new_tile_only(scene);
     let site = site_at(scene, tile).unwrap();
     let killed = (2 * (75_000 - foe) + 9) / 18;
     assert!(killed < foe);
@@ -231,7 +226,7 @@ fn an_army_too_small_to_live_through_the_ambush_falls_and_the_foe_stays() {
     assert_eq!(site_at(scene, origin), None);
     let site = site_at(scene, tile).unwrap();
     assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
-    let slot = bar(scene, TroopType::Knight);
+    let slot = bar(scene);
     assert_eq!((slot.explorer_id, slot.stamina.amount), (0, 0));
     let battles = battles(ref events, scene.d);
     assert_eq!(battles.len(), 1);

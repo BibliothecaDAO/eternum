@@ -204,7 +204,7 @@ fn apply_stamina_refill(
     let record = crate::troops::ExplorerRecordTrait::into_record(
         crate::logic::troops::explorer(key).expect('missing explorer'),
     );
-    crate::logic::army_slot_storage::take_refill(key, record);
+    crate::logic::slot_rows::take_refill(key, record);
     consume_item(game_id, actor, ShopItemKind::StaminaRefill);
     stamina.amount = maximum;
     stamina.remainder = 0;

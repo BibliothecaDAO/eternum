@@ -1,11 +1,11 @@
 use snforge_std::interact_with_state;
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{FIXTURE_START, create_game, fixture_params};
 use world_test_support::tests::registrar::CreateGameParams;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
 use world_test_support::tests::{Deployment, deploy_player};
 use crate::commands::{Command, CreateExplorer};
-use crate::troops::{ExplorerKey, ExplorerTroops, TroopSlotKey};
+use crate::troops::{ExplorerKey, ExplorerTroops, RealmSlotKey};
 
 pub fn found(d: Deployment, game_id: u32, aspect: u8) -> u64 {
     assert!(
@@ -40,8 +40,8 @@ fn active(d: Deployment, game_id: u32, aspect: u8, day: u64) -> u32 {
     interact_with_state(d.games, || crate::state::read().troops.aspect_activity.read((game_id, aspect, day)))
 }
 
-pub fn slot_army(d: Deployment, key: TroopSlotKey) -> u64 {
-    interact_with_state(d.games, || crate::logic::army_slot_storage::read(key).unwrap().explorer_id)
+pub fn slot_army(d: Deployment, key: RealmSlotKey) -> u64 {
+    interact_with_state(d.games, || crate::logic::slot_rows::read(key).unwrap().explorer_id)
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn activity_counts_a_home_once_across_slot_choice_refusal_removal_and_reuse() {
         d, crate::resources::ResourceKey { game_id, entity_id: home }, 3,
     );
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
-    let key = TroopSlotKey { game_id, structure_id: home, category: 0, slot: 2 };
+    let key = RealmSlotKey { game_id, structure_id: home, slot: 2 };
     let first = slot_army(d, key);
     assert_eq!(active(d, game_id, 1, 0), 1);
     assert!(!execute_in_game(d, game_id, muster(home, 2, 3, 1), FIXTURE_START + 121));
@@ -80,7 +80,7 @@ fn activity_counts_a_home_once_across_slot_choice_refusal_removal_and_reuse() {
     assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 123));
     let replacement = slot_army(d, key);
     assert_ne!(replacement, first);
-    let starting = slot_army(d, TroopSlotKey { slot: 0, ..key });
+    let starting = slot_army(d, RealmSlotKey { slot: 0, ..key });
     assert!(
         execute_in_game(
             d,
@@ -127,49 +127,6 @@ fn activity_separates_homes_aspects_and_games() {
     found(d, other_game, 1);
     assert_eq!(active(d, other_game, 1, 0), 1);
     assert_eq!(active(d, game_id, 1, 0), 2);
-}
-
-#[test]
-fn an_army_in_a_slot_the_old_code_wrote_moves_to_its_troop_slot_once_and_keeps_it() {
-    let (d, game_id) = super::aspects::setup_aspects(77);
-    let home = found(d, game_id, 1);
-    let structure = crate::resources::ResourceKey { game_id, entity_id: home };
-    let barracks = world_test_support::tests::building_commands::create(structure, crate::research::BARRACKS);
-    assert!(execute_in_game(d, game_id, barracks, FIXTURE_START));
-    world_test_support::tests::play_fixture::raise_army_cap(d, structure, 3);
-    assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 120));
-    let typed = TroopSlotKey { game_id, structure_id: home, category: 0, slot: 2 };
-    let key = ExplorerKey { game_id, explorer_id: slot_army(d, typed) };
-    let day = (game_id, home, interact_with_state(d.games, || crate::logic::army_days::require(key)), 2_u8);
-    let written = interact_with_state(
-        d.games,
-        || {
-            let state = crate::state::write();
-            let record = state.troops.troop_slots.read((game_id, home, 0, 2));
-            state.troops.troop_slots.write((game_id, home, 0, 2), Default::default());
-            state.troops.slots.write(day, record);
-            record.value
-        },
-    );
-
-    assert!(!execute_in_game(d, game_id, muster(home, 2, 3, 1), FIXTURE_START + 121));
-    for _ in 0..2_u8 {
-        interact_with_state(
-            d.games, || crate::logic::army_slots::resolve(key, crate::logic::troops::explorer(key).unwrap(), None),
-        );
-        assert_eq!(interact_with_state(d.games, || crate::logic::army_slot_storage::read(typed)), Some(written));
-        assert!(!interact_with_state(d.games, || crate::state::read().troops.slots.read(day).initialized));
-    }
-    assert!(
-        execute_in_game(
-            d,
-            game_id,
-            Command::ManageTroops(crate::troop_management::ManageTroops::RemoveExplorer(key.explorer_id)),
-            FIXTURE_START + 122,
-        ),
-    );
-    assert_eq!(slot_army(d, typed), 0);
-    assert!(execute_in_game(d, game_id, muster(home, 2, 2, 1), FIXTURE_START + 123));
 }
 
 pub fn army(d: Deployment, key: ExplorerKey) -> ExplorerTroops {
@@ -255,7 +212,7 @@ fn a_dying_army_leaves_its_home_producing_and_its_other_armies_in_order() {
     }
 }
 
-fn kill(d: Deployment, game_id: u32, key: ExplorerKey) {
+pub fn kill(d: Deployment, game_id: u32, key: ExplorerKey) {
     let context = world_test_support::tests::context(d.games, game_id);
     interact_with_state(
         d.games,

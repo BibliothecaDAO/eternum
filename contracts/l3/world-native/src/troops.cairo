@@ -77,6 +77,20 @@ pub struct TroopSlotKey {
     pub category: u8,
     pub slot: u8,
 }
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmSlotKey {
+    pub game_id: u32,
+    pub structure_id: u64,
+    pub slot: u8,
+}
+#[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
+pub struct RealmSlot {
+    pub explorer_id: u64,
+    pub stamina: Stamina,
+    pub day: u64,
+    pub refills: u8,
+    pub oaths: u16,
+}
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq, starknet::Store)]
 pub struct ArmySlot {
     pub explorer_id: u64,

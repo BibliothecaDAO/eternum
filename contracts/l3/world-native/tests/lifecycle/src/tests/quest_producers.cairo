@@ -9,7 +9,7 @@ use world_test_support::tests::resource_commands::{execute_in_game, grant};
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
-use crate::troops::{ExplorerKey, TroopSlotKey};
+use crate::troops::{ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, slot_army};
 
 fn setup(kind: u8) -> (Deployment, ExplorerKey) {
@@ -23,9 +23,7 @@ fn setup(kind: u8) -> (Deployment, ExplorerKey) {
     grant(
         d, ResourceKey { game_id, entity_id: home }, crate::resources::WHEAT, 10000 * crate::rules::RESOURCE_PRECISION,
     );
-    let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
-    };
+    let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     (d, key)
 }
 

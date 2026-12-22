@@ -1581,6 +1581,7 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
       slot: lab.armies.length + index,
       number: lab.armies.length + index + 1,
       inherited,
+      oaths: 0,
       start: { current: inherited ? 60 : 150, max: 150, perExplore: LAB_EXPLORE },
     };
   });

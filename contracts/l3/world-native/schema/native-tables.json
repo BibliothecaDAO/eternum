@@ -314,6 +314,11 @@
         "structure_id"
       ]
     },
+    "RealmSlot": {
+      "entities": [
+        "structure_id"
+      ]
+    },
     "ExplorerTroops": {
       "entities": [
         "explorer_id"

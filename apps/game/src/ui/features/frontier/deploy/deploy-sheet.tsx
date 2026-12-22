@@ -124,7 +124,6 @@ export const DeploySheet = ({
         choices: troopChoices,
         selected: plan?.troops?.type,
         onPick: (type) => {
-          if (type !== plan?.troops?.type) forgetPickedSlot();
           setTroopType(type);
           backToMax();
         },
@@ -182,10 +181,4 @@ const useDeployOnMap = (structureId: number, direction: Direction | null) => {
   useEffect(() => {
     return () => showDeployOnMap(null);
   }, []);
-};
-
-const forgetPickedSlot = () => {
-  const ui = useUIStore.getState();
-  const pending = ui.pendingMilitaryAction;
-  if (pending?.slot !== undefined) ui.setPendingMilitaryAction({ ...pending, slot: undefined });
 };

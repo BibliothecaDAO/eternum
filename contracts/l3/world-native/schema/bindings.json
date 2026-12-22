@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "4bf5248a35ad6eda91e58d3245fe3532190052fa4b413f552d37c0c4ac6347ba",
+  "schemaIdentity": "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd",
   "commandAbi": [
     {
       "type": "interface",
@@ -1484,6 +1484,10 @@
       "scope": "game"
     },
     {
+      "name": "RealmSlot",
+      "scope": "game"
+    },
+    {
       "name": "ExplorerTroops",
       "scope": "game"
     },
@@ -1584,7 +1588,7 @@
       "scope": "game"
     },
     {
-      "name": "RingGuard",
+      "name": "RingRules",
       "scope": "game"
     },
     {

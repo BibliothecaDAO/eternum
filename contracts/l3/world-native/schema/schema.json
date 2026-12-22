@@ -20,6 +20,10 @@
       "DEEP_KIND_COUNT": 4,
       "DEEP_GUARD_SLOTS": 4
     },
+    "ring": {
+      "RING_COUNT": 3,
+      "DARK": 4
+    },
     "quest": {
       "HUNT": 0,
       "CAMPS": 1,
@@ -5473,6 +5477,71 @@
       }
     },
     {
+      "name": "RealmSlot",
+      "identity": "0x5265616c6d536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8",
+          "id": "0x726566696c6c73",
+          "feltLength": 1
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16",
+          "id": "0x6f61746873",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 7,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
+      }
+    },
+    {
       "name": "ExplorerTroops",
       "identity": "0x4578706c6f72657254726f6f7073",
       "scope": "game",
@@ -6669,8 +6738,8 @@
       "derivedFrom": "preset"
     },
     {
-      "name": "RingGuard",
-      "identity": "0x52696e674775617264",
+      "name": "RingRules",
+      "identity": "0x52696e6752756c6573",
       "scope": "game",
       "keys": [
         {
@@ -6707,10 +6776,28 @@
           "type": "core::integer::u8",
           "id": "0x67726f7774685f70657263656e74",
           "feltLength": 1
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16",
+          "id": "0x7061795f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16",
+          "id": "0x72657665616c5f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules",
+          "id": "0x646973636f76657279",
+          "feltLength": 8
         }
       ],
       "keyLength": 3,
-      "valueLength": 3,
+      "valueLength": 13,
       "derivedFrom": "preset"
     },
     {
@@ -8915,9 +9002,47 @@
         }
       ]
     },
-    "world_native::expeditions::RingGuard": {
+    "world_native::expeditions::FrontierDiscoveryRules": {
       "type": "struct",
-      "name": "world_native::expeditions::RingGuard",
+      "name": "world_native::expeditions::FrontierDiscoveryRules",
+      "members": [
+        {
+          "name": "herd_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "band_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "camp_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rift_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ruin_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "shrine_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "well_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "empty_reveal_limit",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::expeditions::RingRules": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingRules",
       "members": [
         {
           "name": "troops",
@@ -8930,6 +9055,18 @@
         {
           "name": "growth_percent",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules"
         }
       ]
     },
@@ -11716,6 +11853,50 @@
         }
       ]
     },
+    "world_native::troops::RealmSlot": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlot",
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::troops::RealmSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::troops::Stamina": {
       "type": "struct",
       "name": "world_native::troops::Stamina",
@@ -11973,5 +12154,5 @@
       ]
     }
   },
-  "identity": "4bf5248a35ad6eda91e58d3245fe3532190052fa4b413f552d37c0c4ac6347ba"
+  "identity": "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd"
 }
