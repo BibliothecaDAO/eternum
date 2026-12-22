@@ -62,3 +62,10 @@ it("tells a player who sends an army past the edge of its map why the game refus
     expect(await noticeFor("REJECTED", reason)).toBe(sharedWords.revert.mapEdge);
   }
 });
+
+it("tells a player whose castle is too low for a building or a research to raise it first", async () => {
+  for (const reason of ["building needs a higher realm level", "research needs a higher realm level"]) {
+    expect(contractRefusals()).toContain(reason);
+    expect(await noticeFor("REJECTED", reason)).toBe(sharedWords.revert.castleFirst);
+  }
+});
