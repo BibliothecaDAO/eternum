@@ -221,7 +221,8 @@ const useSeasonOneRow = () => {
   const identity = useIdentitySession();
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   const players = useQuery({ ...seasonOnePlayersQuery(realmsId), enabled: realmsId !== null });
-  const reading = identity.status === "loading" || (realmsId !== null && players.isPending);
+  const reading =
+    identity.status === "loading" || (realmsId !== null && players.isPending && players.errorUpdateCount === 0);
   return { row: players.data?.own ?? null, reading };
 };
 
