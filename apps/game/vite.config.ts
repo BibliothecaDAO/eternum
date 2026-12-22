@@ -84,7 +84,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
           id: "/",
           name: identity.name,
           short_name: identity.name,
-          description: "Fully onchain strategy: Frontier expeditions and Blitz battles",
+          description: identity.description,
           theme_color: SHELL_COLORS.ground,
           background_color: SHELL_COLORS.ground,
           display: "standalone",

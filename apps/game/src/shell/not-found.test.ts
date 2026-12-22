@@ -17,10 +17,14 @@ it("keeps public/404.html and index.html in step with their words, the brand mar
   expect(notFound).toContain(`<a href="/">${words.app.play}</a>`);
   expect(indexHtml).toContain('<img src="%BOOT_LOCKUP_SRC%"');
   expect(viteConfig).toContain("appIdentityHtml(identity)");
-  const plugin = appIdentityHtml(appIdentity(false));
+  const identity = appIdentity(false);
+  const plugin = appIdentityHtml(identity);
   expect(plugin.transformIndexHtml.order).toBe("pre");
   const transformed = plugin.transformIndexHtml.handler(indexHtml);
-  expect(transformed).not.toContain("%BOOT_");
+  expect(transformed).not.toMatch(/%[A-Z_]+%/);
+  expect(viteConfig).toContain("description: identity.description");
+  expect(transformed).toContain(`<meta name="description" content="${identity.description}" />`);
+  expect(transformed).toContain(`<meta property="og:description" content="${identity.description}" />`);
   expect(transformed).toContain(`<img src="${REALMS_MARK.lettered}" alt="Realms" class="boot-shell__mark"`);
   expect(transformed).toContain(`media="${HUD_QUERIES.desktop}"`);
   expect(transformed).toContain(`href="${ISLANDS_PATH}" data-opening hidden>${words.app.play}</a>`);
