@@ -8,18 +8,15 @@ interface PlacedText extends UiPlaced {
 }
 
 interface PictureCut {
-  cut: NonNullable<UiImage["cut"]>;
   width: number;
   height: number;
   radius: number;
   covers: boolean;
   across: number;
   down: number;
-  fadesFrom: number;
 }
 
 const MIDDLE = [0.5, 0.5] as const;
-const WHOLE_PICTURE = [0, 0, 1, 1] as const;
 
 export function drawText(painter: UiPainter, { node, x, width, lines }: PlacedText, y: number, clip: UiClip): void {
   lines.forEach((line, index) => {
@@ -58,15 +55,13 @@ export function cutOf(node: UiImage, ratio: number): PictureCut {
     covers: node.fill === true || node.focus !== undefined || radius > 0,
     across,
     down,
-    fadesFrom: node.fadesFrom ?? 1,
-    cut: node.cut ?? WHOLE_PICTURE,
   };
 }
 
 export function drawPicture(
   pen: CanvasRenderingContext2D,
   picture: HTMLImageElement,
-  { width, height, radius, covers, across, down, fadesFrom, cut }: PictureCut,
+  { width, height, radius, covers, across, down }: PictureCut,
 ): void {
   if (radius > 0) {
     pen.beginPath();
@@ -74,30 +69,8 @@ export function drawPicture(
     pen.clip();
   }
   const fit = covers ? Math.max : Math.min;
-  const [left, top, wide, tall] = cut;
-  const [cutWidth, cutHeight] = [wide * picture.naturalWidth, tall * picture.naturalHeight];
-  const scale = fit(width / cutWidth, height / cutHeight);
-  const [drawnWidth, drawnHeight] = [cutWidth * scale, cutHeight * scale];
-  const [x, y] = [(width - drawnWidth) * across, (height - drawnHeight) * down];
-  pen.beginPath();
-  pen.rect(x, y, drawnWidth, drawnHeight);
-  pen.clip();
+  const scale = fit(width / picture.naturalWidth, height / picture.naturalHeight);
+  const [drawnWidth, drawnHeight] = [picture.naturalWidth * scale, picture.naturalHeight * scale];
   pen.imageSmoothingQuality = "high";
-  pen.drawImage(
-    picture,
-    x - left * picture.naturalWidth * scale,
-    y - top * picture.naturalHeight * scale,
-    picture.naturalWidth * scale,
-    picture.naturalHeight * scale,
-  );
-  if (fadesFrom < 1) fadeToFoot(pen, width, height, fadesFrom);
-}
-
-function fadeToFoot(pen: CanvasRenderingContext2D, width: number, height: number, from: number): void {
-  const veil = pen.createLinearGradient(0, height * from, 0, height);
-  veil.addColorStop(0, "rgba(0, 0, 0, 1)");
-  veil.addColorStop(1, "rgba(0, 0, 0, 0)");
-  pen.globalCompositeOperation = "destination-in";
-  pen.fillStyle = veil;
-  pen.fillRect(0, 0, width, height);
+  pen.drawImage(picture, (width - drawnWidth) * across, (height - drawnHeight) * down, drawnWidth, drawnHeight);
 }

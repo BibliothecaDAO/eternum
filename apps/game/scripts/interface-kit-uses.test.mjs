@@ -47,5 +47,6 @@ it("refuses an element with fewer than two screens unless its reason names the e
 
 it("refuses a reason whose element has found its second screen, and lets the standing list only shrink", () => {
   expect(refused({ bar: { comparedWith: "menu", reason: "Once alone" } }, ["menu", "tip"])).toEqual(["bar"]);
+  expect(refused({}, ["bar", "menu", "tip"])).toEqual(["bar"]);
   expect(stillLone(uses, ["bar", "tip", "gone"])).toEqual(["tip"]);
 });

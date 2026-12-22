@@ -91,7 +91,7 @@ export class Launcher {
   private returnTo(standing: Standing): Place {
     const { place, walk } = standing;
     walk.standAt(() => place.stand(placeScreen()));
-    this.show(standing);
+    this.show();
     return place;
   }
 
@@ -126,11 +126,11 @@ export class Launcher {
     this.standing = next;
     const move = next.place.arriveFrom?.(placeScreen());
     if (move) void next.walk.arrive(move);
-    this.show(next);
+    this.show();
     left?.place.dispose();
   }
 
-  private show(standing: Standing): void {
+  private show(): void {
     this.fitCamera();
     this.screen.standPlace(true);
     this.stopLoop ??= runRaceLoop(

@@ -234,12 +234,11 @@ export function castShafts(
 
 export function rollMist(
   banks: readonly { at: Vector3; wide: number; tall: number }[],
-  look: { color: string; power: number; additive?: boolean },
+  look: { color: string; power: number },
 ) {
   const group = new Group();
   for (const [index, { at, wide, tall }] of banks.entries()) {
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-    if (look.additive) material.blending = AdditiveBlending;
     const wisps = mx_fractal_noise_float(
       vec3(
         uv()
@@ -271,8 +270,9 @@ export function rollMist(
 
 const OAK = new MeshStandardMaterial({ color: "#4a2f1c", roughness: 0.8 });
 const BRASS = new MeshStandardMaterial({ color: "#e0a63c", roughness: 0.32, metalness: 0.85 });
+const HEM = "#f0bd4e";
 
-export async function raiseBanner(emblemUrl: string, cloth: string, size: number, light: Vector3, hem = "#f0bd4e") {
+export async function raiseBanner(emblemUrl: string, cloth: string, size: number, light: Vector3) {
   const group = new Group();
   const map = await new TextureLoader().loadAsync(emblemUrl);
   map.colorSpace = SRGBColorSpace;
@@ -314,7 +314,7 @@ export async function raiseBanner(emblemUrl: string, cloth: string, size: number
   const trim = smoothstep(0.43, 0.445, uv().x.sub(0.5).abs())
     .add(smoothstep(0.955, 0.962, uv().y))
     .clamp(0, 1);
-  const dyed = mix(color(cloth), color(hem), trim);
+  const dyed = mix(color(cloth), color(HEM), trim);
   const through = positionWorld
     .sub(cameraPosition)
     .normalize()
