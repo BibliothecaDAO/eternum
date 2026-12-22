@@ -1,6 +1,6 @@
 ---
 title: The expedition
-description: Surface, Veil, and Hollow maps, reveal pay, reveal odds, Glory caches in ruins, supply posts, and Spires
+description: Surface, Veil, and Hollow maps, reveal pay, reveal odds, supply posts, and Spires
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -45,7 +45,6 @@ chances. These are the base odds with the required lore and without Clear Mist o
 | <GameIcon name={FRONTIER.beastFamilies[1].icon} /> Band | {FRONTIER.discovery.layers[0].band}    | {FRONTIER.discovery.layers[1].band}    | {FRONTIER.discovery.layers[2].band}    | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                                                                                                         |
 | <GameIcon name="camp" /> Camp                           | {FRONTIER.discovery.layers[0].camp}    | {FRONTIER.discovery.layers[1].camp}    | {FRONTIER.discovery.layers[2].camp}    | Melee guard. Clearing it pays labor ({FRONTIER.sitePayouts.campPercent} of its starting guard on the {FRONTIER.depths[0].name}, {FRONTIER.sitePayouts.veilMultiplier} of that in the {FRONTIER.depths[1].name}, {FRONTIER.sitePayouts.hollowMultiplier} in the {FRONTIER.depths[2].name}) and creates a supply post. |
 | <GameIcon name="rift" /> Rift                           | {FRONTIER.discovery.layers[0].rift}    | {FRONTIER.discovery.layers[1].rift}    | {FRONTIER.discovery.layers[2].rift}    | Ranged guard. Clearing it pays Essence ({FRONTIER.sitePayouts.riftPercent} of its starting guard on the {FRONTIER.depths[0].name}, {FRONTIER.sitePayouts.veilMultiplier} of that in the {FRONTIER.depths[1].name}, {FRONTIER.sitePayouts.hollowMultiplier} in the {FRONTIER.depths[2].name}).                        |
-| <GameIcon name="ruin" /> Ruin                           | {FRONTIER.discovery.layers[0].ruin}    | {FRONTIER.discovery.layers[1].ruin}    | {FRONTIER.discovery.layers[2].ruin}    | Melee guard. Clearing it awards either 1 relic or 1 Glory cache (never both).                                                                                                                                                                                                                                        |
 | <GameIcon name="shrine" /> Shrine                       | {FRONTIER.discovery.layers[0].shrine}  | {FRONTIER.discovery.layers[1].shrine}  | {FRONTIER.discovery.layers[2].shrine}  | Needs Shrine lore (unlocks at {FRONTIER.research.lore[1].opensAt}). Appears on the tile until any adjacent army presses Use, opening a pick of {FRONTIER.oaths.drawCount} Oaths and removing the Shrine.                                                                                                             |
 | <GameIcon name="well" /> Well                           | {FRONTIER.discovery.layers[0].well}    | {FRONTIER.discovery.layers[1].well}    | {FRONTIER.discovery.layers[2].well}    | Needs Well lore. Appears on the tile until any adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the Well.                                                                                                                                 |
 | Nothing found                                           | {FRONTIER.discovery.layers[0].nothing} | {FRONTIER.discovery.layers[1].nothing} | {FRONTIER.discovery.layers[2].nothing} | Empty tile. The reveal still pays Essence or labor to your realm.                                                                                                                                                                                                                                                    |
@@ -58,16 +57,6 @@ its streak when it descends. Finding a site or a Spire resets its streak.
   name="frontier/use-site"
   caption="Select a standing Shrine beside your army and press Use to remove it from the map and open an Oath pick. Standing Wells work the same way to refill stamina."
 />
-
-## Glory caches in ruins
-
-<GameIcon name="victory" /> Each ruin holds **either** a relic **or** a Glory cache, never both. You see whether a ruin
-holds a cache, and the Glory it pays, before you attack it. Cache odds are {FRONTIER.caches.surface} on the
-{FRONTIER.depths[0].name}, {FRONTIER.caches.veil} in the {FRONTIER.depths[1].name}, and {FRONTIER.caches.hollow} in the
-{FRONTIER.depths[2].name}. A cache pays 1 Glory per {FRONTIER.caches.troopsPerGlory} guard troops of that ruin, times
-the layer's reward bonus, to the realm whose army lands the last hit. A realm is paid for at most
-{FRONTIER.glory.ruinsADay}
-caches a day.
 
 ## Supply posts
 
