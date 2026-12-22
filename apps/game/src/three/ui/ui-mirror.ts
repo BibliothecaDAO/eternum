@@ -9,6 +9,7 @@ const PLACED_STYLE = {
   background: "none",
   "list-style": "none",
   outline: "none",
+  "pointer-events": "auto",
 };
 const TEXT_STYLE = { ...PLACED_STYLE, "font-size": "1px", overflow: "clip", "white-space": "nowrap" };
 const cssOf = (style: Readonly<Record<string, string>>): string =>
@@ -17,6 +18,7 @@ const cssOf = (style: Readonly<Record<string, string>>): string =>
     .join(";");
 const PLACED_CSS = cssOf(PLACED_STYLE);
 const TEXT_CSS = cssOf(TEXT_STYLE);
+const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
 const CONTENT_CSS = "position:absolute";
 const NO_ATTRIBUTES: Readonly<Record<string, string>> = {};
@@ -40,6 +42,7 @@ export class UiMirror {
 
   constructor(private readonly host: HTMLElement) {
     host.style.opacity = "0";
+    host.style.pointerEvents = "none";
   }
 
   show(root: UiPlaced): void {
@@ -192,7 +195,7 @@ function twinsOf(placed: UiPlaced): UiPlaced[] {
 const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? (node.kind === "text" ? "span" : "div");
 
 const styleOf = ({ node }: UiPlaced): string => {
-  if (node.kind === "text") return TEXT_CSS;
+  if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   return node.kind === "box" && node.scroll ? SCROLLER_CSS : PLACED_CSS;
 };
 

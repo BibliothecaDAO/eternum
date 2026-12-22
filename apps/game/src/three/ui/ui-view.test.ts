@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { list, ROW_HEIGHT, TYPE, VIEW_STYLE } from "./ui-kit";
+import { list, panel, ROW_HEIGHT, TYPE, VIEW_STYLE } from "./ui-kit";
 import { column, text } from "./ui-node";
 import { UiView } from "./ui-view";
 
@@ -50,6 +50,12 @@ beforeEach(() => {
 afterEach(() => {
   view.dispose();
   surface.remove();
+});
+
+it("stands a part for each panel, named by its title, where the camera and the playtests look", () => {
+  view.show(() => column([panel({ title: "Stores", body: [text("Wheat", TYPE.label, INK)] })]));
+  const part = surface.querySelector<HTMLElement>("[data-hud-part]")!;
+  expect(part.getAttribute("aria-label")).toBe("Stores");
 });
 
 it("builds only the rows of a long list near the view, and says how many there are", () => {

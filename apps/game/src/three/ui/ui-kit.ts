@@ -111,8 +111,13 @@ export const panel = ({
       title !== undefined && !clear && rule(),
       column(body, { pad: clear ? [0, 0, 0, 0] : flush ? [4, 0, 4, 0] : [20, 20, 20, 20] }),
     ],
-    { paint: clear ? undefined : PANEL_FACE, element: { tag: "section", label: title, attributes } },
+    {
+      paint: clear ? undefined : PANEL_FACE,
+      element: { tag: "section", label: title, attributes: { ...HUD_PART_MARK, ...attributes } },
+    },
   );
+
+const HUD_PART_MARK = { "data-hud-part": "" };
 
 const PANEL_FACE: UiPaint = {
   fill: withAlpha(TONE.surface, 0.94),

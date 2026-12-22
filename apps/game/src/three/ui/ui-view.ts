@@ -315,6 +315,7 @@ export class UiView {
       options: AddEventListenerOptions = {},
     ) => this.surface.addEventListener(type, handle, { signal, ...options });
     this.surface.style.touchAction = "none";
+    this.surface.style.pointerEvents = "none";
     on("wheel", (event) => this.onWheel(event), { passive: false });
     on("pointerdown", (event) => this.onPointerDown(event));
     on("pointermove", (event) => this.onPointerMove(event));
