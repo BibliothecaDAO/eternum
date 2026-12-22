@@ -6,7 +6,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../herald";
-import { gameTitle } from "../season-tab/history-row";
+import { gameTitle } from "../season-tab/game-title";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
 

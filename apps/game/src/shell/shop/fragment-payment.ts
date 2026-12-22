@@ -11,7 +11,7 @@ import { useDirectory } from "../herald";
 import type { ShopOrder } from "./fragments-route";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
-export type PaymentMethodKey = "stripe" | "starknet" | "wallet";
+type PaymentMethodKey = "stripe" | "starknet" | "wallet";
 type ShopRefusal = keyof typeof words.fragmentsPage.refused;
 
 export interface ShopGameRef {

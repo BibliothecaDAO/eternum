@@ -16,7 +16,6 @@ const playtestSize = (width, height) => ({
   phone: width < 1024,
 });
 
-export const LANDSCAPE_PHONE = playtestSize(844, 390);
 export const PLAYTEST_SIZES = [
   playtestSize(360, 800),
   playtestSize(390, 844),

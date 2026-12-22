@@ -54,6 +54,19 @@ it("keeps the feet of a line of cards level when one title takes two lines", () 
   expect(feet[0]!.y).toBeGreaterThan(50);
 });
 
+it("keeps its foot off its edge and off its title, though a long word takes the title to the edge", () => {
+  const buy = kitOf(APP_LOOK).button("$7.99", () => {});
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(card({ title: "Expeditionary", width: 100, foot: buy }), 0, 0, 100, 200);
+  const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
+  const foot = everyBox(placed).find(({ node }) => node.element?.tag === "button")!;
+  const told = placed.children[0]!;
+  expect([foot.x, placed.width - foot.x - foot.width]).toEqual([10, 10]);
+  expect(foot.y - told.y - told.height).toBeGreaterThanOrEqual(8);
+});
+
 it("is read under its title where it is not pressed", () => {
   show(card({ title: "Alpha", pictureAt: "behind", pictureUrl: "/art.webp" }));
   expect(surface.querySelector("button")).toBeNull();

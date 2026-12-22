@@ -48,7 +48,8 @@ const OWN_TICK = 18;
 const CLEAR_OF_CARVING = [4, 10, 0, 0] as const;
 const CARVED_ROUND = 14;
 const PAD = 10;
-const LEAST_SIDE_PAD = 0;
+const LEAST_SIDE_PAD = 4;
+const FOOT_GAP = 8;
 const PAD_ON_PICTURE = 20;
 const HEAD_HEIGHT = 28;
 const EDGE = 1.5;
@@ -94,15 +95,12 @@ export const cardsOf = (look: UiLook) => {
       [
         column([headOf(options), picture && row([picture], { justify: "center" }), wordsOf(told, "center")], {
           gap: 4,
+          pad: [0, PAD, 0, PAD],
+          leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
         }),
-        foot && row([{ ...foot, grow: 1 }]),
+        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
       ],
-      {
-        gap: 2,
-        justify: "between",
-        pad: [PAD, PAD, PAD, PAD],
-        leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
-      },
+      { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
     );
   };
 

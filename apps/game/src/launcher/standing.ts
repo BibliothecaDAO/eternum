@@ -38,9 +38,14 @@ export const PLACE_FILES = {
 
 export type PlaceTrouble = "blocked" | "failed";
 
+export interface StandingPlace {
+  name: PlaceName;
+  place: Place;
+}
+
 interface StandingState {
   wanted: PlaceName | null;
-  standing: { name: PlaceName; place: Place } | null;
+  standing: StandingPlace | null;
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;

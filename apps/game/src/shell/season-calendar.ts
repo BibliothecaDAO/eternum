@@ -6,7 +6,7 @@ import type { SeasonPhase } from "../../../launch-service/src/calendar";
 
 export type { SeasonPhase };
 
-export type SeasonCalendar = { phases: SeasonPhase[] };
+type SeasonCalendar = { phases: SeasonPhase[] };
 
 const fetchSeasonCalendar = async (): Promise<SeasonCalendar> => {
   const response = await fetchApi("/api/factory/calendar");

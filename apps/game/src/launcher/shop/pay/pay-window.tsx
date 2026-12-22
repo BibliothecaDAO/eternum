@@ -21,7 +21,7 @@ const TokensWindow = lazyComponent(() => import("./tokens-window"), "TokensWindo
 const OtherWalletWindow = lazyComponent(() => import("./other-wallet-window"), "OtherWalletWindow");
 const StripeCheckout = lazyComponent(() => import("@/shell/shop/stripe-checkout"), "default");
 
-export interface PayWindowProps {
+interface PayWindowProps {
   checkout: ShopCheckout;
   game: ShopGameRef | null;
   questBonusPercent: number | null;

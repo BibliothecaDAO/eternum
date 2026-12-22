@@ -5,7 +5,7 @@ import { ageOf } from "@/shell/play/ages";
 import { isSeasonOne, seasonOneLords, seasonOneRoster } from "@/shell/season-tab/archive/season-one";
 import { seasonPlayerAspect } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
-import { ageOfGame, gameTitle } from "@/shell/season-tab/history-row";
+import { ageOfGame, gameTitle } from "@/shell/season-tab/game-title";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useWallClockSeconds } from "@/shell/use-now";
 import { clockLine } from "@/ui/design-system/kit/clock-chip";

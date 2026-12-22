@@ -66,7 +66,7 @@ const optionPaidWith = (options: readonly TokenOption[], chosen: WalletToken["ke
   return first && isAffordable(first) ? first : null;
 };
 
-export interface TokenOption {
+interface TokenOption {
   token: WalletToken;
   held: bigint | undefined;
   estimate: bigint | null;
