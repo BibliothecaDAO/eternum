@@ -50,7 +50,8 @@ const facts = (
     },
     Guard: { troops: { category: guard, tier: "T1", count: scaled(remaining) } },
   };
-  return { get: (model: keyof typeof rows) => rows[model] } as never;
+  const read = (model: keyof typeof rows) => rows[model];
+  return { get: read, require: read } as never;
 };
 const without = (store: ReturnType<typeof facts>, missing: string) => {
   const original = store as { get: (model: string) => unknown };
