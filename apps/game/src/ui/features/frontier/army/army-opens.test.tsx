@@ -17,11 +17,6 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: "signed-out", session: null }),
 }));
 
-vi.mock("@/three/game-ui/interface-page", async (original) => ({
-  ...(await original<typeof import("@/three/game-ui/interface-page")>()),
-  mountInterfaceOn: async () => () => {},
-}));
-
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { RESOURCE_PRECISION_BIGINT, ResourcesIds } = await import("@bibliothecadao/types");

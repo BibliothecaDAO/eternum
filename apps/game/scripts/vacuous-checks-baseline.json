@@ -221,7 +221,6 @@
   "apps/game/src/ui/features/frontier/spire-card.test.tsx": 2,
   "apps/game/src/ui/features/frontier/stores.test.ts": 3,
   "apps/game/src/ui/features/frontier/troops/unit-details-popover.test.tsx": 1,
-  "apps/game/src/ui/features/frontier/tutorial/aspect-emissary-dock.test.tsx": 7,
   "apps/game/src/ui/features/frontier/value/fragments.test.tsx": 1,
   "apps/game/src/ui/features/game-entry/aspect-picker.test.tsx": 4,
   "apps/game/src/ui/features/game-entry/doorway/doorway-progress.test.tsx": 2,

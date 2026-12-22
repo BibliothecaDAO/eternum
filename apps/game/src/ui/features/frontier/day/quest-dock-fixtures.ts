@@ -9,7 +9,6 @@ import type { BaneStanding, QuestDockProps } from "./quest-dock-view";
 
 const noop = () => {};
 const base = {
-  layout: "desktop",
   speaker: 1,
   collecting: false,
   onCollect: noop,
@@ -163,15 +162,6 @@ export const QUEST_DOCK_CASES = {
       state: "collected",
     },
     bane: ashFallLifted,
-  },
-  "World bane on a phone": {
-    ...base,
-    standing: "bane",
-    layout: "phone",
-    speaker: 2,
-    quest: cull,
-    reading: { progress: 3_000, target: 6_000, reward, state: "running" },
-    bane: ashFall,
   },
   "Team bane": {
     ...base,

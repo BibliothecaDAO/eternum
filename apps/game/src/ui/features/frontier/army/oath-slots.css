@@ -46,26 +46,8 @@
   color: rgb(var(--hud-gold));
   font-size: var(--hud-text-title);
 }
-button.oath-socket[data-open] {
-  cursor: pointer;
-}
 .oath-socket[data-locked] > * {
   opacity: 0.6;
-}
-.oath-sockets__hint {
-  position: absolute;
-  bottom: calc(100% + theme(spacing[1.5]));
-  left: 0;
-  z-index: 1;
-  margin: 0;
-  border: 1px solid var(--hud-line-strong);
-  border-radius: var(--hud-radius-control);
-  background: rgb(var(--hud-dark));
-  padding: theme(spacing.1) theme(spacing.2);
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-label);
-  line-height: var(--hud-leading-label);
-  white-space: nowrap;
 }
 .oath-effects {
   display: flex;

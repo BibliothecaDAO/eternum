@@ -94,7 +94,6 @@
   "apps/game/src/ui/features/frontier/sites/tile-card.test.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/victory-burst.test.tsx": 4,
   "apps/game/src/ui/features/frontier/spire-card.test.tsx": 3,
-  "apps/game/src/ui/features/frontier/tutorial/aspect-emissary-dock.test.tsx": 10,
   "apps/game/src/ui/features/game-entry/aspect-picker.test.tsx": 9,
   "apps/game/src/ui/features/game-entry/doorway/doorway-progress.test.tsx": 6,
   "apps/game/src/ui/features/game-entry/game-entry-modal.test.tsx": 28,

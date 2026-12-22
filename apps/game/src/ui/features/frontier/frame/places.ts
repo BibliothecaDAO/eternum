@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { textWidth } from "@/three/ui/ui-type";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";

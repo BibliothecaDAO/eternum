@@ -60,10 +60,10 @@ it("says words over a place, moves them with the camera, and takes them off as t
 
 it("names the building under the pointer, as the playtest reads it", () => {
   const words = new WorldWords();
-  words.say("hover", new Vector3(0, 0, 0), hoveredBuildingFace({ kind: "building", buildingName: "Barracks" }));
+  words.say("hover", new Vector3(0, 0, 0), hoveredBuildingFace({ kind: "building", buildingName: "Old mill" }));
   words.follow(camera);
   drawInterfaceFrame();
-  expect(said('[data-label-type="hex-hover"]')!.dataset.buildingName).toBe("Barracks");
+  expect(said('[data-label-type="hex-hover"]')!.dataset.buildingName).toBe("Old mill");
   words.dispose();
 });
 

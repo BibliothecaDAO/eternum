@@ -8,6 +8,7 @@ import { WorldWords } from "../world-words";
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
+const EDGE = 6;
 const RISE = new Vector3(1.2, 2, 0);
 const DRIFT = new Vector3(0.3, 0.5, 0);
 
@@ -31,7 +32,10 @@ const troopChangeFace =
   ({ diff, age }: TroopChange) =>
   ({ type, tone }: HudLook): UiBox => {
     const words = diff > 0 ? `+${formatExact(diff)}` : `-${formatExact(-diff)}`;
-    return row([text(words, type.hero, fainter(diff > 0 ? tone.good : tone.bad, strengthAt(age)))], {
+    const strength = strengthAt(age);
+    const edge = { color: fainter(tone.ground, strength), radius: EDGE };
+    const letters = { ...type.hero, glow: [edge, edge] };
+    return row([text(words, letters, fainter(diff > 0 ? tone.good : tone.bad, strength))], {
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     });
   };

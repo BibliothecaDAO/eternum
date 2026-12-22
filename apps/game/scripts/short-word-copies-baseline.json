@@ -94,7 +94,6 @@
   "apps/game/src/ui/features/frontier/sites/frontier-story.test.tsx": 3,
   "apps/game/src/ui/features/frontier/sites/site-card-view.test.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/tile-card.test.tsx": 7,
-  "apps/game/src/ui/features/frontier/tutorial/aspect-emissary-dock.test.tsx": 1,
   "apps/game/src/ui/features/frontier/value/fragments.test.tsx": 2,
   "apps/game/src/ui/features/frontier/value/value.test.tsx": 5,
   "apps/game/src/ui/features/game-entry/aspect-picker.test.tsx": 2,

@@ -1,0 +1,68 @@
+import type { HudLook } from "@/three/ui/hud-look";
+import type { UiTint } from "@/three/ui/ui-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+const WIDEST = 620;
+const PICTURE = { phone: 56, desktop: 88 } as const;
+const BODY_SIDES = 36;
+
+export interface QuestPanel {
+  tint: UiTint;
+  pictureUrl: string;
+  mark?: { url: string; label: string };
+  kicker: string;
+  title: string;
+  label: string;
+  controls: UiChildren;
+  attributes: Readonly<Record<string, string>>;
+  body: UiChildren;
+}
+
+export const questBodyWidth = (look: HudLook, width: number): number =>
+  Math.min(WIDEST, width) - pictureSize(look) - BODY_SIDES;
+
+const pictureSize = (look: HudLook): number => PICTURE[look.phone ? "phone" : "desktop"];
+
+export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
+  const { tint, pictureUrl, mark, kicker, title, label, controls, attributes, body } = panel;
+  const kit = kitOf(look);
+  return kit.card({
+    width: Math.min(WIDEST, width),
+    pictureAt: "side",
+    pictureSize: pictureSize(look),
+    pictureUrl,
+    pictureMark: mark && kit.mark({ iconUrl: mark.url, label: mark.label, size: 24, state: "open", tint }),
+    kicker: look.phone ? undefined : kicker,
+    title,
+    label,
+    tint,
+    corner: row(controls, { gap: 4, align: "center" }),
+    foot: column(body, { gap: look.phone ? 4 : 2 }),
+    attributes,
+  });
+};
+
+export const questClose = (close: () => void, look: HudLook): UiBox =>
+  kitOf(look).iconButton(words.close, iconUrl("close"), close, { size: "small", kind: "quiet" });
+
+export const questDone = (label: string, look: HudLook, tint: UiTint = "good"): UiBox =>
+  row([kitOf(look).badge({ iconUrl: iconUrl("check"), label, tint, size: "large" })], {
+    element: { tag: "span", attributes: { "data-quest-check": "" } },
+  });
+
+export const questLine = (parts: UiChildren, end?: UiNode): UiBox =>
+  row(
+    [
+      row(parts, {
+        gap: 6,
+        align: "center",
+        grow: 1,
+        element: { tag: "span", attributes: { "data-quest-objective": "" } },
+      }),
+      end,
+    ],
+    { gap: 8, align: "center" },
+  );

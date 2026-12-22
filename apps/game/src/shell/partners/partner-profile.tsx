@@ -5,6 +5,7 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppChip, AppPanel, AppRow } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
+import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 
 import { PartnerCheckFlow, PartnerMark, usePartners } from "./partner-check";
 
@@ -74,6 +75,7 @@ export const ProfilePartnerRows = ({ owner }: { owner: string }) => {
       <PartnerRows partners={partners} onCheck={setChecking} />
       {checking && (
         <PartnerCheckFlow
+          Card={StandingPopupCard}
           partner={checking}
           privyAppId={privyAppId}
           opening="connecting"

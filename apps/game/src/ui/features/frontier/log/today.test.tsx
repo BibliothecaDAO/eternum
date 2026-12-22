@@ -9,8 +9,7 @@ import { questCatalog } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
-import { QUEST_STANDINGS } from "../day/quest-standing";
-import { QUEST_TONES } from "@/ui/design-system/kit/quest-panel";
+import { standingStyle } from "../day/quest-standing";
 import { TodaySheet } from "./today-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -137,7 +136,7 @@ describe("Today", () => {
       "running",
     ]);
     expect((days[4] as HTMLElement).style.getPropertyValue("--standing")).toBe(
-      QUEST_TONES[QUEST_STANDINGS.completed.tone],
+      Object.values(standingStyle("completed"))[0],
     );
     act(() =>
       [...host.querySelectorAll("button")]

@@ -423,7 +423,7 @@ const runningQuestSteps = (quest) => {
           return {
             line: panel?.querySelector('[data-quest-objective]')?.textContent ?? null,
             detail: panel?.querySelector('[data-quest-detail]')?.textContent ?? null,
-            claim: Boolean(panel?.querySelector('[data-quest-claim]')),
+            claim: [...(panel?.querySelectorAll('button') ?? [])].some((button) => ${JSON.stringify([wordAt("dayBanner.claim"), wordAt("dayBanner.claimTwice")])}.includes(button.textContent)),
           };
         })())`),
           (value) => value.line !== null,
