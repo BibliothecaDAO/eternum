@@ -17,6 +17,10 @@
   Cache-Control: no-cache
 /join/*
   Cache-Control: no-cache
+/islands
+  Cache-Control: no-cache
+/next-season
+  Cache-Control: no-cache
 /season
   Cache-Control: no-cache
 /results/*
