@@ -39,6 +39,8 @@ const desktop: FrameView = {
   bar: () => null,
   float: [],
   realmCard: () => standing(words.realm, REALM_HEIGHT),
+  boss: null,
+  power: null,
   armies: (width, room) => slotsCard(look, { slots: [1, 2, 3, 4, 5, 6].map(army) }, width, room),
   tray: null,
   tabs: null,
@@ -252,5 +254,36 @@ describe("the phone's armies", () => {
     expect(tray?.querySelector(`button[aria-label="${words.pickedArmy.details(army(1).label)}"]`)).not.toBeNull();
     tray?.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)?.click();
     expect(closed).toBe(1);
+  });
+});
+
+describe("the Veil boss on the frame", () => {
+  const phoneView: FrameView = {
+    ...desktop,
+    form: "phone",
+    realmCard: null,
+    partIn: () => null,
+    boss: (room) => ({ ...standing("boss", 56), width: room }),
+    power: standing("power", 46),
+  };
+  const drawnAt = (view: FrameView, width: number, height: number) => {
+    const drawn = drawPart(look, frameScreen(look, view, width, height));
+    clear = drawn.clear;
+    return (label: string) => drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+  };
+
+  it("puts its bar at the top of a phone and the beaten boss's power right above the armies", () => {
+    const named = drawnAt(phoneView, 390, 844);
+    expect(pageTop(named("boss"))).toBeLessThan(844 / 3);
+    const powerFoot = pageTop(named("power")) + 46;
+    expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armySlot.title)));
+  });
+
+  it("keeps the power between the armies and the minimap on a computer, clear of both", () => {
+    const named = drawnAt({ ...desktop, power: standing("power", 46) }, 1_440, 900);
+    const armies = named(words.armySlot.title);
+    const top = pageTop(named("power"));
+    expect(top).toBeGreaterThanOrEqual(pageTop(armies) + parseFloat(armies.style.height));
+    expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });

@@ -1765,15 +1765,35 @@ export const LAB_VEIL_BOSS_STEPS = [
     const left = army && (BigInt(army.troops.count) / 1_000_000_000n).toLocaleString("en-US");
     return left && played.forecast?.[0]?.includes(`→ ${left},`) ? { watch: "fought" } : undefined;
   }),
+  { name: "power-won", play: lookAtThePowerWon, watchMs: 0, verify: powerShown },
   { name: "open-outpost", play: (context) => openTheSupplyPost(context), watchMs: 0, verify: supplyPostOpen },
 ];
 
-function openTheVeilBoss(context) {
-  return openBesideTheArmy(context, ({ text }) => VEIL_BOSS_NAMES.some((name) => text?.includes(name)), "veil-boss");
+async function lookAtThePowerWon({ browser, extraScreenshot }) {
+  browser.press("Escape");
+  const badge = await readUntil(() => browser.read(POWER_BADGE), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("power-won");
+  return { badge, bar: browser.read(BOSS_BAR) };
+}
+
+function powerShown({ played }) {
+  return played.badge && !played.bar
+    ? completed(played)
+    : failed("A beaten Veil boss must leave its power on the map, and its bar must go", played);
+}
+
+const BOSS_BAR = `JSON.stringify(document.querySelector("[data-boss-bar]")?.textContent ?? null)`;
+const POWER_BADGE = `JSON.stringify(document.querySelector("[data-power-badge]")?.textContent ?? null)`;
+
+async function openTheVeilBoss(context) {
+  const bar = context.browser.read(BOSS_BAR);
+  const isTheBoss = ({ text }) => VEIL_BOSS_NAMES.some((name) => text?.includes(name));
+  return { ...(await openBesideTheArmy(context, isTheBoss, "veil-boss")), bar };
 }
 
 function veilBossShown({ played }) {
   if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
+  if (!played.bar) return failed("The Veil must show the boss's points over the map", played);
   return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
     ? completed(played)
     : failed("The Veil boss must show its troops", played);

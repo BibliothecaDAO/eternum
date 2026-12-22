@@ -51,6 +51,7 @@ export function supplyPostScenario(): LabScenario {
         clear: { home_id: 7n, explorer_id: BigInt(SPIRE_ARMY), reward: null },
       }),
     },
+    bossOfTheDay(game.store, SUPPLY_POST, game.startsAt, true),
   ] as never);
   return { ...game, opensOn: position };
 }
@@ -72,30 +73,35 @@ export function veilBossScenario(): LabScenario {
       "VeilBoss",
       BOSS_TROOPS,
     ),
-    {
-      model: "VeilBoss",
-      key: "0x1ab97",
-      value: wire({
-        game_id: 1,
-        structure_id: 7n,
-        epoch: dayOf(readExpeditionRules(store, 1)!, game.startsAt)!.index,
-        kind: "Kitsune",
-        points: BOSS_POINTS,
-        troops_counted: 0n,
-        site_id: BigInt(SITE),
-        beaten: false,
-      }),
-    },
+    bossOfTheDay(store, SITE, game.startsAt, false),
   ] as never);
   return {
     ...game,
     opensOn: position,
     answer: (command, chain, now) =>
       command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
-        ? clearTheSite(chain, BigInt(SPIRE_ARMY), game.player, now, forecastLoss(chain, now))
+        ? [
+            ...clearTheSite(chain, BigInt(SPIRE_ARMY), game.player, now, forecastLoss(chain, now)),
+            bossOfTheDay(chain, SITE, now, true),
+          ]
         : game.answer(command, chain, now),
   };
 }
+
+const bossOfTheDay = (store: NativeFactStore, site: number, at: number, beaten: boolean) => ({
+  model: "VeilBoss" as const,
+  key: "0x1ab97",
+  value: wire({
+    game_id: 1,
+    structure_id: 7n,
+    epoch: dayOf(readExpeditionRules(store, 1)!, at)!.index,
+    kind: "Kitsune",
+    points: BOSS_POINTS,
+    troops_counted: 0n,
+    site_id: BigInt(site),
+    beaten,
+  }),
+});
 
 const armyInTheVeil = () => {
   const game = reinforceScenario();

@@ -16,6 +16,7 @@ import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
 import { useFrontierRealm } from "../frontier-home";
 import { useFragmentsHeld } from "../value/fragments";
+import { useVeilBoss } from "../use-veil-boss";
 import { useRealmCardFacts } from "./use-realm-facts";
 import { baneOn } from "../day/bane-on";
 import { useBoonsToday } from "../day/boon-face";
@@ -25,10 +26,11 @@ import { useStoreReadings } from "../hud/frontier-strip";
 import { pickStores } from "../hud/header-stores";
 import { useGloryHeld } from "../log/day-gains";
 import type { HudNavForm } from "../hud/hud-places";
-import type { MapLayers } from "../hud/map-layers";
+import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { slotsCard, tokenRow } from "./army-slots";
+import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { useLandings } from "./landings";
 import { layerMenu, placeButtons, placeSwitch, tabBar } from "./places";
@@ -53,6 +55,8 @@ import { useViewerView, useVisitView } from "./use-watching";
 import { viewerChip, viewerPanel, type ViewerView, visitFoot, watchedChip } from "./watching";
 
 const BAR_STORES = ["essence", "labor", "wheat"] as const satisfies readonly StoreKind[];
+
+const VEIL: MapLayer = 1;
 
 interface FrontierFrameProps {
   rules: ExpeditionRules;
@@ -108,6 +112,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const quest = useQuestView(own, look);
   const boons = useBoonMarks(useBoonsToday(own), rules, look, desktop ? 32 : 46);
   const sealed = useSealHolder(shown?.owner);
+  const boss = useVeilBoss(own);
+  const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
+  const power = boss?.beaten && isMapView ? boss : null;
   const shop = own ? () => openSurface("shop") : undefined;
 
   const stores = useStoreReadings(shown, rules, STORE_KINDS);
@@ -208,6 +215,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                 width,
               )
           : null,
+        boss: bossStands && ((room) => bossBar(bossStands, look, room)),
+        power: power && powerBadge(power, day.clock, look),
         armies: slots
           ? (width, room) => {
               const drawn = slots.slots(rolling);

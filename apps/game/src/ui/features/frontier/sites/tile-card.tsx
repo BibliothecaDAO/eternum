@@ -2,7 +2,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { type ChainTick, useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -14,9 +14,7 @@ import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
 import { words } from "@/ui/design-system/kit/words";
 import {
-  readVeilBossStanding,
   safeInteger,
-  VEIL_BOSS_MODELS,
   type GameClientSetup,
   type NativeFactStore,
   type NativeRows,
@@ -27,6 +25,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { reachMoments } from "../opening/opening-store";
 
 import { useFrontierRealm, useGoToFrontierPlace } from "../frontier-home";
+import { useVeilBoss } from "../use-veil-boss";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { type ArmyOrder, type Cost, isCovered, useArmyStamina, useOrderAt } from "../hud/army-order";
 import { armyArt } from "../hud/dock-armies";
@@ -103,7 +102,7 @@ export const TileCard = ({
   const approach = useOrderAt(useApproachTile(siteTile, actor !== null && !plan.inReach));
   const stamina = useArmyStamina(actor ? safeInteger(actor.army.explorer_id) : null, plan.attackStamina);
   const realm = useFrontierRealm();
-  const boss = useVeilBoss(realm, selected.site.entity_id);
+  const boss = useVeilBoss(realm);
   const goToPlace = useGoToFrontierPlace(realm);
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
   const inFlight = useInFlight("army", armyId)?.order;
@@ -142,7 +141,7 @@ export const TileCard = ({
       pay={sitePay(plan)}
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
-      boss={boss}
+      boss={boss?.siteId === selected.site.entity_id ? boss : undefined}
       verb={verb}
       onRealm={() => {
         onClose();
@@ -151,17 +150,6 @@ export const TileCard = ({
       onClose={onClose}
     />
   );
-};
-
-const useVeilBoss = (realm: NativeRows["Structure"] | null, siteId: bigint): SiteCard["boss"] => {
-  const select = useCallback(
-    (store: NativeFactStore, { blockTimestamp }: ChainTick) => {
-      const boss = realm && readVeilBossStanding(store, realm, blockTimestamp);
-      return boss?.siteId === siteId ? boss : undefined;
-    },
-    [realm, siteId],
-  );
-  return useTickSelection(VEIL_BOSS_MODELS, select);
 };
 
 const sendAttack = (

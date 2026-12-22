@@ -54,6 +54,8 @@ export interface FrameView {
   bar: Placed;
   float: readonly UiNode[];
   realmCard: Placed | null;
+  boss: ((room: number) => UiNode) | null;
+  power: UiNode | null;
   armies: Placed | null;
   tray: Placed | null;
   tabs: ((width: number, upright: boolean) => UiNode) | null;
@@ -149,6 +151,7 @@ const underBar = (look: HudLook, view: FrameView, width: number, height: number)
   const quest = drawn(look, view.partIn("quest"), width, room);
   return column(
     [
+      view.boss?.(noticeWidth(view, width)),
       row([besideFloat(look, view, width, height), floatRows(view)], { gap: FLOAT_GAP, align: "start" }),
       view.watchingPanel,
       quest,
@@ -186,7 +189,9 @@ const underSheet = (view: FrameView, width: number, height: number): UiNode | nu
   const trayWidth = view.form === "tablet" ? TABLET_RAIL : width;
   const dock = view.tray
     ? row([view.tray(trayWidth, Math.round(height * TRAY_SHARE))], { justify: "end" })
-    : view.armies?.(width, height);
+    : view.power
+      ? column([view.power, view.armies?.(width, height)], { gap: GAP })
+      : view.armies?.(width, height);
   return column([view.visit, dock], { gap: GAP });
 };
 
@@ -243,12 +248,12 @@ const lessonOverMap = (look: HudLook, view: FrameView, open: number, room: numbe
 const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
   const realm = view.realmCard?.(LEFT_COLUMN, height);
   const minimap = drawn(look, view.partIn("minimap"), LEFT_COLUMN, height);
-  const taken = [realm, minimap].reduce(
+  const taken = [realm, view.power, minimap].reduce(
     (sum, node) => sum + (node ? heightWithin(node, LEFT_COLUMN) + COLUMN_GAP : 0),
     0,
   );
   return atBothEnds(
-    column([realm, view.armies?.(LEFT_COLUMN, height - taken)], { gap: COLUMN_GAP }),
+    column([realm, view.armies?.(LEFT_COLUMN, height - taken), view.power], { gap: COLUMN_GAP }),
     row([minimap]),
     LEFT_COLUMN,
     height,
@@ -298,6 +303,9 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
         ...layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width),
         offset: [0, EDGE + BAR + 8] as const,
       },
+      !today &&
+        view.boss &&
+        row([view.boss(crownWidth)], { width: crownWidth, justify: "center", offset: [crownLeft, top - 6] }),
       today && row([today], { width: TODAY_WIDTH, offset: [crownLeft + (crownWidth - TODAY_WIDTH) / 2, top - 6] }),
       view.watchingPanel &&
         row([view.watchingPanel], { width, justify: "end", offset: [-(placesWidth + EDGE), top - 6] }),
