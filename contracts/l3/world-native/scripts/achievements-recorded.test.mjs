@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-const NOT_BUILT_YET = ["SEEKER", "BREAKER", "TACTICIAN", "ALLY", "RAIDER", "DUELIST", "WARLORD"];
+const NOT_BUILT_YET = ["TACTICIAN", "ALLY", "RAIDER", "DUELIST", "WARLORD"];
 
 const sources = fileURLToPath(new URL("../src", import.meta.url));
 const table = join(sources, "achievements.cairo");
