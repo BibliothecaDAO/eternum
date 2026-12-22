@@ -5,6 +5,9 @@ use crate::achievements::{
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::resources::ResourceKey;
 
+pub mod rivals;
+pub use rivals::site_taken;
+
 pub fn record(home: ResourceKey, achievement: u8, amount: u128) {
     writer(home.game_id).record_achievement(home, achievement, amount);
 }
@@ -15,6 +18,14 @@ pub fn record_best(home: ResourceKey, achievement: u8, value: u128) {
 
 pub fn quest_done(home: ResourceKey) {
     writer(home.game_id).record_daily_quest(home);
+}
+
+pub fn record_exchange(exchange: crate::rivals::Exchange) {
+    writer(exchange.game_id).record_exchange(exchange);
+}
+
+pub fn garrison_joined(joined: crate::guards::GuardKey) {
+    writer(joined.game_id).record_garrison(joined);
 }
 
 pub fn guard_beaten(home: ResourceKey, layer: u8, troops: u128) {

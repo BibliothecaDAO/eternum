@@ -292,6 +292,10 @@ export const seasonOneDesign = {
     questRenownPercent: 1,
     renownQuestLimit: 50,
     gardenPlaceKinds: 3,
+    tacticianFoePercent: 50,
+    tacticianLossPercent: 15,
+    raiderHeldTicks: 60,
+    warlordTroopsPerRealm: 10_000,
     achievements: {
       crown: { times: [1, 2, 3] },
       builder: { times: [5, 10, 20, 30, 50] },

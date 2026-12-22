@@ -41,6 +41,8 @@ pub trait IAchievements<T> {
     fn record_achievement(ref self: T, home: ResourceKey, achievement: u8, amount: u128);
     fn record_best_achievement(ref self: T, home: ResourceKey, achievement: u8, value: u128);
     fn record_daily_quest(ref self: T, home: ResourceKey);
+    fn record_exchange(ref self: T, exchange: crate::rivals::Exchange);
+    fn record_garrison(ref self: T, joined: crate::guards::GuardKey);
 }
 
 pub fn steps_glory(targets: Span<u128>, glory_by_step: Span<u32>, before: u128, after: u128) -> u128 {

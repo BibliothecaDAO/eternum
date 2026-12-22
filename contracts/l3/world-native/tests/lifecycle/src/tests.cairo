@@ -25,6 +25,7 @@ mod quests;
 mod race;
 mod realms;
 mod releases;
+mod rivals;
 mod season_finish;
 mod settlement;
 mod starting_armies;

@@ -76,6 +76,10 @@ export interface NativePreset {
     questRenownPercent: number;
     renownQuestLimit: number;
     gardenPlaceKinds: number;
+    tacticianFoePercent: number;
+    tacticianLossPercent: number;
+    raiderHeldTicks: number;
+    warlordTroopsPerRealm: number;
     achievements: Readonly<Record<string, AchievementSteps>>;
   };
   deep: null | {

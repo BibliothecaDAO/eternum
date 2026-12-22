@@ -37,7 +37,7 @@ fn whole(troops: u128) -> u128 {
     troops * RESOURCE_PRECISION
 }
 
-fn game(scale: u8) -> (Deployment, u32) {
+pub fn game(scale: u8) -> (Deployment, u32) {
     super::aspects::setup_aspects_with(
         CreateGameParams {
             seed: 94,

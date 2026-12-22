@@ -52,6 +52,12 @@ pub mod PrizesLogic {
         fn record_daily_quest(ref self: ContractState, home: ResourceKey) {
             crate::logic::glory::credit(home, 0, 1, 0);
         }
+        fn record_exchange(ref self: ContractState, exchange: crate::rivals::Exchange) {
+            crate::logic::achievements::rivals::exchanged(exchange);
+        }
+        fn record_garrison(ref self: ContractState, joined: crate::guards::GuardKey) {
+            crate::logic::achievements::rivals::guarded_together(joined);
+        }
     }
     #[abi(embed_v0)]
     impl Extraction of crate::exploration_rewards::IExtraction<ContractState> {

@@ -4,9 +4,10 @@ pub use crate::boss_powers::Fighter;
 use crate::boss_powers::{IBossPowersDispatcherTrait, Struck, troops_lost};
 use crate::combat::CombatContext;
 use crate::commands::ExecutionContext;
-use crate::logic::combat::GuardSource;
+use crate::logic::combat::{GuardFight, GuardSource};
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
+use crate::rivals::{Exchange, Side};
 use crate::rules::RESOURCE_PRECISION;
 use crate::stamina::StaminaSourceTrait;
 use crate::structures::Structure;
@@ -135,6 +136,50 @@ pub fn clear_with_the_last_army(
         false,
         crate::commands::action_context(context),
     );
+}
+
+pub fn record_guard_exchange(fight: GuardFight, army_after: u128, guard_after: u128) {
+    let Fighter { entity_id, slot, .. } = guard_fighter(fight.guard.source);
+    let guard = Side {
+        fighter: Fighter { entity_id, slot, home: fight.guard.home },
+        is_army: false,
+        before: fight.guard.army.troops.count,
+        after: guard_after,
+    };
+    let foe_falls_to_many = match fight.target.structure {
+        Some(structure) => structure.base.category == crate::taxonomy::DEEP_SHADOW_CATEGORY,
+        None => false,
+    };
+    crate::logic::achievements::record_exchange(
+        Exchange {
+            game_id: fight.key.game_id,
+            sides: (army_side(fight.key, fight.army, army_after), guard),
+            foe_falls_to_many,
+        },
+    );
+}
+
+pub fn record_battle_exchange(
+    attacker_key: ExplorerKey,
+    attacker: ExplorerTroops,
+    defender_key: ExplorerKey,
+    defender: ExplorerTroops,
+    attacker_after: u128,
+    defender_after: u128,
+) {
+    crate::logic::achievements::record_exchange(
+        Exchange {
+            game_id: attacker_key.game_id,
+            sides: (
+                army_side(attacker_key, attacker, attacker_after), army_side(defender_key, defender, defender_after),
+            ),
+            foe_falls_to_many: false,
+        },
+    );
+}
+
+fn army_side(key: ExplorerKey, army: ExplorerTroops, after: u128) -> Side {
+    Side { fighter: army_fighter(key, army), is_army: true, before: army.troops.count, after }
 }
 
 pub fn capture_deep_guard(taken: crate::deep::DeepCapture, timestamp: u64) {

@@ -134,6 +134,7 @@ fn occupy(key: GuardKey, army_home: u64) {
             crate::events::RowSet { version: 1, model: 'GarrisonSlot', keys: keys.span(), values: values.span() },
         ),
     );
+    crate::logic::achievements::garrison_joined(key);
 }
 
 fn vacate(key: GuardKey) {
@@ -176,6 +177,8 @@ pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
 }
 
 fn claim_site(site: ResourceKey, home: ResourceKey, timestamp: u64) {
+    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
+    crate::logic::achievements::site_taken(home, site, held_by, timestamp);
     let previous_owner = crate::logic::structures::owner(site);
     let new_owner = claim(site, home.entity_id);
     crate::logic::stories::emit_entity_story(

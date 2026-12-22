@@ -40,6 +40,10 @@ type GloryRules = {
   quest_renown_percent: CairoScalar;
   renown_quest_limit: CairoScalar;
   garden_place_kinds: CairoScalar;
+  tactician_foe_percent: CairoScalar;
+  tactician_loss_percent: CairoScalar;
+  raider_held_ticks: CairoScalar;
+  warlord_troops_per_realm: CairoScalar;
   achievement_steps: CairoScalar[];
 };
 type BaneRules = {
@@ -765,6 +769,10 @@ function gloryModule(glory: GloryRules, names: string[]): string {
     number("QUEST_RENOWN_PERCENT", "u8", glory.quest_renown_percent),
     number("RENOWN_QUEST_LIMIT", "u16", glory.renown_quest_limit),
     number("GARDEN_PLACE_KINDS", "u8", glory.garden_place_kinds),
+    number("TACTICIAN_FOE_PERCENT", "u8", glory.tactician_foe_percent),
+    number("TACTICIAN_LOSS_PERCENT", "u8", glory.tactician_loss_percent),
+    number("RAIDER_HELD_TICKS", "u64", glory.raider_held_ticks),
+    number("WARLORD_TROOPS_PER_REALM", "u128", glory.warlord_troops_per_realm),
     numbers("ACHIEVEMENT_STEPS", "u128", glory.achievement_steps),
   ].join("\n\n");
 }
