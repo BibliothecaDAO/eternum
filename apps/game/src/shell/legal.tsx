@@ -407,6 +407,10 @@ const PRIVACY: LegalSection[] = [
           <li>Provide, maintain, and improve our Services</li>
           <li>Display game data, leaderboards, and treasury information</li>
           <li>Detect and prevent fraud or abuse</li>
+          <li>
+            Find several accounts of one person before a prize draw, by comparing their email addresses, browsers and
+            devices
+          </li>
           <li>Email you your sign-in codes, and a notice when your payout wallet changes</li>
           <li>Comply with legal obligations</li>
         </ul>
@@ -675,8 +679,9 @@ const PREREGISTRATION_RULES: LegalSection[] = [
     title: "One account per person",
     body: (
       <p>
-        Each person can enter with one account. Before the draw we check the list by hand and remove duplicate accounts
-        and their tickets.
+        Each person can enter with one account. Before the draw we check the list by hand. We compare the email address,
+        browser and device of each account to find several accounts of one person, and we remove the extra accounts and
+        their tickets.
       </p>
     ),
   },
@@ -715,8 +720,8 @@ const PREREGISTRATION_RULES: LegalSection[] = [
     title: "Data we keep",
     body: (
       <p>
-        To check entries we use the time you pre-registered, your daily quests and the friends who joined through your
-        link.
+        To check entries we use the time you pre-registered, your daily quests, the friends who joined through your
+        link, and your email address, browser and device.
       </p>
     ),
   },

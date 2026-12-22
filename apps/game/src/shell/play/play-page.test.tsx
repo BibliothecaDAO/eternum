@@ -9,6 +9,7 @@ import { getRealmNameById } from "@bibliothecadao/eternum";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
 
+import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { seasonEnded } from "../season";
@@ -451,11 +452,11 @@ it("says the season calendar did not answer when it fails", async () => {
 describe("the season's countdown, while its first day is ahead and Play has no game to lead with", () => {
   const now = Math.floor(Date.now() / 1000);
   const startsAt = now + 14 * DAY + 3 * HOUR + 20 * 60 + 9;
-  const seasonFrom = (from: number): SeasonCalendar => ({
+  const seasonFrom = (from: number, season = 2): SeasonCalendar => ({
     phases: [
       {
         phase: "frontier",
-        season: 2,
+        season,
         startsAt: new Date(from * 1000).toISOString(),
         endsAt: new Date((from + 50 * DAY) * 1000).toISOString(),
       },
@@ -503,13 +504,13 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(clockUnits(page.container)).toEqual(["08", "14", "04", "59"]);
   });
 
-  it("shows a signed-out visitor the UTC date, live countdown, Create your Realm when no testnet is live, and optional 4 Aspects", async () => {
+  it("shows a signed-out visitor the UTC date, live countdown, Pre-register when no testnet is live, and optional 4 Aspects", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 10, 23, 12, 0, 0));
     const fixedStartsAt = Date.UTC(2026, 11, 2, 12, 0, 0) / 1000;
     reads.signedIn = false;
     reads.directory = answered({ games: [] });
-    reads.calendar = answered(seasonFrom(fixedStartsAt));
+    reads.calendar = answered(seasonFrom(fixedStartsAt, FRONTIER_SEASON));
     quietPlay();
     const page = await mount();
     const countdown = page.container.querySelector("[data-season-countdown]")!;
@@ -523,15 +524,25 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     );
     expect(countdown.querySelector("[data-preseason-testnet]")).toBeNull();
     expect(countdown.textContent).toContain(words.countdown.free);
-    expect(countdown.textContent).toContain(words.referrals.reward);
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
 
     await act(async () => countdown.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
     expect(useConnectStore.getState().request).toEqual({ next: null });
 
     useConnectStore.setState({ request: null });
-    await press(page.container, words.countdown.create);
+    await press(page.container, words.preseason.register);
     expect(useConnectStore.getState().request).toEqual({ next: null });
+  });
+
+  it("promises no number of days for a season this client's rules do not play yet", async () => {
+    reads.signedIn = false;
+    reads.directory = answered({ games: [] });
+    reads.calendar = answered(seasonFrom(startsAt, FRONTIER_SEASON + 1));
+    quietPlay();
+    const page = await mount();
+    expect(page.container.querySelector("[data-season-countdown]")?.textContent).toContain(
+      words.countdown.line(aspects.length, null),
+    );
   });
 
   it("shows Final testnet live as the single gold CTA for signed-out visitors when a testnet is live", async () => {
@@ -605,7 +616,10 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
     expect(countdown.textContent).toContain(words.preseason.line);
-    expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(words.referrals.invite);
+    const invite = countdown.querySelector("[data-season-invite]")?.textContent;
+    expect(invite).toContain(words.referrals.invite);
+    expect(invite).toContain(words.preseason.friendTicket);
+    expect(invite).not.toContain(words.referrals.reward);
     expect(countdown.querySelector('[data-aspect="Prowess"]')?.textContent).toContain("39");
     expect(countdown.querySelector("[data-aspect-shared]")).toBeNull();
     expect(countdown.textContent).not.toContain("100,000 LORDS");
@@ -650,7 +664,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(
       [...page.container.querySelectorAll("[data-prize-level]")].map((level) => [
         level.getAttribute("data-prize-level"),
-        [...level.querySelectorAll("dd span")].map((prize) => prize.textContent),
+        [...level.querySelectorAll("[data-prize]")].map((prize) => prize.textContent),
       ]),
     ).toEqual([
       ["100", [words.preseason.prize["welcome-pack"](20)]],
@@ -659,6 +673,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       ["750", [words.preseason.prize.seal(15), words.preseason.prize.fragments(5, 2_000)]],
       ["1000", [words.preseason.prize["realms-nft"](1), words.preseason.prize.fragments(8, 2_500)]],
     ]);
+    expect(page.container.querySelectorAll("[data-prize] img")).toHaveLength(7);
     await cleanup?.();
     reads.calendar = answered({ phases: seasonFrom(startsAt).phases.map((phase) => ({ ...phase, season: 3 })) });
     const next = await mount();
@@ -694,7 +709,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
     const prowessCard = page.container.querySelector<HTMLButtonElement>('[data-aspect="Prowess"]')!;
     expect(prowessCard.getAttribute("aria-pressed")).toBe("true");
-    expect(prowessCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
+    expect(prowessCard.querySelector("[data-aspect-joined]")?.textContent).toBe(words.preseason.joined);
     expect(prowessCard.querySelector("[data-chosen-order]")?.textContent).toContain(giants!.fullOrderName);
 
     await act(async () => page.container.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
@@ -711,7 +726,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(page.container.querySelector('[data-aspect="Prowess"]')?.getAttribute("aria-pressed")).toBe("false");
     const luminaryCard = page.container.querySelector('[data-aspect="Luminary"]')!;
     expect(luminaryCard.getAttribute("aria-pressed")).toBe("true");
-    expect(luminaryCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
+    expect(luminaryCard.querySelector("[data-aspect-joined]")?.textContent).toBe(words.preseason.joined);
     expect(luminaryCard.querySelector("[data-chosen-order]")?.textContent).toContain(perfection!.fullOrderName);
   });
 

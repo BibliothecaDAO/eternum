@@ -165,7 +165,6 @@ const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: nu
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;
 };
 
-const seasonNamed = (season: number) => `${SEASON} ${season}`;
 const PLAYERS = { one: "player", other: "players" } as const;
 const COUNTDOWN_WORDS = {
   opens: (date: string) => `Opens ${date}`,
@@ -181,25 +180,25 @@ const COUNTDOWN_WORDS = {
   },
   rehearsalLive: (name: string) => `${name} live`,
   rehearsalLine: (name: string, season: number) =>
-    `${name} is live. Learn the game before ${seasonNamed(season)} opens and get a head start.`,
+    `${name} is live. Learn the game before ${sharedWords.seasonName(season)} opens and get a head start.`,
   rehearsalOpeningLine: (name: string, season: number) =>
-    `${name} opens soon. Learn the game before ${seasonNamed(season)} opens and get a head start.`,
+    `${name} opens soon. Learn the game before ${sharedWords.seasonName(season)} opens and get a head start.`,
   playRehearsal: (name: string) => `Play ${name}`,
   resumeRehearsal: (name: string) => `Resume ${name}`,
   create: "Create your Realm",
   free: "Free to play",
 } as const;
 const PRESEASON_WORDS = {
-  title: (season: number) => `Pre-register for ${seasonNamed(season)}`,
+  title: (season: number) => `Pre-register for ${sharedWords.seasonName(season)}`,
   line: "Pick your Aspect and Order to pre-register. You can change them until the season opens.",
   registeredLine: "You are pre-registered. You can change your Aspect or Order until the season opens.",
   register: "Pre-register",
   count: (players: number) => `${formatCount(players, PLAYERS)} pre-registered`,
   prizes: "Prizes",
   rules: "Rules",
-  rulesTitle: (season: number) => `${seasonNamed(season)} pre-registration rules`,
+  rulesTitle: (season: number) => `${sharedWords.seasonName(season)} pre-registration rules`,
   ticket: "Finish 3 of the first 4 daily quests to earn 1 ticket.",
-  friendTicket: "Earn 1 more ticket for each friend who joins through your link and does the same, up to 10.",
+  friendTicket: "+1 ticket for each friend who also finishes 3 of the first 4 quests, up to 10",
   level: (players: number) => formatCount(players, PLAYERS),
   prize: {
     seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
@@ -210,7 +209,7 @@ const PRESEASON_WORDS = {
     "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
   },
   levelsLine: "Each level opens when that many players earn a ticket, and adds its prizes. One account per person.",
-  joined: "Joined",
+  joined: "Your pick",
   pick: "Choose your side",
   orderTitle: "Choose your Order",
   orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
@@ -1070,8 +1069,8 @@ const TRIUMPH_WORDS = {
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
 const SEASON_BOARD_WORDS = {
-  title: `${seasonNamed(FRONTIER_SEASON)} Leaderboard`,
-  phoneTitle: seasonNamed(FRONTIER_SEASON),
+  title: `${sharedWords.seasonName(FRONTIER_SEASON)} Leaderboard`,
+  phoneTitle: sharedWords.seasonName(FRONTIER_SEASON),
   noRace: "No Season race in this world.",
   place: (rank: number) => formatOrdinal(rank),
   altar: ALTAR_CHARGE,
@@ -3205,7 +3204,7 @@ const en = {
   castleGives: CASTLE_GIVES,
   seasonWord: SEASON,
   standings: "Standings",
-  seasonNamed,
+  seasonNamed: sharedWords.seasonName,
   rank: RANK,
   sites: SITES,
   sitesCleared: SITES_CLEARED,

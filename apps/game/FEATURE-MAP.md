@@ -428,16 +428,16 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   appear as secondary cards beside it). Without a rehearsal, signed-out visitors get one gold verb **Pre-register** with
   **Free to play**. The hero also counts the players pre-registered for the calendar's season, signed in or out. Beside
   the hero (below on phone), **Pre-register for Season N** is the pick itself: an Aspect and Order, changed any time
-  before that season opens (`/api/order-intent`, kept per season), from a 2x2 grid showing member counts, **Joined**
+  before that season opens (`/api/order-intent`, kept per season), from a 2x2 grid showing member counts, **Your pick**
   plus the chosen Order on the active tile, and an invited Aspect first tagged **<name> invited you**; one tile is
   preselected: the kept Aspect, else the invite's, else the Aspect with the fewest members (`leastJoinedAspect`, a tie
   to the catalog's first); clicking an Aspect opens sign-in when signed out or the Order picker window (**Choose your
   Order**, **Play as <Order's name>**, with **Try again** on failure and graceful refresh if the server locks the Aspect
   with `409 aspect_chosen` once the season starts) when signed in. An inline **Invite friends** strip inside that card
-  shows the friend Fragment reward rule, copies your own invite link (**Copy link**, signed in) and opens Referrals.
-  **Prizes** lists the ticket rule and each level's prizes (`src/shell/play/preregistration-prizes.ts`) and links
-  **Rules** (`/pre-registration`). Results still to open stand below it. **Season 1 Rewards** shows the Aspect LORDS
-  pool rule and, for signed-in players, a compact collapsible **Have an Ancient Seal code? Apply** disclosure
+  shows the friend ticket rule, copies your own invite link (**Copy link**, signed in) and opens Referrals. **Prizes**
+  lists the ticket rule and each level's prizes with their pictures (`src/shell/play/preregistration-prizes.ts`) and
+  links **Rules** (`/pre-registration`). Results still to open stand below it. **Season 1 Rewards** shows the Aspect
+  LORDS pool rule and, for signed-in players, a compact collapsible **Have an Ancient Seal code? Apply** disclosure
   (`/api/seal-code` with a secondary submit button; once held, a quiet **Your Ancient Seal is held** pill). Operator
   codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason` (signed out),
   `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345

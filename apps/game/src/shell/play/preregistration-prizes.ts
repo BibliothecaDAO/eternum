@@ -2,8 +2,9 @@ import type { RedeemCodeKind } from "@realms-world/identity";
 
 import { words } from "@/ui/design-system/kit/words";
 
-type PreregistrationPrize =
-  | { kind: RedeemCodeKind | "realms-nft"; count: number }
+export type PreregistrationPrize =
+  | { kind: RedeemCodeKind; count: number }
+  | { kind: "realms-nft"; count: number }
   | { kind: "fragments"; count: number; amount: number };
 
 interface PrizeLevel {

@@ -11,6 +11,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
+import { fragmentsArt, SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { AGE_LOCKUP, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
@@ -32,7 +33,7 @@ import { orderIntentKey, useOrderIntent } from "./order-intent";
 import type { PlayItem } from "./play-board";
 import { ItemVerbButton, RehearsalCard } from "./play-item";
 import { PREREGISTRATION_RULES_PATH } from "./preregistration-route";
-import { PREREGISTRATION, prizeText } from "./preregistration-prizes";
+import { PREREGISTRATION, prizeText, type PreregistrationPrize } from "./preregistration-prizes";
 import { SealCodeCard } from "./seal-code-card";
 
 type ChosenOrder = { orderId: number; orderName: string; fullOrderName: string; aspect: AspectId };
@@ -111,11 +112,7 @@ export const SeasonCountdown = ({
           />
           {opening.season === PREREGISTRATION.season && <PrizesCard />}
           {results}
-          {signedIn && (
-            <AppPanel>
-              <SealCodeCard owner={owner} compact />
-            </AppPanel>
-          )}
+          {signedIn && <SealCodeCard owner={owner} compact />}
           {otherRehearsals.map((item) => (
             <RehearsalCard key={item.key} item={item} now={now} signedIn={signedIn} />
           ))}
@@ -326,21 +323,23 @@ const AspectAndInviteCard = ({
               );
             })}
           </CardGrid>
-          <PreseasonInviteStrip />
+          <PreseasonInviteStrip season={season} />
         </>
       )}
     </div>
   </AppPanel>
 );
 
-const PreseasonInviteStrip = () => (
+const PreseasonInviteStrip = ({ season }: { season: number }) => (
   <div data-season-invite className="preseason-invite-strip">
     <div className="preseason-invite-strip__head">
       <span className="preseason-invite-strip__title">
         <Icon name="people" size={20} />
         <span className="text-app-strong text-app-ink">{words.referrals.invite}</span>
       </span>
-      <span className="text-app-label text-app-gold">{words.referrals.reward}</span>
+      {season === PREREGISTRATION.season && (
+        <span className="text-app-label text-app-gold">{words.preseason.friendTicket}</span>
+      )}
     </div>
     <div className="preseason-invite-strip__row">
       <CopyInviteLink />
@@ -367,14 +366,16 @@ const PrizesCard = () => (
   <AppPanel title={words.preseason.prizes} icon="victory">
     <div className="preseason-card-body" data-preregistration-prizes>
       <p className="text-app-body text-app-ink">{words.preseason.ticket}</p>
-      <p className="text-app-body text-app-ink">{words.preseason.friendTicket}</p>
       <dl className="preseason-prizes">
         {PREREGISTRATION.levels.map(({ players, prizes }) => (
           <div key={players} className="preseason-prizes__level" data-prize-level={players}>
             <dt>{words.preseason.level(players)}</dt>
             <dd>
               {prizes.map((prize) => (
-                <span key={prize.kind}>{prizeText(prize)}</span>
+                <span key={prize.kind} className="preseason-prizes__prize" data-prize={prize.kind}>
+                  <PrizePicture prize={prize} />
+                  <span>{prizeText(prize)}</span>
+                </span>
               ))}
             </dd>
           </div>
@@ -389,6 +390,18 @@ const PrizesCard = () => (
     </div>
   </AppPanel>
 );
+
+const PrizePicture = ({ prize }: { prize: PreregistrationPrize }) =>
+  prize.kind === "realms-nft" ? (
+    <Icon name="realm" size={56} />
+  ) : (
+    <img src={prizeArt(prize)} alt="" width={56} height={56} decoding="async" />
+  );
+
+const prizeArt = (prize: Exclude<PreregistrationPrize, { kind: "realms-nft" }>) => {
+  if (prize.kind === "fragments") return fragmentsArt(prize.amount);
+  return prize.kind === "seal" ? SEAL_ART_URL : shopPackArt("Welcome");
+};
 
 const OrderPickWindow = ({
   owner,

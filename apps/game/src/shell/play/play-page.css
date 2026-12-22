@@ -549,25 +549,43 @@
 
 .preseason-prizes__level {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: flex-start;
+  gap: 0.75rem;
   border-top: 1px solid var(--app-line);
   padding: 0.5rem 0;
 }
 
 .preseason-prizes__level > dt {
   flex: none;
+  width: 6.5rem;
+  line-height: 3.5rem;
+  white-space: nowrap;
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .preseason-prizes__level > dd {
   display: flex;
-  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   margin: 0;
   color: var(--app-ink);
-  text-align: right;
+}
+
+.preseason-prizes__prize {
+  display: flex;
+  min-width: min(100%, 13rem);
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.preseason-prizes__prize > img {
+  flex: none;
+  border-radius: var(--app-radius-control);
+  object-fit: contain;
 }
 
 .preseason-orders {
@@ -580,8 +598,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
-  border-top: 1px solid var(--app-line);
-  padding-top: 0.75rem;
 }
 
 .seal-disclosure[data-seal-code="held"] {

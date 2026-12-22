@@ -272,6 +272,7 @@ const REVERT_WORDS = {
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
   gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
+  seasonName: (season: number) => `Season ${season}`,
   seasonShopOnly: "Swords and Shields are sold in the season's shop.",
   noBlitzSeason: "No Blitz season is open.",
   campNotYours: "Only the camp's holder can settle it.",
