@@ -20,10 +20,10 @@ test("all public commands start in an export without installed dependencies", as
     writeFileSync(join(bin, "ssh"), '#!/bin/sh\ncat >/dev/null\nprintf \'{"log":"box boundary reached"}\\n\'\n', {
       mode: 0o700,
     });
-    for (const command of ["setup", "deploy", "deploy:cloudflare", "season", "teardown", "restore", "beside"]) {
-      const args = ["pnpm", "run", command, ...(command === "beside" ? ["remove"] : []), "dev"];
+    for (const command of ["setup", "deploy", "deploy:cloudflare", "season", "teardown", "restore", "final-copy"]) {
+      const args = ["pnpm", "run", command, ...(command === "final-copy" ? ["remove"] : []), "dev"];
       if (command === "restore") args.push("/opt/athanor/backups/s0");
-      else if (!["deploy", "teardown", "beside"].includes(command)) args.push(privateDirectory);
+      else if (!["deploy", "teardown", "final-copy"].includes(command)) args.push(privateDirectory);
       const child = Bun.spawn(args, {
         cwd: exported,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, NODE_PATH: "" },

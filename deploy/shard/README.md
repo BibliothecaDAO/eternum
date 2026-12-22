@@ -155,7 +155,7 @@ sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 `DEST` then holds the VRF key in the clear: delete it when done. To put the copy back into service, copy `DEST` to the
 box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
 [`pnpm run restore`](../first/README.md#restore), or run it next to the shard with
-[`pnpm run beside`](../first/README.md#a-chain-kept-beside).
+[`pnpm run final-copy`](../first/README.md#a-final-copy).
 
 Never initialize fresh host keys over an incomplete or restored data directory.
 

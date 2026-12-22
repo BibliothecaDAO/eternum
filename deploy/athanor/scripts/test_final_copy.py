@@ -12,13 +12,13 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "deploy/shard"))
 import backup
-import beside
+import final_copy
 
 COPY = "/opt/athanor/backups/season-1-final"
 HEAD = {"block_number": 9, "block_hash": "0x9", "new_root": "0x99"}
 
 
-class BesideTest(unittest.TestCase):
+class FinalCopyTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.original = self.root / "production"
@@ -27,10 +27,10 @@ class BesideTest(unittest.TestCase):
         (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=SEASON_1\nPLAYER_CAPACITY=2000\n")
         self.copy = self.root / "production-beside"
         self.commands, self.node_runs, self.answers = [], False, {}
-        self.enterContext(patch.object(beside.deploy, "environment_target", return_value={"runDirectory": str(self.original)}))
-        self.enterContext(patch.object(beside.shard, "isolated_stack_lock", return_value=nullcontext()))
-        self.enterContext(patch.object(beside.deploy, "running", side_effect=lambda *_: ["node"] if self.node_runs else []))
-        self.enterContext(patch.object(beside.subprocess, "run", side_effect=self.box))
+        self.enterContext(patch.object(final_copy.deploy, "environment_target", side_effect=lambda environment: {"runDirectory": str(self.root / environment)}))
+        self.enterContext(patch.object(final_copy.shard, "isolated_stack_lock", return_value=nullcontext()))
+        self.enterContext(patch.object(final_copy.deploy, "running", side_effect=lambda *_: ["node"] if self.node_runs else []))
+        self.enterContext(patch.object(final_copy.subprocess, "run", side_effect=self.box))
 
     def box(self, command, **_):
         words = [str(word) for word in command]
@@ -45,14 +45,14 @@ class BesideTest(unittest.TestCase):
         self.commands.append(" ".join(words[words.index("--project-directory") + 2:]))
         return subprocess.CompletedProcess(command, 0, "", "")
 
-    def run_beside(self, *arguments):
+    def run_copy(self, *arguments):
         output = io.StringIO()
         with redirect_stdout(output):
-            code = beside.run(list(arguments))
+            code = final_copy.run(list(arguments))
         return code, json.loads(output.getvalue())
 
     def test_the_copy_starts_under_its_own_name_and_ports_and_closed_to_writes(self):
-        code, answer = self.run_beside("start", "production", COPY)
+        code, answer = self.run_copy("start", "production", COPY)
         self.assertEqual((code, answer), (0, {"running": "realms-production-beside", "HERALD_PORT": 18081, "RPC_PORT": 18080}))
         self.assertEqual(self.commands, [
             f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}",
@@ -61,38 +61,55 @@ class BesideTest(unittest.TestCase):
                          "SHARD_NAME=realms-production-beside\nCHAIN_ID=SEASON_1\nPLAYER_CAPACITY=2000\n"
                          "HERALD_PORT=18081\nRPC_PORT=18080\n")
 
+    def test_production_s_closed_shard_is_captured_proven_and_sent_off_the_box(self):
+        self.assertEqual(self.run_copy("close", "production")[0], 0)
+        self.answers["verify"] = (0, {"verified": True, "problems": []})
+        self.assertEqual(self.run_copy("take", "production", COPY), (0, {"backup": COPY, "verified": True, "problems": []}))
+        self.assertEqual(self.run_copy("reopen", "production")[0], 0)
+        self.assertEqual(self.commands, [
+            "quiesce realms-production", f"keep realms-production {self.original}/data {COPY}",
+            f"verify realms-production {COPY}",
+            f"send {COPY} /etc/shard-backup/bucket.json /etc/shard-backup/owner.pub", "reopen realms-production"])
+
+    def test_a_copy_that_does_not_verify_is_never_sent(self):
+        self.answers["verify"] = (1, {"verified": False, "problems": ["2 transactions were accepted after the capture"]})
+        code, answer = self.run_copy("take", "production", COPY)
+        self.assertEqual(code, 1)
+        self.assertIn("2 transactions were accepted after the capture", answer["message"])
+        self.assertNotIn("send", [command.split(" ")[0] for command in self.commands])
+
     def test_a_second_start_keeps_the_running_chain_and_needs_nothing_of_the_original(self):
-        self.run_beside("start", "production", COPY)
+        self.run_copy("start", "production", COPY)
         (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
         self.commands.clear()
         self.node_runs = True
-        self.assertEqual(self.run_beside("start", "production", COPY)[0], 0)
+        self.assertEqual(self.run_copy("start", "production", COPY)[0], 0)
         self.assertEqual(self.commands, ["run --rm --no-deps prepare", "up -d", "quiesce realms-production-beside"])
         self.assertIn("CHAIN_ID=SEASON_1", (self.copy / ".env").read_text())
 
     def test_a_copy_that_equals_the_shard_is_recorded_and_one_that_differs_is_not(self):
-        self.run_beside("start", "production", COPY)
+        self.run_copy("start", "production", COPY)
         self.answers["compare"] = (1, {"problems": ["public.herald_history_events: 1 rows missing in the copy, 0 only there"]})
-        code, answer = self.run_beside("compare", "production", COPY)
+        code, answer = self.run_copy("compare", "production", COPY)
         self.assertEqual(code, 1)
         self.assertIn("1 rows missing in the copy", answer["message"])
         self.assertFalse((self.copy / "compared.json").exists())
         self.answers["compare"] = (0, {"block": HEAD, "stored_rows": 5, "problems": []})
-        self.assertEqual(self.run_beside("compare", "production", COPY)[0], 0)
+        self.assertEqual(self.run_copy("compare", "production", COPY)[0], 0)
         self.assertEqual(json.loads((self.copy / "compared.json").read_text()),
                          {"backup": COPY, "block": HEAD, "stored_rows": 5, "problems": []})
 
     def test_remove_takes_the_copy_alone_and_runs_again_on_nothing(self):
-        self.run_beside("start", "production", COPY)
+        self.run_copy("start", "production", COPY)
         self.commands.clear()
-        self.assertEqual(self.run_beside("remove", "production")[0], 0)
+        self.assertEqual(self.run_copy("remove", "production")[0], 0)
         self.assertEqual(self.commands, ["down --volumes --remove-orphans", f"delete {self.copy}"])
 
     def test_other_arguments_are_refused(self):
         for arguments in ([], ["start", "production"], ["start", "staging", COPY], ["compare", "dev", "/tmp/copy"],
-                          ["remove", "production", COPY], ["stop", "dev"]):
-            with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "Beside takes"):
-                beside.parse_arguments(arguments)
+                          ["remove", "production", COPY], ["close", "dev", COPY], ["take", "dev"], ["stop", "dev"]):
+            with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "Final copy takes"):
+                final_copy.parse_arguments(arguments)
 
 
 class Herald:

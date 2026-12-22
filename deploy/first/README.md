@@ -352,21 +352,23 @@ Blocks made after the copy are lost, and with them what players did in those blo
 it read: it then stops on `confirmed_head_regressed` or `confirmed_block_changed` and pays nothing until the operator
 resets it ([ON-CALL.md](./ON-CALL.md#relay--value-relay)).
 
-## A chain kept beside
+## A final copy
 
 ```sh
-pnpm run beside start production /opt/athanor/backups/NAME
-pnpm run beside compare production /opt/athanor/backups/NAME
-pnpm run beside remove production
+pnpm run final-copy close production
+pnpm run final-copy take production /opt/athanor/backups/NAME
+pnpm run final-copy start production /opt/athanor/backups/NAME
+pnpm run final-copy compare production /opt/athanor/backups/NAME
+pnpm run final-copy remove production
 ```
 
-A final copy of a chain runs on the same box as a second shard, `PROJECT-beside`, so its rows can still be read once the
-environment's own shard is gone. It answers on loopback only, Herald on 18081 and the node's RPC on 18080, and takes no
-writes. `start` never touches the environment's own shard and is run again after a stop. `compare` needs both shards
-closed to writes ([`quiesce`](../shard/README.md#operations-back-up-and-restore)) and that shard still at the copy's
-head: it counts every row their databases hold and every row their Heralds serve, names what either lacks, and names
-each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its run directory. `remove`
-deletes the copy and its volumes, never the backup it came from.
+`close` refuses every write and keeps the reads; `reopen` lifts it. `take` captures the closed shard, proves that the
+copy restores and verifies, and on production sends it to the bucket. `start` then runs that copy on the same box as a
+second shard, `PROJECT-beside`, so its rows can still be read once the environment's own shard is gone. It answers on
+loopback only, Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and
+the first still at the copy's head: it counts every row their databases hold and every row their Heralds serve, names
+what either lacks, and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its
+run directory. `remove` deletes the running copy and its volumes, never the backup. Each is safe to run again.
 
 ## Private state and recovery
 
