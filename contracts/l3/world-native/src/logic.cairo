@@ -67,6 +67,8 @@ pub mod resources_domain;
 pub mod season;
 pub mod settlement;
 pub mod settlement_domain;
+#[cfg(not(feature: "blitz"))]
+pub mod slot_rows;
 pub mod spires;
 pub mod stamina_effects;
 #[cfg(not(feature: "blitz"))]
@@ -83,4 +85,4 @@ pub mod troops;
 pub mod upgrades;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{combat as family_combat, construction, expedition_rules, stores};
+pub use blitz::{combat as family_combat, construction, expedition_rules, slot_rows, stores};

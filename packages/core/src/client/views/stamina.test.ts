@@ -160,6 +160,18 @@ it("ignores a scheduled Triumph after an early finish without changing its calen
   });
 });
 
+it("speeds Enlightenment's hourly bonus up with the game's clock", () => {
+  const store = fixture();
+  const game = store.require("GameRegistry", { game_id: 1 });
+  const enlightened = 1 << (nativeOathConstants.ENLIGHTENMENT - 1);
+  const bonusAt = (clock_scale: number) => {
+    store.applyFacts([{ model: "GameRegistry", key: "1", value: { ...game, clock_scale } }]);
+    return readStaminaEffects(store, 1, 7, EPOCH, day.start, 3, enlightened).known?.bonusPerHour;
+  };
+  expect(bonusAt(1)).toBe(nativeOathConstants.ENLIGHTENMENT_REGEN_STAMINA);
+  expect(bonusAt(12)).toBe(12 * nativeOathConstants.ENLIGHTENMENT_REGEN_STAMINA);
+});
+
 it("adds Enlightenment's flat hourly bonus across Mist Tide, Second Wind and the Deep", () => {
   const store = fixture();
   const enlightened = 1 << (nativeOathConstants.ENLIGHTENMENT - 1);

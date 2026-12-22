@@ -5477,6 +5477,71 @@
       }
     },
     {
+      "name": "RealmSlot",
+      "identity": "0x5265616c6d536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8",
+          "id": "0x726566696c6c73",
+          "feltLength": 1
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16",
+          "id": "0x6f61746873",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 7,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
+      }
+    },
+    {
       "name": "ExplorerTroops",
       "identity": "0x4578706c6f72657254726f6f7073",
       "scope": "game",
@@ -11785,6 +11850,50 @@
         {
           "name": "troops",
           "type": "world_native::troops::Troops"
+        }
+      ]
+    },
+    "world_native::troops::RealmSlot": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlot",
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "refills",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "oaths",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::troops::RealmSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::RealmSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
         }
       ]
     },

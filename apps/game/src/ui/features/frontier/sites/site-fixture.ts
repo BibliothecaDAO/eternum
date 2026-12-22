@@ -207,10 +207,12 @@ export const blightglowRift = ({
       ...wire(army),
       troops: { ...wire(army.troops), count: String(armyTroops * RESOURCE_PRECISION_BIGINT), stamina: { Slot: 0 } },
     }),
-    set("0x9", "TroopSlot", {
+    set("0x9", "RealmSlot", {
       game_id: 1,
       structure_id: 7,
-      category: 0,
+      day: 0,
+      refills: 0,
+      oaths: 0,
       slot: 0,
       explorer_id: 201,
       stamina: { amount: String(armyStamina), settled_at: "350", remainder: 0 },

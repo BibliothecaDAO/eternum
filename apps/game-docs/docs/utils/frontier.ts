@@ -710,7 +710,6 @@ export const FRONTIER = {
   },
   stamina: {
     max: n(stamina.staminaKnightMax),
-    initial: n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax)),
     perTick: n(stamina.staminaGainPerTick),
     perMinute: `+${staminaPerMinute}/min`,
     tickMinutes: n(tickMinutes),

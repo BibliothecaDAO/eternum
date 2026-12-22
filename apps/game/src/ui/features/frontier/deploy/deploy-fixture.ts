@@ -24,6 +24,16 @@ const armiesOut = (kinds: readonly TroopType[]) =>
     return [
       set(`0xe${id}`, "ExplorerTroops", { game_id: 1, explorer_id: id, owner: 7, troops }),
       set(`0xad${id}`, "ArmyDay", { game_id: 1, explorer_id: id, day: 0 }),
+      set(index === 0 ? DEPLOY_SLOT_KEY : `0x9${index}`, "RealmSlot", {
+        game_id: 1,
+        structure_id: 7,
+        slot: index,
+        explorer_id: id,
+        stamina: { amount: "30", settled_at: "350", remainder: 0 },
+        day: 0,
+        refills: 0,
+        oaths: 0,
+      }),
       set(`0xec${id}`, "TileOccupancy", {
         game_id: 1,
         alt: false,
@@ -148,10 +158,12 @@ export const frontierDay = (level = RealmLevels.Settlement, armies: readonly Tro
       resource_type: 35,
       balance: String(1000n * RESOURCE_PRECISION_BIGINT),
     }),
-    set(DEPLOY_SLOT_KEY, "TroopSlot", {
+    set(DEPLOY_SLOT_KEY, "RealmSlot", {
       game_id: 1,
       structure_id: 7,
-      category: 0,
+      day: 0,
+      refills: 0,
+      oaths: 0,
       slot: 0,
       explorer_id: 70,
       stamina: { amount: "30", settled_at: "360", remainder: 0 },

@@ -19,7 +19,6 @@ import {
   TROOP_TIERS,
   RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
-  troopTypeIndex,
 } from "@bibliothecadao/types";
 
 import { exploreStaminaCost, musterStamina, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
@@ -206,25 +205,24 @@ const deployArmy: Answer = (command, chain, now) => {
     (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
   );
   if (!slot) throw new Error("The lab deployment requires an open army slot");
-  const progress = deploymentProgress(chain, structureId, explorerId);
+  const progress = deploymentProgress(chain, structureId, explorerId, slot.oaths ?? 0);
   const staminaLevel = researched(chain, structureId, research.STAMINA_RESEARCH);
   const rules = chain.require("SliceRules", { game_id: 1 });
   const maximum = musterStamina(
-    { ...slot, bar: null },
+    { ...slot, bar: "full" },
     { category, tier },
     now,
     rules.troop_stamina_config,
     staminaLevel,
     safeInteger(rules.tick_config.armies_tick_in_seconds),
   ).max;
-  const stamina = slot.bar
-    ? { ...slot.bar, amount: BigInt(Math.min(Number(slot.bar.amount), maximum)) }
-    : {
-        amount: BigInt(Math.min(Number(rules.troop_stamina_config.stamina_initial), maximum)),
-        settled_at: BigInt(now),
-        remainder: 0,
-      };
+  const used = slot.bar !== null && slot.bar !== "full" ? slot.bar : undefined;
+  const stamina = used
+    ? { ...used, amount: BigInt(Math.min(Number(used.amount), maximum)) }
+    : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
   const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
+  const place = { game_id: 1, structure_id: structureId, slot: slot.slot };
+  const refills = used ? chain.require("RealmSlot", place).refills : 0;
   return [
     { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
     ...(staminaLevel > 0 ? [armyStaminaFact(explorerId, staminaLevel)] : []),
@@ -238,22 +236,9 @@ const deployArmy: Answer = (command, chain, now) => {
       }),
     },
     {
-      model: "TroopSlot",
-      key:
-        chain.wireKeyOf("TroopSlot", {
-          game_id: 1,
-          structure_id: structureId,
-          category: troopTypeIndex(category),
-          slot: slot.slot,
-        }) ?? `0xae${explorerId}`,
-      value: wire({
-        game_id: 1,
-        structure_id: structureId,
-        category: troopTypeIndex(category),
-        slot: slot.slot,
-        explorer_id: explorerId,
-        stamina,
-      }),
+      model: "RealmSlot",
+      key: chain.wireKeyOf("RealmSlot", place) ?? `0xae${explorerId}`,
+      value: wire({ ...place, explorer_id: explorerId, stamina, day, refills, oaths: 0 }),
     },
     {
       model: "ArmyDay",
@@ -290,11 +275,11 @@ const researched = (chain: NativeFactStore, home: bigint, row: number): number =
   return level;
 };
 
-const deploymentProgress = (chain: NativeFactStore, home: bigint, explorerId: bigint) => ({
+const deploymentProgress = (chain: NativeFactStore, home: bigint, explorerId: bigint, oaths: number) => ({
   game_id: 1,
   explorer_id: explorerId,
   logistics: 0,
   oath_slots: oathSlotsAt(researched(chain, home, research.OATH_SLOTS_RESEARCH)),
-  oaths: 0,
+  oaths,
   oath_pick: 0,
 });

@@ -1484,6 +1484,10 @@
       "scope": "game"
     },
     {
+      "name": "RealmSlot",
+      "scope": "game"
+    },
+    {
       "name": "ExplorerTroops",
       "scope": "game"
     },

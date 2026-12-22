@@ -375,7 +375,7 @@ async function refillTheArmy({ browser, extraScreenshot }) {
 
 const staminaRefilled = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "TroopSlot")?.value.stamina.amount;
+  const bought = answer?.answered.find(({ model }) => model === "RealmSlot")?.value.stamina.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));

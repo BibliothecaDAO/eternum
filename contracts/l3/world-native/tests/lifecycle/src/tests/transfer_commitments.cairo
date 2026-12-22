@@ -5,7 +5,7 @@ use world_test_support::tests::resource_commands::size_army;
 use crate::army_relics::{ArmyRelicEffect, ArmyRelics, RelicKind, kind_id, set_rank};
 use crate::guards::{Guard, GuardKey};
 use crate::troop_management::{Army, GuardSlot, TransferTroopsCommand};
-use crate::troops::{ExplorerKey, TroopBoosts, TroopSlotKey, Troops};
+use crate::troops::{ExplorerKey, RealmSlotKey, TroopBoosts, Troops};
 use super::army_activity::{army, slot_army};
 use super::deep_sites::{deployed, site};
 
@@ -102,7 +102,7 @@ fn troop_transfer_commitments_match_the_shared_vectors() {
     let source = deployed(d, game_id, 1, 600);
     let home = army(d, source).owner;
     let target = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 1 }),
     };
     let guard = GuardKey { game_id, structure_id, slot: 0 };
     let slot = Army::Guard(GuardSlot { structure_id, slot: guard.slot });

@@ -277,7 +277,7 @@ export function oathDiscardSteps() {
           ORDER_OUTCOME_WAIT_MS,
         );
         const answer = browser.read("JSON.stringify(window.__labChain.sent.at(-1))");
-        const slot = answer.answered.find(({ model }) => model === "TroopSlot")?.value;
+        const slot = answer.answered.find(({ model }) => model === "RealmSlot")?.value;
         return { declined, answer, slot };
       },
       verify: ({ played }) =>

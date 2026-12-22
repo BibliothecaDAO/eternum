@@ -12,11 +12,12 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { getBlockTimestamp, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { getBlockTimestamp, oathBit, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { armyCap } from "@bibliothecadao/eternum/troop-stamina";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { nativeOathConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 
 import { frontierDay } from "../deploy/deploy-fixture";
+import { oathName } from "../army/oath-details";
 import { ArmyDock } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { RealmLevels, sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -43,18 +44,21 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
   // Slot 2 is fresh today; slot 3's army was released this second with 7 stamina left.
   store.applyFacts([
     {
-      model: "TroopSlot",
+      model: "RealmSlot",
       key: "0x92",
       value: {
         game_id: 1,
         structure_id: 7,
-        category: 0,
+        day: 0,
+        refills: 0,
+        oaths: oathBit(nativeOathConstants.TITANS),
         slot: 2,
         explorer_id: 0,
         stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
       },
     },
   ] as never);
+  const titansMax = 150 + nativeOathConstants.TITANS_STAMINA;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -72,12 +76,12 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
       return [
         row.dataset.tip,
         row.querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
-        row.querySelector(".frontier-slot__detail"),
+        [...row.querySelectorAll("[data-kept-oaths] [role=img]")].map((oath) => oath.getAttribute("aria-label")),
       ];
     };
     expect(slots.map(startOf)).toEqual([
-      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", null],
-      [`${words.startsOn("Army 3", "7/150", false)}.`, "7", null],
+      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", []],
+      [`${words.startsOn("Army 3", `7/${titansMax}`, false)}.`, "7", [oathName(nativeOathConstants.TITANS)]],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
@@ -95,12 +99,14 @@ it("orders the open slots by the stamina their army would start with, most first
   const { store, row } = frontierDay(RealmLevels.City);
   store.applyFacts([
     {
-      model: "TroopSlot",
+      model: "RealmSlot",
       key: "0x91",
       value: {
         game_id: 1,
         structure_id: 7,
-        category: 0,
+        day: 0,
+        refills: 0,
+        oaths: 0,
         slot: 1,
         explorer_id: 0,
         stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
@@ -192,12 +198,14 @@ it.each(["phone", "desktop"] as const)(
     )!.amount;
     store.applyFacts([
       {
-        model: "TroopSlot",
+        model: "RealmSlot",
         key: "0x9",
         value: {
           game_id: 1,
           structure_id: 7,
-          category: 0,
+          day: 0,
+          refills: 0,
+          oaths: 0,
           slot: 0,
           explorer_id: 0,
           stamina: { amount: "150", settled_at: "350", remainder: 0 },

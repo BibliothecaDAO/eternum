@@ -8,6 +8,7 @@ export interface PickEffectBase {
   revealStamina?: number;
   maxStamina?: number;
   staminaPerSecond?: number;
+  clockScale?: number;
   deepLossPerTick?: number;
   deepBaseLossPerTick?: number;
   oaths?: number;

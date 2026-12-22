@@ -90,6 +90,14 @@
   border-style: solid;
   color: rgb(var(--hud-gold));
 }
+.deploy-kept-oaths {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing[1.5]);
+  margin: 0;
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-label);
+}
 .deploy-start {
   display: block;
   width: 6rem;
