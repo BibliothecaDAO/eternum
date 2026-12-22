@@ -178,7 +178,7 @@ export const DEEP_BEASTS = {
   altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
 } as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
-export const BASILISK = {
+const BASILISK = {
   name: sharedWords.beastNames.basilisk,
   scale: 1.2,
   model: "basilisk",
@@ -204,10 +204,14 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
 
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
-export const beastOfModel = (model: BeastModel) =>
-  [...Object.values<DeepBeastRow>(BEASTS), ...Object.values<DeepBeastRow>(DEEP_BEASTS), BASILISK].find(
-    (beast) => beast.model === model,
-  )!;
+const NAMED_BEASTS: readonly DeepBeastRow[] = [...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), BASILISK];
+export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
+  ...NAMED_BEASTS,
+  ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+  DEEP_SHADOW,
+];
+
+export const beastOfModel = (model: BeastModel) => NAMED_BEASTS.find((beast) => beast.model === model)!;
 
 export const beastOf = (family: BeastFamily, layer: number): BeastRow => {
   const beast = Object.values<BeastRow>(BEASTS).find((each) => each.family === family && each.layer === layer);
