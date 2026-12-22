@@ -376,20 +376,21 @@ The right column's layout has a command: `pnpm --dir apps/game prove:chat <base-
 window, and on `/lab/kit/chat?state=rail` the real rail (Events with its Log count, the panels lab's real picked army,
 chat open or closed, the build tag) from 1920×1080 down to 1280×720: the details and chat share the column, each kept to
 its least height (on a short screen the column scrolls as a whole), the Events name reads whole, nothing covers the
-build tag, and a wheel over a panel never reaches the map's canvas (`scripts/prove-hud-chat.mjs`). Open chat goes away
-on a click on the map (the map's own click, `three/managers/map-click.ts`); a drag only moves the map, chat staying
-open. It also opens chat from the strip on `/lab/kit/chat?state=closed` at a desktop's and a phone's size: every channel
-opens on its newest message, drawn there on its first frame; a message arriving keeps a reader on the newest there, and
-one scrolled up to read stays put with **New messages** to jump down (the lab's **A message arrives** delivers one).
-`&view=messages` opens Messages over the lab's three conversations, `&view=conversation` the one with Isolde, who is
-offline. On the open pane, at 1440×900 and on a phone with touch, it reads the history's mentions and types `@` to list,
-pick and send one. It opens Aldric's card from his name and checks his realm, **Mute**, **Unmute** and **Message**, and
-the online count. It opens Frontier's phone Chat sheet (`/lab/kit/hud/chat`) on the place bar with the map in view above
-it, its rooms' tabs in its head row beside its name and its cross, one line per message (name, words, time); while the
-keyboard is up the strip and Next up step aside with the place bar, leaving the tabs, the history and the field (under a
-533 px keyboard). There too it reads the room's place chips (the lab realm's opens, a gone army's is inert and says
-gone), shares the realm selected on the map with the place button, and sends it. Messages' unread counts are the
-server's: read on one of a player's devices, a conversation clears on the others too.
+build tag, and a wheel over a panel never reaches the map's canvas (`scripts/prove-hud-chat.mjs`; `keyboard` as a third
+argument runs its phone keyboard records alone). Open chat goes away on a click on the map (the map's own click,
+`three/managers/map-click.ts`); a drag only moves the map, chat staying open. It also opens chat from the strip on
+`/lab/kit/chat?state=closed` at a desktop's and a phone's size: every channel opens on its newest message, drawn there
+on its first frame; a message arriving keeps a reader on the newest there, and one scrolled up to read stays put with
+**New messages** to jump down (the lab's **A message arrives** delivers one). `&view=messages` opens Messages over the
+lab's three conversations, `&view=conversation` the one with Isolde, who is offline. On the open pane, at 1440×900 and
+on a phone with touch, it reads the history's mentions and types `@` to list, pick and send one. It opens Aldric's card
+from his name and checks his realm, **Mute**, **Unmute** and **Message**, and the online count. It opens Frontier's
+phone Chat sheet (`/lab/kit/hud/chat`) on the place bar with the map in view above it, its rooms' tabs in its head row
+beside its name and its cross, one line per message (name, words, time); while the keyboard is up the strip and Next up
+step aside with the place bar, leaving the tabs, the history and the field (under a 533 px keyboard). There too it reads
+the room's place chips (the lab realm's opens, a gone army's is inert and says gone), shares the realm selected on the
+map with the place button, and sends it. Messages' unread counts are the server's: read on one of a player's devices, a
+conversation clears on the others too.
 
 Before play opens, every action is shown but shut, with **Starts in …** under the actions; a map order or a way into a
 workspace says the same instead of sending (`src/utils/can-issue-orders.ts`).

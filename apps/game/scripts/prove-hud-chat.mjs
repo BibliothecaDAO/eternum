@@ -36,16 +36,6 @@
  *   place that opens, Message and Mute; Mute leaves his messages as his name and "muted" and lists him in Messages
  *   under Muted, with Unmute; Unmute brings them back, and Message opens his conversation.
  *
- * - a phone's on-screen keyboard (390×844, a 336 px keyboard staged by lib/stage-keyboard.js, in a session of its own):
- *   on Frontier's chat page (/lab/kit/unified/frontier, its place bar's Chat) and Blitz's compact HUD (/lab/kit/unified/blitz, its Chat tab), the field is focused, the keyboard opens, a message
- *   is typed and sent: the field stays whole above the keyboard with the focus, the message sent shows just above it,
- *   the chat's tabs stay on screen, and the bars for moving between places step aside; and Frontier's Withdraw sheet
- *   (/lab/kit/hud/withdraw), upright with that keyboard (once with the view panned down and back, a scroll alone, as
- *   iOS Safari pans it) and sideways (844×390) with a 200 px one: an amount typed, its
- *   field stands whole above the keyboard, its confirm too once the sheet is scrolled to it, and the keyboard closed,
- *   the sheet stands where it stood; the keyboard closed, they are back. `keyboard` as a third
- *   argument runs these records alone.
- *
  * Writes a screenshot of each and the measures with each check to <out-dir>/run-<start>/hud-chat.json (the keyboard's to
  * hud-chat-keyboard.json); exits 1 when a check fails.
  */
