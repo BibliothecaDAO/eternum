@@ -1,4 +1,3 @@
-import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";

@@ -7,7 +7,7 @@ import { sendGameOrder } from "@/shell/game-order";
 import { useAwaitDirectoryBlock, useDirectory } from "@/shell/herald";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
 
-export type ItemPurchase = ReturnType<typeof useItemPurchase>;
+type ItemPurchase = ReturnType<typeof useItemPurchase>;
 
 export const useItemPurchase = (kind: ShopItemKind, seller: { game: ShopGameRef; owner: string } | null) => {
   const [outcome, setOutcome] = useState<"bought" | "failed" | null>(null);

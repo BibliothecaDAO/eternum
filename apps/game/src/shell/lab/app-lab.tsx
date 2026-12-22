@@ -257,7 +257,7 @@ const labAspectRoster = (
 
 type LabSeason = (typeof LAB_SCREENS)[LabScreen]["games"][number];
 
-const seedLabRosters = (client: QueryClient, gameId: number, season: LabSeason | null) => {
+const seedLabRosters = (client: QueryClient, gameId: number, season: LabSeason | undefined) => {
   const ownAspect = seasonPlayerAspect(season);
   const own = season ? seasonRealm(season) : null;
   for (const { id } of aspects)

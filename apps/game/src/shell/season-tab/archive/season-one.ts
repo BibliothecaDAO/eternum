@@ -43,7 +43,7 @@ export const isSeasonOne = ({ chainId, gameId }: GameRef): boolean =>
 
 export const seasonOneOf = (row: number | null) => {
   if (row === null) return SEASON_ONE;
-  const { realmId, aspect, level } = realmOfRow(row);
+  const { realmId, aspect, level, seal } = realmOfRow(row);
   const home: HeraldPlayerStructure = {
     entity_id: row,
     name: seasonOneRealmName(row),
@@ -67,6 +67,7 @@ export const seasonOneOf = (row: number | null) => {
       taken_realm_ids: [],
       structures: [home],
       fragments: null,
+      ancient_seal: seal,
     },
   };
 };

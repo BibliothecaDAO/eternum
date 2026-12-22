@@ -10,7 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 const ROW_ICON = 28;
 
-export type GiftCopying = ReturnType<typeof useCopy<string>>;
+type GiftCopying = ReturnType<typeof useCopy<string>>;
 
 export const giftRow = (
   { code, eventId, redeemed, kind = "seal" }: GiftedSealCode,

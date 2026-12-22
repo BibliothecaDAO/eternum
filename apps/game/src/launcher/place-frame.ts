@@ -10,7 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
-export const EDGE = { phone: 12, desktop: 16 } as const;
+const EDGE = { phone: 12, desktop: 16 } as const;
 const HEAD_HEIGHT = 44;
 const SIDE_SHARE = 0.36;
 
