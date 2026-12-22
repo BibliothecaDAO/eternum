@@ -28,7 +28,7 @@ export interface BeforeFacts {
 const UNITS = ["days", "hours", "minutes", "seconds"] as const satisfies readonly (keyof CountdownParts)[];
 const CELL = { phone: 78, desktop: 88, height: 56 };
 const EDGE = { phone: 12, desktop: 16 };
-const CASTLE = { narrow: 40, wide: 44, desktop: 52 };
+const CASTLE = { phone: 40, desktop: 52 };
 const NARROW = 380;
 const LINES = 720;
 
@@ -63,6 +63,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
   const { width, height, phone } = screen;
   const { aspects, line, failure, lead, prizes, rehearsal, askCode, back } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
+  const within = Math.min(LINES, width - 2 * edge);
   const foot = column(
     [
       failure && failurePlate(failure),
@@ -80,18 +81,19 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
             button(words.preseason.winRealmsNft, prizes, {
               picture: {
                 url: prizeArt({ kind: "realms-nft", count: 1 }),
-                size: CASTLE[phone ? (width < NARROW ? "narrow" : "wide") : "desktop"],
+                size: CASTLE[phone ? "phone" : "desktop"],
               },
               tint: "gold",
             }),
           button(words.sealCode.haveCode, askCode, {
             iconUrl: width < NARROW ? undefined : iconUrl("final-seal"),
+            grow: phone ? 1 : undefined,
           }),
         ],
-        { gap: 8, align: "center" },
+        { gap: 8, align: "center", width: phone ? within : undefined },
       ),
     ],
-    { gap: 12, align: "center", width: Math.min(LINES, width - 2 * edge) },
+    { gap: 12, align: "center", width: within },
   );
   return stack(
     [

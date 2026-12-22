@@ -70,6 +70,7 @@ interface UiButtonOptions {
 
 const DISABLED_STRENGTH = 0.45;
 const PICTURE_ROOM = 8;
+const PICTURE_SIDE = 10;
 
 const spinner = (ink: UiColor, size: number): UiNode => ({
   kind: "ring",
@@ -205,7 +206,8 @@ export const kitOf = (look: UiLook) => {
     const { busy, disabled = false, href, grow } = options;
     const type = look.button.type[kind];
     const face = look.surface[kind];
-    const { height, sidePad, iconSize, letters } = sizes[size];
+    const { height, sidePad: usual, iconSize, letters } = sizes[size];
+    const sidePad = picture ? PICTURE_SIDE : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;

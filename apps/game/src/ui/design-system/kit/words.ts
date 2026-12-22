@@ -190,7 +190,7 @@ const COUNTDOWN_WORDS = {
 } as const;
 const PRESEASON_WORDS = {
   title: (season: number) => `Pre-register for ${sharedWords.seasonName(season)}`,
-  line: "Pick your Aspect and Order to pre-register. You can change them until the season opens.",
+  line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
   registered: "You are pre-registered",
   register: "Pre-register",
   count: (players: number) => `${formatCount(players, PLAYERS)} pre-registered`,
@@ -199,8 +199,8 @@ const PRESEASON_WORDS = {
   opensAt: (players: number) => `Opens at ${formatCount(players, PLAYERS)}`,
   rules: "Rules",
   rulesTitle: (season: number) => `${sharedWords.seasonName(season)} pre-registration rules`,
-  ticket: "Finish 3 of the first 4 daily quests to earn 1 ticket.",
-  friendTicket: "+1 ticket for each friend who also finishes 3 of the first 4 quests, up to 10",
+  ticket: "Pre-register, then finish 3 of the first 4 daily quests to earn 1 ticket.",
+  friendTicket: "+1 ticket for each friend who joins through your link and earns a ticket (up to 10).",
   level: (players: number) => formatCount(players, PLAYERS),
   prize: {
     seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
@@ -210,7 +210,7 @@ const PRESEASON_WORDS = {
       `${formatCount(count, { one: "prize", other: "prizes" })} of ${formatCount(amount, sharedWords.fragments)}`,
     "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
   },
-  levelsLine: "Each level opens when that many players earn a ticket, and adds its prizes. One account per person.",
+  levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
   joined: "Your pick",
   pick: "Choose your side",
   orderTitle: "Choose your Order",

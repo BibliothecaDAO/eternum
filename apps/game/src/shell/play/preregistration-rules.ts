@@ -22,7 +22,7 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "Who can enter",
     line: [
-      "Any player can enter, with an old or a new Realms account. You do not need to buy anything. The ",
+      `Any player who pre-registers before ${SEASON} opens can enter, with an existing or new Realms account. You do not need to buy anything. The `,
       { link: words.footer.terms, href: SHELL_ROUTE_PATHS.terms },
       " apply: you must be at least 18. No country is excluded beyond what those terms say.",
     ],
@@ -30,17 +30,19 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "How to pre-register",
     line: [
-      `Sign in on Play before ${SEASON} opens, then pick your Aspect and Order. You can change them until the season opens. We keep the time you first pre-registered.`,
+      `Sign in before ${SEASON} opens, then pick your Aspect and Order. You can change them until the season opens. A pick made after the season opens does not count for the draw.`,
     ],
   },
   {
     title: "How to earn a ticket",
-    line: [`Play ${SEASON} and finish at least 3 of the first 4 daily quests. This earns 1 ticket.`],
+    line: [
+      `Pre-register before ${SEASON} opens, then finish at least 3 of the first 4 daily quests in ${SEASON}. This earns 1 ticket.`,
+    ],
   },
   {
     title: "Friends",
     line: [
-      "Share your invite link. You earn 1 more ticket for each friend who joins through it and also finishes 3 of the first 4 daily quests. The link counts only for an account in its first 7 days. You can earn up to 10 tickets from friends.",
+      "Share your invite link. You earn 1 extra ticket for each friend who joins through your link after pre-registration opened, pre-registers, and earns their own ticket (up to 10 extra tickets from friends). Friends who joined before pre-registration opened do not count. An invite link works only for an account in its first 7 days.",
     ],
   },
   {
@@ -51,7 +53,7 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   },
   {
     title: "Prize levels",
-    line: ["A level opens when that many players earn a ticket. Each open level adds its prizes to the draw."],
+    line: ["Each level opens when that many players earn a ticket. Each open level adds its prizes to the draw."],
     list: PREREGISTRATION.levels.map(({ players, prizes }) => [
       `${words.preseason.level(players)}: ${prizes.map(prizeText).join(", ")}`,
     ]),
