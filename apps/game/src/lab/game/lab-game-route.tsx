@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import { GameClientApp } from "../../game-client-app";
 import { FirstFrame } from "../../shell/first-frame";
-import { SceneRoute } from "../../scene-route";
 import { installLabChain } from "./lab-chain";
 import { keptLabGame, LAB_SCENARIOS } from "./lab-games";
 
@@ -22,13 +21,12 @@ export const LabGameRoute = () => {
       (error: unknown) => setState(String(error)),
     );
   }, []);
-  if (state !== "ready" && state !== "installing")
+  if (state === "installing") return <FirstFrame />;
+  if (state !== "ready")
     return (
       <div className="lab-loading" role="status">
         {state}
       </div>
     );
-  return (
-    <SceneRoute fallback={<FirstFrame />}>{state === "installing" ? <FirstFrame /> : <GameClientApp />}</SceneRoute>
-  );
+  return <GameClientApp />;
 };

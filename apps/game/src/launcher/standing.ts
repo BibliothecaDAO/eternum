@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import { IS_MOBILE } from "@/ui/config";
+import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
 export type PlaceName = "home" | "islands" | "gate";
@@ -56,9 +57,13 @@ export async function enterPlace(name: PlaceName): Promise<void> {
 
 export function leavePlaces(): void {
   useStandingPlace.setState({ wanted: null, standing: null });
-  void launcher?.then((walker) => {
-    if (useStandingPlace.getState().wanted === null) walker.pause();
-  });
+  void pauseUnlessEntered();
+}
+
+async function pauseUnlessEntered(): Promise<void> {
+  await nextFrameOrTimeout();
+  const walker = await launcher;
+  if (useStandingPlace.getState().wanted === null) walker?.pause();
 }
 
 export async function walkIntoMatch(): Promise<void> {
