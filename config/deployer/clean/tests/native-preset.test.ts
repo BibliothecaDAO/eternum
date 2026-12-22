@@ -302,19 +302,44 @@ describe("native presets", () => {
     expect(buildNativePreset(configuration(2), 2).structures.camps.labor_rate).toBe(1_000_000_000n);
   });
 
-  test("Frontier owns discovery odds in its categorical row and ruin beasts in each depth", () => {
+  test("Frontier owns discovery odds in each ring and ruin beasts in each depth", () => {
     const preset = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
-    expect(preset.economy.discovery.unwrap()).toEqual({
-      layers: [
-        { herd_bps: 300, band_bps: 300, camp_bps: 300, rift_bps: 300, ruin_bps: 200, shrine_bps: 200, well_bps: 200 },
-        { herd_bps: 300, band_bps: 500, camp_bps: 300, rift_bps: 300, ruin_bps: 300, shrine_bps: 200, well_bps: 200 },
-        { herd_bps: 300, band_bps: 700, camp_bps: 300, rift_bps: 300, ruin_bps: 400, shrine_bps: 200, well_bps: 200 },
+    expect(preset.economy.discovery.isNone()).toBe(true);
+    const odds = preset.settlement.rings!.rules.map((layer) =>
+      layer.map(({ discovery }) => [
+        discovery.herd_bps,
+        discovery.camp_bps,
+        discovery.rift_bps,
+        discovery.band_bps,
+        discovery.shrine_bps,
+        discovery.well_bps,
+        discovery.ruin_bps,
+      ]),
+    );
+    expect(odds).toEqual([
+      [
+        [400, 400, 0, 0, 0, 200, 0],
+        [0, 400, 300, 100, 200, 200, 0],
+        [0, 300, 500, 300, 200, 200, 0],
+        [600, 700, 700, 0, 0, 0, 0],
       ],
-      empty_reveal_limit: 7,
-    });
+      [
+        [400, 0, 0, 0, 0, 200, 0],
+        [500, 0, 0, 0, 200, 200, 0],
+        [400, 0, 0, 0, 200, 300, 0],
+        [1200, 0, 0, 0, 0, 0, 0],
+      ],
+      [
+        [300, 300, 300, 700, 0, 0, 400],
+        [300, 300, 300, 700, 0, 0, 400],
+        [300, 300, 300, 700, 0, 0, 400],
+        [300, 300, 300, 0, 0, 0, 400],
+      ],
+    ]);
+    for (const { discovery } of preset.settlement.rings!.rules.flat()) expect(discovery.empty_reveal_limit).toBe(7);
     expect(preset.rules.map_config.camp_win_probability).toBe(0);
     expect(preset.rules.map_config.shards_mines_win_probability).toBe(0);
     expect(
@@ -451,18 +476,27 @@ describe("native presets", () => {
     );
     const rings = preset.settlement.rings!;
     expect(rings.width).toBe(5);
-    expect(rings.guards.map((layer) => layer.map(({ troops }) => troops))).toEqual([
+    expect(rings.rules.map((layer) => layer.map(({ troops }) => troops))).toEqual([
       [1000, 2000, 4000, 8000],
       [2000, 4000, 8000, 16000],
       [2000, 4000, 8000, 16000],
     ]);
-    expect(rings.guards.flat().map(({ spread_percent }) => spread_percent)).toEqual(Array(12).fill(10));
-    expect(rings.guards.map((layer) => layer.map(({ growth_percent }) => growth_percent))).toEqual([
+    expect(rings.rules.flat().map(({ spread_percent }) => spread_percent)).toEqual(Array(12).fill(10));
+    expect(rings.rules.map((layer) => layer.map(({ growth_percent }) => growth_percent))).toEqual([
       [0, 0, 0, 5],
       [0, 0, 0, 10],
       [0, 0, 0, 10],
     ]);
-    expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.band_bps)).toEqual([300, 500, 700]);
+    expect(rings.rules.map((layer) => layer.map(({ pay_percent }) => pay_percent))).toEqual([
+      [50, 75, 100, 125],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
+    expect(rings.rules.map((layer) => layer.map(({ reveal_percent }) => reveal_percent))).toEqual([
+      [1, 1, 1, 1],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
   });
 
   test("Frontier armies merge but never recruit guards: troop management on, every guard slot closed", () => {
@@ -820,7 +854,6 @@ test("Frontier discoveries use the approved narrow guard ranges at every depth",
     loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
     FRONTIER_PRESET_ID,
   );
-  expect(preset.economy.discovery.unwrap()!.layers.map((layer) => layer.ruin_bps)).toEqual([200, 300, 400]);
   expect(preset.settlement.depths.map((row) => [row.site_guard_lower, row.site_guard_upper])).toEqual([
     [900, 1100],
     [1800, 2200],
@@ -1066,14 +1099,20 @@ test("the race codec refuses missing Deep rules, malformed amounts and effects",
 
 test("the release's discovery must fit one draw under Clear Mist", () => {
   const source = nativePresets[FRONTIER_S1_PRESET_ID]!;
-  const previous = source.discovery;
+  const previous = source.rings!;
   const modules = () => balanceModules(seasonOneReleaseDefinition());
   try {
     expect(modules).not.toThrow();
-    source.discovery = { ...previous!, layers: previous!.layers.map((layer) => ({ ...layer, bandBps: 4000 })) };
-    expect(modules).toThrow("Season 1 discovery under Clear Mist exceeds one hundred percent");
+    source.rings = {
+      ...previous,
+      layers: previous.layers.map((layer) => ({
+        ...layer,
+        findPercents: layer.findPercents.map((finds) => ({ ...finds, band: 40 })),
+      })),
+    };
+    expect(modules).toThrow("under Clear Mist exceeds one hundred percent");
   } finally {
-    source.discovery = previous;
+    source.rings = previous;
   }
 });
 
@@ -1111,18 +1150,6 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
       stamina_paladin_max: 240,
       stamina_defense_req: 0,
     });
-    expect(
-      built.settlement.depths.map((row) => [
-        row.reveal_percent,
-        row.reveal_cap,
-        row.camp_labor_bps,
-        row.rift_essence_bps,
-      ]),
-    ).toEqual([
-      [5, 500, 7000, 15000],
-      [5, 750, 7000, 15000],
-      [5, 1000, 7000, 15000],
-    ]);
     const scouts = built.resources.production.find(({ resource_type }) => resource_type === 32)!.recipe;
     expect(scouts.simple_inputs).toEqual([{ resource_type: 35, amount: 2_000_000_000n }]);
     expect(scouts.simple_output).toBe(1_000_000_000n);

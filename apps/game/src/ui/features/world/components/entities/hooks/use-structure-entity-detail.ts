@@ -49,6 +49,7 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     "SliceRules",
     "SettlementRules",
     "DepthRules",
+    "RingRules",
   ]);
   const playerGuild = structure ? getGuildFromPlayerAddress(ContractAddress(structure.owner), store) : undefined;
   const guards = structure ? getGuardsByStructure(structure, store) : [];

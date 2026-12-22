@@ -46,6 +46,7 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     "SliceRules",
     "SettlementRules",
     "DepthRules",
+    "RingRules",
     "HomeAspect",
     "DeepSite",
     "DeepDay",

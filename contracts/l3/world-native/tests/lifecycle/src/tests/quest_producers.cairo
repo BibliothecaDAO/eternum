@@ -2,7 +2,9 @@ use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::registrar::{discovery_root, explore_with_root, found_site, use_site};
+use world_test_support::tests::registrar::{
+    discovery_root, explore_with_root, found_site, next_finds, stand_in_ring, use_site,
+};
 use world_test_support::tests::resource_commands::{execute_in_game, grant};
 use crate::commands::Command;
 use crate::discovery::Discovery;
@@ -10,7 +12,7 @@ use crate::resources::ResourceKey;
 use crate::troops::{ExplorerKey, TroopSlotKey};
 use super::army_activity::{army, found, slot_army};
 
-fn setup(kind: u8) -> (Deployment, ExplorerKey, crate::expeditions::FrontierDiscoveryRules) {
+fn setup(kind: u8) -> (Deployment, ExplorerKey) {
     let mut seed = 1_u64;
     while crate::quests::daily_quest(seed.into(), 0) != kind {
         seed += 1;
@@ -24,13 +26,7 @@ fn setup(kind: u8) -> (Deployment, ExplorerKey, crate::expeditions::FrontierDisc
     let key = ExplorerKey {
         game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
     };
-    let discovery = interact_with_state(
-        d.games,
-        || crate::logic::discovery::lore_rules(
-            0, crate::logic::research::level(ResourceKey { game_id, entity_id: home }, crate::research::LORE_RESEARCH),
-        ),
-    );
-    (d, key, discovery)
+    (d, key)
 }
 
 fn apply(d: Deployment, game_id: u32, command: Command) {
@@ -48,11 +44,9 @@ fn home(d: Deployment, key: ExplorerKey) -> ResourceKey {
     ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner }
 }
 
-fn discover(
-    d: Deployment, key: ExplorerKey, rules: crate::expeditions::FrontierDiscoveryRules, expected: Discovery,
-) -> ResourceKey {
+fn discover(d: Deployment, key: ExplorerKey, expected: Discovery) -> ResourceKey {
     let destination = crate::geometry::neighbor(army(d, key).coord, 0);
-    let root = discovery_root(key.game_id, rules, 100, 0, Some(ruin_relic()), expected);
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), expected);
     let mut events = spy_events();
     if !explore_with_root(d, key.game_id, key.explorer_id, root, FIXTURE_START) {
         panic!("{}", world_test_support::tests::play_fixture::rejection(ref events, d.games).reason);
@@ -65,7 +59,7 @@ fn discover(
 
 #[test]
 fn reveals_count_new_tiles_and_neither_refused_nor_repeated_moves() {
-    let (d, key, rules) = setup(crate::quests::REVEALS);
+    let (d, key) = setup(crate::quests::REVEALS);
     let home = home(d, key);
     assert_eq!(progress(d, home), 0);
     assert!(
@@ -77,14 +71,7 @@ fn reveals_count_new_tiles_and_neither_refused_nor_repeated_moves() {
         ),
     );
     assert_eq!(progress(d, home), 0);
-    let root = discovery_root(
-        key.game_id,
-        crate::expeditions::FrontierDiscoveryRules { shrine_bps: 0, ..rules },
-        100,
-        0,
-        Some(ruin_relic()),
-        Discovery::None,
-    );
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), Discovery::None);
     assert!(explore_with_root(d, key.game_id, key.explorer_id, root, FIXTURE_START));
     assert_eq!(progress(d, home), 1);
     apply(d, key.game_id, Command::Explore(crate::commands::Explore { explorer_id: key.explorer_id, direction: 3 }));
@@ -93,12 +80,12 @@ fn reveals_count_new_tiles_and_neither_refused_nor_repeated_moves() {
 
 #[test]
 fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
-    let (d, key, rules) = setup(crate::quests::HUNT);
+    let (d, key) = setup(crate::quests::HUNT);
     let home = home(d, key);
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(!execute_in_game(d, key.game_id, claim, FIXTURE_START));
     world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
-    let site = discover(d, key, rules, Discovery::Beasts);
+    let site = discover(d, key, Discovery::Beasts);
     apply(
         d,
         key.game_id,
@@ -152,9 +139,12 @@ fn hunt_camp_and_rift_progress_arrives_only_after_the_guard_is_cleared() {
         (crate::quests::HUNT, Discovery::Beasts), (crate::quests::CAMPS, Discovery::Camp),
         (crate::quests::RIFTS, Discovery::Rift),
     ] {
-        let (d, key, rules) = setup(kind);
+        let (d, key) = setup(kind);
         let home = home(d, key);
-        let site = discover(d, key, rules, expected);
+        if expected == Discovery::Rift {
+            stand_in_ring(d, key, 0, 2);
+        }
+        let site = discover(d, key, expected);
         assert_eq!(progress(d, home), 0);
         world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
         let clear = Command::BattleGuard(
@@ -169,9 +159,9 @@ fn hunt_camp_and_rift_progress_arrives_only_after_the_guard_is_cleared() {
 
 #[test]
 fn finds_counts_a_discovery_before_its_clear_and_never_counts_the_clear_twice() {
-    let (d, key, rules) = setup(crate::quests::FINDS);
+    let (d, key) = setup(crate::quests::FINDS);
     let home = home(d, key);
-    let site = discover(d, key, rules, Discovery::Beasts);
+    let site = discover(d, key, Discovery::Beasts);
     assert_eq!(progress(d, home), 1);
     apply(
         d,
@@ -184,17 +174,14 @@ fn finds_counts_a_discovery_before_its_clear_and_never_counts_the_clear_twice() 
 
 #[test]
 fn veterans_counts_each_oath_taken_and_neither_a_pass_nor_a_refused_repeat() {
-    let (d, key, _) = setup(crate::quests::VETERANS);
+    let (d, key) = setup(crate::quests::VETERANS);
     let home = home(d, key);
     interact_with_state(
         d.games,
         || crate::logic::research::write(home, crate::research::LORE_RESEARCH, crate::research::LORE_SHRINES.into()),
     );
-    let rules = interact_with_state(
-        d.games,
-        || crate::logic::discovery::lore_rules(0, crate::logic::research::level(home, crate::research::LORE_RESEARCH)),
-    );
-    let root = discovery_root(key.game_id, rules, 100, 0, Some(ruin_relic()), Discovery::Shrine);
+    stand_in_ring(d, key, 0, 2);
+    let root = discovery_root(key.game_id, next_finds(d, key), 100, 0, Some(ruin_relic()), Discovery::Shrine);
     let pass = crate::oaths::ChooseOath {
         explorer_id: key.explorer_id, expected_pick: shrine_pick(d, key, root), oath: None, replace: None,
     };

@@ -283,9 +283,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
     assert_eq!(crate::oaths::well_stamina(0, 180), 72);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::REFLECTION), 180), 144);
     assert_eq!(crate::oaths::well_stamina(crate::oaths::bit(crate::oaths::GIANTS), 333), 133);
-    let discovery = crate::expeditions::FrontierDiscoveryRules {
-        shrine_bps: 0, ..(*crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0)),
-    };
+    let discovery = crate::logic::discovery::lore_rules(0, 1, crate::research::LORE_WELLS.into());
     for (reflection, left) in array![(false, 10_u64), (true, 10), (true, 100)] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         let root = super::registrar::discovery_root(
@@ -379,6 +377,9 @@ fn army_stamina(d: super::Deployment, key: crate::troops::ExplorerKey) -> u64 {
 }
 
 fn explore_to_shrine(d: super::Deployment, key: crate::troops::ExplorerKey, timestamp: u64) {
+    if super::registrar::next_finds(d, key).shrine_bps == 0 {
+        super::registrar::stand_in_ring(d, key, 0, 2);
+    }
     let root = shrine_root(d, key);
     for _ in 0_u8..2 {
         let command = crate::commands::Command::Explore(
@@ -808,7 +809,7 @@ fn fight_rules_match_the_client_vectors_with_and_without_their_oaths() {
 }
 
 #[test]
-fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfection_its_clear_pay() {
+fn detection_finds_a_camp_brilliance_raises_an_empty_tiles_pay_and_rage_and_perfection_its_clear_pay() {
     let discovery = world_test_support::tests::frontier_discovery::rules();
     let detection = crate::oaths::bit(crate::oaths::DETECTION);
     let brilliance = crate::oaths::bit(crate::oaths::BRILLIANCE);
@@ -816,10 +817,10 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
     let precision = crate::rules::RESOURCE_PRECISION;
     let perfection = detection | crate::oaths::bit(crate::oaths::PERFECTION);
     let army_troops = 2000 * precision;
-    let reveal_base = army_troops * crate::logic::expedition_rules::depth_rules(0).reveal_percent.into() / 100;
+    let reveal_base = army_troops / 100;
     for (oaths, found, reveal_percent, clear_percent) in array![
-        (detection, true, 100_u128, 100_u128), (0, false, 100, 0), (detection | brilliance | rage, true, 125, 125),
-        (perfection, true, 100, 150),
+        (detection, true, 0_u128, 100_u128), (0, false, 100, 0), (brilliance, false, 125, 0),
+        (detection | brilliance | rage, true, 0, 125), (perfection, true, 0, 150),
     ] {
         let (d, game_id, key) = super::registrar::setup_frontier_relics();
         let mut army = super::registrar::strong_frontier_army(d, game_id, key);
@@ -856,7 +857,7 @@ fn detection_finds_a_camp_brilliance_raises_its_reveal_pay_and_rage_and_perfecti
         let receipt = snforge_std::interact_with_state(
             d.games, || crate::logic::expeditions::expedition_site(site).unwrap().clear.unwrap(),
         );
-        let camp_base = guard * crate::logic::expedition_rules::depth_rules(0).camp_labor_bps.into() / 10000;
+        let camp_base = guard * crate::logic::expedition_rules::ring_rules(0, 1).pay_percent.into() / 100;
         assert_eq!(
             receipt.reward,
             Some(
@@ -1044,15 +1045,9 @@ fn the_twins_add_a_share_of_the_adjacent_own_army_damage_and_a_one_troop_twin_ad
 }
 
 fn shrine_root(d: super::Deployment, key: crate::troops::ExplorerKey) -> u256 {
-    let owner = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap().owner;
-    let home = crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner };
-    let rules = snforge_std::interact_with_state(
-        d.games,
-        || crate::logic::discovery::lore_rules(0, crate::logic::research::level(home, crate::research::LORE_RESEARCH)),
-    );
     super::registrar::discovery_root(
         key.game_id,
-        rules,
+        super::registrar::next_finds(d, key),
         100,
         0,
         Some(world_test_support::tests::registrar::any_relic()),
@@ -1102,7 +1097,7 @@ fn reveal_paid(ref spy: snforge_std::EventSpy, games: starknet::ContractAddress)
             }
         }
     }
-    panic!("no reveal payment")
+    0
 }
 
 #[test]

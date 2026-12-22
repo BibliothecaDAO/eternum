@@ -11,14 +11,11 @@ pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discove
     let (rules, find_percent, empty) = interact_with_state(
         d.games,
         || {
-            let mut rules = crate::logic::discovery::lore_rules(
+            let rules = crate::logic::discovery::lore_rules(
                 crate::logic::expeditions::depth_at(key.game_id, tile),
+                crate::logic::expeditions::ring_at(tile),
                 crate::logic::research::level(home, crate::research::LORE_RESEARCH),
             );
-            if crate::logic::expedition_rules::is_dark(tile) {
-                rules.shrine_bps = 0;
-                rules.well_bps = 0;
-            }
             (
                 rules,
                 crate::logic::triumphs::effects(home, now).find_percent,
@@ -123,7 +120,7 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
 }
 
 #[test]
-fn a_camp_found_on_the_veils_centre_holds_a_third_ring_guard() {
+fn a_beast_found_on_the_veils_centre_holds_a_third_ring_guard() {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = found(d, game_id, 1);
     let key = ExplorerKey {
@@ -133,7 +130,7 @@ fn a_camp_found_on_the_veils_centre_holds_a_third_ring_guard() {
     let surface = crate::expeditions::region_center(army(d, key).coord, spacing);
     let center = Coord { y: surface.y + spacing, ..surface };
     stand(d, key, out(center, 0, 1));
-    explore(d, key, 3, Discovery::Camp, world_test_support::tests::play_fixture::FIXTURE_START + 600);
+    explore(d, key, 3, Discovery::Beasts, world_test_support::tests::play_fixture::FIXTURE_START + 600);
     let count = found_guard(d, game_id, center);
     assert!(count >= 7_200 && count <= 8_800, "the Veil's third ring holds 8,000, 10% more or less");
 }

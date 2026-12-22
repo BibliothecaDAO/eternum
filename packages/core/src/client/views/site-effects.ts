@@ -18,6 +18,7 @@ export const SITE_EFFECT_MODELS = [
   "Structure",
   "ExpeditionSite",
   "DepthRules",
+  "RingRules",
 ] as const;
 
 export interface SiteEffects {

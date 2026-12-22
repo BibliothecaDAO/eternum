@@ -34,6 +34,11 @@ export const nativeRuleConstants = {
   "DEEP_GROWTH_LIMIT": 2,
   "DEEP_GUARD_SLOTS": 4
 } as const;
+export const nativeRingConstants = {
+  "RING_COUNT": 3,
+  "DARK": 4,
+  "RING_WIDTH_STEPS": 5
+} as const;
 export const nativeQuestConstants = {
   "HUNT": 0,
   "CAMPS": 1,

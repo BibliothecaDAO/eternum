@@ -1717,10 +1717,10 @@
       ],
       "depths": [
         {
-          "reveal_percent": 5,
-          "reveal_cap": 500,
-          "camp_labor_bps": 7000,
-          "rift_essence_bps": 15000,
+          "reveal_percent": 0,
+          "reveal_cap": 0,
+          "camp_labor_bps": 0,
+          "rift_essence_bps": 0,
           "site_guard_lower": 900,
           "site_guard_upper": 1100,
           "rift_guard_lower": 900,
@@ -1740,10 +1740,10 @@
           "beast_strong_upper": 1100
         },
         {
-          "reveal_percent": 5,
-          "reveal_cap": 750,
-          "camp_labor_bps": 7000,
-          "rift_essence_bps": 15000,
+          "reveal_percent": 0,
+          "reveal_cap": 0,
+          "camp_labor_bps": 0,
+          "rift_essence_bps": 0,
           "site_guard_lower": 1800,
           "site_guard_upper": 2200,
           "rift_guard_lower": 1800,
@@ -1763,10 +1763,10 @@
           "beast_strong_upper": 2200
         },
         {
-          "reveal_percent": 5,
-          "reveal_cap": 1000,
-          "camp_labor_bps": 7000,
-          "rift_essence_bps": 15000,
+          "reveal_percent": 0,
+          "reveal_cap": 0,
+          "camp_labor_bps": 0,
+          "rift_essence_bps": 0,
           "site_guard_lower": 1800,
           "site_guard_upper": 2200,
           "rift_guard_lower": 1800,
@@ -1788,71 +1788,215 @@
       ],
       "rings": {
         "width": 5,
-        "guards": [
+        "rules": [
           [
             {
               "troops": 1000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 50,
+              "reveal_percent": 1,
+              "discovery": {
+                "herd_bps": 400,
+                "band_bps": 0,
+                "camp_bps": 400,
+                "rift_bps": 0,
+                "ruin_bps": 0,
+                "shrine_bps": 0,
+                "well_bps": 200,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 2000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 75,
+              "reveal_percent": 1,
+              "discovery": {
+                "herd_bps": 0,
+                "band_bps": 100,
+                "camp_bps": 400,
+                "rift_bps": 300,
+                "ruin_bps": 0,
+                "shrine_bps": 200,
+                "well_bps": 200,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 4000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 100,
+              "reveal_percent": 1,
+              "discovery": {
+                "herd_bps": 0,
+                "band_bps": 300,
+                "camp_bps": 300,
+                "rift_bps": 500,
+                "ruin_bps": 0,
+                "shrine_bps": 200,
+                "well_bps": 200,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 8000,
               "spread_percent": 10,
-              "growth_percent": 5
+              "growth_percent": 5,
+              "pay_percent": 125,
+              "reveal_percent": 1,
+              "discovery": {
+                "herd_bps": 600,
+                "band_bps": 0,
+                "camp_bps": 700,
+                "rift_bps": 700,
+                "ruin_bps": 0,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             }
           ],
           [
             {
               "troops": 2000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 400,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
+                "ruin_bps": 0,
+                "shrine_bps": 0,
+                "well_bps": 200,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 4000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 500,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
+                "ruin_bps": 0,
+                "shrine_bps": 200,
+                "well_bps": 200,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 8000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 400,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
+                "ruin_bps": 0,
+                "shrine_bps": 200,
+                "well_bps": 300,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 16000,
               "spread_percent": 10,
-              "growth_percent": 10
+              "growth_percent": 10,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 1200,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
+                "ruin_bps": 0,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             }
           ],
           [
             {
               "troops": 2000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 300,
+                "band_bps": 700,
+                "camp_bps": 300,
+                "rift_bps": 300,
+                "ruin_bps": 400,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 4000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 300,
+                "band_bps": 700,
+                "camp_bps": 300,
+                "rift_bps": 300,
+                "ruin_bps": 400,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 8000,
               "spread_percent": 10,
-              "growth_percent": 0
+              "growth_percent": 0,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 300,
+                "band_bps": 700,
+                "camp_bps": 300,
+                "rift_bps": 300,
+                "ruin_bps": 400,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             },
             {
               "troops": 16000,
               "spread_percent": 10,
-              "growth_percent": 10
+              "growth_percent": 10,
+              "pay_percent": 0,
+              "reveal_percent": 0,
+              "discovery": {
+                "herd_bps": 300,
+                "band_bps": 0,
+                "camp_bps": 300,
+                "rift_bps": 300,
+                "ruin_bps": 400,
+                "shrine_bps": 0,
+                "well_bps": 0,
+                "empty_reveal_limit": 7
+              }
             }
           ]
         ]
@@ -2100,38 +2244,7 @@
         }
       },
       "discovery": {
-        "Some": {
-          "layers": [
-            {
-              "herd_bps": 300,
-              "band_bps": 300,
-              "camp_bps": 300,
-              "rift_bps": 300,
-              "ruin_bps": 200,
-              "shrine_bps": 200,
-              "well_bps": 200
-            },
-            {
-              "herd_bps": 300,
-              "band_bps": 500,
-              "camp_bps": 300,
-              "rift_bps": 300,
-              "ruin_bps": 300,
-              "shrine_bps": 200,
-              "well_bps": 200
-            },
-            {
-              "herd_bps": 300,
-              "band_bps": 700,
-              "camp_bps": 300,
-              "rift_bps": 300,
-              "ruin_bps": 400,
-              "shrine_bps": 200,
-              "well_bps": 200
-            }
-          ],
-          "empty_reveal_limit": 7
-        }
+        "None": true
       },
       "quests": {
         "Some": {
