@@ -64,6 +64,8 @@ export interface UiSkin {
   ring: { track: string };
   count: { fill: [string, string]; rim: string; ink: string };
   focus: { color: string };
+  title: Readonly<Record<"gold" | "lilac", { ink: string; edge: string }>>;
+  shade: { top: string; foot: string };
 }
 
 const fall = (pen: Pen, y: number, h: number, tones: readonly string[]) => {
@@ -437,4 +439,6 @@ export const UI_SKIN: UiSkin = {
   ring: { track: "#1a100a" },
   count: { fill: ["#ff5b45", "#c81e1e"], rim: "#fff1dd", ink: "#ffffff" },
   focus: { color: "#fff6cf" },
+  title: { gold: { ink: "#ffd877", edge: "#120a06" }, lilac: { ink: "#cdb4ff", edge: "#1d0f3d" } },
+  shade: { top: "#1b1420", foot: "#120a06" },
 };

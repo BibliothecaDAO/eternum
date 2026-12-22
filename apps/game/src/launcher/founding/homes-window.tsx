@@ -1,12 +1,11 @@
 import { aspectName, aspects, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 
-import { button, icon, listRow, read, tabs } from "@/three/ui/ui-kit";
+import { button, icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "../windows/small-window";
-import { typingField } from "../windows/window-kit";
 import { useSmallWindow } from "../windows/window-slot";
 import type { HeldHome } from "./held-homes";
 

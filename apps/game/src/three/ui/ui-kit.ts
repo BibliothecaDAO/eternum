@@ -178,12 +178,22 @@ export const kitOf = (look: UiLook) => {
     );
   };
 
-  const rule = ({ width, height, tint = "divider" }: { width?: number; height?: number; tint?: UiTint } = {}): UiBox =>
-    column([], {
+  const rule = ({
+    width,
+    height,
+    tint = "divider",
+    word,
+  }: { width?: number; height?: number; tint?: UiTint; word?: string } = {}): UiBox => {
+    if (word !== undefined) {
+      const side = (): UiBox => column([rule({ tint })], { grow: 1 });
+      return row([side(), text(word, TYPE.label, TONE.muted), side()], { gap: 12, align: "center", width });
+    }
+    return column([], {
       width: width ?? (height === undefined ? undefined : 1),
       height: height ?? (width === undefined ? 1 : undefined),
       paint: { fill: tintOf(look, tint) },
     });
+  };
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
@@ -245,17 +255,19 @@ export const kitOf = (look: UiLook) => {
       lit = false,
       size = "regular",
       kind = "secondary",
-    }: { lit?: boolean; size?: "small" | "regular"; kind?: "secondary" | "quiet" } = {},
-  ): UiBox =>
-    row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24)], {
+    }: { lit?: boolean; size?: "small" | "regular"; kind?: "primary" | "secondary" | "quiet" } = {},
+  ): UiBox => {
+    const disc = look.disc[kind === "primary" ? "add" : "button"];
+    return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24)], {
       width: sizes[size].height,
       height: sizes[size].height,
       align: "center",
       justify: "center",
-      ...(kind === "quiet" ? washed(lit) : { paint: lit ? look.disc.button.chosen : look.disc.button.rest }),
-      ...(kind === "secondary" && !lit && { hover: look.disc.button.hover }),
+      ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),
+      ...(kind !== "quiet" && !lit && { hover: disc.hover }),
       element: { tag: "button", label, press },
     });
+  };
 
   const portrait = portraitOf(look);
 
@@ -387,8 +399,15 @@ export const {
   posterAt,
   posterSheet,
   litIcon,
+  frame,
+  switch: switchNode,
+  typingField,
+  codeBoxes,
+  menu,
+  paragraph,
   storyTicks,
   bullets,
+  bigButton,
   shade,
   outlined,
   placeTitle,

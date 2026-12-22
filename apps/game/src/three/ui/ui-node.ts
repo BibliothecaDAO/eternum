@@ -84,6 +84,7 @@ interface UiPlacement {
   width?: number;
   height?: number;
   grow?: number;
+  growsFromItself?: boolean;
   shrink?: boolean;
   offset?: readonly [x: number, y: number];
   element?: UiElement;
@@ -103,7 +104,7 @@ export interface UiBox extends UiPlacement {
   paint?: UiPaint;
   hover?: UiPaint;
   maxHeight?: number;
-  scroll?: { maxHeight?: number };
+  scroll?: { maxHeight?: number; latest?: { nearOldest?: () => void } };
   pinned?: boolean;
   view?: () => UiMove | null;
   clipped?: boolean;
@@ -130,6 +131,7 @@ export interface UiImage extends UiPlacement {
   opacity?: number;
   fill?: boolean;
   focus?: readonly [across: number, down: number];
+  cut?: readonly [left: number, top: number, width: number, height: number];
   grey?: boolean;
   fadesFrom?: number;
 }

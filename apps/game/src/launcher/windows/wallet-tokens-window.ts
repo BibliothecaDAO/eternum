@@ -2,7 +2,7 @@ import type { MainnetToken } from "@realms-world/chain";
 
 import { useCopy } from "@/hooks/use-copy";
 import type { useHoldings } from "@/shell/profile/wallet-holdings";
-import { button, icon, listRow, loadingRows } from "@/three/ui/ui-kit";
+import { button, icon, iconButton, listRow, loadingRows } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -62,9 +62,9 @@ export const useWalletRow = (address: string, title: string) => {
       title,
       detail: shortAddress(address),
       controls: [
-        button(done ? words.shop.copied : words.wallet.receive, () => copy("address", address), {
-          iconUrl: iconUrl(done ? "check" : "copy"),
-        }),
+        iconButton(done ? words.shop.copied : words.wallet.copyAddress, iconUrl(done ? "check" : "copy"), () =>
+          copy("address", address),
+        ),
       ],
     }) satisfies UiBox,
     failureText(failed ? words.wallet.copyAddressFailed : null),

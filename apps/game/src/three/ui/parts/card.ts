@@ -87,11 +87,21 @@ export const cardsOf = (look: UiLook) => {
 
   const underPicture = (options: UiCardOptions): UiBox => {
     const picture = pictureOf(options, PICTURE_SIZE.top);
-    return column([headOf(options), picture && row([picture], { justify: "center" }), wordsOf(options, "center")], {
-      gap: 4,
-      pad: [PAD, PAD, PAD, PAD],
-      leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
-    });
+    const { foot, ...told } = options;
+    return column(
+      [
+        column([headOf(options), picture && row([picture], { justify: "center" }), wordsOf(told, "center")], {
+          gap: 4,
+        }),
+        foot && row([{ ...foot, grow: 1 }]),
+      ],
+      {
+        gap: 2,
+        justify: "between",
+        pad: [PAD, PAD, PAD, PAD],
+        leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
+      },
+    );
   };
 
   const overPicture = (options: UiCardOptions): UiBox => {

@@ -48,7 +48,7 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
       ? own
       : preselectedAspect(own, offered, members && membersOfAspect(members));
   const choice: AspectChoice = {
-    chosen: own,
+    chosen: own ?? offered?.aspect ?? null,
     offered: own === null ? offered : null,
     choose: signIn ?? (members === null ? null : open),
     order: kept,

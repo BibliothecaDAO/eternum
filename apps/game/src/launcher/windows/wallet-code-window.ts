@@ -1,5 +1,5 @@
 import { useEmailCode } from "@/shell/profile/email-code";
-import { listRow, icon } from "@/three/ui/ui-kit";
+import { listRow, icon, notice } from "@/three/ui/ui-kit";
 import type { UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -8,7 +8,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { emailCodeNodes } from "./email-code-nodes";
 import { smallWindow } from "./small-window";
 import { changeRefusal, type SignedInPlayer, useSpendCode, type WalletChange } from "./use-wallet-change";
-import { notice } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
 
 const WALLET_ICON = 32;

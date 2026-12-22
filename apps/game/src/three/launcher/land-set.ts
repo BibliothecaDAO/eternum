@@ -37,6 +37,7 @@ export interface Stage {
   each(update: (delta: number) => void): void;
   heightAt(x: number, z: number): number;
   toSun: Vector3;
+  emblemUrl: string;
   phone: boolean;
 }
 

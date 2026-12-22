@@ -35,3 +35,9 @@ it("draws nothing at rest when it is bare, and gold once chosen", () => {
   expect(plate(pressed, { face: "bare" }).hover!.fill).toEqual(look.hover);
   expect(plate(pressed, { face: "bare", chosen: true }).paint!.tile).toEqual(look.surface.tab.rest.tile);
 });
+
+it("stands grey and takes no light while it is off", () => {
+  const off = plate(pressed, { off: true });
+  expect(off.paint!.tile).toBe(look.surface.card.off.tile);
+  expect(off.hover).toBeUndefined();
+});

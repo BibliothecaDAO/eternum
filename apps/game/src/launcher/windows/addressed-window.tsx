@@ -1,7 +1,12 @@
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
+import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useRequestSignIn } from "@/shell/sign-in/connect";
 
 import { ChatWindow } from "./chat-window";
 import { NewsWindow } from "./news-window";
+import { PrizeWalletWindow } from "./prize-wallet-window";
 import { SettingsWindow } from "./settings-window";
 import { windowAt } from "./window-address";
 
@@ -15,9 +20,21 @@ export const AddressedWindow = () => {
       return <NewsWindow onClose={close} />;
     case "settings":
       return <SettingsWindow key={shown.part} opensAt={shown.part} onClose={close} />;
+    case "prizes":
+      return <AskedPrizes next={shown.next} onClose={close} />;
     default:
       return null;
   }
+};
+
+const AskedPrizes = ({ next, onClose }: { next: string; onClose: () => void }) => {
+  const navigate = useNavigate();
+  const { status } = useIdentitySession();
+  const requestSignIn = useRequestSignIn();
+  useEffect(() => {
+    if (status === "anonymous") requestSignIn();
+  }, [status, requestSignIn]);
+  return <PrizeWalletWindow onLinked={() => navigate(next, { replace: true })} onClose={onClose} />;
 };
 
 const useLeaveWindow = () => {

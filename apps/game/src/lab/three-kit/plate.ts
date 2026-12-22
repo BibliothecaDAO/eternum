@@ -23,6 +23,7 @@ export const plateSamples: PartSamples = ({ kit, look }) => {
     ...FACES.map((face) => kit.plate(words("Pressed", true), { face })),
     kit.plate(words("Chosen", true), { face: "bare", chosen: true }),
     kit.plate(words("Chosen", true), { face: "well", chosen: true, edge: "gold", edgeWidth: 2 }),
+    kit.plate(words("Off", true), { off: true }),
     kit.plate(words("Tight"), { corner: "control" }),
     kit.plate({ ...words("A tall panel"), height: 96 }),
     kit.plate(disc, { face: "round" }),

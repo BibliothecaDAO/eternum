@@ -33,7 +33,7 @@
   "apps/game/src/shell/chat/app-chat.test.tsx": 3,
   "apps/game/src/shell/chat/chat-page.test.tsx": 2,
   "apps/game/src/shell/herald.test.ts": 1,
-  "apps/game/src/shell/lab/app-lab.test.tsx": 5,
+  "apps/game/src/shell/lab/app-lab.test.tsx": 6,
   "apps/game/src/shell/news/news.test.tsx": 1,
   "apps/game/src/shell/play/play-page.test.tsx": 4,
   "apps/game/src/shell/play/seal-code-card.test.tsx": 1,

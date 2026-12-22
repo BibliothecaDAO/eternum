@@ -1,0 +1,112 @@
+import { IdentityRequestError } from "@realms-world/identity";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+
+vi.mock("@/hooks/context/starknet-provider", () => ({
+  get StarknetProvider() {
+    return StandInStarknetProvider;
+  },
+}));
+import { identityClient } from "@/hooks/context/identity-session";
+import { linkWalletHref } from "@/shell/profile/settings-route";
+import { shortAddress } from "@/ui/design-system/kit/address";
+import { settled } from "@/testing/launcher-page";
+import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
+import { openWindowInTestPage } from "@/testing/small-window";
+import { words } from "@/ui/design-system/kit/words";
+import { failureSentence } from "@/ui/modules/identity/identity-failures";
+import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
+
+import { AddressedWindow } from "./addressed-window";
+import { PrizeWalletWindow } from "./prize-wallet-window";
+
+const OWN = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
+const NEW_PASSKEY = expect.objectContaining({ credentialId: Buffer.from("passkey-1").toString("base64url") });
+const WRONG_CODE = new IdentityRequestError(400, "INVALID_OTP");
+
+let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
+let player: ReturnType<typeof signInTestPlayer>;
+const onClose = vi.fn();
+const open = async (as: Parameters<typeof signInTestPlayer>[0]) => {
+  player = signInTestPlayer(as);
+  page = await openWindowInTestPage(<PrizeWalletWindow onClose={onClose} />);
+};
+const typeCode = (code: string) => page.type(words.wallet.stepCode, code);
+
+afterEach(async () => {
+  await page.close();
+  player.leave();
+  onClose.mockClear();
+});
+
+it("asks a player with no wallet where prizes go, and makes a Realms wallet with a passkey", async () => {
+  await open({ linked: null, hasWallet: false });
+  await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
+  expect(page.text()).toContain(words.wallet.prizesQuestion);
+  await page.press(words.wallet.createWallet);
+  expect(player.identity.create).toHaveBeenCalledWith({ passkey: NEW_PASSKEY });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("asks for the emailed code when the identity service wants one, and keeps the passkey already made", async () => {
+  await open({ linked: null, hasWallet: false });
+  await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
+  player.identity.create.mockRejectedValueOnce(new IdentityRequestError(403, "CODE_REQUIRED"));
+  await page.press(words.wallet.createWallet);
+  expect(page.text()).toContain(words.wallet.codeSentTo);
+  await typeCode("123456");
+  expect(player.identity.create).toHaveBeenLastCalledWith({ passkey: NEW_PASSKEY, code: "123456" });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("links a player's own Starknet wallet with its signature and the emailed code", async () => {
+  installWallet("argentX", { account: OWN });
+  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue(OWN);
+  await open({ linked: null, hasWallet: false });
+  await page.press(words.wallet.linkOwnWallet);
+  await settled(() => expect(page.title()).toBe(words.wallet.chooseWallet));
+  await settled(() => expect(page.button(words.wallet.ready)).toBeDefined());
+  await page.press(words.wallet.ready);
+  await settled(() => expect(page.text()).toContain(shortAddress(OWN)));
+  await typeCode("123456");
+  expect(link.mock.lastCall![0]).toMatchObject({ address: OWN, code: "123456" });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("unlinks a wallet only with the emailed code, and names a wrong one", async () => {
+  await open({ linked: OWN });
+  const unlink = vi.spyOn(identityClient, "unlinkWallet").mockRejectedValueOnce(WRONG_CODE).mockResolvedValue();
+  expect(page.title()).toBe(words.wallet.starknetWallet);
+  expect(page.text()).toContain(shortAddress(OWN));
+  await page.press(words.wallet.unlink);
+  await typeCode("482913");
+  expect(page.text()).toContain(failureSentence("unlink", WRONG_CODE));
+  expect(onClose).not.toHaveBeenCalled();
+  await typeCode("111111");
+  expect(unlink).toHaveBeenLastCalledWith("111111");
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("names a linked Realms wallet by its one name, with its day's hold on a replacement", async () => {
+  await open({ linked: REALMS_WALLET_ADDRESS });
+  expect(page.title()).toBe(words.wallet.realmsWallet);
+  expect(page.text()).toContain(words.wallet.newWalletPaidAfter(24));
+});
+
+it("opens where a purchase sends a player to link a wallet, and takes them back to it once they have one", async () => {
+  player = signInTestPlayer({ linked: null, hasWallet: false });
+  let at = "";
+  const Where = () => {
+    const { pathname, search } = useLocation();
+    useEffect(() => {
+      at = `${pathname}${search}`;
+    });
+    return <AddressedWindow />;
+  };
+  page = await openWindowInTestPage(<Where />, linkWalletHref("/shop?chest=1"));
+  await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
+  await page.press(words.wallet.createWallet);
+  expect(at).toBe("/shop?chest=1");
+  expect(page.dialog()).toBeNull();
+});

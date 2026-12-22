@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { lateLoads } from "@/utils/late-loads";
 import { useStandingPlace } from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
@@ -38,6 +39,7 @@ export const openLauncherPage = async (
   places: Readonly<Record<string, ReactElement>>,
   { at, width = 1440, land = true }: { at: string; width?: number; land?: boolean },
 ): Promise<LauncherPage> => {
+  giveTestPageAnInterfaceSurface();
   setViewportWidth(width);
   if (!land) standWithNoLand();
   const page = document.createElement("div");
@@ -100,6 +102,9 @@ export const press = (page: Element, said: string): Promise<void> =>
   });
 
 export const dialogIn = (page: Element): HTMLElement | null => page.querySelector<HTMLElement>('[role="dialog"]');
+
+export const waitingOn = (page: Element): (string | null)[] =>
+  [...page.querySelectorAll('[role="status"]')].map((waiting) => waiting.getAttribute("aria-label"));
 
 export const settled = (check: () => void): Promise<void> =>
   vi.waitFor(

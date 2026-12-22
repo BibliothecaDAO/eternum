@@ -6,6 +6,7 @@ export const typingFieldSamples: PartSamples = ({ kit, iconUrl, width, hold }) =
   const field = { label: "A field", value, onType };
   return [
     column([kit.typingField({ ...field, placeholder: "Type here", iconUrl, hint: "What it is for." })], { width }),
+    column([kit.typingField({ ...field, placeholder: "Named inside", labelUnseen: true })], { width }),
     column([kit.typingField({ ...field, error: "It was refused." })], { width }),
     column([kit.typingField({ ...field, value: "Out of reach", disabled: true })], { width }),
   ];

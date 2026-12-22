@@ -54,6 +54,8 @@ export interface UiLook extends UiFaces {
   chosen: UiColor;
   focus: UiColor;
   count: { fill: UiColor; fillTo: UiColor; rim: UiColor; ink: UiColor };
+  title: Readonly<Record<"gold" | "lilac", { ink: UiColor; edge: UiColor }>>;
+  shade: Readonly<Record<"top" | "foot", UiColor>>;
   bar: {
     track: UiColor;
     edge: UiColor;
@@ -123,7 +125,7 @@ const letters = {
 };
 const type: UiLook["type"] = { ...letters, ...displayRolesOf(letters) };
 
-const { tone: painted, bar, ring, count } = UI_SKIN;
+const { tone: painted, bar, ring, count, title: titles, shade } = UI_SKIN;
 
 export const SKIN_TONES = {
   ink: colorOf(painted.ink),
@@ -162,6 +164,11 @@ export const SKIN_LOOK = {
     rim: colorOf(count.rim),
     ink: colorOf(count.ink),
   },
+  title: {
+    gold: { ink: colorOf(titles.gold.ink), edge: colorOf(titles.gold.edge) },
+    lilac: { ink: colorOf(titles.lilac.ink), edge: colorOf(titles.lilac.edge) },
+  },
+  shade: { top: colorOf(shade.top), foot: colorOf(shade.foot) },
   bar: {
     track: colorOf(bar.track),
     edge: colorOf(bar.edge),

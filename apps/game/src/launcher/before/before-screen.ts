@@ -1,12 +1,11 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigTitle, button, chip, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, chip, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
 export interface BeforeFacts {
@@ -90,7 +89,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
       failure && failurePlate(failure),
       aspectRow(aspects, phone),
       line !== null && linePlate(line, facts.isRegistered ? TONE.gold : TONE.ink),
-      goldPlate({ wide: true, ...lead }, screen),
+      bigButton({ wide: true, ...lead }, screen),
       row(
         [
           rehearsal &&

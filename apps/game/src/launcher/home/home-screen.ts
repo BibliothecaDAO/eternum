@@ -2,12 +2,11 @@ import { formatOrdinal } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { badge, button, plate, portrait, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, bigButton, button, plate, portrait, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { pursePlate } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -184,7 +183,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
         [
           column(
             [
-              goldPlate(
+              bigButton(
                 { word: words.app.play, note: play.note, href: play.href, press: () => facts.follow(play.href) },
                 screen,
               ),

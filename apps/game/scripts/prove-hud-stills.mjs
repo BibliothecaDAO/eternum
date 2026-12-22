@@ -16,7 +16,6 @@ const KEYBOARD_SCENARIO = "hud-deploy";
 const SIZES = [PROOF_SIZES.s22, PROOF_SIZES.s22Chrome, PROOF_SIZES.narrow, PROOF_SIZES.desktop];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("shop.title");
-const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
 const NOTICE_MS = 15_000;
 const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
@@ -281,12 +280,7 @@ const FLOWS = {
     { name: "packs", act: tab("packs") },
     { name: "featured", act: tab("featured") },
     { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
-    { name: "starknet-wallet", act: press('[data-rail="starknet"]') },
-    { name: "another-wallet", act: press('[data-rail="wallet"]') },
-    { name: "connect-a-wallet", act: press(PAY) },
-    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("fragmentsPage.goBack")) },
-    { name: "card", act: press('[data-rail="stripe"]') },
-    { name: "card-form", act: press(PAY) },
+    { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
   ],
   bag: [
     ...OPEN_SHOP,

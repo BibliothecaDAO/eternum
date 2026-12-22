@@ -2,13 +2,12 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { type Island, islandSignAt } from "@/three/launcher/island-ports";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, button, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { AGE_LOCKUP, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -39,6 +38,7 @@ export interface IslandsFacts {
 const FAR_TO_NEAR = ["eternum", "blitz", "frontier"] as const satisfies readonly Island[];
 const SIGN = { height: 60, crest: 46 };
 const FOOT = 24;
+const CORNER = 12;
 
 const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { line, open } = signs[island];
@@ -78,12 +78,13 @@ const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, scr
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { games, enter, results, failure } = facts;
+  const lastResults =
+    results && button(`${results.note} · ${results.word}`, results.press, { iconUrl: iconUrl("victory") });
   const foot = column(
     [
       failure && failurePlate(failure),
       games && plate(tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" })),
-      enter && goldPlate(enter, screen),
-      results && button(`${results.note} · ${results.word}`, results.press, { iconUrl: iconUrl("victory") }),
+      row([enter && bigButton(enter, screen), !phone && lastResults], { gap: 12, align: "center" }),
     ],
     { gap: 12, align: "center" },
   );
@@ -95,6 +96,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox =
       body: stack(
         [
           ...FAR_TO_NEAR.map((island) => islandSign(island, facts, screen)),
+          phone && lastResults && stack([lastResults], { width, pad: [CORNER, CORNER, 0, 0], justify: "end" }),
           stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
         ],
         { width, height },

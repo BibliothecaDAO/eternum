@@ -7,9 +7,11 @@ const WALLET_MODULES = [
   "launcher/hall/hall-screen.ts",
   "launcher/shop/pay/token-row.ts",
   "launcher/shop/pay/wallets-window.tsx",
-  "shell/profile/payout-wallet-panel.tsx",
-  "shell/profile/realms-wallet-funds.tsx",
+  "launcher/windows/use-send-form.ts",
+  "launcher/windows/wallet-code-window.ts",
+  "launcher/windows/wallet-tokens-window.ts",
   "shell/value/season-reward-surfaces.tsx",
+  "shell/value/use-wallet-action.ts",
   "ui/features/frontier/value/withdraw-sheet.tsx",
 ];
 

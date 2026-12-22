@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
@@ -86,6 +87,7 @@ it("answers fixture reads while mounted and restores the real runtime when leavi
 });
 
 const renderLab = async (path: string) => {
+  standGameInterfaceInTestPage();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -104,19 +106,19 @@ const renderLab = async (path: string) => {
 };
 
 it.each([
-  ["connect/start", "Send code"],
+  ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", "maelis@realms.test"],
   ["connect/code-refused", "Too many tries. Request a new code."],
   ["connect/handoff", wordTable.signIn.handoff("google")],
-  ["connect/name", "Save name"],
+  ["connect/name", wordTable.profile.save],
   ["connect/name-email", wordTable.signIn.pickName],
   ["doorway/sign-in", wordTable.doorway.signInToPlay],
-  ["doorway/map", "Stolsli"],
+  ["doorway/no-seat", wordTable.doorway.noSeat],
   ["doorway/waiting", "Starts"],
-  ["doorway/preparing", "Preparing… 17/24"],
   ["pre-registration", wordTable.preseason.rulesTitle(2)],
+  ["doorway/devices", wordTable.doorway.deviceLimit],
   ["terms", wordTable.footer.terms],
   ["no-such-page", wordTable.appState.nothingHere],
 ])("draws the fixture page %s", async (page, words) => {

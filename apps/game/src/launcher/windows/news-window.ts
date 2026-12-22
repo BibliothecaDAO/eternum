@@ -12,15 +12,13 @@ import {
   type PatchNote,
 } from "@/shell/news/patch-note";
 import { ageOf } from "@/shell/play/ages";
-import { button, icon, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, icon, read, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "./small-window";
-import { paragraph } from "./window-kit";
 import { useSmallWindow } from "./window-slot";
-import { wordRule } from "./word-rule";
 
 const CHANGE_ICON = 40;
 const ARROW = 16;
@@ -66,7 +64,7 @@ const section = (note: PatchNote, mode: PatchMode): UiBox =>
       text(sectionName(mode), TYPE.strong, TONE.gold, { element: { tag: "h2" } }),
       ...PATCH_KINDS.flatMap((kind) => {
         const changes = note.modes[mode].filter((change) => change.kind === kind);
-        return changes.length > 0 ? [wordRule(words.news.kinds[kind]), ...changesOf(changes)] : [];
+        return changes.length > 0 ? [rule({ word: words.news.kinds[kind] }), ...changesOf(changes)] : [];
       }),
     ],
     { key: mode, gap: 12, element: { tag: "section", label: sectionName(mode) } },
