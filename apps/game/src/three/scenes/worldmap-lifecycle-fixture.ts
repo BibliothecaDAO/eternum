@@ -18,7 +18,6 @@ interface WorldmapLifecycleFixture {
     armyManager: number;
     structureManager: number;
     fxManager: number;
-    resourceFXManager: number;
   };
   setup: () => void;
   switchOff: () => void;
@@ -39,7 +38,6 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
     armyManager: 0,
     structureManager: 0,
     fxManager: 0,
-    resourceFXManager: 0,
   };
 
   const syncUrlChangedListenerLifecycle = (phase: "setup" | "switchOff" | "destroy") => {
@@ -90,11 +88,6 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
         fxManager: {
           destroy: () => {
             destroyCalls.fxManager += 1;
-          },
-        },
-        resourceFXManager: {
-          destroy: () => {
-            destroyCalls.resourceFXManager += 1;
           },
         },
       });
