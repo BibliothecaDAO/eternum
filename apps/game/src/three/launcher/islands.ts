@@ -16,11 +16,11 @@ import { SIDE_HEX } from "@/tokens";
 
 import { bySize } from "./by-size";
 import { floatMotes, rollMist } from "./dressing";
-import { type Island, ISLAND_POSES, ISLAND_PORTS, type Port } from "./island-ports";
+import { type Island, ISLAND_POSES, ISLAND_PORTS, islandSignAt, type Port } from "./island-ports";
 import { landPlace } from "./land";
 import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Spot, wobble } from "./land-set";
 import { buildPier, hangLantern } from "./pier";
-import type { PlaceFiles } from "./place";
+import type { Place, PlaceFiles } from "./place";
 
 const { Knight, Archer, Paladin } = TroopType;
 
@@ -209,4 +209,13 @@ const islandsAt = (phone: boolean): PlaceFiles => {
   });
 };
 
-export const islandsPlace = bySize(islandsAt(true), islandsAt(false));
+export interface IslandsPlace extends Place {
+  signAt: typeof islandSignAt;
+}
+
+const eitherSize = bySize(islandsAt(true), islandsAt(false));
+
+export const islandsPlace: PlaceFiles<IslandsPlace> = {
+  load: eitherSize.load,
+  build: async (building) => Object.assign(await eitherSize.build(building), { signAt: islandSignAt }),
+};

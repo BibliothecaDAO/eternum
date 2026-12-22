@@ -42,7 +42,7 @@ const FACTS: IslandsFacts = {
 };
 const stand = (facts: Partial<IslandsFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
-  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen));
+  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, () => [180, 300]));
 };
 const buttons = () => [...surface.querySelectorAll("button")];
 const pressLabelled = (start: string) =>
