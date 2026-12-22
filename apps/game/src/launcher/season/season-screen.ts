@@ -1,6 +1,6 @@
 import { aspectName, aspects, type AspectId, formatCount, formatExact } from "@bibliothecadao/types";
 
-import type { TowerFoot } from "@/three/season/season-stage";
+import type { TowerFoot } from "@/three/launcher/season";
 import {
   badge,
   bar,
@@ -31,8 +31,10 @@ import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/des
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectCardData, isStatusLoading } from "@/ui/features/frontier/aspect/aspect-status-model";
 
-import { FOOTER_COLUMNS } from "../frame/footer-links";
-import type { GloryRow } from "./glory-rows";
+import { placeFrame } from "../place-frame";
+import type { Purse } from "../use-purse";
+import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
+import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 export interface PlayerFace {
   name: string;
@@ -108,6 +110,7 @@ const CARDS_TOP_SHARE = { phone: 0.66, desktop: 0.69 } as const;
 const HEADER_HEIGHT = { phone: 230, desktop: 180 } as const;
 const FOOT_SIZE = { phone: 32, desktop: 46 } as const;
 const RACE_BAR = 7;
+const HEAD_ROOM = 72;
 
 const aspectTone = (aspect: AspectId): UiColor => colorOf(ASPECT_HEX[aspect]);
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
@@ -117,22 +120,24 @@ export function seasonScreen(
   view: SeasonView,
   feet: readonly TowerFoot[],
   actions: SeasonActions,
+  purse: Purse | null,
   size: ScreenSize,
-): UiNode {
+): UiBox {
   const side = Math.max(size.phone ? 16 : 40, (size.width - PAGE_MAX_WIDTH) / 2);
   const page = column([...pageParts(view, actions, size), footerLinks(actions)], {
     key: "page",
     width: size.width,
     height: size.height,
     gap: size.phone ? 16 : 24,
-    pad: [size.phone ? 4 : 28, side, 32, side],
+    pad: [HEAD_ROOM, side, 32, side],
     scroll: {},
     element: { tag: "div", attributes: { "data-season-page": view.state } },
   });
-  return stack([view.state === "race" && towerFeet(feet, view.race.cards, size), page], {
+  const body = stack([view.state === "race" && towerFeet(feet, view.race.cards, size), page], {
     width: size.width,
     height: size.height,
   });
+  return placeFrame({ title: words.app.season, purse, open: actions.open, body }, size);
 }
 
 const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[], { phone }: ScreenSize): UiBox => {
@@ -153,13 +158,10 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
 };
 
 function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): UiNode[] {
-  const title = text(words.app.season, TYPE.title, TONE.ink, { element: { tag: "h1" } });
-  if (view.state === "failed")
-    return [title, panel({ body: [failure(view.line, words.tryAgain, view.retry)], flush: true })];
-  if (view.state === "loading") return [title, panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
+  if (view.state === "failed") return [panel({ body: [failure(view.line, words.tryAgain, view.retry)], flush: true })];
+  if (view.state === "loading") return [panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
   if (view.state === "none")
     return [
-      title,
       panel({ body: [emptyState(art("leaderboard"), words.season.boardEmpty, playButton(actions))] }),
       ...pastSeasons(view.past),
     ];
@@ -167,8 +169,7 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
   const board = gloryBoard(race, actions, size);
   const aside = [yourStanding(race.standing, actions, size), ...pastSeasons(past)];
   return [
-    column([title, raceHeader(race, actions)], {
-      gap: size.phone ? 8 : 24,
+    column([raceHeader(race, actions)], {
       height: Math.max(
         HEADER_HEIGHT[size.phone ? "phone" : "desktop"],
         size.height * CARDS_TOP_SHARE[size.phone ? "phone" : "desktop"],

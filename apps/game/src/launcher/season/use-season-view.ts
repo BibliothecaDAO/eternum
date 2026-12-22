@@ -11,9 +11,9 @@ import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
 
-import { aspectCardsOf, raceTowersOf } from "../aspect-cards";
-import { openedFrom } from "../frame/opened-from";
-import { entryHref } from "../game-links";
+import { aspectCardsOf, raceTowersOf } from "@/shell/aspect-cards";
+import { openedFrom } from "@/shell/frame/opened-from";
+import { entryHref } from "@/shell/game-links";
 import {
   type AspectSeasonGame,
   type DirectoryGame,
@@ -23,9 +23,9 @@ import {
   useDirectory,
   useLeaderboards,
   useSettledGames,
-} from "../herald";
-import { ageOf } from "../play/ages";
-import { usePlayerLink } from "../profile/player-route";
+} from "@/shell/herald";
+import { ageOf } from "@/shell/play/ages";
+import { usePlayerLink } from "@/shell/profile/player-route";
 import {
   aspectRaceStandings,
   directoryDay,
@@ -37,11 +37,11 @@ import {
   seasonPlayerHome,
   seasonTitle,
   stageTriumphsOf,
-} from "../season";
-import { chooseSeason, seasonRealm } from "../season-pick";
-import { useWallClockMinutes } from "../use-now";
-import { gloryRowOf, mergeAspectRosters } from "./glory-rows";
-import { resultsHref } from "./results-link";
+} from "@/shell/season";
+import { chooseSeason, seasonRealm } from "@/shell/season-pick";
+import { useWallClockMinutes } from "@/shell/use-now";
+import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
+import { resultsHref } from "@/shell/season-tab/results-link";
 import type { PastSeasonRow, PlayerFace, RosterState, SeasonView, StandingState } from "./season-screen";
 
 export const useSeasonView = (newsUnread: boolean) => {
