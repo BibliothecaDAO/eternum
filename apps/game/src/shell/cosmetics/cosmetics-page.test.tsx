@@ -708,7 +708,7 @@ describe("the Cosmetics wardrobe page", () => {
     expect(standings(container).wonder).toBe("wonder");
     expect(standings(container).starknet).toBe("wallet");
 
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [], [SEASON_ONE_REALM_SKIN])];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [], true)];
     await drawAgain();
     expect(container.querySelector('[data-shelf="locked"]')).toBeNull();
     expect(container.querySelectorAll('[data-shelf="owned"] [data-skin]')).toHaveLength(6);
