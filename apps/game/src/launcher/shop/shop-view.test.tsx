@@ -176,6 +176,7 @@ import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
 
 import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
+import { nonEmpty } from "@/testing/non-empty";
 import { ShopView } from "./shop-view";
 
 const WALLET = "0x4a1";
@@ -261,7 +262,7 @@ const payInLords = async (page: Element, cents = 500) => {
 const kept = () => JSON.parse(localStorage.getItem(KEPT) ?? "null");
 
 const rewardsIn = (root: Element | null, purchase: Parameters<typeof purchaseItems>[0], bonus: number | null) =>
-  purchaseItems(purchase, bonus).every(
+  nonEmpty(purchaseItems(purchase, bonus)).every(
     ({ figure, label }) => root?.textContent?.includes(figure) && root.textContent.includes(label),
   );
 
@@ -387,7 +388,7 @@ it("shows what the wallet holds before the price answers, and opens the token on
   await buyFragments(page);
   const lords = () => page.querySelector<HTMLButtonElement>(LORDS_ROW);
   await settled(() => expect(lords()?.textContent).toContain(words.fragmentsPage.holds(1_000_000)));
-  expect(payTokens(page).every(({ disabled }) => disabled)).toBe(true);
+  expect(nonEmpty(payTokens(page)).every(({ disabled }) => disabled)).toBe(true);
   await act(async () => answer({ fragments: 500, cents: 500, quote: QUOTE }));
   await settled(() => expect(lords()?.disabled).toBe(false));
 });

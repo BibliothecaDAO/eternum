@@ -48,6 +48,7 @@ import { StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-
 import { useHoldings } from "@/shell/profile/wallet-holdings";
 import { useTokenBalances, WALLET_TOKENS } from "@/shell/value/token-balance";
 import { useLordsBalance } from "@/shell/value/use-lords-balance";
+import { nonEmpty } from "@/testing/non-empty";
 import { TokensWindow } from "./tokens-window";
 
 const WEI = 10n ** 18n;
@@ -112,7 +113,7 @@ it("lists every token it takes, native USDC open to a wallet holding enough, the
   expect(open).toHaveLength(1);
   expect(open[0]).toContain(MAINNET_TOKENS.usdc.symbol);
   const greyed = offered.filter((button) => button.disabled);
-  expect(greyed.every((button) => button.textContent?.includes(words.fragmentsPage.holds(0)))).toBe(true);
+  expect(nonEmpty(greyed).every((button) => button.textContent?.includes(words.fragmentsPage.holds(0)))).toBe(true);
   expect(page.textContent).not.toContain(failureLine("market"));
 });
 
