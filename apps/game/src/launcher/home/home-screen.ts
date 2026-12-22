@@ -1,6 +1,7 @@
-import { sharedWords } from "@bibliothecadao/types";
+import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { badge, button, iconButton, plate, portrait, price, TONE, TYPE } from "@/three/ui/ui-kit";
 import {
   colorOf,
@@ -27,7 +28,7 @@ export interface Door {
 }
 
 export interface HomeFacts {
-  player: { name: string; portraitUrl: string | null; place: string | null } | null;
+  player: { name: string; portraitUrl: string | null; rank: number | null } | null;
   purse: { lords: string | null; fragments: string | null } | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
@@ -46,6 +47,7 @@ const PLATE_HEIGHT = 44;
 const DOOR = { width: 116, height: 66 };
 const PLAY = { phone: 262, desktop: 320, height: 72 };
 const BAR_MARGIN = 8;
+const HEAD_GAP = 8;
 
 const linkTo = (href: string, follow: HomeFacts["follow"], label?: string): UiElement => ({
   tag: "a",
@@ -66,7 +68,11 @@ const shade = (width: number, height: number, from: "top" | "foot", power: numbe
   });
 };
 
-const nameplate = ({ name, portraitUrl, place }: NonNullable<HomeFacts["player"]>, facts: HomeFacts): UiBox =>
+const nameplate = (
+  { name, portraitUrl, rank }: NonNullable<HomeFacts["player"]>,
+  facts: HomeFacts,
+  placeOf: (rank: number) => string,
+): UiBox =>
   plate(
     row(
       [
@@ -74,7 +80,7 @@ const nameplate = ({ name, portraitUrl, place }: NonNullable<HomeFacts["player"]
         column(
           [
             text(name, TYPE.strong, TONE.ink, { lines: 1, writtenByPlayer: true, shrink: true }),
-            place !== null && text(place, TYPE.label, TONE.gold, { lines: 1 }),
+            rank !== null && text(placeOf(rank), TYPE.label, TONE.gold, { lines: 1 }),
           ],
           { shrink: true },
         ),
@@ -138,13 +144,23 @@ const newsPlate = ({ icon, title, line, danger, action }: HomeNews): UiBox => {
   );
 };
 
-const door = ({ icon, word, href, count }: Door, follow: HomeFacts["follow"], width: number, size: number): UiBox => {
+const door = (
+  { icon, word, href, count }: Door,
+  follow: HomeFacts["follow"],
+  width: number,
+  size: number,
+  type = TYPE.tab,
+): UiBox => {
   const picture: UiNode = image(iconUrl(icon), size);
   const counted = count ? { ...badge({ word: String(count) }), offset: [size - 8, -4] as const } : null;
-  return column([stack([picture, counted]), text(word, TYPE.tab, TONE.ink, { lines: 1 })], {
+  const named = column([stack([picture, counted]), text(word, type, TONE.ink, { lines: 1 })], {
+    gap: 2,
+    align: "center",
+  });
+  return stack([named], {
     key: href,
     width,
-    gap: 4,
+    height: DOOR.height,
     align: "center",
     justify: "center",
     element: linkTo(href, follow, count ? `${word}, ${count}` : word),
@@ -157,7 +173,7 @@ const doorBar = ({ doors, settings, follow }: HomeFacts, { width, phone }: Place
   const each = (wide - BAR_MARGIN) / shown.length;
   return plate(
     row(
-      shown.map((one) => ({ ...door(one, follow, each, 32), height: DOOR.height })),
+      shown.map((one) => door(one, follow, each, 32)),
       { width: wide, height: DOOR.height, justify: "center", element: { tag: "section", label: words.app.play } },
     ),
   );
@@ -165,10 +181,15 @@ const doorBar = ({ doors, settings, follow }: HomeFacts, { width, phone }: Place
 
 const playPlate = ({ play: { note, href }, follow }: HomeFacts, phone: boolean): UiBox =>
   plate(
-    column(
+    stack(
       [
-        text(words.app.play.toUpperCase(), TYPE.display, TONE.ink, { lines: 1 }),
-        note !== null && text(note, TYPE.label, TONE.ink, { lines: 1 }),
+        column(
+          [
+            text(words.app.play.toUpperCase(), TYPE.title, TONE.ink, { lines: 1 }),
+            note !== null && text(note, TYPE.label, TONE.ink, { lines: 1 }),
+          ],
+          { align: "center" },
+        ),
       ],
       {
         width: phone ? PLAY.phone : PLAY.desktop,
@@ -192,38 +213,48 @@ const failurePlate = ({ line, retry }: NonNullable<HomeFacts["failure"]>): UiBox
     { face: "strip" },
   );
 
+const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number): UiBox => {
+  const { player, signIn } = facts;
+  const held = facts.purse && purse(facts.purse, facts);
+  const named = player && nameplate(player, facts, words.launcherHome.place);
+  const room = inside - HEAD_GAP - (held ? sizeWithin(held, inside).width : 0);
+  const fits = named !== null && sizeWithin(named, inside).width <= room;
+  return row(
+    [
+      fits ? named : player && nameplate(player, facts, formatOrdinal),
+      signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person") }),
+      held,
+      settings,
+    ],
+    { width: inside, gap: HEAD_GAP, justify: "between" },
+  );
+};
+
 export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const edge = phone ? 12 : 20;
   const inside = width - edge * 2;
-  const settings = phone && plate({ ...door(facts.settings, facts.follow, 68, 28), height: 56 }, { face: "button" });
-  const head = row(
-    [
-      facts.player && nameplate(facts.player, facts),
-      facts.signIn && button(words.app.signIn, facts.signIn, { iconUrl: iconUrl("person") }),
-      facts.purse && purse(facts.purse, facts),
-      !facts.player && settings,
-    ],
-    { width: inside, gap: 8, justify: "between" },
-  );
+  const settings =
+    phone && plate({ ...door(facts.settings, facts.follow, 68, 28, TYPE.label), height: 56 }, { face: "button" });
+  const visitorSettings = !facts.player && settings;
+  const head = headRow(facts, visitorSettings, inside);
   const news = facts.news && row([newsPlate(facts.news)], phone ? { grow: 1, shrink: true } : { width: 340 });
   const under = row([news ?? column([], { grow: 1 }), facts.player && settings], { width: inside, gap: 8 });
   return stack(
     [
       shade(width, 120, "top", 0.45),
-      column([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, justify: "end", silent: true }),
+      stack([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, align: "end", silent: true }),
       column([head, under, facts.failure && failurePlate(facts.failure)], {
         width,
         gap: 14,
         pad: [edge, edge, 0, edge],
       }),
-      column([playPlate(facts, phone), doorBar(facts, screen)], {
+      stack([column([playPlate(facts, phone), doorBar(facts, screen)], { gap: 18, align: "center" })], {
         width,
         height,
-        gap: 18,
         pad: [0, 0, BAR_MARGIN, 0],
-        align: "center",
-        justify: "end",
+        align: "end",
+        justify: "center",
       }),
     ],
     { width, height },

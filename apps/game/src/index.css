@@ -213,6 +213,10 @@ html.scene-viewport body {
 html[data-screen-holder="place"] :is(#world, .doorway-stage) {
   visibility: hidden;
 }
+html[data-screen-holder="place"] #main-canvas {
+  position: fixed;
+  inset: 0;
+}
 /* A long press on the map is an order, not a request for the browser's callout or a text selection. */
 #main-canvas {
   -webkit-touch-callout: none;

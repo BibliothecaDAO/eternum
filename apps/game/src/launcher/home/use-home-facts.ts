@@ -58,25 +58,25 @@ const useFailure = (facts: PlayFacts): HomeFacts["failure"] => {
   return failure && { line: failureLine(failure.service), retry: failure.retry };
 };
 
-const useRacePlace = (season: DirectoryGame | null): string | null => {
+const useRaceRank = (season: DirectoryGame | null): number | null => {
   const realm = season ? seasonRealm(season) : null;
   const rosters = useAllAspectRosters(season && realm && isAspectSeason(season) ? gameRefOf(season) : null);
   const served = rosters.flatMap(({ data }, index) => (data ? [{ aspect: aspects[index]!.id, roster: data }] : []));
   if (!realm || served.length < aspects.length) return null;
   const own = mergeAspectRosters(served).rows.find(({ member }) => member.entity_id === String(realm.entity_id));
-  return own ? words.launcherHome.place(own.rank) : null;
+  return own?.rank ?? null;
 };
 
 const usePlayer = (season: DirectoryGame | null): HomeFacts["player"] => {
   const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
-  const place = useRacePlace(season);
+  const rank = useRaceRank(season);
   if (identity.status !== "signed-in") return null;
   const { user } = identity.session;
   return {
     name: user.name || words.app.you,
     portraitUrl: playerPortraitUrl(account, user.image) ?? null,
-    place,
+    rank,
   };
 };
 

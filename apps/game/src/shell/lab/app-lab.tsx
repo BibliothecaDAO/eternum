@@ -34,7 +34,7 @@ import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
-import { PlayPage } from "../play/play-page";
+import { PlacePage } from "@/launcher/place-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
 import { CosmeticsPage } from "../cosmetics/cosmetics-page";
@@ -67,6 +67,8 @@ import {
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
   LAB_SCREENS,
+  LAB_SEASON_HISTORY,
+  LAB_SEASON_ROWS,
   LAB_SESSION,
   LAB_GLOBAL_CHAT,
   LAB_EMAIL_CODE,
@@ -143,7 +145,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
     <PageAddress.Provider value={`/${page}`}>
       <SeasonRewardProvider>
         <Routes>
-          <Route index element={<PlayPage />} />
+          <Route index element={<PlacePage name="home" />} />
           <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
@@ -372,8 +374,10 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
+  const history = LAB_SEASON_HISTORY[screen];
   const answers: Record<string, (url: URL) => Response> = {
-    "/api/directory": () => json({ shard: field === null ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+    "/api/directory": () =>
+      json({ shard: field === null && !history ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({
@@ -391,6 +395,11 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
       return json({ realms: held.map(({ realmId }) => realmId), held });
     },
   };
+  if (history) {
+    answers["/games/1/snapshot"] = () => json(LAB_SEASON_ROWS);
+    answers["/games/1/history"] = () =>
+      json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null });
+  }
   if (field !== null) answers["/games/1/leaderboard"] = () => json(labFrontierBoard(field, boardReads++));
   window.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);

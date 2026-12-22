@@ -1,4 +1,4 @@
-import { sharedWords } from "@bibliothecadao/types";
+import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -25,7 +25,7 @@ const go = vi.fn();
 const QUIET: HomeHappenings = { attack: null, prize: null, quest: null };
 const QUEST = { objective: "Clear sites", progress: 3, target: 3, standing: "ready", claim } as const;
 const FACTS: HomeFacts = {
-  player: { name: "Maelis", portraitUrl: "/maelis.png", place: home.place(12) },
+  player: { name: "Maelis", portraitUrl: "/maelis.png", rank: 12 },
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,
   news: null,
@@ -66,8 +66,20 @@ afterEach(() => {
 });
 
 it.each(SIZES)("shows every word whole at $width wide, in its fullest state", (screen) => {
-  stand({ news: homeNewsOf({ ...QUIET, quest: QUEST }) }, screen);
+  const player = { ...FACTS.player!, rank: 1_240 };
+  stand(
+    { player, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf({ ...QUIET, quest: QUEST }) },
+    screen,
+  );
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
+it("gives the whole line of the race where it fits, and the rank alone where it does not", () => {
+  stand({});
+  expect(surface.textContent).toContain(home.place(12));
+  stand({ player: { ...FACTS.player!, rank: 1_240 }, purse: { lords: "99.9K", fragments: "99.9K" } }, SIZES[0]);
+  expect(surface.textContent).not.toContain(home.place(1_240));
+  expect(surface.textContent).toContain(formatOrdinal(1_240));
 });
 
 it("opens the wallet from the LORDS a phone shows, and Settings from its own door", () => {
