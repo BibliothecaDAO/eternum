@@ -416,14 +416,15 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   mode holding something of yours. Blitz: **Results**. Eternum: when it opens.
 - A read that fails (the season's calendar, your results) says so with **Try again**; the games that answered stay
   usable.
-- Before the season (`/next-season`, from the islands' **Enter** while the calendar's Frontier phase has not started):
-  the sealed gate, with the opening date, a live countdown, the players pre-registered, the four Aspects with their
-  members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a code?**. Pre-register
-  or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick can change until the
-  season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its gold button is
-  **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first for everyone; a
-  Season 1 player's unopened results stand beside it as **Season 1 · Results** (`/lab/app/preseason-returning/islands`).
-  Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out),
+- Before the season (`/next-season`, from home's gold button, **Pre-register** or, once registered, the season's name,
+  and from the islands' **Enter**, while the calendar's Frontier phase has not started): the sealed gate, with the
+  opening date, a live countdown, the players pre-registered, the four Aspects with their members, **Pre-register**,
+  **Win a Realms NFT** (every prize level, then **Rules**) and **Have a code?**. Pre-register or an Aspect asks a
+  signed-out visitor to sign in, else opens **Choose your Order**; the pick can change until the season opens
+  (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its gold button is **Invite friends**.
+  A listed rehearsal has its own button. On the islands the next season comes first for everyone; a Season 1 player's
+  unopened results stand beside it as **Season 1 · Results** (`/lab/app/preseason-returning/islands`). Operator codes:
+  `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out),
   `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
   redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
   `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
