@@ -37,7 +37,7 @@ import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
 type Hex = { col: number; row: number };
 
 const REVEAL_PAY = 91n * RESOURCE_PRECISION_BIGINT;
-type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+export type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
 
 /**
  * The game the click-latency steps play (/lab/game?scenario=actions): realm 7 a full Settlement with the labor to be
@@ -149,7 +149,7 @@ const revealPaid = (chain: NativeFactStore, explorerId: bigint, home: bigint, to
 };
 
 /** CreateBuilding: the building on the plot its path leads to from the castle. */
-const placeBuilding: Answer = (command) => {
+export const placeBuilding: Answer = (command) => {
   const [structureId, length, ...rest] = spanOf(command);
   const directions = rest.slice(0, Number(length)).map(Number);
   const category = Number(rest[Number(length)]);

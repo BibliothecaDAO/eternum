@@ -4238,9 +4238,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:pond",
-        "sha256": "d44e655350272c2d0101311079c7f62378760f1453384c57f6e836a94e382986",
+        "sha256": "01e346a2eaae6e4b0e913c7ddc4b4359603579710d97defffc794485b7259988",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
@@ -4255,9 +4255,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:garden",
-        "sha256": "d1a87d9174a2b1981209a2e45762b17cb9e6c4c19265e7a7e164d4a59f810c7a",
+        "sha256": "16a858cf7a971e5eab4ec5fc7080296009d1842df840f5048b82013859e55ccf",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
@@ -4272,9 +4272,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:meadow",
-        "sha256": "e9b5826966461228daa050b615a8e78964bdf67b3d2816b39c95b36973202994",
+        "sha256": "10016ffc2bd2b67a0bef6dd25a44389e45b847eaeb7e9e47daee4b74ff75ecb2",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
@@ -4289,9 +4289,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:orchard",
-        "sha256": "5a2a7704e7e11b963f2856268ebe36f121b612cfdf5e0522aea3284262710098",
+        "sha256": "7e94bba902e7400ce166a48aa42c56a8ea01603c50c85247a68f6002b080a449",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
@@ -4306,9 +4306,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:grove",
-        "sha256": "6c81442d8466e33ba9093916c3263a4cda3cd3187afd9c27c1ecadaf23041822",
+        "sha256": "052520dff90ef9aa7fa498cce85a441500680fc478fb7207dc75070eeeb4212f",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
@@ -4323,9 +4323,9 @@
       "source": {
         "kind": "model-render",
         "model": "procedural:nature:pasture",
-        "sha256": "92432e1310d70b4503a287a378d222e3b38e33dfae866532a69531ba42341d47",
+        "sha256": "e258bbd56299918e2db9ccfe0864c4514a9e60e620cbf3439d1cf51698f53892",
         "inputs": {
-          "apps/game/src/three/structures/nature-kit.ts": "aa32e704da7956788606da5924ff69d47466b5bf8837f8b263d40e66dc698f02",
+          "apps/game/src/three/structures/nature-kit.ts": "cc5758c7426dc8d48d14563cfc221312e1be7c637bf3bc5845e226653a82789e",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",

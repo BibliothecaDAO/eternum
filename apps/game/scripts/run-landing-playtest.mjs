@@ -31,6 +31,7 @@ export const LANDING_SCENARIOS = [
   "lab-cosmetics",
   "lab-hud-sheets",
   "lab-high-ground",
+  "lab-nature-places",
   "lab-spire",
   "lab-ethereal-1",
   "lab-share-cards",

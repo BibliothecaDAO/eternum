@@ -37,6 +37,7 @@ import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
+import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
@@ -197,6 +198,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   explore: () => exploreScenario(),
   discovery: discoveryScenario,
   "painted-buildings": () => paintedBuildingsScenario(),
+  "nature-places": naturePlacesScenario,
   visit: visitScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,

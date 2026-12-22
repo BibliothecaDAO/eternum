@@ -1,5 +1,5 @@
 import { Box3, Group, Mesh, type AnimationClip } from "three";
-import type { HexPosition } from "@bibliothecadao/types";
+import { isNaturePlace, type StandingBuilding } from "../structures/nature-joins";
 import { hashCoordinates } from "../utils";
 
 interface BuildingModel {
@@ -23,8 +23,9 @@ export function prepareBuildingModel(source: Group): Group {
 export const BUILDING_TEMPLATE_YAW = Math.PI;
 export const BUILDING_TURN_LIMIT = Math.PI / 6;
 
-export function buildingTurnY(plot: HexPosition): number {
-  return (hashCoordinates(plot.col, plot.row) * 2 - 1) * BUILDING_TURN_LIMIT;
+export function buildingTurnY(building: StandingBuilding): number {
+  if (isNaturePlace(building.category)) return 0;
+  return (hashCoordinates(building.col, building.row) * 2 - 1) * BUILDING_TURN_LIMIT;
 }
 
 /**

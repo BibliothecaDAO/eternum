@@ -920,6 +920,14 @@ The camp is drawn only in the lab. The board and the placement preview keep any 
 heading (`src/three/structures/held-heading.ts`), as `InstancedModel` does. Every retired painted Frontier model now
 resolves to its runtime procedural kit, with no `.glb` deliveries left under `public/models/frontier/painted/`.
 
+## Nature places
+
+Open `/lab/game?scenario=nature-places` and press Realm: a lone Pond, three Gardens in a row and a pair of each other
+nature place, on an Empire's realm board. The Pond, Garden, Meadow, Orchard, Grove and Pasture are on the Build sheet;
+one built beside another of its kind joins it, and demolishing one parts them. Two different kinds never join, and no
+village lane or paving runs between two of them. `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond
+beside the lone one and demolishes it, on desktop and phone, and fails unless the lone Pond is drawn again each time.
+
 ## Frontier day end
 
 In a Frontier game, with a realm, when the day ends on the chain clock: the spires' orb bursts and the mist rolls over

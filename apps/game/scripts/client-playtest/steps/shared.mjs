@@ -726,8 +726,8 @@ export const SHEET_WAIT_MS = 3_000;
 
 const SHEET_BUTTONS = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet] button")].map((button) => button.textContent.trim()))`;
 
-export async function buildOnAnOpenPlot({ browser }, building) {
-  const { tapped, plot } = await openTheBuildSheet(browser);
+export async function buildOnAnOpenPlot({ browser }, building, candidates) {
+  const { tapped, plot } = await openTheBuildSheet(browser, candidates);
   if (!plot) return { tapped };
   const offers = browser.read(SHEET_BUTTONS);
   const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-grid]"));
@@ -737,10 +737,10 @@ export async function buildOnAnOpenPlot({ browser }, building) {
   return { tapped, offers, plot, region: tileRegion(plot) };
 }
 
-export async function openTheBuildSheet(browser) {
+export async function openTheBuildSheet(browser, candidates = PLOT_CANDIDATES) {
   browser.press("Escape");
   const tapped = [];
-  for (const offset of PLOT_CANDIDATES) {
+  for (const offset of candidates) {
     browser.tap(offset);
     const sheet = await readUntil(
       () => browser.read(SHEET_NAME),

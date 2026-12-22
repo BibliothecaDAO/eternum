@@ -96,32 +96,32 @@
   },
   "/images/buildings/construction/garden.png": {
     "model": "procedural:nature:garden",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "cda6fd5e808bfdc8f2e7bedfbce5b7d88003f97ef619914d6f8e5a64540e0ad0"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "d25438fe491ff92ce9f49eb2a8981ea620d6275133aee5106b0677e3dcd66212"
   },
   "/images/buildings/construction/grove.png": {
     "model": "procedural:nature:grove",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "bccc41526b97ff6c57beed5aea54f6fc005b69d942b70db43f68740a43680fb9"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "4a1420decaed77a24ae12b319103b7585f0c013a377e3e3f45467304462b8bdc"
   },
   "/images/buildings/construction/meadow.png": {
     "model": "procedural:nature:meadow",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "81e4d6619bfc42d18645258bc20cd8d3f989042f717fb1ebe71321046834294e"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "3956c54789518572d9891e6d06f17343c785ca5833587bca0c1fdad465a9d0fe"
   },
   "/images/buildings/construction/orchard.png": {
     "model": "procedural:nature:orchard",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "0a556a812ca7495779503f1c927c90c173b972b4cd44831b080c219c50ac295a"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "5272df2c33387bfa81098d67c1b73b1fcb08ab8d6f5fe0a41c976196a24df08c"
   },
   "/images/buildings/construction/pasture.png": {
     "model": "procedural:nature:pasture",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "d3bae71505e215e2a0a0fad2695edae6371a3bf1414215e55a8d9d5c2beaa669"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "d54581f7231b3121c2c0ebeb423766c0b7a9044e111e9e551f41a8ae39ff5723"
   },
   "/images/buildings/construction/pond.png": {
     "model": "procedural:nature:pond",
-    "modelSha256": "cd4bf0bf9e0fe5b8014f3fceacb3bd0a8e1ee27869d81ed8b7ea71e9f4404864",
-    "imageSha256": "dabffad8f58af5cc2a568f471ae041b09dead8a7fb50fbfce5ca43e088448555"
+    "modelSha256": "61075275679c769fb7615c1d38e697624b6f8ce9ec8a42ce8afd546922cb9dd0",
+    "imageSha256": "69d971afc419b1ddec601dc69e352159f63861c57e70e7632a69562c3995f8a2"
   }
 }

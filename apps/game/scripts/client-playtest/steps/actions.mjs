@@ -1,4 +1,4 @@
-import { REALM_LEVELS } from "@bibliothecadao/types";
+import { BuildingType, REALM_LEVELS, sharedWords } from "@bibliothecadao/types";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
@@ -366,10 +366,10 @@ export const DEMOLISH_ACTION_STEPS = [
   clickToResultStep("demolish", "DestroyBuilding", demolishABuilding, buildingDemolished),
 ];
 
-async function demolishABuilding({ browser }) {
+async function demolishABuilding({ browser }, candidates = FIRST_RING_CANDIDATES) {
   browser.press("Escape");
   const tapped = [];
-  for (const offset of FIRST_RING_CANDIDATES) {
+  for (const offset of candidates) {
     browser.tap(offset);
     const remove = await readUntil(() => browser.read(sheetButton("^Delete$")), Boolean, SHEET_WAIT_MS);
     tapped.push({ offset, sheet: browser.read(SHEET_NAME) });
@@ -397,6 +397,50 @@ const FIRST_RING = [
 const FIRST_RING_CANDIDATES = [
   ...FIRST_RING,
   ...FIRST_RING.map(([dx, dy]) => [Math.round(dx * 0.6), Math.round(dy * 0.6)]),
+];
+
+const LONE_POND = "8,10";
+const PLOT_BESIDE_THE_POND = "9,10";
+const POND = sharedWords.buildingNames[BuildingType.Pond];
+
+const besideThePond = () => [onADesktop() ? [-170, -20] : [-102, -12]];
+
+const builtBesideThePond = (actionLatency) =>
+  (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "CreateBuilding")
+    .at(-1)
+    ?.answered.find(
+      ({ model, value }) => model === "Building" && `${value?.inner_col},${value?.inner_row}` === PLOT_BESIDE_THE_POND,
+    );
+
+const partedFromThePond = (actionLatency) => {
+  const removed = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "DestroyBuilding")
+    .at(-1)
+    ?.answered.find(({ model, value }) => model === "Building" && value === null);
+  return removed !== undefined && removed.key === builtBesideThePond(actionLatency)?.key;
+};
+
+const lonePondRedrawn =
+  (changed) =>
+  ({ actionLatency }) =>
+    changed(actionLatency) && { presented: `building:${LONE_POND}:${BuildingType.Pond}` };
+
+export const NATURE_PLACES_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  clickToResultStep(
+    "pond-joins",
+    "CreateBuilding",
+    (context) => buildOnAnOpenPlot(context, POND, besideThePond()),
+    lonePondRedrawn(builtBesideThePond),
+  ),
+  clickToResultStep(
+    "pond-parts",
+    "DestroyBuilding",
+    (context) => demolishABuilding(context, besideThePond()),
+    lonePondRedrawn(partedFromThePond),
+  ),
 ];
 
 function buildingDemolished({ actionLatency }) {

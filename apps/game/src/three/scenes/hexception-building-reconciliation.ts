@@ -67,12 +67,24 @@ export function resolveBuildingInstanceAction(
   return currentSignature === nextSignature ? "keep" : "replace";
 }
 
-/** Two render signatures that differ only in their tier, the last field: an upgrade, not a new building. */
-export const isTierChange = (current: string | undefined, next: string): boolean => {
-  if (current === undefined || current === next) return false;
-  const withoutTier = (signature: string) => signature.slice(0, signature.lastIndexOf(":"));
-  return withoutTier(current) === withoutTier(next);
-};
+const differsOnlyIn =
+  (fieldFromEnd: number) =>
+  (current: string | undefined, next: string): boolean => {
+    if (current === undefined || current === next) return false;
+    const withoutField = (signature: string) =>
+      signature
+        .split(":")
+        .filter((_, index, fields) => index !== fields.length - fieldFromEnd)
+        .join(":");
+    return withoutField(current) === withoutField(next);
+  };
 
-export const buildingEntrance = (plot: HexPosition, ghostPlots: HexPosition[]): "grow" | "overshoot" =>
+/** Two render signatures that differ only in their tier, the last field: an upgrade, not a new building. */
+export const isTierChange = differsOnlyIn(1);
+
+export const isJoinChange = differsOnlyIn(2);
+
+export type BuildingEntrance = "grow" | "overshoot" | "stand";
+
+export const buildingEntrance = (plot: HexPosition, ghostPlots: HexPosition[]): BuildingEntrance =>
   ghostPlots.some((ghost) => ghost.col === plot.col && ghost.row === plot.row) ? "overshoot" : "grow";

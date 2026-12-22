@@ -31,7 +31,7 @@ export const NATURE_PATHS = {
 } as const satisfies Record<NaturePlace, string>;
 
 const NATURE_KIT_PATH = /^procedural:nature:([a-z]+)(?:@(\d+))?$/;
-const HEX_EDGES = 6;
+export const HEX_EDGES = 6;
 const JOINS_DRAWN_HERE = 3;
 const CENTRE_SPAN = Math.sqrt(3);
 
@@ -98,6 +98,10 @@ const JOINS = {
   grove: joinGrove,
   pasture: joinPasture,
 } as const satisfies Record<Exclude<NaturePlace, "garden">, (parts: AnimatedKitParts) => void>;
+
+export function joinedNaturePath(path: string, joins: number): string {
+  return `${path}@${joins}`;
+}
 
 function parseNaturePath(path: string): { place: NaturePlace; joins: number } | null {
   const [, id, mask] = NATURE_KIT_PATH.exec(path) ?? [];

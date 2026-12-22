@@ -110,7 +110,7 @@ describe("a realm's walled ground", () => {
       previewBiome: BiomeType.Taiga,
       row,
     }));
-    const realm = { castle, boardRadius, built: [], paved: [], paving: 2 };
+    const realm = { castle, boardRadius, built: [], paved: [], wild: [], paving: 2 };
     const request = createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, "local-realm", realm);
     const village = createHexceptionVillage(realm);
     const centre = terrainHexToWorld(village.centre.col, village.centre.row);

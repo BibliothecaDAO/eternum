@@ -66,6 +66,7 @@ export default defineConfig({
     environment: "jsdom",
     environmentMatchGlobs: [
       ["src/three/map-finish.test.ts", "jsdom"],
+      ["src/three/scenes/hexception-nature-places.test.ts", "jsdom"],
       ["src/three/managers/army-manager.defeated.test.ts", "jsdom"],
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
       ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
