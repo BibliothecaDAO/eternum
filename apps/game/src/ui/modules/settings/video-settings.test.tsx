@@ -1,3 +1,4 @@
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -122,7 +123,7 @@ it("reloads the page as it is, a recovery's renderer in its address kept", async
 it("shows a phone that settled at Balanced its Balanced, and says a change to High applies after a reload", async () => {
   vi.resetModules();
   const [{ settleGraphics }, fresh] = await Promise.all([import("@/three/render-profile"), import("./video-settings")]);
-  settleGraphics({ drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true });
+  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(<fresh.VideoSettings />));

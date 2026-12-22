@@ -3,11 +3,11 @@ import { DataTexture, FloatType, NearestFilter, RGBAFormat, Vector4 } from "thre
 import {
   Fn,
   If,
+  bool,
   float,
   mx_noise_float,
   normalWorldGeometry,
   positionWorld,
-  step,
   texture,
   uniform,
   vec2,
@@ -139,9 +139,8 @@ export class TerrainFogReveal {
   }
 
   applyToMaterial(material: NodeMaterial): void {
-    const originalOpacity = (material.opacityNode as Node<"float"> | null) ?? float(material.opacity);
-    const visibility = Fn(() => {
-      const visible = float(1).toVar();
+    material.maskNode = Fn(() => {
+      const visible = bool(true).toVar();
       If(this.count.greaterThan(0), () => {
         // Frontier walls sit exactly on a shared edge. Bias into their owning hex
         // so floating-point ties cannot expose wall fragments before the reveal.
@@ -154,14 +153,13 @@ export class TerrainFogReveal {
           If(reveal.w.greaterThan(0), () => {
             const progress = this.clock.sub(reveal.x).div(reveal.w).clamp(0, 1);
             const arrival = createFogDissolveThreshold(samplePosition, local, reveal.yz);
-            visible.assign(step(arrival, progress));
+            visible.assign(progress.greaterThanEqual(arrival));
           });
         });
       });
       return visible;
     })();
-    material.opacityNode = originalOpacity.mul(visibility);
-    material.alphaTest = Math.max(material.alphaTest, 0.001);
+    material.maskShadowNode = bool(true);
   }
 
   clear(): void {

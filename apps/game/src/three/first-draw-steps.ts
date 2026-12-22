@@ -1,0 +1,44 @@
+import { InstancedMesh, Mesh, type Material, type Object3D } from "three";
+import type { NodeMaterial } from "three/webgpu";
+
+export async function drawFirstTimeInSteps(scene: Object3D, drawFrame: () => Promise<boolean>): Promise<void> {
+  const steps = [...shadowCastersByProgram(scene).values()].map(hideByLayers);
+  try {
+    let drawn = await drawFrame();
+    for (const show of steps) {
+      if (!drawn) return;
+      show();
+      drawn = await drawFrame();
+    }
+  } finally {
+    steps.forEach((show) => show());
+  }
+}
+
+function shadowCastersByProgram(scene: Object3D): Map<string, Mesh[]> {
+  const casters = new Map<string, Mesh[]>();
+  scene.traverse((object) => {
+    if (!(object instanceof Mesh) || !object.castShadow) return;
+    const program = programInputsOf(object);
+    casters.set(program, [...(casters.get(program) ?? []), object]);
+  });
+  return casters;
+}
+
+function programInputsOf(mesh: Mesh): string {
+  const instances = mesh instanceof InstancedMesh ? ["instanced", mesh.instanceColor !== null] : [];
+  const materials = [mesh.material].flat().map(shadowProgramInputsOf);
+  return [mesh.type, ...instances, ...materials, ...Object.keys(mesh.geometry.attributes).sort()].join();
+}
+
+function shadowProgramInputsOf(material: Material): string {
+  const { positionNode, castShadowPositionNode, maskNode } = material as Partial<NodeMaterial>;
+  const cutsHoles = material.transparent || material.alphaTest > 0 || material.alphaHash || Boolean(maskNode);
+  return positionNode || castShadowPositionNode || cutsHoles ? material.uuid : "plain";
+}
+
+function hideByLayers(meshes: readonly Mesh[]): () => void {
+  const hidden = meshes.map((mesh) => ({ mesh, layers: mesh.layers.mask }));
+  meshes.forEach((mesh) => mesh.layers.disableAll());
+  return () => hidden.splice(0).forEach(({ mesh, layers }) => (mesh.layers.mask = layers));
+}

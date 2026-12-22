@@ -7,6 +7,7 @@ import type { RendererSurfaceLike } from "./renderer-backend";
 import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedError } from "./renderer-diagnostics";
 import { reportRendererValidationError } from "./renderer-failure-reporting";
 import type { GraphicsDevice } from "./graphics-preferences";
+import { BACKEND_LOOKS } from "./backend-looks";
 import { compilesShadersSynchronously } from "./pipeline-compiler";
 import {
   canDraw3d,
@@ -578,7 +579,7 @@ export function createWebGPURendererBackend(
         maxTextureSize = readMaxTextureSize(lane.renderer);
         sizeToView();
         const device = {
-          drawsWithWebGpu: lane.activeMode === "webgpu",
+          look: BACKEND_LOOKS[lane.activeMode],
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
           isPhone: options.isMobileDevice,
         };

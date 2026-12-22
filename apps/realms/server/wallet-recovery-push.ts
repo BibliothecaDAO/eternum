@@ -1,4 +1,8 @@
-import { buildWalletRecoveryNotification, WALLET_RECOVERY_NOTICE_MS } from "@bibliothecadao/notifications";
+import {
+  buildWalletRecoveryNotification,
+  WALLET_RECOVERY_NOTICE_MS,
+  type WalletRecoveryNoticeKind,
+} from "@bibliothecadao/notifications";
 import { Effect } from "effect";
 
 import type { IdentityEnv } from "./env";
@@ -8,15 +12,28 @@ import { PushSubscriptionStore, type PushSubscriptionRow } from "./push-subscrip
 
 const PUSHES_PER_PASS = 50;
 
-type QueuedPush = PushSubscriptionRow & { attempt: string; queued_at: number };
+type QueuedPush = PushSubscriptionRow & {
+  attempt: string;
+  notice: WalletRecoveryNoticeKind;
+  queued_at: number;
+};
 
-export const queueRecoveryPushes = (db: D1Database, realmsId: string, attempt: string) =>
+export const recoveryNoticeId = (attempt: string, kind: WalletRecoveryNoticeKind) =>
+  kind === "recovery" ? attempt : `${attempt}-finished`;
+
+export const queueRecoveryPushes = (
+  db: D1Database,
+  realmsId: string,
+  attempt: string,
+  kind: WalletRecoveryNoticeKind,
+) =>
   db
     .prepare(
-      `INSERT OR IGNORE INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at)
-       SELECT ?1, "id", "owner", ?3 FROM "notification_push_subscriptions" WHERE "owner" = ?2`,
+      `INSERT OR IGNORE INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at, kind)
+       SELECT ?1, "id", "owner", ?3, ?4 FROM "notification_push_subscriptions" WHERE "owner" = ?2
+         AND EXISTS (SELECT 1 FROM wallet_recoveries WHERE realms_id = ?2 AND attempt = ?5)`,
     )
-    .bind(attempt, realmsId, Date.now());
+    .bind(recoveryNoticeId(attempt, kind), realmsId, Date.now(), kind, attempt);
 
 export const deliverRecoveryPushes = async (env: IdentityEnv, now = Date.now()): Promise<void> => {
   await env.DB.prepare(
@@ -26,7 +43,7 @@ export const deliverRecoveryPushes = async (env: IdentityEnv, now = Date.now()):
     .bind(now - WALLET_RECOVERY_NOTICE_MS)
     .run();
   const { results } = await env.DB.prepare(
-    `SELECT s.*, p.attempt, p.created_at AS queued_at FROM wallet_recovery_pushes p
+    `SELECT s.*, p.attempt, p.kind AS notice, p.created_at AS queued_at FROM wallet_recovery_pushes p
        JOIN "notification_push_subscriptions" s ON s."id" = p.subscription_id AND s."owner" = p.realms_id
        ORDER BY p.created_at DESC LIMIT ?`,
   )
@@ -42,7 +59,7 @@ const deliver = async (env: IdentityEnv, push: QueuedPush, now: number) => {
       kind: "wallet-recovery",
       subscriptionId: push.id,
       notification: buildWalletRecoveryNotification(
-        { attempt: push.attempt, owner: push.owner, createdAt: push.queued_at },
+        { kind: push.notice, attempt: push.attempt, owner: push.owner, createdAt: push.queued_at },
         now,
       ),
     });

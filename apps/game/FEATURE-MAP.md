@@ -380,10 +380,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   Until it is done or cancelled, every app page (under the top bar) and the game (across the top of the map) show
   **Wallet recovery in progress** with the day the new passkey takes over, and **Not you? Cancel it**: the current
   passkey confirms, with no sign-in needed in a browser that held the wallet (`shell/value/wallet-recovery-notice.tsx`).
-  The identity Worker's minute cron finishes it after 7 days (`shell/profile/realms-wallet-recovery.tsx`;
-  `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored: starts and finishes up to
-  `SPONSORED_PER_DAY.recovery` a day per account, past which a start says to try again tomorrow; a cancel has no daily
-  limit. **Delete account** is refused while a recovery stands.
+  The identity Worker's minute cron finishes it after 7 days, and the account's email and every device are told
+  (`shell/profile/realms-wallet-recovery.tsx`; `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored:
+  starts and finishes up to `SPONSORED_PER_DAY.recovery` a day per account, past which a start says to try again
+  tomorrow; a cancel has no daily limit. **Delete account** is refused while a recovery stands.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
   rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded

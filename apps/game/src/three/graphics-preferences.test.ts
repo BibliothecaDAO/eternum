@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { readGraphicsPreferences, writeGraphicsPreferences } from "./graphics-preferences";
 
 const storageWith = (entries: Record<string, string>) => {
@@ -10,10 +11,14 @@ const storageWith = (entries: Record<string, string>) => {
   };
 };
 
-const WEBGPU_PHONE = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true };
-const WEBGL_PHONE = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
-const WEBGL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: false };
-const WEBGL_PARALLEL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: false };
+const WEBGPU_PHONE = { look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: true };
+const WEBGL_PHONE = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true };
+const WEBGL_DESKTOP = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: false };
+const WEBGL_PARALLEL_DESKTOP = {
+  look: BACKEND_LOOKS["webgl2-fallback"],
+  compilesShadersSynchronously: false,
+  isPhone: false,
+};
 
 it("draws a first visit at High with shadows where the renderer is WebGPU, and keeps a chosen quality and shadows across reloads", () => {
   const storage = storageWith({});

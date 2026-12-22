@@ -1,0 +1,59 @@
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, type Material } from "three";
+import { positionLocal } from "three/tsl";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { expect, it } from "vitest";
+import { drawFirstTimeInSteps } from "./first-draw-steps";
+
+const EVERYTHING = ["ground", "wall", "tower", "roof", "tree"];
+
+const meshOf = (name: string, material: Material, castShadow: boolean): Mesh => {
+  const mesh = new Mesh(new BoxGeometry(), material);
+  return Object.assign(mesh, { name, castShadow });
+};
+
+function openingView() {
+  const swaying = Object.assign(new MeshStandardNodeMaterial(), { positionNode: positionLocal.add(1) });
+  const stone = new MeshStandardMaterial();
+  const scene = new Group().add(
+    meshOf("ground", new MeshStandardMaterial(), false),
+    meshOf("wall", stone, true),
+    meshOf("tower", stone, true),
+    meshOf("roof", new MeshStandardMaterial(), true),
+    meshOf("tree", swaying, true),
+  );
+  const camera = new PerspectiveCamera();
+  const seen = () => scene.children.filter(({ layers }) => layers.test(camera.layers)).map(({ name }) => name);
+  return { scene, seen };
+}
+
+it("draws what casts no shadow first, then one more kind of caster in each frame", async () => {
+  const { scene, seen } = openingView();
+  const frames: string[][] = [];
+
+  await drawFirstTimeInSteps(scene, async () => frames.push(seen()) > 0);
+
+  expect(frames).toEqual([
+    ["ground"],
+    ["ground", "wall", "tower", "roof"],
+    ["ground", "wall", "tower", "roof", "tree"],
+  ]);
+});
+
+it("shows everything at once when no frame is drawn", async () => {
+  const { scene, seen } = openingView();
+  let asked = 0;
+
+  await drawFirstTimeInSteps(scene, async () => ++asked > 1);
+
+  expect(asked).toBe(1);
+  expect(seen()).toEqual(EVERYTHING);
+});
+
+it("shows every caster again when a frame fails", async () => {
+  const { scene, seen } = openingView();
+  const lost = new Error("device lost");
+
+  await expect(drawFirstTimeInSteps(scene, () => Promise.reject(lost))).rejects.toBe(lost);
+
+  expect(seen()).toEqual(EVERYTHING);
+});
