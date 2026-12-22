@@ -1406,7 +1406,7 @@ function herdAndBandToldApart({ played }) {
         : text.includes(name) &&
           !text.includes(clearedAs(name)) &&
           text.includes(wordAt("siteOath.label")) === oath &&
-          text.includes(wordAt("restDidNotFit")),
+          text.includes(wordAt("restDidNotFit")) === !oath,
     ).length;
   const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
   return missing.length === 0
