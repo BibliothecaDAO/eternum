@@ -25,6 +25,7 @@ import {
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { TRIUMPH_ICONS } from "./aspect-status-model";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 vi.mock("@/hooks/use-player-profile", () => ({
@@ -367,24 +368,18 @@ it("shows a desktop the newest update under the race, browsed older and back, wi
   unmount();
 });
 
-it("opens What's new on a phone from the book in the panel's head, browsed the same, closed by its one OK, its dot lit until then", () => {
+it("opens the What's new window on a phone from the book in the panel's head, its dot lit until then", async () => {
   useOpeningStore.setState(useOpeningStore.getInitialState(), true);
+  standGameInterfaceInTestPage();
   const { host, unmount } = renderBoard();
   expect(host.querySelector(".season-news")).toBeNull();
   const book = host.querySelector(".whats-new-button")!;
   expect(book.hasAttribute("data-unread")).toBe(true);
-  act(() => book.querySelector("button")!.click());
-  const card = document.body.querySelector('[data-standing-popup="whats-new"]')!;
-  const note = browse(card);
-  expect(note.shown()).toEqual(noteShown(0));
-  note.older();
-  expect(note.shown()).toEqual(noteShown(1));
-  note.next();
-  expect(note.shown()).toEqual(noteShown(0));
-  const foot = [...card.querySelectorAll<HTMLButtonElement>("footer button")];
-  expect(foot.map((button) => button.textContent)).toEqual([words.ok]);
-  act(() => foot[0]!.click());
-  expect(document.body.querySelector('[data-standing-popup="whats-new"]')).toBeNull();
+  await act(async () => book.querySelector("button")!.click());
+  const opened = () => document.body.querySelector(`[role="dialog"][aria-label="${words.app.whatsNew}"]`);
+  expect(opened()?.querySelector("article")?.getAttribute("aria-label")).toBe(frontierNotes[0]!.title);
   expect(book.hasAttribute("data-unread")).toBe(false);
+  await act(async () => opened()!.querySelector<HTMLButtonElement>(`[aria-label="${words.close}"]`)!.click());
+  expect(opened()).toBeNull();
   unmount();
 });

@@ -1,5 +1,16 @@
 import { aspects } from "@bibliothecadao/types";
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Material, type Object3D } from "three";
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Scene,
+  Vector3,
+  type Material,
+  type Object3D,
+} from "three";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +23,12 @@ import {
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
+import { castShafts, growMeadow, lightFire, rollMist } from "./launcher/dressing";
+import { sealedDoor, tearBreach } from "./launcher/gate-land";
 import { layCarpet, stainedGlass } from "./launcher/hall";
+import { lightWake } from "./launcher/islands";
+import { MoodSky } from "./launcher/mood-sky";
+import { MOODS } from "./launcher/moods";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
 import { createProcgenGlowMaterial, HYPERSTRUCTURE_CHANNEL_GLOW } from "./structures/procgen-glow-material";
 import { createGroundLight } from "./structures/procgen-ground-light";
@@ -54,6 +70,25 @@ const ruinMist = (): Mesh[] => {
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
 };
 
+const launcherSky = (): Mesh[] => {
+  const scene = new Scene();
+  new MoodSky(scene, MOODS.gold);
+  const material = new MeshBasicNodeMaterial();
+  material.colorNode = scene.backgroundNode as Node<"vec3">;
+  return [onPlane(material)];
+};
+
+const launcherDressing = (): Mesh[] => {
+  const [low, high] = [new Vector3(), new Vector3(0, 4, 0)];
+  const meadow = { root: "#33501f", tip: "#8fb04a", dry: "#c9b25c", height: 0.3, shine: 0.4 };
+  return [
+    growMeadow([0, 0], 2, 4, meadow, () => 0, high),
+    ...meshesOf(castShafts([{ from: high, to: low, wide: 1 }], { color: "#ffd9a0", power: 1 })),
+    ...meshesOf(rollMist([{ at: low, wide: 4, tall: 1 }], { color: "#c9d4ff", power: 0.5 })),
+    ...meshesOf(lightFire(1)),
+  ];
+};
+
 const SWEPT = {
   "terrain/terrain-ground-node.ts": terrainMeshes,
   "terrain/terrain-rift-node.ts": terrainMeshes,
@@ -85,6 +120,10 @@ const SWEPT = {
       createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 3),
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
+  "launcher/dressing.ts": launcherDressing,
+  "launcher/gate-land.ts": () => [tearBreach(), ...meshesOf(sealedDoor())],
+  "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
+  "launcher/mood-sky.ts": launcherSky,
   "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
 } satisfies Record<string, () => Mesh[]>;
 
@@ -106,6 +145,10 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "structures/rift-kit.ts": 1,
   "structures/beast-layer-material.ts": 1,
   "structures/ruin-model.ts": 2,
+  "launcher/dressing.ts": 1,
+  "launcher/gate-land.ts": 2,
+  "launcher/islands.ts": 1,
+  "launcher/mood-sky.ts": 3,
   "launcher/hall.ts": 1,
 };
 

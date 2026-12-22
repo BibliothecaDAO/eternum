@@ -14,9 +14,8 @@ export const shadeSamples: PartSamples = ({ kit, width }) => [
   kit.shade(width, 60, "foot", 0.7),
 ];
 
-export const placeTitleSamples: PartSamples = ({ kit }) => [kit.placeTitle(LINE, 360), kit.placeTitle(LINE, 1440)];
-
 export const bigTitleSamples: PartSamples = ({ kit }) => [
   kit.bigTitle(LINE, { phone: true, tint: "gold" }),
   kit.bigTitle(LINE, { phone: true, tint: "lilac" }),
+  ...[360, 1440].map((barWidth) => kit.bigTitle(LINE, { barWidth })),
 ];

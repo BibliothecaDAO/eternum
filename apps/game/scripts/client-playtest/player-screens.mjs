@@ -210,8 +210,8 @@ const gameOpens = () =>
 const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
 export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
 export const openGapMinutes = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]);
-const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
-const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
+const INVITE_PROMPT = '[role="dialog"][data-message="invite-popup"]';
+const ALERTS_PROMPT = '[role="dialog"][data-message="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
 
 export const invitePopupStep = {

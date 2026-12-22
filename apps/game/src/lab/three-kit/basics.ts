@@ -24,6 +24,7 @@ export const buttonSamples: PartSamples = ({ kit, iconUrl }) => [
     kind: "primary",
     end: kit.chip("+20", { iconUrl }),
   }),
+  kit.button("With a picture", press, { picture: { url: iconUrl, size: 52 }, tint: "gold" }),
   kit.button("Sends", () => new Promise((settle) => setTimeout(settle, 1500))),
   kit.button("An address", press, { href: "#gallery" }),
 ];
@@ -35,8 +36,6 @@ export const iconButtonSamples: PartSamples = ({ kit, iconUrl }) => [
   kit.iconButton("Gold", iconUrl, press, { size: "small", kind: "primary" }),
   kit.iconButton("Quiet", iconUrl, press, { size: "small", kind: "quiet" }),
 ];
-
-export const textLinkSamples: PartSamples = ({ kit }) => [kit.textLink("A quiet link", "#gallery", press)];
 
 export const ruleSamples: PartSamples = ({ kit, width }) => [
   column([kit.rule()], { width }),
@@ -61,8 +60,4 @@ export const loadingRowsSamples: PartSamples = ({ kit, width }) => [column([kit.
 
 export const emptyStateSamples: PartSamples = ({ kit, iconUrl, width }) => [
   column([kit.emptyState(iconUrl, "Nothing here yet.", kit.button("Do it", press))], { width }),
-];
-
-export const failureSamples: PartSamples = ({ kit, width }) => [
-  column([kit.failure("It did not load.", "Again", press)], { width }),
 ];

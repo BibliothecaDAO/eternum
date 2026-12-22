@@ -29,7 +29,7 @@ const outOf = (x: number, z: number, { at, size }: Port) =>
 const put = (path: string, nudge: Spot, yaw = 0, scale = 1): Piece => ({ path, hex: [0, 0], nudge, yaw, scale });
 const house = (...at: Parameters<typeof put>): Piece => ({ ...put(...at), building: true });
 
-const lightWake = (start: Spot, end: Spot) => {
+export const lightWake = (start: Spot, end: Spot) => {
   const way = new CatmullRomCurve3([
     new Vector3(start[0], 0, start[1]),
     new Vector3(start[0] + (end[0] - start[0]) * 0.2 + 0.9, 0, start[1] + (end[1] - start[1]) * 0.45),

@@ -8,9 +8,11 @@ import "./index.css";
 // The HUD sheet's classes, read by its elements and by the few app-wide surfaces drawn in its look (the tooltip).
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
+import { MatchGate } from "./launcher/gate/match-gate";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
@@ -18,7 +20,7 @@ import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
 import { AppShell } from "./shell/app-shell";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
-import { NotFoundPage } from "./shell/not-found";
+import { LostPage } from "./launcher/windows/lost-page";
 import { SettingsRedirect } from "./shell/profile/settings-redirect";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
@@ -55,6 +57,13 @@ export const RetiredRedirect = ({ to }: { to: string }) => {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 };
+
+const MatchRoute = ({ children }: { children: ReactNode }) => (
+  <>
+    <MatchGate />
+    <SceneRoute fallback={<AppFallback />}>{children}</SceneRoute>
+  </>
+);
 
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
@@ -116,14 +125,14 @@ export const appRoutes = (
           </LazyRoute>
         }
       />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<LostPage />} />
     </Route>
     <Route
       path="/g/:chain/:game/*"
       element={
-        <SceneRoute fallback={<AppFallback />}>
+        <MatchRoute>
           <GameClientApp />
-        </SceneRoute>
+        </MatchRoute>
       }
     />
     {IS_DEV_ENVIRONMENT && (
@@ -140,9 +149,9 @@ export const appRoutes = (
       <Route
         path={LAB_GAME_ROUTE}
         element={
-          <SceneRoute fallback={<AppFallback />}>
+          <MatchRoute>
             <LabGameRoute />
-          </SceneRoute>
+          </MatchRoute>
         }
       />
     )}
@@ -167,6 +176,7 @@ function App() {
         <AppPages />
         <AddressedWindow />
         <WalletAlert />
+        <InstallCard />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

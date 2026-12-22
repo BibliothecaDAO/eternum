@@ -7,13 +7,13 @@ import {
   button,
   chip,
   emptyState,
-  notice,
   figure,
   icon,
   list,
   listRow,
   loadingRows,
   mark,
+  notice,
   name,
   outlined,
   panel,
@@ -81,6 +81,7 @@ export type ResultState =
       figures: readonly ResultFigure[];
       deeds: readonly ResultFigure[];
       share: () => void;
+      withdrawHref: string | null;
     };
 
 export interface PastSeasonRow {
@@ -208,7 +209,7 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
   const board = gloryBoard(race, actions, size);
   const finished = race.cards.length === 0 || race.outcome !== null;
   const aside = [
-    race.result && yourResult(race.result),
+    race.result && yourResult(race.result, actions),
     !finished && yourStanding(race.standing, actions, size),
     ...pastSeasons(past),
   ].filter((part) => part !== null && part !== false);
@@ -522,11 +523,11 @@ const realmHead = ({
 
 const DEEDS_A_ROW = 2;
 
-const yourResult = (result: ResultState): UiBox => {
+const yourResult = (result: ResultState, { open }: SeasonActions): UiBox => {
   const frame = { title: words.recap.season, iconUrl: art("crown"), attributes: { "data-result": result.state } };
   if (result.state === "loading") return panel({ ...frame, body: [loadingRows(words.homeStep.loading, 3)] });
   if (result.state === "failed") return panel({ ...frame, body: [failed(failureLine("results"), result.retry)] });
-  const { figures, deeds, share } = result;
+  const { figures, deeds, share, withdrawHref } = result;
   const deedRows = Array.from({ length: Math.ceil(deeds.length / DEEDS_A_ROW) }, (_, index) =>
     deeds.slice(index * DEEDS_A_ROW, (index + 1) * DEEDS_A_ROW),
   );
@@ -557,6 +558,8 @@ const yourResult = (result: ResultState): UiBox => {
             ),
           ),
           button(words.share.share, share, { kind: "primary", iconUrl: art("share") }),
+          withdrawHref !== null &&
+            button(words.withdraw, () => open(withdrawHref), { href: withdrawHref, iconUrl: art("lords") }),
         ],
         { gap: 12 },
       ),

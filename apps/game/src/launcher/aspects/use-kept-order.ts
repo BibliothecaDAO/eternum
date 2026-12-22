@@ -43,12 +43,12 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
     setAsked({ aspect, picked: own === aspect ? kept : null });
   };
   const send = () => asked?.picked != null && keep.mutate(asked.picked);
-  const chosen =
+  const suggested =
     owner === null || joined.status === "loading"
       ? own
       : preselectedAspect(own, offered, members && membersOfAspect(members));
   const choice: AspectChoice = {
-    chosen,
+    chosen: own ?? offered?.aspect ?? null,
     offered: own === null ? offered : null,
     choose: signIn ?? (members === null ? null : open),
     order: kept,
@@ -66,7 +66,7 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
     choice,
     window,
     registered: members && registeredPlayers(members),
-    ask: signIn ?? (() => chosen !== null && members !== null && open(chosen)),
+    ask: signIn ?? (() => suggested !== null && members !== null && open(suggested)),
     isKept: kept !== null,
     failure: failed && { error: failed.error, retry: () => void failed.refetch() },
     inviteRetry: joined.status === "failed" ? joined.retry : null,

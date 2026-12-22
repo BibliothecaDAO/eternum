@@ -146,7 +146,7 @@ const nameplateWithin = (player: NonNullable<HomeFacts["player"]>, facts: HomeFa
 
 const headRow = (facts: HomeFacts, settings: UiNode | false, inside: number, phone: boolean): UiBox => {
   const { player, signIn } = facts;
-  const held = facts.purse && pursePlate(facts.purse, facts.follow, phone);
+  const held = facts.purse && pursePlate(facts.purse, facts.follow);
   const room = inside - (held ? sizeWithin(held, inside).width + HEAD_GAP : 0);
   return row(
     [

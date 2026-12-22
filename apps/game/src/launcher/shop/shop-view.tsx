@@ -38,7 +38,7 @@ const WaitingShop = ({ visitor }: { visitor: Exclude<ReturnType<typeof useHallVi
   const { closedLine } = useShopOpening();
   useShopFrame((size) =>
     visitor.state === "loading"
-      ? shopPanel([loadingRows(words.homeStep.loading)], size)
+      ? shopPanel(() => [loadingRows(words.homeStep.loading)], size)
       : strangerShop(closedLine ?? visitor.line, visitor.verb, visitor.signIn, size),
   );
   return null;

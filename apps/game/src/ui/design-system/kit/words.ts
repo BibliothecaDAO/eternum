@@ -191,7 +191,7 @@ const COUNTDOWN_WORDS = {
 } as const;
 const PRESEASON_WORDS = {
   title: (season: number) => `Pre-register for ${sharedWords.seasonName(season)}`,
-  line: "Pick your Aspect and Order to pre-register. You can change them until the season opens.",
+  line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
   registered: "You are pre-registered",
   register: "Pre-register",
   count: (players: number) => `${formatCount(players, PLAYERS)} pre-registered`,
@@ -200,8 +200,8 @@ const PRESEASON_WORDS = {
   opensAt: (players: number) => `Opens at ${formatCount(players, PLAYERS)}`,
   rules: "Rules",
   rulesTitle: (season: number) => `${sharedWords.seasonName(season)} pre-registration rules`,
-  ticket: "Finish 3 of the first 4 daily quests to earn 1 ticket.",
-  friendTicket: "+1 ticket for each friend who also finishes 3 of the first 4 quests, up to 10",
+  ticket: "Pre-register, then finish 3 of the first 4 daily quests to earn 1 ticket.",
+  friendTicket: "+1 ticket for each friend who joins through your link and earns a ticket (up to 10).",
   level: (players: number) => formatCount(players, PLAYERS),
   prize: {
     seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
@@ -211,7 +211,7 @@ const PRESEASON_WORDS = {
       `${formatCount(count, { one: "prize", other: "prizes" })} of ${formatCount(amount, sharedWords.fragments)}`,
     "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
   },
-  levelsLine: "Each level opens when that many players earn a ticket, and adds its prizes. One account per person.",
+  levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
   joined: "Your pick",
   pick: "Choose your side",
   orderTitle: "Choose your Order",
@@ -243,6 +243,7 @@ const OFFLINE_BANNER = {
 } as const;
 const TRY_AGAIN = "Try again";
 const LATER = "Later";
+const OPEN = "Open";
 const CLOSE = "Close";
 const closeNamed = (name: string) => `Close ${name}`;
 const MAX = "Max";
@@ -323,7 +324,7 @@ const COSMETICS_WORDS = {
   wonderOnly: "Wonder Realms only",
   shortcutTitle: "Realm Cosmetics",
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
-  open: "Open",
+  open: OPEN,
 } as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
@@ -1949,7 +1950,7 @@ const CHAT_WORDS = {
   cancelReply: "Cancel reply",
   /** Asked before a link off Realms' own sites opens: its whole address, then Cancel or Open. */
   leavingRealms: "Leaving Realms",
-  open: "Open",
+  open: OPEN,
   /** Beside the field: the place selected on the map goes with the message. */
   sharePlace: "Share selected place",
   /** Over the field while a place goes with the message: take it off. */
@@ -2274,7 +2275,7 @@ const REWARD_WORDS = {
   rating: "Blitz rating",
   chest: "Chest",
   arrives: "Arrives with the results",
-  open: "Open",
+  open: OPEN,
   inCollection: "In your collection",
   traded: "In another collection",
   cosmetic: "Cosmetic",
@@ -2338,6 +2339,7 @@ const NEWS_WORDS = {
   fullRules: "Full rules",
   olderUpdate: "Older update",
   nextUpdate: "Next update",
+  open: OPEN,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

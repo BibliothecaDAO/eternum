@@ -33,7 +33,7 @@ const troopChangeFace =
   (look: HudLook): UiBox => {
     const words = diff > 0 ? `+${formatExact(diff)}` : `-${formatExact(-diff)}`;
     return {
-      ...kitOf(look).floating(words, diff > 0 ? "good" : "bad", strengthAt(age)),
+      ...kitOf(look).floating(words, diff > 0 ? "good" : "bad", { strength: strengthAt(age) }),
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };

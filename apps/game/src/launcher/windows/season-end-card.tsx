@@ -1,0 +1,94 @@
+import { aspectName, formatAmount, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
+import { useNavigate } from "react-router-dom";
+
+import { gameRefOf } from "@/shell/herald";
+import { WALLET_PATH } from "@/shell/profile/settings-route";
+import { aspectRaceStandings, seasonTitle } from "@/shell/season";
+import { gloryOf } from "@/shell/season-tab/race-home";
+import { resultsHref } from "@/shell/season-tab/results-link";
+import { lordsTextOf } from "@/shell/value/ledger";
+import { awaitsWallet, rewardWindowProgress, type SeasonEnd } from "@/shell/value/season-reward";
+import type { SeasonRewardState } from "@/shell/value/season-reward-context";
+import { bar, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { text, type UiNode } from "@/three/ui/ui-node";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+import { type Message, MessageCard } from "./message-card";
+
+const LORDS = 40;
+const TIME_BAR = 8;
+
+export const SeasonEndCard = ({ end, dismiss }: { end: SeasonEnd; dismiss: () => void }) => {
+  const navigate = useNavigate();
+  const leaveFor = (path: string) => () => {
+    dismiss();
+    navigate(path);
+  };
+  const { winner } = aspectRaceStandings(end.game.aspect_race, end.game.aspect_members ?? null);
+  return (
+    <MessageCard
+      name="season-end"
+      title={words.seasonReward.ended(seasonTitle(end.game))}
+      painting="season-citadel"
+      focus={[0.5, 0.04]}
+      medal={aspectMeaning(winner?.id ?? end.aspect)}
+      lines={[
+        { text: winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher, strong: true },
+        { text: placeOf(end) },
+      ]}
+      rows={end.reward ? rewardRows(end.reward) : []}
+      action={nextStep(end, leaveFor)}
+      close={dismiss}
+    />
+  );
+};
+
+const placeOf = ({ member, members, aspect }: SeasonEnd): string =>
+  member && gloryOf(member) > 0
+    ? words.seasonReward.yourPlace(
+        `#${member.rank}`,
+        words.recap.ofAspectRealms(formatAmount(members), aspectName(aspect)),
+      )
+    : words.seasonReward.youPlayedFor(aspectName(aspect));
+
+const nextStep = ({ game, reward }: SeasonEnd, leaveFor: (path: string) => () => void): Message["action"] => {
+  if (!reward || !awaitsWallet(reward))
+    return { label: words.seasonReward.seeSeason, press: leaveFor(resultsHref(gameRefOf(game))) };
+  const isUrgent = reward.status === "waiting" && reward.urgent;
+  return { label: isUrgent ? words.seasonReward.linkWalletNow : words.linkWallet, press: leaveFor(WALLET_PATH) };
+};
+
+const rewardRows = (reward: SeasonRewardState): UiNode[] => [
+  listRow({
+    key: "lords",
+    lead: [icon(iconUrl("lords"), LORDS)],
+    title: text(lordsSaid(reward), TYPE.heading, TONE.gold),
+    detail: lordsNote(reward),
+    attributes: { "data-lords": reward.status },
+  }),
+  ...(reward.status === "waiting" ? timeLeftRows(reward) : []),
+];
+
+const lordsSaid = (reward: SeasonRewardState): string =>
+  reward.status === "paid" ? `${lordsTextOf(reward.lords)} ${sharedWords.lords}` : words.seasonReward.waitingBadge;
+
+const lordsNote = (reward: SeasonRewardState): string => {
+  if (reward.status === "waiting" && reward.urgent) return words.seasonReward.closesAt(formatDate(reward.deadline));
+  if (awaitsWallet(reward)) return words.seasonReward.automaticLine;
+  return reward.status === "paid" ? words.seasonReward.paidChip : words.seasonReward.sendingTitle;
+};
+
+const timeLeftRows = ({ secondsLeft, urgent }: Extract<SeasonRewardState, { status: "waiting" }>): UiNode[] => {
+  const left = words.seasonReward.timeLeftToLink(formatDuration(secondsLeft));
+  return [
+    bar({ value: rewardWindowProgress(secondsLeft), max: 100, tint: urgent ? "bad" : "gold", height: TIME_BAR }),
+    text(left, TYPE.strong, urgent ? TONE.bad : TONE.ink, {
+      align: "center",
+      element: { tag: "p", attributes: urgent ? { "data-urgent": "" } : {} },
+    }),
+    ...(urgent
+      ? [text(words.seasonReward.urgentSub, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } })]
+      : []),
+  ];
+};

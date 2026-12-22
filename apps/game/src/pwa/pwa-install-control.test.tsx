@@ -69,15 +69,11 @@ it("shows the install icon once the browser offers its prompt, opens it on a pre
   }
 });
 
-it("shows the install icon on Safari, which has no prompt, and opens its steps", async () => {
+it("shows the install icon on Safari, which has no prompt, and asks for its steps", async () => {
   const ui = await mount(IPHONE_SAFARI);
   try {
     await act(async () => installIcon()!.click());
-    expect([...document.querySelectorAll("li")].map((step) => step.textContent)).toEqual([
-      "1Share",
-      "2Add to Home Screen",
-      "3Add",
-    ]);
+    expect(useInstallState.getState().steps).toBe(true);
   } finally {
     await ui.close();
   }

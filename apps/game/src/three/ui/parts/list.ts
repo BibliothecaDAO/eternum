@@ -22,6 +22,7 @@ interface RowOptions {
   lead?: UiChildren;
   title: string | UiNode;
   detail?: string;
+  wraps?: boolean;
   end?: UiChildren;
   controls?: UiChildren;
   chosen?: boolean;
@@ -44,7 +45,7 @@ interface RowFigure {
 interface ListOptions<Entry> {
   key: string;
   entries: readonly Entry[];
-  rowOf: (entry: Entry) => Omit<RowOptions, "own">;
+  rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
   heads?: { title: string; figures: readonly string[] };
@@ -85,12 +86,12 @@ export const listOf = (look: UiLook) => {
   const { tone, type, radius } = look;
   const rule = (): UiBox => column([], { height: RULE, silent: true });
 
-  const wordsOf = ({ title, detail, disabled }: RowOptions): UiBox => {
+  const wordsOf = ({ title, detail, wraps, disabled }: RowOptions): UiBox => {
     const strength = disabled ? FAINT : 1;
     return column(
       [
         typeof title === "string" ? text(title, type.strong, fainter(tone.ink, strength), { lines: 1 }) : title,
-        detail !== undefined && text(detail, type.label, fainter(tone.muted, strength), { lines: 1 }),
+        detail !== undefined && text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 }),
       ],
       { grow: 1 },
     );

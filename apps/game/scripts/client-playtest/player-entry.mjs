@@ -123,7 +123,7 @@ export async function findHomeCardEntry(browser, owner, timeoutMs, { card, game 
   return entry;
 }
 
-export const STANDING_POPUP = '[role="dialog"][data-standing-popup]';
+export const STANDING_POPUP = '[role="dialog"][data-message]';
 
 export async function answerStandingPrompts(browser, owner) {
   return {
@@ -135,9 +135,7 @@ export async function answerStandingPrompts(browser, owner) {
 
 export async function declineStandingPopup(browser) {
   const shown = () =>
-    browser.read(
-      `JSON.stringify(document.querySelector(${JSON.stringify(STANDING_POPUP)})?.dataset.standingPopup ?? false)`,
-    );
+    browser.read(`JSON.stringify(document.querySelector(${JSON.stringify(STANDING_POPUP)})?.dataset.message ?? false)`);
   const declined = shown();
   if (!declined) return false;
   browser.press("Escape");

@@ -2,7 +2,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import type { Side } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -49,7 +48,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   const [, right, , left] = look.panel.bodyPad;
   const inner = width - left - right;
-  return windowsOf(look).frame({
+  return kitOf(look).frame({
     title: view.label,
     cue: view.side === "own" ? undefined : [relation(view.side, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },

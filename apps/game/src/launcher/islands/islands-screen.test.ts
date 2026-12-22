@@ -6,6 +6,7 @@ import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { queueWindow } from "./blitz-queue-window";
@@ -34,6 +35,7 @@ const FACTS: IslandsFacts = {
   choose,
   games: null,
   enter: { word: words.app.enter, note: islands.youAre(frontier, 12), press: enter },
+  results: null,
   failure: null,
   purse: { lords: "320", fragments: "1.2K" },
   open: vi.fn(),
@@ -69,7 +71,7 @@ it("chooses an open island by its sign, and offers no press on one that is not o
   stand({});
   pressLabelled(blitz);
   expect(choose.mock.calls).toEqual([["blitz"]]);
-  expect(buttons().some((each) => each.getAttribute("aria-label")?.startsWith(eternum))).toBe(false);
+  expect(nonEmpty(buttons()).some((each) => each.getAttribute("aria-label")?.startsWith(eternum))).toBe(false);
 });
 
 it("enters the chosen game, and has no button to press when it cannot be entered yet", () => {
@@ -77,7 +79,7 @@ it("enters the chosen game, and has no button to press when it cannot be entered
   pressLabelled(words.app.enter);
   expect(enter).toHaveBeenCalledOnce();
   stand({ enter: null });
-  expect(buttons().some((each) => each.getAttribute("aria-label")?.startsWith(words.app.enter))).toBe(false);
+  expect(nonEmpty(buttons()).some((each) => each.getAttribute("aria-label")?.startsWith(words.app.enter))).toBe(false);
 });
 
 const QUEUE: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };

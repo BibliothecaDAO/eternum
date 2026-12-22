@@ -13,7 +13,6 @@ import { ageOf } from "./play/ages";
 import { PREREGISTRATION } from "./play/preregistration-prizes";
 import { PREREGISTRATION_RULES, type RuleParts } from "./play/preregistration-rules";
 import { ACCOUNT_DELETION_PAGE, DELETE_ACCOUNT_PATH } from "./profile/settings-route";
-import { SHELL_ROUTE_PATHS } from "./shell-routes";
 import { AppPanel } from "@/ui/design-system/kit/app-elements";
 import { STARKNET_WALLET_NAME_LIST } from "@/ui/modules/identity/starknet-wallets";
 

@@ -5,6 +5,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { isPlaceAddress } from "@/launcher/places-route";
+import { UpdateCard } from "@/launcher/windows/update-card";
 
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
@@ -12,7 +13,7 @@ import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
 import { AppChatConnection } from "./chat/app-chat";
-import { SeasonRewardProvider } from "./value/season-end-popup";
+import { SeasonRewardProvider } from "./value/season-reward-provider";
 import { useOpeningOwner } from "./standing-prompts";
 import { useClaimCarriedShareCode } from "./share/own-shares";
 
@@ -38,6 +39,7 @@ export const AppShell = () => {
   return (
     <SeasonRewardProvider>
       <Outlet />
+      <UpdateCard />
       <AppMusic />
       {signedIn && (
         <Suspense fallback={null}>

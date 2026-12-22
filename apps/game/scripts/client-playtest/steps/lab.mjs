@@ -669,7 +669,7 @@ const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
 
 const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   const name = document.querySelector("[data-player-name]")?.textContent.trim();
-  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"]');
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"], [data-message="lost"]');
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 
@@ -1597,96 +1597,79 @@ function shrineUsed({ played }) {
     : failed("Using the Shrine must open Swear an Oath and leave the tile", played);
 }
 
-const WHATS_NEW_POPUP = '[role="dialog"][data-standing-popup="whats-new"]';
+const WHATS_NEW_CARD = '[role="dialog"][data-message="whats-new"]';
 
 const WHATS_NEW_SHOWN = `JSON.stringify((() => {
-  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
-  return card && {
-    title: card.getAttribute("aria-label"),
-    changes: card.querySelectorAll("li").length,
-  };
+  const card = document.querySelector(${JSON.stringify(WHATS_NEW_CARD)});
+  return card && [...card.querySelectorAll("[data-message-line]")].map((line) => line.textContent);
 })())`;
+
+const NOTE_READ = `JSON.stringify(document.querySelector('[role="dialog"] article')?.getAttribute("aria-label") ?? null)`;
 
 const WHATS_NEW_WAIT_MS = 5_000;
-
-const WHATS_NEW_SCROLL_PX = 60;
-
-const WHATS_NEW_SCROLLED = `JSON.stringify((() => {
-  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
-  const medal = card?.querySelector("[data-popup-medal]");
-  const title = card?.querySelector("[data-popup-title]");
-  const scroller = card && [...card.querySelectorAll("*")].find(
-    (element) => element.scrollHeight > element.clientHeight + 1 && getComputedStyle(element).overflowY === "auto",
-  );
-  if (!medal || !title) return null;
-  const tops = () => ({ medal: medal.getBoundingClientRect().top, title: title.getBoundingClientRect().top });
-  const before = tops();
-  if (scroller) scroller.scrollTop = ${WHATS_NEW_SCROLL_PX};
-  const after = tops();
-  const figures = [...card.querySelectorAll("[data-change-move]")].map((move) => {
-    const text = move.parentElement.textContent;
-    const at = text.lastIndexOf(move.textContent);
-    return { text: text.slice(Math.max(0, at - 16), at + move.textContent.length), spaced: /\\s/.test(text[at - 1] ?? "") };
-  });
-  return { scrolled: scroller?.scrollTop ?? 0, before, after, figures };
-})())`;
 
 const whatsNewShown = (browser, shown, waitMs) =>
   readUntil(
     () => browser.read(WHATS_NEW_SHOWN),
-    (card) => Boolean(card) === shown,
+    (lines) => Boolean(lines) === shown,
     waitMs,
+  );
+
+const noteRead = (browser, shown) =>
+  readUntil(
+    () => browser.read(NOTE_READ),
+    (note) => Boolean(note) === shown,
+    WHATS_NEW_WAIT_MS,
   );
 
 export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
-    play: async ({ browser }) => ({ card: await whatsNewShown(browser, true, PLAYABLE_WAIT_MS) }),
+    play: async ({ browser }) => ({ lines: await whatsNewShown(browser, true, PLAYABLE_WAIT_MS) }),
     watchMs: 500,
     verify: ({ played, seen }) =>
       !isIn(seen, "Map", "map")
         ? inScene("map")({ seen })
-        : played.card?.changes > 0
+        : played.lines?.length === 2
           ? completed(played)
-          : failed("the newest note with its changes did not open over the map on entry", played),
+          : failed("the newest note's card did not open over the map on entry", played),
   },
   {
-    name: "note-scrolls-whole",
-    play: async ({ browser }) => ({ note: await browser.read(WHATS_NEW_SCROLLED) }),
-    watchMs: 300,
-    verify: ({ played }) => {
-      const { note } = played;
-      if (!note) return failed("the note's medal or title is missing", played);
-      const medalMoved = note.after.medal - note.before.medal;
-      const titleMoved = note.after.title - note.before.title;
-      if (Math.abs(medalMoved - titleMoved) > 1)
-        return failed("the medal stayed while the note scrolled under it", played);
-      if (note.figures.some((figure) => !figure.spaced))
-        return failed("a change's figure touches its sentence", played);
-      return completed(played);
-    },
-  },
-  {
-    name: "note-not-now",
+    name: "note-opens",
     play: async ({ browser }) => {
-      browser.run(["click", `${WHATS_NEW_POPUP} footer button:first-child`]);
-      return { card: await whatsNewShown(browser, false, WHATS_NEW_WAIT_MS) };
+      browser.click(wordAt("news.open"));
+      const note = await noteRead(browser, true);
+      return { note, card: browser.read(WHATS_NEW_SHOWN) };
     },
     watchMs: 500,
-    verify: ({ played }) => (played.card ? failed("Not now left the note open", played) : completed(played)),
+    verify: ({ played }) =>
+      !played.note
+        ? failed("Open did not show the note over the map", played)
+        : played.card
+          ? failed("the card stayed under its note", played)
+          : completed(played),
+  },
+  {
+    name: "note-closes",
+    play: async ({ browser }) => {
+      browser.press("Escape");
+      return { note: await noteRead(browser, false) };
+    },
+    watchMs: 500,
+    verify: ({ played, seen }) => (played.note ? failed("the note stayed open", played) : inScene("map")({ seen })),
   },
   {
     name: "note-after-reload",
     play: async (context) => {
       const back = await reloadOn("Map", "map", "whats-new")(context);
-      return { ...back, card: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+      return { ...back, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
     },
     watchMs: 0,
     verify: ({ played, seen }) =>
       !played.reloaded
         ? failed("the page did not load again", played)
-        : played.card
-          ? failed("the note opened again after Not now and a reload", played)
+        : played.lines
+          ? failed("the note's card opened again after it was read and the page reloaded", played)
           : inScene("map")({ seen }),
   },
 ];

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { bullets, button, loadingRows, read, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { paragraph, button, loadingRows, read, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -44,7 +44,13 @@ export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () 
 const heading = (title: string) => text(title, TYPE.strong, TONE.ink, { element: { tag: "h2" } });
 
 const consequences = (title: string, lines: readonly string[]): UiBox =>
-  column([heading(title), bullets(lines)], { key: title, gap: 6, element: { tag: "section", label: title } });
+  column([heading(title), bulleted(lines)], { key: title, gap: 6, element: { tag: "section", label: title } });
+
+const bulleted = (lines: readonly string[]): UiBox =>
+  column(
+    lines.map((line) => paragraph({ key: line, parts: [line], tint: "muted", bullet: true })),
+    { gap: 4, element: { tag: "ul", attributes: { role: "list" } } },
+  );
 
 const leftInWallet = ({ held, reading, retry }: LeftInWallet, openWallet: () => void): UiChildren => [
   reading && loadingRows(words.wallet.holdings, 1),

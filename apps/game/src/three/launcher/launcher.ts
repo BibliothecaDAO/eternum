@@ -46,7 +46,10 @@ export class Launcher {
   private stopLoop: (() => void) | null = null;
   private turn = 0;
 
-  constructor(private readonly screen: AppScreen) {
+  constructor(
+    private readonly screen: AppScreen,
+    private readonly emblemUrl: string,
+  ) {
     const cut = () => this.standing?.walk.cut();
     window.addEventListener("pointerdown", cut, { capture: true });
     window.addEventListener("keydown", cut, { capture: true });
@@ -104,7 +107,7 @@ export class Launcher {
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
     await files.load();
     if (!isWanted()) return null;
-    const place = await files.build({ compile, screen: placeScreen, breathe, isWanted });
+    const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
     const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
     return { files, place, camera, walk };

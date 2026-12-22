@@ -281,7 +281,7 @@ const castStatue = async (species: FrontierSpecies, tall: number) => {
   return figure;
 };
 
-async function raiseHall(order: string) {
+async function raiseHall(emblemUrl: string) {
   const hall = new Group();
   const stone = finishedMesh(combineParts(stonework()), createProcgenMasonryMaterial(), "Hall stone");
   hall.add(stone, layCarpet());
@@ -330,7 +330,7 @@ async function raiseHall(order: string) {
     fire.position.set(side * 1.75, 0.13, -0.2);
     hall.add(fire);
     for (const z of [0.6, -5.4]) {
-      const banner = await raiseBanner(order, z > 0 ? "#0c5f74" : "#8d1f2c", 1.1, new Vector3(0, 1, 0));
+      const banner = await raiseBanner(emblemUrl, z > 0 ? "#0c5f74" : "#8d1f2c", 1.1, new Vector3(0, 1, 0));
       banner.children.filter((_, index) => index === 0 || index === 2).forEach((pole) => (pole.visible = false));
       banner.position.set(side * (HALF - 0.52), 0.72, z);
       banner.rotation.y = -side * 0.62;
@@ -384,8 +384,8 @@ const HALL_LAND: LandSet = {
   troops: [],
   towers: [],
   spires: [],
-  async dress({ add, heightAt }) {
-    const hall = await raiseHall("order-brilliance");
+  async dress({ add, heightAt, emblemUrl }) {
+    const hall = await raiseHall(emblemUrl);
     hall.position.y = heightAt(0, 0) + 0.25;
     add(hall);
   },

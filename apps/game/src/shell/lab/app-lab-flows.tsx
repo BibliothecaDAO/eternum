@@ -19,9 +19,8 @@ import { PageAddress } from "../frame/page-address";
 import { DayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
 import { gameRefOf, useDirectory } from "../herald";
-import { NotFoundPage } from "../not-found";
+import { LostPage } from "@/launcher/windows/lost-page";
 import { PartnerCheckCard, type PartnerCheckStep } from "../partners/partner-check";
-import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 import { NameNewAccount } from "../sign-in/connect-flow";
 import { WindowStage } from "./lab-window";
 import { useWallClockSeconds } from "../use-now";
@@ -105,7 +104,7 @@ const labRefusal = (action: "social" | "code", code: string) =>
 export const LabConnect = () => {
   const { step } = useParams();
   const shown = labConnectStep(step);
-  return shown ? <WindowStage>{shown}</WindowStage> : <NotFoundPage />;
+  return shown ? <WindowStage>{shown}</WindowStage> : <LostPage />;
 };
 
 const LAB_DOORWAY_RESULTS = "/lab/app/season-over/results/0x5245414c4d53-3";
@@ -115,7 +114,7 @@ export const LabDoorway = () => {
   const now = useWallClockSeconds();
   if (state === "founding") return <LabFounding />;
   const view = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
-  if (!view) return <NotFoundPage />;
+  if (!view) return <LostPage />;
   return (
     <>
       <PlacePage name="gate" />
@@ -238,12 +237,11 @@ const LAB_PARTNER_STEPS = {
 
 export const LabPartnerCheck = () => {
   const { state = "" } = useParams();
-  if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <NotFoundPage />;
+  if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <LostPage />;
   return (
     <PageAddress.Provider value="/">
       <PlacePage name="home" />
       <PartnerCheckCard
-        Card={StandingPopupCard}
         partner="clash-of-coins"
         step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
         onCheck={noop}

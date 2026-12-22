@@ -3,8 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { openedFrom } from "@/shell/frame/opened-from";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
-import { useWhatsNewDialog } from "@/ui/features/frontier/whats-new-popup";
-
+import { useNewsWindow } from "../windows/news-card";
 import { useBuiltPlace } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
@@ -15,7 +14,7 @@ export const SeasonView = () => {
   const navigate = useNavigate();
   const here = useLocation();
   const { id = null } = useParams();
-  const news = useWhatsNewDialog();
+  const news = useNewsWindow();
   const purse = usePurse();
   const place = useBuiltPlace("season");
   const { view, chooseBoard, towers, finishHeight } = useSeasonView(news.unread, id);
@@ -39,5 +38,5 @@ export const SeasonView = () => {
       screen,
     ),
   );
-  return news.dialog;
+  return news.window;
 };

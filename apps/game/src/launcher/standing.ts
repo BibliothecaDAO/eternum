@@ -6,6 +6,7 @@ import type { SeasonPlace } from "@/three/launcher/season";
 import type { SkinsPlace } from "@/three/launcher/skins";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
@@ -67,7 +68,7 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  return new Launcher(await openAppScreen(IS_MOBILE));
+  return new Launcher(await openAppScreen(IS_MOBILE), iconUrl("order-brilliance"));
 };
 
 const openLauncher = (): Promise<Launcher> => {

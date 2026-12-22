@@ -117,8 +117,8 @@ it.each([
   ["doorway/sign-in", wordTable.doorway.signInToPlay],
   ["doorway/no-seat", wordTable.doorway.noSeat],
   ["doorway/waiting", "Starts"],
-  ["doorway/devices", wordTable.doorway.deviceLimit],
   ["pre-registration", wordTable.preseason.rulesTitle(2)],
+  ["doorway/devices", wordTable.doorway.deviceLimit],
   ["terms", wordTable.footer.terms],
   ["no-such-page", wordTable.appState.nothingHere],
 ])("draws the fixture page %s", async (page, words) => {

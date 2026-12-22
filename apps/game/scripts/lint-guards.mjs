@@ -14,6 +14,7 @@ import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalo
 import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
+import { kitUses, loneElements, SINGLE_USES, stillLone } from "./interface-kit-uses.mjs";
 import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs";
 import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
 import { LAB_COPY_RULE, labCopyGuardConfigs } from "./lab-copy-guards.mjs";
@@ -469,6 +470,22 @@ const checkBaseline = ({ rule, file, flag }) => {
 
 const baselinedHits = BASELINES.flatMap(checkBaseline);
 
+const LONE_ELEMENTS = resolve(dirname(fileURLToPath(import.meta.url)), "interface-kit-lone-elements.json");
+
+const findLoneKitElements = () => {
+  const read = (path) => readFileSync(resolve(REPO, path), "utf8");
+  const screens = globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO }).map((path) => ({ path, source: read(path) }));
+  const uses = kitUses({
+    gallery: read("apps/game/src/lab/three-kit/gallery.ts"),
+    kit: read("apps/game/src/three/ui/ui-kit.ts"),
+    screens,
+  });
+  const standing = JSON.parse(readFileSync(LONE_ELEMENTS, "utf8"));
+  if (process.argv.includes("--write-lone-elements"))
+    writeFileSync(LONE_ELEMENTS, `${JSON.stringify(stillLone(uses, standing), null, 2)}\n`);
+  return loneElements(uses, { allowed: SINGLE_USES, standing }).map((hit) => `kit element ${hit}`);
+};
+
 const findDottedThemeKeys = () =>
   globSync("apps/game/src/**/*.css", { cwd: REPO }).flatMap((file) =>
     readFileSync(resolve(REPO, file), "utf8")
@@ -606,6 +623,7 @@ const findContractReasonsReadFromMessages = () =>
 const hits = [
   ...errors.filter((error) => !isBaselined(error)).map(line),
   ...baselinedHits,
+  ...findLoneKitElements(),
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,

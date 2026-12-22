@@ -82,7 +82,7 @@ type StandingModel = {
 };
 
 async function buildLand(
-  { compile, screen, breathe, isWanted }: PlaceBuilding,
+  { compile, screen, emblemUrl, breathe, isWanted }: PlaceBuilding,
   set: LandSet,
   models: LandModels,
   stand: (screen: PlaceScreen) => Pose,
@@ -246,6 +246,7 @@ async function buildLand(
           each: (update) => void updates.push(update),
           heightAt: surfaceAt,
           toSun: sunWay(mood),
+          emblemUrl,
           phone: screen().phone,
         }),
     ];

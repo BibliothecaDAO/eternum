@@ -272,9 +272,9 @@ export function rollMist(
 const OAK = new MeshStandardMaterial({ color: "#4a2f1c", roughness: 0.8 });
 const BRASS = new MeshStandardMaterial({ color: "#e0a63c", roughness: 0.32, metalness: 0.85 });
 
-export async function raiseBanner(icon: string, cloth: string, size: number, light: Vector3, hem = "#f0bd4e") {
+export async function raiseBanner(emblemUrl: string, cloth: string, size: number, light: Vector3, hem = "#f0bd4e") {
   const group = new Group();
-  const map = await new TextureLoader().loadAsync(`/icons/facets/256/${icon}.webp`);
+  const map = await new TextureLoader().loadAsync(emblemUrl);
   map.colorSpace = SRGBColorSpace;
   const pole = new Mesh(new CylinderGeometry(0.035, 0.05, 3.1, 8), OAK);
   pole.position.y = 1.55;

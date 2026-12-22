@@ -222,7 +222,7 @@ it.each(["entry", "boot"] as const)(
       );
     };
     try {
-      const { page } = await openLauncherPage({ "/g/0xa1/1": <Entry /> }, { at: "/g/0xa1/1" });
+      const { page } = await openLauncherPage({ "/g/0xa1/1": <Entry /> }, { at: "/g/0xa1/1", land: false });
       expect(dialogIn(page)!.textContent).toContain(words.doorway.deviceLimit);
       expect(page.textContent).not.toContain("Transaction refused");
       expect(execute).toHaveBeenCalledOnce();

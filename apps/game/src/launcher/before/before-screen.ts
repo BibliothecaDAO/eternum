@@ -1,7 +1,7 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { bigButton, bigTitle, button, chip, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
@@ -28,8 +28,9 @@ export interface BeforeFacts {
 const UNITS = ["days", "hours", "minutes", "seconds"] as const satisfies readonly (keyof CountdownParts)[];
 const CELL = { phone: 78, desktop: 88, height: 56 };
 const EDGE = { phone: 12, desktop: 16 };
-const CASTLE = 52;
-const LINES = 600;
+const CASTLE = { phone: 40, desktop: 52 };
+const NARROW = 380;
+const LINES = 720;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
 
@@ -42,39 +43,18 @@ const linePlate = (line: string, tone: UiColor) =>
     { face: "button" },
   );
 
-const grandPrize = (press: () => void): UiBox => {
-  const { winRealmsNft } = words.preseason;
-  return plate(
-    row(
-      [
-        image(prizeArt({ kind: "realms-nft", count: 1 }), CASTLE),
-        text(winRealmsNft, TYPE.strong, TONE.gold, { lines: 1 }),
-      ],
-      {
-        gap: 6,
-        pad: [4, 10, 4, 10],
-        align: "center",
-        element: { tag: "button", label: winRealmsNft, voice: "click", press },
-      },
-    ),
-    { face: "button" },
-  );
-};
-
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
     UNITS.map((unit) =>
-      plate(
-        figure({
-          key: unit,
-          width: phone ? CELL.phone : CELL.desktop,
-          height: CELL.height,
-          value: left[unit],
-          caption: words.countdown.units[unit],
-          size: "small",
-        }),
-        { face: "strip" },
-      ),
+      figure({
+        key: unit,
+        width: phone ? CELL.phone : CELL.desktop,
+        height: CELL.height,
+        value: left[unit],
+        caption: words.countdown.units[unit],
+        size: "small",
+        well: true,
+      }),
     ),
     { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
   );
@@ -83,6 +63,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
   const { width, height, phone } = screen;
   const { aspects, line, failure, lead, prizes, rehearsal, askCode, back } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
+  const within = Math.min(LINES, width - 2 * edge);
   const foot = column(
     [
       failure && failurePlate(failure),
@@ -96,13 +77,23 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               iconUrl: iconUrl("play"),
               disabled: rehearsal.press === null,
             }),
-          prizes && grandPrize(prizes),
-          button(words.sealCode.haveCode, askCode, { iconUrl: iconUrl("final-seal") }),
+          prizes &&
+            button(words.preseason.winRealmsNft, prizes, {
+              picture: {
+                url: prizeArt({ kind: "realms-nft", count: 1 }),
+                size: CASTLE[phone ? "phone" : "desktop"],
+              },
+              tint: "gold",
+            }),
+          button(words.sealCode.haveCode, askCode, {
+            iconUrl: width < NARROW ? undefined : iconUrl("final-seal"),
+            grow: phone ? 1 : undefined,
+          }),
         ],
-        { gap: 8, align: "center" },
+        { gap: 8, align: "center", width: phone ? within : undefined },
       ),
     ],
-    { gap: 12, align: "center", width: Math.min(LINES, width - 2 * edge) },
+    { gap: 12, align: "center", width: within },
   );
   return stack(
     [
@@ -123,7 +114,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         {
           width,
-          pad: [phone ? 48 : 24, 0, 0, 0],
+          pad: [phone ? 64 : 24, 0, 0, 0],
           justify: "center",
         },
       ),

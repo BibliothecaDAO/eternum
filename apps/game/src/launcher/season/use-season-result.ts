@@ -1,4 +1,5 @@
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
+import type { GameRef } from "@bibliothecadao/eternum/shard";
 import {
   aspectName,
   catalogOrder,
@@ -25,6 +26,9 @@ import {
 } from "@/shell/herald";
 import { usePlayerLink } from "@/shell/profile/player-route";
 import { aspectRaceStandings, seasonEnded, seasonPlayerHome, seasonTitle } from "@/shell/season";
+import { entryHref } from "@/shell/game-links";
+import { archivedSeason } from "@/shell/season-tab/archive/archive";
+import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { deedsOf, hasDeeds, type RaceHome, useRaceHome } from "@/shell/season-tab/race-home";
 import { shareLine } from "@/shell/season-tab/results-link";
@@ -89,8 +93,12 @@ const raceResultOf = (season: AspectSeasonGame, home: RaceHome): ResultState => 
       ...deedsOf(home),
     ],
     share: () => shareResults(gameRefOf(season), line),
+    withdrawHref: withdrawHrefOf(gameRefOf(season)),
   };
 };
+
+const withdrawHrefOf = (ref: GameRef): string | null =>
+  archivedSeason(ref) || isSeasonOne(ref) ? null : entryHref({ chainId: ref.chainId, game_id: ref.gameId });
 
 const lordsFigure = (lords: number): ResultFigure[] =>
   lords > 0 ? [{ value: formatExact(lords), label: sharedWords.lords }] : [];
@@ -194,5 +202,6 @@ const boardResultOf = (
         : []),
     ],
     share: () => shareResults(gameRefOf(season), shareLine(seasonTitle(season), own.rank, field)),
+    withdrawHref: withdrawHrefOf(gameRefOf(season)),
   };
 };

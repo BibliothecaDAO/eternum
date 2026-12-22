@@ -13,7 +13,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PageAddress } from "../frame/page-address";
-import { NotFoundPage } from "../not-found";
+import { LostPage } from "@/launcher/windows/lost-page";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget } from "../shop/fragments-route";
 import type { PaymentInFlight } from "../shop/payment-in-flight";
@@ -183,7 +183,7 @@ const windowOf = (state: string): ReactNode => {
 export const LabPay = () => {
   const { state = "" } = useParams();
   const shown = windowOf(state);
-  if (!shown) return <NotFoundPage />;
+  if (!shown) return <LostPage />;
   return (
     <PageAddress.Provider value="/shop">
       <PlacePage name="shop" />
