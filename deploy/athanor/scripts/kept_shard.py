@@ -3,6 +3,7 @@
 The name it leaves is free for the chain that takes its place. The run directory moves last, so a run that stopped
 finds it where it was and moves what is left. Files already kept under the new name are never replaced.
 """
+from pathlib import Path
 import subprocess
 
 import deploy
@@ -59,7 +60,14 @@ def move_volume(volume, project, new_project):
         if exists(target):
             as_root("rmdir", target)
         as_root("mv", "-T", source, target)
+    move_set_aside(source, target)
     docker("volume", "rm", volume)
+
+
+def move_set_aside(source, target):
+    """A repair leaves the files it replaced beside the volume's own, and removing a volume deletes its whole folder."""
+    as_root("find", str(Path(source).parent), "-mindepth", "1", "-maxdepth", "1", "-name", f"{Path(source).name}.set-aside-*",
+            "-exec", "mv", "-t", str(Path(target).parent), "{}", "+")
 
 
 def volumes(project):

@@ -2,7 +2,9 @@ from contextlib import nullcontext, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -138,6 +140,31 @@ class FinalCopyTest(unittest.TestCase):
             self.node_runs = True
             self.assertEqual(self.run_copy("delete-kept", "production")[0], 0)
         self.assertEqual(self.commands, ["volume rm realms-production-kept_chain", f"delete {kept}"])
+
+    def test_a_kept_shard_keeps_what_a_repair_set_aside_through_both_moves(self):
+        volumes = self.root / "volumes"
+        old, new = volumes / "realms-dev_chain", volumes / "realms-dev-kept_chain"
+        (old / "_data").mkdir(parents=True)
+        (old / "_data" / "repaired").touch()
+        (old / "_data.set-aside-1").mkdir()
+        (old / "_data.set-aside-1" / "original").touch()
+
+        def docker(*arguments):
+            folder = volumes / arguments[-1]
+            if arguments[1] == "create":
+                (folder / "_data").mkdir(parents=True, exist_ok=True)
+            elif arguments[1] == "rm":
+                shutil.rmtree(folder)
+            return f"{folder / '_data'}\n"
+
+        with (patch.object(final_copy.kept_shard, "docker", side_effect=docker),
+              patch.object(final_copy.kept_shard, "exists", side_effect=os.path.exists),
+              patch.object(final_copy.kept_shard, "as_root", side_effect=lambda *command: subprocess.check_call(command))):
+            for volume, project, moved, target in ((old, "realms-dev", "realms-dev-kept", new), (new, "realms-dev-kept", "realms-dev", old)):
+                final_copy.kept_shard.move_volume(volume.name, project, moved)
+                self.assertFalse(volume.exists())
+                self.assertEqual(sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file()),
+                                 ["_data.set-aside-1/original", "_data/repaired"])
 
     def docker(self, *arguments):
         if arguments[:2] == ("volume", "ls"):
