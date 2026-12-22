@@ -7,11 +7,10 @@ import { useDirectory } from "@/shell/herald";
 import { directoryDay, seasonDayLabel, seasonDaysOf } from "@/shell/season";
 import { useWallClockMinutes } from "@/shell/use-now";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigTitle, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
-import { bigTitle, outlined, shade } from "../place-dressing";
 import { usePlaceView } from "../use-place-view";
 
 interface GateFacts {

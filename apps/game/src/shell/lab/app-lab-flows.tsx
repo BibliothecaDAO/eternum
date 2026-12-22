@@ -1,4 +1,3 @@
-import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
 import { useEffect, useState, type ReactNode } from "react";
@@ -30,10 +29,8 @@ import { useWallClockSeconds } from "../use-now";
 import {
   LAB_CHAIN,
   LAB_DOORWAYS,
-  LAB_INVITE,
   LAB_NEW_ACCOUNTS,
   LAB_PLAYER,
-  LAB_QUEST_BONUS,
   LAB_SIGN_IN_EMAIL,
   LAB_SEASON_WAIT,
   labCodeExpiry,

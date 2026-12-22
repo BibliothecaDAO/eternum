@@ -377,9 +377,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
   const history = LAB_SEASON_HISTORY[screen];
+  const readsRows = field !== null || history !== undefined || screen === "blitz-results-lead";
   const answers: Record<string, (url: URL, method: string) => Response> = {
-    "/api/directory": () =>
-      json({ shard: field === null && !history ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+    "/api/directory": () => json({ shard: !readsRows ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({

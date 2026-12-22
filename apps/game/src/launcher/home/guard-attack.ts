@@ -72,7 +72,7 @@ export const attackedSiteOf = (
   if (!attack) return null;
   const site = deepSites.find(({ id }) => id === kinds.get(attack.siteId));
   const rules = rowsOf("SliceRules")[0];
-  if (!site || !rules) throw new Error(`Herald names no Deep site ${attack.siteId}`);
+  if (!site || !rules) throw new Error(`Herald names no site ${attack.siteId}`);
   const center = mapCenter(Number(rules.map_center_offset));
   return { ...attack, siteName: site.name, col: attack.x - center, row: attack.y - center };
 };
