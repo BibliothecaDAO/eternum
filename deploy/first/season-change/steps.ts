@@ -1,0 +1,341 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { CarryPart } from "../../../apps/realms/scripts/season-one-carry";
+import { PublicError } from "../errors";
+import type { Observation } from "../run";
+import { root, type Environment, type Target } from "../settings";
+
+export interface ChangeSettings {
+  backup: string;
+  replacedGuardianKey: string;
+  archives: { seasonOne: string; seasonZero: string; devconHolders: string };
+}
+
+export interface BoxFacts {
+  chain: string | null;
+  initialized: boolean;
+  writesClosed: boolean;
+  copyPassed: boolean;
+  copyChain: string | null;
+  copyRuns: boolean;
+  copyEquals: boolean;
+  removedAfter: string[];
+  cosignerChains: string[];
+  freeGigabytes: number;
+  availableMemoryGigabytes: number;
+}
+
+export interface RelayHealth {
+  success: boolean;
+  held: unknown[];
+  shard: { value?: { deferred?: unknown[] } } | null;
+}
+
+export interface ChangeFacts {
+  box: BoxFacts;
+  boardSaved: boolean;
+  relay: () => Promise<RelayHealth>;
+  listed: { chainId: string; games: string[] } | null;
+  guardianKey: string | null;
+  guardianServes: () => Promise<boolean>;
+  calendarSeason: number | null;
+  proofPassed: boolean;
+  copyRemoved: boolean;
+  carried: (part: CarryPart) => Promise<boolean>;
+}
+
+export interface Command {
+  argv: string[];
+  input?: string;
+  operator?: true;
+}
+
+export interface ChangeStep {
+  id: string;
+  does: string;
+  wayBack: string;
+  look: (facts: ChangeFacts) => Observation | Promise<Observation>;
+  commands: Command[];
+  dryRun?: Command[];
+  approve?: () => Approval;
+  record?: "proof" | "copy-removed";
+}
+
+export interface Approval {
+  of: string;
+  token: string;
+}
+
+export interface Change {
+  environment: Environment;
+  target: Target;
+  directory: string;
+  settings: ChangeSettings;
+  revision: string;
+}
+
+export const NEXT_SEASON = 2;
+const NO_WAY_BACK = "none";
+const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
+
+export const boardIsSaved = () => existsSync(BOARD_FILE);
+export const chainIdOf = (name: string) => `0x${Buffer.from(name, "ascii").toString("hex")}`;
+export const planFile = (directory: string, part: CarryPart) => join(directory, `carry-${part}.json`);
+
+const pnpm = (...argv: string[]): Command => ({ argv: ["pnpm", "run", ...argv] });
+
+export const carryCommand = (
+  { directory, settings: { archives } }: Pick<Change, "directory" | "settings">,
+  action: "plan" | "check" | "send" | "read-back",
+  part: CarryPart,
+  origin?: string,
+): Command => ({
+  argv: [
+    "bun",
+    "--no-env-file",
+    join(root, "apps/realms/scripts/season-one-carry.ts"),
+    action,
+    archives.seasonOne,
+    archives.seasonZero,
+    archives.devconHolders,
+    ...(origin ? [part, origin] : []),
+    planFile(directory, part),
+  ],
+  ...(action === "send" ? { operator: true } : {}),
+});
+
+const done = (detail: string): Observation => ({ done: true, detail });
+const needed = (detail: string): Observation => ({ done: false, detail });
+const waiting = (detail: string): Observation => ({ done: false, waiting: detail, detail });
+const look = (isDone: boolean, yes: string, no: string) => (isDone ? done(yes) : needed(no));
+
+const emptied = async (relay: ChangeFacts["relay"]) => {
+  const { success, held, shard } = await relay();
+  const deferred = shard?.value?.deferred;
+  return success && held.length === 0 && Array.isArray(deferred) && deferred.length === 0
+    ? done("nothing is held or deferred")
+    : waiting(`relay success ${success}, held ${held.length}, deferred ${deferred?.length ?? "not read"}`);
+};
+
+export function changeSteps(change: Change): ChangeStep[] {
+  const { environment, target, directory, settings, revision } = change;
+  const { backup } = settings;
+  const nextChain = chainIdOf(target.chainName);
+  const originalGone = ({ box }: ChangeFacts) => box.removedAfter.length > 0;
+  const beforeRemoval =
+    (observe: ChangeStep["look"]): ChangeStep["look"] =>
+    (facts) =>
+      originalGone(facts) ? done("Season 1's own shard is removed") : observe(facts);
+
+  const carry = (part: CarryPart, does: string, wayBack: string): ChangeStep => ({
+    id: `carry-${part}`,
+    does,
+    wayBack,
+    look: async ({ carried }) =>
+      look(
+        await carried(part),
+        "every row is read back from the chain",
+        "planned, checked, then sent on the owner's go",
+      ),
+    dryRun: [carryCommand(change, "plan", part, target.origin), carryCommand(change, "check", part)],
+    commands: [
+      carryCommand(change, "check", part),
+      carryCommand(change, "send", part),
+      carryCommand(change, "read-back", part),
+    ],
+    approve: () => planApproval(directory, part),
+  });
+
+  return [
+    {
+      id: "board",
+      does: "Season 1's final board is in this commit: the next client cannot open its game",
+      wayBack: "not needed",
+      look: ({ boardSaved }) =>
+        boardSaved ? done("saved in the app") : waiting("season-one.json is not in this commit"),
+      commands: [],
+    },
+    {
+      id: "close",
+      does: "Season 1's chain takes no more writes",
+      wayBack: `pnpm run final-copy reopen ${environment}`,
+      look: beforeRemoval(({ box }) => look(box.writesClosed, "writes are closed", "writes are open")),
+      commands: [pnpm("final-copy", "close", environment)],
+    },
+    {
+      id: "paid",
+      does: "Everything owed on Season 1's chain is paid",
+      wayBack: `pnpm run final-copy reopen ${environment}`,
+      look: beforeRemoval(({ relay }) => emptied(relay)),
+      commands: [],
+    },
+    {
+      id: "copy",
+      does: "A final copy is taken, proven to restore and kept off the box",
+      wayBack: `pnpm run final-copy reopen ${environment}; the copy stays, unused`,
+      look: ({ box }) => look(box.copyPassed, `${backup} restores`, `${box.freeGigabytes} GB free on the box`),
+      commands: [pnpm("final-copy", "take", environment, backup)],
+    },
+    {
+      id: "beside",
+      does: "The copy runs beside the original",
+      wayBack: `pnpm run final-copy remove ${environment}`,
+      look: ({ box, copyRemoved }) =>
+        copyRemoved
+          ? done("removed after the carry")
+          : look(
+              box.copyRuns,
+              `${box.copyChain} runs beside`,
+              `${box.availableMemoryGigabytes} GB of memory available`,
+            ),
+      commands: [pnpm("final-copy", "start", environment, backup)],
+    },
+    {
+      id: "compare",
+      does: "The copy holds every row the original holds",
+      wayBack: `pnpm run final-copy remove ${environment}`,
+      look: beforeRemoval(({ box }) => look(box.copyEquals, "no row differs", "not compared")),
+      commands: [pnpm("final-copy", "compare", environment, backup)],
+    },
+    {
+      id: "remove",
+      does: "Season 1's own shard is removed; the site has no game until the chain step",
+      wayBack: `${NO_WAY_BACK}: the copy beside keeps answering, on the box only`,
+      look: (facts) => look(originalGone(facts), "removed after its copy verified", "still on the box"),
+      commands: [pnpm("teardown", environment, backup)],
+      approve: () => ({ of: `removing Season 1's own shard after ${backup}`, token: backup.split("/").at(-1)! }),
+    },
+    {
+      id: "unlist",
+      does: "The directory stops naming Season 1's chain",
+      wayBack: "not needed: the site step lists the new chain",
+      look: ({ listed }) =>
+        look(listed === null || BigInt(listed.chainId) === BigInt(nextChain), "not listed", `lists ${listed?.chainId}`),
+      commands: [unlistCommand(target)],
+    },
+    {
+      id: "guardian",
+      does: "New devices are approved with a new key",
+      wayBack: "the replaced key stays in the private directory",
+      look: ({ guardianKey }) =>
+        look(
+          guardianKey !== null && BigInt(guardianKey) !== BigInt(settings.replacedGuardianKey),
+          `public key ${guardianKey}`,
+          "the key of Season 1's chain is still in use",
+        ),
+      commands: [pnpm("device-guardian", environment, directory, settings.replacedGuardianKey, "--apply")],
+    },
+    {
+      id: "site",
+      does: "The site and its services know the new chain",
+      wayBack: "publish the earlier commit",
+      look: async ({ guardianServes }) =>
+        look(
+          await guardianServes(),
+          `the guardian answers for ${target.chainName}`,
+          `no guardian for ${target.chainName}`,
+        ),
+      commands: [pnpm("deploy:cloudflare", environment, directory)],
+    },
+    {
+      id: "chain",
+      does: `${target.chainName} is made`,
+      wayBack: `until the directory lists it: pnpm run teardown ${environment} BACKUP, then this step again`,
+      look: ({ box }) =>
+        look(
+          box.chain === target.chainName && box.initialized,
+          `${target.chainName} runs`,
+          `the box holds ${box.chain}`,
+        ),
+      commands: [pnpm("deploy", environment)],
+    },
+    {
+      id: "list",
+      does: `The site opens on ${target.chainName}: permanent from here`,
+      wayBack: `${NO_WAY_BACK}: only upgrades`,
+      look: ({ listed }) =>
+        look(
+          listed !== null && BigInt(listed.chainId) === BigInt(nextChain),
+          "listed",
+          `lists ${listed?.chainId ?? "no chain"}`,
+        ),
+      commands: [pnpm("deploy:cloudflare", environment, directory)],
+    },
+    {
+      id: "proof",
+      does: "The box refuses to make the chain a second time",
+      wayBack: "not needed: nothing changes",
+      look: ({ proofPassed }) => look(proofPassed, "refused, every volume the same", "not tried"),
+      commands: [{ argv: ["bash", join(root, "deploy/first/season-change/genesis-proof.sh"), environment] }],
+      record: "proof",
+    },
+    {
+      id: "co-signer",
+      does: `Payouts are signed from ${target.chainName}`,
+      wayBack: "its earlier settings, by hand",
+      look: ({ box }) =>
+        look(
+          box.cosignerChains.length === 1 && BigInt(box.cosignerChains[0]!) === BigInt(nextChain),
+          `signs for ${target.chainName}`,
+          `signs for ${box.cosignerChains.join(", ") || "no chain"}`,
+        ),
+      commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
+    },
+    carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
+    {
+      id: "calendar",
+      does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
+      wayBack: "the dates can move until the opening",
+      look: ({ calendarSeason }) =>
+        look(
+          calendarSeason === NEXT_SEASON,
+          `season ${NEXT_SEASON}`,
+          `season ${calendarSeason ?? "none"}; dates from inputs.json`,
+        ),
+      commands: [pnpm("season", environment, directory)],
+    },
+    {
+      id: "opening",
+      does: `Season ${NEXT_SEASON}'s game opens by itself at its start`,
+      wayBack: "not needed",
+      look: ({ listed }) => {
+        const season = listed?.games.filter((name) => name.startsWith("frontier-")) ?? [];
+        return season.length ? done(season.join(", ")) : waiting("the game is not open yet");
+      },
+      commands: [],
+    },
+    carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
+    {
+      id: "remove-copy",
+      does: "Season 1's running copy is removed; its backups stay",
+      wayBack: `pnpm run final-copy start ${environment} ${backup}`,
+      look: ({ copyRemoved }) => look(copyRemoved, "removed", "still beside"),
+      commands: [pnpm("final-copy", "remove", environment)],
+      approve: () => ({
+        of: "removing Season 1's running copy after the carry",
+        token: `${backup.split("/").at(-1)!}-carried`,
+      }),
+      record: "copy-removed",
+    },
+  ];
+}
+
+const unlistCommand = ({ origin }: Target): Command => ({
+  argv: ["bun", "--no-env-file", join(root, "deploy/first/season-change/unlist.ts"), origin],
+  operator: true,
+});
+
+const cosignerCommand = (target: Target, action: "prepare" | "chain", value: string): Command => ({
+  argv: ["ssh", "-o", "BatchMode=yes", target.box, "bash", "-s", "--", action, value],
+  input: readFileSync(join(root, "deploy/athanor/cosigner/install.sh"), "utf8"),
+});
+
+function planApproval(directory: string, part: CarryPart): Approval {
+  const file = planFile(directory, part);
+  if (!existsSync(file)) throw new PublicError(`No plan of ${part} yet`);
+  return {
+    of: `sending the plan ${file}`,
+    token: createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12),
+  };
+}

@@ -83,7 +83,7 @@ interface DirectoryShard {
   games: readonly { game_id: number; name: string }[];
 }
 
-type CarryPart = keyof typeof PARTS;
+export type CarryPart = keyof typeof PARTS;
 
 interface CarryRequest {
   path: (typeof CARRY_PATHS)[keyof typeof CARRY_PATHS];

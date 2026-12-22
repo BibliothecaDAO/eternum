@@ -1,0 +1,65 @@
+import { PublicError } from "../errors";
+import type { Observation } from "../run";
+import type { ChangeFacts, ChangeStep, Command } from "./steps";
+
+export interface Chosen {
+  step: string;
+  go?: string;
+}
+
+export interface Runner {
+  execute: (command: Command) => Promise<void>;
+  read: () => Promise<ChangeFacts>;
+  record: (what: NonNullable<ChangeStep["record"]>) => void;
+  output: (line: string) => void;
+}
+
+export async function showSteps(steps: ChangeStep[], { read, output }: Pick<Runner, "read" | "output">) {
+  const facts = await read();
+  let blocked = false;
+  for (const [index, step] of steps.entries()) {
+    const seen = blocked ? null : await step.look(facts);
+    output(`${String(index + 1).padStart(2)} ${step.id}: ${step.does}`);
+    output(`   ${stateOf(step, seen)}`);
+    output(`   way back: ${step.wayBack}`);
+    blocked ||= !seen?.done;
+  }
+}
+
+export async function runStep(steps: ChangeStep[], { step: id, go }: Chosen, runner: Runner): Promise<boolean> {
+  const step = await nextStep(steps, await runner.read());
+  if (!step) throw new PublicError("Every step is done");
+  if (step.id !== id) throw new PublicError(`The next step is ${step.id}, not ${id}`);
+  const before = await step.look(await runner.read());
+  if (before.waiting) throw new PublicError(`${id} waits: ${before.waiting}`);
+  if (step.approve && !(await isApproved(step, go, runner))) return false;
+  for (const command of step.commands) await runner.execute(command);
+  if (step.record) runner.record(step.record);
+  const after = await step.look(await runner.read());
+  runner.output(`${id}: ${after.done ? "done" : "not done"}; ${after.detail}`);
+  if (!after.done) throw new PublicError(`${id} ran but its check does not pass`);
+  return true;
+}
+
+async function nextStep(steps: ChangeStep[], facts: ChangeFacts) {
+  for (const step of steps) if (!(await step.look(facts)).done) return step;
+  return undefined;
+}
+
+async function isApproved(step: ChangeStep, go: string | undefined, { execute, output }: Runner) {
+  if (go === undefined) {
+    for (const command of step.dryRun ?? []) await execute(command);
+    const { of, token } = step.approve!();
+    output(`Nothing was sent. On the owner's go for ${of}: --step ${step.id} --go ${token}`);
+    return false;
+  }
+  const { of, token } = step.approve!();
+  if (go !== token) throw new PublicError(`--go ${go} is not the approval of ${of}`);
+  return true;
+}
+
+const stateOf = (step: ChangeStep, seen: Observation | null) => {
+  if (!seen) return "after the steps above";
+  if (seen.done) return `done; ${seen.detail}`;
+  return `${seen.waiting ? "waiting" : step.approve ? "next, on the owner's go" : "next"}; ${seen.detail}`;
+};

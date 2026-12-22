@@ -1,0 +1,81 @@
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SOURCE = Path(__file__).resolve().parents[2] / "first/season-change/box-facts.py"
+spec = importlib.util.spec_from_file_location("box_facts", SOURCE)
+box_facts = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(box_facts)
+
+
+class BoxFactsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.run_directory, self.backup, self.logs = self.root / "production", self.root / "season-1-final", self.root / "logs"
+        self.logs.mkdir()
+        self.containers = []
+        self.enterContext(patch.object(box_facts, "LOGS", self.logs))
+        self.enterContext(patch.object(box_facts, "COSIGNER_CONFIG", str(self.root / "cosigner.json")))
+        self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
+        self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
+        self.enterContext(patch.object(box_facts, "as_root", side_effect=self.as_root))
+
+    def as_root(self, *command):
+        if command[0] == "docker":
+            asked = command[-1].removeprefix("name=")
+            return subprocess.CompletedProcess(command, 0, "id\n" if asked in self.containers else "", "")
+        return subprocess.run(command, capture_output=True, text=True)
+
+    def shard(self, name, chain):
+        directory = self.root / name
+        (directory / "data").mkdir(parents=True)
+        (directory / ".env").write_text(f"SHARD_NAME=realms-{name}\nCHAIN_ID={chain}\n")
+        self.containers.append(f"realms-{name}-madara-1")
+        return directory
+
+    def write(self, path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value))
+
+    def facts(self):
+        found = box_facts.facts(self.run_directory, self.backup)
+        self.assertEqual(found.pop("freeGigabytes"), 42)
+        self.assertGreaterEqual(found.pop("availableMemoryGigabytes"), 0)
+        return found
+
+    def test_a_running_shard_before_the_change(self):
+        self.shard("production", "SEASON_1")
+        (self.run_directory / "data/initialized.json").write_text("{}")
+        self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
+        self.assertEqual(self.facts(), {
+            "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
+            "copyRuns": False, "copyEquals": False, "removedAfter": [], "cosignerChains": ["0x1"]})
+
+    def test_the_original_is_removed_only_once_its_teardown_finished(self):
+        copy = self.shard("production-beside", "SEASON_1")
+        self.write(self.backup / "restore-test/result.json", {"passed": True})
+        self.write(copy / "compared.json", {"backup": str(self.backup)})
+        self.write(self.logs / "teardown-production.json", {"backup": str(self.backup)})
+        self.write(self.logs / "teardown-OLDER.json", {"backup": "/opt/athanor/backups/other"})
+        found = self.facts()
+        self.assertEqual(found["removedAfter"], [])
+        self.assertEqual((found["chain"], found["copyPassed"], found["copyChain"], found["copyRuns"], found["copyEquals"]),
+                         (None, True, "SEASON_1", True, True))
+        self.write(self.logs / "teardown-SEASON_1.json", {"backup": str(self.backup)})
+        self.assertEqual(self.facts()["removedAfter"], ["SEASON_1"])
+
+    def test_closed_writes_and_a_stopped_copy_are_seen(self):
+        self.shard("production", "SEASON_1")
+        self.shard("production-beside", "SEASON_1")
+        self.containers.remove("realms-production-beside-madara-1")
+        (self.root / "realms-production-public-config-writes-closed").write_text("closed\n")
+        found = self.facts()
+        self.assertEqual((found["writesClosed"], found["copyRuns"], found["copyChain"]), (True, False, "SEASON_1"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -374,6 +374,36 @@ Blocks made after the copy are lost, and with them what players did in those blo
 it read: it then stops on `confirmed_head_regressed` or `confirmed_block_changed` and pays nothing until the operator
 resets it ([ON-CALL.md](./ON-CALL.md#relay--value-relay)).
 
+## A change of season
+
+```sh
+pnpm run season-change production "$HOME/.realms-production"
+pnpm run season-change production "$HOME/.realms-production" --step NAME
+pnpm run season-change production "$HOME/.realms-production" --step NAME --go APPROVAL
+```
+
+Moves an environment from a season's own chain to its permanent one. The first form changes nothing: it reads the box,
+the site, the calendar and the carry, and lists every step in order with its state and its way back. The second runs the
+next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
+is refused, and a step stopped halfway is asked again.
+
+Four steps need the owner's go: the removal of the season's own shard, Glory and skins, Fragments, and the removal of
+the running copy. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval names
+the exact plan that was checked, so a plan made again after the owner read it is not sent.
+
+`season-change.json` in the private directory names what the change uses:
+
+```json
+{
+  "backup": "/opt/athanor/backups/season-1-final",
+  "replacedGuardianKey": "0xPUBLIC_KEY",
+  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" }
+}
+```
+
+`pnpm run device-guardian production PRIVATE_DIRECTORY` prints the public key in use. The new season's dates come from
+`inputs.json`. On production no step runs between 08:00 and 10:00 UTC, when the nightly backup holds the box.
+
 ## A final copy
 
 ```sh
