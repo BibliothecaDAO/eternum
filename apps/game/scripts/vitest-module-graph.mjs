@@ -9,9 +9,23 @@ const isStylesheet = (mod) => /\.css($|\?)/.test(mod.id);
 const importsOf = (mod) =>
   isStylesheet(mod) ? [] : [...(mod.ssrImportedModules ?? []), ...(mod.importedModules ?? [])];
 
+const LATE_IMPORT = /\bimport\(\s*(?:\/\*[^*]*\*\/\s*)?["']([^"']+)["']/g;
+const IMPORT_AT_ONCE = /\b(?:from|import)\s*["']([^"']+)["']/g;
+
+const urlsIn = (code, form) => new Set([...code.matchAll(form)].map(([, url]) => url));
+
+const importedLateBy = (mod) => {
+  const { ssrTransformResult: ssr, transformResult: web } = mod;
+  const late = new Set([...(ssr?.dynamicDeps ?? []), ...urlsIn(web?.code ?? "", LATE_IMPORT)]);
+  const atOnce = new Set([...(ssr?.deps ?? []), ...urlsIn(web?.code ?? "", IMPORT_AT_ONCE)]);
+  return (imported) => late.has(imported.url) && !atOnce.has(imported.url);
+};
+
 /** The modules loaded with this one: those its code imports only later, by a call, are left out. */
-export const importedAtOnce = (mod) =>
-  importsOf(mod).filter((imported) => mod.staticImportedUrls?.has(imported.url) ?? true);
+export const importedAtOnce = (mod) => {
+  const isLate = importedLateBy(mod);
+  return importsOf(mod).filter((imported) => !isLate(imported));
+};
 
 export const reachOf = (start, follow = importsOf) => {
   const seen = new Set();
