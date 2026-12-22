@@ -20,7 +20,8 @@ export type HudSurface =
   | "army"
   | "army-lost"
   | "shop"
-  | "cart";
+  | "cart"
+  | "achievements";
 
 type PlacesState = {
   surface: HudSurface | null;

@@ -1785,6 +1785,25 @@ function powerShown({ played }) {
 const CART = wordAt("cart.title");
 const CART_WAITING = [1_200, 300].map(formatExact);
 
+const ACHIEVEMENTS = wordAt("achievements.title");
+const ACHIEVEMENT_ROWS = `document.querySelectorAll("[data-achievement]").length`;
+
+export const LAB_ACHIEVEMENTS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-achievements", play: openTheAchievements, watchMs: 0, verify: achievementsShown },
+];
+
+async function openTheAchievements({ browser, extraScreenshot }) {
+  browser.tapPlace(ACHIEVEMENTS);
+  const rows = await readUntil(() => browser.read(ACHIEVEMENT_ROWS), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("achievements");
+  return { rows };
+}
+
+function achievementsShown({ played }) {
+  return played.rows > 0 ? completed(played) : failed("Achievements must open and list what a Realm can reach", played);
+}
+
 export const LAB_CART_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-cart", play: openTheCart, watchMs: 0, verify: cartShown },

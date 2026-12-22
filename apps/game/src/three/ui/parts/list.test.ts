@@ -112,3 +112,13 @@ it("draws a strong figure in the strong letters, and the figure beside it in the
   expect(styleOf("18,000")).toEqual(APP_LOOK.type.strong);
   expect(styleOf("30,000")).toEqual(APP_LOOK.type.label);
 });
+
+it("draws a row's bar under its words, inside the row", () => {
+  show(
+    listRow({ key: "steps", title: "Steps", detail: "Done", bar: { label: "2 of 5", value: 2, max: 5, segment: 1 } }),
+  );
+  const meter = surface.querySelector("[data-row] [role=meter]")!;
+  expect(meter.getAttribute("aria-label")).toBe("2 of 5");
+  expect(meter.getAttribute("aria-valuenow")).toBe("2");
+  expect(meter.getAttribute("aria-valuemax")).toBe("5");
+});

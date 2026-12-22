@@ -35,6 +35,7 @@ import { ChatPage } from "./hud/chat-page";
 import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
+import { AchievementsSheet } from "./achievements/achievements-sheet";
 import { CartSheet } from "./cart/cart-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
@@ -193,6 +194,7 @@ function FrontierHudBodyView({
     ) : undefined;
   const widePage =
     surface === "research" ||
+    surface === "achievements" ||
     (surface === "season" &&
       headerFacts.store.get("RaceGoal", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
@@ -229,6 +231,8 @@ function FrontierHudBodyView({
   const railSheet =
     surface === "army" && realm && !visit ? (
       <FrontierArmy realm={realm} onClose={close} />
+    ) : surface === "achievements" && own ? (
+      <AchievementsSheet realm={own} onClose={close} />
     ) : surface === "cart" && own ? (
       <CartSheet realm={own} onClose={close} />
     ) : surface === "army-lost" ? (

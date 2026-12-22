@@ -14,12 +14,13 @@ interface MenuInput {
   openSurface: (surface: HudSurface | null) => void;
   feedUnread: number;
   shop: boolean;
+  achievements: boolean;
   remind: boolean;
 }
 
 type MenuDrawing = (look: HudLook, width: number, height: number) => UiNode;
 
-export const useMenuView = ({ form, openSurface, feedUnread, shop, remind }: MenuInput): MenuDrawing => {
+export const useMenuView = ({ form, openSurface, feedUnread, shop, achievements, remind }: MenuInput): MenuDrawing => {
   const navigate = useNavigate();
   const guide = guideLink(useHowToPlay());
   const opens = (surface: HudSurface) => ({ press: () => openSurface(surface) });
@@ -32,6 +33,7 @@ export const useMenuView = ({ form, openSurface, feedUnread, shop, remind }: Men
   const tiles: readonly MenuTile[] = [
     ...(feedInBar(form) ? [] : [feed]),
     { icon: "calendar", label: words.todayWord, open: opens("today") },
+    ...(achievements ? [{ icon: "star", label: words.achievements.title, open: opens("achievements") } as const] : []),
     ...(shop ? [{ icon: "shop", label: words.shop.title, open: opens("shop") } as const] : []),
     {
       icon: "settings",

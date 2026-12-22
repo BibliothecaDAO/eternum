@@ -14,6 +14,7 @@ import {
   unseen,
 } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { barOf, type BarOptions } from "./bar";
 
 interface RowOptions {
   key: string;
@@ -23,6 +24,7 @@ interface RowOptions {
   title: string | UiNode;
   detail?: string;
   wraps?: boolean;
+  bar?: Pick<BarOptions, "label" | "value" | "max" | "segment" | "tint">;
   end?: UiChildren;
   controls?: UiChildren;
   chosen?: boolean;
@@ -46,7 +48,7 @@ interface RowFigure {
 interface ListOptions<Entry> {
   key: string;
   entries: readonly Entry[];
-  rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps">;
+  rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps" | "bar">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
   heads?: { title: string; figures: readonly string[] };
@@ -87,12 +89,13 @@ export const listOf = (look: UiLook) => {
   const { tone, type, radius } = look;
   const rule = (): UiBox => column([], { height: RULE, silent: true });
 
-  const wordsOf = ({ title, detail, wraps, disabled }: RowOptions): UiBox => {
+  const wordsOf = ({ title, detail, wraps, bar, disabled }: RowOptions): UiBox => {
     const strength = disabled ? FAINT : 1;
     return column(
       [
         typeof title === "string" ? text(title, type.strong, fainter(tone.ink, strength), { lines: 1 }) : title,
         detail !== undefined && text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 }),
+        bar && row([barOf(look)({ ...bar, grow: 1 })], { pad: [4, 0, 0, 0] }),
       ],
       { grow: 1 },
     );

@@ -69,6 +69,7 @@ const HUD_SURFACE_SWEEP = {
   "army-lost": "army-lost",
   shop: "shop",
   cart: "cart",
+  achievements: "achievements",
 } as const satisfies Record<HudSurface, PanelSweepId>;
 
 const SELECTION_CARD_SWEEP = {

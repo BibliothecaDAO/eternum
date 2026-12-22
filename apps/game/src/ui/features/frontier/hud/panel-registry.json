@@ -304,6 +304,14 @@
     "local": { "kind": "lab-game", "scenario": "cart", "action": "open-cart" },
     "dev": { "action": "lab-only" }
   },
+  "achievements": {
+    "label": "Achievements",
+    "category": "hud-surface",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet][aria-label='Achievements']",
+    "local": { "kind": "lab-game", "scenario": "achievements", "action": "open-place", "target": "Achievements" },
+    "dev": { "action": "lab-only" }
+  },
   "chat": {
     "label": "Chat",
     "category": "hud-surface",

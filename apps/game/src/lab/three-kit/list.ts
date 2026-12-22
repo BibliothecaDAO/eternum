@@ -57,6 +57,12 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
         kit.listRow({ key: "own", title: "Your own row", own: true }),
         kit.listRow({ key: "refused", pictureUrl, title: "Out of reach", detail: "Why", disabled: true, press }),
         kit.listRow({ key: "address", title: "An address", href: "#gallery" }),
+        kit.listRow({
+          key: "steps",
+          title: "A row with its steps",
+          detail: "Two done of five",
+          bar: { label: "2 of 5", value: 2.5, max: 5, segment: 1 },
+        }),
         kit.listRow({ key: "event", time: "12:40", title: "What happened" }),
         kit.listRow({
           key: "controls",
