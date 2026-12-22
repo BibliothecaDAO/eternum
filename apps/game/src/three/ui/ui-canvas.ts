@@ -27,9 +27,10 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 
-import { UI_ATLAS_PX, UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer } from "./ui-atlas";
+import { UI_ATLAS_PX, UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import type { UiColor, UiImage, UiMove, UiPaint, UiRing, UiText } from "./ui-node";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
+import { cutInNine, repeated, tileFor, type TilePiece, tileSidePx, type UiTile } from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiPainter } from "./ui-view";
 
@@ -165,6 +166,7 @@ export class UiCanvas implements UiPainter {
         },
         clip,
       );
+    if (paint.tile) return this.tile(x, y, width, height, tileFor(paint.tile, height), clip);
     const face = {
       fill,
       fillTo,
@@ -240,6 +242,60 @@ export class UiCanvas implements UiPainter {
         };
         this.sprite(`${key}|${left}|${top}`, tileX, tileY, wide, tall, tint, clip, draw, node.grey);
       }
+  }
+
+  private tile(x: number, y: number, width: number, height: number, tile: UiTile, clip: UiClip): void {
+    const { raster } = this;
+    const side = tileSidePx(tile, raster);
+    const drawn = this.painted(`tile|${tile.key}|${raster}`, side, (pen) => {
+      pen.scale(raster, raster);
+      pen.translate(tile.out, tile.out);
+      tile.draw(pen);
+    });
+    if (drawn) this.pieces(cutInNine(this.inPixels(x, y, width, height, tile.out), tile, raster), drawn, 1, clip);
+    const { grain } = tile;
+    if (!grain) return;
+    const grainSide = Math.round(grain.size * raster);
+    const grained = this.painted(`grain|${grain.key}|${raster}`, grainSide, (pen) => {
+      pen.scale(raster, raster);
+      grain.draw(pen);
+    });
+    const inside = this.inPixels(x, y, width, height, -grain.inset);
+    if (grained) this.pieces(repeated(inside, grainSide), grained, grain.strength, clip);
+  }
+
+  private painted(key: string, side: number, draw: (pen: CanvasRenderingContext2D) => void): UiSprite | null {
+    const sprite = this.atlas.sprite(key, side, side, draw);
+    if (!sprite) this.full = true;
+    return sprite;
+  }
+
+  private inPixels(x: number, y: number, width: number, height: number, out: number) {
+    const { x: right, y: down, scale } = this.move;
+    const pixel = (value: number) => Math.round(value * this.ratio);
+    const [left, top] = [pixel(right + (x - out) * scale), pixel(down + (y - out) * scale)];
+    const [end, foot] = [pixel(right + (x + width + out) * scale), pixel(down + (y + height + out) * scale)];
+    return { x: left, y: top, width: end - left, height: foot - top };
+  }
+
+  private pieces(pieces: readonly TilePiece[], sprite: UiSprite, strength: number, clip: UiClip): void {
+    const fill: UiColor = [1, 1, 1, strength];
+    const shown = this.onScreen(clip);
+    for (const { x, y, width, height, source } of pieces) {
+      const from = [sprite.left + source.left, sprite.top + source.top, source.width, source.height];
+      this.put(
+        {
+          x: x / this.ratio,
+          y: y / this.ratio,
+          width: width / this.ratio,
+          height: height / this.ratio,
+          source: from.map((value) => value / UI_ATLAS_PX) as [number, number, number, number],
+          fill,
+          kind: KIND.sprite,
+        },
+        shown,
+      );
+    }
   }
 
   dispose(): void {

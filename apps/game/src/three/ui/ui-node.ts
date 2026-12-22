@@ -1,3 +1,5 @@
+import type { UiTile } from "./ui-tile";
+
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
 export type UiInsets = readonly [top: number, right: number, bottom: number, left: number];
 
@@ -28,6 +30,7 @@ export interface UiPaint {
   borderDash?: readonly [drawn: number, gap: number];
   radius?: number;
   hexagon?: boolean;
+  tile?: UiTile;
   shadow?: number;
   glow?: { color: UiColor; radius: number };
 }
