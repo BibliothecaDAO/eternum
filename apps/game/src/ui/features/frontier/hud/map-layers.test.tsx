@@ -10,9 +10,9 @@ import {
   type ExpeditionRules,
   expeditionDayEndsAt,
   readExpeditionRules,
+  realmPlaceInLayer,
   setBlockTimestampSource,
   structureMapPosition,
-  viewInLayer,
 } from "@bibliothecadao/eternum";
 import {
   deepCenter,
@@ -246,7 +246,7 @@ describe("the shared Deep in the map layer menu", () => {
     expect(seen.current?.layers).toEqual([0]);
     act(() => seen.current!.go(0));
     expect(requestLayerView).toHaveBeenCalledTimes(1);
-    expect(requestLayerView).toHaveBeenCalledWith(viewInLayer(rules, { col: site.x, row: site.y }, 0));
+    expect(requestLayerView).toHaveBeenCalledWith({ col: site.x, row: site.y });
   });
 
   it("keeps explored Veil and Hollow tiles in scope and visible when switching layers with zero armies", () => {
@@ -258,6 +258,7 @@ describe("the shared Deep in the map layer menu", () => {
         value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 100 },
       },
       spireLoreFact(),
+      { model: "HomeAspect", key: "0xa59", value: { game_id: 1, home: realm.entity_id, aspect: 3 } },
     ] as never);
     context.store = store;
     const rules = readExpeditionRules(store, 1)!;
@@ -265,8 +266,9 @@ describe("the shared Deep in the map layer menu", () => {
     clockAt(store, now);
     const site = structureMapPosition(store, realm)!;
     const origin = { col: site.x, row: site.y };
-    const veil = viewInLayer(rules, origin, 1);
-    const hollow = viewInLayer(rules, origin, 2);
+    const veil = realmPlaceInLayer(store, realm, 1, now)!;
+    const hollow = realmPlaceInLayer(store, realm, 2, now)!;
+    expect([veil.col, hollow.col]).toEqual([origin.col, 250]);
 
     store.applyFacts([
       {

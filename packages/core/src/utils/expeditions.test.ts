@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  aspects,
   BiomeIdToType,
   BiomeType,
+  BiomeTypeToId,
   ResourcesIds,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
@@ -9,6 +11,7 @@ import {
 import * as timestamp from "./timestamp";
 import {
   armyEtherealLayer,
+  EXPEDITION_LAYERS,
   cameraLayer,
   dayOf,
   entityHomeNamespace,
@@ -16,7 +19,6 @@ import {
   expeditionDayEndsAt,
   expeditionDepth,
   expeditionRealmSite,
-  expeditionSpireTile,
   isArmyCrossing,
   isAtExpeditionSpire,
   isEtherealTile,
@@ -28,14 +30,15 @@ import {
   siteHoldsOath,
   siteReward,
   spireEtherealView,
-  viewInLayer,
-  regionSpire,
+  realmPlaceInLayer,
   LOCAL_VIEW_REACH,
   expeditionLandAt,
   expeditionRegionSquare,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
+import vectors from "../data/realm-layer-vectors.json";
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const structure = (overrides: { realm_id?: number; category?: StructureType } = {}) =>
   ({
@@ -152,7 +155,10 @@ describe("liveHomeArmies", () => {
     },
   });
   const atFloor = (seconds: number) =>
-    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentDefaultTick: seconds } as never);
+    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({
+      currentBlockTimestamp: seconds,
+      currentDefaultTick: seconds,
+    } as never);
 
   it("counts today's armies, and none from an earlier day once the day rolls over", () => {
     // Day 0's region rows are 0..39 (spacing 10, four rows of regions a day); day 1's are 40..79.
@@ -187,65 +193,74 @@ describe("liveHomeArmies", () => {
   });
 
   describe("a look into a spire's Ethereal layer", () => {
-    // Realm 42's spire on day 0's surface (rows 0..9); Ethereal I below is rows 10..19, Ethereal II rows 20..29.
-    const spire = { col: 24, row: 5, realm: { game_id: 7, entity_id: 42 } as never };
+    const realm = { game_id: 7, entity_id: 42 } as never;
+    const facts = { ...expeditionRules, HomeAspect: { aspect: 2 } };
 
-    it("goes to the realm's army in the Ethereal layer today", () => {
-      const store = armiesStore(expeditionRules, [army(1, 6), army(2, 25)]);
+    it("goes to the realm's army in that layer today", () => {
+      const store = armiesStore(facts, [army(1, 6), army(2, 25)]);
       atFloor(rules.startMainAt + 60);
-      expect(spireEtherealView(store as never, spire)).toEqual({ col: 25, row: 25 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toEqual({ col: 25, row: 25 });
     });
 
-    it("goes to Veil straight below the spire while none of the realm's armies is there", () => {
-      const store = armiesStore(expeditionRules, [army(1, 6), army(2, 25, 1_000n, 99)]);
+    it("goes to the realm's own Veil and its Aspect's Hollow while none of its armies is there", () => {
+      const store = armiesStore(facts, [army(1, 6), army(2, 25, 1_000n, 99)]);
       atFloor(rules.startMainAt + 60);
-      expect(spireEtherealView(store as never, spire)).toEqual({ col: 24, row: 15 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 1 })).toEqual({ col: 415, row: 15 });
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toEqual({ col: 15, row: 25 });
+    });
+
+    it("has no Hollow to show while the realm's Aspect is unknown", () => {
+      const store = armiesStore(expeditionRules, []);
+      atFloor(rules.startMainAt + 60);
+      expect(spireEtherealView(store as never, { realm, targetDepth: 2 })).toBeNull();
+      expect(realmPlaceInLayer(store as never, realm, 1, rules.startMainAt + 60)).toEqual({ col: 415, row: 15 });
     });
   });
+});
 
-  it("finds the same spot in each layer of its region, from the surface or from any Ethereal layer", () => {
-    // Day 0, spacing 10: the surface is rows 0..9, Ethereal I rows 10..19, II rows 20..29, III rows 30..39.
-    const layers = [0, 1, 2, 3] as const;
-    expect(layers.map((layer) => viewInLayer(rules, { col: 24, row: 7 }, layer))).toEqual([
-      { col: 24, row: 7 },
-      { col: 24, row: 17 },
-      { col: 24, row: 27 },
-      { col: 24, row: 37 },
+describe("the places and the land shared with the contract", () => {
+  const { season, places, land } = vectors;
+  const calendar = {
+    seed: BigInt(season.seed),
+    startMainAt: season.start_main_at,
+    endAt: season.end_at,
+    scheduledEndAt: season.scheduled_end_at,
+    dayUnitSeconds: season.day_unit_seconds,
+    spacing: release.definition.settlement.spacing,
+  };
+
+  it("cover two realms of every Aspect on the first and the last day", () => {
+    const last = dayOf(calendar, calendar.endAt - 1)!.index;
+    const cells = places.map(({ aspect, region, day }) => `${aspect}:${region}:${day}`);
+    expect(new Set(cells).size).toBe(aspects.length * 2 * 2);
+    expect(new Set(places.map(({ day }) => day))).toEqual(new Set([0, last]));
+    expect(new Set(places.map(({ aspect }) => aspect))).toEqual(new Set(aspects.map(({ id }) => id)));
+  });
+
+  it.each(places)("places realm $region of Aspect $aspect in every layer on day $day", (place) => {
+    const { region, aspect, timestamp } = place;
+    const at = EXPEDITION_LAYERS.map((layer) => expeditionRealmSite(calendar, region, timestamp, { layer, aspect })!);
+    const centre = (index: number) => index * calendar.spacing + calendar.spacing / 2;
+    expect(at.map(({ col, row }) => [col, row])).toEqual(place.regions.map((region) => region.map(centre)));
+  });
+
+  it("draws the contract's land under unopened tiles at the map's far end on the last day", () => {
+    expect(land.spacing).toBeGreaterThanOrEqual(calendar.spacing);
+    const store = storeWith({
+      SliceRules: { ...release.definition.rules, day_unit_seconds: season.day_unit_seconds },
+      GameRegistry: season,
+      SettlementRules: { spacing: land.spacing },
+    });
+    const drawn = land.tiles.map(([col, row]) => [
+      col,
+      row,
+      BiomeTypeToId[expeditionLandAt(store as never, 7, { col: col!, row: row!, alt: false })!],
     ]);
-    expect(layers.map((layer) => viewInLayer(rules, { col: 24, row: 23 }, layer).row)).toEqual([3, 13, 23, 33]);
-    // Day 1's surface starts at row 40: its layers stay in day 1.
-    expect(viewInLayer(rules, { col: 3, row: 71 }, 0)).toEqual({ col: 3, row: 41 });
-  });
-
-  it("finds the realm's own spire on the surface, and the spot under it in each Ethereal layer of the region", () => {
-    const now = dayStart(1) + 60;
-    const own = expeditionSpireTile(rules, structure(), now)!;
-    const site = expeditionRealmSite(rules, entityHomeNamespace(3), now)!;
-    for (const layer of [0, 1, 2, 3])
-      expect(regionSpire(rules, { col: site.col - 2, row: site.row + layer * rules.spacing + 1 })).toEqual({
-        col: own.col,
-        row: own.row + layer * rules.spacing,
-      });
+    expect(drawn).toEqual(land.tiles);
   });
 });
 
 describe("expedition spire", () => {
-  // Realm 3's day-1 site is (25, 45), an odd row.
-  const realm = (id: number) =>
-    ({
-      game_id: 7,
-      entity_id: id,
-      base: { category: StructureType.Realm },
-      metadata: { realm_id: 3 },
-    }) as never;
-
-  it("stands on the home ring's tile in direction (day % 6) and turns one step each day", () => {
-    // Day 1: the site's neighbour in direction 1 on odd row 45 is (25, 46).
-    expect(expeditionSpireTile(rules, realm(3), dayStart(1) + 10)).toEqual({ col: 25, row: 46 });
-    // Day 2: site (25, 85), direction 2 on odd row 85 is (24, 86).
-    expect(expeditionSpireTile(rules, realm(3), dayStart(2) + 10)).toEqual({ col: 24, row: 86 });
-  });
-
   it("takes an army on the spire or beside it, and nowhere else", () => {
     const spire = { col: 25, row: 46 };
     expect(isAtExpeditionSpire(spire, { x: 25, y: 46 })).toBe(true);
@@ -398,7 +413,6 @@ it("has no season day or map site before the exact start", () => {
   for (const now of [0, 86400, late.startMainAt - 1]) {
     expect(dayOf(late, now)).toBeNull();
     expect(expeditionRealmSite(late, 1, now)).toBeNull();
-    expect(expeditionSpireTile(late, structure(), now)).toBeNull();
     vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
     expect(
       structureMapPosition(

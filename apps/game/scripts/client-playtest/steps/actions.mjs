@@ -62,7 +62,7 @@ import {
   sheetButton,
   sheetRegion,
   spireArmyPicked,
-  spireCardOffersDepths,
+  spireCardOffers,
   tileRegion,
   tokensShowTheChainsCounts,
   zoomOutAndIn,
@@ -109,7 +109,7 @@ export const ACTION_STEPS = [
 export const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffersDepths },
+  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
   clickToResultStep(
     "enter-depth",
     "EnterDepth",

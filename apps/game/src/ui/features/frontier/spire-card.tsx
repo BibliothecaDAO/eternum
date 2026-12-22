@@ -70,6 +70,7 @@ const SELECTED_SPIRE_MODELS = [
   "SettlementRules",
   "Structure",
   "RealmResearch",
+  "HomeAspect",
   "ExpeditionSpire",
 ] as const;
 
@@ -84,12 +85,13 @@ type Spire = ExpeditionSpireView;
 export const useSelectedSpire = (): Spire | null => {
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
+  const viewer = useAccountAddress();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
       isMapView && selected
-        ? (expeditionSpireAt(store, configManager.getActiveGameId(), selected, blockTimestamp) ?? null)
+        ? (expeditionSpireAt(store, configManager.getActiveGameId(), selected, blockTimestamp, viewer) ?? null)
         : null,
-    [isMapView, selected],
+    [isMapView, selected, viewer],
   );
   return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
@@ -149,14 +151,13 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
       ? armies.find((army) => isAtExpeditionSpire(spire, at(army)))
       : armies.find((army) => army.explorerId === selectedId);
   const position = actor && at(actor);
-  const sourceDepth = spire.targetDepth === 3 ? 2 : spire.targetDepth === 2 ? 1 : 0;
+  const sourceDepth = spire.targetDepth - 1;
   const depthNow = actor?.ethereal ?? sourceDepth;
   const beside = position !== undefined && depthNow === sourceDepth && isAtExpeditionSpire(spire, position);
   const approach = useOrderAt(useApproachTile(spire, actor !== undefined && depthNow === sourceDepth && !beside));
 
   const sharedDeep = hasSharedDeep(store, gameId);
-  const offered = spire.targetDepth === undefined ? ([1, 2, 3] as const) : [spire.targetDepth];
-  const depths = offered.filter((depth) => depth <= spire.deepest);
+  const depths = [spire.targetDepth].filter((depth) => depth <= spire.deepest);
   const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
   const day =
     deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
@@ -180,14 +181,11 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
         open: block !== "syncing",
       };
     }
-    if (spire.targetDepth !== undefined) return { why: null, open: true };
-    const landing = { game_id: gameId, alt: false, col: position.x, row: position.y + depth * rules.spacing };
-    if (store.get("TileOccupancy", landing)) return { why: words.spire.landingTaken, open: false };
     return { why: null, open: true };
   };
 
   const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
-  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth ?? ""}`;
+  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth}`;
   const failure = failed?.context === failureContext ? failed.failure : null;
   const entering = useInFlight("army", actor?.explorerId ?? null) !== undefined;
 

@@ -40,6 +40,7 @@ import {
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
 import { sharedWords, aspectName, layerName, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
@@ -48,6 +49,7 @@ import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { words } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
+import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
 
 const ARMY = SPIRE_ARMY;
@@ -285,18 +287,32 @@ describe("discovered expedition Spires", () => {
 
   it("does not invent a portal before discovery or carry it into tomorrow", () => {
     const { store, rules } = discoveredSpireDay();
+    const leadingTo = (at = NOW) => expeditionSpires(store, 1, at).map(({ targetDepth }) => targetDepth);
     const [lit] = expeditionSpires(store, 1, NOW);
-    expect(expeditionSpires(store, 1, NOW)).toHaveLength(1);
-    expect(expeditionSpireAt(store, 1, lit!, NOW)).toEqual(lit);
-    expect(expeditionSpireAt(store, 1, { col: lit!.col + 1, row: lit!.row }, NOW)).toBeUndefined();
-    expect(expeditionSpires(store, 1, expeditionDayEndsAt(rules, NOW))).toEqual([]);
-    expect(expeditionSpireAt(store, 1, lit!, expeditionDayEndsAt(rules, NOW))).toBeUndefined();
+    expect(leadingTo()).toEqual([1, 3]);
+    expect(expeditionSpireAt(store, 1, lit!, NOW, null)).toEqual(lit);
+    expect(expeditionSpireAt(store, 1, { col: lit!.col + 1, row: lit!.row }, NOW, null)).toBeUndefined();
+    expect(leadingTo(expeditionDayEndsAt(rules, NOW))).toEqual([3]);
+    expect(expeditionSpireAt(store, 1, lit!, expeditionDayEndsAt(rules, NOW), null)).toBeUndefined();
     const discovered = [...store.rows("ExpeditionSpire")][0]!;
     store.applyFacts([{ model: "ExpeditionSpire", key: store.wireKeyOf("ExpeditionSpire", discovered)!, value: null }]);
-    expect(expeditionSpires(store, 1, NOW)).toEqual([]);
-    expect(expeditionSpireAt(store, 1, lit!, NOW)).toBeUndefined();
+    expect(leadingTo()).toEqual([3]);
+    expect(expeditionSpireAt(store, 1, lit!, NOW, null)).toBeUndefined();
     expect(armyRealmSpire(store, 1, ARMY, NOW)).toBeNull();
   });
+});
+
+it("answers the Hollow's shared Spire with the viewer's own realm, and only for a realm that knows Spire lore", () => {
+  const { store, startsAt, opensOn } = deepSpireScenario("grown");
+  const own = store.require("Structure", { game_id: 1, entity_id: 7 });
+  store.applyFacts([spireLoreFact(9)] as never);
+  const realmAt = (viewer: bigint) => expeditionSpireAt(store, 1, opensOn, startsAt, viewer)?.realm.entity_id;
+  expect(realmAt(0x111n)).toBe(own.entity_id);
+  expect(realmAt(0x222n)).toBe(9n);
+  expect(expeditionSpireAt(store, 1, opensOn, startsAt, null)?.targetDepth).toBe(3);
+  expect(expeditionSpireAt(store, 1, { ...opensOn, col: opensOn.col + 1 }, startsAt, null)).toBeUndefined();
+  store.applyFacts([researchedFact(nativeResearchConstants.LORE_RESEARCH, 0)] as never);
+  expect(realmAt(0x111n)).toBe(9n);
 });
 
 it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep when the day is %s", async (variant) => {

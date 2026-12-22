@@ -1,7 +1,7 @@
 import { StructureType, TileOccupier } from "@bibliothecadao/types";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
-import { readExpeditionRules, viewInLayer } from "../utils/expeditions";
+import { expeditionRealmSite, readExpeditionRules } from "../utils/expeditions";
 import { setBlockTimestampSource } from "../utils/timestamp";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import type { GameSyncFact } from "./game-sync-types";
@@ -1003,9 +1003,8 @@ describe("WorldSpatialProjection", () => {
     const { projection, source, writeExpeditionRules, writeTile } = createHarness();
     writeExpeditionRules(100, 100, 100);
     const rules = readExpeditionRules(source, 13)!;
-    const surface = { col: 50, row: 50 };
-    const veil = viewInLayer(rules, surface, 1);
-    const hollow = viewInLayer(rules, surface, 2);
+    const veil = expeditionRealmSite(rules, 1, rules.startMainAt, { layer: 1 })!;
+    const hollow = expeditionRealmSite(rules, 1, rules.startMainAt, { layer: 2, aspect: 3 })!;
 
     writeTile("veil-tile", { col: veil.col, row: veil.row, occupierId: 0, occupierType: 0 });
     writeTile("hollow-tile", { col: hollow.col, row: hollow.row, occupierId: 0, occupierType: 0 });

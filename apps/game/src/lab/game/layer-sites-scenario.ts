@@ -12,7 +12,7 @@ import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { armyProgress, revealedTile } from "./spire-scenario";
 import { layerBiomeAt, type PersonalLayer } from "@/three/terrain/layer-biomes";
-import { etherealDepthsScenario } from "./ethereal-depths-scenario";
+import { etherealDepthsScenario, layerArrivals } from "./ethereal-depths-scenario";
 
 const GUARD_COUNT = 2_000n * RESOURCE_PRECISION_BIGINT;
 const DEPTHS = [0, 1, 2] as const;
@@ -60,15 +60,14 @@ const rowFact = <Model extends keyof NativeRows>(model: Model, key: string, valu
 export function layerSitesScenario(daySpent: number): LabScenario {
   const scenario = etherealDepthsScenario();
   const { store } = scenario;
-  store.applyFacts([1, 2, 3].map((depth) => ({ model: "TileOccupancy", key: `0xef${depth}`, value: null })) as never);
   const rules = readExpeditionRules(store, 1)!;
-  const army = store.entityOccupancy(1, SPIRE_ARMY)!;
+  const arrivals = layerArrivals(store, scenario.startsAt);
   const troops = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const day = store.require("ArmyDay", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const climate = store.require("SliceRules", { game_id: 1 }).biome_climate_config;
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const facts: LabFact[] = DEPTHS.flatMap((depth) => {
-    const at = { col: army.col, row: army.row + depth * rules.spacing };
+    const at = arrivals[depth];
     const ground =
       depth === 0
         ? getHexesWithinRadius(at.col, at.row, OPEN_RADIUS + 1)

@@ -7,7 +7,7 @@ import { reachableDepth } from "./realm-research";
 import { BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
+import { type ContractAddress, getNeighborHexes, StructureType } from "@bibliothecadao/types";
 import { getBlockTimestamp } from "./timestamp";
 import { journeyDistance } from "./travel";
 import { dayOf, mapDay } from "./days";
@@ -15,6 +15,7 @@ import { nativeRingConstants } from "../../../../contracts/l3/world-native/schem
 import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
 import { entityMapPosition } from "./tile";
+import { isViewerOwner } from "./viewer";
 
 export * from "./days";
 
@@ -258,39 +259,23 @@ export const liveHomeArmies = (
   return armies.filter((army) => isArmyCurrent(store, gameId, army.explorer_id, floor));
 };
 
-/**
- * Where a look into a lit spire's Ethereal layer goes: its realm's army there today, else Ethereal I straight below the
- * spire, where an army beside it lands (enter_depth keeps its column).
- */
 export const spireEtherealView = (
   store: Pick<NativeFactStore, "get" | "require" | "armiesAtHome" | "entityOccupancy">,
-  spire: { col: number; row: number; realm: NativeRows["Structure"]; targetDepth?: EtherealLayer },
-): { col: number; row: number } => {
-  const gameId = spire.realm.game_id;
+  spire: { realm: NativeRows["Structure"]; targetDepth: EtherealLayer },
+): { col: number; row: number } | null => {
+  const { realm, targetDepth } = spire;
+  const gameId = realm.game_id;
   const rules = readExpeditionRules(store, gameId);
   if (!rules) throw new Error("A spire lights only in an expedition game");
-  if (spire.targetDepth === 3 && hasSharedDeep(store, gameId))
-    return deepViewFor(store, gameId, spire.realm.entity_id, rules.spacing);
-  const inEthereal = liveHomeArmies(store, Number(spire.realm.entity_id), gameId)
+  if (targetDepth === DEEP_DEPTH && hasSharedDeep(store, gameId))
+    return deepViewFor(store, gameId, realm.entity_id, rules.spacing);
+  const inEthereal = liveHomeArmies(store, Number(realm.entity_id), gameId)
     .map((army) => entityMapPosition(store, gameId, army.explorer_id))
-    .find((at) =>
-      spire.targetDepth ? expeditionDepth(rules, at) === spire.targetDepth : expeditionDepth(rules, at) > 0,
-    );
-  return inEthereal ? { col: inEthereal.x, row: inEthereal.y } : viewInLayer(rules, spire, spire.targetDepth ?? 1);
+    .find((at) => expeditionDepth(rules, at) === targetDepth);
+  return inEthereal
+    ? { col: inEthereal.x, row: inEthereal.y }
+    : realmPlaceInLayer(store, realm, targetDepth, getBlockTimestamp().currentBlockTimestamp);
 };
-
-/**
- * The same spot of a region in another of its layers, the day's surface (0) or an Ethereal layer: the contract lays each
- * layer a region down the same map, column kept, so a view switches layer by moving the camera that many regions.
- */
-export const viewInLayer = (
-  rules: ExpeditionRules,
-  at: { col: number; row: number },
-  layer: 0 | EtherealLayer,
-): { col: number; row: number } => ({
-  col: at.col,
-  row: at.row + (layer - expeditionDepth(rules, { y: at.row })) * rules.spacing,
-});
 
 export { entityHomeNamespace } from "./entity-home";
 
@@ -356,9 +341,22 @@ export const expeditionRealmSite = (
   rules: ExpeditionRules,
   regionId: number,
   nowSeconds: number,
+  { layer, aspect }: { layer: 0 | EtherealLayer; aspect?: number } = { layer: 0 },
 ): { col: number; row: number } | null => {
   const day = mapDay(rules, nowSeconds);
-  return day && realmSiteOnDay(rules, regionId, day.index);
+  const region = layer === HOLLOW_DEPTH ? aspect : regionId;
+  return day && region !== undefined ? realmSiteOnDay(rules, region, day.index, layer) : null;
+};
+
+export const realmPlaceInLayer = (
+  store: Pick<NativeFactStore, "get">,
+  realm: Pick<NativeRows["Structure"], "game_id" | "entity_id">,
+  layer: 0 | EtherealLayer,
+  nowSeconds: number,
+): { col: number; row: number } | null => {
+  const rules = readExpeditionRules(store, realm.game_id);
+  const aspect = store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
+  return rules && expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), nowSeconds, { layer, aspect });
 };
 
 const expeditionRealmEntrySite = (
@@ -369,38 +367,14 @@ const expeditionRealmEntrySite = (
   expeditionRealmSite(rules, regionId, nowSeconds) ??
   (nowSeconds < rules.startMainAt ? realmSiteOnDay(rules, regionId, 0) : null);
 
-const realmSiteOnDay = (rules: ExpeditionRules, regionId: number, day: number): { col: number; row: number } => {
-  const half = Math.floor(rules.spacing / 2);
-  return { col: (regionId - 1) * rules.spacing + half, row: day * 4 * rules.spacing + half };
-};
-
-/**
- * The day's spire, which depth research lights: the home-ring tile in direction (day % 6) around today's site, turning one
- * step each day. The contract's enter_depth takes an army on or beside it; nothing stores it.
- */
-export const expeditionSpireTile = (
+const realmSiteOnDay = (
   rules: ExpeditionRules,
-  structure: NativeRows["Structure"],
-  nowSeconds: number,
-): { col: number; row: number } | null => {
-  const site = expeditionRealmSite(rules, entityHomeNamespace(structure.entity_id), nowSeconds);
-  return site && regionSpire(rules, site);
-};
-
-/**
- * The spire of the region a tile lies in, at its spot in the tile's own layer: the spire itself on that day's surface,
- * the spot under it in an Ethereal layer. The spire is the home-ring tile in direction (day % 6) around the realm's
- * site, which the region's column and the tile's day name. A view through a spire dives in and out there, inside the
- * region it shows.
- */
-export const regionSpire = (rules: ExpeditionRules, at: { col: number; row: number }): { col: number; row: number } => {
+  regionId: number,
+  day: number,
+  layer: 0 | EtherealLayer = 0,
+): { col: number; row: number } => {
   const half = Math.floor(rules.spacing / 2);
-  const day = Math.floor(expeditionBand(rules, { y: at.row }) / 4);
-  const site = { col: Math.floor(at.col / rules.spacing) * rules.spacing + half, row: day * 4 * rules.spacing + half };
-  const direction = day % 6;
-  const spire = getNeighborHexes(site.col, site.row).find((hex) => hex.direction === direction);
-  if (!spire) throw new Error(`No hex in direction ${direction} around the expedition site`);
-  return { col: spire.col, row: spire.row + expeditionDepth(rules, { y: at.row }) * rules.spacing };
+  return { col: (regionId - 1) * rules.spacing + half, row: (day * 4 + layer) * rules.spacing + half };
 };
 
 export const expeditionRegionSquare = (spacing: number): { first: number; last: number } => {
@@ -455,7 +429,7 @@ export type ExpeditionSpireView = {
   col: number;
   row: number;
   deepest: number;
-  targetDepth?: EtherealLayer;
+  targetDepth: EtherealLayer;
   realm: NativeRows["Structure"];
 };
 
@@ -469,29 +443,51 @@ function realmSpires(
   const deepest = reachableDepth(store, realm.game_id, realm.entity_id) ?? 0;
   const epoch = mapDay(rules, nowSeconds)?.index;
   if (epoch === undefined) return [];
-  return ETHEREAL_LAYERS.flatMap((targetDepth) => {
+  const foundSpire = (depth: number) => {
     const spire = store.get("ExpeditionSpire", {
       game_id: realm.game_id,
       structure_id: realm.entity_id,
       epoch,
-      depth: targetDepth - 1,
+      depth,
     });
-    return spire?.location ? [{ col: spire.location.x, row: spire.location.y, deepest, targetDepth, realm }] : [];
+    return spire?.location && { col: spire.location.x, row: spire.location.y };
+  };
+  const hollowSpire = () => (deepest > 0 ? realmPlaceInLayer(store, realm, HOLLOW_DEPTH, nowSeconds) : null);
+  return ETHEREAL_LAYERS.flatMap((targetDepth) => {
+    const at = targetDepth === DEEP_DEPTH ? hollowSpire() : foundSpire(targetDepth - 1);
+    return at ? [{ ...at, deepest, targetDepth, realm }] : [];
   });
 }
 
+const homesWithSpireAt = (
+  store: Pick<NativeFactStore, "get" | "inGame" | "spiresAt">,
+  gameId: number,
+  { col, row }: { col: number; row: number },
+): bigint[] => {
+  const rules = readExpeditionRules(store, gameId);
+  if (!rules) return [];
+  if (expeditionDepth(rules, { y: row }) !== HOLLOW_DEPTH)
+    return [...store.spiresAt(gameId, col, row)].map((spire) => spire.structure_id);
+  const half = Math.floor(rules.spacing / 2);
+  if (col % rules.spacing !== half || row % rules.spacing !== half) return [];
+  const aspect = Math.floor(col / rules.spacing) + 1;
+  return [...store.inGame("HomeAspect", gameId)].filter((home) => home.aspect === aspect).map(({ home }) => home);
+};
+
 export const expeditionSpireAt = (
-  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "spiresAt">,
+  store: Pick<NativeFactStore, "get" | "require" | "requireOrAbsent" | "inGame" | "spiresAt">,
   gameId: number,
   at: { col: number; row: number },
   nowSeconds: number,
+  viewer: ContractAddress | null,
 ): ExpeditionSpireView | undefined => {
-  for (const spire of store.spiresAt(gameId, at.col, at.row)) {
-    const realm = store.get("Structure", { game_id: gameId, entity_id: spire.structure_id });
-    const view = realm && realmSpires(store, realm, nowSeconds).find((lit) => lit.targetDepth === spire.depth + 1);
-    if (view && view.col === at.col && view.row === at.row) return view;
-  }
-  return undefined;
+  const lit = homesWithSpireAt(store, gameId, at).flatMap((home) => {
+    const realm = store.get("Structure", { game_id: gameId, entity_id: home });
+    return realm
+      ? realmSpires(store, realm, nowSeconds).filter(({ col, row }) => col === at.col && row === at.row)
+      : [];
+  });
+  return lit.find(({ realm }) => isViewerOwner(realm.owner, viewer)) ?? lit[0];
 };
 
 export const armyRealmSpire = (

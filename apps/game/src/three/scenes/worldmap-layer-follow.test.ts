@@ -5,6 +5,7 @@ import { followArmyCrossing } from "./worldmap-layer-follow";
 function setup() {
   let alt = false;
   let selectedId = 7;
+  let target: { col: number; row: number } | null = { col: 101, row: 100 };
   const input = {
     changes: [
       {
@@ -14,6 +15,7 @@ function setup() {
       },
     ] as unknown as ArmySpatialProjectionChange[],
     getSelectedId: () => selectedId,
+    getTargetTile: () => target,
     getLayer: () => alt,
     isSceneActive: () => true,
     // A crossing as isArmyCrossing reads it: another layer, or another 10-row region on the same one.
@@ -30,6 +32,9 @@ function setup() {
     input,
     selectOther: () => {
       selectedId = 8;
+    },
+    aimAt: (tile: typeof target) => {
+      target = tile;
     },
   };
 }
@@ -118,6 +123,29 @@ describe("following an army through a spire", () => {
     await followArmyCrossing(input);
     expect(input.lookThrough).toHaveBeenCalledOnce();
     expect(input.select).not.toHaveBeenCalled();
+  });
+
+  it("keeps the card the player opened for the army while the view passes, and selects over the one it left", async () => {
+    const opened = setup();
+    opened.input.lookThrough.mockImplementation(async () => {
+      opened.aimAt(null);
+      opened.aimAt({ col: 101, row: 111 });
+      return true;
+    });
+    await followArmyCrossing(opened.input);
+    expect(opened.input.select).not.toHaveBeenCalled();
+
+    const answered = setup();
+    answered.input.lookThrough.mockImplementation(async () => {
+      answered.aimAt(null);
+      return true;
+    });
+    await followArmyCrossing(answered.input);
+    expect(answered.input.select).toHaveBeenCalledWith(7);
+
+    const untouched = setup();
+    await followArmyCrossing(untouched.input);
+    expect(untouched.input.select).toHaveBeenCalledWith(7);
   });
 
   it("leaves the newer view alone when it cut the pass short", async () => {
