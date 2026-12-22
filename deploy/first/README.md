@@ -354,8 +354,8 @@ its name, so a named chain is made once and upgraded after that: once the direct
 again and teardown refuses to remove it. Until then both still work, to rehearse. Both only read the directory, and stop
 when they cannot. A run directory that holds a chain's restored `data/` is continued, not made: that reads no directory.
 
-A shard removed after a backup is stopped and kept as `SHARD-kept`, on dev as on production; dev's without one is
-deleted.
+A shard removed after a backup is stopped and kept as `SHARD-kept`, on dev as on production. Dev's without one is
+deleted, and so is, after its own backup, the shard that stands in a kept one's place.
 
 ## Restore
 

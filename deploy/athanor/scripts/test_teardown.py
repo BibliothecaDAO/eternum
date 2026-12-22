@@ -144,15 +144,23 @@ class TeardownBoundaryTest(unittest.TestCase):
             self.assertTrue((root / "run-kept").exists())
             self.assertTrue((root / "logs/teardown-PRODUCTION_1.json").exists())
 
-    def test_a_shard_already_kept_is_never_replaced(self):
+    def test_the_chain_in_a_kept_shard_s_place_is_deleted_after_its_own_backup_and_the_kept_one_stays(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = self.production(root)
-            (root / "run-kept").mkdir()
-            _, commands = self.stack()
-            with self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "already holds a shard; nothing was moved"):
+            kept = root / "run-kept"
+            kept.mkdir()
+            (kept / ".env").write_text("SHARD_NAME=realms-production-kept\nCHAIN_ID=SEASON_1\n")
+            state, commands = self.stack(verifies=False)
+            with self.assertRaisesRegex(ValueError, "does not verify; nothing was removed"):
                 self.run_teardown(root, commands)
             self.assertTrue((run / ".env").exists())
+            state["verifies"] = True
+            state["calls"].clear()
+            self.run_teardown(root, commands)
+            self.assertEqual(state["calls"], ["verify", "down --remove-orphans --volumes"])
+            self.assertEqual(sorted(path.name for path in root.iterdir() if path.name.startswith("run")), ["run-kept"])
+            self.assertIn("SEASON_1", (kept / ".env").read_text())
 
     def test_a_verified_shard_that_reopens_its_writes_is_never_removed_on_the_old_record(self):
         with tempfile.TemporaryDirectory() as temporary:

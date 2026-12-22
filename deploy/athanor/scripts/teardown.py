@@ -13,7 +13,7 @@ record, and never from another backup or another chain's. A finished teardown ke
 
 A shard removed after a backup is stopped and kept, not deleted: its volumes and its run directory take the name
 SHARD-kept (kept_shard.py). final_copy.py puts it back until another chain stands in its place, and deletes it after.
-Dev's shard without a backup is deleted.
+Dev's shard without a backup is deleted, and so is, after its own backup, a shard that stands in a kept one's place.
 """
 from contextlib import redirect_stdout, redirect_stderr
 import json
@@ -98,6 +98,7 @@ def teardown(arguments, report_stage):
         if directory.exists() and backup is not None:
             report_stage("verify backup")
             require_verified_backup(environment, directory, backup)
+        if directory.exists() and backup is not None and not kept_shard.kept_directory(directory).exists():
             report_stage("stop and keep the shard")
             stop(directory, "--timeout", NODE_STOP_SECONDS)
             kept_shard.keep(directory)
@@ -111,7 +112,10 @@ def teardown(arguments, report_stage):
                 shutil.copyfile(log, LOGS / log.name)
                 (LOGS / log.name).chmod(0o600)
             report_stage("remove run directory")
-            shutil.rmtree(directory)
+            removed = directory.with_name(f"{directory.name}-removed")
+            shutil.rmtree(removed, ignore_errors=True)
+            directory.rename(removed)
+            shutil.rmtree(removed)
         if backup is not None:
             complete_verification_record(environment)
 

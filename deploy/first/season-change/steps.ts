@@ -291,7 +291,7 @@ export function changeSteps(change: Change): ChangeStep[] {
     {
       id: "chain",
       does: `${target.chainName} is made`,
-      wayBack: `until the directory lists it: pnpm run teardown ${environment} BACKUP, then this step again`,
+      wayBack: `until the directory lists it: close it, take a backup of its own, pnpm run teardown ${environment} BACKUP; then this step again, or pnpm run final-copy put-back ${environment}`,
       look: ({ box }) =>
         look(
           box.chain === target.chainName && box.initialized,
