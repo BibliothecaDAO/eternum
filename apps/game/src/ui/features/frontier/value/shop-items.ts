@@ -8,7 +8,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, formatExact, RealmLevels } from "@bibliothecadao/types";
+import { sharedWords, formatExact } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";

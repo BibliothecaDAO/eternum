@@ -14,8 +14,10 @@ import {
   FriendCredit,
   GloryCarry,
   grantDirectSeal,
+  grantSkin,
   grantStarknetWallet,
   PackCredit,
+  SkinGrant,
   StarknetWalletGrant,
 } from "./fragment-credit";
 import { DeviceJoin, DeviceRemoval, joinDevice, removeDevice } from "./device-change";
