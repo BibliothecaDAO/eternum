@@ -27,6 +27,7 @@ import { availableMethods, otherWalletChainsOf, shopRefusalOf } from "@/shell/sh
 import { paidOrderOf, type DirectPurchaseTarget, type ShopOrder } from "@/shell/shop/fragments-route";
 import { OtherWalletWindow } from "./other-wallet-window";
 import { paymentStatusOf, reportPayment } from "@/shell/shop/payment-in-flight";
+import { nonEmpty } from "@/testing/non-empty";
 import StripeCheckout from "@/shell/shop/stripe-checkout";
 
 const { privy, usePrivyWallets } = await vi.hoisted(async () => {
@@ -178,7 +179,9 @@ describe("Ethereum wallet calls", () => {
   it("encodes ERC-20 transfer(address,uint256) calldata with the trailing 16-byte quote UUID suffix", () => {
     const data = encodeErc20Transfer(EVM_TREASURY, 10_000_000n, EVM_QUOTE_MEMO);
     expect(data).toBe(`0xa9059cbb${"0".repeat(24)}${"1".repeat(40)}${"0".repeat(58)}989680${EVM_QUOTE_MEMO}`);
-    expect(() => encodeErc20Transfer(EVM_TREASURY, 10_000_000n, "bad-memo")).toThrow();
+    expect(() => encodeErc20Transfer(EVM_TREASURY, 10_000_000n, "bad-memo")).toThrow(
+      "Invalid EVM quote memo: bad-memo",
+    );
   });
 
   it("requests wallet_switchEthereumChain to the configured chain (0x1 or 0xaa36a7) and refuses stuck chains", async () => {
@@ -344,7 +347,7 @@ describe("rail-aware payment delivery polling", () => {
   });
 
   it("maps every 409 shop relay refusal code in SHOP_RELAY_REFUSALS to SHOP_WORDS copy without raw codes or retry prompts", async () => {
-    for (const code of SHOP_RELAY_REFUSALS) {
+    for (const code of nonEmpty(SHOP_RELAY_REFUSALS)) {
       const error = new IdentityRequestError(409, code);
       expect(shopRefusalOf(error), `missing refusal mapping for ${code}`).toBe(code);
       const copy = words.shop.refused[code];

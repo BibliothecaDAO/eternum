@@ -5,6 +5,8 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 
 const WALLET_MODULES = [
   "launcher/hall/hall-screen.ts",
+  "launcher/shop/pay/token-row.ts",
+  "launcher/shop/pay/wallets-window.tsx",
   "launcher/windows/use-send-form.ts",
   "launcher/windows/wallet-code-window.ts",
   "launcher/windows/wallet-tokens-window.ts",

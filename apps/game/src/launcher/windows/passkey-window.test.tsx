@@ -6,7 +6,9 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 import { PasskeyWindow } from "./passkey-window";
+import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { words } from "@/ui/design-system/kit/words";
+import { IdentityRequestError } from "@realms-world/identity";
 
 const LINKED = "0x04a1000000000000000000000000000000000000000000000000000000003e9f";
 const CALLS = [{ contractAddress: "0x10e5", entrypoint: "mint", calldata: [LINKED, "1000", "0"] }];
@@ -82,6 +84,7 @@ const withRealmsWallet = async () => {
   };
 };
 const LORDS = 10n ** 18n;
+const SHORT_OF_LORDS = new IdentityRequestError(502, "PAYMASTER_REFUSED");
 /** A prepared send paying its own fee: about 7.88 LORDS, at most `max`. */
 const preparedPaying = (max: bigint, id = "first") => ({
   execution: { primaryType: "OutsideExecution", id } as never,
@@ -150,12 +153,12 @@ it("signs nothing whose fee rose past the one shown: a stale send is priced agai
   const { signOut } = await withRealmsWallet();
   try {
     const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain("at most 9.00"));
+    await settled(() => expect(container.textContent).toContain(words.wallet.networkFee("7.89", "9.00")));
     // The player comes back two minutes later: the prepared send is stale, and the network fee went up meanwhile.
     vi.spyOn(Date, "now").mockReturnValue(now + 120_000);
     await press(container, words.wallet.confirmPasskey);
     await settled(() => expect(container.textContent).toContain(words.wallet.feeRose));
-    expect(container.textContent).toContain("at most 10.00");
+    expect(container.textContent).toContain(words.wallet.networkFee("7.89", "10.00"));
     expect(sendFromDefault).not.toHaveBeenCalled();
     // Confirmed again, the fee now shown: it sends the execution priced at that fee.
     await press(container, words.wallet.confirmPasskey);
@@ -175,23 +178,22 @@ it("signs nothing whose fee rose past the one shown: a stale send is priced agai
 
 it("shows why a send could not be prepared (too little LORDS for its fee), and prices it again on Try again", async () => {
   const send = await import("@/ui/modules/identity/wallet-send");
-  const { IdentityRequestError } = await import("@realms-world/identity");
   // Refused while the wallet is short of LORDS for the fee; priced once the player has added some.
   let short = true;
   vi.spyOn(send, "prepareDefaultWalletSend").mockImplementation(async () => {
-    if (short) throw new IdentityRequestError(502, "PAYMASTER_REFUSED");
+    if (short) throw SHORT_OF_LORDS;
     return preparedPaying(9n * LORDS);
   });
   const sendFromDefault = vi.spyOn(send, "sendFromDefaultWallet");
   const { signOut } = await withRealmsWallet();
   try {
     const { container } = await openSend();
-    await settled(() => expect(buttonsOf(container)).toEqual(["Try again"]));
-    expect(container.textContent).toContain("Check you have enough LORDS for the amount and fee.");
+    await settled(() => expect(buttonsOf(container)).toEqual([words.wallet.tryAgain]));
+    expect(container.textContent).toContain(failureSentence("send", SHORT_OF_LORDS));
     short = false;
-    await press(container, "Try again");
+    await press(container, words.wallet.tryAgain);
     await settled(() => expect(buttonsOf(container)).toEqual([words.wallet.confirmPasskey]));
-    expect(container.textContent).toContain("at most 9.00");
+    expect(container.textContent).toContain(words.wallet.networkFee("7.89", "9.00"));
     expect(sendFromDefault).not.toHaveBeenCalled();
   } finally {
     signOut();
@@ -210,10 +212,10 @@ it("says how much LORDS to leave for the fee where the amount is fixed (an entry
   const { signOut } = await withRealmsWallet();
   try {
     const { container } = await openSend();
-    await settled(() => expect(buttonsOf(container)).toEqual(["Try again"]));
+    await settled(() => expect(buttonsOf(container)).toEqual([words.wallet.tryAgain]));
     expect(container.textContent).toContain(words.wallet.leaveForFee("35.00"));
     held = 120n * LORDS;
-    await press(container, "Try again");
+    await press(container, words.wallet.tryAgain);
     await settled(() => expect(buttonsOf(container)).toEqual([words.wallet.confirmPasskey]));
   } finally {
     signOut();
@@ -254,11 +256,11 @@ it("on re-entry with a send still uncertain, sends nothing new, and ends it once
   });
   try {
     const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain("Last transfer pending"));
-    expect(buttonsOf(container)).toEqual(["Check again", words.value.sendAgain]);
+    await settled(() => expect(container.textContent).toContain(words.wallet.onItsWay));
+    expect(buttonsOf(container)).toEqual([words.wallet.checkAgain, words.value.sendAgain]);
     expect(prepare).not.toHaveBeenCalled();
     standing.mockResolvedValue({ kind: "landed" });
-    await press(container, "Check again");
+    await press(container, words.wallet.checkAgain);
     await settled(() => expect(uncertain.uncertainSendOf(LINKED)).toBeUndefined());
     expect(execute).not.toHaveBeenCalled();
     expect(landed).not.toHaveBeenCalled();
@@ -284,8 +286,8 @@ it("on re-entry with a passkey still asked when its panel closed, offers only Ch
   });
   try {
     const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain("Last transfer pending"));
-    expect(buttonsOf(container)).toEqual(["Check again"]);
+    await settled(() => expect(container.textContent).toContain(words.wallet.onItsWay));
+    expect(buttonsOf(container)).toEqual([words.wallet.checkAgain]);
     expect(prepare).not.toHaveBeenCalled();
     expect(landed).not.toHaveBeenCalled();
   } finally {

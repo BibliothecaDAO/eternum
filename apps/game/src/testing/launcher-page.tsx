@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act, cloneElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { setViewportWidth } from "@/shell/frame/test-viewport";
-import { launcherLayers } from "@/three/game-ui/game-layers";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 
 const Where = () => {
   const { pathname, search, hash } = useLocation();
@@ -21,7 +21,7 @@ export interface LauncherPage {
 }
 
 export const openLauncherPage = async (
-  places: Readonly<Record<string, ReactNode>>,
+  places: Readonly<Record<string, ReactElement>>,
   { at, width = 1440 }: { at: string; width?: number },
 ): Promise<LauncherPage> => {
   setViewportWidth(width);
@@ -31,6 +31,7 @@ export const openLauncherPage = async (
   document.body.append(page);
   const leaveLayers = launcherLayers.standIn(page);
   launcherLayers.resize({ width, height: window.innerHeight });
+  forwardLayers.bring(launcherLayers);
   const root = createRoot(react);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const draw = () =>
@@ -40,7 +41,7 @@ export const openLauncherPage = async (
           <MemoryRouter initialEntries={[at]}>
             <Routes>
               {Object.entries(places).map(([path, place]) => (
-                <Route key={path} path={path} element={place} />
+                <Route key={path} path={path} element={cloneElement(place)} />
               ))}
               <Route path="*" element={<Where />} />
             </Routes>
@@ -55,6 +56,7 @@ export const openLauncherPage = async (
     isLeft = true;
     await act(async () => root.unmount());
     leaveLayers();
+    forwardLayers.bring(gameLayers);
     page.remove();
   };
   leavings.push(leave);
@@ -76,7 +78,9 @@ export const press = (page: Element, said: string): Promise<void> =>
   act(async () => {
     const button = buttonSaying(page, said);
     if (!button)
-      throw new Error(`no button says "${said}" among: ${[...page.querySelectorAll("button")].map(spokenBy)}`);
+      throw new Error(
+        `no button says "${said}" among: ${[...page.querySelectorAll("button")].map(spokenBy).join(", ")}`,
+      );
     button.click();
   });
 

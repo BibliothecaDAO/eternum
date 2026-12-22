@@ -77,7 +77,7 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
     aspect,
     allegiance: [aspect === null ? null : aspectName(aspect), rank].filter(Boolean).join(" · ") || null,
     sealed,
-    partners: partners.filter(({ tag }) => tag !== null),
+    partners,
     place: standing ? formatOrdinal(standing.rank) : null,
     glory,
     realm: standing && home && rank ? { name: home, rank } : null,
