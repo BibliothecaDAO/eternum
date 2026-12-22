@@ -33,7 +33,7 @@ interface WalletAsk {
   change?: WalletChangeProof;
 }
 
-export const WalletAlert = () => {
+export const WalletAlert = ({ onClose }: { onClose?: () => void }) => {
   const address = useOwnWallet().wallet?.address ?? null;
   const escape = useWalletEscape(address);
   const { standing } = useWalletStanding();
@@ -49,8 +49,8 @@ export const WalletAlert = () => {
       change={ask.change}
       verb={ask.verb}
       kind={ask.kind}
-      onLanded={() => void readWalletStandingAgain(address)}
-      onClose={() => setClosedAsk(ask.id)}
+      onLanded={() => void readWalletStandingAgain(address).then(onClose)}
+      onClose={onClose ?? (() => setClosedAsk(ask.id))}
     />
   );
 };

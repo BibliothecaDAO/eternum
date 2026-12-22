@@ -1,6 +1,6 @@
 import { formatDate } from "@bibliothecadao/types";
 import { type DefaultWallet, isSameStarknetAddress, type NewPasskey } from "@realms-world/identity";
-import { isEscapeStanding } from "@realms-world/identity/wallet";
+import { isEscapeStanding, isRecoveryStanding } from "@realms-world/identity/wallet";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Suspense, useState } from "react";
 
@@ -20,6 +20,7 @@ import { failureText } from "./failure-text";
 import { walletUnread } from "./passkey-window";
 import { smallWindow } from "./small-window";
 import { type SignedInPlayer, useWalletCreation, type WalletChange } from "./use-wallet-change";
+import { WalletAlert } from "./wallet-alert";
 import { WalletCodeWindow } from "./wallet-code-window";
 import { WalletRecoveryWindow } from "./wallet-recovery-window";
 import { useWalletRow } from "./wallet-tokens-window";
@@ -34,6 +35,7 @@ type Stage =
   | { kind: "choose" }
   | { kind: "pick" }
   | { kind: "recover" }
+  | { kind: "cancel-recovery" }
   | { kind: "code"; change: WalletChange };
 
 interface PrizeWalletWindowProps {
@@ -56,9 +58,15 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
     void useIdentitySessionStore.getState().refresh();
     (onLinked ?? onClose)();
   };
+  const recovery = {
+    start: () => setStage({ kind: "recover" }),
+    cancel: () => setStage({ kind: "cancel-recovery" }),
+  };
   switch (stage.kind) {
     case "recover":
       return <WalletRecoveryWindow onClose={onClose} />;
+    case "cancel-recovery":
+      return <WalletAlert onClose={back} />;
     case "code":
       return (
         <WalletCodeWindow
@@ -84,7 +92,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
           onCreated={changed}
           onCodeNeeded={(passkey) => code({ kind: "default", passkey })}
           pick={() => setStage({ kind: "pick" })}
-          recover={() => setStage({ kind: "recover" })}
+          recovery={recovery}
           onClose={back}
         />
       );
@@ -94,7 +102,7 @@ const PrizeWalletStages = ({ player, onLinked, onClose }: PrizeWalletWindowProps
           address={linked!}
           replace={() => setStage({ kind: "choose" })}
           unlink={() => code({ kind: "unlink" })}
-          recover={() => setStage({ kind: "recover" })}
+          recovery={recovery}
           onClose={onClose}
         />
       );
@@ -112,13 +120,22 @@ const OpeningWallets = ({ onClose }: { onClose: () => void }) => {
   return null;
 };
 
-const useLostPasskey = (recover: () => void) => {
+interface Recovery {
+  start: () => void;
+  cancel: () => void;
+}
+
+const useRecoveryButton = ({ start, cancel }: Recovery) => {
   const { wallet } = useDefaultWallet();
   const escape = useWalletEscape(wallet?.address ?? null);
-  return (): UiNode | null =>
-    wallet && escape && !isEscapeStanding(escape)
-      ? button(words.wallet.lostPasskey, recover, { kind: "quiet", iconUrl: iconUrl("help") })
-      : null;
+  return (): UiNode | null => {
+    if (!wallet || !escape) return null;
+    if (isRecoveryStanding(escape))
+      return button(words.wallet.cancelRecovery, cancel, { kind: "danger", iconUrl: iconUrl("warning") });
+    return isEscapeStanding(escape)
+      ? null
+      : button(words.wallet.lostPasskey, start, { kind: "quiet", iconUrl: iconUrl("help") });
+  };
 };
 
 const ChooseWindow = ({
@@ -126,21 +143,21 @@ const ChooseWindow = ({
   onCreated,
   onCodeNeeded,
   pick,
-  recover,
+  recovery,
   onClose,
 }: {
   player: SignedInPlayer;
   onCreated: () => void;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
   pick: () => void;
-  recover: () => void;
+  recovery: Recovery;
   onClose: () => void;
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
   const isRealmsLinked = isLinkedRealmsWallet(wallet, payoutAddressOf(player.user));
   const creation = useWalletCreation(player, onCreated, onCodeNeeded);
   const waiting = useWaitingPrize();
-  const lostPasskey = useLostPasskey(recover);
+  const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
     smallWindow({
       title: words.profile.walletTab,
@@ -169,7 +186,7 @@ const ChooseWindow = ({
               button(words.wallet.linkOwnWallet, pick, { size: "large", iconUrl: iconUrl("backpack") }),
             ]
           : []),
-        lostPasskey(),
+        recoveryButton(),
       ],
     }),
   );
@@ -199,13 +216,13 @@ const LinkedWindow = ({
   address,
   replace,
   unlink,
-  recover,
+  recovery,
   onClose,
 }: {
   address: string;
   replace: () => void;
   unlink: () => void;
-  recover: () => void;
+  recovery: Recovery;
   onClose: () => void;
 }) => {
   const { wallet, failed, retry } = useDefaultWallet();
@@ -214,7 +231,7 @@ const LinkedWindow = ({
   const title = isRealms ? words.wallet.realmsWallet : words.wallet.starknetWallet;
   const linkedRow = useWalletRow(address, title);
   const realmsRow = useWalletRow(wallet?.address ?? address, words.wallet.realmsWallet);
-  const lostPasskey = useLostPasskey(recover);
+  const recoveryButton = useRecoveryButton(recovery);
   useSmallWindow(
     smallWindow({
       title,
@@ -231,7 +248,7 @@ const LinkedWindow = ({
           ],
           { gap: 8, wrap: true },
         ),
-        lostPasskey(),
+        recoveryButton(),
         row(
           [
             icon(iconUrl("clock"), 22),

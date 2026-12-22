@@ -63,8 +63,7 @@ export const walletRecoveryEmail = (options: {
   appUrl: string;
   idempotencyKey: string;
 }): Email => {
-  const cancel =
-    "If you did not start this recovery, open Realms, go to You → Wallet → Payout wallet, and cancel it with your passkey.";
+  const cancel = "If you did not start this recovery, open Realms and cancel it with your passkey.";
   return playerEmail({
     to: options.to,
     appUrl: options.appUrl,

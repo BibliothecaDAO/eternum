@@ -122,3 +122,16 @@ it("opens where a purchase sends a player to link a wallet, and takes them back 
   expect(at).toBe("/shop?chest=1");
   expect(page.dialog()).toBeNull();
 });
+
+it("cancels a recovery under way from the wallet's own window, and offers no second one meanwhile", async () => {
+  await open({ recovering: true });
+  await settled(() => expect(page.button(words.wallet.cancelRecovery)?.disabled).toBe(false));
+  expect(page.button(words.wallet.lostPasskey)).toBeUndefined();
+  await page.press(words.wallet.cancelRecovery);
+  await settled(() => expect(page.text()).toContain(words.wallet.feeSponsored));
+  await page.press(words.wallet.cancelRecovery);
+  await settled(() => expect(page.button(words.wallet.lostPasskey)?.disabled).toBe(false));
+  expect(player.identity.build.mock.lastCall![0]).toEqual([
+    { contractAddress: REALMS_WALLET_ADDRESS, entrypoint: "cancel_escape", calldata: [] },
+  ]);
+});

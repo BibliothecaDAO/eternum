@@ -50,6 +50,7 @@ export const TokensWindow = ({ from, order, game, onAsking, onPaid, onSwitch, on
   const quote = price.data?.quote ?? null;
   const tokens = payTokensFor(quote?.token ?? L2_LORDS);
   const reading = useTokenPayments(tokens, quote, from.address, from.passkey, chosen);
+  if (chosen === null && reading.paying) choose(reading.paying.key);
   const { cents, label } = purchaseSummary(order);
   const refusal = priceRefusal(price.error, price.data !== undefined && quote === null);
   useReportedFailure("market", refusal === null ? price.error : null);

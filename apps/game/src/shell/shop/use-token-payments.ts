@@ -34,7 +34,7 @@ export const useTokenPayments = (
     queryKey: ["payTokenPayment", choice?.token.address, quote?.id, payer, passkey],
     queryFn: () =>
       purchase ? swapPayment(choice!.token, quote!, purchase, passkey) : lordsPaymentOf(choice!.token, quote!),
-    enabled: choice !== null,
+    enabled: choice !== null && choice.estimate !== null,
     retry: false,
   });
   const unread = balances.find(({ error }) => error);
@@ -60,8 +60,7 @@ export const useTokenPayments = (
 };
 
 const optionPaidWith = (options: readonly TokenOption[], chosen: WalletToken["key"] | null) => {
-  const picked = options.find(({ token }) => token.key === chosen);
-  if (picked && isAffordable(picked)) return picked;
+  if (chosen !== null) return options.find(({ token }) => token.key === chosen) ?? null;
   const first = options.find((option) => option.isReading || isAffordable(option));
   return first && isAffordable(first) ? first : null;
 };
