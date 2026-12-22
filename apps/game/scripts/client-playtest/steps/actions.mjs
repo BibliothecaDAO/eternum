@@ -244,6 +244,7 @@ export const DEPLOY_ACTION_STEPS = [
     watchMs: 0,
     verify: ({ played }) =>
       played.state === "locked" &&
+      played.offered === false &&
       played.reasons?.includes(wordTemplateAt("researchTree.needsLevel", [REALM_LEVELS[1]]))
         ? completed(played)
         : failed("Conscription must be locked at a Settlement and name the City", played),
@@ -265,6 +266,8 @@ async function readResearchRow(browser, row) {
   );
   return browser.read(`JSON.stringify({
     state: document.querySelector('${researchNode(row)}')?.dataset.state ?? null,
+    offered: [...document.querySelectorAll("[data-research-footer] button")].some(
+      (button) => button.textContent.trim() === ${JSON.stringify(wordAt("researchTree.upgrade"))} && !button.disabled),
     reasons: [...document.querySelectorAll("[data-research-footer] [data-lock-reason]")].map((reason) => reason.textContent.trim()),
   })`);
 }

@@ -2041,8 +2041,9 @@ const DOCK_SETTLE_MS = 500;
 export const readArmyStep = (number, { slots, stamina }) => ({
   name: `read-army-${number}`,
   play: async ({ browser }) => {
-    if (browser.read(ARMY_SHEET_NAME)) {
-      browser.press("Escape");
+    const close = browser.read(ARMY_SHEET_NAME) && browser.read(sheetButton(`^${HUD_WORDS.close}$`, ARMY_SHEET));
+    if (close) {
+      browser.tap(close.offset);
       await readUntil(
         () => browser.read(ARMY_SHEET_NAME),
         (sheet) => sheet === null,
@@ -2055,7 +2056,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
       (await readUntilStill(() => browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`)), SHEET_WAIT_MS, {
         everyMs: DOCK_SETTLE_MS,
       }));
-    if (!army) return { army };
+    if (!army) return { close, name, army };
     browser.tap(army.offset);
     const details = await readUntil(
       () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
@@ -2068,7 +2069,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
       (sheet) => sheet === name,
       SHEET_WAIT_MS,
     );
-    return browser.read(`(() => {
+    const seen = browser.read(`(() => {
       const sheet = document.querySelector(${JSON.stringify(ARMY_SHEET)});
       const sockets = sheet?.querySelector("[data-oath-slots]");
       const rect = sockets?.getBoundingClientRect();
@@ -2081,6 +2082,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight),
       };
     })()`);
+    return { ...seen, name, tapped: army, details, selected: browser.read(SELECTED_ARMY) };
   },
   watchMs: 0,
   verify: ({ played }) =>
