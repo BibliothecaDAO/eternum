@@ -1,5 +1,5 @@
 import type { DefaultWallet } from "@realms-world/identity";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { create } from "zustand";
 
 import { identityClient, useIdentitySession, useIdentitySessionStore } from "./identity-session";
@@ -17,8 +17,37 @@ const useDefaultWalletStore = create<{ owner: string | null; read: WalletRead; r
   revision: 0,
 }));
 
-const settle = (realmsId: string, read: WalletRead) =>
+const settle = (realmsId: string, read: WalletRead) => {
+  if (read.kind === "read" && read.wallet) rememberWallet(read.wallet);
   useDefaultWalletStore.setState((state) => ({ owner: realmsId, read, revision: state.revision + 1 }));
+};
+
+const REMEMBERED_WALLET = "realms.default-wallet";
+
+const rememberWallet = (wallet: DefaultWallet) => {
+  try {
+    localStorage.setItem(REMEMBERED_WALLET, JSON.stringify(wallet));
+  } catch (error) {
+    console.error("default_wallet_not_remembered", error);
+  }
+};
+
+const rememberedWallet = (): DefaultWallet | null => {
+  try {
+    return JSON.parse(localStorage.getItem(REMEMBERED_WALLET) ?? "null") as DefaultWallet | null;
+  } catch {
+    return null;
+  }
+};
+
+export const forgetRememberedWallet = () => localStorage.removeItem(REMEMBERED_WALLET);
+
+export const useOwnWallet = (): ReturnType<typeof useDefaultWallet> => {
+  const { status } = useIdentitySession();
+  const read = useDefaultWallet();
+  const remembered = useMemo(() => (status === "anonymous" ? rememberedWallet() : null), [status]);
+  return status === "anonymous" ? { ...read, wallet: remembered } : read;
+};
 
 const RETRY_AFTER_MS = 30_000;
 let retryAfterFailure: ReturnType<typeof setTimeout> | undefined;

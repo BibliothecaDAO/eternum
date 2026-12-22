@@ -232,8 +232,8 @@ async function valueRelayReads(postgres: Postgres) {
 
 function assertPaidRacers({ chainId, gameId, holdings }: RaceSettlement) {
   deepStrictEqual({ chainId, gameId }, { chainId: CHAIN_ID, gameId: 1 });
-  const [{ lords, holdings: holding }] = holdings.pools as [RaceSettlement["holdings"]["pools"][number]];
-  strictEqual(lords, "funded");
+  const [{ name, holdings: holding }] = holdings.pools as [RaceSettlement["holdings"]["pools"][number]];
+  strictEqual(name, "funded");
   strictEqual(holding.length, world.racers);
   strictEqual(holding.find(({ home }) => home === BigInt(racer.home))?.held, racer.glory - racer.spent);
   strictEqual(holdings.owners.get(BigInt(racer.home)), racer.owner);

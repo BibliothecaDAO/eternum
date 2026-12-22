@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { decodeNotification, notificationRecord, pushDeviceIdSchema, pushOwnerSchema } from "./validation";
 import { parseNotificationPayload, type LocalNotificationPayload } from "./delivery";
+import { WALLET_RECOVERY_KIND } from "./notification-kinds";
 
 export interface WebPushSubscription {
   endpoint: string;
@@ -21,9 +22,10 @@ export type PushRegistration = {
 export type PushConfiguration =
   | { enabled: false }
   | { enabled: true; publicKey: string; gameAlerts: boolean; directMessages: boolean };
+const ENVELOPE_KINDS = ["alerts-on", "game", "direct-message", "mention", WALLET_RECOVERY_KIND] as const;
 export interface PushEnvelope {
   version: 1;
-  kind?: "alerts-on" | "game" | "direct-message" | "mention";
+  kind?: (typeof ENVELOPE_KINDS)[number];
   subscriptionId: string;
   notification: LocalNotificationPayload;
 }
@@ -62,7 +64,7 @@ const envelopeSchema = Schema.Struct({
   kind: Schema.optional(Schema.Unknown),
   notification: Schema.optional(Schema.Unknown),
 });
-const kindSchema = Schema.optional(Schema.Literals(["alerts-on", "game", "direct-message", "mention"]));
+const kindSchema = Schema.optional(Schema.Literals(ENVELOPE_KINDS));
 
 export const isPushDeviceId = Schema.is(pushDeviceIdSchema);
 export const isPushOwner = Schema.is(pushOwnerSchema);

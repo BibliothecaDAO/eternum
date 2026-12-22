@@ -1,9 +1,8 @@
 import type * as THREE from "three";
-import { WorldFx, type WorldFxHandle } from "../fx/world-fx";
+import { WorldFx } from "../fx/world-fx";
 
 export class FXManager {
   private readonly worldFx: WorldFx;
-  private readonly activeLabelFx: Set<WorldFxHandle> = new Set();
 
   constructor(scene: THREE.Scene) {
     this.worldFx = new WorldFx(scene);
@@ -18,7 +17,7 @@ export class FXManager {
   }
 
   public hasActiveLabelFx(): boolean {
-    return this.activeLabelFx.size > 0;
+    return this.worldFx.hasActiveEffects();
   }
 
   public playTroopDiffFx(diff: number, x: number, y: number, z: number): Promise<void> {
@@ -26,24 +25,16 @@ export class FXManager {
       return Promise.resolve();
     }
 
-    const handle = this.worldFx.spawnTextFx({
+    return this.worldFx.spawnTextFx({
       color: diff > 0 ? "rgb(94, 232, 94)" : "rgb(255, 80, 80)",
       text: diff > 0 ? `+${diff}` : `${diff}`,
       x,
       y,
       z,
     });
-
-    this.activeLabelFx.add(handle);
-    void handle.promise.finally(() => {
-      this.activeLabelFx.delete(handle);
-    });
-
-    return handle.promise;
   }
 
   public destroy(): void {
-    this.activeLabelFx.clear();
     this.worldFx.destroy();
   }
 }

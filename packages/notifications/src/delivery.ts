@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { decodeNotification, notificationText } from "./validation";
 import { isSameStarknetAddress } from "../../identity/src/address";
-import { lifetimeOf, NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
+import { lifetimeOf, NOTIFICATION_KINDS, WALLET_RECOVERY_KIND, type AlertKind } from "./notification-kinds";
 
 export interface LocalNotificationPayload {
   version: 1;
@@ -14,7 +14,7 @@ export interface LocalNotificationPayload {
   createdAt: number;
   expiresAt: number;
   /** The game's kind of alert, which bounds how long it may live; a notice with none (Alerts are on) lives two minutes. */
-  kind?: NotificationKind;
+  kind?: AlertKind;
 }
 
 const notificationSchema = Schema.Struct({
@@ -27,7 +27,7 @@ const notificationSchema = Schema.Struct({
   target: Schema.String.check(Schema.makeFilter(isNotificationTarget)),
   createdAt: Schema.Int,
   expiresAt: Schema.Int,
-  kind: Schema.optional(Schema.Literals(NOTIFICATION_KINDS)),
+  kind: Schema.optional(Schema.Literals([...NOTIFICATION_KINDS, WALLET_RECOVERY_KIND])),
 });
 
 /** A display envelope only; no entity rows or arbitrary navigation URLs cross this boundary. */

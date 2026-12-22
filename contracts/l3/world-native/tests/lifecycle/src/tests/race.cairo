@@ -36,7 +36,7 @@ fn build(d: Deployment, game_id: u32, aspect: u8, shares: Span<DeepShare>, amoun
             for index in 0..shares.len() {
                 race.contribute(*shares.at(index).home, *contribution.at(index));
             }
-            race.finish_tick(boundary);
+            race.finish_tick(0, boundary);
             race.flush();
         },
     );

@@ -49,7 +49,6 @@ import {
   SHOP_ITEM_PRICE,
   SHOP_PACKS,
   SHOP_PACK_IDS,
-  type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";

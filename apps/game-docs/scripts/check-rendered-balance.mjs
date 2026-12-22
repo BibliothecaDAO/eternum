@@ -32,6 +32,7 @@ import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
+  RACE_POOL_LORDS,
   RESOURCE_PRECISION,
   SEAL_PRICE_CENTS,
   TroopType,
@@ -54,6 +55,8 @@ const here = fileURLToPath(new URL(".", import.meta.url));
 
 /** Thousands with commas, as the pages write them. */
 const n = (value) => value.toLocaleString("en-US");
+
+const poolLords = (wei) => n(Number(wei / 10n ** 18n));
 
 /** A building's price as the realm page states it: every resource it takes, by the catalog's name. */
 const buildingPrice = (config, id) =>
@@ -398,8 +401,10 @@ export const frontierPhrases = (
         ...aspects.map((aspect) => aspect.name),
         ...aspectOrders.map((order) => order.orderName),
         `${n(finishHeight)} height wins the season immediately.`,
-        "each Glory you still hold pays in LORDS: the lower of 1 cent",
-        "A home holding less than 1 Glory gets nothing.",
+        `up to ${poolLords(Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n))} LORDS are shared`,
+        `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that beat at least one Veil Boss`,
+        `Progress pool ${poolLords(RACE_POOL_LORDS.progress)} Realms that earned Progress`,
+        `Winners' bonus ${poolLords(RACE_POOL_LORDS.winnersBonus)} Realms of the winning Aspect`,
       ],
     },
     {
@@ -487,7 +492,7 @@ export const frontierPhrases = (
       page: "frontier/relics",
       phrases: [
         `All ${relicKinds.length} relic kinds`,
-        `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
+        `These are the only ${relicKinds.length} relic kinds. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
