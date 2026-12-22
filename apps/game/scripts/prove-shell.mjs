@@ -68,7 +68,6 @@ const placeLit = (word) =>
 
 const NO_PLACE_LIT = `document.querySelectorAll('[data-role="tab"][aria-current="page"]').length === 0`;
 
-/** The Connect window, open. */
 const CONNECT_OPEN = `document.querySelector('[role="dialog"][aria-label="Connect"]') !== null`;
 
 /** Each flow's end, checked in the page. */
