@@ -71,7 +71,9 @@ it("settles shop payments before any other cron step", async () => {
 it("checks wallet recoveries and clears the recovery pushes no device can take any more", async () => {
   await DB.batch([
     DB.prepare("DELETE FROM wallet_recovery_check"),
-    DB.prepare("INSERT INTO wallet_recovery_pushes VALUES ('attempt', 'gone-device', '0x1', ?)").bind(Date.now()),
+    DB.prepare(
+      "INSERT INTO wallet_recovery_pushes (attempt, subscription_id, realms_id, created_at) VALUES ('attempt', 'gone-device', '0x1', ?)",
+    ).bind(Date.now()),
   ]);
   await cron();
   expect(await DB.prepare("SELECT failing_since FROM wallet_recovery_check").all()).toMatchObject({

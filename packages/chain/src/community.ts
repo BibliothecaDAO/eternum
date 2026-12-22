@@ -7,5 +7,7 @@ const REALMS_X_HANDLE = "LootRealms";
 /** The account's profile link. */
 export const REALMS_X_URL = `https://x.com/${REALMS_X_HANDLE}`;
 
+export const REALMS_DISCORD_URL = "https://discord.gg/realmsworld";
+
 /** The account as a post tags it. */
 export const REALMS_X_TAG = `@${REALMS_X_HANDLE}`;
