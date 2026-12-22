@@ -46,6 +46,7 @@ import {
 import {
   advanceHeads,
   judgeScenario,
+  checkExitCode,
   clientUrls,
   copiedBlocks,
   copiedCheckpoint,
@@ -65,6 +66,7 @@ import {
 import { streamRefusals, watchDashboards } from "./dashboards";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import { readFacts, recordRoutes, routePaths, sharedHealth, watchDirectory, type Facts } from "./routes";
+import { countBusyChecks, heraldSource, repeatedlyBusy } from "./busy-checks";
 import { isBusy, measurePressure, pressureText } from "./pressure";
 
 const manifestPath = join(data, "native-world.json");
@@ -716,6 +718,7 @@ async function loadPhase(input: LoadInput): Promise<LoadJudgement> {
         faults: loadFaults(run),
         slow: overBudget(run.timings, measuredTimings(run)),
         busy: isBusy(run.pressure),
+        waited: pressureText(run.pressure),
       };
     });
     judged.differences.push(...differences);
@@ -806,8 +809,6 @@ async function judgeLoad(postgres: Postgres): Promise<LoadJudgement> {
   return await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(checkpoint), postgres });
 }
 
-const COULD_NOT_RUN = 137;
-
 async function main() {
   const writing = process.argv.includes("--write");
   const whole = process.argv.indexOf("--whole");
@@ -816,6 +817,7 @@ async function main() {
     (source) => `flow.toml: the herald-rs kind's paths miss ${source}, which the harness loads`,
   );
   let load: LoadJudgement = { differences: [], repeated: [], unjudged: [] };
+  let busyInARow = 0;
   try {
     const postgres = await startPostgres();
     differences.push(
@@ -831,6 +833,7 @@ async function main() {
     if (writing) writeGolden(answers.hashes());
     else {
       load = await judgeLoad(postgres);
+      busyInARow = countBusyChecks(heraldSource(), load.unjudged.length > 0);
       differences.push(...goldenDifferences(readGolden(), answers.hashes(), kept), ...load.differences);
     }
   } finally {
@@ -840,9 +843,9 @@ async function main() {
   console.log(
     `herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}; the harness peaked at ${rssMiB(process.pid, "VmHWM")} MiB`,
   );
-  for (const line of [...load.repeated, ...load.unjudged]) console.log(`herald-rs check: ${line}`);
-  if (differences.length > 0) process.exitCode = 1;
-  else if (load.unjudged.length > 0) process.exitCode = COULD_NOT_RUN;
+  for (const line of [...load.repeated, ...load.unjudged, ...repeatedlyBusy(busyInARow)])
+    console.log(`herald-rs check: ${line}`);
+  process.exitCode = checkExitCode(differences, load.unjudged);
 }
 
 await main();
