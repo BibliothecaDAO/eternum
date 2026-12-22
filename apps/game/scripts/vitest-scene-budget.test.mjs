@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SceneReachBudget } from "./vitest-scene-budget.mjs";
 
 const at = (file) => resolve(process.cwd(), file);
-const THREE = at("../../node_modules/.pnpm/three@0.187.0/node_modules/three/src/Three.WebGPU.js");
+const THREE = at("../../node_modules/.pnpm/three@0.188.0/node_modules/three/src/Three.WebGPU.js");
 const BASELINE = JSON.parse(readFileSync(new URL("./scene-reach-baseline.json", import.meta.url), "utf8"));
 
 function graphOf(edges) {
@@ -42,7 +42,7 @@ describe("the tests that load three.js", () => {
     );
     expect(process.exitCode).toBe(1);
     expect(error.mock.calls[0][0].split("\n").filter((line) => line.startsWith("  "))).toEqual([
-      "  src/ui/zz-new-page.test.tsx -> src/ui/zz-new-page.tsx -> src/three/zz-kit.ts -> ../../node_modules/.pnpm/three@0.187.0/node_modules/three/src/Three.WebGPU.js",
+      "  src/ui/zz-new-page.test.tsx -> src/ui/zz-new-page.tsx -> src/three/zz-kit.ts -> ../../node_modules/.pnpm/three@0.188.0/node_modules/three/src/Three.WebGPU.js",
     ]);
   });
 
