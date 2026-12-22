@@ -8,13 +8,21 @@ interface PortraitPress {
   press: () => void;
   label: string;
   chosen?: boolean;
+  tip?: never;
+}
+
+interface PortraitTip {
+  tip: NonNullable<MarkOptions["tip"]>;
+  label: string;
+  press?: never;
+  chosen?: never;
 }
 
 type PortraitOptions = {
   border?: UiTint;
   initial?: string;
   marks?: Partial<Record<Corner, MarkOptions>>;
-} & (PortraitPress | { press?: never; label?: never; chosen?: never });
+} & (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never });
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
@@ -55,15 +63,16 @@ export const portraitOf =
           column([markOf(look)(mark)], { key: corner, offset: placeOf(corner, size - mark.size) }),
         ),
       ],
-      options.press
+      options.press || options.tip
         ? { width: size, height: size, element: pressedBy(options) }
         : { width: size, height: size, silent: corners.length === 0 },
     );
   };
 
-const pressedBy = ({ press, label, chosen }: PortraitPress): UiElement => ({
+const pressedBy = ({ press, tip, label, chosen }: PortraitPress | PortraitTip): UiElement => ({
   tag: "button",
   label,
+  tip,
   press,
   ...(chosen !== undefined && { attributes: { role: "radio", "aria-checked": String(chosen) } }),
 });

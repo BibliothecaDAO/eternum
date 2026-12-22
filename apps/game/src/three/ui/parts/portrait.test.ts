@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { VIEW_STYLE } from "../ui-kit";
+import { tip, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { column, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
@@ -59,4 +59,11 @@ it("is one of several to choose from, and says which is chosen", () => {
   ]);
   faces[1]!.click();
   expect(press).toHaveBeenCalledOnce();
+});
+
+it("opens its tip on a press", () => {
+  show(portrait("/knight.webp", false, 40, { label: "Knight", tip: tip({ title: "Beats Archers" }) }));
+  const face = surface.querySelector<HTMLButtonElement>('button[aria-label="Knight"]')!;
+  expect(face.disabled).toBe(false);
+  expect(face.querySelector('[role="tooltip"]')!.textContent).toBe("Beats Archers");
 });

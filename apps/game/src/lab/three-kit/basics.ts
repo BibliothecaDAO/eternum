@@ -48,6 +48,8 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ label: "An inset panel", face: "well", tint: "good", body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ label: "A quiet panel", face: "quiet", tint: "bad", body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A painted panel", paintingUrl: pictureUrl, body: [kit.read(LINE)] })], { width }),
 ];
 
