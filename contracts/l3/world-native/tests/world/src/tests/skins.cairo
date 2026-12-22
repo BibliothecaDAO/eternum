@@ -174,9 +174,7 @@ fn a_carried_season_one_holder_and_an_account_without_a_seal_have_no_army_skin()
     assert!(grant(d, operator, HOLDER, SEASON_ONE_REALM_SKIN.into()));
     let holder = HOLDER.try_into().unwrap();
     assert!(
-        snforge_std::interact_with_state(
-            d.games, || crate::logic::skins::holds(holder, SEASON_ONE_REALM_SKIN.into()),
-        ),
+        snforge_std::interact_with_state(d.games, || crate::logic::skins::holds(holder, SEASON_ONE_REALM_SKIN.into())),
     );
     assert_eq!(army_skins_held(d, holder).len(), 0);
     assert_eq!(army_skins_held(d, d.actor).len(), 0);
