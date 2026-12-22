@@ -53,6 +53,8 @@ const switchElement = ({ realm, layer }: PlaceSwitchView): UiBox["element"] => (
   attributes: { role: "group", "data-place-switch": "", "data-place": realm.current ? words.realm : layer.label },
 });
 
+const realmAttributes = ({ icon }: PlaceSwitchView["realm"]): Record<string, string> => ({ "data-realm-mark": icon });
+
 const layerAttributes = ({ single, open }: PlaceSwitchView["layer"]): Record<string, string> => ({
   "data-place-pill": "",
   ...(!single && { "aria-haspopup": "true", "aria-expanded": String(open) }),
@@ -73,7 +75,7 @@ export const tabBar = (
       spoken: words.realm,
       current: realm.current,
       press: realm.open,
-      attributes: {},
+      attributes: realmAttributes(realm),
     }),
     tab(look, tabWidth, {
       icon: layer.icon,
@@ -225,7 +227,7 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
         press: realm.open,
         attributes: {
           "aria-pressed": String(realm.current),
-          "data-realm-mark": realm.icon,
+          ...realmAttributes(realm),
           ...(!realm.open && { disabled: "" }),
         },
       },
