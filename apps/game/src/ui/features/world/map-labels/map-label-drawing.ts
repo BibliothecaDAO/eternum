@@ -11,15 +11,16 @@ import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { Rank } from "@/ui/design-system/kit/words";
 import { words } from "@/ui/design-system/kit/words";
-import { rankGem } from "@/ui/features/frontier/army/army-parts";
+import { rankedLine } from "@/ui/features/frontier/army/army-parts";
+import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
 import { formatExact } from "@bibliothecadao/types";
 
 import { type MapPlate, plateTint, plateTroopMeaning, type PlateTroops } from "@/three/map-plates/map-plate-model";
 import { plateRows, type PlateSegment } from "@/three/map-plates/map-plate-rows";
+import { orderLineFace } from "./order-line-drawing";
 import { combatOfStack, type TokenReading, tokenReading, tokenWords } from "./token-reading";
 
 const MARK = 18;
@@ -40,11 +41,16 @@ const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | un
   return relation === "own" || relation === "ally" ? relation : "foe";
 };
 
-export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
+interface MapDrawing extends MapLabelDrawing {
+  orderLine(tip: OrderTip): UiBox;
+}
+
+export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
   const look = () => hudLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
   return {
     style: kitOf(look()).viewStyle,
     faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
+    orderLine: (tip) => orderLineFace(look(), tip),
     isHidden: () => isSeasonEnding(useSeasonEndingStore.getState().phase),
   };
 };
@@ -188,12 +194,7 @@ const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNod
     case "cue":
       return text(segment.text, type.body, tone.muted);
     case "ranked":
-      return row(
-        segment.words.map((part) =>
-          typeof part === "string" ? text(part, type.body, tone.muted) : rankGem(look, part.rank as Exclude<Rank, 0>),
-        ),
-        { gap: 4, align: "center" },
-      );
+      return rankedLine(look, segment.words, type.body, tone.muted);
     case "next":
       return row([text("›", type.strong, tone.muted)], { pad: [0, 2, 0, 2] });
     case "divider":

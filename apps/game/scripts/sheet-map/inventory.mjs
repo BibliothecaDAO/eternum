@@ -13,7 +13,7 @@ const sources = [
   "three/managers/highlight-hex-manager.ts",
   "three/managers/path-renderer.ts",
   "three/scenes/path-readability-policy.ts",
-  "three/scenes/worldmap-order-tip.tsx",
+  "three/scenes/worldmap-order-tip.ts",
   "three/systems/player-colors.ts",
   "three/managers/strategic-marker-layer.ts",
   "three/managers/aura.ts",

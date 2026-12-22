@@ -199,7 +199,6 @@ import { WorldmapProceduralTerrain } from "@/three/terrain/worldmap-procedural-t
 import type { TerrainPresentationEvent } from "@/three/terrain/worldmap-procedural-terrain";
 import { requireBiomeTypeFromId } from "@/three/managers/biome-colors";
 import { MapPlateLayer } from "@/three/map-plates/map-plate-layer";
-import { orderLineSize } from "@/three/map-plates/map-plate-layout";
 import { StrategicMarkerLayer, type StrategicArmyMarkerTier } from "@/three/managers/strategic-marker-layer";
 import { structureMarkerKind } from "./worldmap-structure-marker-kind";
 import { playerColorManager } from "@/three/systems/player-colors";
@@ -315,7 +314,7 @@ import {
 } from "@/ui/features/frontier/hud/order-tip";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
-import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
+import { lineSizeOnPage, type PlacedLine, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import {
   resolveEntityActionPathLookup,
@@ -940,8 +939,10 @@ export default class WorldmapScene extends WarpTravel {
    * realm for it: a selection the sheet made goes with the sheet.
    */
   private deployShown: { order: NonNullable<DeployOnMap>; selectedForIt: boolean } | null = null;
+  private readonly mapDrawing = mapLabelDrawing(getGameModeId());
   /** The line under the pointer: the order a right-click sends at its tile, or why none. */
   private readonly pointerOrderTip = new PointerOrderTip(
+    this.mapDrawing.style,
     (hex) => this.placeOrderTip(hex),
     () => this.mapPlates.placeOrderLine(null),
     (hex, line) => this.placeLineAt(hex, line),
@@ -1120,7 +1121,7 @@ export default class WorldmapScene extends WarpTravel {
   private initializeWorldmapManagers(): void {
     this.worldSpatialProjection = requireActiveGameSyncRuntime().requireWorldSpatialProjection();
     this.unbindMapSelection = bindMapSelection(this.worldSpatialProjection);
-    this.mapPlates = new MapPlateLayer(mapLabelDrawing(getGameModeId()));
+    this.mapPlates = new MapPlateLayer(this.mapDrawing);
 
     this.armyManager = new ArmyManager(
       this.scene,
@@ -2233,25 +2234,24 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   /** The tile's line where it sits on screen now; with an army selected in every mode, and always where the HUD names tiles. */
-  private placeOrderTip(hexCoords: HexPosition): PlacedOrderTip | null {
+  private placeOrderTip(hexCoords: HexPosition): PlacedLine | null {
     if (!this.hudCarriesOrderVerb() && this.selectedArmyId() === null) return null;
     const tip = this.nameOrderAt(hexCoords);
-    if (!tip) return null;
-    // The line stands beside its tile, clear of the opened plates (the plate layer places them together).
-    const at = this.mapPlates.placeOrderLine({
-      at: projectHexToScreen(hexCoords, this.camera),
-      size: orderLineSize(rankedText(tip.line), tip.cost && rankedText(tip.cost)),
-    });
-    return at && { ...tip, at };
+    return tip && this.placeBesideTile(hexCoords, tip);
   }
 
   /** A line of the scene's own words beside a tile, clear of the opened plates, as the order's line stands. */
-  private placeLineAt(hexCoords: HexPosition, line: string): PlacedOrderTip | null {
+  private placeLineAt(hexCoords: HexPosition, line: string): PlacedLine | null {
+    return this.placeBesideTile(hexCoords, { line, cost: null });
+  }
+
+  private placeBesideTile(hexCoords: HexPosition, tip: OrderTip): PlacedLine | null {
+    const face = this.mapDrawing.orderLine(tip);
     const at = this.mapPlates.placeOrderLine({
       at: projectHexToScreen(hexCoords, this.camera),
-      size: orderLineSize(line, null),
+      size: lineSizeOnPage(face),
     });
-    return at && { line, cost: null, at };
+    return at && { face, at };
   }
 
   /** The army whose orders the map shows, or null when the selection is no army. */
@@ -7540,6 +7540,7 @@ export default class WorldmapScene extends WarpTravel {
       fxManager: this.fxManager,
     });
     this.mapPlates.dispose();
+    this.pointerOrderTip.dispose();
     this.updateCameraTargetHexThrottled?.cancel();
     this.refreshVisualTerrainWindowThrottled?.cancel();
     this.minimapCameraMoveThrottled?.cancel();

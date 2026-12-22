@@ -35,7 +35,6 @@
   "apps/game/src/three/scenes/worldmap-map-selection.ts": 2,
   "apps/game/src/three/scenes/worldmap-next-order.ts": 2,
   "apps/game/src/three/scenes/worldmap-order-preview.tsx": 6,
-  "apps/game/src/three/scenes/worldmap-order-tip.tsx": 4,
   "apps/game/src/three/scenes/worldmap-ownership-rings.ts": 2,
   "apps/game/src/three/scenes/worldmap-selected-army-report.ts": 1,
   "apps/game/src/three/scenes/worldmap-store-bridge.ts": 1,

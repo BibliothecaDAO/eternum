@@ -1,14 +1,19 @@
-import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
-import { HudCost } from "@/ui/design-system/kit/hud-elements";
-import { TipLine } from "@/ui/design-system/kit/named-tips";
-import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { stack, type UiBox } from "@/three/ui/ui-node";
+import type { UiViewStyle } from "@/three/ui/ui-view";
+import { isCoarsePointer } from "@/utils/pointer";
 import type { HexPosition } from "@bibliothecadao/types";
 
-/**
- * A tile's line and where it stands on screen (its top left): beside its tile, clear of the map's opened plates, as the
- * plate layer places it (`MapPlateLayer.placeOrderLine`).
- */
-export type PlacedOrderTip = OrderTip & { at: { x: number; y: number } };
+export interface PlacedLine {
+  face: UiBox;
+  at: { x: number; y: number };
+}
+
+export const lineSizeOnPage = (face: UiBox): { width: number; height: number } => {
+  const { width, height } = sizeWithin(face, Infinity);
+  return { width: width * gameLayers.scale, height: height * gameLayers.scale };
+};
 
 /**
  * The line for the tile under the pointer, kept true while the pointer rests: the scene says it again whenever what it
@@ -16,6 +21,7 @@ export type PlacedOrderTip = OrderTip & { at: { x: number; y: number } };
  * or a click takes the tile.
  */
 export class PointerOrderTip {
+  private readonly shown: ReturnType<typeof openGameView>;
   private hex: HexPosition | null = null;
   private taken = false;
   /** A refused order's words, said at its tile in place of the tile's line until the pointer moves to another tile. */
@@ -28,11 +34,14 @@ export class PointerOrderTip {
    * told whenever the line goes, so what made room for it can take its place again.
    */
   constructor(
-    private readonly place: (hex: HexPosition) => PlacedOrderTip | null,
+    style: UiViewStyle,
+    private readonly place: (hex: HexPosition) => PlacedLine | null,
     private readonly gone: () => void,
     /** Where a line of the scene's own words stands beside a tile; null where it cannot stand. */
-    private readonly placeLine: (hex: HexPosition, line: string) => PlacedOrderTip | null,
-  ) {}
+    private readonly placeLine: (hex: HexPosition, line: string) => PlacedLine | null,
+  ) {
+    this.shown = openGameView("tip", style);
+  }
 
   /**
    * The pointer came to a tile, or left the map (null). The tile a click took is said again only once the pointer has
@@ -58,12 +67,7 @@ export class PointerOrderTip {
     this.say();
   }
 
-  /**
-   * What the line reads, or where its tile stands on screen, changed under the still pointer; another surface's
-   * tooltip keeps the screen.
-   */
   refresh(): void {
-    if (showsAnotherTip()) return;
     if (this.refusal !== null || !this.taken) this.say();
   }
 
@@ -75,7 +79,7 @@ export class PointerOrderTip {
     this.taken = true;
     this.refusal = null;
     this.gone();
-    showOrderTip(null);
+    this.draw(null);
   }
 
   /**
@@ -91,41 +95,23 @@ export class PointerOrderTip {
 
   /** The refusal or the tile's line, placed where its tile stands now; nothing where it cannot stand. */
   private say(): void {
-    const tip = this.hex && (this.refusal === null ? this.place(this.hex) : this.placeLine(this.hex, this.refusal));
-    if (!tip) this.gone();
-    showOrderTip(tip, this.held);
+    const line = this.hex && (this.refusal === null ? this.place(this.hex) : this.placeLine(this.hex, this.refusal));
+    if (!line) this.gone();
+    this.draw(isCoarsePointer() && !this.held ? null : line);
   }
-}
 
-/** The tooltip this line last put up; the app's one tooltip is cleared only while it is still this one. */
-let shown: Tooltip | null = null;
-type Tooltip = Parameters<ReturnType<typeof useTooltipStore.getState>["setTooltip"]>[0];
-
-const showsAnotherTip = (): boolean => {
-  const { tooltip } = useTooltipStore.getState();
-  return tooltip !== null && tooltip !== shown;
-};
-
-/**
- * A highlighted tile's name on the app's one tooltip, as a chip's name is: the map has no element under the pointer,
- * so the scene says the line and where it stands. Null takes the line away, and only the line.
- */
-function showOrderTip(tip: PlacedOrderTip | null, held = false): void {
-  const store = useTooltipStore.getState();
-  if (!tip) {
-    if (!showsAnotherTip()) store.setTooltip(null);
-    shown = null;
-    return;
+  private draw(line: PlacedLine | null): void {
+    this.shown.view.show((width, height) => {
+      const { scale } = gameLayers;
+      return stack([line && { ...line.face, offset: [line.at.x / scale, line.at.y / scale] as const }], {
+        width,
+        height,
+        untouched: true,
+      });
+    });
   }
-  shown = {
-    content: (
-      <>
-        <TipLine line={tip.line} />
-        {tip.cost && <HudCost line={tip.cost} />}
-      </>
-    ),
-    fixed: tip.at,
-    held,
-  };
-  store.setTooltip(shown);
+
+  dispose(): void {
+    this.shown.close();
+  }
 }

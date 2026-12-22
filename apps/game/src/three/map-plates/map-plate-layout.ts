@@ -1,5 +1,3 @@
-import { FONTS as FACES, HUD_TYPE } from "@/tokens";
-
 /** A rectangle on screen, in CSS pixels from the map's top left. */
 export interface Rect {
   x: number;
@@ -511,29 +509,3 @@ const placeOrderLine = (
       .find((place) => blocked.every((box) => clear({ ...place, ...size }, box))) ?? null
   );
 };
-
-const FONTS = {
-  body: `${HUD_TYPE.body.weight} ${HUD_TYPE.body.size} ${FACES.body}`,
-  label: `${HUD_TYPE.label.weight} ${HUD_TYPE.label.size} ${FACES.body}`,
-} as const;
-
-const measure = (() => {
-  let context: CanvasRenderingContext2D | null | undefined;
-  return (text: string, font: keyof typeof FONTS) => {
-    if (context === undefined)
-      context = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
-    if (!context) return text.length * 8;
-    context.font = FONTS[font];
-    return context.measureText(text).width;
-  };
-})();
-
-/** The order line's padding and frame, and the gap between its line and its cost (hud-sheet.css .ui-tip). */
-const LINE_PADDING = { x: 2 * 12 + 2, y: 2 * 6 + 2 };
-const LINE_ROW_GAP = 2;
-
-/** The order line's size, from its words: its order at the body size, and its cost under it at the label size. */
-export const orderLineSize = (line: string, cost: string | null): Size => ({
-  width: Math.ceil(Math.max(measure(line, "body"), cost ? measure(cost, "label") : 0) + LINE_PADDING.x),
-  height: LINE_PADDING.y + parseInt(HUD_TYPE.body.line) + (cost ? LINE_ROW_GAP + parseInt(HUD_TYPE.label.line) : 0),
-});

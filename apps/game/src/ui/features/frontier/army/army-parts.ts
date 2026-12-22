@@ -4,9 +4,19 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { PlateOptions } from "@/three/ui/parts/plate";
 import type { UiTint } from "@/three/ui/ui-look";
-import { image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import {
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiElement,
+  type UiNode,
+  type UiTextStyle,
+} from "@/three/ui/ui-node";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { formatExact, layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
+import { formatExact, layerName, type RankedWords, tierNumeral, type TroopType } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
@@ -45,6 +55,16 @@ export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>, size: 20 | 24 = 2
     label: tierNumeral(tier),
     tint: look.rarity[tier],
   });
+
+export const rankedLine = (look: HudLook, line: RankedWords | string, style: UiTextStyle, color: UiColor): UiNode =>
+  typeof line === "string"
+    ? text(line, style, color)
+    : row(
+        line.map((part) =>
+          typeof part === "string" ? text(part, style, color) : rankGem(look, part.rank as Exclude<Rank, 0>),
+        ),
+        { gap: 4, align: "center" },
+      );
 
 const portraitFace = (art: IconMeaning | undefined, initial: string | undefined, size: number, look: HudLook) =>
   art

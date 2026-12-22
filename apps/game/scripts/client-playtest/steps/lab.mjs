@@ -87,6 +87,7 @@ import {
   onADesktop,
   onTheOpenMap,
   onTheRealmsOwnMap,
+  ORDER_LINE,
   openDailyQuestIfChip,
   openPlace,
   openTheArmyPanel,
@@ -896,7 +897,7 @@ const { rules: RING_RULES } = release.definition.settlement.rings;
 
 function theOrderWarnsThenTheTileCloses(context) {
   const warning = wordAt("ambush.every");
-  return onADesktop() || context.played.order?.includes(warning)
+  return context.played.order?.includes(warning)
     ? theTileLeftBehindClosed(context)
     : failed(`the order into the Dark does not say "${warning}"`, context.played);
 }
@@ -1660,8 +1661,6 @@ const REFUSED_ORDER = `JSON.stringify((() => {
 
 const REFUSAL_WAIT_MS = 2_000;
 
-const PHONE_TIP = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
-
 const WHEAT_SHORT_TIP = new RegExp(
   `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("noProduction")}|${wordTemplateAt("inTime", [".+"])})$`,
 );
@@ -1672,7 +1671,7 @@ const phoneWheatRefusal = (line) => {
 };
 
 const shownWheatRefusal = (browser) =>
-  onADesktop() ? browser.read(REFUSED_ORDER) : phoneWheatRefusal(browser.read(PHONE_TIP));
+  onADesktop() ? browser.read(REFUSED_ORDER) : phoneWheatRefusal(browser.read(ORDER_LINE));
 
 async function pressBesideTheArmyForItsWheat({ browser }) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);

@@ -1248,7 +1248,7 @@ export async function focusTheArmyFromItsDock(browser) {
   return focusTheReadiestArmy(browser);
 }
 
-const ORDER_WORDS = `JSON.stringify((document.querySelector('[role="tooltip"][aria-hidden="false"]') ?? document.querySelector('section[aria-label="Explore"], section[aria-label="Move"]'))?.textContent ?? null)`;
+const ORDER_WORDS = `JSON.stringify((document.querySelector('[data-order-line]') ?? document.querySelector('section[aria-label="Explore"], section[aria-label="Move"]'))?.textContent ?? null)`;
 
 export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   const armyName = await focusTheArmyFromItsDock(browser);
@@ -1502,7 +1502,7 @@ export async function findOrderTile(browser, verbs = ["Move", "Explore"], around
     const offset = [around[0] + dx, around[1] + dy];
     browser.hover(offset);
     const verb = await readUntil(
-      () => browser.read(ORDER_TOOLTIP_TITLE),
+      () => browser.read(ORDER_LINE),
       (title) => verbs.includes(title),
       HOVER_WAIT_MS,
       { everyMs: HOVER_POLL_MS },
@@ -1515,7 +1515,7 @@ export async function findOrderTile(browser, verbs = ["Move", "Explore"], around
 
 const ORDER_TILE_CANDIDATES = [...NEIGHBOUR_RING, ...NEIGHBOUR_RING.map(([dx, dy]) => [dx * 2, dy * 2])];
 
-const ORDER_TOOLTIP_TITLE = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
+export const ORDER_LINE = `JSON.stringify(document.querySelector('[data-order-line]')?.dataset.orderLine ?? null)`;
 
 export const sameHex = (left, right) => left?.col === right?.col && left?.row === right?.row;
 
@@ -1703,7 +1703,7 @@ export const MERGE_WAIT_MS = 10_000;
 export const POINTER_PARKED = [0, -300];
 
 const HOVER_MARKS = `JSON.stringify({
-  tip: document.querySelector('[role="tooltip"][aria-hidden="false"]')?.textContent ?? null,
+  tip: document.querySelector('[data-order-line]')?.textContent ?? null,
   open: [...document.querySelectorAll('[data-label-face="open"]')].map(${KEY_OF_FACE}),
 })`;
 

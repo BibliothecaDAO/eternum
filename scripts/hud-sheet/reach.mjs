@@ -66,7 +66,7 @@ const AREAS = {
   "E. Map plates, order line, structure menu": [
     "three/map-plates",
     "three/scenes/context-menu",
-    "three/scenes/worldmap-order-tip.tsx",
+    "three/scenes/worldmap-order-tip.ts",
     "ui/features/world/components/context-menu",
   ],
   "F. Shared surfaces": [

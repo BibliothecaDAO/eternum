@@ -69,6 +69,7 @@ export default defineConfig({
       ["src/three/ui/**/*.test.ts", "jsdom"],
       ["src/three/game-ui/*.test.ts", "jsdom"],
       ["src/three/world-words.test.ts", "jsdom"],
+      ["src/three/scenes/worldmap-order-tip.test.ts", "jsdom"],
       ["src/three/managers/hover-label-manager.test.ts", "jsdom"],
       ["src/three/map-plates/map-plate-layer.test.ts", "jsdom"],
       ["src/three/launcher/*.test.ts", "jsdom"],

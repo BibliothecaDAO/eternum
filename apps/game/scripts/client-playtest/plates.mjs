@@ -105,7 +105,7 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
       };
     })
     .filter((thing) => thing.x + thing.w > 0 && thing.y + thing.h > 0 && thing.x < innerWidth && thing.y < innerHeight);
-  const line = [...document.querySelectorAll('[role="tooltip"]')].find((tip) => shown(tip) && tip.getBoundingClientRect().width > 0);
+  const line = document.querySelector("[data-order-line]");
   if (line) things.push({ kind: "order line", text: words(line), ...box(line.getBoundingClientRect()) });
   const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
   const overlaps = [];
@@ -136,7 +136,7 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
   const takers = layer ? [layer, ...layer.querySelectorAll("*")].filter((element) => getComputedStyle(element).pointerEvents !== "none").length : 0;
   const caught = things.flatMap((thing) => {
     const hit = document.elementFromPoint(thing.x + thing.w / 2, thing.y + thing.h / 2);
-    return hit && hit.closest(thing.kind === "order line" ? '[role="tooltip"]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];
+    return hit && hit.closest(thing.kind === "order line" ? '[data-order-line]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];
   });
   return {
     takers,
