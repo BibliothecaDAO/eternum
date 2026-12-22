@@ -148,12 +148,11 @@ const frontier = (withRealm: boolean) =>
   game({
     game_id: 1,
     name: "frontier-1",
-    // Day 12 (zero-based 11), ending in 7h 14m; tomorrow lasts a day; the third Frontier season on this world.
     day_index: 11,
     day_ends_at: NOW + LEFT_TODAY,
     next_day_length: DAY,
     expedition: { day_unit_seconds: DAY, seed: "7" },
-    season_number: 3,
+    season_number: 2,
     clock: {
       start_settling_at: NOW - 12 * DAY + LEFT_TODAY,
       start_main_at: NOW - 12 * DAY + LEFT_TODAY,
@@ -527,16 +526,16 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
           purchases: [
             {
               id: "lab-quote-2",
-              rail: "starknet",
-              target: { kind: "pack", packId: "Welcome", gift: true },
+              rail: "evm",
+              target: { kind: "pack", packId: "Welcome", gift: false },
               cents: SHOP_PACKS.Welcome.cents,
               paidAt: NOW - 3_600,
               refunded: false,
             },
             {
-              id: "lab-intent-1",
-              rail: "stripe",
-              target: { kind: "seal", gift: false },
+              id: "lab-quote-3",
+              rail: "starknet",
+              target: { kind: "seal", gift: true },
               cents: SEAL_PRICE_CENTS,
               paidAt: NOW - 86_400,
               refunded: false,
@@ -552,30 +551,30 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
           ],
           credits: [
             {
-              id: "s1-playtest:fragments:lab",
+              id: "giveaway:fragments:lab",
               chainId: LAB_CHAIN,
               gameId: 1,
               kind: "fragments",
               amount: 420,
               packId: null,
               codeKind: null,
-              label: "S1 playtest",
+              label: "Giveaway",
               createdAt: NOW - 7_200,
             },
             {
-              id: "s1-playtest:seal:lab",
+              id: "giveaway:seal:lab",
               chainId: LAB_CHAIN,
               gameId: 1,
               kind: "code",
               amount: null,
               packId: null,
               codeKind: "seal",
-              label: "S1 playtest",
+              label: "Giveaway",
               createdAt: NOW - 7_100,
             },
           ],
           gifts: [],
-          redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
+          redeemed: [{ kind: "seal", redeemedAt: NOW - 3 * 86_400 }],
         }
       : { purchases: [], credits: [], gifts: [], redeemed: [] };
 
@@ -972,7 +971,7 @@ export const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 
 export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   starknet: true,
-  stripe: { publishableKey: "pk_test_lab" },
+  stripe: null,
   layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
 };

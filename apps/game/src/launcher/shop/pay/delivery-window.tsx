@@ -88,7 +88,7 @@ const OnItsWay = ({
 }) => {
   const order = orderOfPaid(inFlight);
   const { art } = purchaseShowcase(order, null);
-  const { line, value, max } = progressOf(inFlight, payment);
+  const { line, value, max, isSent } = progressOf(inFlight, payment);
   useSmallWindow(
     smallWindow({
       title: purchaseSummary(order).label,
@@ -97,7 +97,7 @@ const OnItsWay = ({
         row([image(art, PRODUCT_ART)], { justify: "center" }),
         text(line, TYPE.strong, TONE.ink, { align: "center", element: { tag: "p", attributes: { role: "status" } } }),
         row([bar({ label: line, value, max, tint: "gold", grow: 1 })]),
-        text(said.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
+        isSent && text(said.safeToClose, TYPE.label, TONE.muted, { align: "center" }),
       ],
     }),
   );
@@ -107,15 +107,15 @@ const OnItsWay = ({
 const progressOf = (
   { target, hash, nonce }: PaymentInFlight,
   payment: ReturnType<typeof useDelivery>["payment"],
-): { line: string; value: number; max: number } => {
+): { line: string; value: number; max: number; isSent: boolean } => {
   if (payment?.progress) {
     const { needed } = payment.progress;
     const value = Math.min(payment.progress.confirmations, needed);
-    return { line: said.confirmingBlocks(value, needed), value, max: needed };
+    return { line: said.confirmingBlocks(value, needed), value, max: needed, isSent: true };
   }
-  if (hash === null && nonce !== null) return { line: words.wallet.checkWallet, ...CHECKING };
-  if (payment?.state === "awaiting") return { line: words.value.onItsWay, ...CHECKING };
-  return { line: target ? said.deliveringItem : said.delivering, ...ON_ITS_WAY };
+  if (hash === null && nonce !== null) return { line: words.wallet.checkWallet, ...CHECKING, isSent: false };
+  if (payment?.state === "awaiting") return { line: words.value.onItsWay, ...CHECKING, isSent: true };
+  return { line: target ? said.deliveringItem : said.delivering, ...ON_ITS_WAY, isSent: true };
 };
 
 interface DeliveredWindowProps {

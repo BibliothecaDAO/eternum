@@ -456,6 +456,7 @@ it("keeps a payment whose wallet answer was lost, and offers no second Pay for i
   await buyFragments(page);
   await payInLords(page);
   await settled(() => expect(dialogIn(page)?.textContent).toContain(words.wallet.checkWallet));
+  expect(dialogIn(page)?.textContent).not.toContain(words.fragmentsPage.safeToClose);
   expect(buttonSaying(page, words.fragmentsPage.payIn(500, "LORDS"))).toBeUndefined();
   expect(wallet.transactions()).toHaveLength(1);
   expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null, nonce: "0x5" });

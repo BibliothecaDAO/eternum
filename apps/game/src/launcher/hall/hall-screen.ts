@@ -73,17 +73,18 @@ export interface HallTabs {
 }
 
 export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox => {
-  const maxHeight = Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2);
-  const body = column([column(pageBody(page, links), { gap: GAP, scroll: { maxHeight } }), pageAction(page, links)], {
-    gap: GAP,
-    grow: 1,
-    justify: "between",
-  });
-  return hallPanel([hallTabs(page.tab, tabsOf), size.phone ? body : sameHeight(body, maxHeight)], page.tab, size);
+  const listHeight = Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2);
+  const bodyHeight = size.phone ? listHeight : listHeight + GAP + ACTION_HEIGHT;
+  const action = pageAction(page, links);
+  const body = column(
+    [column(pageBody(page, links), { gap: GAP, scroll: { maxHeight: action ? listHeight : bodyHeight } }), action],
+    { gap: GAP, grow: 1, justify: "between" },
+  );
+  return hallPanel([hallTabs(page.tab, tabsOf), size.phone ? body : sameHeight(body, bodyHeight)], page.tab, size);
 };
 
-const sameHeight = (body: UiBox, maxHeight: number): UiBox =>
-  row([column([], { width: 0, height: maxHeight + GAP + ACTION_HEIGHT }), body], { align: "stretch" });
+const sameHeight = (body: UiBox, height: number): UiBox =>
+  row([column([], { width: 0, height }), body], { align: "stretch" });
 
 interface GuestLinks {
   message: () => void;
