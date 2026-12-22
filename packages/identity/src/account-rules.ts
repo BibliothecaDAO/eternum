@@ -22,6 +22,8 @@ export const SIGN_IN_CODE_SECONDS = 10 * 60;
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_RENEWAL_SECONDS = 24 * 60 * 60;
 
+export const WALLET_SENDS_PER_DAY = 5;
+
 /** The ink portraits a player can wear, by the id their account stores. */
 export const IDENTITY_PORTRAITS = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"] as const;
 

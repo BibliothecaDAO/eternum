@@ -23,7 +23,7 @@ import { mapAnimationTime } from "../effects/endgame/state";
 import palette from "./deep-palette.json";
 import { cellHash } from "./terrain-cell-hash";
 import { terrainDetailTile } from "./terrain-detail-tile";
-import { DEEP_MIST, layerFloorAir, mistColour } from "./terrain-mist-node";
+import { DEEP_MIST, layerFloorAir, mistColour, mistTileLine } from "./terrain-mist-node";
 
 const SQRT3 = Math.sqrt(3);
 
@@ -78,7 +78,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardN
     normalLocal.add(vec3(stone.slope.x.negate(), 0, stone.slope.y.negate()).mul(top)).normalize(),
   );
   const light = ringLight(hex, floor, inlay).add(stone.glow).mul(top);
-  material.emissiveNode = mix(light, mistColour(edge.greaterThan(0).select(1, 0), DEEP_MIST), edge);
+  material.emissiveNode = mix(light, mistColour(edge.greaterThan(0).select(1, 0), mistTileLine(), DEEP_MIST), edge);
   return material;
 }
 

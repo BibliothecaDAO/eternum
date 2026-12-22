@@ -14,7 +14,7 @@ import { BlitzPlay } from "../blitz-queue/blitz-play";
 import { PageFrame } from "../frame/page-frame";
 import { type DirectoryGame, gameRefOf } from "../herald";
 import { Loading } from "../loading";
-import { aspectRaceStandings, directoryDay, seasonEnded, seasonPlayerAspect } from "../season";
+import { aspectRaceStandings, directoryDay, isDayTurning, seasonEnded, seasonPlayerAspect } from "../season";
 import { hasSeasonRealm } from "../season-pick";
 import { resultsHref } from "../season-tab/results-link";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
@@ -73,6 +73,7 @@ export const PlayPage = () => {
                   race={leadRace}
                   members={leadFrontier.aspect_members ?? null}
                   ownAspect={playerAspect}
+                  dayTurning={isDayTurning(leadFrontier, facts.now)}
                 />
               )}
               {hasActiveRealm && leadFrontier && <TodayQuestPanel game={leadFrontier} now={facts.now} />}
@@ -141,10 +142,12 @@ const AspectRacePreview = ({
   race,
   members,
   ownAspect,
+  dayTurning,
 }: {
   race: HeraldAspectRace;
   members: Readonly<Record<AspectId, number>> | null;
   ownAspect: AspectId | null;
+  dayTurning: boolean;
 }) => {
   const { finishHeight, byAspect } = aspectRaceStandings(race, members);
   return (
@@ -162,7 +165,7 @@ const AspectRacePreview = ({
         finishHeight={finishHeight}
         ownAspect={ownAspect}
         race={race}
-        compact
+        dayTurning={dayTurning}
       />
     </AppPanel>
   );

@@ -30,6 +30,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
 import { FRIEND_GLORY, LEADER_PAYOUT_CURRENCY, leaderEarnedCents } from "@bibliothecadao/types";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
+import { DELETE_ACCOUNT_ID, DELETE_ACCOUNT_PATH } from "./settings-route";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { ReferralsPage } from "../referrals/referrals-page";
 import { REFERRALS_PATH } from "../referrals/referrals-route";
@@ -130,6 +131,29 @@ describe.each([1440, 390])("You, signed in, at %i px", (width) => {
     expect(stacks[1]).toContain(wordTable.purchases.credited);
     expect(wallet.textContent).not.toContain(wordTable.profile.devices);
   });
+});
+
+it.each([1440, 390])("brings a tab's first line into view when an address leads to it, at %i px", async (width) => {
+  const brought = vi.fn();
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+    brought(this);
+  });
+  const page = await open("/profile#wallet", width);
+  expect(brought).toHaveBeenCalledTimes(1);
+  const place = brought.mock.calls[0]![0] as Element;
+  const below = page.querySelector(width >= 1024 ? "[data-you-tab]" : '[role="tablist"]')!;
+  expect(page.contains(place)).toBe(true);
+  expect(place.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(place.parentElement!.contains(below)).toBe(true);
+});
+
+it("brings the section an address names into view, not the top of its tab", async () => {
+  const brought = vi.fn();
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+    brought(this.id);
+  });
+  await open(DELETE_ACCOUNT_PATH, 390);
+  expect(brought.mock.calls).toEqual([[DELETE_ACCOUNT_ID]]);
 });
 
 it("opens Cosmetics beside Realms on a phone, from its tab or from the card under Your Realms", async () => {

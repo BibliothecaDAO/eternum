@@ -565,6 +565,7 @@ const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => 
       kind={order.kind}
       stamina={order.stamina}
       wheat={order.wheat}
+      guardGrowth={order.guardGrowth}
       refill={canRefill ? <ArmyRefill army={army} /> : undefined}
       onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
       onGo={() => requestOrderAt(order.target)}

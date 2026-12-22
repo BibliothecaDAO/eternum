@@ -43,6 +43,7 @@ import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
 import type { WalletEscape } from "@realms-world/identity/wallet";
 import {
+  coSignerReplacement,
   defaultWalletDeployment,
   passkeyChallenge,
   passkeyOwnerSignature,
@@ -189,6 +190,7 @@ const paymaster = {
 const built = (typedData: unknown, fee: WalletFee | null = null) => ({ typedData, fee }) as never;
 /** Whether the chain holds a contract at an address; default wallets start undeployed. */
 const isDeployed = vi.fn(async (_address: string) => false);
+const isCoSigner = vi.fn(async (_address: string, _publicKey: string) => false);
 /** A wallet's owner escape as the chain answers; none unless a test starts one. */
 const readEscape = vi.fn(
   async (_address: string): Promise<WalletEscape> => ({ status: "none", readyAt: null, newOwner: null }),
@@ -324,6 +326,7 @@ beforeAll(async () => {
     paymaster,
     isDeployed: (address) => isDeployed(address),
     readEscape: (address) => readEscape(address),
+    isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
   });
 });
 
@@ -2674,6 +2677,7 @@ describe("default wallet", () => {
       publicKeyX: passkey.x,
       origin: ORIGIN,
       rpId: new URL(ORIGIN).hostname,
+      coSignerReplacement: null,
     });
   });
 
@@ -2849,6 +2853,90 @@ describe("default wallet", () => {
     expect(refused.status).toBe(502);
     expect(((await refused.json()) as { message: string }).message).toBe("PAYMASTER_REFUSED");
     paymaster.build.mockReset();
+  });
+
+  describe("with a newer co-signer", () => {
+    const NEWER_KEY = "0x5ec0d";
+    const NEWER = ec.starkCurve.getStarkKey(NEWER_KEY);
+    const FIRST = ec.starkCurve.getStarkKey(WALLET_GUARDIAN_KEY);
+    const installNewer = () => {
+      const newer = createGuardian({ wallet: WALLET_GUARDIAN_KEY, walletReplacement: NEWER_KEY, device: GUARDIAN_KEY });
+      const spies = [
+        vi.spyOn(env.GUARDIAN, "replacementKey").mockImplementation(newer.replacementKey),
+        vi.spyOn(env.GUARDIAN, "signWalletExecution").mockImplementation(newer.signWalletExecution),
+      ];
+      onTestFinished(() => {
+        spies.forEach((spy) => spy.mockRestore());
+        isCoSigner.mockReset().mockResolvedValue(false);
+        paymaster.build.mockReset();
+        paymaster.execute.mockReset();
+      });
+    };
+    const keysOf = (address: string) =>
+      env.DB.prepare("SELECT deploy_guardian_key, guardian_key FROM default_wallets WHERE address = ?")
+        .bind(address)
+        .first();
+    const readWallet = async (browser: ReturnType<typeof createBrowser>) =>
+      (
+        (await (await browser.request("/api/auth/wallet/default")).json()) as {
+          wallet: { coSignerReplacement: { from: string; to: string } | null };
+        }
+      ).wallet;
+    const send = (browser: ReturnType<typeof createBrowser>, calls: (typeof transfer)[], nonce: string) =>
+      browser.request("/api/auth/wallet/default/execute", {
+        body: { typedData: executionFor(calls, nonce), ownerSignature: ["0x4", "0x1", "0x2"] },
+      });
+
+    it("asks nothing of a wallet while there is one key", async () => {
+      const { browser, wallet } = await withWallet();
+      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
+      expect(isCoSigner).not.toHaveBeenCalled();
+    });
+
+    it("creates an unused wallet with its first key and moves it in one step, then signs with the newer key", async () => {
+      const { browser, passkey, wallet } = await withWallet();
+      const { realmsId } = (await browser.session())!.user;
+      installNewer();
+      expect((await readWallet(browser)).coSignerReplacement).toEqual({ from: FIRST, to: NEWER });
+      const call = coSignerReplacement(wallet.address, FIRST, NEWER);
+      const replacement = { ...call, calldata: [...call.calldata] };
+      paymaster.execute.mockResolvedValue("0xabc");
+      expect((await send(browser, [replacement], "0xc1")).status).toBe(200);
+      const [, , signature, deployment, payer] = paymaster.execute.mock.lastCall!;
+      expect(BigInt(signature[5]!)).toBe(BigInt(FIRST));
+      expect(payer).toBe("sponsor");
+      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      expect(deployment).toEqual(defaultWalletDeployment(owner, FIRST, realmsId));
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
+
+      isCoSigner.mockResolvedValue(true);
+      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+      expect(isCoSigner).toHaveBeenLastCalledWith(wallet.address, NEWER);
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: NEWER });
+      expect((await send(browser, [transfer, transfer], "0xc2")).status).toBe(200);
+      expect(BigInt(paymaster.execute.mock.lastCall![2][5]!)).toBe(BigInt(NEWER));
+      expect((await send(browser, [replacement], "0xc3")).status).toBe(403);
+    });
+
+    it("refuses any other change of co-signer", async () => {
+      const { browser, wallet } = await withWallet();
+      installNewer();
+      const call = coSignerReplacement(wallet.address, FIRST, "0x5eed");
+      const refused = await send(browser, [{ ...call, calldata: [...call.calldata] }], "0xc4");
+      expect(((await refused.json()) as { message: string }).message).toBe("WALLET_SELF_CALL");
+      expect(paymaster.execute).not.toHaveBeenCalled();
+    });
+
+    it("makes a new wallet with the newer key", async () => {
+      installNewer();
+      const { browser, passkey, wallet } = await withWallet();
+      const { realmsId } = (await browser.session())!.user;
+      const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
+      expect(wallet.address).toBe(defaultWalletDeployment(owner, NEWER, realmsId).address);
+      expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: NEWER, guardian_key: NEWER });
+      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+    });
   });
 
   it("refuses to build a call to the wallet itself", async () => {
@@ -3150,6 +3238,7 @@ describe("default wallet", () => {
         chainId: encodeChainName(environmentL2(env.ENVIRONMENT).chain),
         isDeployed: async () => true,
         readEscape: async () => chain.escape,
+        isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
         readAttemptState: async () => ({
           escape: chain.escape,
           newOwnerOwns: chain.owner,
@@ -3368,6 +3457,38 @@ describe("default wallet", () => {
       expect(rpc).toHaveBeenCalledOnce();
       expect(await walletRow(realmsId)).not.toBeNull();
       expect((await browser.session())?.user.realmsId).toBe(realmsId);
+    });
+
+    it("keeps the wallet's record when its account is deleted, and the next account of that email starts with no wallet", async () => {
+      resetPaymaster();
+      const { browser, wallet, passkey } = await withWallet();
+      const { realmsId, email } = (await browser.session())!.user;
+      vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+        const { id } = JSON.parse(init.body as string) as { id: number };
+        return Response.json({ jsonrpc: "2.0", id, result: ["0x0", "0x0", "0x1", "0x0"] });
+      });
+      onTestFinished(() => void vi.unstubAllGlobals());
+      const removed = await browser.request("/api/account", {
+        method: "DELETE",
+        body: { otp: await walletCode(browser) },
+      });
+      expect(removed.status).toBe(200);
+      expect(await walletRow(realmsId)).toEqual({
+        credential_id: passkey.credentialId,
+        public_key_x: passkey.x,
+        deploy_key_x: passkey.x,
+      });
+      expect(await env.DB.prepare(`SELECT 1 FROM "user" WHERE "email" = ?`).bind(email).first()).toBeNull();
+      expect(
+        await env.DB.prepare("SELECT realms_id FROM default_wallets WHERE address = ?").bind(wallet.address).first(),
+      ).toEqual({ realms_id: realmsId });
+      expect((await browser.request("/api/auth/wallet/default")).status).toBe(401);
+      const next = createBrowser();
+      expect((await signInWithCode(next, email)).status).toBe(200);
+      const { user: newcomer } = (await next.session())!;
+      expect(newcomer.email).toBe(email);
+      expect(newcomer.realmsId).not.toBe(realmsId);
+      expect(await (await next.request("/api/auth/wallet/default")).json()).toEqual({ wallet: null });
     });
 
     it("queues one push for each device of the account and one notice when a recovery starts, and none when it is refused", async () => {
@@ -5276,6 +5397,7 @@ describe("shared links", () => {
     const deleted = new Set(DELETED_BY_REALMS_ID.map(([table, column]) => `${table}.${column}`));
     expect(tied.filter((key) => !deleted.has(key)).sort()).toEqual([
       "account_deletions.realms_id",
+      "default_wallets.realms_id",
       "external_payment_quotes.owner",
       "fragment_quotes.owner",
       "referral_bank.friend",

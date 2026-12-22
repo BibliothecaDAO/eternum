@@ -9,14 +9,9 @@ import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { BoonFace } from "../day/boon-face";
-import type { AspectCardData } from "./aspect-status-model";
+import { type AspectCardData, shareOf } from "./aspect-status-model";
 
-interface AspectStatusCardProps {
-  card: AspectCardData;
-  compact?: boolean;
-}
-
-export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProps) => {
+export const AspectStatusCard = ({ card }: { card: AspectCardData }) => {
   const name = aspectName(card.aspectId);
 
   return (
@@ -26,17 +21,13 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
       data-own={card.own || undefined}
       data-height={card.height}
       style={aspectVariables(card.aspectId) as CSSProperties}
-      className={
-        compact
-          ? "hyper-tile hyper-tile--compact aspect-card aspect-card--shell aspect-card--compact"
-          : "hyper-tile aspect-card aspect-card--shell"
-      }
+      className="hyper-tile aspect-card"
       aria-label={words.aspectPage.height(card.height, card.finishHeight)}
     >
       <div className="season-aspect__head aspect-card__head">
         <span className="aspect-card__who">
           <AltarRing altar={card.altar}>
-            <AspectMark aspect={card.aspectId} size={compact ? 20 : 24} decorative />
+            <AspectMark aspect={card.aspectId} size={20} decorative />
           </AltarRing>
           <span className="season-aspect__name aspect-card__name">{name}</span>
         </span>
@@ -48,7 +39,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
       <i
         className="aspect-card__rise"
         data-aspect-rise=""
-        style={{ "--rise": shareOf(card.height, card.finishHeight) } as CSSProperties}
+        style={{ "--rise": percentOf(card.height, card.finishHeight) } as CSSProperties}
         aria-hidden="true"
       />
 
@@ -59,14 +50,13 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
             {formatExact(card.members)}
           </span>
         )}
-        {card.effects.length > 0 && <AspectBadges effects={card.effects} />}
+        {card.effects === null ? <LoadingBadge /> : card.effects.length > 0 && <AspectBadges effects={card.effects} />}
       </div>
     </article>
   );
 };
 
-const shareOf = (value: number, whole: number): string =>
-  `${Math.round((whole > 0 ? Math.min(1, Math.max(0, value / whole)) : 0) * 100)}%`;
+const percentOf = (value: number, whole: number): string => `${Math.round(shareOf(value, whole) * 100)}%`;
 
 const CardTip = ({ title, figure, edge }: { title: string; figure?: string; edge: "start" | "end" }) => (
   <span className="aspect-card__tip" role="tooltip" data-edge={edge}>
@@ -112,7 +102,7 @@ const AltarRing = ({ altar, children }: { altar: AspectCardData["altar"]; childr
       data-aspect-altar-bar
       data-charge={altar.charge}
       data-threshold={altar.threshold}
-      style={{ "--charge": shareOf(altar.charge, altar.threshold) } as CSSProperties}
+      style={{ "--charge": percentOf(altar.charge, altar.threshold) } as CSSProperties}
       label={words.seasonBoard.altarLine(altar.charge, altar.threshold)}
       tip={
         <CardTip
@@ -140,5 +130,16 @@ const AspectBadges = ({ effects }: { effects: readonly BoonFace[] }) => (
         <Icon name={icon} size={16} />
       </Tipped>
     ))}
+  </span>
+);
+
+const LoadingBadge = () => (
+  <span className="aspect-card__chips">
+    <span
+      className="aspect-card__chip"
+      data-state="unknown"
+      aria-busy="true"
+      aria-label={words.seasonBoard.effectsLoading}
+    />
   </span>
 );

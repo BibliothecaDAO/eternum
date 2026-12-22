@@ -65,27 +65,27 @@ a Blitz to watch, one ended), and every element of the sheet.
 
 `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
 Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
-(`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), the phone's own card and a Results board (see
-`boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season
-Race) beside the 4-Aspect Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season
-results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1
-4-Hyperstructure Aspect race stage, Aspect standings, Your Standing (every member of the player's Aspect by Glory, paged
-from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that season's Results), or
-the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs (`/lab/app/no-season/season`); Shop
-(`/shop`) pairs Spend Fragments (Ancient Seal, seal code redemption, in-game Fragment uses) with Buy Fragments (packs,
-custom amount, linked wallet tokens); You (`/profile`, `/profile/settings`) is a single-page hub with an anchored
-identity rail switching Profile (Realms, recent games), Wallet (the payout wallet beside what the player bought, what
-was credited and their gift codes), Referral program (opens `/referrals`) and Settings (the gear: account, sign-in
-marks, devices, notifications, music, What's new, then Sign out and Delete account last) inline, Cosmetics a tab on a
-phone; Referral program (`/referrals`, from **Invite friends** on Play, Season, the pre-season card, You's card and the
-in-game Season board, or You's **Referral program**) is the same page for everyone: the account's one invite link
-(**Copy link**, **Post on X**, ready before any Aspect), the reward per friend, and the friends the player brought,
-counted in the head ("Your friends (12)"), each with their state and Glory; a referral leader also sees their three
-bands of 40 friends in dollars, their bank ("$12.00 earned · $7.50 left") with **Give Fragments** on each friend (a shop
-bundle at half price), what is left paid at the season's end in USDC, and their 5 Ancient Seal codes (lab:
-`/lab/app/season-running/referrals`, a leader at `/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a
-Frontier season's 4-card chronicle recap (Season 1 Aspect race or archived Playtest overview); What's new (`/scroll`)
-writes out every release's patch notes, newest first.
+(`/lab/app/no-games`) and a session with no name (`/lab/app/unnamed`), and the phone's own card. The pages: Play (`/`)
+leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season Race) beside the 4-Aspect
+Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season results (Blitz and retired
+Eternum games are not offered on Play); Season (`/season`) shows the Season 1 4-Hyperstructure Aspect race stage, Aspect
+standings, Your Standing (every member of the player's Aspect by Glory, paged from Herald's
+`/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that season's Results), drawn whole by
+three.js with the shared interface kit (`src/three/ui/`); while no Aspect season is live or ended it shows an empty
+line, Play and the past seasons (`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal
+code redemption, in-game Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You
+(`/profile`, `/profile/settings`) is a single-page hub with an anchored identity rail switching Profile (Realms, recent
+games), Wallet (the payout wallet beside what the player bought, what was credited and their gift codes), Referral
+program (opens `/referrals`) and Settings (the gear: account, sign-in marks, devices, notifications, music, What's new,
+then Sign out and Delete account last) inline, Cosmetics a tab on a phone; Referral program (`/referrals`, from **Invite
+friends** on Play, Season, the pre-season card, You's card and the in-game Season board, or You's **Referral program**)
+is the same page for everyone: the account's one invite link (**Copy link**, **Post on X**, ready before any Aspect),
+the reward per friend, and the friends the player brought, counted in the head ("Your friends (12)"), each with their
+state and Glory; a referral leader also sees their three bands of 40 friends in dollars, their bank ("$12.00 earned ·
+$7.50 left") with **Give Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end
+in USDC, and their 5 Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at
+`/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1
+Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
@@ -115,21 +115,17 @@ text; the client's phrases in `src/ui/design-system/kit/words.ts`) on sample inp
 number, time or name written outside it where a player reads it, and on any string that breaks a voice rule;
 `node scripts/words/check.mjs` counts them by kind.
 
-`prove:app <base-url> <out-dir> boards` measures every board (`AppBoard`) row by row, Season's Frontier and Blitz, at
-1920 and 390 px: each column at one x down the board, each value ending on one line, no name run into its figures and a
-long one cut with an ellipsis; and its scroll: every place in an area its rows tall, your own row waiting at its foot
-while your place is below, else standing in it.
-
-`prove:app <base-url> <out-dir> own-row` presses every board's own row as a player does, Season's Frontier and the
-game's Season sheet, at 1920 and 390 px: at rest it waits at the foot while your place is below; scrolled to the board's
-end, past your place, it waits at the top (under the sheet's column names); pressed there, your place comes to the
-middle of the scroll; pressed again in its place, it does what its row does (opens your page, your realm's detail).
+`prove:app <base-url> <out-dir> own-row` presses the own row of the game's Season sheet as a player does, at 1920 and
+390 px: at rest it waits at the foot while your place is below; scrolled to the board's end, past your place, it waits
+at the top (under the sheet's column names); pressed there, your place comes to the middle of the scroll; pressed again
+in its place, it does what its row does (opens your realm's detail).
 
 `prove:app <base-url> <out-dir> board-load` measures a board of many players through its real path, the app lab's
 `?field=<players>` (Frontier's board read at Herald's route on its 30 s refresh): for 87, 1,000 and 3,000 players, on
 the desktop and a phone's viewport, both as this machine runs them (a phone's own figures come from the A20e), three
-runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
-frames, with the machine's load beside each and a summary of each field and device (median and range).
+runs each, the time from a click on Season to its whole list standing (only the rows near the view are drawn), the frame
+Herald's refresh lands in, and a scroll's frames, with the machine's load beside each and a summary of each field and
+device (median and range).
 
 `prove:app <base-url> <out-dir> landing` shoots Play and the Season tab on a Galaxy S22+ (384×832) and a 1440×900
 desktop, best (`season-running`) and worst (`season-crowded` with 1,000 players: a Bane on every Aspect), each once the
@@ -192,16 +188,16 @@ page's notice, and the player (name and portrait, or You) at its right end. `Esc
 step, neither key printed on its button (`shell/frame/page-frame.tsx`, `shell/frame/tabs.tsx`,
 `shell/frame/desktop-keys.ts`, the sheet's `AppTopBar` and `AppPageHead` in `ui/design-system/kit/app-elements.tsx`). A
 full-screen step (sign-in) keeps the bar with the mark alone. The brand is the Realms Brand Kit v3: its palette
-(`src/brand/palette.json`, read by `src/tokens.ts`), its faces (Realms Titling for one game's start on its card, IM Fell
-English SC for headings, Cinzel for buttons, tabs and the bar's places, Exo 2 for everything read, the HUD included) and
-its marks by displayed size (`REALMS_MARK` in `ui/design-system/icon-meaning.ts`: the lettered mark on the first frame,
-the bar, the share card and the 512 px install icon, the small globe on the favicon (its master resampled, its ground
-clear), a phone's home-screen and launcher icons and the status page, the contour globe on a loader and an iPad's
-home-screen icons; `AGE_LOCKUP`, each age's complete lockup naming it on Play's cards and columns, Eternum's on the
-kit's parchment grade), exported from the kit by `scripts/build-brand.sh <kit folder>`; the surfaces that cannot import
-the token file (the boot, 404 and offline pages, the status page, the docs site's styles and config, the player emails)
-hold a copy written by `pnpm --dir apps/game brand:surfaces` (`src/brand/surfaces.ts`). A link to the game or the docs
-unfurls with one image, the lettered mark on the first visit's painting (`LINK_PREVIEW` in
+(`src/brand/palette.json`, read by `src/tokens.ts`), its faces (`FONTS` in `src/tokens.ts`, one role each) and its marks
+by displayed size (`REALMS_MARK` in `ui/design-system/icon-meaning.ts`: the lettered mark on the first frame, the bar,
+the share card and the 512 px install icon, the small globe on the favicon (its master resampled, its ground clear), a
+phone's home-screen and launcher icons and the status page, the contour globe on a loader and an iPad's home-screen
+icons; `AGE_LOCKUP`, each age's complete lockup naming it on Play's cards and columns, Eternum's on the kit's parchment
+grade), exported from the kit by `scripts/build-brand.sh <kit folder>`; the surfaces that cannot import the token file
+(the boot, 404 and offline pages, the status page, the docs site's styles and config, the player emails, the site's and
+the admin page's heading face) hold a copy written by `pnpm --dir apps/game brand:surfaces` (`src/brand/surfaces.ts`);
+the heading face's served files come from its one source by `pnpm --dir apps/game brand:display-font`. A link to the
+game or the docs unfurls with one image, the lettered mark on the first visit's painting (`LINK_PREVIEW` in
 `ui/design-system/icon-meaning.ts`, named by its content's hash), each environment's pages naming their own app's copy
 (`play.dev-realms.party` on dev, `play.realms.party` on production; the docs' build reads the client's
 `VITE_PUBLIC_ENVIRONMENT`). `src/brand/brand.test.ts` fails on a surface left on a v2 face, mark or colour, on a copy
@@ -247,12 +243,12 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ### Season, You and Results
 
-- **Season** shows Frontier's board (every realm, in a scroll ten rows tall, twelve on a phone; yours lit and held in
-  sight at the scroll's foot or top until you reach it, and pressed there it brings your place to the middle of the
-  scroll; each row one line at any width) under the podium of its top prizes (each place's medal, its LORDS and who
-  holds it among players with a site cleared, else Open; a finished season's Results show the winners the ledger fixed,
-  each named by its award receipt, else Pending; `/lab/app/home/season`, `/lab/app/season-unpublished/season`,
-  `/lab/app/season-over/results/0x5245414c4d53-3`). A row opens that player.
+- **Season** (`src/shell/season-tab/season-screen.ts`) is one three.js picture: the four towers of the Aspect race, a
+  card for each Aspect, the Glory leaderboard (**All players** or one Aspect, in a scroll ten rows tall, twelve on a
+  phone; yours lit and held in sight at the scroll's foot or top until you reach it), **Your standing**, **Past
+  seasons** and, at the end of the page, the same links as the other pages' footer. A row opens that player; a past
+  season, one without Aspects included, opens its Results. A device with no 3D shows a notice instead
+  (`/lab/app/season-running/season`).
 - **You** opens on your own card, your name and portrait from the session (a player not yet known shows a muted bar and
   an empty ring, never a stand-in name), and lists your last 8 finished games in every mode; with none yet, the
   desktop's games plate says they will show there. A row opens its Results, with **You** lit as the way back to the list
@@ -345,16 +341,14 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   rows (`AppPanel`, `AppSetting`, `ui/design-system/kit/app-elements.tsx`); the name is edited in its row, Portrait
   opens in the app's sheet, and a destructive step (sign out, remove a device) asks first in the sheet's dialog over the
   page (`AppDialog`), Keep or Escape its way out.
-- **Your wallet** (the Connect window, any page): a signed-in, named account with no payout wallet meets it, a new
-  account right after its name, an older one at its next visit: once for the account, on any device (the account's
-  answered prompts, `shell/standing-prompts.ts`, kept with its told lines at `/api/opening`). After that the wallet
-  opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
-  **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
-  wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens Bramble's site
-  in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of one table (Ready,
-  Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only where the browser
-  has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
+- **Your wallet** (You → **Wallet**, **Payout wallet**): the wallet prizes go to. It never opens by itself; what needs
+  one links to it (the Shop's **Link a wallet to pay**, the Realm step's **Link wallet**, the You card's realms panel,
+  the Starknet Bunker popup). **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the
+  account's Realms wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in
+  older than ten minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens
+  Bramble's site in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of
+  one table (Ready, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only
+  where the browser has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
 - **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
   one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
   LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
@@ -384,7 +378,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   The identity Worker's minute cron finishes it after 7 days, and the account's email and every device are told
   (`shell/profile/realms-wallet-recovery.tsx`; `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored:
   starts and finishes up to `SPONSORED_PER_DAY.recovery` a day per account, past which a start says to try again
-  tomorrow; a cancel has no daily limit. **Delete account** is refused while a recovery stands.
+  tomorrow; a cancel has no daily limit. **Delete account** shows what the Realms wallet still holds, with **Send**, and
+  is refused while a recovery stands; the wallet's record stays.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
   rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded
@@ -601,29 +596,30 @@ On a desktop, Frontier draws the approved atomized frame on one 16 px grid
 (`src/ui/features/frontier/hud/frontier-desktop.tsx`, scaled by `frontier/hud/hud-scale.ts`: 0.93 at 1280, its own size
 from 1440 to 1920, 1.05 at 2560). Top centre, on one axis: the place switch (`[data-place-switch]`, the same
 `PlaceSwitch` as a phone: **Realm** as its own button joined to the layer dropdown `[data-place-pill]` with **Surface /
-Veil / Hollow / Deep**, a locked depth with its lock), the day pill (its ring and sweep the share of today gone, ember
-in the day's last hour, the day's number and the time left; pressing it opens **Today** as a card under it), then the
-day's quest pill (the Aspect giving the quest in a ring that fills with its progress, name and objective; pressing it
-opens the quest in the emissary's speaker card at the foot), with a medallion beside it for each Boon and Bane of the
-day, named on hover with its figure and when it ends. Top right, the toolbar (`nav[aria-label="Places"]`, one order
-array in `frontier-desktop.tsx`): **Research**, **Feed**, **Season**, **Settings**, each named, a press opening its page
-and a second press closing it (Feed with its unread important count). The left column (`aside[aria-label="Realm"]`)
-holds the realm card (its stores as round tokens and a troop strip, the next rank as a gold button only when it can be
-taken, else a quiet label; no building list, a building's card is its one place), **Armies** under it (every army, then
-every open slot with the stamina its army would start on, most first, in hairline rows, then one line naming the next
-locked slot), and on the World view the minimap at its foot (`section[aria-label="Minimap"]`). The right rail
-(`[data-frontier-rail]`, 384 px) starts its panels at 72 px: **Feed** opens in `[data-right-page]`, **Research** and
-**Season** (when `RaceGoal` stands) take the wide stage from the left column to the right edge (`[data-wide-page]`), and
-every action sheet (**Build**, **Castle**, building card, **Deploy**, **Army**, **Shop**, **Settings**, map site cards)
-docks in `[data-rail-panel]`. **Chat** stands in its dock at the bottom right (`.frontier-chat-dock`, the rail's width):
-a strip with the last message and the unread count (`button[aria-label="Chat strip"]`) that opens a 340 px pane above
-it; Escape or a click on the map closes it. The **Feed** (`frontier/hud/frontier-feed.tsx`) is the world's history live,
-one line a story (its act's icon, its time, who did what to what, how it went, what it paid at its end), your own in
-gold; each row's painting is its story's act (`storyMeaning`) and a site's guard as the map draws it, under **All**
-(first and the default), **Important**, or **Mine**, the lenses in the Feed's head. A point spent reads "spent a point
-on Battle IV" (`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a story: a
-research purchase has none, so it has no row until the contracts write one. Whole-screen proofs for the Season race and
-in-game panels (Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
+Veil / Hollow / Deep**, a locked depth with its lock; until the realm learns Shrine lore it reads **Surface** alone,
+with no menu), the day pill (its ring and sweep the share of today gone, ember in the day's last hour, the day's number
+and the time left; pressing it opens **Today** as a card under it), then the day's quest pill (the Aspect giving the
+quest in a ring that fills with its progress, name and objective; pressing it opens the quest in the emissary's speaker
+card at the foot), with a medallion beside it for each Boon and Bane of the day, named on hover with its figure and when
+it ends. Top right, the toolbar (`nav[aria-label="Places"]`, one order array in `frontier-desktop.tsx`): **Research**,
+**Feed**, **Season**, **Settings**, each named, a press opening its page and a second press closing it (Feed with its
+unread important count). The left column (`aside[aria-label="Realm"]`) holds the realm card (its stores as round tokens
+and a troop strip, the next rank as a gold button only when it can be taken, else a quiet label; no building list, a
+building's card is its one place), **Armies** under it (every army, then every open slot with the stamina its army would
+start on, most first, in hairline rows, then one line naming the next locked slot), and on the World view the minimap at
+its foot (`section[aria-label="Minimap"]`). The right rail (`[data-frontier-rail]`, 384 px) starts its panels at 72 px:
+**Feed** opens in `[data-right-page]`, **Research** and **Season** (when `RaceGoal` stands) take the wide stage from the
+left column to the right edge (`[data-wide-page]`), and every action sheet (**Build**, **Castle**, building card,
+**Deploy**, **Army**, **Shop**, **Settings**, map site cards) docks in `[data-rail-panel]`. **Chat** stands in its dock
+at the bottom right (`.frontier-chat-dock`, the rail's width): a strip with the last message and the unread count
+(`button[aria-label="Chat strip"]`) that opens a 340 px pane above it; Escape or a click on the map closes it. The
+**Feed** (`frontier/hud/frontier-feed.tsx`) is the world's history live, one line a story (its act's icon, its time, who
+did what to what, how it went, what it paid at its end), your own in gold; each row's painting is its story's act
+(`storyMeaning`) and a site's guard as the map draws it, under **All** (first and the default), **Important**, or
+**Mine**, the lenses in the Feed's head. A point spent reads "spent a point on Battle IV"
+(`/lab/game?scenario=point-spent`, **Feed**). The Feed tells only what the game writes as a story: a research purchase
+has none, so it has no row until the contracts write one. Whole-screen proofs for the Season race and in-game panels
+(Research, Feed, Chat, Settings) run as `lab-race` (`/lab/game?scenario=race`) and `lab-panels`
 (`/lab/game?scenario=panels`). A desktop has no Menu: **Settings** in the toolbar holds Alerts, Leave game and How to
 play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next
 up switch there. Leaving by a phone's Menu, Exit or by Back keeps the game booted: Back from the map goes to the page it
@@ -635,25 +631,25 @@ chips (**Essence**, **Labor**, **Wheat**; tapping opens the Realm card on demand
 sun progress ring pill (with optional Season Glory pill when active) and a separate top-right **Menu** button (with the
 Feed unread dot from `hud-places.ts`), and the compact daily quest chip below; at the bottom, one 5-tab bar
 (`PhoneTabBar` + `PhonePlaceTabs`: **Realm**, **Surface ▾** with upward layer popover for **Surface / Veil / Hollow /
-Deep**, **Research**, **Season**, **Chat**) sits beneath the armies dock. **Menu** reaches **Feed**, **Today**,
-**Shop**, **Settings**, **Guide**, and **Exit**. On the Realm view idle, the 3D castle and plots stay unobstructed until
-the player taps the stock chips to toggle the Realm card open on demand. A page or a sheet stands over the foot, as tall
-as what it holds and at most 45% of the screen, and short enough that the map keeps at least 40% of it between the strip
-and the place bar (never under 12rem; past that it scrolls inside), under one row (its name and its way out; a drag down
-on it closes a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too.
-Any screen held sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD:
-the places in a rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps
-the phone's bands, its sheets, the Oath pick and the picked army in a rail at the right, the realm card and the lesson
-dock in the column left of it, the lesson dock at the foot. The map's share per device:
-`playtest --steps lab-hud-devices --viewport <w>x<h>`, failing a state under 40%. Tapping a build plot keeps the realm
-camera still. The realm view zooms out until every plot of the castle’s reach fits the screen’s width, including an
-Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where its mode keeps one, none for now)
-and **Messages**, the private conversations. One panel at a time, on both (`frontier/hud/one-panel.ts`): a page or sheet
-the HUD opens, the card of what the map selected, or the deploy order; the one opened last stands alone and puts the
-others away, so no panel opens over another. A detail opened from a page (a Research row's sheet, a realm on the
-Season's board) stands in the page's place, and its cross returns to the page. Dev: HUD → In game
-(`/lab/hud?mode=frontier`) draws the HUD as the game mounts it and every Frontier state (`/lab/kit/hud/<state>`) on a
-desktop and a phone side by side.
+Deep** once the realm learns Shrine lore, **Surface** with no popover before, **Research**, **Season**, **Chat**) sits
+beneath the armies dock. **Menu** reaches **Feed**, **Today**, **Shop**, **Settings**, **Guide**, and **Exit**. On the
+Realm view idle, the 3D castle and plots stay unobstructed until the player taps the stock chips to toggle the Realm
+card open on demand. A page or a sheet stands over the foot, as tall as what it holds and at most 45% of the screen, and
+short enough that the map keeps at least 40% of it between the strip and the place bar (never under 12rem; past that it
+scrolls inside), under one row (its name and its way out; a drag down on it closes a sheet), its verb in its foot; while
+one is open, the stores' row folds away. Chat is such a sheet too. Any screen held sideways below the desktop's width (a
+phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a rail at the left, the rest in one column
+at the right, a sheet in that column. An upright tablet keeps the phone's bands, its sheets, the Oath pick and the
+picked army in a rail at the right, the realm card and the lesson dock in the column left of it, the lesson dock at the
+foot. The map's share per device: `playtest --steps lab-hud-devices --viewport <w>x<h>`, failing a state under 40%.
+Tapping a build plot keeps the realm camera still. The realm view zooms out until every plot of the castle’s reach fits
+the screen’s width, including an Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where
+its mode keeps one, none for now) and **Messages**, the private conversations. One panel at a time, on both
+(`frontier/hud/one-panel.ts`): a page or sheet the HUD opens, the card of what the map selected, or the deploy order;
+the one opened last stands alone and puts the others away, so no panel opens over another. A detail opened from a page
+(a Research row's sheet, a realm on the Season's board) stands in the page's place, and its cross returns to the page.
+Dev: HUD → In game (`/lab/hud?mode=frontier`) draws the HUD as the game mounts it and every Frontier state
+(`/lab/kit/hud/<state>`) on a desktop and a phone side by side.
 
 | Feature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Where                                                                                                                                                                                                                                                                                     | How to reach it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -662,7 +658,7 @@ desktop and a phone side by side.
 | Today's quest, spoken by an Aspect in the emissary's speaker card: its painting, name, objective, bar with its count, reward and **Collect**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | The quest pill by the day pill                                                                                                                                                                                                                                                            | Tap the pill. Dev: `/lab/game?scenario=quest`, `scenario=bane-world`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Today: the hours left, when the day ends and how long tomorrow lasts, the week's seven quests, the Essence and Labor gained and the Glory held, and **Yesterday's recap** (yesterday's card to share) when you played it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Phone **Menu** → **Today**; the day pill                                                                                                                                                                                                                                                  | Tap. Dev: `/lab/game?scenario=quest`, then **Menu** → **Today**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Build: every building a castle opens, in three groups (Economy, Army, Stores and places), one tile size for all, each tile with its price (red where short) and dimmed while it cannot be built yet (short, or a rank to reach), still opening to say why; on a phone the groups stand side by side like Research and the picked one's gain shows in the foot with **Build**; Research's foot: the picked node's effect and price with **Upgrade**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | A lit plot on the Realm; the **Research** tab                                                                                                                                                                                                                                             | Tap a lit plot, then a building; tap a node. Dev: `/lab/game?scenario=realm-world`, `scenario=research`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| The map, your realm, depth layers, research, relics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Phone: 5-tab bottom bar (**Realm**, **Surface ▾** upward layer dropdown, **Research**, **Season**, **Chat**) + top-right **Menu**; desktop: top-centre place switch (**Realm** beside **Surface / Veil / Hollow / Deep**) and top-right toolbar (**Research / Feed / Season / Settings**) | Press **Realm** for your Realm board, or pick a layer from the **Surface ▾** dropdown beside it (closing any open page): **Surface** for the World map, and, once the realm has learned Spire lore, an unlocked depth (`Veil`, `Hollow`, `Deep`); a locked depth keeps its lock. Phone puts **Realm**, **Surface ▾**, **Research**, **Season**, and **Chat** in the bottom tab bar and **Menu** (**Feed**, **Today**, **Shop**, **Settings**, **Guide**, **Exit**) as a separate button top-right beside the day pill. Desktop puts the place switch, the day pill and the quest pill at the top centre, the toolbar (**Research** / **Feed** / **Season** / **Settings**) at the top right, and **Chat** in its strip at the bottom right                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| The map, your realm, depth layers, research, relics                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Phone: 5-tab bottom bar (**Realm**, **Surface ▾** upward layer dropdown, **Research**, **Season**, **Chat**) + top-right **Menu**; desktop: top-centre place switch (**Realm** beside **Surface / Veil / Hollow / Deep**) and top-right toolbar (**Research / Feed / Season / Settings**) | Press **Realm** for your Realm board, or pick a layer from the **Surface ▾** dropdown beside it (closing any open page): **Surface** for the World map, and, once the realm has learned Spire lore, an unlocked depth (`Veil`, `Hollow`, `Deep`); the menu comes with Shrine lore, and a locked depth keeps its lock in it. Phone puts **Realm**, **Surface ▾**, **Research**, **Season**, and **Chat** in the bottom tab bar and **Menu** (**Feed**, **Today**, **Shop**, **Settings**, **Guide**, **Exit**) as a separate button top-right beside the day pill. Desktop puts the place switch, the day pill and the quest pill at the top centre, the toolbar (**Research** / **Feed** / **Season** / **Settings**) at the top right, and **Chat** in its strip at the bottom right                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Season 1 Leaderboard: the four Aspects by place, on a phone as painted towers lit to their height, on a desktop as lanes on the left half with name, chips and LORDS above each height bar and the Glory board on the right half, every height and LORDS figure in full on a desktop (6,400) and short on a phone (6.4K); each Aspect's Boon bar as a ring round its picture or mark, its Boon of the day (gold chip) and its Banes (red chips), named on hover; each Aspect's LORDS; one Glory board of every player's Glory and estimated LORDS, your row lit; the newest update's whole Frontier note under the race on a desktop, and on a phone a book in the head that opens the What's new card (a red dot on it while the newest note is unread, the card closed by its one **OK**); both browse the updates with ← **Older update** and → **Next update**, no next arrow on the newest and no older arrow on the oldest, the title centred and the changes in one centred column, from the same patch notes; **Go to Deep** pinned at the foot; on a phone the whole panel scrolls | Bottom tab bar (**Season** on phone; **Season** in the desktop toolbar), and the day-done summary card                                                                                                                                                                                    | Tap **Season** to open the **Season 1 Leaderboard** on the desktop's wide stage, at most 960 px wide, or full sheet (phone); **Go to Deep** switches the map straight to Deep when `realmLayers` includes `"deep"`; a rival's row in the Glory board visits their realm and opens the map on it, as a Feed story opens its place (your own row has no visit). Lab: `/lab/game?scenario=race`, `race-crowded` (day 2: Triumphs, a World Bane, one broken, three altars charging), `race-finished`, `race-expired`; stills: `pnpm --dir apps/game prove:hud <base-url> <out> race,race-crowded`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | The Feed (All / Important / Mine, All first and selected; Important shows anyone's notable stories, and your own rows are gold in every lens)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Top-right **Menu** → **Feed** on phone; **Feed** in the desktop toolbar                                                                                                                                                                                                                   | Tap; the count beside it is what arrived since it was last read; the same Feed as the desktop's, as a page in the right rail (`[data-right-page]` on desktop) or bottom sheet (phone): its × closes it; on a phone or tablet each row is one line, a rule at its start for whose it is (gold yours, teal a fight of yours won, red one lost, white the world's) and its age at its end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Chat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Bottom tab bar (**Chat** on phone); the chat strip at the bottom right on desktop (`.frontier-chat-dock`)                                                                                                                                                                                 | Tap: on a phone held upright a sheet on the bottom actions, the map in view above it, its room tabs in its head and one line per message; on desktop the strip, with the last message and the unread count, opens a 340 px pane above it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1060,16 +1056,17 @@ with the new day. Lab: `/lab/game?scenario=camp-fight`.
 Standing sites share one species identity between model, plate, selected card and a fight's forces in history. Each
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
 Surface, roaming Beasts show Cyclops for a herd and Wraith for a band (its guard's troops tell them apart: Archers are a
-band), a camp shows Orc, a rift Fairy hovering above it and a ruin Wyvern in its masonry. Each layer below has its own
-beast of the same family and mark; a beast without its own model stands as its fallback's model at its own size. A game
-without a Deep (the base, Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0
-showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each army tracks its own
-empty-reveal streak across the personal layers. Detection changes the limit for the army that holds it. Spire rolls
-still belong to the Realm and layer. Every beast has its own subtle GPU idle, one line of its row (`idle`): planted
-breathing, a lifting shroud (the Wraith and its band) or the fey's hover and wings; a beast standing on another's model
-keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a site removes
-its guard and standing effects. All standing beasts and their landmarks share the settlements' south-facing orientation,
-toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.
+band), a camp shows Orc, a rift Fairy hovering above it and a ruin Wyvern in its masonry; in the Surface's Dark a herd,
+a camp and a rift each show a stronger one (`SURFACE_DARK_BEASTS`). Each layer below has its own beast of the same
+family and mark; a beast without its own model stands as its fallback's model at its own size. A game without a Deep
+(the base, Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0 showed there
+(`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each army tracks its own empty-reveal
+streak across the personal layers. Detection changes the limit for the army that holds it. Spire rolls still belong to
+the Realm and layer. Every beast has its own subtle GPU idle, one line of its row (`idle`): planted breathing, a lifting
+shroud (the Wraith and its band) or the fey's hover and wings; a beast standing on another's model keeps its own motion
+(the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a site removes its guard and standing
+effects. All standing beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map
+camera at every hex and zoom. The idle motion remains in model-local coordinates.
 
 `/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
 with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on

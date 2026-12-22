@@ -498,10 +498,11 @@ by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The 
 only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload during a step are
 warnings, the reload with its cost.
 
-Outside the Deep each region's map ends at its inner square, the same rule that refuses an order past it
-(`expeditionRegionSquare`): past that square the mist goes dark. `/lab/game?scenario=region-edge` puts the spire's army
-on the first tile of its region's west edge, and `pnpm --dir apps/game playtest:landing lab-region-edge` shoots it
-selected and zoomed out at 1440x900 and 384x832.
+The Surface, the Veil and the Hollow are three rings and the Dark, with no edge. Their whole look (the mist along each
+ring's line, the Dark, each layer's colour) is `src/three/terrain/map-rings.ts`; the ring's width is the release's.
+`/lab/game?scenario=rings-surface`, `rings-veil` and `rings-hollow` stand an army and beasts in the Dark:
+`pnpm --dir apps/game playtest:landing lab-rings-surface lab-rings-veil lab-rings-hollow` explores twice there, checks
+that the tile left behind closes and that the second order says how much larger the guards are, then zooms out.
 
 The shared Deep is reached through the spire's Deep entry or the map layer menu. Select a field army, then a Deep site:
 its card offers Attack against a beast or a rival Aspect's garrison, or Take for an empty site; to a player of the

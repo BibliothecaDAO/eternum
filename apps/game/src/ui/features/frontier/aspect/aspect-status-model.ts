@@ -14,8 +14,11 @@ export interface AspectCardData {
   members: number | null;
   own: boolean;
   altar: AltarFill | null;
-  effects: readonly BoonFace[];
+  effects: readonly BoonFace[] | null;
 }
+
+export const shareOf = (value: number, whole: number): number =>
+  whole > 0 ? Math.min(1, Math.max(0, value / whole)) : 0;
 
 export const altarFill = (minutes: Readonly<Record<string, number>>, threshold: number): AltarFill => ({
   charge: Object.values(minutes).reduce((sum, held) => sum + held, 0),

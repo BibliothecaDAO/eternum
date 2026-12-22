@@ -16,6 +16,7 @@ const tip = (
     short: Short;
     food: { wheat: number; fish: number };
     byRealm: boolean;
+    guardGrowth: number;
     site: Parameters<typeof orderTip>[0]["site"];
   }> = {},
 ) =>
@@ -62,6 +63,13 @@ describe("what a right-click on a tile does, said before the click", () => {
     );
     expect(cost([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("30 stamina");
     expect(cost([step(ActionType.Move), step(ActionType.Help)])).toBeNull();
+  });
+
+  it("adds how much larger the next guards are to an explore in the Dark alone, once they have grown", () => {
+    const explore = [step(ActionType.Move), step(ActionType.Explore)];
+    expect(cost(explore, { guardGrowth: 15 })).toBe(`21 stamina · ${words.guardsLarger(15)}`);
+    expect(cost(explore, { guardGrowth: 0 })).toBe("21 stamina");
+    expect(cost([step(ActionType.Move), step(ActionType.Move, 1)], { guardGrowth: 15 })).toBe("1 stamina");
   });
 
   it("says why the planner gave no order, in its own reason", () => {

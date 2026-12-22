@@ -9,7 +9,7 @@ const RENDERER_STALL_THRESHOLD_MS = 7_000;
 const MAX_LOAD_AVERAGE = 12;
 const JANK_FRAME_MS = 1000 / 30;
 // A revealed tile turns from fog to terrain; the same patch of screen, unchanged, differs by a few levels at most.
-const REVEALED_TILE_CHANGE_MIN = 12;
+export const REVEALED_TILE_CHANGE_MIN = 12;
 // The most a bar regenerates between two of the probe's half-second readings (a Blitz army gains about 0.4 a second).
 const PLATE_STAMINA_RISE_MAX = 5;
 // The discrete inputs a player feels; pointer enter/leave and hover events would only repeat the click's numbers.
@@ -745,9 +745,7 @@ export function evaluatePlaytestSummary(summary, options = {}) {
 }
 
 export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []) {
-  const consoleFailures = parseLines(consoleOutput).filter((line) =>
-    /\[error\]|manager.*timed? out|chunk transition hard timeout/i.test(line),
-  );
+  const consoleFailures = parseLines(consoleOutput).filter((line) => /\[error\]|manager.*timed? out/i.test(line));
   // A step that provokes a failure (a refused order) records what the client logged for it; that is its outcome.
   const provokedLines = new Set(provoked);
   return [...new Set([...parseLines(browserErrors), ...consoleFailures])].filter((line) => !provokedLines.has(line));

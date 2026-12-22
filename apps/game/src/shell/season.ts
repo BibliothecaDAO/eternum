@@ -62,6 +62,9 @@ export const directoryDay = (
   };
 };
 
+export const isDayTurning = ({ day_ends_at }: Pick<DirectoryGame, "day_ends_at">, now: number): boolean =>
+  day_ends_at != null && day_ends_at <= now;
+
 export const seasonTitle = (
   season: Pick<DirectoryGame, "season_number" | "chainId" | "game_id" | "name" | "clock_scale">,
 ): string => {

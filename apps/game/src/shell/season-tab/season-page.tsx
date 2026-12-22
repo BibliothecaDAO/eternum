@@ -1,419 +1,51 @@
-import "./season-page.css";
+import "./season-scene.css";
 
-import { WhatsNewButton } from "@/ui/features/frontier/whats-new-popup";
-import {
-  sharedWords,
-  aspectName,
-  aspects,
-  formatAmount,
-  formatCount,
-  formatDate,
-  validUnixSeconds,
-  formatExact,
-  orderAspect,
-  type AspectId,
-} from "@bibliothecadao/types";
-import { useState, type CSSProperties } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
-import { isGameOver } from "@/runtime/world/directory";
-import { aspectVariables } from "@/tokens";
-import { AspectMark } from "@/ui/design-system/aspect-mark";
-import {
-  AppButton,
-  AppChip,
-  AppEmpty,
-  AppFigure,
-  AppPanel,
-  AppRow,
-  AppTabs,
-} from "@/ui/design-system/kit/app-elements";
-import { HudPlaceMedal } from "@/ui/design-system/kit/hud-elements";
-import { RowThumb } from "@/ui/design-system/kit/list-row";
-import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import { PlayerName } from "@/ui/design-system/kit/player-name";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
+import type { TowerFoot } from "@/three/season/season-stage";
+import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { boardEntryAspect, seasonWinner } from "@/ui/features/frontier/board/season-pool";
-import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
+import { useWhatsNewDialog } from "@/ui/features/frontier/whats-new-popup";
 
 import { useLayout } from "../frame/layout";
-import { openedFrom } from "../frame/opened-from";
 import { PageFrame } from "../frame/page-frame";
-import { entryHref } from "../game-links";
-import {
-  type AspectSeasonGame,
-  type DirectoryGame,
-  gameRefOf,
-  isAspectSeason,
-  useDirectory,
-  useLeaderboard,
-  useRealmsPlayer,
-  useSettledGames,
-} from "../herald";
-import { Loading } from "../loading";
-import { ageOf } from "../play/ages";
-import { HyperstructureRaceStage } from "../play/hyperstructure-stage";
-import { InviteFriendsButton } from "../referrals/invite-friends-button";
-import {
-  type AspectRaceStanding,
-  aspectRaceStandings,
-  directoryDay,
-  endedSeasons,
-  seasonDayLabel,
-  seasonDaysOf,
-  seasonEnded,
-  seasonPlayerAspect,
-  seasonPlayerHome,
-  seasonTitle,
-} from "../season";
-import { chooseSeason, seasonRealm } from "../season-pick";
-import { useWallClockSeconds } from "../use-now";
-import { AspectRoster, GlobalGloryRoster } from "./aspect-roster";
-import { devCosmeticsUnlocked } from "@bibliothecadao/eternum";
-import { FrontierRows } from "./frontier-rows";
-import { resultsHref } from "./results-link";
-import { SeasonPodium } from "./season-podium";
-
-const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
+import { REFERRALS_PATH } from "../referrals/referrals-route";
+import { seasonScreen } from "./season-screen";
+import { useSeasonScene } from "./use-season-scene";
+import { useSeasonView } from "./use-season-view";
 
 export const SeasonPage = () => {
-  const phone = useLayout() === "phone";
-  const { season, past, failure } = useSeason();
-  return (
-    <PageFrame title={words.app.season} painting="season-citadel">
-      <div className="flex flex-col gap-6" data-season-page>
-        {phone && <h1 className="text-app-title text-app-ink">{words.app.season}</h1>}
-        {failure ? (
-          <AppPanel>
-            <ServiceFailure service="season" error={failure.error} retry={() => void failure.refetch()} />
-          </AppPanel>
-        ) : !season ? (
-          <Loading />
-        ) : isAspectSeason(season) ? (
-          <AspectSeasonView season={season} past={past} rows={phone ? BOARD_ROWS.phone : BOARD_ROWS.desktop} />
-        ) : (
-          <div className="season-grid">
-            <FrontierPanel season={season} rows={phone ? BOARD_ROWS.phone : BOARD_ROWS.desktop} />
-            <SeasonAside season={season} past={past} />
-          </div>
-        )}
-      </div>
-    </PageFrame>
-  );
-};
-
-const AspectSeasonView = ({
-  season,
-  past,
-  rows,
-}: {
-  season: AspectSeasonGame;
-  past: readonly DirectoryGame[];
-  rows: number;
-}) => {
-  const [selectedAspect, setSelectedAspect] = useState<AspectId | 0>(0);
-  const now = useWallClockSeconds();
-  const day = directoryDay(season, now);
-  const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  const dayText = seasonDayLabel(day.day, seasonDaysOf(season));
-  const ownAspect = seasonPlayerAspect(season);
-  const ownHome = seasonRealm(season)?.entity_id.toString() ?? null;
-  return (
-    <div className="flex flex-col gap-6" data-season-race>
-      <AppPanel
-        title={ageOf("frontier").name}
-        icon="crown"
-        painting={ageOf("frontier").painting}
-        cue={
-          <span className="flex flex-wrap items-center gap-2">
-            {isGameOver(season) ? (
-              <SeasonEnded season={season} />
-            ) : (
-              <AppChip icon="hourglass" tone="gold">
-                {[seasonTitle(season), dayText].filter(Boolean).join(" · ")}
-              </AppChip>
-            )}
-            <AppChip icon="people">{formatCount(season.player_count, words.count.player)}</AppChip>
-            {!isGameOver(season) && <WhatsNewButton />}
-          </span>
-        }
-      >
-        <HyperstructureRaceStage
-          byAspect={byAspect}
-          finishHeight={finishHeight}
-          ownAspect={ownAspect}
-          race={season.aspect_race}
-        />
-      </AppPanel>
-      <div className="season-grid">
-        <AppPanel title={words.season.gloryLeaderboard} icon="leaderboard" flush>
-          <div className="season-board__tabs">
-            <AppTabs
-              label={words.season.gloryLeaderboard}
-              value={selectedAspect}
-              onChange={(value) => setSelectedAspect(value)}
-              tabs={[
-                { key: 0 as const, label: words.season.allPlayers },
-                ...aspects.map(({ id, name }) => ({
-                  key: id,
-                  label: name,
-                  lead: <AspectMark aspect={id} size={18} decorative />,
-                  aspectId: id,
-                })),
-              ]}
-            />
-          </div>
-          {selectedAspect === 0 ? (
-            <GlobalGloryRoster season={season} ownHome={ownHome} rows={rows} />
-          ) : (
-            <AspectRoster
-              season={season}
-              aspect={selectedAspect}
-              ownHome={ownHome}
-              ownAspect={selectedAspect === ownAspect}
-              rows={rows}
-            />
-          )}
-        </AppPanel>
-        <div className="flex min-w-0 flex-col gap-6">
-          <AspectPlayerStanding season={season} finishHeight={finishHeight} byAspect={byAspect} />
-          {past.length > 0 && <PastSeasons seasons={past} />}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const AspectPlayerStanding = ({
-  season,
-  finishHeight,
-  byAspect,
-}: {
-  season: AspectSeasonGame;
-  finishHeight: number;
-  byAspect: Record<AspectId, AspectRaceStanding>;
-}) => {
-  const { name, order, aspect } = seasonPlayerHome(season);
-  if (!name || aspect === null) {
-    return (
-      <AppPanel title={words.season.yourStanding} icon="realm">
-        <div className="flex flex-col gap-3">
-          <p className="text-app-body text-app-muted">{words.season.noRealmYet}</p>
-          <AppButton kind="primary" icon="play" to="/">
-            {words.app.play}
-          </AppButton>
-        </div>
-      </AppPanel>
-    );
-  }
-  const ownStanding = byAspect[aspect];
-  return (
-    <AppPanel title={words.season.yourStanding} icon="realm">
-      <div className="flex flex-col gap-4" style={aspectVariables(aspect) as CSSProperties}>
-        <div className="flex items-center gap-3">
-          <AspectMark aspect={aspect} size={46} decorative />
-          <div className="flex min-w-0 flex-col">
-            <span className="text-app-heading text-app-ink">{name}</span>
-            <span className="flex flex-wrap items-center gap-2 text-app-label text-app-muted">
-              <span className="season-standing__aspect">{aspectName(aspect)}</span>
-              {order && (
-                <span className="inline-flex items-center gap-1">
-                  <OrderEmblem order={order.orderId} size={16} />
-                  {order.orderName}
-                </span>
-              )}
-            </span>
-          </div>
-        </div>
-        <div className="season-stat">
-          <span className="season-stat__value">{formatExact(ownStanding.height)}</span>
-          <span className="season-stat__label">{words.aspectPage.height(ownStanding.height, finishHeight)}</span>
-        </div>
-        <AspectStandingActions season={season} />
-      </div>
-    </AppPanel>
-  );
-};
-
-const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
-  <div className="flex flex-wrap gap-2">
-    {season.status === "Live" && (
-      <AppButton kind="primary" icon="play" to={entryHref(season)} className="flex-1">
-        {words.app.enterRealm}
-      </AppButton>
-    )}
-    <InviteFriendsButton className="flex-1" />
-  </div>
-);
-
-const FrontierDay = ({ season }: { season: DirectoryGame }) => {
-  const now = useWallClockSeconds();
-  return (
-    <AppChip icon="hourglass">{`${seasonTitle(season)} · ${words.day} ${directoryDay(season, now).day ?? sharedWords.unknown}`}</AppChip>
-  );
-};
-
-const useSeason = () => {
-  const directory = useDirectory();
-  const settled = useSettledGames();
-  const listed = directory.data?.games ?? [];
-  const ended = endedSeasons(listed, settled.data ?? []);
-  const live = chooseSeason(
-    listed.filter((game) => game.status === "Live"),
-    true,
-  );
-  const failure = directory.isError ? directory : !live && settled.isError ? settled : undefined;
-  const pending = directory.isPending || (!live && settled.isPending);
-  const season = pending ? undefined : (live ?? ended[0]);
-  return { season, past: season ? ended.filter((game) => game !== season) : [], failure };
-};
-
-const Standing = ({ season }: { season: DirectoryGame }) => {
-  const { data: player } = useRealmsPlayer();
-  const board = useLeaderboard(season);
-  const entries = board.data?.entries ?? [];
-  const own = findOwnEntry(entries, player);
-  if (!own) return null;
-  return (
-    <AppPanel>
-      <div className="flex flex-wrap items-center gap-x-12 gap-y-4">
-        <AppFigure
-          icon="leaderboard"
-          tone="gold"
-          value={`#${formatAmount(own.rank)}`}
-          label={`${ageOf("frontier").name} · ${words.season.of} ${formatAmount(entries.length)}`}
-        />
-        <AppFigure
-          icon="lords"
-          tone="gold"
-          value={formatAmount(wholeLords(own.rewards.lords))}
-          label={words.season.lordsEarned}
-        />
-      </div>
-    </AppPanel>
-  );
-};
-
-const SeasonAside = ({ season, past }: { season: DirectoryGame; past: readonly DirectoryGame[] }) => (
-  <div className="flex min-w-0 flex-col gap-6">
-    <Standing season={season} />
-    {past.length > 0 && <PastSeasons seasons={past} />}
-  </div>
-);
-
-const FrontierPanel = ({ season, rows }: { season: DirectoryGame; rows: number }) => {
-  const frontier = ageOf("frontier");
-  return (
-    <div data-age="frontier" className="min-w-0">
-      <AppPanel
-        title={frontier.name}
-        icon="leaderboard"
-        painting={frontier.painting}
-        cue={isGameOver(season) ? <SeasonEnded season={season} /> : <FrontierDay season={season} />}
-        flush
-      >
-        <FrontierBoard season={season} rows={rows} />
-      </AppPanel>
-    </div>
-  );
-};
-
-const SeasonEnded = ({ season }: { season: DirectoryGame }) => <AppChip icon="calendar">{seasonEnded(season)}</AppChip>;
-
-const FrontierBoard = ({ season, rows }: { season: DirectoryGame; rows: number }) => {
-  const [aspectFilter, setAspectFilter] = useState<AspectId | null>(null);
-  const { data: player } = useRealmsPlayer();
-  const board = useLeaderboard(season);
-  if (board.isError) return <ServiceFailure service="season" error={board.error} retry={() => void board.refetch()} />;
-  if (board.isPending) return <Loading />;
-  const frontier = board.data;
-  const entries = frontier?.entries ?? [];
-  const own = findOwnEntry(entries, player);
-  if (entries.length === 0)
-    return (
-      <AppEmpty
-        icon="leaderboard"
-        line={words.season.boardEmpty}
-        action={
-          <AppButton kind="secondary" icon="play" to="/">
-            {words.app.play}
-          </AppButton>
-        }
-      />
-    );
-  const shown = aspectFilter === null ? entries : entries.filter((entry) => orderAspect(entry.order) === aspectFilter);
-  return (
-    <div>
-      {frontier && <SeasonPodium board={frontier} own={own?.address} over={isGameOver(season)} />}
-      <div className="border-b border-app-line px-4 py-3">
-        <AppTabs
-          label={words.app.season}
-          value={aspectFilter}
-          onChange={(id) => setAspectFilter(aspectFilter === id ? null : id)}
-          tabs={aspects.map(({ id, name }) => ({
-            key: id,
-            label: name,
-            lead: <AspectMark aspect={id} size={18} decorative />,
-            aspectId: id,
-          }))}
-        />
-      </div>
-      <FrontierRows entries={shown} own={own} rows={rows} devUnlocked={devCosmeticsUnlocked(season)} />
-    </div>
-  );
-};
-
-const PastSeasons = ({ seasons }: { seasons: readonly DirectoryGame[] }) => (
-  <AppPanel title={words.season.pastSeasons} icon="calendar" flush>
-    <ol>
-      {seasons.map((season) => (
-        <li key={`${season.chainId}:${season.game_id}`}>
-          <PastSeason season={season} />
-        </li>
-      ))}
-    </ol>
-  </AppPanel>
-);
-
-const PastSeason = ({ season }: { season: DirectoryGame }) => {
-  const aspectSeason = isAspectSeason(season);
-  const board = useLeaderboard(season);
-  const here = useLocation();
+  const layout = useLayout();
   const navigate = useNavigate();
-  const winner = board.data && seasonWinner(board.data);
-  const winnerAspect =
-    winner && typeof winner === "object" && board.data ? boardEntryAspect(board.data.entries, winner.address) : null;
-  const aspectWinner = aspectSeason
-    ? aspectRaceStandings(season.aspect_race, season.aspect_members ?? null).winner
-    : null;
+  const news = useWhatsNewDialog();
+  const { view, chooseBoard, towers, finishHeight } = useSeasonView(news.unread);
+  const build = (feet: readonly TowerFoot[], width: number, height: number) =>
+    seasonScreen(
+      view,
+      feet,
+      {
+        play: () => navigate("/"),
+        invite: () => navigate(REFERRALS_PATH),
+        open: (to) => (to.startsWith("/") ? navigate(to) : window.open(to, "_blank", "noopener")),
+        readNews: news.show,
+        chooseBoard,
+      },
+      { width, height, phone: layout === "phone" },
+    );
+  const { canvasHost, surface, ready, blocked } = useSeasonScene({ build, layout, towers, finishHeight });
   return (
-    <AppRow
-      lead={<RowThumb painting={ageOf("frontier").painting} size={10} />}
-      title={seasonTitle(season)}
-      detail={
-        validUnixSeconds(season.clock.end_at) !== null
-          ? `${words.play.ended} ${formatDate(season.clock.end_at)}`
-          : undefined
-      }
-      onClick={() => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })}
-      trail={
-        aspectWinner ? (
-          <span className="inline-flex min-w-0 items-center gap-1.5">
-            <AspectMark aspect={aspectWinner.id} size={20} decorative />
-            <span className="text-app-ink">{aspectWinner.name}</span>
-          </span>
-        ) : winner ? (
-          <span className="inline-flex min-w-0 items-center gap-2">
-            <HudPlaceMedal place={1} size={20} below={null} />
-            {typeof winner === "string" ? (
-              <span className="text-app-muted">{words.prizeUnheld[winner]}</span>
-            ) : (
-              <PlayerName account={winner.address} aspect={winnerAspect} />
-            )}
-          </span>
-        ) : undefined
-      }
-    />
+    <PageFrame title={words.app.season} scene>
+      <div
+        className="season-scene"
+        data-season-scene
+        data-ready={ready || undefined}
+        data-blocked={blocked || undefined}
+      >
+        <div ref={canvasHost} className="season-scene__canvas" aria-hidden />
+        <div ref={surface} className="season-scene__surface" />
+        {blocked && <AppNotice tone="bad" line={words.doorway.graphicsBlocked} />}
+      </div>
+      {news.dialog}
+    </PageFrame>
   );
 };

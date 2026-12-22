@@ -89,9 +89,7 @@ describe("AspectRaceCanvas lifecycle", () => {
   it("mounts the production renderer, pauses off-screen, updates standings and pauses on unmount", async () => {
     const race = MID_SEASON;
     await act(async () => {
-      root.render(
-        <AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} surface="shell" />,
-      );
+      root.render(<AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} />);
     });
 
     expect(mountAspectRaceRenderer).toHaveBeenCalledTimes(1);
@@ -107,9 +105,7 @@ describe("AspectRaceCanvas lifecycle", () => {
 
     const won = WON;
     await act(async () => {
-      root.render(
-        <AspectRaceCanvas standings={won.standings} finishHeight={won.finishHeight} deep={DEEP} surface="shell" />,
-      );
+      root.render(<AspectRaceCanvas standings={won.standings} finishHeight={won.finishHeight} deep={DEEP} />);
     });
     expect(mockHandle.setStandings).toHaveBeenLastCalledWith(won.standings, won.finishHeight);
 
@@ -125,13 +121,7 @@ describe("AspectRaceCanvas lifecycle", () => {
     await act(async () => {
       root.render(
         <RaceSceneHost>
-          <AspectRaceCanvas
-            key="play"
-            standings={race.standings}
-            finishHeight={race.finishHeight}
-            deep={DEEP}
-            surface="shell"
-          />
+          <AspectRaceCanvas key="play" standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} />
         </RaceSceneHost>,
       );
     });
@@ -140,13 +130,7 @@ describe("AspectRaceCanvas lifecycle", () => {
     await act(async () => {
       root.render(
         <RaceSceneHost>
-          <AspectRaceCanvas
-            key="season"
-            standings={won.standings}
-            finishHeight={won.finishHeight}
-            deep={DEEP}
-            surface="shell-compact"
-          />
+          <AspectRaceCanvas key="season" standings={won.standings} finishHeight={won.finishHeight} deep={DEEP} />
         </RaceSceneHost>,
       );
     });
@@ -167,7 +151,7 @@ describe("AspectRaceCanvas lifecycle", () => {
     { activeMode: "webgl2-fallback" as const, search: window.location.search },
   ])("builds the scene again after a lost $activeMode device, once the player looks at it", async (lost) => {
     await act(async () => {
-      root.render(<AspectRaceCanvas {...MID_SEASON} deep={DEEP} surface="shell" />);
+      root.render(<AspectRaceCanvas {...MID_SEASON} deep={DEEP} />);
     });
     act(() => intersectionCallback?.([{ isIntersecting: false }]));
     act(() => lastMountInput?.onDeviceLost?.({ activeMode: lost.activeMode }));
@@ -182,16 +166,11 @@ describe("AspectRaceCanvas lifecycle", () => {
     expect(mockHandle.setPaused).toHaveBeenLastCalledWith(false);
   });
 
-  it("supports shell and shell-compact variants, skips redundant standings updates, and keeps plates without WebGL", async () => {
+  it("skips redundant standings updates, and keeps plates without WebGL", async () => {
     const race = MID_SEASON;
     await act(async () => {
-      root.render(
-        <AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} surface="shell" />,
-      );
+      root.render(<AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} />);
     });
-    const shellStage = host.querySelector("[data-race-stage]")!;
-    expect(shellStage.getAttribute("data-race-surface")).toBe("shell");
-    expect(shellStage.classList.contains("race-stage--shell")).toBe(true);
     const syncedCount = (mockHandle.setStandings as ReturnType<typeof vi.fn>).mock.calls.length;
 
     await act(async () => {
@@ -200,12 +179,9 @@ describe("AspectRaceCanvas lifecycle", () => {
           standings={race.standings.map((entry) => ({ ...entry }))}
           finishHeight={race.finishHeight}
           deep={DEEP}
-          surface="shell-compact"
         />,
       );
     });
-    expect(shellStage.getAttribute("data-race-surface")).toBe("shell-compact");
-    expect(shellStage.classList.contains("race-stage--shell-compact")).toBe(true);
     expect(mockHandle.setStandings).toHaveBeenCalledTimes(syncedCount);
 
     act(() => root.unmount());
@@ -216,17 +192,9 @@ describe("AspectRaceCanvas lifecycle", () => {
     ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
     root = createRoot(host);
     await act(async () => {
-      root.render(
-        <AspectRaceCanvas
-          standings={race.standings}
-          finishHeight={race.finishHeight}
-          deep={DEEP}
-          surface="shell-compact"
-        />,
-      );
+      root.render(<AspectRaceCanvas standings={race.standings} finishHeight={race.finishHeight} deep={DEEP} />);
     });
     expect(mountAspectRaceRenderer).not.toHaveBeenCalled();
-    expect(host.querySelector("[data-race-stage]")?.getAttribute("data-race-surface")).toBe("shell-compact");
     expect(host.querySelectorAll(".race-stage__plate")).toHaveLength(4);
   });
 });

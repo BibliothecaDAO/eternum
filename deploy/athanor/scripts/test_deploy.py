@@ -685,6 +685,26 @@ class ChainIdentityTest(unittest.TestCase):
                 read.assert_called_once_with("https://id.test/api/directory")
                 self.assertEqual(build.called, made)
 
+    def test_a_build_refused_for_its_classes_leaves_the_running_shard_as_it_was(self):
+        refused = subprocess.CalledProcessError(1, ["docker", "buildx", "build"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data").mkdir()
+            manifest = json.dumps({"native": {}, "shard": {"chainId": "0x5245414c4d535f444556"}})
+            (root / "data/native-world.json").write_text(manifest)
+            with patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy, "keep_a_copy_the_running_node_opens"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy.shard, "build_images", side_effect=refused), \
+                    patch.object(deploy.subprocess, "run") as command, \
+                    self.assertRaises(subprocess.CalledProcessError):
+                deploy.main("dev", root)
+            command.assert_not_called()
+            self.assertEqual([path.name for path in root.rglob("*")], ["data", "native-world.json"])
+            self.assertEqual((root / "data/native-world.json").read_text(), manifest)
+
     def test_a_listed_chain_restored_without_its_environment_file_is_continued(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

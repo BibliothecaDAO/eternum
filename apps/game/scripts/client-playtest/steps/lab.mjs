@@ -15,7 +15,7 @@ import {
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { blocked, completed, failed } from "../evidence.mjs";
+import { REVEALED_TILE_CHANGE_MIN, blocked, completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
@@ -58,7 +58,6 @@ import {
   ZOOM_WAIT_MS,
   armyDeployed,
   armyOnScreen,
-  armySelected,
   armyEntered,
   arrives,
   attackFromTheSiteCard,
@@ -101,7 +100,6 @@ import {
   regionOf,
   reloadOn,
   sameHex,
-  selectTheReadiestArmy,
   spireArmyPicked,
   spireCardOffers,
   visitFromTheBoard,
@@ -109,6 +107,10 @@ import {
   zoomCloser,
   zoomTheMap,
   readArmyStep,
+  explored,
+  exploreBesideArmy,
+  meanViewChange,
+  tileRegion,
 } from "./shared.mjs";
 
 const HOLLOW = layerName(2);
@@ -558,15 +560,18 @@ export const SHARE_CARD_STEPS = [
 
 const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
 
-const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const RIVAL_ROW = "[data-roster] li:not([data-own]) button";
 
 const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
 
 const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
   const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
   if (!row || row.querySelector("[aria-busy]")) return null;
-  row.scrollIntoView({ block: "center" });
+  row.focus();
   const box = row.getBoundingClientRect();
+  const settled = Math.abs(box.y - (window.__rivalRowAt ?? Infinity)) < 1;
+  window.__rivalRowAt = box.y;
+  if (!settled) return null;
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
 })())`;
 
@@ -833,11 +838,39 @@ export const LAYER_LOOK_STEPS = [
   ]),
 ];
 
-export const REGION_EDGE_STEPS = [
+export const ringsSteps = (depth) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "edge-wide", play: zoomCloser(-1), watchMs: 2_000, verify: inScene("map") },
+  { name: "explore-dark", play: exploreBesideArmy, watchMs: 2_500, verify: theTileLeftBehindClosed },
+  { name: "explore-dark-again", play: exploreBesideArmy, watchMs: 2_500, verify: theGuardsGrewAsTheTileClosed(depth) },
+  { name: "rings-wide", play: zoomCloser(-3), watchMs: 2_000, verify: inScene("map") },
 ];
+
+const DARK_RING = 3;
+const { rules: RING_RULES } = release.definition.settlement.rings;
+
+async function theTileLeftBehindClosed(context) {
+  const revealed = await explored(context);
+  if (revealed.status !== "completed") return revealed;
+  const { played, actionLatency, screenshot } = context;
+  const tiles = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "Explore")
+    .at(-1)
+    .answered.filter(({ model }) => model === "TileOpt")
+    .map(({ value }) => BigInt(value.data) > 0n);
+  if (tiles.length !== 2 || tiles[0] === tiles[1]) return failed("the chain closed no tile", { tiles });
+  const change = await meanViewChange(played.before, screenshot, tileRegion(played.armyAt));
+  return change >= REVEALED_TILE_CHANGE_MIN
+    ? completed({ change })
+    : failed(`the tile the army left did not visibly close (${change})`, { change });
+}
+
+function theGuardsGrewAsTheTileClosed(depth) {
+  const words = wordTemplateAt("guardsLarger", [`+${RING_RULES[depth][DARK_RING].growth_percent}%`]);
+  return (context) =>
+    context.played.order?.includes(words)
+      ? theTileLeftBehindClosed(context)
+      : failed(`the order after one tile opened does not say "${words}"`, context.played);
+}
 
 function backOutThen(play) {
   return async (context) => {

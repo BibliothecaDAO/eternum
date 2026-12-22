@@ -623,8 +623,11 @@ const NAMES = [
   "Peredur",
 ];
 const rivalRealmsId = (index: number) => `0x${(0xb000 + index).toString(16)}`;
-const rival = (index: number) =>
-  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
+const RIVAL_ADDRESSES = NAMES.map((_, index) =>
+  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver),
+);
+const rival = (index: number) => RIVAL_ADDRESSES[index]!;
+const unknownPlayer = (index: number) => `0x${(0xf1e1d000 + index).toString(16)}`;
 
 /** Rivals' sites cleared, best first: the painted board's numbers. */
 const RIVAL_SITES = [148, 132, 127, 121, 116, 112, 108, 103, 99, 96, 91];
@@ -663,7 +666,7 @@ const ownSeasonPlace = (realms: number) => Math.max(RIVAL_SITES.length + 1, Math
  */
 export const labFrontierBoard = (realms: number, read = 0): HeraldFrontierLeaderboard => {
   const field = Array.from({ length: realms - RIVAL_SITES.length - 1 }, (_, index) => ({
-    address: rival(RIVAL_SITES.length + index),
+    address: unknownPlayer(index),
     sites: Math.max(0, 90 - index),
     chests: Math.max(0, 20 - Math.floor(index / 4)),
     lords: 0,

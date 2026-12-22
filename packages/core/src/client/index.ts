@@ -19,6 +19,7 @@ export type {
 export {
   nativeResearchConstants,
   nativeOathConstants,
+  nativeRingConstants,
   nativeRuleConstants,
   nativeQuestConstants,
   nativeFragmentConstants,

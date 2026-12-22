@@ -1,8 +1,11 @@
-Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+Copyright (c) 2007 Igino Marini (www.iginomarini.com)
+with Reserved Font Name "IM FELL English SC".
+
+Realms Letterpress SC is a Modified Version of IM FELL English SC: its ten figures are redrawn.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://openfontlicense.org
 
 
 -----------------------------------------------------------

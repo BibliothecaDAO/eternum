@@ -19,7 +19,7 @@ export const ART = {
 
 export const paintingFile = (name) => new URL(`images/landscapes/${name}-1536.webp`, publicDir);
 export const markFile = () => new URL(BRAND.marks.lettered.slice(1), publicDir);
-export const headingFontFile = () => new URL(BRAND.faces.display.files[0].slice(1), publicDir);
+export const headingFontFile = () => new URL("../assets/RealmsLetterpressSC-Regular.ttf", import.meta.url);
 
 /** One digest of every input: a header drawn from other inputs carries another. */
 export const inputsDigest = async () => {

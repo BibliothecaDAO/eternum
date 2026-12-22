@@ -36,6 +36,7 @@ export const LANDING_SCENARIOS = [
   "lab-nature-places",
   "lab-spire",
   "lab-ethereal-1",
+  "lab-rings-surface",
   "lab-way-down",
   "lab-share-cards",
   "lab-translated",
@@ -48,7 +49,9 @@ const SCENARIO_VIEWPORTS = {
   "lab-actions-refills": ["1440x900", "390x844"],
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-deep-take": ["1440x900", "384x832"],
-  "lab-region-edge": ["1440x900", "384x832"],
+  "lab-rings-surface": ["1440x900", "384x832"],
+  "lab-rings-veil": ["1440x900", "384x832"],
+  "lab-rings-hollow": ["1440x900", "384x832"],
   "lab-realm-world": ["1440x900", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
   "lab-share-cards": ["1920x1080"],
@@ -57,7 +60,7 @@ const SCENARIO_VIEWPORTS = {
 };
 const WEBGL = "webgpu-force-webgl";
 const WEBGPU = "webgpu-auto";
-const WEBGPU_SCENARIOS = ["lab-high-ground"];
+const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-rings-surface"];
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");

@@ -8,9 +8,6 @@
  * cross) and the doorway into a game at
  * each of its holds (`doorway`).
  *
- * `boards` measures every board's columns, row by row, on Season and Results, desktop and phone (BOARD_PAGES), and its
- * scroll: every place in an area its rows tall, the player's own row waiting at its foot while its place is below.
- *
  * `own-row` presses every board's own row as a player does, desktop and phone: waiting at the foot at rest, at the top
  * once scrolled past, its place brought to the middle when pressed there, its row's own action pressed in place
  * (OWN_ROW_BOARDS).
@@ -664,26 +661,6 @@ const QA1_CASES = [
     ],
   },
   {
-    name: "season-chips",
-    path: "season-running/season",
-    more: (b) => {
-      const chips = b.evaluate(
-        `[...document.querySelectorAll(".app-board__row .app-board__figure")].slice(0, 2).map((chip) => [chip.innerText.trim(), chip.title, chip.textContent])`,
-      );
-      return [
-        {
-          check: "a board row's counts say what they count, on hover and when read (P3-7)",
-          ok:
-            chips.length === 2 &&
-            chips[0][1] === "sites cleared" &&
-            chips[1][1] === "LORDS" &&
-            /sites cleared$/.test(chips[0][2]),
-          chips,
-        },
-      ];
-    },
-  },
-  {
     name: "settings-name",
     path: "home/profile/settings",
     act: (b, record) => press(b, record, "Name"),
@@ -736,7 +713,6 @@ const QA1_CASES = [
   },
 ];
 
-/** The phone's: the card says what the desktop's says (a board's rows are measured by `boards`). */
 const QA1_PHONE_CASES = [
   {
     name: "phone-you",
@@ -971,161 +947,7 @@ const recapRecords = async (b, baseUrl, out) => {
   return records;
 };
 
-const BOARD_PAGES = [
-  {
-    name: "season",
-    path: "season-running/season",
-    stills: [{ name: "frontier", selector: '[data-age="frontier"]' }],
-  },
-];
-
-/** Each board's rows: per row, each cell's left and right edge, and where each figure's value ends. */
-const boardMeasure = `(() => {
-  const edges = (element) => {
-    const box = element.getBoundingClientRect();
-    return { left: Math.round(box.left * 10) / 10, right: Math.round(box.right * 10) / 10 };
-  };
-  const valueEnd = (figure) => {
-    const walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
-    let last = null;
-    for (let node = walker.nextNode(); node; node = walker.nextNode())
-      if (node.textContent.trim() && !node.parentElement.closest(".sr-only")) last = node;
-    if (!last) return null;
-    const range = document.createRange();
-    range.selectNodeContents(last);
-    return Math.round(range.getBoundingClientRect().right * 10) / 10;
-  };
-  // A name's text cut cleanly: inside its cell, or ended by an ellipsis on an element that stays inside the cell.
-  const cutCleanly = (name) => {
-    const edge = name.getBoundingClientRect().right + 0.5;
-    const walker = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      if (!node.textContent.trim() || range.getBoundingClientRect().right <= edge) continue;
-      const holder = node.parentElement;
-      if (getComputedStyle(holder).textOverflow !== "ellipsis" || holder.getBoundingClientRect().right > edge) return false;
-    }
-    return true;
-  };
-  // The board's scroll area, and where the player's own row stands against its place (right under the row before it).
-  const scrollOf = (board) => {
-    const area = board.closest(".app-board-scroll");
-    const box = area.getBoundingClientRect();
-    const own = board.querySelector(".app-board__item[data-own]");
-    const before = own?.previousElementSibling;
-    const place = own && (before ? before.getBoundingClientRect().bottom : board.getBoundingClientRect().top);
-    const at = own?.getBoundingClientRect();
-    return {
-      rowsTall: Number(area.style.getPropertyValue("--app-board-rows")),
-      rowPx: parseFloat(getComputedStyle(area).getPropertyValue("--app-board-row")),
-      height: Math.round(box.height * 10) / 10,
-      overflows: area.scrollHeight > area.clientHeight + 1,
-      own: at && {
-        placeBelow: place + at.height > box.bottom + 0.5,
-        atFoot: Math.abs(at.bottom - box.bottom) < 1.5,
-        inPlace: Math.abs(at.top - place) < 1.5,
-      },
-    };
-  };
-  return [...document.querySelectorAll(".app-board")].map((board) => ({
-    board: board.closest(".app-panel")?.querySelector("h2")?.innerText.trim() ?? null,
-    scroll: scrollOf(board),
-    rows: [...board.querySelectorAll(".app-board__row")].map((row) => {
-      const name = row.querySelector(".app-board__name");
-      return {
-        text: row.innerText.replace(/\s+/g, " ").trim(),
-        lead: edges(row.querySelector(".app-board__lead")),
-        name: { ...edges(name), cutCleanly: cutCleanly(name) },
-        figures: [...row.querySelectorAll(".app-board__figure")].map((figure) =>
-          figure.childElementCount === 0 ? null : { ...edges(figure), value: valueEnd(figure) },
-        ),
-      };
-    }),
-  }));
-})()`;
-
-/** The largest spread of `values` (nulls, an empty cell, left out). */
-const spread = (values) => {
-  const known = values.filter((value) => value !== null && value !== undefined);
-  return known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
-};
-
-/** Each column of a board, by its cells down the rows. */
-const columnsOf = ({ rows }) => {
-  const figures = Math.max(0, ...rows.map((row) => row.figures.length));
-  return [
-    { column: "lead", cells: rows.map((row) => row.lead) },
-    { column: "name", cells: rows.map((row) => row.name) },
-    ...Array.from({ length: figures }, (_, index) => ({
-      column: `figure ${index + 1}`,
-      cells: rows.map((row) => row.figures[index] ?? null),
-    })),
-  ];
-};
-
-const boardChecks = (b) => {
-  const boards = b.evaluate(boardMeasure);
-  return [
-    { check: "the page draws its boards", ok: boards.length > 0 && boards.every((board) => board.rows.length > 1) },
-    ...boards.flatMap((board) => {
-      const columns = columnsOf(board).map(({ column, cells }) => ({
-        column,
-        left: spread(cells.map((cell) => cell?.left)),
-        right: spread(cells.map((cell) => cell?.right)),
-        value: spread(cells.map((cell) => cell?.value)),
-      }));
-      const crowded = board.rows.filter((row) => {
-        const first = row.figures.find((figure) => figure !== null);
-        return first && row.name.right > first.left;
-      });
-      const unclean = board.rows.filter((row) => !row.name.cutCleanly);
-      const { scroll } = board;
-      return [
-        {
-          check: `${board.board}: every place in a scroll ${scroll.rowsTall} rows tall, scrolling past them`,
-          ok:
-            scroll.height <= scroll.rowsTall * scroll.rowPx + 0.5 &&
-            (board.rows.length <= scroll.rowsTall || scroll.overflows),
-          rows: board.rows.length,
-          scroll,
-        },
-        {
-          check: `${board.board}: the player's own row waits at the foot while its place is below, else stands in it`,
-          ok: !scroll.own || (scroll.own.placeBelow ? scroll.own.atFoot : scroll.own.inPlace),
-          own: scroll.own,
-        },
-        {
-          check: `${board.board}: every column stands at one x on every row, each value ending on one line`,
-          ok: columns.every((column) => column.left <= 0.5 && column.right <= 0.5 && column.value <= 0.5),
-          columns,
-        },
-        {
-          check: `${board.board}: no name runs into its figures, a long one cut with an ellipsis`,
-          ok: crowded.length === 0 && unclean.length === 0,
-          crowded: crowded.map((row) => row.text),
-          unclean: unclean.map((row) => row.text),
-        },
-      ];
-    }),
-  ];
-};
-
-const boardPages = (desktop) =>
-  BOARD_PAGES.map(({ name, path, stills = [] }) => ({
-    name: `board-${name}-${desktop ? "desktop" : "phone"}`,
-    path: `/lab/app/${path}?capture=1`,
-    more: boardChecks,
-    stills,
-  }));
-
 const OWN_ROW_BOARDS = [
-  {
-    name: "frontier",
-    path: "/lab/app/season-running/season?capture=1",
-    row: '[data-age="frontier"] .app-board__item[data-own] > button',
-    opens: `location.pathname.startsWith("/p/")`,
-  },
   {
     // The lab room whose rows open their realm's detail: it opens on one, and its Close returns to the list.
     name: "hud-season",
@@ -1267,7 +1089,7 @@ const BOARD_DEVICES = [
   { name: "desktop", viewport: VIEWPORT },
   { name: "phone", viewport: PHONE },
 ];
-const FRONTIER_ROWS = '[data-age="frontier"] .app-board__item';
+const FRONTIER_ROWS = "[data-roster] ol > li";
 /** How long a refresh is waited for after the board is drawn: its 30 s interval and a margin. */
 const REFRESH_WAIT_MS = 40_000;
 
@@ -1285,7 +1107,7 @@ const openSeasonWatched = (field) => `(() => {
   const tick = (now) => {
     frames.push(now - last);
     last = now;
-    if (document.querySelectorAll(${JSON.stringify(FRONTIER_ROWS)}).length >= ${field}) {
+    if (Number(document.querySelector(${JSON.stringify(FRONTIER_ROWS)})?.getAttribute("aria-setsize")) >= ${field}) {
       requestAnimationFrame((end) => {
         window.__boardOpen = { openMs: Math.round(end - start), longestFrameMs: Math.round(Math.max(...frames, end - last)) };
       });
@@ -1317,15 +1139,13 @@ const WATCH_BOARD_REFRESH = `(() => {
   return true;
 })()`;
 
-/** 120 frames scrolling the board 120 px each: the frames' median, 95th percentile and longest. */
 const SCROLL_BOARD = `(async () => {
-  let area = document.querySelector(${JSON.stringify(FRONTIER_ROWS)}).parentElement;
-  while (area && !/(auto|scroll)/.test(getComputedStyle(area).overflowY)) area = area.parentElement;
-  area.scrollTop = 0;
+  const rows = document.querySelector(${JSON.stringify(FRONTIER_ROWS)}).parentElement;
   const frames = [];
   let last = await new Promise(requestAnimationFrame);
   for (let step = 0; step < 120; step += 1) {
-    area.scrollTop += 120;
+    const { x, y } = rows.parentElement.parentElement.getBoundingClientRect();
+    rows.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, clientX: x + 9, clientY: y + 9, bubbles: true, cancelable: true }));
     const now = await new Promise(requestAnimationFrame);
     frames.push(now - last);
     last = now;
@@ -1419,7 +1239,7 @@ const LANDING_PAGES = [
   {
     name: "season",
     path: "/season",
-    drawn: `document.querySelector(".app-board__item") !== null && document.querySelector("[data-race-stage][data-ready]") !== null`,
+    drawn: `document.querySelector("[data-roster] ol > li") !== null && document.querySelector("[data-season-scene][data-ready]") !== null`,
   },
 ];
 const LANDING_FIELDS = [
@@ -1437,7 +1257,9 @@ const landingRecord = async (b, devTools, baseUrl, out, { page, field, size }) =
   await waitFor(b, picturesLoaded("[data-layout]"), READY_MS);
   record.still = await shootPage(devTools, out, name);
   record.words = b.evaluate(PAGE_WORDS);
-  record.checks.push(...pageChecks(b), { check: "the race's goal stands over the race", ok: b.evaluate(GOAL_ON_TOP) });
+  record.checks.push(...pageChecks(b));
+  if (page.name === "season") return record;
+  record.checks.push({ check: "the race's goal stands over the race", ok: b.evaluate(GOAL_ON_TOP) });
   if (b.evaluate(CHIP_PRESSED)) record.tip = await shootTip(b, devTools, out, `${name}-tip`);
   if (b.evaluate(BOOK_PRESSED)) record.book = await shootNote(b, devTools, out, `${name}-book`);
   return record;
@@ -1721,12 +1543,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           b.run("set", "viewport", ...VIEWPORT);
         }
         if (parts.includes("phone")) records.push(...(await phoneRecords(b, baseUrl, out)));
-        if (parts.includes("boards")) {
-          for (const page of boardPages(true)) records.push(await shoot(b, baseUrl, out, page));
-          b.run("set", "viewport", ...PHONE);
-          for (const page of boardPages(false)) records.push(await shoot(b, baseUrl, out, page));
-          b.run("set", "viewport", ...VIEWPORT);
-        }
         if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
         if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
         if (parts.includes("wallet-pay")) records.push(...(await walletPayRecords(b, baseUrl, out)));
