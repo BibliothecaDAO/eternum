@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { newsEmail, payoutWalletEmail, signInCodeEmail, walletRecoveryEmail } from "./player-emails";
+import {
+  newsEmail,
+  payoutWalletEmail,
+  signInCodeEmail,
+  walletRecoveredEmail,
+  walletRecoveryEmail,
+} from "./player-emails";
 import type { Email } from "./email";
 
 const APP = "https://play.realms.test";
@@ -102,6 +108,35 @@ describe("the wallet recovery email", () => {
     expect(email.html).toContain(`>${WALLET}</td>`);
     expect(email.html).toContain('alt="Realms: Recovery started"');
     expectSelfContained(email);
+  });
+});
+
+describe("the wallet recovered email", () => {
+  it("names the wallet, says the old passkey is out, and gives what to do when it was not you, once per notice", () => {
+    const HELP = "https://help.realms.test";
+    const email = walletRecoveredEmail({
+      to: "lord@realms.test",
+      wallet: WALLET,
+      appUrl: APP,
+      contactUrl: HELP,
+      idempotencyKey: "notice-4",
+    });
+    expect(email).toMatchObject({
+      subject: "Realms wallet recovery finished",
+      idempotencyKey: "notice-4",
+      text: [
+        "A new passkey now opens your Realms wallet. The old passkey no longer works.",
+        `Your Realms wallet: ${WALLET}`,
+        "Not you?",
+        "Recovery is finished and can no longer be cancelled.",
+        "1. Change your email password.",
+        `2. Contact us on Discord (${HELP}) so we can help with your Realms account.`,
+      ].join("\n\n"),
+    });
+    expect(email.html).toContain(`>${WALLET}</td>`);
+    expect(email.html!.indexOf("Your Realms wallet</div>")).toBeLessThan(email.html!.indexOf(WALLET));
+    expect(email.html).toContain('alt="Realms: Recovery finished"');
+    expect(links(email.html!)).toEqual([HELP, APP, APP]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { REALMS_X_TAG, REALMS_X_URL } from "@realms-world/chain";
+import { REALMS_DISCORD_URL, REALMS_X_TAG, REALMS_X_URL } from "@realms-world/chain";
 import { DOCS_ADDRESS } from "@/config/app-address";
 import type { GameModeId } from "@/config/game-modes";
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -9,7 +9,7 @@ import type { IconMeaning } from "@/ui/design-system/icon";
  */
 export const COMMUNITY = [
   { name: "X", href: REALMS_X_URL, icon: "brand-x" },
-  { name: "Discord", href: "https://discord.gg/realmsworld", icon: "brand-discord" },
+  { name: "Discord", href: REALMS_DISCORD_URL, icon: "brand-discord" },
   { name: "Telegram", href: "https://t.me/+UpfCtj7qEO9hZjU1", icon: "brand-telegram" },
   { name: "CoinGecko", href: "https://www.coingecko.com/en/coins/lords", icon: "brand-coingecko" },
   { name: "GitHub", href: "https://github.com/BibliothecaDAO", icon: "brand-github" },

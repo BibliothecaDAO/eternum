@@ -1,9 +1,10 @@
+import type { WalletRecoveryNoticeKind } from "@bibliothecadao/notifications";
 import type { AuthContext, User } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
 
 /** What a security notice is about: the payout wallet changed, or a recovery of the default wallet started. */
-type WalletNoticeKind = "payout" | "recovery";
+type WalletNoticeKind = "payout" | WalletRecoveryNoticeKind;
 
 /** Sends one queued notice; its id is the provider's idempotency key, so a retry sends it once. */
 export type SendWalletNotice = (
