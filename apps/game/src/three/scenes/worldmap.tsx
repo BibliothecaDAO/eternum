@@ -2361,7 +2361,7 @@ export default class WorldmapScene extends WarpTravel {
     if (!readExpeditionRules(this.game.store, gameId)) return undefined;
     const { x, y } = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
     const now = getBlockTimestamp().currentBlockTimestamp;
-    return expeditionSpireAt(this.game.store, gameId, { col: x, row: y }, now);
+    return expeditionSpireAt(this.game.store, gameId, { col: x, row: y }, now, accountAddress());
   }
 
   /** Whether a spire between Eternum's two layers stands on a hex (normalized). */
@@ -2381,7 +2381,8 @@ export default class WorldmapScene extends WarpTravel {
       useUIStore.getState().setMapLayer(!activeMapLayer());
       return;
     }
-    void this.viewThroughSpire(spire, spireEtherealView(this.game.store, spire));
+    const below = spireEtherealView(this.game.store, spire);
+    if (below) void this.viewThroughSpire(spire, below);
   }
 
   /**

@@ -673,7 +673,6 @@ const SPIRE_WORDS = {
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} is in ${depth} today`,
-  landingTaken: "Entry tile is blocked",
   enterFailed: "The army could not enter the Spire.",
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;

@@ -85,7 +85,7 @@ const occupancyMoved = (chain: NativeFactStore, explorerId: bigint, to: Hex): La
 const staminaRules = (chain: NativeFactStore) => chain.require("SliceRules", { game_id: 1 }).troop_stamina_config;
 
 /** Move: the army walks its path and pays travel stamina for each step. */
-const moveArmy: Answer = (command, chain, now) => {
+export const moveArmy: Answer = (command, chain, now) => {
   const [explorerId, length, ...directions] = spanOf(command);
   const steps = directions.slice(0, Number(length)).map(Number);
   const from = chain.entityOccupancy(1, Number(explorerId))!;

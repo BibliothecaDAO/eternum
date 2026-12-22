@@ -4,20 +4,28 @@ import {
   SPIRE_ARMY,
   SPIRE_DAY_NOW,
   applySpireDiscovery,
+  foundSpire,
+  landingThrough,
   recordSpire,
   spireDay,
 } from "@/ui/features/frontier/spire-fixture";
-import { entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
+import { armyAtItsSpire, entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   BiomeType,
   BiomeTypeToId,
   getHexesWithinRadius,
   getNeighborHexes,
   RESOURCE_PRECISION,
+  TileOccupier,
   type ResourcesIds,
 } from "@bibliothecadao/types";
 
-import { nativeResearchConstants, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  deepViewFor,
+  nativeResearchConstants,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 
 import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { frontierSeasonOnePreset as frontierPreset } from "../../../../../config/source/frontier/season-one";
@@ -54,9 +62,8 @@ const frontierRules = (rules: NativeRows["SliceRules"]) => {
 
 export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
   // The HUD's whole game (its buildings, rules and recipes) on the spire's day.
-  // Frontier's own regions, a hundred tiles wide (config/source/frontier/native.ts).
   const store = installLabGame("frontier", false, () => {
-    const day = spireDay({ spacing: 100 });
+    const day = spireDay();
     recordSpire(day.store, 0, day.spire);
     return day;
   });
@@ -100,26 +107,61 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
     startsAt: SPIRE_DAY_NOW,
     player: "0x111",
     opensOn: site,
-    answer: (command, chain) => {
-      if (command.kind !== "EnterDepth") return [];
-      const explorerId = BigInt(command.fields.explorer_id);
-      const depth = Number(command.fields.depth);
-      const [occupancyKey, occupancy] = [...chain.entries("TileOccupancy")].find(
-        ([, row]) => row.entity_id === explorerId,
-      )!;
-      const landing = { col: occupancy.col, row: occupancy.row + depth * rules.spacing };
-      return [
-        { model: "TileOccupancy", key: occupancyKey, value: null },
-        {
-          model: "TileOccupancy",
-          key: `0x1abd${depth}`,
-          value: wire({ ...occupancy, ...landing }),
-        },
-        tile(`0x1abe${depth}`, landing.col, landing.row),
-      ];
-    },
+    answer: (command, chain, now) => (command.kind === "EnterDepth" ? enterDepth(command, chain, now) : []),
   };
 };
+
+export const enterDepth: LabScenario["answer"] = (command, chain, now) => {
+  const explorerId = BigInt(command.fields.explorer_id);
+  const depth = Number(command.fields.depth);
+  const spire = armyAtItsSpire(chain, 1, explorerId, now);
+  if (!spire || spire.targetDepth !== depth) throw new Error("The spire leads one layer down");
+  const [key, army] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === explorerId)!;
+  const landed = (to: LabHex): LabFact[] => [
+    { model: "TileOccupancy", key, value: null },
+    { model: "TileOccupancy", key: `0x1abd${depth}`, value: wire({ ...army, ...to }) },
+  ];
+  if (depth === 3) {
+    const { spacing } = readExpeditionRules(chain, 1)!;
+    const { armies_tick_in_seconds } = chain.require("SliceRules", { game_id: 1 }).tick_config;
+    const last_tick = String(Math.floor(now / Number(armies_tick_in_seconds)));
+    return [
+      ...landed(deepViewFor(chain, 1, spire.realm.entity_id, spacing, now)),
+      {
+        model: "DeepArmy",
+        key: "0x1abc",
+        value: { game_id: 1, explorer_id: String(explorerId), last_tick },
+      },
+    ];
+  }
+  const { spire: raised, arrival } = landingThrough(chain, spire, depth === 1 ? 1 : 2, now);
+  const unseen = [raised, arrival].filter((hex) => !chain.get("TileOpt", { game_id: 1, alt: false, ...hex }));
+  return [
+    ...landed(arrival),
+    ...unseen.map((hex, index) => revealedTile(`0x1abe${depth}${index}`, hex, BiomeType.Underground)),
+    ...(chain.get("TileOccupancy", { game_id: 1, alt: false, ...raised })
+      ? []
+      : raisedSpire(chain, raised, depth === 1 ? 1 : 2, now)),
+  ];
+};
+
+export const spireTile = (key: string, at: LabHex, entityId: number): LabFact => ({
+  model: "TileOccupancy",
+  key,
+  value: {
+    game_id: 1,
+    alt: false,
+    ...at,
+    entity_id: entityId,
+    category: TileOccupier.Spire,
+    is_structure: false,
+  },
+});
+
+export const raisedSpire = (store: NativeFactStore, at: LabHex, depth: 1 | 2, now: number): LabFact[] => [
+  spireTile(`0x1abf${depth}`, at, 900 + depth),
+  ...(depth === 1 ? [foundSpire(store, depth, at, now)] : []),
+];
 
 /** A tile revealed in `biome`, as the chain holds it. */
 export const revealedTile = (key: string, hex: { col: number; row: number }, biome: BiomeType) => ({
@@ -209,7 +251,7 @@ export const discoveredSpireScenario = (
   revealedRound: (spire: LabHex) => LabHex[] = ({ col, row }) => getHexesWithinRadius(col, row, 4),
 ): LabScenario => {
   const scenario = spireScenario();
-  const { spire, rules } = applySpireDiscovery(scenario.store, 1);
+  const { spire } = applySpireDiscovery(scenario.store, 1);
   scenario.store.applyFacts(
     [spire, ...revealedRound(spire)].map((hex, index) =>
       revealedTile(`0x5ff${index.toString(16)}`, hex, BiomeType.Underground),
@@ -218,18 +260,5 @@ export const discoveredSpireScenario = (
   return {
     ...scenario,
     opensOn: spire,
-    answer: (command, chain) => {
-      if (command.kind !== "EnterDepth") return [];
-      const explorerId = BigInt(command.fields.explorer_id);
-      if (Number(command.fields.depth) !== 2 || explorerId !== BigInt(SPIRE_ARMY))
-        throw new Error("Discovered Spire only opens the next layer");
-      const [key, army] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === explorerId)!;
-      const landing = { col: spire.col, row: spire.row + rules.spacing };
-      return [
-        { model: "TileOccupancy", key, value: null },
-        { model: "TileOccupancy", key: "0x5fe1", value: wire({ ...army, ...landing }) },
-        revealedTile("0x5fe2", landing, BiomeType.Underground),
-      ];
-    },
   };
 };
