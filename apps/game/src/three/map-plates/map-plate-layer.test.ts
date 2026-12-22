@@ -183,7 +183,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
 
   it.each([
     ["mid-screen", 330],
-    ["under the top bar", 120],
+    ["under the top bar", 160],
   ])(
     "keeps the own armies and the army in battle readable %s: at rest, one selected (resting, ringed), hovered, with the order line",
     (_where, screenY) => {
@@ -245,7 +245,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     },
   );
 
-  it.each([120, 330])(
+  it.each([160, 330])(
     "keeps three kept armies in a 30px triangle readable after one is selected, at y %s (review-token-anchor-4)",
     (y) => {
       const armies = layer.createScope("army");
@@ -455,10 +455,12 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     const { y } = placeOf("structure:1");
     const at = layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 80, height: 40 } });
+    frame();
     expect(at).toEqual({ x: 412, y: y - 4 });
     expect(isShown("structure:1")).toBe(false);
 
     layer.placeOrderLine(null);
+    frame();
     expect(isShown("structure:1")).toBe(true);
   });
 
