@@ -28,6 +28,7 @@ import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deplo
 import { publishMapSelection } from "@/observability/map-selection";
 import { resolveSpawnActionPath, showArmyDeploymentTooltip } from "./worldmap-army-deployment";
 import { whenModelPreparationSettles } from "@/three/model-preparation";
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { playUnitCommandSound, playUnitCommandSoundForWorldmapAction } from "@/audio/unit-command-audio";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -514,6 +515,7 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
+const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
 const SCREEN_CORNERS = [
   [-1, -1],
   [1, -1],
@@ -4227,8 +4229,40 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private async commitCriticalWorldmapPass(phase: WorldmapWarpTravelPhase): Promise<void> {
+    if (phase === "resume") return this.presentTerrain(phase);
+    this.preparesOpeningView = true;
+    try {
+      const startedAt = performance.now();
+      await this.presentTerrain(phase);
+      recordGameEntryDuration("worldmap-first-terrain", performance.now() - startedAt);
+      markGameEntryMilestone("worldmap-terrain-visible");
+      await this.waitForEntryModels();
+    } finally {
+      this.preparesOpeningView = false;
+    }
+  }
+
+  private preparesOpeningView = false;
+
+  public isReadyToRender(): boolean {
+    return !this.preparesOpeningView;
+  }
+
+  private resolveDrawnFrame?: () => void;
+
+  private drawWithShadows(): Promise<boolean> {
+    this.mainDirectionalLight.shadow.needsUpdate = true;
+    return new Promise((resolve) => {
+      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
+      this.resolveDrawnFrame = () => {
+        clearTimeout(framesStopped);
+        resolve(true);
+      };
+    });
+  }
+
+  private async presentTerrain(phase: WorldmapWarpTravelPhase): Promise<void> {
     this.worldOriginLocked = true;
-    const startedAt = performance.now();
     if (
       !(await this.refreshVisibleChunksForWarpTravel(phase)) &&
       !(await this.refreshVisibleChunksForWarpTravel(phase))
@@ -4236,11 +4270,6 @@ export default class WorldmapScene extends WarpTravel {
       throw new Error(`World map did not finish its ${phase} interactive refresh.`);
     }
     await this.waitForLatestTerrainPresentation();
-    if (phase === "initial") {
-      recordGameEntryDuration("worldmap-first-terrain", performance.now() - startedAt);
-      markGameEntryMilestone("worldmap-terrain-visible");
-      await this.waitForEntryModels();
-    }
   }
 
   /**
@@ -4256,6 +4285,8 @@ export default class WorldmapScene extends WarpTravel {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);
+    this.preparesOpeningView = false;
+    await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
     markGameEntryMilestone("worldmap-models-ready");
   }
 
@@ -7400,6 +7431,8 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   public onFrameRendered(): void {
+    this.resolveDrawnFrame?.();
+    this.resolveDrawnFrame = undefined;
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
   }
 
