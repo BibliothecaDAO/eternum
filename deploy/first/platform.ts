@@ -65,6 +65,7 @@ export interface Secrets {
   vapidPrivate: string;
   guardian?: string;
   deviceGuardian?: string;
+  walletReplacement?: string;
   apple?: SignedAppleSecret;
   layerswap?: Partial<Record<keyof typeof LAYERSWAP_RECORDS, string>>;
 }
@@ -73,6 +74,8 @@ const LAYERSWAP_RECORDS = {
   LAYERSWAP_API_KEY: "layerswap-api-key",
   LAYERSWAP_WEBHOOK_SECRET: "layerswap-webhook-secret",
 } as const;
+export const WALLET_REPLACEMENT_KEY = "WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY";
+const KEPT_ONCE_INSTALLED = new Set(["GUARDIAN_PRIVATE_KEY", WALLET_REPLACEMENT_KEY]);
 const GUARDIAN_KEYS = ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
@@ -465,7 +468,7 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     const existing = new Set(await this.secretNames(worker));
     const sent = this.store.read<Record<string, string>>(`uploaded-${worker.id}.json`) ?? {};
     return Object.entries(this.fingerprints(desired)).every(
-      ([name, digest]) => existing.has(name) && (name === "GUARDIAN_PRIVATE_KEY" || sent[name] === digest),
+      ([name, digest]) => existing.has(name) && (KEPT_ONCE_INSTALLED.has(name) || sent[name] === digest),
     );
   }
   async installSecrets(worker: Worker, desired: Record<string, string>) {
@@ -475,7 +478,7 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     const fingerprints = this.fingerprints(desired);
     const missing = Object.fromEntries(
       Object.entries(desired).filter(([name]) => {
-        if (name === "GUARDIAN_PRIVATE_KEY" && existing.has(name)) return false;
+        if (KEPT_ONCE_INSTALLED.has(name) && existing.has(name)) return false;
         return !existing.has(name) || sent[name] !== fingerprints[name];
       }),
     );

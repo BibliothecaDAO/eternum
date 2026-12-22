@@ -135,6 +135,14 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    Without `--apply` it only reads. A chain that already runs must then name the new key: the command prints the line to
    run on its box. It refuses while the directory lists Season 1's chain, whose player addresses are made from this key.
 
+   A newer wallet co-signer is made once, saved in `secrets.json` and given to the guardian Worker beside the first:
+
+   ```sh
+   pnpm run wallet-co-signer dev "$HOME/.realms-dev" --apply
+   ```
+
+   Deploy the guardian and identity Workers first, and back up the private directory after.
+
 8. Create missing D1 databases (identity, launch, admin), the status R2 bucket, and two Pages sites, each a project, its
    hostname and a CNAME to the project's own `pages.dev` host: the client (`play.`) and the docs (`docs.`) in the
    environment's zone. Refuse conflicting existing DNS. First-install Worker placeholders have no routes and return 503;

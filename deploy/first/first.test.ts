@@ -22,7 +22,14 @@ import {
   recordedLedgerBlock,
   type AssetPlan,
 } from "./ledger";
-import { identityInputSecrets, Platform, workerSecrets, workers, type Secrets } from "./platform";
+import {
+  identityInputSecrets,
+  Platform,
+  WALLET_REPLACEMENT_KEY,
+  workerSecrets,
+  workers,
+  type Secrets,
+} from "./platform";
 import { preparationSteps, type Deployment } from "./main";
 import { validateDates } from "./dates";
 import { artifactFiles } from "./box";
@@ -585,13 +592,13 @@ test("dry platform refuses every write entry before any network or subprocess ca
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test("an existing guardian secret is never uploaded or replaced", async () => {
+test.each(["GUARDIAN_PRIVATE_KEY", WALLET_REPLACEMENT_KEY])("an installed %s is never uploaded again", async (name) => {
   const { store } = storage();
   const platform = new Platform(environments.dev, input, store, true);
-  platform.secretNames = async () => ["GUARDIAN_PRIVATE_KEY"];
+  platform.secretNames = async () => [name];
   const wrangler = mock(async () => "");
   platform.wrangler = wrangler;
-  await platform.installSecrets(workers[0], { GUARDIAN_PRIVATE_KEY: "throwaway-new-key-must-not-be-used" });
+  await platform.installSecrets(workers[0], { [name]: "throwaway-new-key-must-not-be-used" });
   expect(wrangler).not.toHaveBeenCalled();
 });
 
