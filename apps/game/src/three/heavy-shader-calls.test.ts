@@ -12,6 +12,7 @@ import {
 import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
+import { layCarpet, stainedGlass } from "./launcher/hall";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
 import { createProcgenGlowMaterial, HYPERSTRUCTURE_CHANNEL_GLOW } from "./structures/procgen-glow-material";
 import { createGroundLight } from "./structures/procgen-ground-light";
@@ -84,6 +85,7 @@ const SWEPT = {
       createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 3),
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
+  "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
 } satisfies Record<string, () => Mesh[]>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
@@ -104,6 +106,7 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "structures/rift-kit.ts": 1,
   "structures/beast-layer-material.ts": 1,
   "structures/ruin-model.ts": 2,
+  "launcher/hall.ts": 1,
 };
 
 const mostUnbranchedHeavyCalls = (build: () => Mesh[]) =>

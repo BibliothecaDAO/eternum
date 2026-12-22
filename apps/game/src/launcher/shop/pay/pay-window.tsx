@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { AppDialog } from "@/ui/design-system/kit/app-elements";
+import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 import type { ShopGameRef } from "@/shell/shop/fragment-payment";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
@@ -92,7 +92,7 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
       case "stripe":
         return (
           methods?.stripe && (
-            <AppDialog title={purchaseSummary(order).label} onClose={close}>
+            <AppModalLayer onClose={close}>
               <Suspense fallback={<Loading />}>
                 <StripeCheckout
                   game={game}
@@ -102,7 +102,7 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
                   onCancel={choose}
                 />
               </Suspense>
-            </AppDialog>
+            </AppModalLayer>
           )
         );
       case "starknet":

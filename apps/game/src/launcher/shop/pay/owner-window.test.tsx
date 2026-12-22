@@ -148,7 +148,7 @@ it("offers Try again when the wallet declines, which prompts the same wallet onc
   await payOnceReady(container);
   await settled(() => expect(container.textContent).toContain(words.wallet.paymentFailed));
   expect(ready.transactions()).toHaveLength(1);
-  await press(container, "Try again");
+  await press(container, words.wallet.tryAgain);
   await settled(() => expect(ready.transactions()).toHaveLength(2));
   expect(landed).not.toHaveBeenCalled();
 });

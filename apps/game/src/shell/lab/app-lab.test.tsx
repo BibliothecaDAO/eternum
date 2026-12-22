@@ -42,13 +42,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 vi.mock("@/launcher/place-page", () => ({ PlacePage: () => <p>Fixture home</p> }));
 vi.mock("../play/play-page", () => ({ PlayPage: () => null }));
 vi.mock("../play/age-pages", () => ({ DominionPage: () => null, EternumPage: () => null, FrontierPage: () => null }));
-vi.mock("../profile/profile-pages", () => ({
-  PlayerPage: () => null,
-  ProfilePage: () => null,
-  SettingsRedirect: () => null,
-}));
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
-vi.mock("@/launcher/place-page", () => ({ PlacePage: () => null }));
 vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
