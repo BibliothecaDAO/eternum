@@ -83,7 +83,10 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => {
-  const store = { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) };
+  const store = {
+    get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined),
+    requireOrAbsent: () => ({ known: { level: 0 } }),
+  };
   return {
     useNativeRevision: () => 0,
     useOptionalNativeSelection: (_models: unknown, _read: unknown, fallback: unknown) => fallback,
