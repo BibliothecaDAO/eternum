@@ -57,6 +57,39 @@ const opensAt = {
   [BuildingType.Pasture]: Empire,
 } as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
+type ProducingBuilding =
+  | BuildingType.ResourceWheat
+  | BuildingType.ResourceLabor
+  | BuildingType.ResourceKnightT1
+  | BuildingType.ResourceArcherT1
+  | BuildingType.ScoutsLodge;
+type NaturePlace =
+  | BuildingType.Pond
+  | BuildingType.Garden
+  | BuildingType.Meadow
+  | BuildingType.Orchard
+  | BuildingType.Grove
+  | BuildingType.Pasture;
+
+const troopBuildings = (percent: number) => ({
+  [BuildingType.ResourceKnightT1]: percent,
+  [BuildingType.ResourceArcherT1]: percent,
+  [BuildingType.ScoutsLodge]: percent,
+});
+const everyBuilding = (percent: number) => ({
+  [BuildingType.ResourceWheat]: percent,
+  [BuildingType.ResourceLabor]: percent,
+  ...troopBuildings(percent),
+});
+const natureGainPercent = {
+  [BuildingType.Pond]: everyBuilding(15),
+  [BuildingType.Garden]: everyBuilding(15),
+  [BuildingType.Meadow]: everyBuilding(15),
+  [BuildingType.Orchard]: { [BuildingType.ResourceWheat]: 30 },
+  [BuildingType.Grove]: { [BuildingType.ResourceLabor]: 30 },
+  [BuildingType.Pasture]: troopBuildings(30),
+} satisfies Record<NaturePlace, Partial<Record<ProducingBuilding, number>>>;
+
 export const seasonOneDesign = {
   clock: {
     armyTickSeconds: 60,
@@ -81,6 +114,7 @@ export const seasonOneDesign = {
     firstLaborByCastle: [1000, 2000, 4000, 8000],
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
+    natureGainPercent,
   },
   ratesPerHour: {
     farmWheat: 240,

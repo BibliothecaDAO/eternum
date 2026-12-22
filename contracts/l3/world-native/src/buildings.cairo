@@ -168,6 +168,12 @@ pub struct BuildingRow {
     pub simple_count: u32,
     pub complex_count: u32,
 }
+#[derive(Copy, Drop)]
+pub struct NatureGain {
+    pub place: u8,
+    pub building: u8,
+    pub gain_bps: u16,
+}
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
 pub struct BoardRules {
     pub demolition_refund_bps: u16,

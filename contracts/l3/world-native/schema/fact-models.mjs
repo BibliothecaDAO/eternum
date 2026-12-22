@@ -226,6 +226,20 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::NatureGain",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "building", type: "core::integer::u8" },
+      { name: "gain_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureRules",
+    members: [{ name: "gains", type: "core::array::Span::<world_native::buildings::NatureGain>" }],
+  },
+  {
+    type: "struct",
     name: "world_native::resources::ResourceRule",
     members: [
       { name: "resource_type", type: "core::integer::u8" },
@@ -1188,6 +1202,7 @@ const presetDerivedModels = new Set([
   "MinePool",
   "BuildingRule",
   "BoardRules",
+  "NatureRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -1758,6 +1773,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
+    model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
@@ -1998,6 +2014,7 @@ export const syncScopes = {
       "VillagePool",
       "ProductionRecipe",
       "BoardRules",
+      "NatureRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",

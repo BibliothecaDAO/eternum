@@ -60,6 +60,14 @@ const researchRules = {
   })),
 };
 
+const natureGains = Object.entries(seasonOneDesign.buildings.natureGainPercent).flatMap(([place, gains]) =>
+  Object.entries(gains).map(([building, percent]) => ({
+    place: Number(place),
+    building: Number(building),
+    gainBps: percent * 100,
+  })),
+);
+
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
@@ -118,6 +126,7 @@ export const frontierPreset = {
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },
   researchRules,
+  natureGains,
   discovery: {
     layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({
       herdBps: odds.herd * 100,

@@ -338,6 +338,14 @@ fn derive_release_facts(
     if let Some(board) = some(&structures["board"])? {
         emit("BoardRules", board, json!({}));
     }
+    if let Some(nature) = structures
+        .get("nature_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("NatureRules", nature, json!({}));
+    }
     emit(
         "UpgradeLimits",
         structures["upgrade_limits"].clone(),

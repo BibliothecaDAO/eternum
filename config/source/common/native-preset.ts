@@ -54,6 +54,7 @@ export interface NativePreset {
     firstEssence: readonly number[];
     rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
   };
+  natureGains: null | readonly { place: number; building: number; gainBps: number }[];
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;
