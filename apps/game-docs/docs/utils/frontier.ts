@@ -57,13 +57,9 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   FRAGMENTS_A_DAY,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
   buildingOpensAtLevel,
-  LEADER_BAND_CENTS,
-  LEADER_PLACES,
-  leaderGiftCents,
-  LEADER_PAYOUT_CURRENCY,
+  LEADER_EXTRA_FRAGMENTS,
   LEADER_SEAL_CODES,
   RACE_POOL_LORDS,
   RESOURCE_PRECISION,
@@ -722,8 +718,6 @@ const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPe
 if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
 const ringSpread = `${[...spreads][0]}%`;
 
-const leaderBandFriends = LEADER_PLACES / LEADER_BAND_CENTS.length;
-
 export const FRONTIER = {
   day: {
     shortestHours: hoursOf(SHORT_DAY_UNITS),
@@ -1133,14 +1127,8 @@ export const FRONTIER = {
       fragments: n(pack.fragments),
       price: dollars(pack.cents),
     })),
-    friendGlory: n(FRIEND_GLORY),
     friendFragments: n(FRIEND_FRAGMENTS),
-    leaderBands: LEADER_BAND_CENTS.map(
-      (cents, band) =>
-        `${dollars(cents)} each for friends ${n(band * leaderBandFriends + 1)} to ${n((band + 1) * leaderBandFriends)}`,
-    ).join(", "),
-    leaderFragmentShare: `${n((leaderGiftCents(100) / (100 * FRAGMENT_CENTS)) * 100)}%`,
+    leaderFriendFragments: n(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS),
     leaderSealCodes: n(LEADER_SEAL_CODES),
-    leaderCurrency: LEADER_PAYOUT_CURRENCY,
   },
 };

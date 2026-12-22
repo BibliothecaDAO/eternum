@@ -121,9 +121,10 @@ before submitting another action.
 
 A new node image migrates the chain's database on its first start, and the older node cannot open it afterwards. So
 before a production deployment replaces the node's image, it runs `backup.py keep PROJECT DATA_DIR DEST` into
-`/backup/PROJECT-before-node-CONTAINER`: a capture, taken once, whose restore test on the older node's image must pass
-before anything is stopped. Rolling back is restoring that copy with the checkout that pinned the older node. A dev
-deployment keeps no copy: it stops the node and starts the new image on the same volume.
+`/backup/PROJECT-before-node-CONTAINER`: a capture whose restore test on the older node's image must pass before
+anything is stopped. One that fails is captured again, up to three times a run, each a short freeze of the node. Rolling
+back is restoring that copy with the checkout that pinned the older node. A dev deployment keeps no copy: it stops the
+node and starts the new image on the same volume.
 
 `backup.py send DEST BUCKET_FILE PUBLIC_KEY` puts a backup in a Cloudflare R2 bucket under the name of its directory.
 Every file goes in pieces of 1 GiB, each encrypted on the box to the owner's public key; the box never holds the private
@@ -132,10 +133,11 @@ half and `send` refuses a key file that does. A piece already there is not sent 
 an R2 token with Object Read & Write on that one bucket.
 
 On production, `shard-backup.timer` (`deploy/athanor/host`) runs `backup.py nightly` from the co-signer's checkout,
-`/opt/eternum`, every day at 08:30 UTC: it captures into `/backup/nightly-YYYYMMDD`, keeps the newest seven there and
-sends the day's. In the bucket a lifecycle rule deletes `nightly-` objects after seven days, the same number as
-`KEEP_NIGHTLY`. A failed run is tried again every hour; a night without a success reaches the payout alerts' channel
-([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). Install it once
+`/opt/eternum`, every day at 08:30 UTC: it captures into `/backup/nightly-YYYYMMDD`, tests the restore, captures again
+when the node refuses the copy (three captures at most), keeps the newest seven there and sends the day's. A night no
+capture passes sends nothing and fails. In the bucket a lifecycle rule deletes `nightly-` objects after seven days, the
+same number as `KEEP_NIGHTLY`. A failed run is tried again every hour; a night without a success reaches the payout
+alerts' channel ([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). Install it once
 `/etc/shard-backup/bucket.json` and `/etc/shard-backup/owner.pub` exist:
 
 ```bash
@@ -156,6 +158,18 @@ sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
 [`pnpm run restore`](../first/README.md#restore), or run it next to the shard with
 [`pnpm run final-copy`](../first/README.md#a-final-copy).
+
+A node that no longer starts is repaired before any backup is restored, since a restore loses every block made after the
+backup and takes a chain its node refuses for a dead one. With the node stopped, `prove` repairs a copy of the volume
+and runs the node on it; `place` puts that copy where the volume's files were and keeps those beside it:
+
+```bash
+python3 -m pip install --target LIB rocksdict==0.3.23
+sudo python3 deploy/shard/repair_node_copy.py prove PROJECT DATA_DIR LIB
+sudo python3 deploy/shard/repair_node_copy.py place PROJECT
+```
+
+The first command runs on any machine with the box's Python and pip; copy `LIB` to the box.
 
 Never initialize fresh host keys over an incomplete or restored data directory.
 

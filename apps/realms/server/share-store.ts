@@ -1,4 +1,4 @@
-import { FRIEND_FRAGMENTS } from "@bibliothecadao/types";
+import { FRIEND_FRAGMENTS, LEADER_EXTRA_FRAGMENTS } from "@bibliothecadao/types";
 import { INVITE_CODE_DAYS, profileOfIdentityUser } from "@realms-world/identity";
 import type { InvitedFriendState, ShareKind, ShareChannel, ShareMoment, ShareTally } from "@realms-world/identity";
 
@@ -23,6 +23,16 @@ export interface ShareGame {
   gameId: number;
 }
 
+interface RefusedNowhere {
+  chainId: null;
+  gameId: null;
+}
+
+const openGameCheck = (games: readonly ShareGame[]) => {
+  const open = new Set(games.map(({ chainId, gameId }) => `${chainId}:${gameId}`));
+  return ({ chainId, gameId }: ShareGame) => open.has(`${chainId}:${gameId}`);
+};
+
 export interface SharePayout extends ShareGame {
   id: string;
   realmsId: string;
@@ -42,7 +52,7 @@ export interface InvitedFriend {
 
 const GMAIL = new Set(["gmail.com", "googlemail.com"]);
 
-export const mailboxOf = (email: string): string => {
+const mailboxOf = (email: string): string => {
   const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
   const base = local.split("+")[0]!;
   return GMAIL.has(domain) ? `${base.replaceAll(".", "")}@gmail.com` : `${base}@${domain}`;
@@ -283,56 +293,87 @@ export function createShareStore(db: D1Database) {
       .bind(friend, INVITE_CODE_DAYS)
       .first()) !== null;
 
-  const pendingJoins = async (): Promise<PendingJoin[]> =>
-    (
-      await db
-        .prepare(
-          `SELECT j."friend", l."sharer",
-                  (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
-           FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
-           WHERE j."activated_at" IS NULL
-             AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
-        )
-        .all<{ friend: string; sharer: string; accounts: string | null }>()
-    ).results.map((row) => ({ ...row, accounts: row.accounts?.split(",") ?? [] }));
-
-  const recordFriendPayout = async ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) => {
-    if (!(await isOwnMailbox(sharer, friend))) return;
-    await db
+  const pendingJoins = async (openGames: readonly ShareGame[]): Promise<PendingJoin[]> => {
+    const isOpen = openGameCheck(openGames);
+    const joins = await db
       .prepare(
-        `INSERT OR IGNORE INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
-         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3)`,
+        `SELECT j."friend", l."sharer", p."chain_id" AS "chainId", p."game_id" AS "gameId",
+                (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
+         FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
+         LEFT JOIN "share_payouts" p
+           ON p."id" = 'friend:' || j."friend" AND p."refused_at" IS NOT NULL
+         WHERE (j."activated_at" IS NULL OR p."id" IS NOT NULL)
+           AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
       )
-      .bind(`friend:${friend}`, sharer, friend, game.chainId, game.gameId, FRIEND_FRAGMENTS, now)
-      .run();
+      .all<{ friend: string; sharer: string; accounts: string | null } & (ShareGame | RefusedNowhere)>();
+    return joins.results
+      .filter((join) => join.chainId === null || !isOpen(join))
+      .map(({ friend, sharer, accounts }) => ({ friend, sharer, accounts: accounts?.split(",") ?? [] }));
   };
 
-  const isOwnMailbox = async (sharer: string, friend: string) => {
-    const others = await db
+  const activateFriend = async (join: PendingJoin, game: ShareGame, now: number) => {
+    const activated = db
+      .prepare(`UPDATE "share_joins" SET "activated_at" = ? WHERE "friend" = ? AND "activated_at" IS NULL`)
+      .bind(now, join.friend);
+    const counted = await isMailboxCounted(join.sharer, join.friend);
+    await db.batch(counted ? [activated] : [friendPayout(join, game, now), activated]);
+  };
+
+  const friendPayout = ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) =>
+    db
       .prepare(
-        `SELECT u."email" FROM "user" u WHERE u."realmsId" = ?1
-         UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."sharer" = ?1 AND p."friend" <> ?2`,
+        `INSERT INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
+         SELECT ?1, ?2, ?3, ?4, ?5,
+                ?6 + ?7 * EXISTS (SELECT 1 FROM "referral_leaders" WHERE "realms_id" = ?2 AND "removed_at" IS NULL),
+                ?8
+         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3 AND "id" <> ?1)
+           AND NOT EXISTS (SELECT 1 FROM "account_browsers" f
+                           JOIN "account_browsers" o ON o."browser" = f."browser" AND o."realmsId" <> f."realmsId"
+                           WHERE f."realmsId" = ?3
+                             AND (o."realmsId" = ?2
+                                  OR EXISTS (SELECT 1 FROM "share_payouts" p
+                                             WHERE p."friend" = o."realmsId" AND p."refused_at" IS NULL)))
+         ON CONFLICT ("id") DO UPDATE
+           SET "chain_id" = excluded."chain_id", "game_id" = excluded."game_id", "amount" = excluded."amount",
+               "refused_at" = NULL
+           WHERE "refused_at" IS NOT NULL`,
       )
-      .bind(sharer, friend)
-      .all<{ email: string }>();
+      .bind(
+        `friend:${friend}`,
+        sharer,
+        friend,
+        game.chainId,
+        game.gameId,
+        FRIEND_FRAGMENTS,
+        LEADER_EXTRA_FRAGMENTS,
+        now,
+      );
+
+  const isMailboxCounted = async (sharer: string, friend: string) => {
     const own = await db
       .prepare('SELECT "email" FROM "user" WHERE "realmsId" = ?')
       .bind(friend)
       .first<{ email: string }>();
-    return own !== null && !others.results.some(({ email }) => mailboxOf(email) === mailboxOf(own.email));
+    if (own === null) return true;
+    const counted = await db
+      .prepare(
+        `SELECT "email" FROM "user" WHERE "realmsId" = ?1
+         UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
+         WHERE p."friend" <> ?2 AND p."refused_at" IS NULL`,
+      )
+      .bind(sharer, friend)
+      .all<{ email: string }>();
+    return counted.results.some(({ email }) => mailboxOf(email) === mailboxOf(own.email));
   };
 
-  const unpaidPayouts = async (games: readonly ShareGame[]): Promise<SharePayout[]> => {
-    const open = new Set(games.map((game) => `${game.chainId}:${game.gameId}`));
+  const unpaidPayouts = async (): Promise<SharePayout[]> => {
     const unpaid = await db
       .prepare(
         `SELECT "id", "sharer" AS "realmsId", "chain_id" AS "chainId", "game_id" AS "gameId", "amount"
          FROM "share_payouts" WHERE "paid_at" IS NULL AND "refused_at" IS NULL ORDER BY "created_at", "id"`,
       )
       .all<SharePayout>();
-    return unpaid.results.filter((payout) => open.has(`${payout.chainId}:${payout.gameId}`));
+    return unpaid.results;
   };
 
   const markPaid = (id: string, now: number) =>
@@ -349,27 +390,17 @@ export function createShareStore(db: D1Database) {
       .bind(now, id)
       .run();
 
-  const markActivated = (friends: readonly string[], now: number) =>
-    friends.length === 0
-      ? Promise.resolve()
-      : db.batch(
-          friends.map((friend) =>
-            db
-              .prepare(`UPDATE "share_joins" SET "activated_at" = ? WHERE "friend" = ? AND "activated_at" IS NULL`)
-              .bind(now, friend),
-          ),
-        );
-
   const invitedFriends = async (sharer: string): Promise<InvitedFriend[]> =>
     (
       await db
         .prepare(
           `SELECT j."rowid" AS "join", j."friend" AS "realmsId", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
-                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt",
+                  p."created_at" AS "owedAt", p."paid_at" AS "paidAt",
                   (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            JOIN "user" u ON u."realmsId" = j."friend"
-           LEFT JOIN "share_payouts" p ON p."sharer" = l."sharer" AND p."friend" = j."friend"
+           LEFT JOIN "share_payouts" p
+             ON p."sharer" = l."sharer" AND p."friend" = j."friend" AND p."refused_at" IS NULL
            WHERE l."sharer" = ?1
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = j."friend")
            ORDER BY j."joined_at" DESC, j."rowid" DESC`,
@@ -383,7 +414,7 @@ export function createShareStore(db: D1Database) {
           name: string;
           image: string | null;
           joinedAt: number;
-          activatedAt: number | null;
+          owedAt: number | null;
           paidAt: number | null;
         }>()
     ).results.map((row) => ({
@@ -392,7 +423,7 @@ export function createShareStore(db: D1Database) {
       accounts: row.accounts?.split(",") ?? [],
       name: profileOfIdentityUser(row).name,
       joinedAt: row.joinedAt,
-      state: row.paidAt !== null ? "paid" : row.activatedAt !== null ? "reached" : "joined",
+      state: row.paidAt !== null ? "paid" : row.owedAt !== null ? "reached" : "joined",
     }));
 
   /** What one account's links brought, every kind and moment together: one row, all zeros before its first link. */
@@ -469,11 +500,10 @@ export function createShareStore(db: D1Database) {
     sharesBrowserWith,
     isNewAccount,
     pendingJoins,
-    recordFriendPayout,
+    activateFriend,
     unpaidPayouts,
     markPaid,
     markRefused,
-    markActivated,
     tallyOf,
     invitedFriends,
     momentReport,

@@ -31,8 +31,8 @@ export default class GuardianWorker extends WorkerEntrypoint<GuardianEnv> implem
     return this.guardian().signDeviceChange(change);
   }
 
-  signWalletExecution(chainId: string, wallet: string, execution: WalletExecution, coSigner?: string) {
-    return this.guardian().signWalletExecution(chainId, wallet, execution, coSigner);
+  signWalletExecution(chainId: string, wallet: string, execution: WalletExecution, coSigner?: string, backup?: string) {
+    return this.guardian().signWalletExecution(chainId, wallet, execution, coSigner, backup);
   }
 
   private guardian() {
