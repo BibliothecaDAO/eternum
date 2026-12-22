@@ -4,7 +4,8 @@ import { expect, it } from "vitest";
 import { nonEmpty } from "../../src/testing/non-empty";
 import { createModelIO } from "../lib/model-io.mjs";
 import { STRAGGLER_DELIVERIES, STRAGGLER_FOLDER } from "./straggler-deliveries.mjs";
-import { isOwnerCloth, paintPixel, srgbToLinear } from "./straggler-paint.mjs";
+import { isOwnerCloth, srgbToLinear } from "../lib/troop-paint.mjs";
+import { paintPixel } from "./straggler-paint.mjs";
 
 const modelPath = (file) => fileURLToPath(new URL(`../../public/models/${file}`, import.meta.url));
 

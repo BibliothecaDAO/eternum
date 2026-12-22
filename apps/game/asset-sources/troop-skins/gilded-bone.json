@@ -1,0 +1,104 @@
+{
+  "body": [
+    { "part": "tunic", "ramp": { "dark": "#171110", "light": "#382b28", "from": 0.1, "to": 0.45 } },
+    {
+      "part": "tunic",
+      "tone": { "luma": [0.7, 1], "saturation": [0, 1] },
+      "ramp": { "dark": "#a8781f", "light": "#f2bc4e", "from": 0.6, "to": 0.85 }
+    },
+    { "part": "trousers", "ramp": { "dark": "#171110", "light": "#352825", "from": 0.08, "to": 0.3 } },
+    { "part": "sleeves", "ramp": { "dark": "#191211", "light": "#3d2f2b", "from": 0.08, "to": 0.5 } },
+    { "part": "straps", "ramp": { "dark": "#171212", "light": "#46352c", "from": 0.08, "to": 0.4 } },
+    { "part": "boots", "ramp": { "dark": "#17110f", "light": "#40312c", "from": 0.1, "to": 0.4 } },
+    { "part": "bootShins", "ramp": { "dark": "#a89c7e", "light": "#efdeb5", "from": 0.1, "to": 0.4 } },
+    { "part": "bootCuffs", "border": { "width": 17, "along": [[null, [0, 0.37], null]] }, "color": "#f2bc4e" },
+    { "part": "buckle", "ramp": { "dark": "#8a5f1a", "light": "#ffd774", "from": 0.1, "to": 0.6 } },
+    { "part": "pauldrons", "ramp": { "dark": "#8f8468", "light": "#f3e2b9", "from": 0.4, "to": 0.8 } },
+    { "part": "bracers", "ramp": { "dark": "#8f8468", "light": "#f3e2b9", "from": 0.4, "to": 0.8 } },
+    { "part": "knees", "ramp": { "dark": "#8f8468", "light": "#f3e2b9", "from": 0.4, "to": 0.8 } },
+    { "part": "pauldrons", "drawing": "gilded-bone-body.svg" },
+    { "part": "pauldrons", "border": { "width": 21 }, "color": "#6b4715" },
+    { "part": "pauldrons", "border": { "width": 17 }, "color": "#dca33a" },
+    { "part": "pauldrons", "border": { "width": 8, "from": 3 }, "color": "#ffd77a" },
+    { "part": "bracers", "border": { "width": 19 }, "color": "#6b4715" },
+    { "part": "bracers", "border": { "width": 15 }, "color": "#dca33a" },
+    { "part": "bracers", "border": { "width": 8, "from": 2 }, "color": "#ffd77a" },
+    { "part": "knees", "border": { "width": 19 }, "color": "#6b4715" },
+    { "part": "knees", "border": { "width": 15 }, "color": "#dca33a" },
+    { "part": "knees", "border": { "width": 8, "from": 2 }, "color": "#ffd77a" },
+    { "part": "face", "ramp": { "dark": "#b8ab8c", "light": "#f3e2b9", "from": 0.3, "to": 0.75 } },
+    { "part": "eyes", "ramp": { "dark": "#0c0a0d", "light": "#17110f", "from": 0.3, "to": 0.75 } },
+    { "part": "mouth", "ramp": { "dark": "#0c0a0d", "light": "#17110f", "from": 0.3, "to": 0.75 } },
+    { "part": "collar", "ramp": { "dark": "#171212", "light": "#46352c", "from": 0.08, "to": 0.4 } },
+    { "part": "neckCloth", "ramp": { "dark": "#171212", "light": "#46352c", "from": 0.08, "to": 0.4 } }
+  ],
+  "hood": [
+    {
+      "part": "brow",
+      "border": {
+        "width": 21,
+        "along": [
+          [
+            [0.01, 1],
+            [1.55, 2],
+            [0.03, 1]
+          ],
+          [
+            [-1, -0.01],
+            [1.55, 2],
+            [0.03, 1]
+          ]
+        ]
+      },
+      "color": "#6b4715"
+    },
+    {
+      "part": "brow",
+      "border": {
+        "width": 17,
+        "along": [
+          [
+            [0.01, 1],
+            [1.55, 2],
+            [0.03, 1]
+          ],
+          [
+            [-1, -0.01],
+            [1.55, 2],
+            [0.03, 1]
+          ]
+        ]
+      },
+      "color": "#f2bc4e"
+    }
+  ],
+  "bow": [
+    {
+      "tone": { "saturation": [0, 0.22], "luma": [0.35, 1] },
+      "ramp": { "dark": "#8a5f1a", "light": "#ffd774", "from": 0.4, "to": 0.8 }
+    },
+    {
+      "part": "limbs",
+      "tone": { "saturation": [0.3, 1], "luma": [0, 1] },
+      "ramp": { "dark": "#a3977a", "light": "#f3e2b9", "from": 0.12, "to": 0.4 }
+    },
+    { "part": "grip", "ramp": { "dark": "#17110f", "light": "#46352c", "from": 0.08, "to": 0.4 } },
+    {
+      "tone": { "saturation": [0.3, 1], "luma": [0.3, 1] },
+      "ramp": { "dark": "#a3977a", "light": "#f3e2b9", "from": 0.3, "to": 0.5 }
+    },
+    { "part": "string", "ramp": { "dark": "#8a7f66", "light": "#d8ccae", "from": 0.2, "to": 0.6 } },
+    { "drawing": "gilded-bone-bow.svg" }
+  ],
+  "quiver": [
+    { "tone": { "saturation": [0.3, 1] }, "ramp": { "dark": "#17110f", "light": "#3d2e2a", "from": 0.1, "to": 0.4 } },
+    { "part": "case", "ramp": { "dark": "#17110f", "light": "#3d2e2a", "from": 0.1, "to": 0.4 } },
+    { "part": "caseTop", "border": { "width": 34, "along": [[null, [0.46, 0.6], null]] }, "color": "#f2bc4e" },
+    { "part": "star", "ramp": { "dark": "#cfc3a4", "light": "#fff0c8", "from": 0.2, "to": 0.65 } },
+    { "part": "star", "border": { "width": 7 }, "color": "#f2bc4e" },
+    {
+      "tone": { "saturation": [0, 0.25], "luma": [0.5, 1] },
+      "ramp": { "dark": "#a89c7e", "light": "#f3e2b9", "from": 0.6, "to": 0.86 }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="matrix(-734.6 -437.5 361.6 -676.8 53.4 1079.5) translate(0 0.55) scale(0.001 -0.001)" fill="none" stroke-linecap="butt" stroke-linejoin="miter">
+    <g stroke="#1d1a1a" stroke-width="62">
+      <path d="M-75 -165 L-150 -95 V75 L-75 145 M75 -165 L150 -95 V75 L75 145"/>
+      <path d="M-255 -255 L-165 -165 M255 -255 L165 -165 M-215 205 L-150 140 M215 205 L150 140"/>
+    </g>
+    <g stroke="#c8501f" stroke-width="42">
+      <path d="M-75 -165 L-150 -95 V75 L-75 145 M75 -165 L150 -95 V75 L75 145"/>
+      <path d="M-255 -255 L-165 -165 M255 -255 L165 -165 M-215 205 L-150 140 M215 205 L150 140"/>
+    </g>
+    <path d="M0 -270 L52 -180 L0 -95 L-52 -180 Z M0 -95 V300 M-78 30 H78" stroke="#1d1a1a" stroke-width="64"/>
+    <path d="M0 -270 L52 -180 L0 -95 L-52 -180 Z M0 -95 V300 M-78 30 H78" stroke="#f5c43d" stroke-width="40"/>
+  </g>
+</svg>
