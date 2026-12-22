@@ -34,6 +34,7 @@ export interface RelayHealth {
 
 export interface ChangeFacts {
   box: BoxFacts;
+  nodeFlushes: boolean;
   boardSaved: boolean;
   boardShown: () => Promise<boolean>;
   relay: () => Promise<RelayHealth>;
@@ -77,9 +78,16 @@ export interface Change {
   revision: string;
 }
 
-export const NEXT_SEASON = 2;
+const NEXT_SEASON = 2;
 const NO_WAY_BACK = "none";
 export const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
+
+const NODE_FLUSH = "--flush-every-n-blocks=1000";
+
+export function nodeFlushes(compose = readFileSync(join(root, "deploy/shard/compose.yml"), "utf8")) {
+  const { services } = Bun.YAML.parse(compose) as { services: { madara: { command: string[] } } };
+  return services.madara.command.includes(NODE_FLUSH);
+}
 
 export const boardIsSaved = () => existsSync(BOARD_FILE);
 export const chainIdOf = (name: string) => `0x${Buffer.from(name, "ascii").toString("hex")}`;
@@ -150,6 +158,14 @@ export function changeSteps(change: Change): ChangeStep[] {
   });
 
   return [
+    {
+      id: "node",
+      does: "This commit starts the next chain's node so that it reopens after a crash",
+      wayBack: "not needed",
+      look: ({ nodeFlushes }) =>
+        nodeFlushes ? done(NODE_FLUSH) : waiting(`deploy/shard/compose.yml starts the node without ${NODE_FLUSH}`),
+      commands: [],
+    },
     {
       id: "board",
       does: "Season 1's final board is in this commit: the next client cannot open its game",

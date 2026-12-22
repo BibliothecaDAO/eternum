@@ -2,7 +2,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { SiteKind } from "../../utils/expeditions";
 import type { HeraldGameDirectoryEntry, HeraldGameStats } from "../herald-http-types";
 
-export const SEASON_ONE_SITES = [
+const SEASON_ONE_SITES = [
   "Camp",
   "Rift",
   "Ruin",

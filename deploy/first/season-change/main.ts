@@ -20,6 +20,7 @@ import {
   carryCommand,
   chainIdOf,
   changeSteps,
+  nodeFlushes,
   type BoxFacts,
   type Change,
   type ChangeFacts,
@@ -75,6 +76,7 @@ async function readFacts({ target, ...change }: Change, store: PrivateStore): Pr
   ]);
   return {
     box,
+    nodeFlushes: nodeFlushes(),
     boardSaved: boardIsSaved(),
     boardShown: () => clientCarries(boardMarks(BOARD_FILE), (path) => siteText(target, path)),
     relay: () => siteJson<RelayHealth>(target, "/api/value/health", [503]),
