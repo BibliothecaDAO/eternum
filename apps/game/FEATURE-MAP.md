@@ -81,11 +81,10 @@ then Sign out and Delete account last) inline, Cosmetics a tab on a phone; Refer
 friends** on Play, Season, the pre-season card, You's card and the in-game Season board, or You's **Referral program**)
 is the same page for everyone: the account's one invite link (**Copy link**, **Post on X**, ready before any Aspect),
 the reward per friend, and the friends the player brought, counted in the head ("Your friends (12)"), each with their
-state and Glory; a referral leader also sees their three bands of 40 friends in dollars, their bank ("$12.00 earned ·
-$7.50 left") with **Give Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end
-in USDC, and their 5 Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at
-`/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1
-Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's patch notes, newest first.
+state and Glory; a referral leader also sees what each friend pays them and their 5 Ancient Seal codes (lab:
+`/lab/app/season-running/referrals`, a leader at `/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a
+Frontier season's 4-card chronicle recap (Season 1 Aspect race or archived Playtest overview); What's new (`/scroll`)
+writes out every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
@@ -961,17 +960,17 @@ answered prompts as Your wallet), and stands on its page until answered; after t
 `alerts-popup-install`). On the same clear map, the third time the account opens the game (a visit to the map, or the
 game back in view, at least ten minutes after the last open counted on that device; counted on the account across
 devices) the invite popup shows once: the citadel painting with a Fragment, "Earn Fragments with friends", the reward
-per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which opens Referral program (`useInvitePopup`,
-`shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab: `/lab/kit/hud/invite-popup`; proof:
-`--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account that came by the partner's invite link
-(production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in its medal, "Confirm Clash of Coins
-wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once (EVM wallets, Privy), switches it to
-the partner's chain (Base), asks it to sign a message (no cost, no transaction), checks the signature (a key wallet's
-offline; a smart wallet's, deployed or not, on Base through our Alchemy key), checks the partner's list and tags the
-account; the same card says each step and each end (verified, not on the list, wallet used by another account, wallet
-not supported, signing canceled, check failed). You > Profile shows a row per partner (the icon, **Check wallet**, or
-Verified with the short wallet) and the icon badge under the player's name once tagged. Nothing shows until the
-partner's list is loaded (`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the
+per friend who beats a first Veil boss, then **Not now** and **Invite friends**, which opens Referral program
+(`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab: `/lab/kit/hud/invite-popup`;
+proof: `--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account that came by the partner's
+invite link (production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in its medal, "Confirm Clash
+of Coins wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once (EVM wallets, Privy),
+switches it to the partner's chain (Base), asks it to sign a message (no cost, no transaction), checks the signature (a
+key wallet's offline; a smart wallet's, deployed or not, on Base through our Alchemy key), checks the partner's list and
+tags the account; the same card says each step and each end (verified, not on the list, wallet used by another account,
+wallet not supported, signing canceled, check failed). You > Profile shows a row per partner (the icon, **Check
+wallet**, or Verified with the short wallet) and the icon badge under the player's name once tagged. Nothing shows until
+the partner's list is loaded (`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the
 file is the list); the icon is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged
 accounts: `GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`,
 `apps/realms/server/partner-checks.ts`; lab:
@@ -1007,17 +1006,17 @@ address while it is made, or when nobody is signed in); Post records the post. N
 post is pressed: Post on X (or a phone's Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of
 Frontier"; closing the sheet publishes nothing. The link's landing says who shared which day and leads into the game,
 recording the visit for this browser; an account made on that browser afterwards is the link's, and counts as activated
-once it holds `FRIEND_GLORY` Glory in the link's game (`apps/realms` README, Shared links), which pays the sharer
-Fragments once per friend. A phone's sheet shows and copies the tall cut (1080 × 1350) and draws the wide cut out of
-sight for the unfurl. A phone whose share sheet takes images also gets **Share** above the two steps: the tall card's
-PNG, the post's line and the link, to any app (the season recap stays X only). Each link carries the button that made it
-(`?via=x`, `?via=system`), which its landing hands identity with the visit. The friends a shared day brought are listed
-on the Referral program page with the invite's, each with their Glory and state; the sheet says what the player's days
-brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done`
-shows the button, and Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code:
-`rollover/day-share.ts` (best moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`,
-which both places open it through) and `system-share.tsx`, `shell/share/` (its steps, the account's links in
-`own-shares.ts`, and the landing), `shell/referrals/referrals-page.tsx`.
+once it has beaten a Veil boss (`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A
+phone's sheet shows and copies the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone
+whose share sheet takes images also gets **Share** above the two steps: the tall card's PNG, the post's line and the
+link, to any app (the season recap stays X only). Each link carries the button that made it (`?via=x`, `?via=system`),
+which its landing hands identity with the visit. The friends a shared day brought are listed on the Referral program
+page with the invite's, each with their Glory and state; the sheet says what the player's days brought (visits and new
+players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done` shows the button, and
+Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best
+moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it
+through) and `system-share.tsx`, `shell/share/` (its steps, the account's links in `own-shares.ts`, and the landing),
+`shell/referrals/referrals-page.tsx`.
 
 Coming back to a tab the browser put away (a phone's, mostly): a lost GPU (WebGL's context, which phones take from a tab
 in the background, or WebGPU's device) boots the page again on its route once it is seen, and a Herald stream silent for

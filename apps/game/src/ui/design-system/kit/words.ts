@@ -41,7 +41,7 @@ import {
   type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
-  FRIEND_GLORY,
+  LEADER_EXTRA_FRAGMENTS,
   formatClockTime,
   formatDuration,
   ResourcesIds,
@@ -392,6 +392,8 @@ const SHOP_PACK_WORDS = {
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
   SwordsShields5: "Swords and Shields",
 } as const satisfies Record<ShopPackId, string>;
+const VEIL_BOSS = structureName(StructureType.VeilBoss);
+
 const SEAL_CODE_WORDS = {
   title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
@@ -411,7 +413,7 @@ const SEAL_CODE_WORDS = {
     own_invite_code: "That is your own invite code.",
     referrer_held: "You already joined through a friend's invite.",
     account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
-    already_playing: "An invite code only works before you earn Glory.",
+    already_playing: `An invite code only works before you beat a ${VEIL_BOSS}.`,
   } satisfies Record<SealCodeRefusal, string>,
   joinedInvite: (friend: string | null) => `You joined through ${friend === null ? "a friend" : friend}'s invite.`,
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
@@ -1417,7 +1419,7 @@ const REFERRALS_WORDS = {
   invite: "Invite friends",
   yourCode: "Your code",
   friendCode: "A friend's code",
-  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
+  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who beats their first ${VEIL_BOSS}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: YOUR_FRIENDS,
@@ -1429,21 +1431,11 @@ const REFERRALS_WORDS = {
   glory: DEEP_WORDS.glory,
   states: {
     joined: "Joined",
-    reached: `Reached ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
-    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}`,
+    reached: `Beat a ${VEIL_BOSS}`,
+    paid: "Paid",
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
-  band: (from: number, to: number, cents: number) =>
-    `Friends ${formatExact(from)}–${formatExact(to)}: ${formatDollars(cents)} each`,
-  counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
-  bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
-  cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
-  give: `Give ${sharedWords.fragments.other}`,
-  giveTo: (name: string) => `Give ${name} ${sharedWords.fragments.other}`,
-  bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
-  given: (fragments: number, name: string) =>
-    `Sent ${formatExact(fragments)} ${sharedWords.fragments.other} to ${name}.`,
-  giveFailed: `Could not send the ${sharedWords.fragments.other}. Try again.`,
+  leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
   sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 
@@ -1878,8 +1870,7 @@ const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
 const GIFT_WORDS = {
   one: "A gift for you",
   several: "Gifts for you",
-  friendReached: (friend: string | null) =>
-    `${friend ?? REFERRALS_WORDS.unnamed} reached ${REFERRALS_WORDS.glory(FRIEND_GLORY)}`,
+  friendReached: (friend: string | null) => `${friend ?? REFERRALS_WORDS.unnamed} beat their first ${VEIL_BOSS}`,
   starknetWallet: "For connecting a Starknet wallet",
 } as const;
 
