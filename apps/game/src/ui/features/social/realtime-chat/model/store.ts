@@ -3,7 +3,14 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { AudioManager } from "@/audio/core/AudioManager";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
-import { backoff, type BlockList, GLOBAL_CHAT_CHANNEL_ID, isBlockList, RealtimeClient } from "@bibliothecadao/types";
+import {
+  backoff,
+  type BlockList,
+  GLOBAL_CHAT_CHANNEL_ID,
+  isBlockList,
+  RealtimeClient,
+  UNCLAIMED_NAME,
+} from "@bibliothecadao/types";
 import type {
   DirectMessage,
   DirectMessageOutboundMessage,
@@ -742,8 +749,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       if (!isOwnMessage && (!isShellOpen || !isActiveThread)) {
         AudioManager.getInstance().play("ui.msg_receive");
         const { onlinePlayers } = get();
-        const senderName =
-          onlinePlayers[normalizedMessage.senderId]?.displayName ?? normalizedMessage.senderId.slice(0, 8);
+        const senderName = onlinePlayers[normalizedMessage.senderId]?.displayName ?? UNCLAIMED_NAME;
         const preview = normalizedMessage.content.slice(0, 60);
         toast(`${senderName}: ${preview}`);
       }

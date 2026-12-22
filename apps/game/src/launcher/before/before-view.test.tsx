@@ -1,10 +1,11 @@
-import { aspectName, catalogOrder, orders, ordersOfAspect, sharedWords } from "@bibliothecadao/types";
+import { aspectName, catalogOrder, orders, ordersOfAspect, sharedWords, testnetGameName } from "@bibliothecadao/types";
 import { IdentityRequestError } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { PREREGISTRATION, prizeText } from "@/shell/play/preregistration-prizes";
 import { PREREGISTRATION_RULES } from "@/shell/play/preregistration-rules";
+import { LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { nonEmpty } from "@/testing/non-empty";
@@ -15,11 +16,12 @@ import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { BeforeView } from "./before-view";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-const served = { phases: [] as object[], answer: null as Promise<Response> | null, members: {} };
+const served = { phases: [] as object[], games: [] as object[], answer: null as Promise<Response> | null, members: {} };
 const [first, second] = ordersOfAspect(2);
 
 beforeEach(() => {
   served.answer = null;
+  served.games = [];
   served.phases = [{ phase: "frontier", season: PREREGISTRATION.season, startsAt: inDays(3), endsAt: inDays(53) }];
   useIdentitySessionStore.setState({
     status: "signed-in",
@@ -35,7 +37,9 @@ beforeEach(() => {
     if (pathname === "/api/factory/calendar") return served.answer ?? Response.json({ phases: served.phases });
     if (pathname === "/api/order-intent") return Response.json({ order: null, members: served.members });
     if (pathname === "/api/directory")
-      return Response.json({ shard: { url: "https://herald.test", chainId: "0x1", manifest: null, games: [] } });
+      return Response.json({
+        shard: { url: "https://herald.test", chainId: "0x1", manifest: null, games: served.games },
+      });
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
   });
 });
@@ -76,6 +80,19 @@ it.each([1440, 390, 360])(
     expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
     await press(page, words.referrals.invite);
     expect(address()).toBe(REFERRALS_PATH);
+  },
+);
+
+it.each([390, 360])(
+  "keeps every way on whole at %s wide while a testnet game runs before the season",
+  async (width) => {
+    const [running] = LAB_SCREENS["season-running"].games;
+    served.games = [{ ...running, name: testnetGameName(running!.clock.start_main_at) }];
+    const { page, says } = await stand(width);
+    await says(words.play.finalTestnet);
+    await says(words.preseason.winRealmsNft);
+    expect(buttonSaying(page, words.sealCode.haveCode)).toBeDefined();
+    expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   },
 );
 

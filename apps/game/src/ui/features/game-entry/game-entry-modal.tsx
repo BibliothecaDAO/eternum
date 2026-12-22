@@ -18,6 +18,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import { useGameEntry } from "@/hooks/use-game-entry";
 
+import { refusalOf } from "@/game-route.utils";
 import { holdTap } from "@/observability/slow-taps";
 import { submitGameCommand } from "@/services/game-command";
 import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/world/herald-pre-session-reader";
@@ -27,7 +28,7 @@ import { type FoundingChoice, RealmFounding } from "@/launcher/founding/realm-fo
 import { useHeldHomes } from "@/launcher/founding/held-homes";
 import { AnotherRealm, GateHold } from "@/launcher/gate/gate-hold";
 import { toPaddedFeltAddress } from "./player-felt";
-import { doorwayView } from "./doorway/doorway-view";
+import { doorwayView, REFUSAL_LINES } from "./doorway/doorway-view";
 import { useEntryStalled } from "./doorway/entry-stall";
 
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
@@ -417,7 +418,8 @@ export const GameEntryModal = ({
     (error: Error) => {
       console.error("[GameEntryModal] Settlement failed", { worldName, error });
       setSettleStage("error");
-      setSettlementError(error.message);
+      const refusal = refusalOf(error);
+      setSettlementError(refusal ? REFUSAL_LINES[refusal] : error.message);
       if (autoSettleEnabled && autoSettleEntryKey) {
         markFailed(autoSettleEntryKey, error.message);
       }

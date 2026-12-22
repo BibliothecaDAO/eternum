@@ -2,16 +2,12 @@ import type { Session } from "@realms-world/identity";
 import { useState } from "react";
 
 import { DOCS_ADDRESS } from "@/config/app-address";
-import {
-  identityUsername,
-  signOutIdentitySession,
-  useIdentitySession,
-  useIdentitySessionStore,
-} from "@/hooks/context/identity-session";
+import { signOutIdentitySession, useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
 import { useRealmsPlayer } from "@/shell/herald";
 import { useNewestNoteRead } from "@/shell/news/newest-note";
+import { useOwnName } from "@/shell/own-name";
 import { type AlertSettings, useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { words } from "@/ui/design-system/kit/words";
@@ -58,10 +54,11 @@ const PlayerSettings = ({
   const devices = useDevices();
   const alerts = useAlertSettings();
   const { data: account } = useRealmsPlayer();
+  const name = useOwnName();
   const back = () => open("menu");
   switch (part) {
     case "menu": {
-      const player = playerOf(session, account ?? null, { methods, devices, alerts });
+      const player = playerOf(session, name, account ?? null, { methods, devices, alerts });
       return <SettingsMenu player={player} open={open} onClose={onClose} />;
     }
     case "name":
@@ -91,10 +88,11 @@ const PlayerSettings = ({
 
 const playerOf = (
   session: Session,
+  name: string,
   account: string | null,
   { methods, devices, alerts }: { methods: readonly SignInMethod[]; devices: DevicesView; alerts: AlertSettings },
 ): SettingsPlayer => ({
-  name: identityUsername(session),
+  name,
   portraitUrl: playerPortraitUrl(account, session.user.image) ?? null,
   methods,
   deviceCount: devices.devices?.length ?? null,

@@ -23,6 +23,7 @@ import { useRequestSignIn } from "../sign-in/connect";
 import { LordsBalancePill } from "../value/lords-balance-pill";
 import { useOwnSealHeld } from "../value/own-seal";
 import { RewardWaitingDot, RewardWaitingPill } from "../value/season-reward-surfaces";
+import { ownNameOf } from "../own-name";
 import { usePageAddress } from "./page-address";
 
 type Place = { to: string; word: string; icon: IconMeaning; matches: readonly string[] };
@@ -103,7 +104,7 @@ const useSignedInPlayer = ():
   if (identity.status !== "signed-in") return undefined;
   const url = playerPortraitUrl(account, identity.session.user.image);
   return url !== undefined
-    ? { account, portrait: identity.session.user.image, url, name: identity.session.user.name || words.app.you }
+    ? { account, portrait: identity.session.user.image, url, name: ownNameOf(identity.session, account) }
     : undefined;
 };
 

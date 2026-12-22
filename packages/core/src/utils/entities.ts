@@ -7,6 +7,7 @@ import {
   ContractAddress,
   ID,
   NEUTRAL_OWNER_NAME,
+  UNCLAIMED_NAME,
   StructureType,
   siteName,
 } from "@bibliothecadao/types";
@@ -143,7 +144,7 @@ const getEntityNameFromLocalStorage = (entityId: ID) => {
  * apart and no surface shows an address or an email as a name.
  */
 export const unclaimedPlayerName = (address: ContractAddress | string): string =>
-  `Lord ${BigInt(address).toString(16).padStart(4, "0").slice(-4)}`;
+  `${UNCLAIMED_NAME} ${BigInt(address).toString(16).padStart(4, "0").slice(-4)}`;
 
 /**
  * The one display rule for an owner: the Vanguard for the zero address, which holds what no player does; else the
