@@ -302,9 +302,7 @@ fn write_account_pack_claimed(account: ContractAddress, pack: ShopPackId) {
 fn write_boon_pack_claimed(game_id: u32, credit: PackCredit, day: u64) {
     crate::state::write().entry.boon_packs.write((game_id, credit.account, credit.pack_id, day), credit.id);
     emit(
-        'BoonPackClaimed',
-        array![game_id.into(), credit.account.into(), credit.pack_id.into(), day.into()],
-        array![1],
+        'BoonPackClaimed', array![game_id.into(), credit.account.into(), credit.pack_id.into(), day.into()], array![1],
     );
 }
 

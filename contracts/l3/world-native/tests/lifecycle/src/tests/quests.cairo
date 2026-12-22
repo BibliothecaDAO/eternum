@@ -614,7 +614,8 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
     interact_with_state(
         d.games,
         || {
-            let expires_at = FIXTURE_START + crate::fragments::quest_boost_seconds(crate::fragments::ShopPackId::Welcome);
+            let expires_at = FIXTURE_START
+                + crate::fragments::quest_boost_seconds(crate::fragments::ShopPackId::Welcome);
             assert_eq!(crate::logic::fragments::quest_boost_expires_at(game_id, d.actor), expires_at);
             assert_eq!(
                 crate::logic::quests::quest_bonus(home, d.actor, FIXTURE_START), crate::quests::QuestBonus::Highest,

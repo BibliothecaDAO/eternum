@@ -237,9 +237,7 @@ pub mod Games {
                 credit,
             )
         }
-        fn credit_boon_pack(
-            ref self: ContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64,
-        ) {
+        fn credit_boon_pack(ref self: ContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64) {
             crate::entry::IHomeGrantsDispatcherTrait::credit_boon_pack(
                 crate::entry::IHomeGrantsLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),

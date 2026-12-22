@@ -81,7 +81,9 @@ fn credits_land_while_the_deep_is_behind_the_clock_and_leave_its_cursor_where_it
     );
     assert!(credit_seal(d, game_id, SealCredit { id: 'behind', account: d.actor }));
     assert_eq!(balance(d, game_id), 100);
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill));
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
+    );
     snforge_std::interact_with_state(
         d.games,
         || {
@@ -137,9 +139,7 @@ fn later_game(d: super::Deployment) -> u32 {
 }
 
 fn wears_the_gift(d: super::Deployment) -> bool {
-    snforge_std::interact_with_state(
-        d.games, || crate::logic::skins::holds(d.actor, crate::names::GIFT_ARCHER_SKIN),
-    )
+    snforge_std::interact_with_state(d.games, || crate::logic::skins::holds(d.actor, crate::names::GIFT_ARCHER_SKIN))
 }
 
 fn assert_holds(d: super::Deployment, game_id: u32, pack: ShopPackId, times: u16) {
@@ -517,15 +517,20 @@ fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_
     assert_eq!(balance(d, game_id), offer(ShopPackId::Welcome).fragments.into());
     assert_eq!(
         held_items(d, game_id, ShopItemKind::StaminaRefill),
-        packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill) + packed(ShopPackId::Expedition, ShopItemKind::StaminaRefill) + packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
+        packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill)
+            + packed(ShopPackId::Expedition, ShopItemKind::StaminaRefill)
+            + packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
     );
     assert_eq!(
         held_items(d, game_id, ShopItemKind::OathReroll),
-        packed(ShopPackId::Welcome, ShopItemKind::OathReroll) + packed(ShopPackId::Expedition, ShopItemKind::OathReroll) + packed(ShopPackId::Rerolls10, ShopItemKind::OathReroll),
+        packed(ShopPackId::Welcome, ShopItemKind::OathReroll)
+            + packed(ShopPackId::Expedition, ShopItemKind::OathReroll)
+            + packed(ShopPackId::Rerolls10, ShopItemKind::OathReroll),
     );
     assert_eq!(
         held_items(d, game_id, ShopItemKind::FillRelics),
-        packed(ShopPackId::Expedition, ShopItemKind::FillRelics) + packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics),
+        packed(ShopPackId::Expedition, ShopItemKind::FillRelics)
+            + packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics),
     );
 }
 
@@ -650,7 +655,9 @@ fn a_pack_number_the_release_does_not_know_is_refused_and_credits_nothing() {
             d, game_id, PackCredit { id: 'unknown', account: d.actor, pack_id: pack_id_index(ShopPackId::Refills10) },
         ),
     );
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill));
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Refills10, ShopItemKind::StaminaRefill),
+    );
 }
 
 #[test]
@@ -700,9 +707,13 @@ fn only_the_ledger_operator_credits_packs_idempotently_and_enforces_welcome_once
         ),
     );
     assert_eq!(balance(d, game_id), offer(ShopPackId::Welcome).fragments.into());
-    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill));
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::StaminaRefill), packed(ShopPackId::Welcome, ShopItemKind::StaminaRefill),
+    );
     assert_eq!(held_items(d, game_id, ShopItemKind::OathReroll), packed(ShopPackId::Welcome, ShopItemKind::OathReroll));
-    assert_eq!(held_items(d, game_id, ShopItemKind::FillRelics), packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics));
+    assert_eq!(
+        held_items(d, game_id, ShopItemKind::FillRelics), packed(ShopPackId::FillRelics10, ShopItemKind::FillRelics),
+    );
     assert_eq!(
         snforge_std::interact_with_state(d.games, || crate::logic::fragments::quest_boost_expires_at(game_id, d.actor)),
         FIXTURE_START + 50 + quest_boost_seconds(ShopPackId::Welcome),
