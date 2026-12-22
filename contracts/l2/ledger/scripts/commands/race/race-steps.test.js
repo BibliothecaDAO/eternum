@@ -12,10 +12,8 @@ const CLASS = "0xc1a55";
 const SIGNER = "0x13";
 const REWARDS = "0x9";
 const book = { ledger: "0x1", lords: "0x2", treasury: "0x3" };
-const race = { shard: "0x456", game: "7", dollars: "5000" };
-const WEI_PER_CENT = 263_622_703_454_300_439n;
-const OWED = { cents: 300, lords: 300n * WEI_PER_CENT };
-const FUNDING = OWED.lords;
+const race = { shard: "0x456", game: "7" };
+const FUNDING = 200_000n * 10n ** 18n - 1n;
 
 function raceSeason(funded) {
   const outputs = raceAbi
@@ -51,7 +49,7 @@ function mainnet(state = {}) {
     lords: FUNDING,
     funded: false,
     boundLedger: book.ledger,
-    poolCents: OWED.cents,
+    owed: FUNDING,
     ...state,
   };
   const sent = [];
@@ -90,8 +88,7 @@ function mainnet(state = {}) {
     },
     builtClassHash: () => CLASS,
     addressBook,
-    readPoolCents: async () => chain.poolCents,
-    quoteLords: async (cents) => BigInt(cents) * WEI_PER_CENT,
+    readOwedLords: async () => chain.owed,
     readRelayReceipt: async () => null,
     log: (event, fields) => events.push({ event, ...fields }),
   });
@@ -129,7 +126,7 @@ test("without --execute every step reports what it would send, sends nothing and
   });
   assert.equal(deployed.events[0].funded, false);
   assert.equal(deployed.events[0].transaction.length, 2);
-  assert.deepEqual(deployed.events[0].owed, OWED);
+  assert.deepEqual(deployed.events[0].owed, FUNDING);
 });
 
 test("declare, deploy and fund send one call each from the signer, and deploy writes the address fund then uses", async () => {
@@ -154,7 +151,7 @@ test("declare, deploy and fund send one call each from the signer, and deploy wr
   ]);
   assert.equal(chain.events.at(-1).event, "race_fund_complete");
   assert.equal(chain.events.at(-1).race.funded, true);
-  assert.deepEqual(chain.events.at(-1).owed, OWED);
+  assert.deepEqual(chain.events.at(-1).owed, FUNDING);
 });
 
 test("a rerun of each finished step sends nothing more", async () => {
@@ -186,7 +183,13 @@ test("fund sends nothing from a signer without the admin role or without the LOR
 });
 
 test("fund sends nothing while the race has no confirmed result", async () => {
-  const running = mainnet({ declared: true, poolCents: null, addresses: { ...book, raceRewards: REWARDS } });
+  const running = mainnet({ declared: true, owed: null, addresses: { ...book, raceRewards: REWARDS } });
   await assert.rejects(running.run("fund", true), /has no confirmed race result/);
   assert.deepEqual(running.sent, []);
+});
+
+test("fund sends nothing for a race that owes nobody", async () => {
+  const empty = mainnet({ declared: true, owed: 0n, addresses: { ...book, raceRewards: REWARDS } });
+  await assert.rejects(empty.run("fund", true), /owes no race reward to fund/);
+  assert.deepEqual(empty.sent, []);
 });

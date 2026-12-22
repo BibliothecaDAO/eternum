@@ -393,7 +393,6 @@ const ShopGallery = ({
           sealFor={sealFor}
           onSealFor={setSealFor}
           fragments={sealSpend?.fragments ?? 0}
-          glory={null}
           webCheckout={showBuyAction}
           onCheckout={onBuyDirect}
           onDone={() => setSealFor((current) => (current === sealFor ? null : current))}

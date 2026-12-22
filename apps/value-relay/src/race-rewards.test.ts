@@ -4,7 +4,7 @@ import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
 import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
-import { settleFinishedRaces, settleRace, type RaceReceipt } from "./race-rewards";
+import { settleFinishedRaces, settleRace, type RaceReceipt, type RaceSettlement } from "./race-rewards";
 
 const rpc = vi.hoisted(() => ({
   read: vi.fn(),
@@ -54,15 +54,18 @@ const ledger = {
 const GLORY = 10n ** 9n;
 const reward = (home: bigint, amount: bigint, owner: string) => ({ home, amount, owner });
 const holdingsOf = (rewards: readonly ReturnType<typeof reward>[]) => ({
-  members: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })),
+  pools: [{ name: "funded" as const, holdings: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })) }],
   owners: new Map(rewards.map(({ home, owner }) => [home, BigInt(owner)])),
 });
-const settlement = {
+const settlement: RaceSettlement = {
   chainId: "0x2",
   gameId: 7,
   holdings: holdingsOf([reward(5n, 10n, "0xa5"), reward(9n, 20n, "0xa9")]),
 };
-const owing = (rewards: readonly ReturnType<typeof reward>[]) => ({ ...settlement, holdings: holdingsOf(rewards) });
+const owing = (rewards: readonly ReturnType<typeof reward>[]) => ({
+  ...settlement,
+  holdings: holdingsOf(rewards),
+});
 const season = (
   state: Partial<Record<"funded" | "pool" | "posted" | "postedAt" | "total" | "paid" | "closed", string>>,
 ) => {
@@ -136,6 +139,33 @@ it("pays every owed home in one transaction, then closes with an empty receipt",
   ]);
   expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10"), payOf("9", "0xb9", "20")]], [[close]]]);
   expect(receipts).toEqual([{ chainId: "0x2", gameId: 7, closedAt: 2000, unpaid: [] }]);
+});
+
+it("pays a home of several pools once, with their sum", async () => {
+  const pools = [
+    { name: "glory" as const, holdings: [{ home: 5n, held: 1n }] },
+    {
+      name: "progress" as const,
+      holdings: [
+        { home: 5n, held: 1n },
+        { home: 9n, held: 3n },
+      ],
+    },
+  ];
+  const LORDS = 10n ** 18n;
+  const [five, nine, total] = [125_000n * LORDS, 75_000n * LORDS, 200_000n * LORDS].map(String) as [
+    string,
+    string,
+    string,
+  ];
+  const owed = { ...settlement, holdings: { ...settlement.holdings, pools } };
+  rpc.read.mockResolvedValue(season({ pool: total }));
+  await run({}, owed);
+  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total });
+  rpc.execute.mockClear();
+  rpc.read.mockResolvedValue(posted({ total }));
+  await run({}, owed);
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", five), payOf("9", "0xb9", nine)]], [[close]]]);
 });
 
 it("resumes from the rewards the class already holds and pays only the rest", async () => {

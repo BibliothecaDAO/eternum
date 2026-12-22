@@ -1,6 +1,19 @@
-import { readGameRows, type HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
+import {
+  readGameRows,
+  type HeraldAspectRosterMember,
+  type HeraldGameSnapshot,
+} from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { sharesRaceReward, type AspectId } from "@bibliothecadao/types";
+import {
+  poolsSharedBy,
+  RACE_TERM_MODELS,
+  raceMemberModels,
+  racePoolsOf,
+  raceTermsOf,
+  type AspectId,
+  type RacePool,
+  type RaceRows,
+} from "@bibliothecadao/types";
 import { whatsNewLine } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -61,18 +74,18 @@ const prizeStageOf = (reward: SeasonRewardState | null): PrizeStage => {
 const aspectOfRealm = (realm: { aspect: AspectId | null; realm_id: number }): AspectId | null =>
   realm.aspect ?? realmHomeOf(realm.realm_id).aspect;
 
-const HELD_MODELS = ["RaceMember", "GlorySpent"] as const;
+type SharedPools = RacePool["name"][];
 
-const readHeldGlory = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<bigint> => {
+const raceRows = (snapshot: HeraldGameSnapshot): RaceRows => ({
+  of: (model) => snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [],
+  uint: (value) => BigInt(String(value)),
+});
+
+const readSharedPools = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<SharedPools> => {
   const { url } = await requireOpenShard(chainId);
-  const snapshot = await readGameRows(url, { id: gameId, models: HELD_MODELS, owner });
-  const amount = (model: (typeof HELD_MODELS)[number], field: string) => {
-    const row = snapshot.models
-      .find((each) => each.model === model)
-      ?.rows.find(({ value }) => BigInt(String(value.entity_id)) === BigInt(home));
-    return row ? BigInt(String(row.value[field])) : 0n;
-  };
-  return amount("RaceMember", "glory") - amount("GlorySpent", "spent");
+  const terms = raceTermsOf(raceRows(await readGameRows(url, { id: gameId, models: RACE_TERM_MODELS })));
+  const owned = await readGameRows(url, { id: gameId, models: raceMemberModels(terms), owner });
+  return poolsSharedBy(BigInt(home), racePoolsOf(terms, raceRows(owned)));
 };
 
 export const deriveSeasonRewardState = (input: {
@@ -207,14 +220,14 @@ export const useSeasonRewardRoster = (ref: GameRef | null, aspect: AspectId | nu
     staleTime: 60_000,
   });
 
-export const heldGloryKey = (chainId: string, gameId: number, home: number) =>
-  ["shell", "held-glory", chainId, gameId, home] as const;
+export const sharedPoolsKey = (chainId: string, gameId: number, home: number) =>
+  ["shell", "shared-pools", chainId, gameId, home] as const;
 
-const useHeldGlory = (ref: GameRef | null, home: number | null) => {
+const useSharedPools = (ref: GameRef | null, home: number | null) => {
   const owner = useRealmsPlayer().data;
   return useQuery({
-    queryKey: ref && home !== null ? heldGloryKey(ref.chainId, ref.gameId, home) : ["shell", "held-glory", "none"],
-    queryFn: ref && home !== null && owner ? () => readHeldGlory(ref, owner, home) : skipToken,
+    queryKey: ref && home !== null ? sharedPoolsKey(ref.chainId, ref.gameId, home) : ["shell", "shared-pools", "none"],
+    queryFn: ref && home !== null && owner ? () => readSharedPools(ref, owner, home) : skipToken,
     staleTime: Infinity,
   });
 };
@@ -258,7 +271,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
   const ref = candidate ? gameRefOf(candidate) : null;
 
   const rosterQuery = useSeasonRewardRoster(ref, aspect);
-  const held = useHeldGlory(ref, realm?.entity_id ?? null);
+  const shared = useSharedPools(ref, realm?.entity_id ?? null);
 
   const ledgerQuery = useQuery({
     queryKey:
@@ -274,7 +287,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     },
   });
 
-  const owed = held.data !== undefined && sharesRaceReward(held.data);
+  const owed = shared.data !== undefined && shared.data.length > 0;
   const ticking =
     candidate !== null &&
     owed &&
@@ -291,7 +304,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     aspect,
     member: rosterQuery.data.find((row) => Number(row.entity_id) === realm.entity_id) ?? null,
     members: rosterQuery.data.length,
-    rewardRead: held.data !== undefined && (!owed || ledgerQuery.data !== undefined),
+    rewardRead: shared.data !== undefined && (!owed || ledgerQuery.data !== undefined),
     reward: deriveSeasonRewardState({
       seasonTitle: seasonTitle(candidate),
       owed,

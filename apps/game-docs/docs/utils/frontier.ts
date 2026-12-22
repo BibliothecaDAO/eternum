@@ -61,6 +61,7 @@ import {
   buildingOpensAtLevel,
   LEADER_EXTRA_FRAGMENTS,
   LEADER_SEAL_CODES,
+  RACE_POOL_LORDS,
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
   TroopType,
@@ -212,6 +213,8 @@ const oathSlotResearch = researchFigures(research.OATH_SLOTS_RESEARCH).levels.ma
 }));
 const essenceLadder = listAnd(fieldsFigures.levels.map(({ essence }) => essence));
 
+const wholeLords = (wei: bigint) => n(Number(wei / 10n ** 18n));
+const racePoolLords = Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n);
 const finishHeight = raceRules.STAGE_COUNT * racePreset.stageHeight;
 type TriumphStage = keyof typeof words.aspectPage.triumph;
 const triumphPercents: Record<TriumphStage, number> = {
@@ -975,6 +978,12 @@ export const FRONTIER = {
     lastTriumphStage: n(raceRules.STAGE_COUNT - 1),
     stageHeight: n(racePreset.stageHeight),
     finishHeight: n(finishHeight),
+    pools: {
+      total: wholeLords(racePoolLords),
+      glory: wholeLords(RACE_POOL_LORDS.glory),
+      progress: wholeLords(RACE_POOL_LORDS.progress),
+      winnersBonus: wholeLords(RACE_POOL_LORDS.winnersBonus),
+    },
     triumphTable,
   },
   glory: {

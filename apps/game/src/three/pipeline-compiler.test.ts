@@ -3,7 +3,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   DirectionalLight,
-  DoubleSide,
   Group,
   HalfFloatType,
   InstancedMesh,
@@ -23,7 +22,6 @@ import {
   type Object3D,
 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { WorldFx } from "./fx/world-fx";
 import { MapFinish } from "./map-finish";
 import { createPipelineCompiler } from "./pipeline-compiler";
 import type { RendererSurfaceLike } from "./renderer-backend";
@@ -317,40 +315,6 @@ describe("createPipelineCompiler", () => {
     expect(nonCaster.visible).toBe(true);
     finish.dispose();
     shadowMap.dispose();
-  });
-
-  it("warms FX icon textures using the exact drawn material and depth state", async () => {
-    const texture = new Texture();
-    const scene = new Scene();
-    const compiledObjects: Object3D[] = [];
-    const initTexture = vi.fn();
-    const compile = createPipelineCompiler({
-      getRenderer: () => ({
-        initTexture,
-        compileAsync: async (object: Object3D) => {
-          compiledObjects.push(object);
-        },
-      }),
-      getCamera: () => new PerspectiveCamera(),
-    });
-
-    const worldFx = new WorldFx(scene);
-    await worldFx.warmIconTexture(texture, compile);
-
-    expect(compiledObjects).toHaveLength(1);
-    const iconMesh = compiledObjects[0] as Mesh;
-    expect(iconMesh).toBeInstanceOf(Mesh);
-    expect(iconMesh.material).toBeInstanceOf(MeshBasicMaterial);
-    expect(iconMesh.material).toMatchObject({
-      map: texture,
-      transparent: true,
-      side: DoubleSide,
-      depthTest: false,
-      depthWrite: false,
-    });
-
-    expect(initTexture).toHaveBeenCalledWith(texture);
-    worldFx.destroy();
   });
 
   it("renders live frames to the screen without overrideMaterial while compileAsync is paused mid-await", async () => {

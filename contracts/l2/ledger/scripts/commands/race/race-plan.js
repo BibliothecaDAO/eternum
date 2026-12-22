@@ -16,8 +16,7 @@ export function buildRacePlan({ step, book, addresses, environment, options }) {
   };
   if (step === "declare") return plan;
   if (step === "deploy") return { ...plan, constructorCalldata: [plan.ledger, plan.treasury] };
-  const race = { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
-  return step === "fund" ? { ...race, poolCents: dollarPool(options) } : race;
+  return { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
 }
 
 export function assertLedgerTreasury(plan, storedTreasury) {
@@ -46,12 +45,6 @@ function raceKey(options) {
   const game = Number(requireValue(options.game, "--game"));
   if (!Number.isSafeInteger(game) || game <= 0) throw new Error("--game must be a game id");
   return { shard: requireAddress(options.shard, "--shard"), game };
-}
-
-function dollarPool(options) {
-  const dollars = Number(requireValue(options.dollars, "--dollars"));
-  if (!Number.isSafeInteger(dollars) || dollars <= 0) throw new Error("--dollars must be a whole dollar pool");
-  return dollars * 100;
 }
 
 function requireDeployed(rewards, source) {

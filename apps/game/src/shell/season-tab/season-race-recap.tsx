@@ -95,7 +95,11 @@ const aspectField = (home: RaceHome): string =>
   words.recap.ofAspectRealms(formatAmount(home.members), aspectName(home.aspect));
 
 const RacePlace = ({ home, winner }: { home: RaceHome; winner: { id: AspectId; name: string } | null }) => {
-  const own = { player: home.player, aspect: home.aspect };
+  const own = {
+    player: home.player,
+    aspect: home.aspect,
+    lords: home.lords > 0 ? formatExact(home.lords) : null,
+  };
   if (home.glory > 0)
     return (
       <PlaceCard
@@ -103,7 +107,6 @@ const RacePlace = ({ home, winner }: { home: RaceHome; winner: { id: AspectId; n
         mark={<AspectMark aspect={home.aspect} size={56} decorative />}
         rank={home.rank}
         field={aspectField(home)}
-        lords={home.lords > 0 ? formatExact(home.lords) : null}
       />
     );
   return (
@@ -112,7 +115,6 @@ const RacePlace = ({ home, winner }: { home: RaceHome; winner: { id: AspectId; n
       mark={<LargeAspectMark aspect={home.aspect} />}
       rank={null}
       field={words.seasonReward.youPlayedFor(aspectName(home.aspect))}
-      lords={null}
       winner={winner && <SeasonWonBy aspect={winner.id} name={winner.name} />}
     />
   );

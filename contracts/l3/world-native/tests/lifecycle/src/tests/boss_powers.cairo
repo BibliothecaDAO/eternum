@@ -25,9 +25,6 @@ use super::veil_boss::{
     rest,
 };
 
-const MAX_STAMINA: u64 = 120;
-const ATTACK_STAMINA: u64 = 30;
-
 #[derive(Copy, Drop)]
 struct Rivals {
     d: Deployment,
@@ -35,6 +32,14 @@ struct Rivals {
     game_id: u32,
     hunter: ExplorerKey,
     prey: ExplorerKey,
+}
+
+fn full_bar() -> u64 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into()
+}
+
+fn attack_stamina() -> u64 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_attack_req.into()
 }
 
 fn whole(troops: u128) -> u128 {
@@ -156,12 +161,17 @@ fn drain_takes_ten_or_thirty_stamina_a_hit_from_a_rival_and_never_goes_under_not
         give_power(at.d, at.hunter, VeilBossKind::Kappa, points, true);
         duel(at, 30_000, 30_000);
         assert_eq!(stamina_of(at.d, at.prey), without - points.into());
-        assert_eq!(stamina_of(at.d, at.hunter), MAX_STAMINA - ATTACK_STAMINA);
+        assert_eq!(stamina_of(at.d, at.hunter), full_bar() - attack_stamina());
     }
-    for _ in 0_u8..4 {
+    let mut held = stamina_of(at.d, at.prey);
+    while held != 0 {
         fill_stamina(at.d, at.hunter, FIXTURE_START);
         attack(at.d, at.hunter, at.prey);
+        held -= core::cmp::min(held, 30);
+        assert_eq!(stamina_of(at.d, at.prey), held);
     }
+    fill_stamina(at.d, at.hunter, FIXTURE_START);
+    attack(at.d, at.hunter, at.prey);
     assert_eq!(stamina_of(at.d, at.prey), 0);
 }
 
@@ -223,8 +233,10 @@ fn a_shield_takes_a_rivals_hit_and_leaves_poison_to_the_troops() {
     let home = army(at.d, at.hunter).owner;
     interact_with_state(at.d.games, || crate::logic::boss_powers::fill_army_shield(at.hunter, home, whole(10_000)));
     assert_eq!(effects(at.d, at.hunter), PowerEffects { shield: whole(1_000), ..Default::default() });
-    let (lost, _) = duel(at, 10_000, 1_500);
-    assert_eq!((lost, effects(at.d, at.hunter).shield), (0, whole(500)));
+    ready(at.d, at.hunter, 10_000, FIXTURE_START);
+    ready(at.rival, at.prey, 1_500, FIXTURE_START);
+    attack(at.d, at.hunter, at.prey);
+    assert_eq!((left(at.d, at.hunter), effects(at.d, at.hunter).shield), (whole(10_000), whole(500)));
     let poison = poison_under(at.d, at.hunter);
     advance(at.d, at.hunter, 0, next_tick(at.d, at.game_id, FIXTURE_START));
     assert_eq!(left(at.d, at.hunter), whole(10_000) - poison);
@@ -234,13 +246,17 @@ fn a_shield_takes_a_rivals_hit_and_leaves_poison_to_the_troops() {
 fn at_points(scale: u8, kind: VeilBossKind, points: u8) -> Veil {
     let veil = landed_before(scale, Some(kind));
     assert_eq!(boss(veil).kind, kind);
+    grow(veil, points);
+    veil
+}
+
+fn grow(veil: Veil, points: u8) {
     let grown = points - boss(veil).points;
     if grown != 0 {
         let troops = grown.into() * crate::balance::expeditions::VEIL_BOSS_TROOPS_PER_POINT.into();
         beat_beast(veil, 0, RING_TWO, troops);
     }
     assert_eq!(boss(veil).points, points);
-    veil
 }
 
 fn boss_slot(veil: Veil) -> PowerEffectsKey {
@@ -387,8 +403,8 @@ fn the_living_kappa_drains_the_army_that_fights_it_and_never_under_nothing() {
         let key = veil.expedition.key;
         let target = boss(veil).site_id;
         face(veil, target, 30_000, 30_000);
-        assert_eq!(stamina_of(d, key), MAX_STAMINA - ATTACK_STAMINA - points.into());
-        while stamina_of(d, key) >= ATTACK_STAMINA {
+        assert_eq!(stamina_of(d, key), full_bar() - attack_stamina() - points.into());
+        while stamina_of(d, key) >= attack_stamina() {
             let before = stamina_of(d, key);
             applied(
                 d,
@@ -396,7 +412,7 @@ fn the_living_kappa_drains_the_army_that_fights_it_and_never_under_nothing() {
                 Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: target }),
                 veil.now,
             );
-            let spent = ATTACK_STAMINA + points.into();
+            let spent = attack_stamina() + points.into();
             assert_eq!(stamina_of(d, key), before - core::cmp::min(before, spent));
         }
     }
@@ -532,25 +548,62 @@ fn beating_ammit_at_thirty_points_shields_every_army_until_nightfall_and_a_deplo
     ammit_shields_a_realm_until_nightfall(30);
 }
 
-#[test]
-fn a_transfer_takes_venom_along_and_the_receiver_keeps_the_larger_one() {
-    let veil = at_points(1, VeilBossKind::Hydra, 10);
+fn side_by_side(veil: Veil, first: ExplorerKey, second: ExplorerKey) {
     let d = veil.expedition.d;
-    let game_id = veil.home.game_id;
-    let key = veil.expedition.key;
-    let second = ExplorerKey { game_id, explorer_id: next_army(veil) };
-    face(veil, boss(veil).site_id, 900, 900);
-    stand(d, second, crate::geometry::neighbor(army(d, key).coord, 0));
-    swell(d, second, TroopType::Knight, 500);
+    stand(d, first, out(veil.center, 3, 4));
+    stand(d, second, out(veil.center, 3, 3));
+}
+
+fn transfer(veil: Veil, source: ExplorerKey, target: ExplorerKey) {
+    let d = veil.expedition.d;
+    swell(d, source, TroopType::Knight, 500);
+    swell(d, target, TroopType::Knight, 500);
     let command = world_test_support::tests::troop_management::reviewed_transfer(
         d,
-        game_id,
-        crate::troop_management::Army::Explorer(key.explorer_id),
-        crate::troop_management::Army::Explorer(second.explorer_id),
+        source.game_id,
+        crate::troop_management::Army::Explorer(source.explorer_id),
+        crate::troop_management::Army::Explorer(target.explorer_id),
         whole(100),
         veil.now,
     );
-    applied(d, game_id, command, veil.now);
-    let venom = PowerEffects { venom: 10, venom_tick: veil.now / interval(d, game_id), ..Default::default() };
-    assert_eq!((effects(d, key), effects(d, second)), (venom, venom));
+    applied(d, source.game_id, command, veil.now);
+    assert_eq!((left(d, source), left(d, target)), (whole(400), whole(600)));
+}
+
+fn ailment(veil: Veil, kind: VeilBossKind, points: u8) -> PowerEffects {
+    if kind == VeilBossKind::Kitsune {
+        return PowerEffects { charm: points, ..Default::default() };
+    }
+    let venom_tick = veil.now / interval(veil.expedition.d, veil.home.game_id);
+    PowerEffects { venom: points, venom_tick, ..Default::default() }
+}
+
+#[test]
+fn a_transfer_takes_venom_and_charm_along_and_the_receiver_keeps_the_larger_one() {
+    for kind in array![VeilBossKind::Hydra, VeilBossKind::Kitsune] {
+        let veil = at_points(1, kind, 10);
+        let d = veil.expedition.d;
+        let first = veil.expedition.key;
+        let second = ExplorerKey { game_id: veil.home.game_id, explorer_id: next_army(veil) };
+        let (small, large) = (ailment(veil, kind, 10), ailment(veil, kind, 30));
+        let none: PowerEffects = Default::default();
+
+        face(veil, boss(veil).site_id, 900, 900);
+        assert_eq!((effects(d, first), effects(d, second)), (small, none));
+        side_by_side(veil, first, second);
+        transfer(veil, first, second);
+        assert_eq!((effects(d, first), effects(d, second)), (small, small));
+
+        grow(veil, 30);
+        let of_second = Veil {
+            expedition: super::expedition_spires::Expedition { key: second, ..veil.expedition }, ..veil,
+        };
+        face(of_second, boss(veil).site_id, 900, 900);
+        assert_eq!((effects(d, first), effects(d, second)), (small, large));
+        side_by_side(veil, first, second);
+        transfer(veil, first, second);
+        assert_eq!((effects(d, first), effects(d, second)), (small, large));
+        transfer(veil, second, first);
+        assert_eq!((effects(d, first), effects(d, second)), (large, large));
+    }
 }
