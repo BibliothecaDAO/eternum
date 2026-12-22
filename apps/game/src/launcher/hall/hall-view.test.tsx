@@ -498,13 +498,13 @@ it("shows no way to a backup in the Wallet while no backup page is published", a
   expect(page.textContent).not.toMatch(/backup/i);
 });
 
-it("asks where prizes go once the wallet is unlinked, though it still holds the player's LORDS", async () => {
+it("says nothing pays out once the wallet is unlinked, though it still holds the player's LORDS", async () => {
   noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
   const { page } = await openHall(WALLET_PATH);
   await settled(() => expect(page.textContent).toContain(words.wallet.nothingPaysOut));
   expect(page.textContent).not.toContain(shortAddress(LAB_REALMS_WALLET.address));
   expect(buttonSaying(page, words.hall.sendLords)?.disabled).toBe(false);
-  await press(page, words.wallet.prizesQuestion);
+  await press(page, words.profile.noWallet);
   await settled(() => expect(buttonSaying(document.body, words.wallet.createWallet)?.disabled).toBe(false));
 });
 

@@ -366,7 +366,7 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
     listRow({
       key: "linked-wallet",
       lead: [icon(iconUrl("lock"), ROW_ICON)],
-      title: view.prizesGoTo?.name ?? words.wallet.prizesQuestion,
+      title: view.prizesGoTo?.name ?? words.profile.noWallet,
       detail: view.prizesGoTo ? shortAddress(view.prizesGoTo.address) : words.wallet.nothingPaysOut,
       wraps: true,
       end: [icon(iconUrl("arrow-right"), ARROW)],
