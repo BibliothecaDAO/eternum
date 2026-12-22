@@ -3,7 +3,8 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { reinforcementSource, readReinforcePlan, reinforceRange } from "@/ui/features/frontier/army/reinforce-plan";
 import { marchOn } from "@/ui/features/frontier/deploy/deploy-plan";
 import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
-import { RESOURCE_PRECISION_BIGINT, TileOccupier } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, TileOccupier, VEIL_BOSSES } from "@bibliothecadao/types";
+import { readStandingFrontierBeast } from "@bibliothecadao/eternum";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 
 import { chainOf } from "@/testing/frontier/facts";
@@ -71,6 +72,7 @@ it("turns the beaten Veil boss's tile into the Outpost the army reinforces from,
   const chain = chainOf(game);
   const boss = chain.entityOccupancy(1, SITE)!;
   expect(boss.category).toBe(TileOccupier.VeilBoss);
+  expect(readStandingFrontierBeast(chain, 1, SITE)?.name).toBe(VEIL_BOSSES.Kitsune.name);
   const attack = {
     kind: "BattleGuard",
     fields: { attacker_id: String(SPIRE_ARMY), defender_id: String(SITE) },
