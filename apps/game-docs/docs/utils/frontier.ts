@@ -76,6 +76,7 @@ import {
   aspects,
   baneQuests,
   beastOf,
+  beastsOfFamily,
   buildingName,
   castleLaborScale,
   catchUpLevel,
@@ -99,6 +100,8 @@ import { PAYOUT_WALLET } from "./payout-wallet";
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
 const frontierPreset = nativePresetForId(nativePresetIdFor("frontier"));
+if (!frontierPreset.rings) throw new Error("Frontier's guide needs the preset's rings");
+const frontierRings = frontierPreset.rings;
 const config = ETERNUM_CONFIG("frontier");
 const stamina = config.troop.stamina;
 const limit = config.troop.limit;
@@ -442,7 +445,7 @@ const minKnightsToClear = (
 };
 
 const exampleMultiplier = 1.5;
-const campMid = Math.round((frontierPreset.depths[0].siteGuardLower + frontierPreset.depths[0].siteGuardUpper) / 2);
+const campMid = frontierRings.layers[0].guards[0];
 const campAttacker = Math.round(campMid * exampleMultiplier);
 const exampleArchers = runWinningFight("Archer", campAttacker, "Knight", campMid);
 const exampleKnights = runWinningFight("Knight", campAttacker, "Knight", campMid);
@@ -586,36 +589,36 @@ const beastFamilies = [
     icon: beastMeaning(beastOf("herd", 0).model),
     ...guardMark(false),
     pays: `Wheat (${n(CONTRACT.herdGuardMultiplier)}x starting guard)`,
-    surface: `${beastOf("herd", 0).name} (${range(frontierPreset.depths[0].beastWeakLower, frontierPreset.depths[0].beastWeakUpper)})`,
-    veil: `${beastOf("herd", 1).name} (${range(frontierPreset.depths[1].beastWeakLower, frontierPreset.depths[1].beastWeakUpper)})`,
-    hollow: `${beastOf("herd", 2).name} (${range(frontierPreset.depths[2].beastWeakLower, frontierPreset.depths[2].beastWeakUpper)})`,
+    surface: beastOf("herd", 0).name,
+    veil: beastOf("herd", 1).name,
+    hollow: beastOf("herd", 2).name,
   },
   {
     name: "Band",
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
-    surface: `${beastOf("band", 0).name} (${range(frontierPreset.depths[0].beastStrongLower, frontierPreset.depths[0].beastStrongUpper)})`,
-    veil: `${beastOf("band", 1).name} (${range(frontierPreset.depths[1].beastStrongLower, frontierPreset.depths[1].beastStrongUpper)})`,
-    hollow: `${beastOf("band", 2).name} (${range(frontierPreset.depths[2].beastStrongLower, frontierPreset.depths[2].beastStrongUpper)})`,
+    surface: beastOf("band", 0).name,
+    veil: beastOf("band", 1).name,
+    hollow: beastOf("band", 2).name,
   },
   {
     name: "Camp",
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
     pays: `Labor (${pct(campLaborBps)} starting guard) + supply post`,
-    surface: `${beastOf("camp", 0).name} (${range(frontierPreset.depths[0].siteGuardLower, frontierPreset.depths[0].siteGuardUpper)})`,
-    veil: `${beastOf("camp", 1).name} (${range(frontierPreset.depths[1].siteGuardLower, frontierPreset.depths[1].siteGuardUpper)})`,
-    hollow: `${beastOf("camp", 2).name} (${range(frontierPreset.depths[2].siteGuardLower, frontierPreset.depths[2].siteGuardUpper)})`,
+    surface: beastOf("camp", 0).name,
+    veil: beastOf("camp", 1).name,
+    hollow: beastOf("camp", 2).name,
   },
   {
     name: "Rift",
     icon: beastMeaning(beastOf("rift", 0).model),
     ...guardMark(true),
     pays: `Essence (${pct(riftEssenceBps)} starting guard)`,
-    surface: `${beastOf("rift", 0).name} (${range(frontierPreset.depths[0].riftGuardLower, frontierPreset.depths[0].riftGuardUpper)})`,
-    veil: `${beastOf("rift", 1).name} (${range(frontierPreset.depths[1].riftGuardLower, frontierPreset.depths[1].riftGuardUpper)})`,
-    hollow: `${beastOf("rift", 2).name} (${range(frontierPreset.depths[2].riftGuardLower, frontierPreset.depths[2].riftGuardUpper)})`,
+    surface: beastOf("rift", 0).name,
+    veil: beastOf("rift", 1).name,
+    hollow: beastOf("rift", 2).name,
   },
   {
     name: "Ruin",
@@ -627,6 +630,10 @@ const beastFamilies = [
     hollow: ruinFamilyRange(2),
   },
 ] as const;
+
+const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
+if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
+const ringSpread = `${[...spreads][0]}%`;
 
 export const FRONTIER = {
   day: {
@@ -751,12 +758,16 @@ export const FRONTIER = {
     name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,
     revealCap: n(depth.revealCap),
-    campGuard: `${beastOf("camp", index).name} ${range(depth.siteGuardLower, depth.siteGuardUpper)}`,
-    riftGuard: `${beastOf("rift", index).name} ${range(depth.riftGuardLower, depth.riftGuardUpper)}`,
-    beastWeak: `${beastOf("herd", index).name} ${range(depth.beastWeakLower, depth.beastWeakUpper)}`,
-    beastStrong: `${beastOf("band", index).name} ${range(depth.beastStrongLower, depth.beastStrongUpper)}`,
-    ruinGuard: beastOf("ruin", index).name,
   })),
+  rings: {
+    width: n(frontierRings.width),
+    spread: ringSpread,
+    layers: frontierRings.layers.map(({ guards, darkGrowthPercent }, layer) => ({
+      name: sharedWords.layerNames[layer],
+      guards: guards.map(n),
+      darkGrowth: `+${darkGrowthPercent}%`,
+    })),
+  },
   ruinGuardTable: sharedWords.layerNames.slice(0, 3).map((layer, depth) => {
     const cells = sharedWords.tier
       .slice(depth, depth + RELICS_PER_LAYER)
@@ -955,7 +966,9 @@ export const FRONTIER = {
     titansBonus: `+${n(oaths.TITANS_STAMINA)}`,
     titansBaseMax: n(stamina.staminaKnightMax + oaths.TITANS_STAMINA),
     titansLogisticsMax: n(logisticsMaxValue + oaths.TITANS_STAMINA),
-    bandSummary: `${beastOf("band", 0).name} ${range(frontierPreset.depths[0].beastStrongLower, frontierPreset.depths[0].beastStrongUpper)}, ${beastOf("band", 1).name} ${range(frontierPreset.depths[1].beastStrongLower, frontierPreset.depths[1].beastStrongUpper)}, ${beastOf("band", 2).name} ${range(frontierPreset.depths[2].beastStrongLower, frontierPreset.depths[2].beastStrongUpper)}`,
+    bandSummary: beastsOfFamily("band")
+      .map(({ name }) => name)
+      .join(", "),
     rows: oathRows,
     pairs: [
       {

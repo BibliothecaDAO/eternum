@@ -10,9 +10,9 @@ import {
   StructureType,
   TroopTier,
   TroopType,
-  RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
 } from "@bibliothecadao/types";
+import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
@@ -46,7 +46,7 @@ describe("guard and site icon meanings", () => {
   it("keeps Blitz camps as sites and Frontier camps as Trolls in every category caller", () => {
     expect(structureMeaning(StructureType.Camp, "blitz", "troll")).toBe("camp");
     expect(structureMeaning(StructureType.Camp, "frontier")).toBe("beast-troll");
-    expect(structureMeaning(StructureType.Beasts, "frontier")).toBe("beast-cyclops");
+    expect(structureMeaning(StructureType.Beasts, "frontier")).toBe("beasts");
     expect(structureMeaning(StructureType.Beasts, "frontier", "wraith")).toBe("beast-wraith");
     expect(structureMeaning(StructureType.Rift, "frontier")).toBe("beast-dark-fey");
     for (const species of ["ammit", "wyvern", "hydra"] as const)
@@ -61,47 +61,21 @@ describe("guard and site icon meanings", () => {
     );
   });
 
-  it("reads the actual encounter band from native facts, unaffected by casualties, and ignores it in Blitz", () => {
+  it("reads a beast from its guard's kind, unaffected by casualties, and ignores it in Blitz", () => {
     const { store } = campBeside("Beasts");
     const game = store.require("GameRegistry", { game_id: 1 });
     const structure = store.require("Structure", { game_id: 1, entity_id: SITE });
-    const site = store.require("ExpeditionSite", { game_id: 1, entity_id: SITE });
-    const bounds = {
-      game_id: 1,
-      depth: 0,
-      beast_weak_lower: 300,
-      beast_weak_upper: 350,
-      beast_strong_lower: 450,
-      beast_strong_upper: 550,
-      site_guard_lower: 1000,
-      site_guard_upper: 1600,
-      rift_guard_lower: 1000,
-      rift_guard_upper: 1600,
-      reveal_site_neighbors: false,
-      reveal_percent: 5,
-      reveal_cap: 500,
-      camp_labor_bps: 6250,
-      rift_essence_bps: 15000,
-      chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
-      guard_step: 100,
-    };
-    store.applyFacts([{ model: "DepthRules", key: "0x777", value: bounds }]);
-    for (const [count, expected] of [
-      [bounds.beast_weak_lower, "beast-cyclops"],
-      [bounds.beast_strong_lower, "beast-wraith"],
+    for (const [category, expected] of [
+      [TroopType.Knight, "beast-hydra"],
+      [TroopType.Archer, "beast-banshee"],
     ] as const) {
-      store.applyFacts([
-        {
-          model: "ExpeditionSite",
-          key: "0x72",
-          value: { ...site, row: 2, initial_guard_count: BigInt(count) * RESOURCE_PRECISION_BIGINT },
-        },
-      ]);
+      guardSiteWith(store, { category });
       expect(readStructureMeaning(store, structure)).toBe(expected);
-      const guard = store.require("Guard", { game_id: 1, structure_id: SITE, slot: 0 });
-      store.applyFacts([{ model: "Guard", key: "0x73", value: { ...guard, troops: { ...guard.troops, count: 1n } } }]);
+      guardSiteWith(store, { count: 1n });
       expect(readStructureMeaning(store, structure)).toBe(expected);
     }
+    store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
+    expect(readStructureMeaning(store, structure)).toBe("beasts");
     store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...game, family: GAME_FAMILIES.blitz } }]);
     expect(readStructureMeaning(store, structure)).toBe("beasts");
     expect(

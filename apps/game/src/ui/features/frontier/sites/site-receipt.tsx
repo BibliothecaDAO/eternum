@@ -20,7 +20,7 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { formatCharge, resourceName, guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
-const RECEIPT_MODELS = ["ExpeditionSite"] as const;
+const RECEIPT_MODELS = ["ExpeditionSite", "Guard"] as const;
 
 type ClearedSite = { site: NativeRows["ExpeditionSite"]; beast?: FrontierBeast };
 

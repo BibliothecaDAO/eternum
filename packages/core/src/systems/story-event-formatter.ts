@@ -24,7 +24,7 @@ import {
 import type { NativeFactStore } from "../client/native-fact-store";
 import { displayPlayerName, getStructureName, siteDisplayName, type PlayerNameResolver } from "../utils/entities";
 import { readExpeditionRules } from "../utils/expeditions";
-import { readFrontierBeast } from "../utils/frontier-beast";
+import { readFrontierBeast, siteFrontierBeast } from "../utils/frontier-beast";
 import { Position } from "./position";
 import { StoryEventSystemUpdate } from "./types";
 import { configManager } from "../managers/config-manager";
@@ -228,7 +228,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
   SitePayout: (event, payload, components, resolvePlayerName) => {
     const category = toNumber(payload.category);
     if (category === null || payload.reward === undefined) throw new Error("Incomplete site payout story");
-    const label = guardedSiteKind(category, fightBeast(payload.site_id, components));
+    const label = guardedSiteKind(category, siteBeast(payload.site_id, components));
     const reward =
       payload.reward === null ? "No resource reward" : formatResourceList([payload.reward], isFrontier(components));
     if (!reward) throw new Error("Incomplete site resource reward");
@@ -403,8 +403,9 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
         );
     // A beast guarding an ownerless Frontier site fights as its species ("Troll"), never the troop row the chain keeps.
     const forces = (value: Record<string, unknown>, entityId: unknown) =>
-      (frontier && toBigIntSafe(value.player) === 0n ? fightBeast(entityId, store)?.name : undefined) ??
-      describeTroopKind(value, frontier);
+      (frontier && toBigIntSafe(value.player) === 0n
+        ? foughtBeast(entityId, value.category, store)?.name
+        : undefined) ?? describeTroopKind(value, frontier);
     const side = (label: string, value: BattleSide, entityId: unknown) => [
       `${label} forces: ${forces(value, entityId)} [ ${formatUnitAmount(value.before)} ]`,
       `${label} losses: ${formatResourceAmount(value.before - value.after)}`,
@@ -1000,8 +1001,15 @@ function deepCaptureLine(
   return `${player} ${line}`;
 }
 
+function foughtBeast(siteId: unknown, category: unknown, store?: NativeFactStore) {
+  const id = toNumber(siteId);
+  const site =
+    id === null ? undefined : store?.get("ExpeditionSite", { game_id: configManager.getActiveGameId(), entity_id: id });
+  return store && site && siteFrontierBeast(store, site, (formatEnum(category) as TroopType | null) ?? undefined);
+}
+
 /** Encounter identity survives cleared guards and removed occupancy. */
-function fightBeast(entityId: unknown, store?: NativeFactStore) {
+function siteBeast(entityId: unknown, store?: NativeFactStore) {
   const id = toNumber(entityId);
   return store && id !== null ? readFrontierBeast(store, configManager.getActiveGameId(), id) : undefined;
 }
@@ -1037,5 +1045,5 @@ function discoveredSite(
   if (col === null || row === null) return undefined;
   const [site] = store.sitesAt(configManager.getActiveGameId(), col, row, coord.alt === true);
   if (!site) return undefined;
-  return { id: Number(site.entity_id), kind: guardedSiteKind(site.category, fightBeast(site.entity_id, store)) };
+  return { id: Number(site.entity_id), kind: guardedSiteKind(site.category, siteBeast(site.entity_id, store)) };
 }

@@ -110,14 +110,12 @@ export function deepSiteMeaning(kind: number): IconMeaning {
 export function structureMeaning(category: StructureType, mode?: GameModeName, guard?: FrontierSpecies): IconMeaning {
   if (mode === "frontier") {
     if (guard) return beastMeaning(guard);
-    // A ruin keeps its landmark; every other guarded site is drawn as its guard.
-    if (isGuardedSite(category) && category !== StructureType.Ruin)
-      return beastMeaning(frontierBeast(0, category, "lowly").beast);
+    if (category === StructureType.Camp) return beastMeaning(frontierBeast(0, "camp").beast);
+    if (category === StructureType.Rift) return beastMeaning(frontierBeast(0, "rift").beast);
   }
   return structureMeanings[category];
 }
 
-/** An encounter's initial guard identifies its painting, even after casualties; other modes retain the site's kind. */
 export function readStructureMeaning(
   store: Pick<NativeFactStore, "get" | "require">,
   structure: NativeRows["Structure"],

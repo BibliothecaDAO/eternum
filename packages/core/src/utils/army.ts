@@ -62,7 +62,7 @@ export const formatArmies = (
     ];
   });
 
-export const GUARD_MODELS = ["Guard", ...SITE_EFFECT_MODELS] as const;
+export const GUARD_MODELS = SITE_EFFECT_MODELS;
 
 export const getGuardsByStructure = (
   structure: NativeRows["Structure"],

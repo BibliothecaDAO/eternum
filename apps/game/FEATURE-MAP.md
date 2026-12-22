@@ -1047,25 +1047,26 @@ actual clear. The **All** alert feed includes the relic result. Lab: `/lab/game?
 
 Standing sites share one species identity between model, plate, selected card and a fight's forces in history. Each
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
-Surface, roaming Beasts show Cyclops for the lowly encounter and Wraith for the stronger encounter, a camp shows Orc, a
-rift Fairy hovering above it and a ruin Wyvern in its masonry. Each layer below has its own beast of the same family and
-mark; a beast without its own model stands as its fallback's model at its own size. A game without a Deep (the base,
-Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0 showed there
-(`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Their inclusive count bands and immutable
-initial-count classification are unchanged. Explore on each army tracks its own empty-reveal streak across the personal
-layers. Detection changes the limit for the army that holds it. Spire rolls still belong to the Realm and layer. Every
-beast has its own subtle GPU idle, one line of its row (`idle`): planted breathing, a lifting shroud (the Wraith and its
-band) or the fey's hover and wings; a beast standing on another's model keeps its own motion (the rift's deeper beasts
-breathe on the fey's). Instance phases differ; clearing a site removes its guard and standing effects. All standing
-beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map camera at every hex and
-zoom. The idle motion remains in model-local coordinates.
+Surface, roaming Beasts show Cyclops for a herd and Wraith for a band (its guard's troops tell them apart: Archers are a
+band), a camp shows Orc, a rift Fairy hovering above it and a ruin Wyvern in its masonry. Each layer below has its own
+beast of the same family and mark; a beast without its own model stands as its fallback's model at its own size. A game
+without a Deep (the base, Devcon and playground presets) has a fourth personal layer, whose beasts are the ones Season 0
+showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each army tracks its own
+empty-reveal streak across the personal layers. Detection changes the limit for the army that holds it. Spire rolls
+still belong to the Realm and layer. Every beast has its own subtle GPU idle, one line of its row (`idle`): planted
+breathing, a lifting shroud (the Wraith and its band) or the fey's hover and wings; a beast standing on another's model
+keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a site removes
+its guard and standing effects. All standing beasts and their landmarks share the settlements' south-facing orientation,
+toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.
 
-`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer. Art → **Motion**
-(`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its **Fight** mode
-(`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player the world map
-plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of the troops
-before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio → **Set**
-(`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
+`/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
+with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on
+desktop and phone. `/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
+Art → **Motion** (`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its
+**Fight** mode (`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player
+the world map plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of
+the troops before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio →
+**Set** (`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks

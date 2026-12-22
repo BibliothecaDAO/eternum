@@ -59,11 +59,8 @@ const expeditionRules = {
     reveal_cap: 500,
     camp_labor_bps: 6250,
     rift_essence_bps: 15000,
-    beast_weak_lower: 300,
-    beast_weak_upper: 395,
-    beast_strong_lower: 400,
-    beast_strong_upper: 500,
   },
+  Guard: { troops: { category: "Knight" } },
   SliceRules: { day_unit_seconds: rules.dayUnitSeconds },
   SettlementRules: { spacing: rules.spacing },
   GameRegistry: {
@@ -329,6 +326,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Beasts,
         initial_guard_count: troops * RESOURCE_PRECISION_BIGINT,
@@ -341,6 +339,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Camp,
         initial_guard_count: guard,
@@ -353,6 +352,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Rift,
         initial_guard_count: guard,
@@ -365,6 +365,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Camp,
         initial_guard_count: 3n,
@@ -372,8 +373,9 @@ describe("siteReward", () => {
       })?.amount,
     ).toBe((3n * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n);
     expect(
-      siteReward(storeWith(expeditionRules) as never, {
+      siteReward(storeWith({ ...expeditionRules, Guard: { troops: { category: "Archer" } } }) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Beasts,
         initial_guard_count: 450n * RESOURCE_PRECISION_BIGINT,
@@ -383,6 +385,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Ruin,
         initial_guard_count: guard,
@@ -396,6 +399,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Camp,
         initial_guard_count: guard,
@@ -405,6 +409,7 @@ describe("siteReward", () => {
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
+        entity_id: 9n,
         row: 0,
         category: StructureType.Rift,
         initial_guard_count: guard,
@@ -485,6 +490,7 @@ it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (d
   const store = storeWith(expeditionRules) as never;
   const site = {
     game_id: 7,
+    entity_id: 9n,
     row: 80 + depth * 10 + 5,
     category: StructureType.Rift,
     initial_guard_count: 430n * RESOURCE_PRECISION_BIGINT,
@@ -497,20 +503,22 @@ it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (d
   });
 });
 
-it("distinguishes a Band without resources from a Herd with wheat", () => {
-  const store = storeWith(expeditionRules) as never;
+it("distinguishes a band without resources from a herd with wheat, and from a beast whose guard is unknown", () => {
   const site = {
     game_id: 7,
+    entity_id: 9n,
     row: 0,
     category: StructureType.Beasts,
     initial_guard_count: 450_000_000_000n,
     clear: null,
   };
-  expect(siteReward(store, site)).toBeNull();
-  expect(siteReward(store, { ...site, initial_guard_count: 350_000_000_000n })).toEqual({
+  const guardedBy = (Guard: unknown) => storeWith({ ...expeditionRules, Guard }) as never;
+  expect(siteReward(guardedBy({ troops: { category: "Archer" } }), site)).toBeNull();
+  expect(siteReward(guardedBy({ troops: { category: "Knight" } }), site)).toEqual({
     resourceType: ResourcesIds.Wheat,
-    amount: 1400_000_000_000n,
+    amount: 1800_000_000_000n,
   });
+  expect(siteReward(guardedBy(undefined), site)).toBeUndefined();
 });
 
 it("resolves the camera layer from expedition bands and shared Deep rules", () => {

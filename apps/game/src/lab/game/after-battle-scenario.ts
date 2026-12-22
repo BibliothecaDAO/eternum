@@ -2,7 +2,13 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { siteKindOf } from "@bibliothecadao/eternum";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import { ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  ResourcesIds,
+  StructureType,
+  TileOccupier,
+  type TroopType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -112,16 +118,17 @@ const OTHER_PLAYER = "0x10af";
 const FAR_SITE = 4_242;
 
 /** A fight on a site as Herald's history keeps it: the attacker's and the guard's troops before and after. */
-const fight = (
+export const fight = (
   at: number,
   block: number,
   side: { player: string; army: number; site: number; coord: { col: number; row: number } },
   [[armyBefore, armyAfter], [guardBefore, guardAfter]]: [bigint, bigint][],
+  guard: TroopType = "Knight",
 ): HeraldHistoryEvent => {
   const hash = `0xf16${block}`;
-  const troops = (player: string, before: bigint, after: bigint) => ({
+  const troops = (player: string, before: bigint, after: bigint, category: TroopType = "Knight") => ({
     player,
-    category: "Knight",
+    category,
     tier: "T2",
     before: String(before * RESOURCE_PRECISION_BIGINT),
     after: String(after * RESOURCE_PRECISION_BIGINT),
@@ -141,7 +148,7 @@ const fight = (
       coord: { x: side.coord.col, y: side.coord.row, alt: false },
       max_reward: [],
       attacker: troops(side.player, armyBefore, armyAfter),
-      defender: troops("0x0", guardBefore, guardAfter),
+      defender: troops("0x0", guardBefore, guardAfter, guard),
       tx_hash: hash,
       timestamp: `0x${at.toString(16)}`,
     },
