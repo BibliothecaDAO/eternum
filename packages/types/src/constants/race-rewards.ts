@@ -1,3 +1,4 @@
+import { nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { RESOURCE_PRECISION_BIGINT } from "./utils";
 
 const LORDS = 10n ** 18n;
@@ -10,13 +11,36 @@ export const RACE_POOL_LORDS = {
 
 export const FIRST_THREE_POOL_RELEASE = 52;
 
-export interface RaceHolding {
+export const RACE_TERM_MODELS = ["RaceResult", "GameRelease"] as const;
+const FUNDED_POOL_MODELS = ["HomeAspect", "RaceMember", "GlorySpent"] as const;
+const THREE_POOL_MODELS = ["HomeAspect", "RaceMember", "Achievement"] as const;
+
+export type RaceModel =
+  | (typeof RACE_TERM_MODELS)[number]
+  | (typeof FUNDED_POOL_MODELS)[number]
+  | (typeof THREE_POOL_MODELS)[number];
+
+type RaceRow = Record<string, unknown>;
+
+export interface RaceRows {
+  of: (model: RaceModel) => readonly RaceRow[];
+  uint: (value: unknown, bits: number) => bigint;
+}
+
+export interface RaceTerms {
+  sharesThreePools: boolean;
+  winner: bigint | null;
+}
+
+type RacePoolName = "funded" | keyof typeof RACE_POOL_LORDS;
+
+interface RaceHolding {
   home: bigint;
   held: bigint;
 }
 
 export interface RacePool {
-  lords: bigint;
+  name: RacePoolName;
   holdings: readonly RaceHolding[];
 }
 
@@ -25,11 +49,30 @@ export interface RaceReward {
   amount: bigint;
 }
 
-export const sharesRaceReward = (held: bigint): boolean => held >= RESOURCE_PRECISION_BIGINT;
+export function raceTermsOf({ of, uint }: RaceRows): RaceTerms {
+  const [release] = of("GameRelease");
+  if (!release) throw new Error("race_release_missing");
+  const winner = of("RaceResult")[0]?.winner ?? null;
+  return {
+    sharesThreePools: uint(release.created_release_id, 32) >= FIRST_THREE_POOL_RELEASE,
+    winner: winner === null ? null : uint(winner, 8),
+  };
+}
 
-export function raceRewards(pools: readonly RacePool[]): { total: bigint; rewards: RaceReward[] } {
+export const raceMemberModels = ({ sharesThreePools }: RaceTerms) =>
+  sharesThreePools ? THREE_POOL_MODELS : FUNDED_POOL_MODELS;
+
+export const racePoolsOf = (terms: RaceTerms, rows: RaceRows): RacePool[] =>
+  terms.sharesThreePools ? threePools(terms, rows) : [fundedPool(rows)];
+
+export const poolsSharedBy = (home: bigint, pools: readonly RacePool[]): RacePoolName[] =>
+  pools.filter(({ holdings }) => holdings.some((holding) => holding.home === home)).map(({ name }) => name);
+
+export function raceRewards(pools: readonly RacePool[], funded: bigint): { total: bigint; rewards: RaceReward[] } {
+  if (funded < 0n) throw new Error("race_pool_invalid");
   const amounts = new Map<bigint, bigint>();
-  for (const { home, amount } of pools.flatMap(poolRewards)) amounts.set(home, (amounts.get(home) ?? 0n) + amount);
+  for (const { home, amount } of pools.flatMap((pool) => poolRewards(pool, lordsOf(pool, funded))))
+    amounts.set(home, (amounts.get(home) ?? 0n) + amount);
   const rewards = [...amounts]
     .map(([home, amount]) => ({ home, amount }))
     .filter((reward) => reward.amount > 0n)
@@ -37,17 +80,58 @@ export function raceRewards(pools: readonly RacePool[]): { total: bigint; reward
   return { total: rewards.reduce((sum, reward) => sum + reward.amount, 0n), rewards };
 }
 
-function poolRewards({ lords, holdings }: RacePool): RaceReward[] {
-  assertPool(lords, holdings);
+function fundedPool(rows: RaceRows): RacePool {
+  const won = amountsByHome(rows, "RaceMember", "glory");
+  const spent = amountsByHome(rows, "GlorySpent", "spent");
+  const held = (home: bigint) => (won.get(home) ?? 0n) - (spent.get(home) ?? 0n);
+  return poolOf("funded", homesOf(rows), held, RESOURCE_PRECISION_BIGINT);
+}
+
+function threePools({ winner }: RaceTerms, rows: RaceRows): RacePool[] {
+  const homes = homesOf(rows);
+  const slayers = veilBossSlayers(rows);
+  const glory = amountsByHome(rows, "RaceMember", "glory");
+  const progress = amountsByHome(rows, "RaceMember", "contribution");
+  const winners = homes.filter(({ aspect }) => aspect === winner);
+  return [
+    poolOf("glory", homes, (home) => (slayers.has(home) ? (glory.get(home) ?? 0n) : 0n)),
+    poolOf("progress", homes, (home) => progress.get(home) ?? 0n),
+    poolOf("winnersBonus", winners, (home) => progress.get(home) ?? 0n),
+  ];
+}
+
+function poolOf(
+  name: RacePoolName,
+  homes: readonly { home: bigint }[],
+  heldBy: (home: bigint) => bigint,
+  leastHeld = 1n,
+): RacePool {
+  const holdings = homes.map(({ home }) => ({ home, held: heldBy(home) }));
+  if (new Set(homes.map(({ home }) => home)).size !== homes.length) throw new Error("race_member_duplicated");
+  if (holdings.some(({ home, held }) => home <= 0n || held < 0n)) throw new Error("race_member_invalid");
+  return { name, holdings: holdings.filter(({ held }) => held >= leastHeld) };
+}
+
+const homesOf = ({ of, uint }: RaceRows) =>
+  of("HomeAspect").map((row) => ({ home: uint(row.home, 64), aspect: uint(row.aspect, 8) }));
+
+const amountsByHome = ({ of, uint }: RaceRows, model: "RaceMember" | "GlorySpent", field: string) =>
+  new Map(of(model).map((row) => [uint(row.entity_id, 64), uint(row[field], 128)]));
+
+const veilBossSlayers = ({ of, uint }: RaceRows) =>
+  new Set(
+    of("Achievement")
+      .filter((row) => uint(row.achievement, 8) === BigInt(nativeIdentifiers.achievement.SLAYER))
+      .filter((row) => uint(row.count, 128) > 0n)
+      .map((row) => uint(row.entity_id, 64)),
+  );
+
+const lordsOf = ({ name }: RacePool, funded: bigint) => (name === "funded" ? funded : RACE_POOL_LORDS[name]);
+
+function poolRewards({ holdings }: RacePool, lords: bigint): RaceReward[] {
+  if (holdings.length === 0) return emptyPoolRewards();
   const held = holdings.reduce((sum, holding) => sum + holding.held, 0n);
-  if (held === 0n) return emptyPoolRewards();
   return holdings.map((holding) => ({ home: holding.home, amount: (lords * holding.held) / held }));
 }
 
 const emptyPoolRewards = (): RaceReward[] => [];
-
-function assertPool(lords: bigint, holdings: readonly RaceHolding[]) {
-  if (lords < 0n) throw new Error("race_pool_invalid");
-  if (new Set(holdings.map(({ home }) => home)).size !== holdings.length) throw new Error("race_member_duplicated");
-  for (const { home, held } of holdings) if (home <= 0n || held < 0n) throw new Error("race_member_invalid");
-}
