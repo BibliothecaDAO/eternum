@@ -139,10 +139,10 @@ class OffsiteTest(unittest.TestCase):
             self.send()
 
 
-class NightlyTest(unittest.TestCase):
+class HourlyTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.today = time.strftime("nightly-%Y%m%d", time.gmtime())
+        self.at(9)
         self.captures = []
         self.enterContext(patch.object(backup, "LOCK", self.root / "stack.lock"))
         self.enterContext(patch.object(backup, "capture", side_effect=self.capture))
@@ -161,68 +161,116 @@ class NightlyTest(unittest.TestCase):
         self.captures.append(dest.name)
         self.night(dest.name)
 
-    def night(self, name, captured=True):
+    def at(self, hour, day=22):
+        """The box's clock, on one December day."""
+        self.now, self.today = f"hourly-202612{day}T{hour:02}", f"nightly-202612{day}"
+        moment = time.strptime(f"202612{day}T{hour:02}", "%Y%m%dT%H")
+        self.enterContext(patch.object(backup.time, "gmtime", return_value=moment))
+
+    def copies(self):
+        return sorted(path.name for path in self.root.iterdir())
+
+    def sent_names(self):
+        return [call.args[0].name for call in self.sent.call_args_list]
+
+    def night(self, name, captured=True, passed=None):
         (self.root / name).mkdir()
         if captured:
             (self.root / name / "capture.json").write_text("{}")
+        if passed is not None:
+            (self.root / name / "restore-test").mkdir()
+            (self.root / name / "restore-test" / "result.json").write_text(json.dumps({"passed": passed}))
 
-    def run_nightly(self):
+    def run_hourly(self):
         with patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
                 redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            backup.main(["nightly", "shard", "/data", str(self.root), "/bucket.json", "/owner.pub"])
+            backup.main(["hourly", "shard", "/data", str(self.root), "/bucket.json", "/owner.pub"])
 
-    def test_the_newest_seven_complete_nights_stay_and_nothing_else_is_touched(self):
-        nights = [f"nightly-2026010{day}" for day in range(1, 10)]
-        for name in nights:
-            self.night(name, captured=name != "nightly-20260108")
+    def test_the_box_holds_the_newest_twelve_hours_and_the_newest_day_and_touches_nothing_else(self):
         self.night("s1-20261212")
-        self.run_nightly()
-        kept = ["nightly-20260103", "nightly-20260104", "nightly-20260105", "nightly-20260106", "nightly-20260107",
-                "nightly-20260109", self.today, "s1-20261212"]
-        self.assertEqual(sorted(path.name for path in self.root.iterdir()), kept)
-        self.assertEqual(self.sent.call_args.args[0].name, self.today)
+        self.night("nightly-20261220", passed=True)
+        for hour in range(24):
+            self.at(hour, day=21)
+            self.run_hourly()
+        for hour in range(3):
+            self.at(hour)
+            self.run_hourly()
+        hours = [f"hourly-20261221T{hour}" for hour in range(15, 24)] + [f"hourly-20261222T0{hour}" for hour in range(3)]
+        self.assertEqual(self.copies(), [*hours, "nightly-20261222", "s1-20261212"])
 
-    def test_a_second_run_the_same_day_sends_again_without_capturing_again(self):
-        self.sent.side_effect = [RuntimeError("The bucket answered 500"), {}]
+    def test_every_hour_leaves_the_box_and_the_days_first_leaves_once_more_as_the_day(self):
+        self.run_hourly()
+        self.at(10)
+        self.run_hourly()
+        self.assertEqual(self.sent_names(), ["hourly-20261222T09", "nightly-20261222", "hourly-20261222T10"])
+
+    def test_the_days_copy_is_the_hours_files_and_outlives_them(self):
+        self.run_hourly()
+        hour, day = self.root / self.now, self.root / self.today
+        self.assertTrue(os.path.samestat((hour / "capture.json").stat(), (day / "capture.json").stat()))
+        shutil.rmtree(hour)
+        self.assertTrue(backup.passed(day))
+
+    def test_a_day_that_did_not_leave_the_box_leaves_with_the_next_hour(self):
+        self.sent.side_effect = [{}, RuntimeError("The bucket answered 500"), {}, {}]
         with self.assertRaises(RuntimeError):
-            self.run_nightly()
-        self.run_nightly()
-        self.assertEqual(self.captures, [self.today])
-        self.assertEqual(self.sent.call_count, 2)
+            self.run_hourly()
+        self.at(10)
+        self.run_hourly()
+        self.assertEqual(self.sent_names()[2:], ["hourly-20261222T10", "nightly-20261222"])
+
+    def test_a_second_run_the_same_hour_sends_again_without_capturing_again(self):
+        self.sent.side_effect = [RuntimeError("The bucket answered 500"), {}, {}]
+        with self.assertRaises(RuntimeError):
+            self.run_hourly()
+        self.run_hourly()
+        self.assertEqual(self.captures, [self.now])
+        self.assertEqual(self.sent_names(), [self.now, self.now, self.today])
 
     def test_a_capture_cut_short_is_taken_again(self):
-        self.night(self.today, captured=False)
-        self.run_nightly()
-        self.assertEqual(self.captures, [self.today])
+        self.night(self.now, captured=False)
+        self.run_hourly()
+        self.assertEqual(self.captures, [self.now])
 
+    def test_a_day_cut_short_while_it_was_named_is_named_again(self):
+        self.night(f".{self.today}", captured=False)
+        self.run_hourly()
+        self.assertEqual(self.copies(), [self.now, self.today])
 
     def test_a_second_run_leaves_the_copy_a_running_one_is_writing(self):
-        self.night(self.today, captured=False)
-        (self.root / self.today / "base.tar").write_text("half")
-        with backup.isolated_stack_lock("backup nightly shard", backup.LOCK):
-            with self.assertRaisesRegex(RuntimeError, "is held: backup nightly shard"):
-                self.run_nightly()
-            self.assertEqual((self.root / self.today / "base.tar").read_text(), "half")
+        self.night(self.now, captured=False)
+        (self.root / self.now / "base.tar").write_text("half")
+        with backup.isolated_stack_lock("backup hourly shard", backup.LOCK):
+            with self.assertRaisesRegex(RuntimeError, "is held: backup hourly shard"):
+                self.run_hourly()
+            self.assertEqual((self.root / self.now / "base.tar").read_text(), "half")
             self.assertTrue(backup.LOCK.exists())
 
-    def test_a_night_whose_copy_the_node_refuses_is_captured_again_and_the_good_one_sent(self):
+    def test_an_hour_whose_copy_the_node_refuses_is_captured_again_and_the_good_one_sent(self):
         self.outcomes = [False, True]
-        self.run_nightly()
-        self.assertEqual((self.captures, self.tests), ([self.today] * 2, [self.today] * 2))
-        self.assertTrue(backup.tested(self.sent.call_args.args[0])["passed"])
+        self.run_hourly()
+        self.assertEqual((self.captures, self.tests), ([self.now] * 2, [self.now] * 2))
+        self.assertTrue(backup.passed(self.sent.call_args.args[0]))
 
-    def test_a_night_no_copy_opens_sends_nothing_keeps_the_older_nights_and_fails(self):
-        nights = [f"nightly-2026010{day}" for day in range(1, 9)]
-        for name in nights:
-            self.night(name)
-        self.outcomes = [False] * backup.CAPTURES_PER_RUN
-        with self.assertRaisesRegex(RuntimeError, "none of 3 captures passed its restore test"):
-            self.run_nightly()
+    def test_hours_no_copy_opens_send_nothing_and_remove_no_copy_that_passed(self):
+        hours = [f"hourly-20261221T{hour}" for hour in range(12, 24)]
+        for name in [*hours, "nightly-20261221"]:
+            self.night(name, passed=True)
+        for hour in (9, 10):
+            self.at(hour)
+            self.outcomes = [False] * backup.CAPTURES_PER_RUN
+            with self.assertRaisesRegex(RuntimeError, "none of 3 captures passed its restore test"):
+                self.run_hourly()
+            self.assertEqual(self.copies(), [*hours, self.now, "nightly-20261221"])
         self.sent.assert_not_called()
-        self.assertTrue(all(backup.captured(self.root / name) for name in nights))
-        self.run_nightly()
-        self.assertEqual(self.captures, [self.today] * 4)
-        self.assertEqual(self.sent.call_count, 1)
+        self.at(11)
+        self.run_hourly()
+        self.assertEqual(self.copies(), [*hours[1:], self.now, self.today])
+
+    def test_a_copy_whose_test_was_cut_short_does_not_count_as_one_of_the_twelve(self):
+        self.night("hourly-20261222T08")
+        self.run_hourly()
+        self.assertEqual(self.copies(), [self.now, self.today])
 
     def run_keep(self):
         with patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
@@ -246,44 +294,44 @@ class NightlyTest(unittest.TestCase):
         self.assertEqual(killed.returncode, -9)
         self.assertTrue(backup.LOCK.exists())
 
-    def test_the_night_after_a_killed_run_goes_through(self):
-        self.killed_run_of("backup nightly shard")
-        self.run_nightly()
-        self.assertEqual(self.captures, [self.today])
+    def test_the_hour_after_a_killed_run_goes_through(self):
+        self.killed_run_of("backup hourly shard")
+        self.run_hourly()
+        self.assertEqual(self.captures, [self.now])
         self.assertFalse(backup.LOCK.exists())
 
     def test_the_lock_of_a_killed_deploy_is_left_for_its_operator(self):
         self.killed_run_of("deploy shard")
         with self.assertRaisesRegex(RuntimeError, "is held: deploy shard"):
-            self.run_nightly()
+            self.run_hourly()
         self.assertEqual(self.captures, [])
 
 
-    def test_a_lock_nobody_flocks_holds_the_box_for_a_nightly_as_for_a_deploy(self):
+    def test_a_lock_nobody_flocks_holds_the_box_for_an_hourly_run_as_for_a_deploy(self):
         """What a deploy from a checkout older than the flock holds, and the empty file a bare flock command leaves."""
         for held in ("deploy production 2026-12-12T08:30:00Z\n", ""):
             with self.subTest(held=held):
                 backup.LOCK.write_text(held)
                 taken = backup.LOCK.stat()
                 with self.assertRaisesRegex(RuntimeError, "is held"):
-                    self.run_nightly()
+                    self.run_hourly()
                 with self.assertRaisesRegex(RuntimeError, "is held"), backup.isolated_stack_lock("deploy", backup.LOCK):
                     pass
                 self.assertTrue(os.path.samestat(backup.LOCK.stat(), taken))
                 self.assertEqual(backup.LOCK.read_text(), held)
         self.assertEqual(self.captures, [])
 
-    def test_a_dead_nightlys_lock_is_taken_back_by_that_shards_nightly_alone(self):
-        self.killed_run_of("backup nightly shard")
+    def test_a_dead_runs_lock_is_taken_back_by_that_shards_hourly_run_alone(self):
+        self.killed_run_of("backup hourly shard")
         left = backup.LOCK.read_text()
-        for holder in ("deploy shard", "backup capture shard", "backup nightly shard"):
-            with self.assertRaisesRegex(RuntimeError, "is held: backup nightly shard"), \
+        for holder in ("deploy shard", "backup capture shard", "backup hourly shard"):
+            with self.assertRaisesRegex(RuntimeError, "is held: backup hourly shard"), \
                     backup.isolated_stack_lock(holder, backup.LOCK):
                 pass
-        backup.release_abandoned("backup nightly other", backup.LOCK)
+        backup.release_abandoned("backup hourly other", backup.LOCK)
         self.assertEqual(backup.LOCK.read_text(), left)
-        self.run_nightly()
-        self.assertEqual(self.captures, [self.today])
+        self.run_hourly()
+        self.assertEqual(self.captures, [self.now])
 
     def test_only_the_hard_link_that_takes_the_lock_creates_its_path(self):
         seen = []
@@ -292,26 +340,48 @@ class NightlyTest(unittest.TestCase):
             seen.append((Path(draft).read_text().split()[:3], path.exists()))
             raise PermissionError("no link")
 
-        backup.release_abandoned("backup nightly shard", backup.LOCK)
+        backup.release_abandoned("backup hourly shard", backup.LOCK)
         self.assertEqual(list(self.root.iterdir()), [])
         with patch("stack_lock.os.link", refused_link), self.assertRaisesRegex(PermissionError, "no link"):
-            self.run_nightly()
-        self.assertEqual(seen, [(["backup", "nightly", "shard"], False)])
+            self.run_hourly()
+        self.assertEqual(seen, [(["backup", "hourly", "shard"], False)])
         self.assertEqual(list(self.root.iterdir()), [])
 
 
-class NightlyUnitTest(unittest.TestCase):
+class HourlyUnitTest(unittest.TestCase):
     def test_the_unit_backs_up_the_production_shard(self):
         deploy = Path(__file__).resolve().parents[2]
         unit = (deploy / "athanor/host/shard-backup.service").read_text()
         command = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
         production = json.loads((deploy / "first/environments.json").read_text())["production"]
         shard = json.loads((deploy / "release/production.json").read_text())["shard_name"]
-        with patch.object(backup, "nightly", return_value={}) as nightly, redirect_stdout(io.StringIO()), \
+        with patch.object(backup, "hourly", return_value=[]) as hourly, redirect_stdout(io.StringIO()), \
                 patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"):
             backup.main(command[2:])
-        self.assertEqual(nightly.call_args.args[:3], (shard, Path(production["runDirectory"]) / "data", Path("/backup")))
+        self.assertEqual(hourly.call_args.args[:3], (shard, Path(production["runDirectory"]) / "data", Path("/backup")))
+        timer = (deploy / "athanor/host/shard-backup.timer").read_text()
+        self.assertIn("OnCalendar=*-*-* *:30:00 UTC", timer.splitlines())
         self.assertIn(f"ExecStopPost=-/usr/bin/docker unpause {shard}-madara-1", unit.splitlines())
+
+
+class CompressedOutputTest(unittest.TestCase):
+    """docker_to_archive with a shell script standing in for the docker command."""
+
+    def archive(self, script):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        docker = directory / "docker"
+        docker.write_text(f"#!/bin/sh\n{script}\n")
+        docker.chmod(0o755)
+        with patch.dict(os.environ, PATH=f"{directory}:{os.environ['PATH']}"):
+            backup.docker_to_archive(["exec"], directory / "base.tar.zst")
+        return subprocess.check_output(["zstd", "-q", "-d", "-c", str(directory / "base.tar.zst")])
+
+    def test_the_file_holds_what_the_command_wrote(self):
+        self.assertEqual(self.archive("printf database"), b"database")
+
+    def test_a_command_that_fails_halfway_fails_the_capture(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.archive("printf data; exit 3")
 
 
 class LiveChainCopyTest(unittest.TestCase):
@@ -331,11 +401,11 @@ class LiveChainCopyTest(unittest.TestCase):
     def test_the_copy_holds_the_files_as_they_were_at_the_freeze(self):
         archive = backup.archive
 
-        def node_runs_on(source, target, live):
+        def node_runs_on(source, target):
             (self.volume / "db/000001.sst").unlink()
             with open(self.volume / "db/000002.log", "a") as log:
                 log.write(" after")
-            archive(source, target, live)
+            archive(source, target)
 
         cut = backup.cut_to_length
 
@@ -377,11 +447,15 @@ class LiveChainCopyTest(unittest.TestCase):
         toucher.start()
         self.addCleanup(toucher.join)
         self.addCleanup(finished.set)
-        with self.assertRaises(subprocess.CalledProcessError):
-            backup.archive(self.volume, self.dest / "strict.tar.zst")
-        backup.archive(self.volume, self.dest / "chain.tar.zst", live=True)
+        plain = subprocess.run(["tar", "-C", str(self.volume), "-cf", str(self.dest / "plain.tar"), "."])
+        self.assertEqual(plain.returncode, 1)
+        backup.archive(self.volume, self.dest / "chain.tar.zst")
         backup.extract(self.dest / "chain.tar.zst", self.dest / "restored")
         self.assertEqual((self.dest / "restored/db/000001.sst").read_bytes(), table.read_bytes())
+
+    def test_an_archive_tar_cannot_make_fails_the_capture(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            backup.archive(self.volume / "gone", self.dest / "chain.tar.zst")
 
     def test_a_copy_stopped_during_the_freeze_lets_the_node_run_and_leaves_no_links(self):
         link = backup.link_files

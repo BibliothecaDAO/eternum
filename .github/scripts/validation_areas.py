@@ -198,6 +198,7 @@ AREAS = {
         "apps/realms/server/realm-holdings.ts",
         "apps/realms/server/l2.ts",
         "apps/realms/server/news-email-link.ts",
+        "apps/realms/server/mailbox.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         "apps/realms/server/layerswap.ts",

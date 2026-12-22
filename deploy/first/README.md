@@ -304,6 +304,26 @@ This reads the existing private directory without migration: `inputs.json`, `key
 missing calendar phases from the saved dates and preserves and displays existing published phases. It makes no ledger
 deposit. Clear the retired production ledger address and deployment block before fresh setup.
 
+## Pre-registration draw
+
+After day 4 of the season, list who earned tickets, check the list by hand, then number the tickets:
+
+```bash
+pnpm preregistration list --env production --private "$HOME/.realms"
+pnpm preregistration tickets --env production --private "$HOME/.realms"
+```
+
+A ticket needs a pick made before the season opens and 3 of the first 4 daily quests. A friend counts when they joined
+by the link from the day the season's dates were put in the calendar, and earned their own ticket. Do not set them
+before pre-registration opens: that day is the first one that counts. Moving the dates keeps it. The calendar numbers a
+season by its start, from `FRONTIER_SEASONS` in `config/source/frontier/season.ts`.
+
+`list` only reads: the calendar, the identity database and Herald. It writes `preregistration-list.csv` in the private
+directory, with the accounts that share a mailbox, browser or device grouped first and the oldest of each group kept.
+Change `Keep` to yes or no and save it as CSV, then run `chmod 600` on it. `tickets` reads that file alone, counts every
+ticket again without the removed accounts and writes `preregistration-tickets.csv`, one numbered line for each ticket.
+Neither file holds an email address. `list` never replaces a list that is there.
+
 ## Alerts
 
 Production's setup asks for an alert email (`alertEmail` in `inputs.json`) and installs it on the status monitor with
@@ -376,9 +396,10 @@ retry: that would generate different accounts. Restore its backup. The process l
 sharing an account nonce.
 
 If a calendar phase's start has passed but its end is still in the future, rerun with the same dates. For future
-seasons, edit the two dates in `inputs.json`, then run season; the calendar replaces its ended phases. Running or future
-seasons are never replaced. If a production collection or rating token needs an upgrade, its cold owner must complete
-the reviewed upgrade first; this command grants no new upgrade power and never obtains the upgrade key.
+seasons, edit the two dates in `inputs.json`, then run season; the calendar replaces its ended phases with the season
+this commit's rules play (`FRONTIER_SEASON`, `config/source/frontier/season.ts`). Running or future seasons are never
+replaced. If a production collection or rating token needs an upgrade, its cold owner must complete the reviewed upgrade
+first; this command grants no new upgrade power and never obtains the upgrade key.
 
 Declarations, contract deployments, transfers and successful setup cannot be undone. Check the public book, roles and
 two displayed dates before applying. A wrong published contract or immutable preset causes a refusal; changing private

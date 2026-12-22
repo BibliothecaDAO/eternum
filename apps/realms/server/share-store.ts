@@ -2,6 +2,7 @@ import { FRIEND_FRAGMENTS, LEADER_EXTRA_FRAGMENTS } from "@bibliothecadao/types"
 import { INVITE_CODE_DAYS, profileOfIdentityUser } from "@realms-world/identity";
 import type { InvitedFriendState, ShareKind, ShareChannel, ShareMoment, ShareTally } from "@realms-world/identity";
 
+import { mailboxOf } from "./mailbox";
 import { newPublicCode } from "./public-codes";
 
 /** A shared link as a friend's landing reads it. */
@@ -48,14 +49,6 @@ export interface InvitedFriend {
   joinedAt: number;
   state: InvitedFriendState;
 }
-
-const GMAIL = new Set(["gmail.com", "googlemail.com"]);
-
-const mailboxOf = (email: string): string => {
-  const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
-  const base = local.split("+")[0]!;
-  return GMAIL.has(domain) ? `${base.replaceAll(".", "")}@gmail.com` : `${base}@${domain}`;
-};
 
 /** One moment's row of the operator's report: what its links did, from made to activated. */
 export interface MomentReport extends ShareFunnel {

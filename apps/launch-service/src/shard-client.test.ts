@@ -16,6 +16,7 @@ import {
   createLaunchTestDatabase,
   DEV_CHAIN,
   signedOutIdentity,
+  seasonStillRuns,
   slotValueFixture,
   testChain,
 } from "./test-database";
@@ -255,7 +256,8 @@ test("a failed run whose game the shard holds completes when continued, and the 
     deployment: { environment: "dev", version: "test", revision: "abc1234" },
     store,
     slots: new D1SlotStore(database, store, slotValueFixture()),
-    calendar: new D1CalendarStore(database),
+    calendar: new D1CalendarStore(database, seasonStillRuns),
+    seasonWait: async () => null,
     registrar: {
       armFor: async () => {},
       joinFailure: async () => null,
