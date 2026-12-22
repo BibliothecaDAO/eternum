@@ -692,8 +692,8 @@ const PortraitSection = () => (
 const PageHeadSection = () => (
   <Element
     name="Page head"
-    rule="The page's title and what it does at its end. No Back: the places in the bar are the way out."
-    sheet={<AppPageHead title="Settings" aside={<AppChip>Signed in with Discord</AppChip>} />}
+    rule="The page's title. No Back: the places in the bar are the way out."
+    sheet={<AppPageHead title="Settings" />}
   />
 );
 

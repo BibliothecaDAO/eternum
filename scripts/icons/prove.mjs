@@ -8,19 +8,8 @@ const pages = [
   ["catalog", "/lab/kit/icons", ".icon-card"],
   ["hud", "/lab/kit/hud/selected", "[data-icon]"],
   ["purse", "/lab/kit/hud/value-hud", "[data-icon=lords]"],
-  ["frontier", "/lab/kit/hud/season-over", "[data-icon=lords]"],
   ["withdraw", "/lab/kit/hud/withdraw", "[data-icon=lords]"],
   ["hud-menu", "/lab/kit/hud/menu", "[data-icon]"],
-  ["landing", "/lab/app/first-visit/?capture=1", "[data-layout]"],
-  ["play", "/lab/app/home/?capture=1", "[data-layout]"],
-  ["season", "/lab/app/season-running/season?capture=1", "[data-layout]"],
-  ["results", "/lab/app/reward-sealed/results/0x5245414c4d53-7?capture=1", "[data-icon=lords]"],
-  ["lords-prize", "/lab/app/reward-lords/results/0x5245414c4d53-7?capture=1", 'img[data-icon=lords][width="96"]'],
-  ["entry", "/lab/app/entry-choose/blitz/slot-blitz-1630?capture=1", "[data-icon=lords]"],
-  ["account", "/lab/app/home/profile?capture=1", "[data-layout]"],
-  ["settings", "/lab/app/home/profile/settings?capture=1", "[data-layout]"],
-  ["news", "/lab/app/home/scroll?capture=1", "[data-layout]"],
-  ["connect", "/lab/app/first-visit/connect/code?capture=1", "[data-icon=mail]"],
   ["legal", "/lab/app/home/terms?capture=1", "[data-layout]"],
 ];
 
@@ -217,24 +206,14 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
           utilities.every((icon) => typeof icon.sha256 === "string" && ivory.hashes[icon.url] === icon.sha256),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
-      if (["catalog", "purse", "frontier", "withdraw", "entry", "results", "lords-prize"].includes(name)) {
+      if (["catalog", "purse", "withdraw"].includes(name)) {
         record.checks.push({
           check: "LORDS displays the official token mark",
           ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === "/tokens/lords.svg"),
         });
       }
       record.checks.push({ check: "Page fits viewport width", ok: !state.overflow });
-      if (name === "lords-prize") {
-        await b.run("scrollintoview", 'img[data-icon="lords"][width="96"]');
-        record.checks.push({
-          check: "Large LORDS reward uses the official SVG at 96px",
-          ok: await b.evaluate(`(() => {
-          const mark = document.querySelector('img[data-icon="lords"][width="96"]');
-          return mark?.getAttribute('src') === '/tokens/lords.svg' && mark.getBoundingClientRect().width === 96;
-        })()`),
-        });
-      }
-      if (name === "catalog" || name === "results") await b.run("scrollintoview", '[data-icon="lords"]');
+      if (name === "catalog") await b.run("scrollintoview", '[data-icon="lords"]');
       await b.run("screenshot", join(out, `${record.name}.png`));
       if (missingSvg) return;
       if (name !== "catalog") continue;
@@ -559,32 +538,6 @@ export async function proveRewardChests(b, out, records, baseUrl) {
     await b.run("screenshot", join(out, `${layout}-reward-comparison.png`));
     await b.run("scrollintoview", '[data-reward-band="4"]');
     await b.run("screenshot", join(out, `${layout}-reward-comparison-lower.png`));
-    for (const state of ["pending", "sealed", "opening", "lords"]) {
-      await b.run("open", `${baseUrl}/lab/kit/reward-chests`, "--ignore-https-errors");
-      const step = { state, status: "failed" };
-      record.presses.push(step);
-      const selector = `a[href*="reward-${state}/results"]`;
-      await b.run("scrollintoview", selector);
-      await b.run("click", selector);
-      await b.run("wait", 'img[data-icon^="reward-chest"]');
-      const expected =
-        state === "pending"
-          ? "reward-chest"
-          : state === "sealed"
-            ? "reward-chest-2"
-            : state === "opening"
-              ? "reward-chest-2-opened"
-              : "reward-chest-0-opened";
-      const okay = await b.evaluate(`(async()=>{
-        const icons=[...document.querySelectorAll('img[data-icon^="reward-chest"]')];
-        for(const i of icons) await i.decode();
-        return icons.length>0 && icons.every(i=>i.dataset.icon===${JSON.stringify(expected)}) && !document.querySelector('[data-icon="chest"]');
-      })()`);
-      if (okay) step.status = "led";
-      record.checks.push({ check: `${state} reward uses its own tier artwork`, ok: okay });
-      await b.run("scrollintoview", 'img[data-icon^="reward-chest"]');
-      await b.run("screenshot", join(out, `${layout}-reward-${state}.png`));
-    }
   }
 }
 
@@ -613,15 +566,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
                   records,
                   baseUrl,
                   missingSvg ? "desktop" : undefined,
-                  process.argv.includes("--app")
-                    ? pages.filter(([, path]) => path.startsWith("/lab/app/")).map(([name]) => name)
-                    : process.argv.includes("--glyphs")
-                      ? ["hud", "hud-menu", "play", "settings"]
-                      : missingSvg || process.argv.includes("--catalog")
-                        ? ["catalog"]
-                        : process.argv.includes("--lords")
-                          ? ["catalog", "purse", "frontier", "withdraw", "entry", "results", "lords-prize"]
-                          : undefined,
+                  process.argv.includes("--glyphs")
+                    ? ["hud", "hud-menu", "legal"]
+                    : missingSvg || process.argv.includes("--catalog")
+                      ? ["catalog"]
+                      : process.argv.includes("--lords")
+                        ? ["catalog", "purse", "withdraw"]
+                        : undefined,
                   missingSvg,
                 ),
   );

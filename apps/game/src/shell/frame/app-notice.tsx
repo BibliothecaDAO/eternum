@@ -5,7 +5,7 @@ import { appQueryClient } from "@/runtime/query-client";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-export const useAppNotice = (own?: ReactNode): ReactNode => {
+export const useAppNotice = (): ReactNode => {
   const online = useOnline();
 
   if (!online)
@@ -21,5 +21,5 @@ export const useAppNotice = (own?: ReactNode): ReactNode => {
         }
       />
     );
-  return own;
+  return null;
 };

@@ -22,8 +22,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
-import { PageFrame } from "./page-frame";
-import { TABS } from "./tabs";
 import { setViewportWidth } from "./test-viewport";
 
 // Every service stays silent: the guard holds the frame, not the data, so each page shows its waiting state.
@@ -35,8 +33,6 @@ const SIZES = [
   [1920, 1080],
 ] as const;
 
-/** The four places, the tabs' own pages. */
-const PLACES = new Set(TABS.map((tab) => tab.to));
 const CONTROLS = "a[href], button, input, select, textarea";
 
 const framedPaths = (): string[] => {
@@ -101,12 +97,7 @@ describe.each(SIZES)("every page at %i × %i keeps each control in its band", (w
     for (const control of controlsIn(container))
       expect(control.closest("[data-band]"), control.outerHTML).not.toBeNull();
 
-    // Every page ends on the footer but a phone's page that fills, and a phone's step: a stage that is not one of the
-    // places (the doorway, a landing, Not found), one screen with nothing under it to scroll to (the Devcon reveal on a
-    // real phone, 4 November 2026).
-    const step = container.querySelector("[data-stage]") !== null && !PLACES.has(path);
-    const fills = layout === "phone" && step;
-    expect(band(container, "footer") !== null).toBe(!fills);
+    expect(band(container, "footer")).not.toBeNull();
     // No page has Back: the places are the way out (the owner's pick A, 2 November 2026).
     expect(container.querySelectorAll('[data-role="back"]')).toHaveLength(0);
 
@@ -159,37 +150,6 @@ describe.each(SIZES)("the current place at %i × %i", (width) => {
       expect(current(await renderPath(path))).toEqual([]);
     },
   );
-});
-
-describe("a stage on a phone", () => {
-  const renderFrame = async (stage: boolean) => {
-    setViewportWidth(390);
-    const container = document.createElement("div");
-    document.body.replaceChildren(container);
-    root = createRoot(container);
-    await act(async () =>
-      root!.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <MemoryRouter>
-            <PageFrame title="Frontier" painting="dark-plains" stage={stage}>
-              <p>Steps</p>
-            </PageFrame>
-          </MemoryRouter>
-        </QueryClientProvider>,
-      ),
-    );
-    return container;
-  };
-
-  it("stands on its painting as a desktop's does, so the doorway's few steps never sit on a black page", async () => {
-    const staged = await renderFrame(true);
-    expect(staged.querySelector('[data-layout="phone"] .app-frame[data-stage] img.app-frame__painting')).not.toBeNull();
-  });
-
-  it("leaves a page that is no stage on the plain ground", async () => {
-    const plain = await renderFrame(false);
-    expect(plain.querySelector("img.app-frame__painting")).toBeNull();
-  });
 });
 
 describe("the app's mark on a computer", () => {

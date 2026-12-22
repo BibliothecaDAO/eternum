@@ -57,7 +57,7 @@ const COSMETICS_TAB: Place = {
   matches: [COSMETICS_PATH],
 };
 
-export const TABS: readonly Place[] = [PLAY_TAB, SEASON_TAB, SHOP_TAB, CHAT_TAB, YOU_TAB];
+const TABS: readonly Place[] = [PLAY_TAB, SEASON_TAB, SHOP_TAB, CHAT_TAB, YOU_TAB];
 
 const DESKTOP_PLACE_TABS: Record<DesktopAppPlace, Place> = {
   play: PLAY_TAB,
@@ -79,12 +79,6 @@ const useConnect = (): (() => void) | undefined => {
   const { status } = useIdentitySession();
   const requestSignIn = useRequestSignIn();
   return status === "anonymous" ? () => requestSignIn() : undefined;
-};
-
-/** Whether the page is one of the four places itself, which its phone head names by the lockup, not a title. */
-export const useIsPlace = (): boolean => {
-  const pathname = usePageAddress();
-  return [...TABS, ...DESKTOP_PLACES].some((tab) => tab.to === pathname);
 };
 
 const useActiveTab = (places: readonly Place[]): string | undefined => {
