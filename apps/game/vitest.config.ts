@@ -71,7 +71,7 @@ export default defineConfig({
       ["src/three/world-words.test.ts", "jsdom"],
       ["src/three/managers/hover-label-manager.test.ts", "jsdom"],
       ["src/three/map-plates/map-plate-layer.test.ts", "jsdom"],
-      ["src/three/launcher/skins.test.ts", "jsdom"],
+      ["src/three/launcher/*.test.ts", "jsdom"],
       ["src/three/scenes/hexception-nature-places.test.ts", "jsdom"],
       ["src/three/managers/army-manager.defeated.test.ts", "jsdom"],
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
