@@ -7,7 +7,6 @@ export interface PlacedSlider extends UiPlaced {
 }
 
 const TRACK_PX = 6;
-const STOP_MARK = { width: 3, height: 14, radius: 1.5 } as const;
 const DISABLED_STRENGTH = 0.45;
 const SHOWN_DIGITS = 12;
 
@@ -33,7 +32,7 @@ export function drawSlider(
   ringTrack: (track: { y: number; height: number }) => void,
 ): void {
   const { node, x, width, height } = placed;
-  const { thumb, stop, max, value } = node;
+  const { thumb, value } = node;
   const shown = (color: UiSlider["fill"]) => (node.disabled ? withAlpha(color, color[3] * DISABLED_STRENGTH) : color);
   const middle = y + height / 2;
   const at = placeOf(placed, value);
@@ -49,9 +48,4 @@ export function drawSlider(
   );
   ringTrack(track);
   painter.plate(at - thumb / 2, middle - thumb / 2, thumb, thumb, node.thumbFace, clip);
-  if (stop !== undefined && stop < max) {
-    const mark = { fill: node.stopMark, radius: STOP_MARK.radius };
-    const left = placeOf(placed, stop) - STOP_MARK.width / 2;
-    painter.plate(left, middle - STOP_MARK.height / 2, STOP_MARK.width, STOP_MARK.height, mark, clip);
-  }
 }

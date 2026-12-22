@@ -647,7 +647,7 @@ export class UiView {
   }
 
   private slide({ id, node }: PlacedSlider, value: number): void {
-    node.onSlide(Math.min(value, node.stop ?? node.max, node.max));
+    node.onSlide(Math.min(value, node.max));
     queueMicrotask(() => this.mirror.syncTyped(id));
   }
 

@@ -1,4 +1,4 @@
-import { formatTypedNumber, typedNumberText } from "@bibliothecadao/types";
+import { formatTypedNumber } from "@bibliothecadao/types";
 
 import { readTypedAmount } from "@/utils/typed-amount";
 
@@ -21,22 +21,16 @@ import {
 } from "./ui-node";
 import { textWidth } from "./ui-type";
 
-interface UiAmountOptions extends Pick<UiTypingOptions, "label" | "disabled" | "focusWhen" | "onKey" | "align"> {
-  value: number;
-  min?: number;
-  max: number;
-  decimals?: boolean;
-  onAmount: (amount: number) => void;
-}
-
-interface UiSlideOptions extends Pick<UiSlider, "value" | "max" | "stop" | "onSlide" | "grow" | "width"> {
+interface UiSizeRowOptions {
   label: string;
-  min?: number;
+  words: { fewer: string; more: string; max: string };
+  value: number;
+  most: number;
+  max?: number;
   step?: number;
   disabled?: boolean;
   touch?: boolean;
-  fill?: UiSlider["fill"];
-  rest?: UiSlider["rest"];
+  onSize: (size: number) => void;
 }
 
 type KeyboardKind = "text" | "email" | "numeric" | "decimal";
@@ -59,6 +53,7 @@ const DISABLED_STRENGTH = 0.5;
 const FIELD_GAP = 8;
 const AMOUNT_LEAST_DIGITS = 3;
 const THUMB = { mouse: 18, touch: 28 } as const;
+const SIZE_STEP_WIDTH = 32;
 const CODE_BOX = { width: 48, height: 64 } as const;
 
 const inputAttributes = ({
@@ -183,45 +178,84 @@ export const fieldsOf = (look: UiLook) => {
     );
   };
 
-  const amountField = ({ value, min = 0, max, decimals = false, onAmount, ...options }: UiAmountOptions): UiBox => {
-    const range = { min, max, decimals };
-    const digits = Math.max(AMOUNT_LEAST_DIGITS, formatTypedNumber(max).length);
+  const amountField = ({ label, value, most, disabled, onSize }: UiSizeRowOptions): UiBox => {
+    const digits = Math.max(AMOUNT_LEAST_DIGITS, formatTypedNumber(most).length);
     return typingWell({
-      ...options,
+      label,
+      disabled,
+      align: "end",
       value: formatTypedNumber(value),
-      keyboard: decimals ? "decimal" : "numeric",
+      keyboard: "numeric",
       width: Math.ceil(textWidth("0", look.field.type) * digits) + look.field.pad * 2 + 2,
-      onType: (text) => onAmount(readTypedAmount(text, range) ?? min),
-      holds: (typed) => {
-        if (typed.trim() === "") return value === min;
-        return decimals && typedNumberText(typed) === typed && readTypedAmount(typed, range) === value;
+      onType: (typed) => onSize(readTypedAmount(typed, { min: 0, max: most, decimals: false }) ?? 0),
+      holds: (typed) => typed.trim() === "" && value === 0,
+    });
+  };
+
+  const slide = ({ label, value, most, step = 1, disabled = false, touch, onSize }: UiSizeRowOptions): UiSlider =>
+    slider({
+      value,
+      min: 0,
+      max: most,
+      step,
+      disabled,
+      fill: tone.gold,
+      rest: look.bar.track,
+      thumbFace: disabled ? look.disc.add.off : look.disc.add.rest,
+      thumb: THUMB[touch ? "touch" : "mouse"],
+      height: touch ? look.control : undefined,
+      grow: 1,
+      onSlide: onSize,
+      element: { tag: "input", label },
+    });
+
+  const sizeButton = (
+    words: string,
+    label: string | undefined,
+    press: (() => void) | undefined,
+    { width, chosen }: { width?: number; chosen?: boolean } = {},
+  ): UiBox => {
+    const face = look.surface.secondary;
+    return row([text(words, type.strong, withAlpha(tone.gold, press ? 1 : DISABLED_STRENGTH))], {
+      width,
+      height: look.control,
+      pad: width === undefined ? [0, 8, 0, 8] : undefined,
+      align: "center",
+      justify: "center",
+      paint: press ? { ...face.rest, ...(chosen && { border: tone.gold, borderWidth: 2 }) } : face.off,
+      hover: press && face.hover,
+      element: {
+        tag: "button",
+        label,
+        press,
+        voice: "click",
+        attributes: {
+          ...(!press && { disabled: "" }),
+          ...(chosen !== undefined && { "aria-pressed": String(chosen) }),
+        },
       },
     });
   };
 
-  const slide = ({
-    label,
-    min = 0,
-    step = 1,
-    disabled = false,
-    touch = false,
-    fill = tone.gold,
-    rest = look.bar.track,
-    ...range
-  }: UiSlideOptions): UiSlider =>
-    slider({
-      ...range,
-      min,
-      step,
-      disabled,
-      fill,
-      rest,
-      thumbFace: disabled ? look.disc.add.off : look.disc.add.rest,
-      stopMark: tone.bad,
-      thumb: THUMB[touch ? "touch" : "mouse"],
-      height: touch ? look.control : undefined,
-      element: { tag: "input", label },
-    });
+  const sizeRow = (options: UiSizeRowOptions): UiBox => {
+    const { words, value, most, max = most, step = 1, disabled = false } = options;
+    const onSize = (size: number) => options.onSize(Math.max(0, Math.min(size - (size % step), most)));
+    const set = { ...options, onSize };
+    const by = (change: number, reached: boolean) => (disabled || reached ? undefined : () => onSize(value + change));
+    const width = SIZE_STEP_WIDTH;
+    return row(
+      [
+        sizeButton("−", words.fewer, by(-step, value <= 0), { width }),
+        slide(set),
+        sizeButton("+", words.more, by(step, value >= most), { width }),
+        amountField(set),
+        sizeButton(words.max, undefined, disabled ? undefined : () => onSize(max), {
+          chosen: value === max && max > 0,
+        }),
+      ],
+      { gap: 8, pad: [6, 6, 6, 6], align: "center", paint: look.surface.well.rest },
+    );
+  };
 
-  return { typingField, codeBoxes, amountField, slide };
+  return { typingField, codeBoxes, sizeRow };
 };

@@ -178,13 +178,11 @@ export interface UiSlider extends UiPlacement {
   min: number;
   max: number;
   step: number;
-  stop?: number;
   disabled: boolean;
   thumb: number;
   fill: UiColor;
   rest: UiColor;
   thumbFace: UiPaint;
-  stopMark: UiColor;
   onSlide: (value: number) => void;
 }
 

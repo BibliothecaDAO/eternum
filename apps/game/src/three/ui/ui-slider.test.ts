@@ -2,30 +2,36 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { fieldsOf } from "./ui-field";
 import { VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, row } from "./ui-node";
+import { column, row, slider } from "./ui-node";
 import { UiView } from "./ui-view";
 
-const { slide } = fieldsOf(APP_LOOK);
+const { tone, bar, disc } = APP_LOOK;
 const WIDTH = 218;
 
 let view: UiView;
 let surface: HTMLElement;
 let value: number;
 
-const show = (options: { stop?: number; disabled?: boolean; step?: number; max?: number } = {}) =>
+const show = (options: { disabled?: boolean; step?: number } = {}) =>
   view.show(() =>
     row(
       [
         column(
           [
-            slide({
-              label: "Troops",
+            slider({
               value,
+              min: 0,
               max: 100,
+              step: 1,
+              disabled: false,
+              thumb: 18,
+              fill: tone.gold,
+              rest: bar.track,
+              thumbFace: disc.add.rest,
               width: WIDTH,
+              element: { tag: "input", label: "Troops" },
               onSlide: (next) => ((value = next), show(options)),
               ...options,
             }),
@@ -72,13 +78,13 @@ it("follows the mouse from the press to its release", () => {
   expect(value).toBe(75);
 });
 
-it("goes by its steps, and no further than where something runs out", () => {
-  show({ step: 30, stop: 60 });
+it("goes by its steps, and no further than the last whole one", () => {
+  show({ step: 30 });
   point("pointerdown", 103);
   expect(value).toBe(60);
   point("pointermove", 209);
-  expect(value).toBe(60);
-  expect(range().value).toBe("60");
+  expect(value).toBe(90);
+  expect(range().value).toBe("90");
 });
 
 it("lets a finger that goes down the page scroll it, and one that goes across slide", () => {
