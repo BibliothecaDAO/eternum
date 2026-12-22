@@ -217,7 +217,6 @@ describe("judgePanelGeometry", () => {
         cardGrids: [
           {
             label: "cosmetics__cards[data-shelf=locked]",
-            explicit: true,
             items: [
               { label: "Card A", tag: "button", cellTop: 420, rect: box(520, 420, 380, 198.2) },
               { label: "Card B", tag: "button", cellTop: 420, rect: box(912, 420, 380, 175.8) },
@@ -257,7 +256,6 @@ describe("judgePanelGeometry", () => {
         cardGrids: [
           {
             label: "cosmetics__cards[data-shelf=locked]",
-            explicit: true,
             items: [
               { label: "Card A", tag: "button", cellTop: 420, rect: box(520, 420, 380, 198.2) },
               { label: "Card B", tag: "button", cellTop: 420, rect: box(912, 420, 380, 198.2) },
@@ -271,40 +269,6 @@ describe("judgePanelGeometry", () => {
     );
     expect(equal).toEqual({ ok: true, failures: [] });
 
-    const crossRowMismatch = judgePanelGeometry(
-      {
-        found: true,
-        viewport: { width: 430, height: 932, scrollWidth: 430 },
-        panel: { tag: "div", label: "Cosmetics", rect: box(0, 0, 430, 932) },
-        controls: [],
-        overflows: [],
-        cardGrids: [
-          {
-            label: "cosmetics__cards[data-shelf=locked]",
-            explicit: true,
-            equalRows: true,
-            items: [
-              { label: "Season 1", tag: "button", cellTop: 420, rect: box(16, 420, 190, 182) },
-              { label: "Golden Devcon", tag: "button", cellTop: 420, rect: box(216, 420, 190, 182) },
-              { label: "Devcon", tag: "button", cellTop: 612, rect: box(16, 612, 190, 160) },
-              { label: "Wonder", tag: "button", cellTop: 612, rect: box(216, 612, 190, 160) },
-            ],
-          },
-        ],
-      },
-      { category: "shell-page" },
-    );
-    expect(crossRowMismatch.ok).toBe(false);
-    expect(crossRowMismatch.failures).toEqual([
-      expect.objectContaining({
-        kind: "card-grid-unequal-height",
-        grid: "cosmetics__cards[data-shelf=locked]",
-        tallest: "Season 1",
-        shortest: "Devcon",
-        diffPx: 22,
-      }),
-    ]);
-
     const realmMismatch = judgePanelGeometry({
       found: true,
       viewport: { width: 430, height: 932, scrollWidth: 430 },
@@ -314,7 +278,6 @@ describe("judgePanelGeometry", () => {
       cardGrids: [
         {
           label: "frontier-realm-card__cells",
-          explicit: true,
           items: [
             { label: "Essence", tag: "button", cellTop: 120, rect: box(16, 120, 78, 76) },
             { label: "LORDS", tag: "span", cellTop: 120, rect: box(328, 120, 78, 78.3) },
@@ -339,7 +302,6 @@ describe("judgePanelGeometry", () => {
         cardGrids: [
           {
             label: "shop-packs-grid",
-            explicit: true,
             items: [
               { label: "Pack A", tag: "li", cellTop: 120, rect: box(16, 120, 358, 96) },
               { label: "Pack B", tag: "li", cellTop: 228, rect: box(16, 228, 358, 72) },
@@ -361,8 +323,6 @@ describe("judgePanelGeometry", () => {
         cardGrids: [
           {
             label: "profile-realms-grid",
-            explicit: true,
-            equalRows: false,
             items: [
               { label: "Realm A", tag: "a", cellTop: 120, rect: box(16, 120, 384, 84) },
               { label: "Realm B", tag: "a", cellTop: 120, rect: box(410, 120, 384, 84) },

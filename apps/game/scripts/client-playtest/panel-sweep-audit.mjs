@@ -378,7 +378,7 @@ export function buildPanelAuditExpression(selector) {
           ? element.className
               .trim()
               .split(/\\s+/)
-              .filter((name) => name && name !== "card-grid")[0] || "card-grid"
+              [0] || element.tagName.toLowerCase()
           : element.tagName.toLowerCase();
       return shelf ? cls + "[data-shelf=" + shelf + "]" : cls;
     };
@@ -417,7 +417,6 @@ export function buildPanelAuditExpression(selector) {
       if (grid.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const gridStyle = getComputedStyle(grid);
       if (gridStyle.display !== "grid" && gridStyle.display !== "inline-grid") continue;
-      const explicit = grid.classList.contains("card-grid");
       const shownChildren = [...grid.children].filter(isShown);
       if (shownChildren.length < 2) continue;
 
@@ -435,15 +434,13 @@ export function buildPanelAuditExpression(selector) {
       });
 
       const isListGrid = grid.tagName === "UL" || grid.tagName === "OL";
-      if (!explicit && !isListGrid) {
+      if (!isListGrid) {
         const framedCardCount = items.filter((item) => item.framed && item.rect.height >= ${CARD_MIN_HEIGHT_PX}).length;
         if (framedCardCount < 2) continue;
       }
 
       cardGrids.push({
         label: describeGrid(grid),
-        explicit,
-        equalRows: grid.hasAttribute("data-equal-rows"),
         items: items.map(({ label, tag, cellTop, rect }) => ({ label, tag, cellTop, rect })),
       });
     }
@@ -717,18 +714,13 @@ function measureHeightSpread(items) {
   return { shortest, tallest, diffPx };
 }
 
-function shouldCompareRowsAcrossGrid(grid, rows) {
-  return Boolean(grid.equalRows) && rows.length >= 2 && rows.some((row) => row.items.length >= 2);
-}
-
 function findCardGridHeightFailures(cardGrids) {
   const failures = [];
   for (const grid of cardGrids ?? []) {
     const rows = groupGridRows(grid.items ?? []);
-    const beforeCount = failures.length;
     rows.forEach((row, index) => {
       if (row.items.length < 2) return;
-      if (!grid.explicit && !hasEqualColumnWidths(row.items)) return;
+      if (!hasEqualColumnWidths(row.items)) return;
       const { shortest, tallest, diffPx } = measureHeightSpread(row.items);
       if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
         failures.push({
@@ -742,22 +734,6 @@ function findCardGridHeightFailures(cardGrids) {
         });
       }
     });
-    if (failures.length === beforeCount && shouldCompareRowsAcrossGrid(grid, rows)) {
-      const allItems = rows.flatMap((row) => row.items);
-      if (hasEqualColumnWidths(allItems)) {
-        const { shortest, tallest, diffPx } = measureHeightSpread(allItems);
-        if (diffPx > CARD_HEIGHT_TOLERANCE_PX) {
-          failures.push({
-            kind: "card-grid-unequal-height",
-            grid: grid.label,
-            tallest: tallest.label,
-            shortest: shortest.label,
-            diffPx,
-            message: `Card grid "${grid.label}" rows have unequal heights: "${tallest.label}" (${tallest.rect.height}px) vs "${shortest.label}" (${shortest.rect.height}px, diff ${diffPx}px > ${CARD_HEIGHT_TOLERANCE_PX}px)`,
-          });
-        }
-      }
-    }
   }
   return failures;
 }

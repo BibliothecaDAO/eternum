@@ -78,15 +78,3 @@
   background: rgb(var(--app-gold));
   box-shadow: 0 0 0 2px var(--app-dark);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .reward-popup__hero {
-    animation: reward-popup-prize 450ms 650ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
-  }
-}
-
-@keyframes reward-popup-prize {
-  from {
-    transform: scale(0.9);
-  }
-}

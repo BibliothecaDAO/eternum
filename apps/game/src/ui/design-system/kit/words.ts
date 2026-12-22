@@ -181,10 +181,6 @@ const COUNTDOWN_WORDS = {
     seconds: "SEC",
   },
   rehearsalLive: (name: string) => `${name} live`,
-  rehearsalLine: (name: string, season: number) =>
-    `${name} is live. Learn the game before ${sharedWords.seasonName(season)} opens and get a head start.`,
-  rehearsalOpeningLine: (name: string, season: number) =>
-    `${name} opens soon. Learn the game before ${sharedWords.seasonName(season)} opens and get a head start.`,
   playRehearsal: (name: string) => `Play ${name}`,
   resumeRehearsal: (name: string) => `Resume ${name}`,
   create: "Create your Realm",
@@ -198,7 +194,6 @@ const PRESEASON_WORDS = {
   opensIn: (seconds: number) => `Opens in ${untilOpening(seconds)}`,
   seasonOpensIn: (season: number, seconds: number) =>
     `${sharedWords.seasonName(season)} opens in ${untilOpening(seconds)}`,
-  title: (season: number) => `Pre-register for ${sharedWords.seasonName(season)}`,
   line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
   registered: "You are pre-registered",
   register: "Pre-register",
@@ -220,7 +215,6 @@ const PRESEASON_WORDS = {
     "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
   },
   levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
-  joined: "Your pick",
   pick: "Choose your side",
   orderTitle: "Choose your Order",
   orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
@@ -1596,8 +1590,6 @@ const FRAGMENTS_PAGE_WORDS = {
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
   goBack: "Go back",
-  buyFragmentsInstead: `Buy ${sharedWords.fragments.other} instead`,
-  directCheckoutHeading: "Checkout",
   sealCardTitle: `The ${sharedWords.ancientSeal}`,
   closedTitle: `${sharedWords.fragments.other} shop closed`,
   closedLine: `${sharedWords.fragments.other} purchases and spends are closed right now. You can still use an ${sharedWords.ancientSeal} code below.`,
@@ -1639,8 +1631,6 @@ const SENDING = "Sending…";
 const LINK_WALLET = "Link wallet";
 /** Where an account with no linked wallet sees LORDS it is owed: the ledger pays a linked wallet only. */
 const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
-/** The same once the season is over: unpaid LORDS lapse at the ledger's claim deadline and return to the treasury. */
-const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} or these LORDS return to the treasury`;
 const TRANSACTION = "Transaction";
 const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
 /** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
@@ -1789,7 +1779,6 @@ const SIGN_IN_PROVIDER_NAMES = {
 /** The sign-in flow's words: its titles, its ways in and the steps on its buttons. */
 const SIGN_IN_WORDS = {
   enterHeading: "Enter the Frontier",
-  enterSubtitle: "Free to play",
   /** A provider's button, in the wording Google's and Apple's brand rules allow. */
   continueWith: (provider: SocialProvider) => `Continue with ${SIGN_IN_PROVIDER_NAMES[provider]}`,
   /** On a provider's button while its sign-in address is on its way (a phone's Discord app opens only from a tap that has it). */
@@ -1930,14 +1919,11 @@ const DOORWAY_WORDS = {
   loadingRealm: "Loading your Realm",
   map: "Loading the map",
   play: "Entering the world",
-  secondsLeft: (seconds: number) => `About ${seconds} s left`,
   tooLong: (doing: string) => `${doing} is taking too long.`,
   /** The bar, named for assistive technology. */
   entering: "Entering the game",
-  enteringRealm: (name: string) => `Entering ${name}`,
   signInToPlay: "Sign in to play.",
   notStarted: "This game has not started yet.",
-  backToPlay: "Back to Play",
   noSeat: "You have no seat in this game.",
   ended: "This game has ended.",
   gameRefused: "This game uses another version and cannot open here.",
@@ -2262,17 +2248,14 @@ const SEASON_REWARD_WORDS = {
   automaticLine: "Link a wallet and your LORDS send automatically.",
   timeLeftToLink: (left: string) => `${left} left to link a wallet`,
   closesAt: (date: string) => `Closes ${date}`,
-  urgentTitle: (left: string) => `${left} left: link a wallet today to receive your LORDS`,
   urgentSub: "Unpaid LORDS return to the treasury when the window closes.",
   waitingBadge: "LORDS waiting for you",
   waitingCompact: (left: string) => `LORDS waiting · ${left}`,
-  waitingSeason: (season: string) => `${season} reward · Unpaid`,
   waitingPanelNote: (date: string) =>
     `Link a wallet below and your LORDS send automatically once its wait is over. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
   sendingBody: (address: string) => `Your LORDS send to ${address} once its wait is over. Nothing else to sign.`,
   paidTitle: (lords: string) => `${lords} LORDS paid`,
-  paidSub: (season: string, address: string) => `${season} reward received in ${address}`,
   paidChip: "Paid",
   linkAction: "Link",
   linkWalletNow: "Link wallet now",
@@ -3377,7 +3360,6 @@ const en = {
   sending: SENDING,
   linkWallet: LINK_WALLET,
   linkWalletForLords: LINK_WALLET_FOR_LORDS,
-  linkWalletBy: linkWalletBy,
   transaction: TRANSACTION,
   paidWhenResumed: paidWhenResumed,
   withdrawalUnknown: withdrawalUnknown,
