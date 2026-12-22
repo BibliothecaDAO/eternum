@@ -2,6 +2,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
+import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { HOUR, realmBoard } from "./build-fixture";
@@ -23,7 +24,14 @@ describe("Frontier's build options", () => {
     });
     expect(options.get(BuildingType.ResourceLabor)?.effect).toMatchObject({ resource: ResourcesIds.Labor });
     expect((options.get(BuildingType.ResourceLabor)?.effect as { perHour: number }).perHour).toBeCloseTo(50, 0);
-    expect(options.get(BuildingType.Pond)?.effect).toEqual({ kind: "none" });
+    expect(options.get(BuildingType.Pond)?.effect).toEqual({
+      kind: "raises",
+      line: words.raisesBeside("15%", [words.productionBuilding]),
+    });
+    expect(options.get(BuildingType.Pasture)?.effect).toEqual({
+      kind: "raises",
+      line: words.raisesBeside("30%", ["Barracks", "Range", "Scouts' Lodge"]),
+    });
     expect(options.has(BuildingType.Storehouse)).toBe(false);
     expect(options.has(BuildingType.WorkersHut)).toBe(false);
     expect(options.get(BuildingType.ResourceWheat)?.cost.length).toBeGreaterThan(0);

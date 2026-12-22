@@ -51,6 +51,7 @@ import {
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
 import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
+import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
@@ -332,7 +333,13 @@ const copyCostsTable = [...copyCostGroups.entries()]
 
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
-  if (produced === undefined) return words.makesNothingYet;
+  if (produced === undefined)
+    return (
+      placeGainLine(
+        frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
+        id,
+      ) ?? words.makesNothingYet
+    );
   const troop = troopOfResource(produced);
   return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };

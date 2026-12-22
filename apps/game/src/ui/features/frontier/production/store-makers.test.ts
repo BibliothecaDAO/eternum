@@ -4,7 +4,7 @@ import { frontierSeasonOnePreset } from "../../../../../../../config/source/fron
 
 const { dayAtIndex, dayOf, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
 const { nativeBaneConstants, nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
-const { BuildingType, ResourcesIds } = await import("@bibliothecadao/types");
+const { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds } = await import("@bibliothecadao/types");
 const { researchedFact } = await import("@/ui/features/frontier/research/research-fixture");
 const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
 const { buildingsMake, castleLabor, storeMakerLines } = await import("./store-makers");
@@ -111,4 +111,43 @@ it("says what all of a type's buildings make together for its card, with the rea
   expect(buildingsMake(store, row, BuildingType.RationsDepot, now)).toBeUndefined();
   store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
   expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.5, 6);
+});
+
+it("counts each kind of nature place beside a Farm once in what the Farms make", () => {
+  const { store, row, now } = realm();
+  const [col, line] = BUILDINGS_CENTER as [number, number];
+  const farm = getNeighborHexes(col, line)[4]!;
+  const beyond = getNeighborHexes(col, line, 2)[4]!;
+  const free = getNeighborHexes(farm.col, farm.row).filter(
+    (plot) => ![...store.inGame("Building", 1)].some((b) => b.inner_col === plot.col && b.inner_row === plot.row),
+  );
+  const orchard = (plot: { col: number; row: number }, key: string) => ({
+    model: "Building",
+    key,
+    value: {
+      game_id: 1,
+      structure_id: "7",
+      inner_col: plot.col,
+      inner_row: plot.row,
+      category: BuildingType.Orchard,
+      paused: false,
+      labor_paid: "0",
+    },
+  });
+  const farmsPerMinute = () => buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60;
+  const alone = farmsPerMinute();
+  store.applyFacts([orchard(beyond, "0x1ac30")] as never);
+  expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * 0.3, 6);
+  expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual([
+    `3 Farms · ${formatRate(farmsPerMinute() / 60)}`,
+  ]);
+  const other = free.find((plot) => plot.col !== beyond.col || plot.row !== beyond.row)!;
+  const touchedByOther = getNeighborHexes(other.col, other.row).filter((plot) =>
+    [3, 4, 5].some((index) => {
+      const each = getNeighborHexes(col, line)[index]!;
+      return each.col === plot.col && each.row === plot.row;
+    }),
+  ).length;
+  store.applyFacts([orchard(other, "0x1ac31")] as never);
+  expect(farmsPerMinute()).toBeCloseTo(alone + touchedByOther * 5.04 * 0.3, 6);
 });

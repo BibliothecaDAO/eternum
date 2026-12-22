@@ -544,6 +544,9 @@ const priceRaised = (standing: string) => `Price rises per copy built: ${standin
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
 const MAKES_NOTHING_YET = "Makes nothing yet";
+const PRODUCTION_BUILDING = "production building";
+const raisesBeside = (percent: string, targets: readonly string[]) =>
+  `+${percent} base output to every ${new Intl.ListFormat("en").format(targets)} beside it`;
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -3234,6 +3237,8 @@ const en = {
   priceRaised: priceRaised,
   makes: makes,
   makesNothingYet: MAKES_NOTHING_YET,
+  productionBuilding: PRODUCTION_BUILDING,
+  raisesBeside: raisesBeside,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,
