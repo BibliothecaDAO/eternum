@@ -1,4 +1,4 @@
-import type { UiColor, UiNode } from "../ui-node";
+import { type UiColor, type UiNode, withAlpha } from "../ui-node";
 
 export const spinner = (ink: UiColor, size: number): UiNode => ({
   kind: "ring",
