@@ -16,7 +16,7 @@ import {
   RIFT_MINE_KIND,
 } from "../constants/structures";
 import { GuardSlot } from "../constants/troops";
-import { TroopType, type TroopResource, type TroopTier } from "../types/common";
+import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
@@ -108,9 +108,9 @@ const BEAST_NAMES = {
 } as const;
 
 const STRAGGLER_NAMES = {
-  [TroopType.Paladin]: { one: "Corrupted Scout", other: "Corrupted Scouts" },
-  [TroopType.Knight]: { one: "Corrupted Knight", other: "Corrupted Knights" },
-  [TroopType.Archer]: { one: "Corrupted Archer", other: "Corrupted Archers" },
+  Paladin: { one: "Corrupted Scout", other: "Corrupted Scouts" },
+  Knight: { one: "Corrupted Knight", other: "Corrupted Knights" },
+  Archer: { one: "Corrupted Archer", other: "Corrupted Archers" },
 } as const satisfies Record<TroopType, PluralForms>;
 
 const DEEP_BEAST_NAMES = {
