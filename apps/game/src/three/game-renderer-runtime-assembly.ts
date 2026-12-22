@@ -8,7 +8,7 @@ import type { RendererLabelRuntime } from "./renderer-label-runtime";
 import { createRendererMonitoringRuntime } from "./renderer-monitoring-runtime";
 import { createRendererRouteRuntime } from "./renderer-route-runtime";
 import { createRendererRuntimeAssembly } from "./renderer-runtime-assembly";
-import type { RendererBackend } from "./renderer-backend";
+import type { GameInterface } from "./game-ui/game-interface";
 import type { RendererSessionRuntime } from "./renderer-session-runtime";
 import type { RendererSupportRuntimeRegistry } from "./renderer-support-runtime-registry";
 import { getContactShadowResources } from "./utils/contact-shadow";
@@ -19,10 +19,8 @@ import type WorldmapScene from "@/three/scenes/worldmap";
 import type { TransitionManager } from "@/three/managers/transition-manager";
 import type { RendererSurfaceLike } from "./renderer-backend";
 
-type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
-
 export interface GameRendererRuntimeState {
-  backend?: RendererBackendRuntime;
+  display?: GameInterface;
   controls?: MapControls;
   hexceptionScene?: HexceptionScene;
   hudScene?: HUDScene;
@@ -96,7 +94,7 @@ function createGameRendererEffectsBridgeRuntime(input: CreateGameRendererRuntime
       const runtimeState = input.resolveRuntimeState();
 
       return createRendererEffectsRuntime({
-        backend: runtimeState.backend as RendererBackendRuntime,
+        display: runtimeState.display as GameInterface,
         scenes: {
           hexceptionScene: runtimeState.hexceptionScene as HexceptionScene,
           worldmapScene: runtimeState.worldmapScene as WorldmapScene,

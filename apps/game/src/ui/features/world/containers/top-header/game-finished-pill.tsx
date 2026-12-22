@@ -5,7 +5,7 @@ import { Popover } from "@/ui/design-system/molecules/popover";
 import { words } from "@/ui/design-system/kit/words";
 import { SeeResults } from "./see-results";
 
-const GAME_FINISHED_POPOVER_ID = "game-finished";
+export const GAME_FINISHED_POPOVER_ID = "game-finished";
 
 /**
  * The finished-game surface: a pill where the timer was, with the game's Results one popover away. The map stays
@@ -18,7 +18,7 @@ export const GameFinishedPill = () => {
   return (
     <Popover
       id={GAME_FINISHED_POPOVER_ID}
-      ariaLabel="Game finished"
+      ariaLabel={words.topBar.gameFinished}
       trigger={
         <HudPill
           aria-expanded={isOpen}
@@ -28,7 +28,7 @@ export const GameFinishedPill = () => {
           {[
             <span key="finished" className="flex items-center gap-1.5">
               <SemanticIcon name="victory" className="h-3.5 w-3.5" aria-hidden="true" />
-              Game finished
+              {words.topBar.gameFinished}
             </span>,
           ]}
         </HudPill>

@@ -5,8 +5,8 @@ import type { Camera, Scene } from "three";
 import { runWithFrameWorkOwner } from "./frame-work-owner";
 import { markPresentedResults } from "./presented-results";
 import { setRendererDiagnosticSceneName } from "./renderer-diagnostics";
-import type { RendererBackend, RendererOverlayPass } from "./renderer-backend";
-import type { RendererSurfaceLike } from "./renderer-backend";
+import type { GameInterface } from "./game-ui/game-interface";
+import type { RendererOverlayPass } from "./renderer-backend";
 import type { RendererLabelCadenceView, RendererLabelRuntime } from "./renderer-label-runtime";
 import { SceneName } from "./types";
 
@@ -44,7 +44,7 @@ interface ResolvedRendererFrame {
 }
 
 interface RunRendererFrameInput {
-  backend: RendererBackend & { renderer: RendererSurfaceLike };
+  display: Pick<GameInterface, "advance" | "renderFrame">;
   camera: Camera;
   captureStatsSample: () => void;
   currentScene: SceneName | undefined;
@@ -89,8 +89,9 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
     now: input.currentTime,
   });
 
+  input.display.advance(input.deltaTime);
   renderResolvedRendererFrame({
-    backend: input.backend,
+    display: input.display,
     camera: input.camera,
     hudScene: input.hudScene,
     labelRuntime: input.labelRuntime,
@@ -221,7 +222,7 @@ function resolveRendererFrameOverlayPasses(input: {
 }
 
 function renderResolvedRendererFrame(input: {
-  backend: RendererBackend & { renderer: RendererSurfaceLike };
+  display: Pick<GameInterface, "advance" | "renderFrame">;
   camera: Camera;
   hudScene: RendererFrameHudController;
   labelRuntime: Pick<RendererLabelRuntime, "render">;
@@ -229,7 +230,7 @@ function renderResolvedRendererFrame(input: {
   shouldRenderLabels: boolean;
 }): void {
   runWithFrameWorkOwner("render:backend", () =>
-    input.backend.renderFrame({
+    input.display.renderFrame({
       mainCamera: input.camera,
       mainScene: input.resolvedFrame.scene,
       overlayPasses: input.resolvedFrame.overlayPasses,

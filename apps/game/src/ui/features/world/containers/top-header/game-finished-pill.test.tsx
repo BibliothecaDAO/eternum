@@ -53,7 +53,7 @@ it("leads from a finished game to that game's Results page, whatever game anothe
     resetGameEnd();
     advanceGameEnd(5, false, 0);
     advanceGameEnd(5, true, 0.1);
-    await press("Game finished");
+    await press(words.topBar.gameFinished);
     await press(words.topBar.seeResults);
     expect(document.querySelector('[data-testid="results"]')?.textContent).toBe("0xa-5");
     expect(advanceGameEnd(5, true, 0).finished).toBe(true);

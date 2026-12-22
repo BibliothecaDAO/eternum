@@ -19,13 +19,13 @@ const frameDrawing = (drawMap: () => void) => {
   };
   const run = () =>
     runRendererFrame({
-      backend: {
-        renderer: {},
+      display: {
+        advance: () => {},
         renderFrame: () => {
           drawMap();
           shown.push("map");
         },
-      } as never,
+      },
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,

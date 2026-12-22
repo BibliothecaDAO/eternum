@@ -1,42 +1,22 @@
-import { useGame } from "@/hooks/context/game-context";
-import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "./value/shop-items";
+import { FrontierFrame } from "./frame/frontier-frame";
+import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { canIssueOrders, isWatching } from "@/utils/can-issue-orders";
+import { isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
-import { dropNextOrder } from "@/three/scenes/worldmap-next-order";
-import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
-import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
-import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { HudSheet, SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
-import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { rankName } from "@bibliothecadao/types";
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import {
-  type ComponentProps,
-  type ComponentType,
-  memo,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { useNavigate } from "react-router-dom";
-import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
-import { FrontierSeason, useSeasonRank } from "./board/season-board";
+import { configManager } from "@bibliothecadao/eternum";
+import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
+import { FrontierSeason } from "./board/season-board";
 import { useSpectatorWatch } from "./board/spectator-watch";
-import { useGloryHeld } from "./log/day-gains";
 import { useExpeditionRules, useFrontierRealm, useGoToFrontierPlace } from "./frontier-home";
 import { ArmyLostSheet } from "./army/army-lost";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
@@ -45,62 +25,34 @@ import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
 import { TriumphAnnouncements } from "./aspect/triumph-announcements";
-import { TriumphMedallion } from "./aspect/triumph-medallion";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
-import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
-import { ArmyDock } from "./hud/army-dock";
 import { useChatKey } from "./hud/chat-key";
-import { DailyQuestChip } from "./hud/daily-quest-chip";
 import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
-import { FrontierDesktop, FrontierPlaces } from "./hud/frontier-desktop";
+import { FrontierDesktop } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
-import { RealmCard } from "./hud/realm-card";
-import { useResearchReady } from "./research/research-facts";
 import { ChatPage } from "./hud/chat-page";
-import { type DockArmy, useDockArmies } from "./hud/dock-armies";
-import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "./hud/frontier-nav";
+import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
-import { FrontierTopBar } from "./hud/phone-top-bar";
-import { PhonePlaceTabs, PlaceSwitch, placeLines } from "./hud/surface-deep-switch";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
-import { FrontierDayClock } from "./hud/day-pill";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
-import { useStoreReadings } from "./hud/frontier-strip";
-import type { RealmRankUp } from "./hud/realm-card";
-import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
-import { MenuPage } from "./hud/menu-page";
-import { useHowToPlay } from "@/ui/modules/leave-game-links";
-import { useFragmentsHeld } from "./value/fragments";
 import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
-import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { AnnouncementLane } from "./hud/announcement-lane";
-import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
-import { NextOrderBar, OrderBar } from "./hud/order-bar";
-import { PickedArmy } from "./hud/picked-army";
-import { ArmyOathSockets } from "./army/oath-slots";
-import { ArmyRefill, useArmyShowsRefill } from "./army/army-refill";
-import { useArmySpireStatus } from "./spire-card";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningOffer } from "./opening/opening-offer";
 import { useOpening } from "./opening/use-opening";
 import { useSiteAlertOffer } from "./opening/use-site-alert-offer";
 import { AspectEmissaryDock } from "./tutorial/aspect-emissary-dock";
 import { FrontierToday } from "./log/frontier-today";
-import { type CardStore, FrontierStoreCard, isCardStore } from "./production/frontier-store-card";
 import { FrontierResearch } from "./research/frontier-research";
 
 import { BuildingsInFlight } from "./build/build-sheet";
-import { STORE_KINDS } from "./stores";
-import { type LordsReading, useLordsBalance } from "@/shell/value/use-lords-balance";
-import { usePayer } from "@/shell/value/use-payer";
-import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 import { DayDone } from "./rollover/day-done";
 
 import { useDocumentClass } from "@/hooks/use-document-class";
@@ -186,10 +138,6 @@ function FrontierHudBodyView({
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
   useReturnToShop(openShop);
-  const researchReady = useResearchReady(realm);
-  useEffect(() => {
-    if (surface !== "research") setResearchPick(undefined);
-  }, [surface]);
   // Selecting one of the realm's armies opens its panel; a pick in the dock or Today goes the same way.
   const armyPanel = useArmyPanelOpens(
     visit ? null : realm,
@@ -204,23 +152,15 @@ function FrontierHudBodyView({
   });
   const openArmy = armyPanel.pick;
   const pickArmy = usePickArmy();
-  const seasonRank = useSeasonRank();
-  const glory = useGloryHeld(useFrontierRealm());
-  const fragmentsHeld = useFragmentsHeld();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
-  const [openStore, setOpenStore] = useState<CardStore | null>(null);
   usePlaceChangeClosesSurface(isMapView, setSurface);
   const chat = useGameChat(surface === "chat");
   const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
-  const headerFacts = useNativeFacts(REALM_HEADER_MODELS);
+  const headerFacts = useNativeFacts(RACE_MODELS);
   const own = realm && !visit ? realm : null;
-  const modeConfig = useGameModeConfig();
+  const frameRoom = useFrameRoom();
   const goToPlace = useGoToFrontierPlace(shown);
-  const feedUnread = useUnreadImportantCount(surface === "feed");
-  const shownName = shown ? modeConfig.structure.getName(shown).name : null;
   const questOpen = useQuestDockOpen();
-  const remind = useAlertsReminder();
-  const phoneMenu = usePhoneMenuProps({ surface, onSurface: setSurface, feedUnread, remind });
   useEffect(() => {
     return closeQuestDock;
   }, []);
@@ -230,40 +170,19 @@ function FrontierHudBodyView({
     close();
     goToPlace(!toRealm);
   };
-  const storeCards = own
-    ? {
-        open: openStore ?? undefined,
-        onToggle: (kind: string) => {
-          if (isCardStore(kind)) setOpenStore((open) => (open === kind ? null : kind));
-        },
-        card: openStore && (
-          <FrontierStoreCard rules={rules} realm={own} store={openStore} onDone={() => setOpenStore(null)} />
-        ),
-      }
-    : undefined;
-
-  const placeChoices = {
-    isMapView,
-    canOpenRealm: Boolean(shown),
-    layers,
-    onGoRealm: () => {
-      if (isMapView) switchView(true);
-      else close();
-    },
-    onGoSurface: () => {
-      if (!isMapView) switchView(false);
-      else if (layers) selectLayer(layers, 0, close);
-      else close();
-    },
-    onSwitch: close,
+  const openFromFrame = (opened: HudSurface | null) => {
+    setResearchPick(undefined);
+    setSurface(opened);
   };
-  const realmMark = shown
-    ? { mark: homeIcon(realmSkinPainting(headerFacts.store, shown), shown.base.level) }
-    : undefined;
-  const placeSwitch = <OwnPlaceSwitch {...placeChoices} own={own} realm={realmMark} />;
-  const phonePlaceTabs = (
-    <OwnPhonePlaceTabs {...placeChoices} own={own} realm={realmMark} surfaceOpen={surface !== null} />
-  );
+  const goRealm = () => {
+    if (isMapView) switchView(true);
+    else close();
+  };
+  const goSurface = () => {
+    if (!isMapView) switchView(false);
+    else if (layers) selectLayer(layers, 0, close);
+    else close();
+  };
   const page =
     surface === "research" && realm ? (
       <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
@@ -281,29 +200,7 @@ function FrontierHudBodyView({
       />
     ) : surface === "shop" && own && !desktop ? (
       <ShopSheet realm={own} place="page" onClose={close} />
-    ) : surface === "menu" ? (
-      <HudMenu onOpen={setSurface} onClose={close} events={feedUnread} shop={Boolean(own)} remind={remind} />
     ) : undefined;
-  const realmVisible = Boolean(shown) && surface === "realm";
-  const placesState = {
-    surface,
-    onSurface: setSurface,
-    researchReady: own ? researchReady : undefined,
-    feedUnread,
-    chatUnread: chat.unread,
-  };
-  const realmCard = shown && (
-    <FrontierRealmCard
-      rules={rules}
-      realm={shown}
-      own={own}
-      isMapView={isMapView}
-      fragments={own ? fragmentsHeld : null}
-      storeCards={storeCards}
-      onShop={own ? openShop : undefined}
-      onClose={desktop ? undefined : close}
-    />
-  );
   const widePage =
     surface === "research" ||
     (surface === "season" &&
@@ -337,71 +234,25 @@ function FrontierHudBodyView({
     identityUsername(identity.session) !== null &&
     !isExplicitSpectateSession(),
   );
-  const spectatorVisit =
-    spectating && visit ? <SpectatedPlayerChip player={visit.player} onOpen={() => setSurface("season")} /> : undefined;
-  const spectatorChip =
-    spectating && !isPlayingVisitor ? (
-      <IdentityChip compact season={desktop ? { rank: seasonRank, onOpen: () => setSurface("season") } : undefined} />
-    ) : undefined;
-  const spectatorLead =
-    spectatorVisit || spectatorChip ? (
-      <>
-        {spectatorVisit}
-        {spectatorChip}
-      </>
-    ) : undefined;
-  const phoneSpectatorChip =
-    spectatorVisit && spectatorChip ? (
-      <div className="flex flex-wrap items-center gap-1.5">
-        {spectatorVisit}
-        {spectatorChip}
-      </div>
-    ) : (
-      (spectatorVisit ?? spectatorChip)
-    );
-  const topBar = (
-    <FrontierTopBar
-      rules={rules}
-      realm={shown}
-      stocks={{
-        realmName: shownName,
-        realmOwner: shown?.owner,
-        realmOpen: realmVisible,
-        onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
-      }}
-      fragments={own ? { held: fragmentsHeld, open: surface === "shop", onShop: openShop } : undefined}
-      menu={phoneMenu}
-      quest={
-        own ? (
-          <>
-            <TriumphMedallion realm={own} rules={rules} size="lg" />
-            <DailyQuestChip realm={own} />
-          </>
-        ) : undefined
-      }
-      questCard={noticeAtFoot ? undefined : questDock || undefined}
-      notice={noticeAtFoot ? undefined : openingNotice}
-      spectatorChip={phoneSpectatorChip}
-      realmCard={realmVisible ? realmCard : undefined}
-      todayCard={todayCard || undefined}
-      onOpenToday={() => setSurface(surface === "today" ? null : "today")}
-    />
+  const phoneStrip = (
+    <div className="flex flex-col gap-2" style={{ paddingTop: frameRoom.bar + STRIP_GAP }}>
+      {todayCard ? (
+        <SheetDock.Provider value={null}>{todayCard}</SheetDock.Provider>
+      ) : (
+        <>
+          <div className="flex flex-col items-start gap-2" style={{ paddingRight: frameRoom.float }}>
+            {!noticeAtFoot && openingNotice}
+          </div>
+          {!noticeAtFoot && questDock}
+        </>
+      )}
+    </div>
   );
   const notices = (
     <>
       {noticeAtFoot && openingNotice}
       <SceneFailureNotice />
       <ReopenedNotice />
-    </>
-  );
-  const action = (
-    <>
-      {shown && !desktop && isMapView && (
-        <div data-army-action className="contents">
-          <ArmyAction realm={shown} onOpenArmy={visit ? undefined : openArmy} />
-        </div>
-      )}
-      <RealmVisitFoot home={realm} />
     </>
   );
   const railSheet =
@@ -416,7 +267,6 @@ function FrontierHudBodyView({
         <SettingsPanel />
       </HudSheet>
     ) : null;
-  const armyDock = shown ? <DockFor realm={shown} onOpenArmy={desktop ? openArmy : pickArmy} /> : null;
   const sheets = (
     <>
       <FrontierSurfaces realm={realm} rules={rules} />
@@ -432,68 +282,45 @@ function FrontierHudBodyView({
     </>
   );
 
+  const frame = (
+    <FrontierFrame
+      rules={rules}
+      shown={shown}
+      own={own}
+      surface={surface}
+      openSurface={openFromFrame}
+      layers={layers}
+      goRealm={goRealm}
+      goSurface={goSurface}
+      openArmy={visit ? undefined : openArmy}
+      pickArmy={pickArmy}
+      chatUnread={chat.unread}
+      home={realm}
+      spectating={spectating}
+      viewing={spectating && !isPlayingVisitor}
+    />
+  );
   const layout = desktop ? (
     <FrontierDesktop
-      clock={
-        <FrontierDayClock
-          rules={rules}
-          card={todayCard || undefined}
-          onOpenToday={() => setSurface(surface === "today" ? null : "today")}
-        />
-      }
-      quest={
-        own ? (
-          <>
-            <DailyQuestChip realm={own} />
-            <TriumphMedallion realm={own} rules={rules} size="sm" />
-          </>
-        ) : undefined
-      }
-      placeSwitch={placeSwitch}
+      clock={todayCard ? <div className="frontier-today-under-bar">{todayCard}</div> : undefined}
       chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
-      realm={realmCard}
-      armies={armyDock}
       page={page}
       widePage={widePage}
-      foot={
-        <>
-          {notices}
-          {action}
-        </>
-      }
-      places={
-        <FrontierPlaces
-          surface={surface}
-          onSurface={setSurface}
-          research={own ? researchReady : undefined}
-          shop={Boolean(own)}
-          glory={glory}
-          lead={spectatorLead}
-          remind={remind}
-        />
-      }
+      foot={notices}
     >
       {sheets}
     </FrontierDesktop>
   ) : (
-    <HudBands
-      strip={topBar}
-      page={page}
-      notices={notices}
-      action={action}
-      dock={
-        <div className="frontier-phone-foot">
-          <div className="min-w-0 flex-1">{armyDock}</div>
-        </div>
-      }
-      nav={<PhoneTabBar {...placesState} placeTabs={phonePlaceTabs} />}
-    >
+    <HudBands strip={phoneStrip} page={page} notices={notices} nav={<div style={{ height: frameRoom.foot }} />}>
       {sheets}
     </HudBands>
   );
   const hud = (
     <BaneDayProvider realm={shown}>
-      <ShopOpener.Provider value={own ? openShop : null}>{layout}</ShopOpener.Provider>
+      <ShopOpener.Provider value={own ? openShop : null}>
+        {frame}
+        {layout}
+      </ShopOpener.Provider>
     </BaneDayProvider>
   );
   return seasonWon ? <SeasonOver unread={hud} /> : hud;
@@ -501,223 +328,5 @@ function FrontierHudBodyView({
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
 
-const REALM_HEADER_MODELS = ["RaceRules", ...REALM_SKIN_MODELS] as const;
-
-/**
- * A phone's action row, the one row over the place bar that says what the pick lets the player do now (owner, 22 October
- * 2026: mobile direction A): with an order pending, its costs and verb; with the next order queued, its bar; with an
- * army picked, the army (a tap opens its card), its four sides, its stamina reading, and Level up; otherwise
- * nothing. A desktop has none: its orders go from the map, and the army's state is its panel's.
- */
-const ArmyAction = ({
-  realm,
-  onOpenArmy,
-}: {
-  realm: NativeRows["Structure"];
-  /** Opens an army's panel (useArmyPanelOpens), on its level-up choices when `choosing`; none on a visit. */
-  onOpenArmy?: (explorerId: number) => void;
-}) => {
-  const armies = useDockArmies(realm);
-  const order = useArmyOrder();
-  const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
-  const nextOrder = useUIStore((state) => state.entityActions.nextOrder);
-  const ordersAllowed = useUIStore(canIssueOrders);
-  const selected = armies.find((army) => army.explorerId === selectedId);
-  const acting = selected && ordersAllowed && onOpenArmy ? selected : undefined;
-  if (order && selected) return <PendingOrder order={order} army={selected} />;
-  if (selected && nextOrder?.entityId === selected.explorerId)
-    return <NextOrderBar onCancel={() => dropNextOrder("cancelled", selected.explorerId)} />;
-  if (acting && onOpenArmy) return <ActingArmy army={acting} onOpenArmy={onOpenArmy} />;
-  return null;
-};
-
-/** The picked army in a phone's action row, with Spire while it stands at its spire. */
-const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
-  const spire = useArmySpireStatus(army.explorerId);
-  const canRefill = useArmyShowsRefill(army);
-  return (
-    <PickedArmy
-      army={army}
-      oaths={<ArmyOathSockets explorerId={army.explorerId} />}
-      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
-      spire={spire}
-      onDetails={() => onOpenArmy(army.explorerId)}
-      onClose={() => useUIStore.getState().deselectEntity()}
-    />
-  );
-};
-
-/** The dock over the realm's armies today; on a phone the action row takes its place while an army is picked. */
-const DockFor = ({
-  realm,
-  onOpenArmy,
-}: {
-  realm: NativeRows["Structure"];
-  onOpenArmy?: (explorerId: number) => void;
-}) => {
-  const armies = useDockArmies(realm);
-  return <ArmyDock realm={realm} armies={armies} onOpenArmy={onOpenArmy} />;
-};
-
-const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const canRefill = useArmyShowsRefill(army);
-  return (
-    <OrderBar
-      kind={order.kind}
-      stamina={order.stamina}
-      wheat={order.wheat}
-      guardGrowth={order.guardGrowth}
-      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
-      onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
-      onGo={() => requestOrderAt(order.target)}
-    />
-  );
-};
-
-/** The Menu page over the game: each row opens its way and closes the menu; Exit leaves for the app. */
-const HudMenu = ({
-  onOpen,
-  onClose,
-  events,
-  shop,
-  remind,
-}: {
-  onOpen: (surface: HudSurface | null) => void;
-  onClose: () => void;
-  events: number;
-  shop: boolean;
-  remind: boolean;
-}) => {
-  const navigate = useNavigate();
-  const guide = useHowToPlay();
-  return (
-    <MenuPage
-      onFeed={() => onOpen("feed")}
-      onShop={shop ? () => onOpen("shop") : undefined}
-      events={events}
-      onToday={() => onOpen("today")}
-      onSettings={() => onOpen("settings")}
-      guide={guide}
-      onExit={() => navigate("/")}
-      onClose={onClose}
-      remind={remind}
-    />
-  );
-};
-
-const useRealmFace = (realm: NativeRows["Structure"]) => {
-  const facts = useNativeFacts(REALM_SKIN_MODELS);
-  const painting = realmSkinPainting(facts.store, realm);
-  const kind: HomeKind = isWonderPainting(painting) ? painting : "realm";
-  return {
-    name: useGameModeConfig().structure.getName(realm).name,
-    kind,
-    painting,
-    aspect: realmAspect(facts.store, realm) ?? undefined,
-  };
-};
-
-type StoreCards = {
-  open: CardStore | undefined;
-  onToggle: (kind: string) => void;
-  card: ReactNode;
-};
-
-const FrontierRealmCard = ({
-  realm,
-  rules,
-  own,
-  isMapView,
-  fragments,
-  storeCards,
-  onShop,
-  onClose,
-}: {
-  rules: ExpeditionRules;
-  realm: NativeRows["Structure"];
-  own: NativeRows["Structure"] | null;
-  isMapView: boolean;
-  fragments: number | null;
-  storeCards: StoreCards | undefined;
-  onShop?: () => void;
-  onClose?: () => void;
-}) => {
-  const { name, kind, painting, aspect } = useRealmFace(realm);
-  const stores = useStoreReadings(realm, rules, STORE_KINDS);
-  const goToPlace = useGoToFrontierPlace(realm);
-  const lords = useWalletLords();
-  const rankUp = useRankUp(own);
-  const bag = useRealmBag(own);
-  return (
-    <RealmCard
-      name={name}
-      owner={realm.owner}
-      kind={kind}
-      painting={painting}
-      level={realm.base.level}
-      rankUp={rankUp}
-      aspect={aspect}
-      orderId={realm.metadata.order}
-      stores={stores}
-      fragments={fragments}
-      lords={own ? lords : null}
-      bag={bag}
-      openStore={storeCards?.open}
-      storeCard={storeCards?.card}
-      onStore={storeCards?.onToggle}
-      onShop={onShop}
-      onHome={isMapView ? () => goToPlace(false) : undefined}
-      onClose={onClose}
-    />
-  );
-};
-
-const useArmyLines = (own: NativeRows["Structure"] | null) => {
-  const armies = useDockArmies(own);
-  return own ? placeLines(armies) : undefined;
-};
-
-const OwnPlaceSwitch = ({
-  own,
-  ...props
-}: Omit<ComponentProps<typeof PlaceSwitch>, "lines"> & { own: NativeRows["Structure"] | null }) => (
-  <PlaceSwitch {...props} lines={useArmyLines(own)} />
-);
-
-const OwnPhonePlaceTabs = ({
-  own,
-  ...props
-}: Omit<ComponentProps<typeof PhonePlaceTabs>, "lines"> & { own: NativeRows["Structure"] | null }) => (
-  <PhonePlaceTabs {...props} lines={useArmyLines(own)} />
-);
-
-const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined => {
-  const { setup } = useGame();
-  const tick = useCurrentDefaultTick();
-  const levelUp = useRealmLevelUp(own ? safeInteger(own.entity_id) : null);
-  if (!own || !levelUp || levelUp.mode === "max") return undefined;
-  const refusal = castleUpgradeRefusal(setup.store, own, levelUp, tick);
-  return {
-    name: rankName(levelUp.nextLevel),
-    need: refusal?.reason.kind === "short" ? { of: refusal.reason.of, amount: refusal.reason.need } : undefined,
-    refusal: refusal && reasonLine(refusal.reason),
-    sending: levelUp.loading,
-    onUpgrade: levelUp.ready || levelUp.loading ? levelUp.run : undefined,
-  };
-};
-
-const REALM_BAG_MODELS = [...ACCOUNT_ITEM_MODELS, "Seal"] as const;
-
-const useRealmBag = (own: NativeRows["Structure"] | null): RealmBag | undefined => {
-  const { setup } = useGame();
-  useNativeRevision(REALM_BAG_MODELS);
-  return own ? readRealmBag(setup.store, configManager.getActiveGameId(), own.owner) : undefined;
-};
-
-const useWalletLords = (): LordsReading | null => {
-  const { payer, failed } = usePayer();
-  const { reading } = useLordsBalance(payer ?? null);
-  if (failed) return "failed";
-  if (payer === undefined) return "reading";
-  return reading;
-};
+const STRIP_GAP = 8;
+const RACE_MODELS = ["RaceRules"] as const;

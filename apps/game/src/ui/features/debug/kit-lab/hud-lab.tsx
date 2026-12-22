@@ -129,7 +129,8 @@ import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
 import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
-import { PhonePlaceTabs, PlaceSwitch, placeLines } from "@/ui/features/frontier/hud/surface-deep-switch";
+import { placeLines } from "@/ui/features/frontier/frame/use-switch-view";
+import { PhonePlaceTabs, PlaceSwitch } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { WithdrawSheet } from "@/ui/features/frontier/value/withdraw-sheet";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 

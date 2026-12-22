@@ -1,9 +1,8 @@
-import type { RendererSurfaceLike } from "./renderer-backend";
 import type { RendererBackend } from "./renderer-backend";
 import type { RendererLabelRuntime } from "./renderer-label-runtime";
 
 interface ResizeRendererDisplayInput {
-  backend: RendererBackend & { renderer: RendererSurfaceLike };
+  display: Pick<RendererBackend, "resize">;
   camera: {
     aspect: number;
     updateProjectionMatrix(): void;
@@ -33,7 +32,7 @@ export function resizeRendererDisplay(input: ResizeRendererDisplayInput): void {
 
   input.camera.aspect = size.width / size.height;
   input.camera.updateProjectionMatrix();
-  input.backend.resize(size.width, size.height);
+  input.display.resize(size.width, size.height);
   input.labelRuntime?.resize(size.width, size.height);
   input.hudScene.onWindowResize(size.width, size.height);
 }

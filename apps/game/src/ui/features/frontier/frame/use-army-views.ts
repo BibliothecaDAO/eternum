@@ -1,0 +1,157 @@
+import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
+import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { words, type Rank } from "@/ui/design-system/kit/words";
+import { orderMeaning } from "@/ui/design-system/icon-meaning";
+import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
+import type { FigureRoll } from "@/three/ui/figure-roll";
+import { canIssueOrders } from "@/utils/can-issue-orders";
+import { configManager, heldOaths } from "@bibliothecadao/eternum";
+import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
+import {
+  formatAmount,
+  formatDuration,
+  formatShortDuration,
+  RESOURCE_PRECISION,
+  TroopTier,
+} from "@bibliothecadao/types";
+import { useEffect } from "react";
+
+import { oathName, oathRule } from "../army/oath-details";
+import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
+import { slotStart } from "../deploy/slot-start";
+import { useOpenSlots } from "../deploy/use-deploy-plan";
+import type { DockArmy } from "../hud/dock-armies";
+import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
+import type { BaneCut } from "./bane-cut";
+import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
+
+const RANK_OF_TIER = { [TroopTier.T1]: 1, [TroopTier.T2]: 2, [TroopTier.T3]: 3 } as const satisfies Record<
+  TroopTier,
+  Rank
+>;
+
+const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
+
+export const useRolledStamina = (armies: readonly DockArmy[], roll: FigureRoll): void => {
+  useEffect(() => {
+    for (const { explorerId, stamina } of armies) {
+      const key = staminaKey(explorerId);
+      if (!stamina) {
+        roll.forget(key);
+        continue;
+      }
+      const rises = stamina.current > (roll.shown(key) ?? stamina.current);
+      roll.aim(key, stamina.current, rises && takeWellRefill(explorerId) ? REFILL_BEAT_MS : 0);
+    }
+  }, [armies, roll]);
+};
+
+const drainView = (drain: DeepArmyLife): DrainView => {
+  const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
+  const cadence = formatShortDuration(drain.tickSeconds);
+  const time = formatDuration(drain.secondsLeft);
+  return {
+    line: words.deep.poisonPanel(loss, cadence, drain.ticksLeft, time),
+    short: words.deep.poisonCompact(loss, cadence, time),
+    share: drain.ticksInDay === 0 ? 0 : drain.ticksToEmpty / drain.ticksInDay,
+  };
+};
+
+const oathMarks = (oaths: number): NamedMark[] =>
+  heldOaths(oaths).map((oath) => ({
+    icon: orderMeaning(oath),
+    label: oathName(oath),
+    tip: `${oathName(oath)}: ${oathRule(oath)}`,
+  }));
+
+export const armyView = (
+  army: DockArmy,
+  roll: FigureRoll,
+  { selected, oathWaiting, pick, staminaCut }: Pick<ArmyView, "selected" | "oathWaiting" | "pick" | "staminaCut">,
+): ArmyView => {
+  const stamina = army.stamina && {
+    ...army.stamina,
+    current: roll.shown(staminaKey(army.explorerId)) ?? army.stamina.current,
+  };
+  return {
+    kind: "army",
+    id: army.explorerId,
+    label: army.label,
+    number: army.number,
+    icon: army.art,
+    tier: RANK_OF_TIER[army.troopsFact.tier as TroopTier],
+    stamina,
+    staminaText: words.staminaReading(stamina && Math.round(stamina.current), stamina?.max),
+    staminaCut: army.stamina && army.stamina.current < army.stamina.max ? staminaCut : undefined,
+    troops: formatAmount(army.troops),
+    drain: army.drain && drainView(army.drain),
+    ethereal: army.ethereal,
+    selected,
+    oathWaiting,
+    pick,
+  };
+};
+
+export const useOathsWaiting = (): ((explorerId: number) => boolean) => {
+  const { store } = useNativeFacts(["ArmyProgress"]);
+  const gameId = configManager.getActiveGameId();
+  return (explorerId) =>
+    (store.get("ArmyProgress", { game_id: gameId, explorer_id: explorerId })?.oath_pick ?? 0) !== 0;
+};
+
+export interface ArmySlots {
+  count?: string;
+  slots: (roll: FigureRoll) => readonly SlotView[];
+}
+
+export const useArmySlots = (
+  realm: NativeRows["Structure"] | null,
+  armies: readonly DockArmy[],
+  openArmy: ((explorerId: number) => void) | undefined,
+  staminaCut: BaneCut | undefined,
+): ArmySlots | null => {
+  const ordersAllowed = useUIStore(canIssueOrders);
+  const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
+  const actor = useAccountStore((state) => state.account?.address ?? null);
+  const openSlots = useOpenSlots(realm);
+  const selectArmy = useSelectArmyOnMap();
+  const oathWaiting = useOathsWaiting();
+  const realmId = realm ? safeInteger(realm.entity_id) : null;
+  const deploying = useInFlight("deploy", realmId ?? 0);
+  if (!realm || realmId === null) return null;
+  const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
+  const pick = openArmy ?? selectArmy;
+  const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
+  const openSlot = (slot: SlotStart): OpenSlotView => {
+    const start = slotStart(slot);
+    return {
+      kind: "open",
+      key: `slot-${slot.slot}`,
+      number: slot.number,
+      filling: deploying === slot.slot ? words.deploying : undefined,
+      tip: start?.words,
+      stamina: start?.bar,
+      oaths: oathMarks(start?.oaths ?? 0),
+      deploy: () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
+    };
+  };
+  return {
+    count: openSlots && words.armySlot.count(armies.length, armies.length + openSlots.length),
+    slots: (roll) => [
+      ...armies
+        .toSorted((left, right) => left.number - right.number)
+        .map((army) =>
+          armyView(army, roll, {
+            selected: army.explorerId === selectedId,
+            oathWaiting: oathWaiting(army.explorerId),
+            staminaCut,
+            pick: own ? () => pick(army.explorerId) : undefined,
+          }),
+        ),
+      ...free.map(openSlot),
+    ],
+  };
+};

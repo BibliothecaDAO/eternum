@@ -15,7 +15,7 @@ import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { dayClock, dayElapsedShare, type DayClock } from "./day-clock";
 import { STORE_TONES } from "./status-strip";
 
-const dayTip = (clock: DayClock): string => {
+export const dayTip = (clock: DayClock): string => {
   const left = words.dayLeftCompact(clock.secondsLeft);
   return [
     words.phraseText(words.dayEnds(clock.endsAt)),

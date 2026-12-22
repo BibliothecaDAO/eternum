@@ -12,7 +12,7 @@ import { configManager, oathSlotsAt, readResearchRow } from "@bibliothecadao/ete
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
-const useHeldOaths = (explorerId: number) => {
+export const useHeldOaths = (explorerId: number) => {
   const { store } = useNativeFacts(["ArmyProgress", "ResearchRules", "SliceRules"]);
   const baseFor = usePickEffectBase(explorerId);
   const gameId = configManager.getActiveGameId();

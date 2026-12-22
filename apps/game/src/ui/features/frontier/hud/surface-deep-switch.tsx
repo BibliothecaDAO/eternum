@@ -3,101 +3,18 @@ import "./frontier-bar.css";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudSegment } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import type { EtherealLayer } from "@bibliothecadao/eternum";
-import {
-  DEEP_LAYER_TIERS,
-  layerLockLine,
-  layerMark,
-  layerWord,
-  type MapLayer,
-  type MapLayers,
-  selectLayer,
-  unlockedLayerForTier,
-} from "./map-layers";
 import { useHudLayout, useHudSideways } from "@/hooks/helpers/use-compact-hud";
+import { useHudFrame } from "@/ui/layouts/hud-for";
 import { usePartShown } from "../opening/opening-context";
+
+import {
+  layerEntries,
+  type LayerEntry,
+  type LayerKey,
+  type PlaceSwitchProps,
+  shownLayerKey,
+} from "../frame/use-switch-view";
 import { useHudPopover } from "./hud-popover";
-import { type HudFrame, useHudFrame } from "@/ui/layouts/hud-for";
-
-type LayerKey = "surface" | EtherealLayer;
-
-const MAP_PLACES = {
-  frontier: { word: layerWord(0), depths: DEEP_LAYER_TIERS },
-  blitz: { word: words.world, depths: [] },
-} as const satisfies Record<HudFrame, { word: string; depths: readonly EtherealLayer[] }>;
-
-type PlaceSwitchProps = {
-  isMapView: boolean;
-  canOpenRealm?: boolean;
-  layers: MapLayers | null;
-  onGoRealm: () => void;
-  onGoSurface: () => void;
-  onSwitch?: () => void;
-};
-
-export const placeLines = (armies: readonly { ethereal?: EtherealLayer }[]): Partial<Record<LayerKey, string>> => {
-  const on = (layer: EtherealLayer | undefined) =>
-    words.armiesHere(armies.filter((army) => army.ethereal === layer).length);
-  return { surface: on(undefined), 1: on(1), 2: on(2), 3: on(3) };
-};
-
-type LayerEntry = {
-  key: LayerKey;
-  label: string;
-  mark: IconMeaning;
-  depth?: EtherealLayer;
-  selected: boolean;
-  locked: boolean;
-  line?: string;
-  choose: () => void;
-};
-
-const shownLayerKey = (layers: MapLayers | null): LayerKey =>
-  !layers || layers.shown === 0 ? "surface" : layers.shown === "deep" ? 3 : layers.shown;
-
-const layerEntries = (
-  { isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchProps,
-  frame: HudFrame,
-): LayerEntry[] => {
-  const shownKey = shownLayerKey(layers);
-  const chooseDepth = (target: MapLayer) => {
-    if (!layers) return;
-    if (!isMapView) {
-      layers.go(target);
-      onSwitch?.();
-    } else {
-      selectLayer(layers, target, onSwitch);
-    }
-  };
-  const depths = MAP_PLACES[frame].depths.map((tier): LayerEntry => {
-    const unlocked = unlockedLayerForTier(layers, tier);
-    const layer: MapLayer = unlocked ?? (tier === 3 ? "deep" : tier);
-    const locked = unlocked === null;
-    return {
-      key: tier,
-      label: layerWord(layer),
-      mark: layerMark(layer),
-      depth: tier,
-      selected: isMapView && !locked && shownKey === tier,
-      locked,
-      line: locked ? layerLockLine(tier) : undefined,
-      choose: () => {
-        if (unlocked !== null) chooseDepth(unlocked);
-      },
-    };
-  });
-  return [
-    {
-      key: "surface",
-      label: MAP_PLACES[frame].word,
-      mark: layerMark(0),
-      selected: isMapView && shownKey === "surface",
-      locked: false,
-      choose: onGoSurface,
-    },
-    ...depths,
-  ];
-};
 
 const LayerMenuList = ({ entries, onClose }: { entries: readonly LayerEntry[]; onClose: () => void }) => (
   <div role="tablist" aria-label={words.mapView} data-surface-deep-switch className="frontier-place-menu__list">

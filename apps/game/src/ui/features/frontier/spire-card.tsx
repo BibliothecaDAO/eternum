@@ -96,7 +96,7 @@ export const useSelectedSpire = (): Spire | null => {
   return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
 
-export const useArmySpireStatus = (explorerId: number) => {
+export const useArmySpire = (explorerId: number): (() => void) | null => {
   const { isMapView } = useQuery();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
@@ -104,23 +104,22 @@ export const useArmySpireStatus = (explorerId: number) => {
     [isMapView, explorerId],
   );
   const spire = useTickSelection(SPIRE_MODELS, select);
-  return spire ? <SpireButton explorerId={explorerId} spire={spire} /> : null;
+  if (!spire) return null;
+  return () =>
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } });
+};
+
+export const useArmySpireStatus = (explorerId: number) => {
+  const open = useArmySpire(explorerId);
+  return open ? <SpireButton open={open} /> : null;
 };
 
 /**
  * The way from an army's panel to its spire's card, while the army stands on or beside the spire: the army stays
  * selected and the card acts for it, as a tap on the spire's tile does.
  */
-const SpireButton = ({ explorerId, spire }: { explorerId: number; spire: Spire }) => (
-  <HudButton
-    kind="primary"
-    icon="spire"
-    onClick={() =>
-      useUIStore
-        .getState()
-        .selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } })
-    }
-  >
+const SpireButton = ({ open }: { open: () => void }) => (
+  <HudButton kind="primary" icon="spire" onClick={open}>
     {words.spire.title}
   </HudButton>
 );

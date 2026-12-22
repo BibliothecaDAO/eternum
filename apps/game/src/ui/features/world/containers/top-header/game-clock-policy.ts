@@ -41,8 +41,8 @@ export function resolveGameClock({
   if (gameOver)
     return {
       phase: "finished",
-      label: "Game finished",
-      compactLabel: "Game finished",
+      label: words.topBar.gameFinished,
+      compactLabel: words.topBar.gameFinished,
       remainingRatio: null,
     } as const;
   if (!Number.isFinite(armyTickSeconds) || armyTickSeconds <= 0) throw new Error("Army tick duration is unavailable");

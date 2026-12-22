@@ -10,6 +10,7 @@ import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { stateSettles } from "@/testing/settles";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -94,7 +95,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
   await renderHud();
   for (const entry of board.entries)
     expect(shownStore.get("Structure", { game_id: 1, entity_id: BigInt(entry.structure_id) })).toBeUndefined();
-  const season = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Season"]')!;
+  const season = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Season"]')!;
   await act(async () => season.click());
   const badges = () =>
     [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
@@ -131,7 +132,7 @@ const openSeasonWith = async (prize: unknown) => {
     ),
   );
   await renderHud();
-  const places = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')];
+  const places = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
   const seasonButton = places.find((button) => button.getAttribute("aria-label") === "Season");
   if (seasonButton) await act(async () => seasonButton.click());
   else {
@@ -262,18 +263,18 @@ it("keeps the extended season live past its old end and reloads its final day fr
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 10");
   await advance(approved.oldEnd);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await boot(approved.oldEnd);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   expect(configManager.getSeasonConfig().endAt).toBe(approved.end);
   await boot(approved.end - 1);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 15");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await advance(approved.end);
-  expect(host.textContent).toContain("Game finished");
+  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
   await boot(approved.end);
-  expect(host.textContent).toContain("Game finished");
+  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
   expect(host.querySelector('button[aria-label="Today"]')).toBeNull();
 });
 
@@ -496,6 +497,7 @@ it.each([
 
     try {
       window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+      useUIStore.getState().deselectEntity();
       await mountTutorialHud(false);
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
 
@@ -758,7 +760,7 @@ it.each([1920, 390])(
       const deepDock = host.querySelector<HTMLElement>('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
       expect(deepDock).not.toBeNull();
       expect(deepDock?.textContent).toContain("Hold sites to earn");
-      const places = [...(host.querySelector('nav[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
+      const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
@@ -818,9 +820,9 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   );
 
   const desktopSeason = () =>
-    host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
+    host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
   expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.deep.glory(1250));
+  expect(desktopSeason().textContent).toContain(wordTable.deep.glory(1250));
 
   const won = scenario.store.require("RaceMember", { game_id: 1, entity_id: 7n });
   const winGlory = (glory: bigint) =>
@@ -831,7 +833,6 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
     );
   await winGlory(0n);
   expect(desktopSeason().getAttribute("data-glory")).toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBeNull();
   expect(desktopSeason().textContent).toBe(wordTable.seasonWord);
   await winGlory(1250n * RESOURCE_PRECISION_BIGINT);
   expect(desktopSeason().getAttribute("data-glory")).toBe("true");
@@ -842,10 +843,10 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   expect(host.querySelector(SEASON_PAGE)).toBeNull();
 
   await act(async () => viewport.set(390));
-  expect(host.querySelector(".frontier-bar")).not.toBeNull();
-  expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
+  expect(host.querySelector("[data-hud-menu]")).not.toBeNull();
+  expect(host.querySelector("[data-glory]")).toBeNull();
   const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
-    `nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
+    `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
   await act(async () => phoneSeasonTab.click());
   expect(host.querySelector(`section[aria-label="${wordTable.seasonBoard.phoneTitle}"]`)).not.toBeNull();

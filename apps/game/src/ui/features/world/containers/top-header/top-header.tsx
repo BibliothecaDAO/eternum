@@ -4,7 +4,6 @@ import { MapViewControls } from "./map-view-controls";
 import { SecondaryMenuItems } from "@/ui/features/world";
 import { GameClock } from "./game-clock";
 import { AttentionPill } from "./attention-pill";
-import { FollowingArmyPill } from "./following-army-pill";
 import { IdentityChip } from "./identity-chip";
 import { StockStrip } from "./stock-strip";
 import { useTopBarNavigation } from "./use-top-bar-navigation";
@@ -34,7 +33,6 @@ export const TopHeader = memo(() => {
           />
         }
       />
-      <FollowingArmyPill />
     </>
   );
 });

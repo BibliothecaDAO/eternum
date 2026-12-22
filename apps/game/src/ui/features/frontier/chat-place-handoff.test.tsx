@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { openMatchPage, sizeMatchPage } from "@/testing/match-page";
 
 // The real Frontier HUD on the lab's game, with the real chat in it: only the network and the identity stand in. The
 // chat's socket keeps what it is handed to send.
@@ -66,6 +67,7 @@ const viewport = (() => {
 const REALM = 7;
 let host: HTMLDivElement;
 let root: Root;
+let matchPage: ReturnType<typeof openMatchPage>;
 let undoLayout: () => void;
 let realmName = "";
 
@@ -79,14 +81,14 @@ beforeEach(() => {
         new Response(JSON.stringify({ blocked: [], version: 0, messages: [], nextCursor: null }), { status: 200 }),
     ),
   );
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
+  matchPage = openMatchPage(390);
+  host = matchPage.page;
+  root = createRoot(matchPage.web);
 });
 
 afterEach(() => {
   act(() => root.unmount());
-  host.remove();
+  matchPage.close();
   undoLayout();
   act(() => useUIStore.getState().selectOnMap(null));
 });
@@ -94,6 +96,7 @@ afterEach(() => {
 /** The real Frontier HUD over the lab's game. */
 const renderHud = async (width: number) => {
   viewport.set(width);
+  sizeMatchPage(width);
   await act(async () =>
     root.render(
       <MemoryRouter>
@@ -148,7 +151,7 @@ const sendWithPlace = async (words: string) => {
 };
 
 const openPhoneChat = async () => {
-  const chat = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Chat"]')!;
+  const chat = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Chat"]')!;
   await act(async () => chat.click());
 };
 

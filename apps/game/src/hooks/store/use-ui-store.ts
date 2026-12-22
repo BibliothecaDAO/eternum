@@ -94,11 +94,6 @@ interface UIStore {
   militaryMapVersion: number;
   bumpMilitaryMapVersion: () => void;
   // labor
-  // camera follow
-  isFollowingArmy: boolean;
-  setIsFollowingArmy: (following: boolean) => void;
-  followingArmyMessage: string | null;
-  setFollowingArmyMessage: (message: string | null) => void;
   // cycle timing for storm effects
   cycleProgress: number;
   dayCycleProgress: number;
@@ -231,15 +226,6 @@ export const useUIStore = create(
     ...createRealmStoreSlice(set),
     ...createWorldStoreSlice(set),
     // labor
-    // camera follow
-    isFollowingArmy: false,
-    setIsFollowingArmy: (following: boolean) => {
-      set({ isFollowingArmy: following });
-    },
-    followingArmyMessage: null,
-    setFollowingArmyMessage: (message: string | null) => {
-      set({ followingArmyMessage: message });
-    },
     // cycle timing for storm effects
     cycleProgress: 0,
     dayCycleProgress: 0,

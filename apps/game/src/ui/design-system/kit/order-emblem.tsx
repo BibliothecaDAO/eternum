@@ -21,7 +21,7 @@ export const OrderEmblem = ({
 
 type RealmAllegiance = { aspect: AspectId; order: { name: string; crest: IconMeaning } | undefined };
 
-const realmAllegiance = (orderId: number | undefined, homeAspect?: AspectId | null): RealmAllegiance | null => {
+export const realmAllegiance = (orderId: number | undefined, homeAspect?: AspectId | null): RealmAllegiance | null => {
   const aspect = realmOrderAspect(orderId, homeAspect);
   if (aspect === null) {
     if (import.meta.env.DEV) console.error("realm_without_aspect", { order: orderId ?? null });

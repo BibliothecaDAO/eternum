@@ -26,7 +26,7 @@ const DEPLOY_MODELS = [
 export const useDeployPlan = (realm: NativeRows["Structure"] | null | undefined, selected?: TroopType) =>
   useDeployReading(realm, wholePlan, selected);
 
-export const useOpenSlots = (realm: NativeRows["Structure"]) => useDeployReading(realm, openSlotsOf);
+export const useOpenSlots = (realm: NativeRows["Structure"] | null) => useDeployReading(realm, openSlotsOf);
 
 type DeployPlan = ReturnType<typeof readDeployPlan>;
 

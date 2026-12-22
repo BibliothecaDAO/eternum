@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { loadOpening, skipTutorial } from "../opening/opening-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
+import { openMatchPage, sizeMatchPage } from "@/testing/match-page";
 import { words } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game with an army out (the lab's frontier-army view); only the network and the
@@ -28,14 +29,17 @@ const ARMY = 90;
 
 let host: HTMLDivElement;
 let root: Root;
+let matchPage: ReturnType<typeof openMatchPage>;
 
-const layout = (desktop: boolean) =>
+const layout = (desktop: boolean) => {
+  sizeMatchPage(desktop ? 1440 : 390);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: desktop && query.includes("min-width"),
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
+};
 
 beforeEach(async () => {
   // These tests play the whole HUD; the opening interface has its own tests.
@@ -49,9 +53,9 @@ beforeEach(async () => {
   Element.prototype.scrollIntoView = () => {};
   // The player is on the map, where a pick in the dock selects the army in place.
   window.history.replaceState({}, "", "/g/0x1ab/1/map");
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
+  matchPage = openMatchPage(1440);
+  host = matchPage.page;
+  root = createRoot(matchPage.web);
 });
 
 afterEach(async () => {
@@ -60,7 +64,7 @@ afterEach(async () => {
   useUIStore.getState().selectOnMap(null);
   window.history.replaceState({}, "", "/");
   await act(async () => root.unmount());
-  host.remove();
+  matchPage.close();
 });
 
 /** The HUD drawn, and the lab game's store, caught as the lab writes its army into it. */
@@ -106,6 +110,8 @@ const pickInDock = () =>
 
 /** A phone's picked army in the action row: its token, which opens its card. */
 const details = () => host.querySelector<HTMLButtonElement>('button[aria-label="5,000 Knights: details"]');
+const refillNamed = (label: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label);
 const staminaMeter = () =>
   details()!.parentElement!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
 /** The lab realm's LORDS. */
@@ -128,9 +134,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await select(ARMY);
     expect(panel()).toBeNull();
     expect(details()).not.toBeNull();
-    expect(
-      host.querySelector('nav[aria-label="Armies"] button[aria-label="5,000 Knights"]')?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(host.querySelector('[aria-label="Armies"] button[aria-label="5,000 Knights"]')).toBeNull();
 
     await act(async () => details()!.click());
     expect(panel()!.textContent).toContain("Full in");
@@ -159,12 +163,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
-    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")?.textContent).toBe(
-      words.shop.itemShort("StaminaRefill", 0),
-    );
+    expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeDefined();
     await act(async () => store.applyFacts([realmLords(40)] as never));
-    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+    expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeDefined();
     const player = [...store.rows("Structure")].find((structure) => structure.base.category === 1)!.owner;
     await act(async () =>
       store.applyFacts([
@@ -175,10 +176,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
         },
       ] as never),
     );
-    const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
     const room =
       Number(staminaMeter().getAttribute("aria-valuemax")) - Number(staminaMeter().getAttribute("aria-valuenow"));
-    expect(refill?.textContent).toBe(words.shop.itemShort("StaminaRefill", 2) + words.shop.refillGives(room));
+    const refill = refillNamed(`${words.shop.itemShort("StaminaRefill", 2)} ${words.shop.refillGives(room)}`);
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });
@@ -187,9 +187,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]")!.click(),
-    );
+    await act(async () => refillNamed(words.shop.itemShort("StaminaRefill", 0))!.click());
     expect(
       document
         .querySelector("[data-shop-vault]")
@@ -206,9 +204,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   });
 
   const place = async (word: string) => {
-    const direct = [
-      ...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button, [data-hud-menu]'),
-    ].find((button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word));
+    const direct = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button, [data-hud-menu]')].find(
+      (button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word),
+    );
     if (direct) {
       await act(async () => direct.click());
       return;
@@ -239,9 +237,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await place("Menu");
     await act(async () =>
       // The Menu is a page on the place bar; its Today row opens Today's sheet.
-      [...host.querySelectorAll<HTMLButtonElement>('[data-page] section[aria-label="Menu"] button')]
-        .find((button) => button.textContent?.includes("Today"))!
-        .click(),
+      host.querySelector<HTMLButtonElement>('section[aria-label="Menu"] button[aria-label="Today"]')!.click(),
     );
     expect(openSheet()).not.toBeNull();
 
@@ -268,20 +264,6 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(
       [...host.querySelectorAll("button")].some((button) => button.textContent === words.transferTroops.title),
     ).toBe(false);
-  });
-
-  it("keeps a page open on a desktop, where it stands beside the map", async () => {
-    layout(true);
-    await renderHud();
-    await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Research")!
-        .click(),
-    );
-    const research = () => host.querySelector('[data-page], [aria-label="Research"]');
-    expect(research()).not.toBeNull();
-    await select(ARMY);
-    expect(research()).not.toBeNull();
   });
 
   it("offers no details to a signed-in owner who entered the game to spectate it", async () => {

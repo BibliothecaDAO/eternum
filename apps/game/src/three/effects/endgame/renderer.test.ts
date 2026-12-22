@@ -121,7 +121,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
   };
   const render = (delta = 0.1) =>
     runRendererFrame({
-      backend: { renderer: {}, renderFrame: vi.fn() } as never,
+      display: { advance: () => {}, renderFrame: () => {} },
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,

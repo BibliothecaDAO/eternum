@@ -3014,6 +3014,7 @@ const HUD_WORDS = {
   leaveLocalView: "Return to world view from local view",
   backOut: "Back out one step",
   minimap: "Minimap",
+  places: "Places",
 } as const;
 
 const STRUCTURE_PANEL_WORDS = {
@@ -3030,12 +3031,12 @@ const TOP_BAR_WORDS = {
   attentionNext: (items: number) => `Attention: ${items}. Go to next item`,
   attentionTitle: (locations: number) =>
     `${formatCount(locations, { one: "location needs", other: "locations need" })} attention`,
-  followingArmy: "Following Army",
   clockUnavailable: "Clock unavailable",
   noTimeLimit: "No time limit",
   timeLeft: (time: string) => `${time} left`,
   gameClock: "Game clock",
   gameSpent: "Game spent",
+  gameFinished: "Game finished",
   gameEnded: "This game has ended",
   seeResults: "See the results",
   resultsSoon: "The results open in a few seconds.",

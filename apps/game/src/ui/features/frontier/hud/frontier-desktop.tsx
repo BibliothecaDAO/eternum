@@ -6,9 +6,7 @@ import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
-import { FollowingArmyPill } from "@/ui/features/world/containers/top-header/following-army-pill";
 import { HudFoot } from "@/ui/features/world/hud/desktop-hud";
-import { HudMinimap } from "@/ui/features/world/hud/minimap";
 import { formatShort } from "@bibliothecadao/types";
 import { type ReactNode, useState } from "react";
 
@@ -30,15 +28,15 @@ export const FrontierDesktop = ({
   chat,
   children,
 }: {
-  placeSwitch: ReactNode;
-  clock: ReactNode;
+  placeSwitch?: ReactNode;
+  clock?: ReactNode;
   quest?: ReactNode;
   realm?: ReactNode;
   armies?: ReactNode;
   page?: ReactNode;
   widePage?: boolean;
   foot?: ReactNode;
-  places: ReactNode;
+  places?: ReactNode;
   chat?: ReactNode;
   children?: ReactNode;
 }) => {
@@ -63,13 +61,11 @@ export const FrontierDesktop = ({
         >
           {realm}
           {armies}
-          <HudMinimap className="frontier-minimap" />
         </aside>
         <FrontierRail onPanel={setRailPanel} page={page} wide={widePage && Boolean(page)} />
         <HudFoot>
           <div className="pointer-events-none flex flex-col items-center gap-3">{foot}</div>
         </HudFoot>
-        <FollowingArmyPill />
         {chat && <div className="frontier-chat-dock pointer-events-none">{chat}</div>}
         <SheetDock.Provider value={railPanel}>{children}</SheetDock.Provider>
         <div ref={setPopoverNode} className="frontier-popover-room" />
@@ -156,7 +152,7 @@ export const FrontierPlaces = ({
   return (
     <div className="frontier-commands pointer-events-auto">
       {lead}
-      <nav aria-label="Places" role="tablist" className="frontier-places">
+      <nav aria-label={words.hud.places} role="tablist" className="frontier-places">
         {tabs.map((tab) => {
           const seasonGlory = tab.key === "season" && glory ? glory : undefined;
           return (

@@ -67,6 +67,7 @@ export default defineConfig({
     environmentMatchGlobs: [
       ["src/three/map-finish.test.ts", "jsdom"],
       ["src/three/ui/**/*.test.ts", "jsdom"],
+      ["src/three/game-ui/*.test.ts", "jsdom"],
       ["src/three/scenes/hexception-nature-places.test.ts", "jsdom"],
       ["src/three/managers/army-manager.defeated.test.ts", "jsdom"],
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
