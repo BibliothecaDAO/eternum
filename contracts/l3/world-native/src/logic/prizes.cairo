@@ -19,6 +19,8 @@ pub mod PrizesLogic {
     #[abi(embed_v0)]
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
     #[abi(embed_v0)]
+    impl DeepCaptures = RaceState::DeepCapturesImpl<ContractState>;
+    #[abi(embed_v0)]
     impl GloryWins = RaceState::GloryWinsImpl<ContractState>;
     #[storage]
     #[allow(starknet::colliding_storage_paths)]

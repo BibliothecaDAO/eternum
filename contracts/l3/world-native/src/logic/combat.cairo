@@ -250,44 +250,20 @@ fn complete_guard_capture(
     if defender.army.troops.count != 0 {
         return;
     }
-    let home = ResourceKey { game_id: key.game_id, entity_id: attacker.owner };
-    if let GuardSource::Guard((slot, _)) = defender.source {
-        crate::logic::deep_garrisons::record(slot, defender.home);
-        if attacker.troops.count == 0 {
-            return;
-        }
-        let size = if defender.home == 0 {
-            crate::logic::deep_sites::beast_size(target.key)
-        } else {
-            defender_before
-        };
-        crate::logic::quest_progress::guard_beaten(home, size, context.timestamp);
-        if crate::logic::guards::GuardState::next(target.key, crate::rules::DEEP_GUARD_SLOTS).is_some() {
-            return;
-        }
-        crate::logic::quest_progress::site_cleared(home, context.timestamp);
-    }
-    if attacker.troops.count != 0 {
-        claim_deep_site(target.key, attacker.owner, context.timestamp);
-    }
-}
-
-fn claim_deep_site(site: ResourceKey, home: u64, timestamp: u64) {
-    let previous_owner = crate::logic::structures::owner(site);
-    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
-    let new_owner = crate::logic::deep_garrisons::claim(site, home);
-    crate::logic::glory::win(
-        ResourceKey { game_id: site.game_id, entity_id: home },
-        crate::glory::GloryWin::Site((site.entity_id, held_by)),
-        timestamp,
-    );
-    crate::logic::stories::emit_entity_story(
-        site,
-        new_owner,
-        crate::ownership::Story::StructureCapturedStory(
-            crate::ownership::StructureCapturedStory { previous_owner, new_owner },
-        ),
-        timestamp,
+    let slot = match defender.source {
+        GuardSource::Guard((slot, _)) => Some(slot),
+        GuardSource::Empty => None,
+    };
+    let army_home = if attacker.troops.count == 0 {
+        0
+    } else {
+        attacker.owner
+    };
+    family::capture_deep_guard(
+        crate::deep::DeepCapture {
+            site: target.key, slot, defender_home: defender.home, defender_before, army_home,
+        },
+        context.timestamp,
     );
 }
 

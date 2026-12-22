@@ -137,6 +137,16 @@ pub fn clear_with_the_last_army(
     );
 }
 
+pub fn capture_deep_guard(taken: crate::deep::DeepCapture, timestamp: u64) {
+    crate::deep::IDeepCapturesDispatcherTrait::capture_deep_guard(
+        crate::deep::IDeepCapturesLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(taken.site.game_id, crate::slots::PRIZES),
+        },
+        taken,
+        timestamp,
+    );
+}
+
 pub fn uncover(actor: ContractAddress, army: ExplorerKey, tile: TileKey, context: ExecutionContext) {
     let occupant = crate::logic::map::occupancy(tile).expect('missing uncovered find');
     if !occupant.is_structure {

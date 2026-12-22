@@ -68,4 +68,7 @@ pub fn clear_with_the_last_army(
 }
 
 #[inline(always)]
+pub fn capture_deep_guard(_taken: crate::deep::DeepCapture, _timestamp: u64) {}
+
+#[inline(always)]
 pub fn uncover(_actor: ContractAddress, _army: ExplorerKey, _tile: TileKey, _context: ExecutionContext) {}
