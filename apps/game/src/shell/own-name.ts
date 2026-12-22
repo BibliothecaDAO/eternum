@@ -1,12 +1,16 @@
 import { unclaimedPlayerName } from "@bibliothecadao/eternum";
 import { UNCLAIMED_NAME } from "@bibliothecadao/types";
+import type { Session } from "@realms-world/identity";
 
-import { identityUsername, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 
 import { useRealmsPlayer } from "./herald";
 
+export const ownNameOf = (session: Session, account: string | null | undefined): string =>
+  identityUsername(session) ?? (account ? unclaimedPlayerName(account) : UNCLAIMED_NAME);
+
 export const useOwnName = (): string => {
-  const chosen = useIdentitySessionStore(({ session }) => identityUsername(session));
+  const { session } = useIdentitySession();
   const { data: account } = useRealmsPlayer();
-  return chosen ?? (account ? unclaimedPlayerName(account) : UNCLAIMED_NAME);
+  return session ? ownNameOf(session, account) : UNCLAIMED_NAME;
 };
