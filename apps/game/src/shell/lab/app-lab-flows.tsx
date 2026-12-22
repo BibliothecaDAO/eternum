@@ -1,6 +1,6 @@
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
@@ -36,60 +36,63 @@ import {
 
 const noop = () => undefined;
 
-const labConnectStep = (step: string | undefined): ReactNode => {
-  switch (step) {
-    case "start":
-    case "start-refused":
-    case "opening":
-      return (
-        <StartWindow
-          sending={false}
-          preparing={null}
-          opening={step === "opening" ? "discord" : null}
-          error={step === "start-refused" ? labRefusal("social", "account_not_linked") : null}
-          providers={SOCIAL_PROVIDERS}
-          onProvider={noop}
-          onEmail={noop}
-          onClose={noop}
-        />
-      );
-    case "code":
-    case "code-refused":
-      return (
-        <CodeWindow
-          email={LAB_SIGN_IN_EMAIL}
-          expiresAt={labCodeExpiry()}
-          checking={false}
-          sending={false}
-          error={step === "code-refused" ? labRefusal("code", "TOO_MANY_ATTEMPTS") : null}
-          onCode={async () => false}
-          onNewCode={noop}
-          onChangeEmail={noop}
-          onTyping={noop}
-          onClose={noop}
-        />
-      );
-    case "handoff":
-      return (
-        <HandoffWindow
-          provider="google"
-          checking={false}
-          preparing={false}
-          error={null}
-          onCode={async () => false}
-          onRetry={noop}
-          onTyping={noop}
-          onClose={noop}
-        />
-      );
-    case "name":
-    case "name-refused":
-    case "name-email":
-      return <NameNewAccount session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} onClose={noop} />;
-    default:
-      return null;
-  }
-};
+const labStart = (shown: Partial<Pick<ComponentProps<typeof StartWindow>, "opening" | "error">> = {}) => (
+  <StartWindow
+    sending={false}
+    preparing={null}
+    opening={null}
+    error={null}
+    providers={SOCIAL_PROVIDERS}
+    onProvider={noop}
+    onEmail={noop}
+    onClose={noop}
+    {...shown}
+  />
+);
+
+const labCode = (error: string | null) => (
+  <CodeWindow
+    email={LAB_SIGN_IN_EMAIL}
+    expiresAt={labCodeExpiry()}
+    checking={false}
+    sending={false}
+    error={error}
+    onCode={async () => false}
+    onNewCode={noop}
+    onChangeEmail={noop}
+    onTyping={noop}
+    onClose={noop}
+  />
+);
+
+const labName = (account: keyof typeof LAB_NEW_ACCOUNTS) => (
+  <NameNewAccount session={LAB_NEW_ACCOUNTS[account]} onClaimed={noop} onClose={noop} />
+);
+
+const LAB_CONNECT_STEPS = {
+  start: () => labStart(),
+  "start-refused": () => labStart({ error: labRefusal("social", "account_not_linked") }),
+  opening: () => labStart({ opening: "discord" }),
+  code: () => labCode(null),
+  "code-refused": () => labCode(labRefusal("code", "TOO_MANY_ATTEMPTS")),
+  handoff: () => (
+    <HandoffWindow
+      provider="google"
+      checking={false}
+      preparing={false}
+      error={null}
+      onCode={async () => false}
+      onRetry={noop}
+      onTyping={noop}
+      onClose={noop}
+    />
+  ),
+  name: () => labName("name"),
+  "name-refused": () => labName("name-refused"),
+  "name-email": () => labName("name-email"),
+} satisfies Record<string, () => ReactNode>;
+
+export type LabConnectStep = keyof typeof LAB_CONNECT_STEPS;
 
 /** A sign-in refusal as the player reads it: the identity service's code through the app's own sentence for it. */
 const labRefusal = (action: "social" | "code", code: string) =>
@@ -102,17 +105,20 @@ const labRefusal = (action: "social" | "code", code: string) =>
  * passing the rule or refused.
  */
 export const LabConnect = () => {
-  const { step } = useParams();
-  const shown = labConnectStep(step);
-  return shown ? <WindowStage>{shown}</WindowStage> : <LostPage />;
+  const { step = "" } = useParams();
+  if (!Object.hasOwn(LAB_CONNECT_STEPS, step)) return <LostPage />;
+  return <WindowStage>{LAB_CONNECT_STEPS[step as LabConnectStep]()}</WindowStage>;
 };
 
+export type LabDoorwayState = keyof typeof LAB_DOORWAYS | typeof FOUNDING;
+
+const FOUNDING = "founding";
 const LAB_DOORWAY_RESULTS = "/lab/app/season-over/results/0x5245414c4d53-3";
 
 export const LabDoorway = () => {
   const { state } = useParams();
   const now = useWallClockSeconds();
-  if (state === "founding") return <LabFounding />;
+  if (state === FOUNDING) return <LabFounding />;
   const view = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
   if (!view) return <LostPage />;
   return (
@@ -235,6 +241,8 @@ const LAB_PARTNER_STEPS = {
   failed: "failed",
 } as const satisfies Record<string, PartnerCheckStep>;
 
+export type LabPartnerState = keyof typeof LAB_PARTNER_STEPS;
+
 export const LabPartnerCheck = () => {
   const { state = "" } = useParams();
   if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <LostPage />;
@@ -243,7 +251,7 @@ export const LabPartnerCheck = () => {
       <PlacePage name="home" />
       <PartnerCheckCard
         partner="clash-of-coins"
-        step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
+        step={LAB_PARTNER_STEPS[state as LabPartnerState]}
         onCheck={noop}
         onClose={noop}
       />

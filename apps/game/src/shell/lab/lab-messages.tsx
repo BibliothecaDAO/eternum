@@ -55,7 +55,7 @@ const giftCard = (gifts: readonly AccountGift[]): ReactNode => (
   <GiftRevealCard gifts={gifts} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
 );
 
-const LAB_MESSAGES: Record<string, ReactNode> = {
+const LAB_MESSAGES = {
   alerts: <AlertsPopupCard ask={{ kind: "remind", act: noop, notNow: noop }} reason="calm" />,
   "alerts-attack": <AlertsPopupCard ask={{ kind: "remind", act: noop, notNow: noop }} reason="attack" />,
   "alerts-install": <AlertsPopupCard ask={{ kind: "install", act: noop, notNow: noop }} reason="calm" />,
@@ -70,7 +70,9 @@ const LAB_MESSAGES: Record<string, ReactNode> = {
   "gift-bunker": giftCard(LAB_GIFTS.bunker),
   "gift-season-one": giftCard(LAB_GIFTS.seasonOne),
   redeemed: <RedeemedCard granted="seal" questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />,
-};
+} satisfies Record<string, ReactNode>;
+
+export type LabMessageName = keyof typeof LAB_MESSAGES;
 
 export const LabMessage = () => {
   const { name = "" } = useParams();
@@ -78,7 +80,7 @@ export const LabMessage = () => {
   return (
     <PageAddress.Provider value="/">
       <PlacePage name="home" />
-      {LAB_MESSAGES[name]}
+      {LAB_MESSAGES[name as LabMessageName]}
     </PageAddress.Provider>
   );
 };
