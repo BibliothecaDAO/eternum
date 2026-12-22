@@ -56,4 +56,4 @@ test("all public commands start in an export without installed dependencies", as
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-}, 20_000);
+});

@@ -33,7 +33,8 @@
         "apps/herald-rs/check/record.ts",
         "apps/herald-rs/check/record-preconfirmed.ts",
         "apps/herald-rs/tables.ts",
-        "scripts/ci/run.ts"
+        "scripts/ci/run.ts",
+        "tooling/bun/real-engine-limit.ts"
       ],
       "paths": {
         "@bibliothecadao/eternum": [

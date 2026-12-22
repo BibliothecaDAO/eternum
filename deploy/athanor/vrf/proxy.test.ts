@@ -230,7 +230,7 @@ test("2000 distinct accounts on one IP bypass enrollment limits, which still cap
   } finally {
     f.close();
   }
-}, 30000);
+});
 
 test("one pending dispatch per account refuses overlap while another account proceeds", async () => {
   let release!: () => void, started!: () => void;
