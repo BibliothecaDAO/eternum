@@ -53,15 +53,10 @@ pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, a
     let context = crate::commands::ExecutionContext {
         timestamp: super::play_fixture::FIXTURE_START, ..crate::tests::context(d.games, 3),
     };
+    let (raiders, defenders) = (troop(d, attacker).unwrap(), troop(d, defender).unwrap());
     snforge_std::interact_with_state(
         d.games,
         || {
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: attacker }, home.entity_id, context,
-            );
-            crate::logic::deep_armies::enter(
-                ExplorerKey { game_id: 3, explorer_id: defender }, target.entity_id, context,
-            );
             let own = crate::logic::aspects::home_aspect(home);
             let packed = crate::logic::aspects::rules();
             let mut order = 1;
@@ -72,6 +67,12 @@ pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, a
                 crate::state::write().settlements.home_aspects,
                 (target.game_id, target.entity_id),
                 crate::aspects::order_aspect(packed, order),
+            );
+            crate::logic::deep_armies::enter(
+                ExplorerKey { game_id: 3, explorer_id: attacker }, raiders, context,
+            );
+            crate::logic::deep_armies::enter(
+                ExplorerKey { game_id: 3, explorer_id: defender }, defenders, context,
             );
         },
     );
