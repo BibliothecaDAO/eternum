@@ -55,7 +55,6 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
-    attributes: { "data-kit-sheet": "" },
     body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
     actions: view.asking ? undefined : view.foot(look),
   });
