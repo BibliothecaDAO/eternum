@@ -1616,7 +1616,7 @@ const WALLET_PAY_WORDS = {
   nothingPayable: (cents: number) =>
     `This wallet does not have ${formatDollars(cents)} in a supported token. Add funds or switch wallet.`,
   priceFailed: "Could not prepare this payment. Try again in a minute, or choose another token.",
-  declined: "Payment canceled in your wallet. Nothing was charged. Press Pay to try again.",
+  declined: "Payment canceled in your wallet. Nothing was charged.",
   switchChain: (chain: string) => `Switch your wallet to ${chain}, then press Pay again.`,
   readFailed: "Could not check your wallet balance. Try again.",
 } as const;
