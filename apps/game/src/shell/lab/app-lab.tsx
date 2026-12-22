@@ -281,7 +281,7 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN })),
     LAB_SCREENS[screen].signedIn,
   );
-  seedLabRosters(client, season?.game_id ?? 1, season ?? null);
+  seedLabRosters(client, season?.game_id ?? 1, season);
   for (const game of LAB_SCREENS[screen].games)
     if (game.aspect_members && game.game_id !== season?.game_id) seedLabRosters(client, game.game_id, game);
   seedLabSeasonReward(client, screen);
