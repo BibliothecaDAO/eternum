@@ -3,21 +3,21 @@
     "release": 52,
     "logic": {
       "season": "0x549567619b5bb7e9cf57363d580bab4f06895c9885b69ba739db59c574dcab4",
-      "map": "0x65800ef29b47bcfedbadc4244219eff0160bce73b346d1410e9b21390afb566",
+      "map": "0x30aa4a8e45281fec26c49bba600854523d8f5e557f18b392c24b1514f33ef5",
       "placement": "0x562315a366650ed8002cf55c16da54341a2b1108de83e14c37cb8585278c0b7",
-      "construction": "0x442392dd4f9ea14b74dbf0cbd61e3d014909c0ea79ed65f5713cf7f59ee27d7",
+      "construction": "0x3c3901778246b0b4bb5f9bfcb5c97c5707ff0a52eb97ac2eb2af6f5a94ce56c",
       "production": "0x162b4fbdf8aa2b3352f85c6c8acb039edd785a27ab5b278b035f8bea01e6d42",
-      "structures": "0x1c8dc035b3fb1b2004cb6a1d4bd6e7be3be890964c26f3bd968f447f1911f74",
-      "troops": "0xe1f17341cc562f47129110982af21bc8b1f80987de569e23ea8049da69e9b4",
+      "structures": "0x7400d2a5032b5a944cdda362230129d790567234fd421a0d796f9206fc580bc",
+      "troops": "0x5df8ffd296e20e3ad7c4737c0fa06e8b7594b14089322b75eca677164004b51",
       "settlement": "0x200efff86f3103d6b5b8ec20fb60a509409493658379a93f6aa9b9a3556b14c",
-      "resources": "0x7bdfa0c7bd043a6b148d03532fcc097d2d5c814744fe33883ce9095dd11a39e",
+      "resources": "0x72c87daa8bc7e459188d44844c0cc7bc3f65a62cc69fce113846275630f46e6",
       "economy": "0x1c5ce873a61f5993abe6f72fe75fbc2f0cce9e2dbca24f4e34e9e7348bf1d23",
       "prizes": "0x553763ad905f5ccad8ece52d71c4d815366eb04cfdedac304baa37840a52d1b",
       "registry": "0x7e36637721491aa069bbd731fae1319ee0ecea4e094abbd94146a7e49c56a5f",
-      "combat": "0x991d92388c5c639716ed750019ab3563a5c634529cc8b63989929ef15ee397",
+      "combat": "0x6b216bc9894611eec4d5b843693122bce1a10be5b986dc09b4abcfe401e30ae",
       "bridge": "0x2665f0bb1c07e68fcc648fe6142d486151dd134bca10b52955fb79feae5cb49",
-      "relics": "0x3a95fdd27c49b6ba8b0fd4d4abd7005e018f8518f77dbeaac8a3e2b86eced96",
-      "movement": "0x35cedf1ff578b5b3a80bc0d4df436a2fea6d101d068b09b6278d3325b0bd337"
+      "relics": "0x16a37a99cc16dfa7ab0dc00bc8f34208194d40f0ca2eb7d0c1ffde029705c1",
+      "movement": "0x12fc65e4a48ba4006bf687070d16dac63ad8df8d22e2a650daef8d272e1a146"
     }
   },
   "blitz": {
@@ -29,15 +29,15 @@
       "construction": "0x1f7c0c42bda45b61f5eb2426a79de88afc4613b3e917956b674601ca5d50a14",
       "production": "0x4fa01def9d71598f7cd639b7f59d0670f6780eda11b213605e87c4e18c07d80",
       "structures": "0x6ef845423de7fc7519e066009c8719df65f1d76df06998d686e7a2d1f4675ce",
-      "troops": "0x6e555a845e852d45e85bec2331ab9cc6c1a94dbe5f699832688fefcb6ce496a",
+      "troops": "0x56ea48d7e9d3b1e10f1a191ac059e8829597ede5947abd90db9cbfd4c36e58c",
       "settlement": "0x123d0273d2b689d82fae7c1d596cec4e7f3d17c0194e9e7a6c2cc1240f97c63",
       "resources": "0x29ae0518b331583519b26cac6435e874fbea3e1aa59479b40e440199839991e",
       "economy": "0x5f992e5062c21374e102adbe66a578b6a25be9300b57e848ec2e45d88a7ab7d",
       "prizes": "0x3fbbd13dbc643c74dcb5f9e76ec4dbbb5de78fc614e710c65dff7fb4b2720c1",
       "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
-      "combat": "0x3d0c0c16f6a98cf75f61ad834a2d248eded07f7bfe3fbdf305298905e7cc594",
+      "combat": "0x23edaf3a7f601732244ea211d9d858ee068b18be084ff4605e7523cd282477b",
       "bridge": "0x18db7deea04332076e9b541596be330cae49d7a3a699ec36869d6580a13124d",
-      "relics": "0x3d394cd477324126a72aaecee11d036ea9ed3a0222a427b1f3a837d1d7f1995",
+      "relics": "0x206b6fbe6f7e97274cabf0f11e342f81378d92ac6954da36367f7ce8c603a2c",
       "movement": "0x2de1eb6e9bc0a1142d0276df31fa903ee97ea4db4b039bf0eda2f0f3fc7c84f"
     }
   }

@@ -33,9 +33,14 @@ export const nativeRuleConstants = {
   "DEEP_GUARD_SLOTS": 4
 } as const;
 export const nativeRingConstants = {
+  "VEIL": 1,
   "RING_COUNT": 3,
   "DARK": 4,
-  "RING_WIDTH_STEPS": 5
+  "RING_WIDTH_STEPS": 5,
+  "VEIL_BOSS_POINTS_BASE": 10,
+  "VEIL_BOSS_POINTS_LIMIT": 30,
+  "VEIL_BOSS_TROOPS_PER_POINT": 1000,
+  "VEIL_BOSS_FIRST_RING_PERCENT": 50
 } as const;
 export const nativeQuestConstants = {
   "HUNT": 0,
@@ -430,4 +435,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "2f8bf77f46ac85cf044c5f2f185777155dcbc9668f5238b40553f21f60efc3ca";
+export const nativeBalanceIdentity = "711eea0e79eea2c6920f26ea414bdc3cbd573acc593265b2890fb47220e74528";

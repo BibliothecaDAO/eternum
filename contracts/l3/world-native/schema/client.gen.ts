@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "8901fdc7f4e7c1e372a0160e88ed794770416fe206b04dfb1be4fe3cef538a41";
+export const nativeFactSchemaIdentity = "1152a8dcab5121722339d85f0b1803aa5e9b881b629324077a3f4731898d6972";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -27,6 +27,7 @@ export const nativeIdentifiers = {
     "DEEP_GUARD_SLOTS": 4
   },
   "ring": {
+    "VEIL": 1,
     "RING_COUNT": 3,
     "DARK": 4
   },
@@ -149,6 +150,7 @@ export enum NativeStructureCategory {
   Ruin = 10,
   Beasts = 11,
   DeepSite = 12,
+  VeilBoss = 13,
 }
 /** Tile occupiers named in src/taxonomy.cairo. */
 export enum NativeTileOccupier {
@@ -182,6 +184,7 @@ export enum NativeTileOccupier {
   DormantSpire = 45,
   DeepSite = 46,
   SupplyPost = 47,
+  VeilBoss = 48,
   Rift = 42,
   Ruin = 43,
   Beasts = 44,
@@ -223,6 +226,7 @@ export interface NativeRows {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint; readonly allowed: boolean };
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
+  VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly kind: "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk"; readonly points: number; readonly troops_counted: bigint; readonly site_id: bigint; readonly beaten: boolean };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
@@ -342,6 +346,7 @@ export interface NativeKeys {
   GuildWhitelist: { readonly game_id: number; readonly guild_id: bigint; readonly player: bigint };
   DepositSource: { readonly game_id: number };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
+  VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
@@ -539,6 +544,42 @@ export const nativeFactModels = {
       },
       "value": "zero",
       "meaning": "No eligible Spire reveals on this home, day and layer yet."
+    }
+  },
+  "VeilBoss": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "epoch"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "epoch": "u64",
+      "kind": {
+        "enum": [
+          "Hydra",
+          "Wyvern",
+          "Ammit",
+          "Kappa",
+          "Kitsune",
+          "Basilisk"
+        ]
+      },
+      "points": "u8",
+      "troops_counted": "u128",
+      "site_id": "u64",
+      "beaten": "boolean"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "No army of this home has landed in the Veil on this day."
     }
   },
   "ExpeditionDark": {
@@ -3004,6 +3045,12 @@ export const nativeSyncScopes = {
     "epoch": "epoch"
   },
   "ExpeditionSpire": {
+    "realms": [
+      "structure_id"
+    ],
+    "epoch": "epoch"
+  },
+  "VeilBoss": {
     "realms": [
       "structure_id"
     ],

@@ -285,6 +285,12 @@
       ],
       "epoch": "epoch"
     },
+    "VeilBoss": {
+      "realms": [
+        "structure_id"
+      ],
+      "epoch": "epoch"
+    },
     "ExpeditionDark": {
       "regions": [
         {
@@ -401,7 +407,8 @@
     "Rift": 9,
     "Ruin": 10,
     "Beasts": 11,
-    "DeepSite": 12
+    "DeepSite": 12,
+    "VeilBoss": 13
   },
   "tileOccupiers": {
     "None": 0,
@@ -434,6 +441,7 @@
     "DormantSpire": 45,
     "DeepSite": 46,
     "SupplyPost": 47,
+    "VeilBoss": 48,
     "Rift": 42,
     "Ruin": 43,
     "Beasts": 44

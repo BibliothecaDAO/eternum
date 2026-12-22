@@ -21,6 +21,7 @@
       "DEEP_GUARD_SLOTS": 4
     },
     "ring": {
+      "VEIL": 1,
       "RING_COUNT": 3,
       "DARK": 4
     },
@@ -2491,6 +2492,71 @@
         },
         "value": "zero",
         "meaning": "No eligible Spire reveals on this home, day and layer yet."
+      }
+    },
+    {
+      "name": "VeilBoss",
+      "identity": "0x5665696c426f7373",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "epoch",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind",
+          "id": "0x6b696e64",
+          "feltLength": 1
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8",
+          "id": "0x706f696e7473",
+          "feltLength": 1
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128",
+          "id": "0x74726f6f70735f636f756e746564",
+          "feltLength": 1
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 5,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "No army of this home has landed in the Veil on this day."
       }
     },
     {
@@ -12225,6 +12291,62 @@
         }
       ]
     },
+    "world_native::veil_boss::VeilBoss": {
+      "type": "struct",
+      "name": "world_native::veil_boss::VeilBoss",
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::veil_boss::VeilBossKind"
+        },
+        {
+          "name": "points",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "troops_counted",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::veil_boss::VeilBossKind": {
+      "type": "enum",
+      "name": "world_native::veil_boss::VeilBossKind",
+      "variants": [
+        {
+          "name": "Hydra",
+          "type": "()"
+        },
+        {
+          "name": "Wyvern",
+          "type": "()"
+        },
+        {
+          "name": "Ammit",
+          "type": "()"
+        },
+        {
+          "name": "Kappa",
+          "type": "()"
+        },
+        {
+          "name": "Kitsune",
+          "type": "()"
+        },
+        {
+          "name": "Basilisk",
+          "type": "()"
+        }
+      ]
+    },
     "world_native::village::SettleVillage": {
       "type": "struct",
       "name": "world_native::village::SettleVillage",
@@ -12300,5 +12422,5 @@
       ]
     }
   },
-  "identity": "8901fdc7f4e7c1e372a0160e88ed794770416fe206b04dfb1be4fe3cef538a41"
+  "identity": "1152a8dcab5121722339d85f0b1803aa5e9b881b629324077a3f4731898d6972"
 }

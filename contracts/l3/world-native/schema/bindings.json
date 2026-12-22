@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "8901fdc7f4e7c1e372a0160e88ed794770416fe206b04dfb1be4fe3cef538a41",
+  "schemaIdentity": "1152a8dcab5121722339d85f0b1803aa5e9b881b629324077a3f4731898d6972",
   "commandAbi": [
     {
       "type": "interface",
@@ -1169,6 +1169,10 @@
     },
     {
       "name": "ExpeditionSpire",
+      "scope": "game"
+    },
+    {
+      "name": "VeilBoss",
       "scope": "game"
     },
     {
