@@ -45,6 +45,12 @@ export interface RendererBackend {
   setLens?(lens: Lens | null): void;
 }
 
+export interface RendererView {
+  antialias: boolean;
+  setsCanvasStyle: boolean;
+  size(): [width: number, height: number];
+}
+
 export interface RendererOverlayPass {
   camera: Camera;
   name?: string;
@@ -133,7 +139,7 @@ export interface RendererSurfaceLike {
   setMRT?(mrtNode: unknown): void;
   setPixelRatio(pixelRatio: number): void;
   setRenderTarget?(target: RenderTarget | null): void;
-  setSize(width: number, height: number): void;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
   shadowMap: {
     enabled: boolean;
     type: number;

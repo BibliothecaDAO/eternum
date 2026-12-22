@@ -18,6 +18,7 @@ import {
   type RendererDeviceLostEvent,
   type RendererFramePipeline,
   type RendererFallbackReason,
+  type RendererView,
 } from "./renderer-backend";
 import type { RendererBuildMode } from "./renderer-build-mode";
 import { recordRendererStartupTiming } from "./perf/renderer-startup-telemetry";
@@ -63,6 +64,7 @@ interface WebGPURendererDevice {
 
 interface WebGPURendererBackendDependencies {
   createRenderer(input: {
+    antialias: boolean;
     forceWebGL: boolean;
     pixelRatio: number;
     signal: AbortSignal;
@@ -79,6 +81,7 @@ interface WebGpuRendererModules {
 }
 
 async function createDefaultWebGPURenderer(input: {
+  antialias: boolean;
   forceWebGL: boolean;
   pixelRatio: number;
   signal: AbortSignal;
@@ -93,6 +96,7 @@ async function createDefaultWebGPURenderer(input: {
   const forceWebGL = input.forceWebGL;
   const rendererCreateStartedAt = performance.now();
   const renderer = new WebGPURenderer({
+    antialias: input.antialias,
     forceWebGL,
     powerPreference: "high-performance",
   }) as unknown as WebGPURendererSurface;
@@ -388,6 +392,12 @@ function renderClearedMainScene(
   }
 }
 
+const WINDOW_VIEW: RendererView = {
+  antialias: false,
+  setsCanvasStyle: true,
+  size: () => [window.innerWidth, window.innerHeight],
+};
+
 export function createWebGPURendererBackend(
   options: {
     isMobileDevice: boolean;
@@ -395,6 +405,7 @@ export function createWebGPURendererBackend(
     pixelRatio: number;
     settleGraphics: (device: GraphicsDevice) => void;
     requestedMode: RendererBuildMode;
+    view?: RendererView;
   },
   dependencies: Partial<WebGPURendererBackendDependencies> = defaultDependencies,
 ): RendererBackend {
@@ -402,6 +413,7 @@ export function createWebGPURendererBackend(
     ...defaultDependencies,
     ...dependencies,
   } satisfies WebGPURendererBackendDependencies;
+  const view = options.view ?? WINDOW_VIEW;
   let renderer: RendererSurfaceLike | undefined;
   let finish: SceneFinish | undefined;
   let requestedPixelRatio = options.pixelRatio;
@@ -409,8 +421,9 @@ export function createWebGPURendererBackend(
   const sizeRenderer = (width: number, height: number) => {
     if (!renderer) return;
     renderer.setPixelRatio(fitPixelRatioToDevice(requestedPixelRatio, width, height, maxTextureSize));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, view.setsCanvasStyle);
   };
+  const sizeToView = () => sizeRenderer(...view.size());
   let cleanupDeviceDiagnostics: (() => void) | undefined;
 
   const startRendererLane = async (forceWebGL: boolean): Promise<InitializedRendererLane> => {
@@ -427,6 +440,7 @@ export function createWebGPURendererBackend(
 
     const startupPromise = (async (): Promise<InitializedRendererLane> => {
       createdRenderer = await resolvedDependencies.createRenderer({
+        antialias: view.antialias,
         forceWebGL,
         pixelRatio: options.pixelRatio,
         signal: abortController.signal,
@@ -438,7 +452,7 @@ export function createWebGPURendererBackend(
 
       try {
         createdRenderer.renderer.setPixelRatio(options.pixelRatio);
-        createdRenderer.renderer.setSize(window.innerWidth, window.innerHeight);
+        createdRenderer.renderer.setSize(...view.size(), view.setsCanvasStyle);
         const rendererInitStartedAt = resolvedDependencies.now();
         const initializingRenderer = createdRenderer.renderer;
         try {
@@ -562,7 +576,7 @@ export function createWebGPURendererBackend(
         cleanupDeviceDiagnostics = lane.releaseDeviceDiagnostics;
         renderer = lane.renderer;
         maxTextureSize = readMaxTextureSize(lane.renderer);
-        sizeRenderer(window.innerWidth, window.innerHeight);
+        sizeToView();
         const device = {
           drawsWithWebGpu: lane.activeMode === "webgpu",
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
@@ -591,9 +605,7 @@ export function createWebGPURendererBackend(
       renderer.setRenderTarget?.(null);
       renderer.setMRT?.(null);
       try {
-        renderMainFrameWithRecovery(renderer, finish, pipeline, () =>
-          sizeRenderer(window.innerWidth, window.innerHeight),
-        );
+        renderMainFrameWithRecovery(renderer, finish, pipeline, sizeToView);
         renderRendererOverlayPasses(renderer, pipeline);
       } finally {
         renderer.setRenderTarget?.(previousTarget ?? null);

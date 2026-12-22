@@ -140,7 +140,7 @@ function shouldWaitForRendererLabels(input: Pick<RunRendererAnimationTickInput, 
   return !input.isLabelRuntimeReady;
 }
 
-function resolveRendererAnimationFrameState(
+export function resolveRendererAnimationFrameState(
   input: Pick<RunRendererAnimationTickInput, "getCurrentTime" | "lastTime" | "lastFrameTime" | "targetFPS">,
 ): RendererAnimationFrameState {
   const currentTime = input.getCurrentTime();

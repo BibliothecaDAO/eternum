@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { canDraw3d } from "@/three/renderer-backend";
+import { hrefAfterDeviceLoss } from "@/three/renderer-device-loss-recovery";
 import type { AspectRaceRendererHandle } from "@/three/race/aspect-race-renderer";
 import type { RaceDeep, RaceTowerEntry, TowerPlateAnchor } from "@/three/race/aspect-race-world";
+import { IS_MOBILE } from "@/ui/config";
 import { lateLoads } from "@/utils/late-loads";
 
 export interface RaceSceneViewer {
@@ -17,13 +19,15 @@ export interface ShownRaceScene {
 }
 
 interface RaceScene {
-  canvas: HTMLCanvasElement;
+  href: string;
+  host: HTMLElement;
+  deep: RaceDeep;
   standings: readonly RaceTowerEntry[];
   finishHeight: number;
   handle: AspectRaceRendererHandle | null;
   viewer: RaceSceneViewer | null;
   active: boolean;
-  ready: boolean;
+  deviceLost: boolean;
   released: boolean;
 }
 
@@ -36,23 +40,23 @@ export function showRaceScene(
   race: { standings: readonly RaceTowerEntry[]; finishHeight: number; deep: RaceDeep },
   viewer: RaceSceneViewer,
 ): ShownRaceScene {
-  const shown = scene ?? buildRaceScene(race);
+  const shown = scene ?? openRaceScene(host, race);
+  shown.host = host;
   shown.viewer = viewer;
-  host.prepend(shown.canvas);
   setStandings(shown, race.standings, race.finishHeight);
-  if (shown.ready) viewer.onReady();
+  placeCanvas(shown);
   return {
     setStandings: (standings, finishHeight) => setStandings(shown, standings, finishHeight),
     setActive: (active) => {
       shown.active = active;
-      syncPaused(shown);
+      syncDrawing(shown);
     },
     hide: () => {
       if (shown.viewer !== viewer) return;
       shown.viewer = null;
       shown.active = false;
-      syncPaused(shown);
-      shown.canvas.remove();
+      syncDrawing(shown);
+      shown.handle?.canvas.remove();
     },
   };
 }
@@ -66,57 +70,81 @@ export const useRaceSceneHeld = (): void => {
 export function releaseRaceScene(): void {
   if (!scene) return;
   scene.released = true;
-  scene.handle?.dispose();
-  scene.canvas.remove();
+  discardHandle(scene);
   scene = null;
 }
 
-function buildRaceScene(race: { standings: readonly RaceTowerEntry[]; finishHeight: number; deep: RaceDeep }) {
-  const canvas = document.createElement("canvas");
-  canvas.className = "race-stage__canvas";
-  const built: RaceScene = {
-    canvas,
+function openRaceScene(
+  host: HTMLElement,
+  race: { standings: readonly RaceTowerEntry[]; finishHeight: number; deep: RaceDeep },
+): RaceScene {
+  const opened: RaceScene = {
+    href: window.location.href,
+    host,
+    deep: race.deep,
     standings: race.standings,
     finishHeight: race.finishHeight,
     handle: null,
     viewer: null,
     active: false,
-    ready: false,
+    deviceLost: false,
     released: false,
   };
-  scene = built;
+  scene = opened;
+  mountRenderer(opened);
+  return opened;
+}
+
+function mountRenderer(shown: RaceScene): void {
+  shown.deviceLost = false;
   const failed = (cause: unknown) => {
-    if (built.released) return;
-    built.viewer?.onError(cause);
-    if (scene === built) releaseRaceScene();
+    if (shown.released) return;
+    shown.viewer?.onError(cause);
+    if (scene === shown) releaseRaceScene();
   };
   void lateLoads
     .load(() => import("@/three/race/aspect-race-renderer"))
     .then(({ mountAspectRaceRenderer }) =>
       mountAspectRaceRenderer({
-        canvas,
-        standings: built.standings,
-        finishHeight: built.finishHeight,
-        deep: race.deep,
-        onAnchors: (anchors) => built.viewer?.onAnchors(anchors),
-        onError: failed,
-        onReady: () => {
-          built.ready = true;
-          built.viewer?.onReady();
+        isMobileDevice: IS_MOBILE,
+        search: new URL(shown.href).search,
+        size: () => [Math.max(1, shown.host.clientWidth), Math.max(1, shown.host.clientHeight)],
+        standings: shown.standings,
+        finishHeight: shown.finishHeight,
+        deep: shown.deep,
+        onAnchors: (anchors) => shown.viewer?.onAnchors(anchors),
+        onDeviceLost: ({ activeMode }) => {
+          shown.href = hrefAfterDeviceLoss(activeMode, shown.href);
+          shown.deviceLost = true;
+          syncDrawing(shown);
         },
+        onError: failed,
       }),
     )
     .then((handle) => {
-      if (built.released) {
+      if (shown.released) {
         handle.dispose();
         return;
       }
-      built.handle = handle;
-      handle.setStandings(built.standings, built.finishHeight);
-      syncPaused(built);
+      handle.canvas.className = "race-stage__canvas";
+      shown.handle = handle;
+      handle.setStandings(shown.standings, shown.finishHeight);
+      placeCanvas(shown);
+      syncDrawing(shown);
     })
     .catch(failed);
-  return built;
+}
+
+function placeCanvas(shown: RaceScene): void {
+  if (!shown.handle || !shown.viewer) return;
+  shown.host.prepend(shown.handle.canvas);
+  shown.viewer.onReady();
+}
+
+function discardHandle(shown: RaceScene): void {
+  shown.handle?.dispose();
+  shown.handle?.canvas.remove();
+  shown.handle = null;
 }
 
 function setStandings(shown: RaceScene, standings: readonly RaceTowerEntry[], finishHeight: number): void {
@@ -125,6 +153,11 @@ function setStandings(shown: RaceScene, standings: readonly RaceTowerEntry[], fi
   shown.handle?.setStandings(standings, finishHeight);
 }
 
-function syncPaused(shown: RaceScene): void {
-  shown.handle?.setPaused(!shown.active);
+function syncDrawing(shown: RaceScene): void {
+  if (shown.deviceLost && shown.active && shown.handle) {
+    discardHandle(shown);
+    mountRenderer(shown);
+    return;
+  }
+  shown.handle?.setPaused(!shown.active || shown.deviceLost);
 }
