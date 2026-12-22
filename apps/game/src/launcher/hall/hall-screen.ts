@@ -180,7 +180,7 @@ function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): 
       ],
       { gap: GAP },
     );
-  if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
+  if (page.tab === "wallet" && page.wallet.wallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
 }
@@ -346,12 +346,12 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
     { gap: GAP, align: "stretch" },
   ),
   view.unread && serviceFailure("ledger", view.unread),
-  !view.hasWallet &&
+  !view.wallet &&
     !view.unread &&
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
-  view.hasWallet &&
+  view.wallet &&
     listRow({
       key: "spend-lords",
       lead: [icon(iconUrl("shop"), ROW_ICON)],
@@ -360,6 +360,16 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
       wraps: true,
       end: [icon(iconUrl("arrow-right"), ARROW)],
       press: () => open(FRAGMENTS_PATH),
+    }),
+  view.wallet &&
+    linkWallet &&
+    listRow({
+      key: "linked-wallet",
+      lead: [icon(iconUrl("lock"), ROW_ICON)],
+      title: view.wallet.name,
+      detail: shortAddress(view.wallet.address),
+      end: [icon(iconUrl("arrow-right"), ARROW)],
+      press: linkWallet,
     }),
   view.backup && backupRow(view.backup, changeBackup),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),

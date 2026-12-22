@@ -1,7 +1,9 @@
 import { formatShort } from "@bibliothecadao/types";
-import type { WalletStanding } from "@realms-world/identity";
+import { isSameStarknetAddress, type WalletStanding } from "@realms-world/identity";
 
+import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
+import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletStanding } from "@/hooks/context/wallet-standing";
 import { useCopy } from "@/hooks/use-copy";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
@@ -20,9 +22,16 @@ import { type SeasonRewardState, useCurrentSeasonReward } from "@/shell/value/se
 import { useLordsBalance } from "@/shell/value/use-lords-balance";
 import { usePayer } from "@/shell/value/use-payer";
 
+import { words } from "@/ui/design-system/kit/words";
+
 import { useReportedFailure } from "../windows/service-failure";
 
 export type WalletLine = (AccountHistoryRow & { kind: "credit" }) | (PurchaseRow & { kind: "purchase" });
+
+export interface LinkedWallet {
+  name: string;
+  address: string;
+}
 
 export interface BackupRow {
   wallet: string | null;
@@ -31,7 +40,7 @@ export interface BackupRow {
 export interface HallWalletView {
   lords: string | null;
   fragments: string | null;
-  hasWallet: boolean;
+  wallet: LinkedWallet | null;
   backup: BackupRow | null;
   unread: (() => void) | null;
   reward: SeasonRewardState | null;
@@ -44,6 +53,9 @@ export interface HallWalletView {
 export const useHallWallet = (owner: string): HallWalletView => {
   const identity = useIdentitySession();
   const { payer, failed, retry } = usePayer();
+  const { wallet: own } = useDefaultWallet();
+  const linked = identity.status === "signed-in" ? payoutAddressOf(identity.session.user) : null;
+  const paidTo = linked ?? payer ?? null;
   const { standing } = useWalletStanding();
   const { lords } = useLordsBalance(payer ?? null);
   const games = useDirectory().data?.games ?? [];
@@ -56,7 +68,7 @@ export const useHallWallet = (owner: string): HallWalletView => {
   return {
     lords: lords === null ? null : lordsShortTextOf(lords),
     fragments: fragments === null ? null : formatShort(fragments),
-    hasWallet: Boolean(payer),
+    wallet: paidTo ? { name: walletNameOf(paidTo, own?.address), address: paidTo } : null,
     backup: backupRowOf(standing),
     unread: failed ? retry : null,
     reward,
@@ -71,6 +83,9 @@ export const useHallWallet = (owner: string): HallWalletView => {
     copying,
   };
 };
+
+const walletNameOf = (address: string, own: string | undefined): string =>
+  own && isSameStarknetAddress(address, own) ? words.wallet.realmsWallet : words.wallet.starknetWallet;
 
 const backupRowOf = (standing: WalletStanding | undefined): BackupRow | null => {
   if (!standing || standing.takenOver) return null;

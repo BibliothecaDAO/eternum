@@ -449,7 +449,7 @@ it("names another player's Realm from its Aspect's roster, and says they have no
   await settled(() => expect(none.page.textContent).toContain(words.hall.noRealm));
 });
 
-it("puts the Shop before sending LORDS out, and names the backup wallet with the way to change it", async () => {
+it("puts the Shop before sending LORDS out, and names the backup wallet with the way to remove it", async () => {
   noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
   vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.held);
   const { page } = await openHall(WALLET_PATH);
@@ -459,4 +459,13 @@ it("puts the Shop before sending LORDS out, and names the backup wallet with the
   expect(said.indexOf(words.wallet.spendLords)).toBeLessThan(said.indexOf(words.hall.sendLords));
   await press(page, words.wallet.backup.remove);
   await settled(() => expect(document.body.textContent).toContain(words.wallet.backup.removeLine));
+});
+
+it("lets a player with a linked wallet replace it, unlink it or recover it", async () => {
+  noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
+  await signedIn(playerNamed("Maelis", LAB_REALMS_WALLET.address));
+  const { page } = await openHall(WALLET_PATH);
+  await press(page, words.wallet.realmsWallet);
+  for (const change of [words.wallet.replace, words.wallet.unlink, words.wallet.lostPasskey])
+    await settled(() => expect(buttonSaying(document.body, change)).toBeDefined());
 });
