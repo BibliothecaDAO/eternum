@@ -99,8 +99,9 @@ function resource(store: LabScenario["store"], resource: ResourcesIds, balance: 
 }
 
 function drawQuestsFrom(store: LabScenario["store"], seed: bigint) {
-  const [key, game] = [...store.entries("GameRegistry")][0]!;
-  store.applyFacts([{ model: "GameRegistry", key, value: { ...game, seed } }] as never);
+  const game = store.require("GameRegistry", { game_id: 1 });
+  const key = store.wireKeyOf("GameRegistry", { game_id: 1 })!;
+  store.applyFacts([{ model: "GameRegistry", key, value: wire({ ...game, seed }) }]);
 }
 
 function completedQuest(store: LabScenario["store"], startsAt: number) {
