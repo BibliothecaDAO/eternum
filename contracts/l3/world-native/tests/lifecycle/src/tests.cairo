@@ -15,6 +15,7 @@ mod entry;
 mod expedition_spires;
 
 mod frontier_extension;
+mod homecoming;
 
 mod quest_producers;
 mod quests;

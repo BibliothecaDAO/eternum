@@ -129,6 +129,7 @@ export const nativeResearchConstants = {
   "DOCTRINE_KNIGHTS": 1,
   "DOCTRINE_ARCHERS": 2,
   "DOCTRINE_SCOUTS": 3,
+  "HOMECOMING_RESEARCH": 9,
   "OATH_SLOTS_FIRST": 1,
   "STOREROOM": 2,
   "WORKSHOP": 25,

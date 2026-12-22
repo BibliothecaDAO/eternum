@@ -329,9 +329,39 @@ pub mod ResourcesLogic {
     }
     #[cfg(not(feature: "blitz"))]
     #[abi(embed_v0)]
-    impl CartUnloading of crate::resources::ICartUnloading<ContractState> {
+    impl RealmStores of crate::resources::IRealmStores<ContractState> {
         fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
             self.resources.unload_cart(key, timestamp.try_into().unwrap());
+        }
+        fn bring_troops_home(
+            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ResourceAmount>,
+        ) {
+            let level = crate::logic::research::level(home, crate::research::HOMECOMING_RESEARCH);
+            if level == 0 {
+                return;
+            }
+            let nightfall = crate::logic::army_days::nightfall(crate::logic::game::game(home.game_id), day);
+            let before = crate::logic::stores::homecoming(home, day);
+            let mut returned = before;
+            for army in survivors {
+                let troop = *army.resource_type;
+                let coming = crate::resources::troops_coming_home(
+                    *army.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
+                );
+                let stored = self
+                    .resources
+                    .grant_resource(
+                        home,
+                        troop,
+                        coming,
+                        crate::logic::resources::rule(troop).unit_weight,
+                        nightfall.try_into().unwrap(),
+                    );
+                returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
+            }
+            if returned != before {
+                crate::logic::stores::write_homecoming(home, returned);
+            }
         }
     }
 

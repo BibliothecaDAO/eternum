@@ -10,6 +10,10 @@ pub fn today(game: crate::game::GameRegistry, timestamp: u64) -> u64 {
     }
 }
 
+pub fn nightfall(game: crate::game::GameRegistry, day: u64) -> u64 {
+    crate::days::day_at_index(game, crate::clock::day_unit_seconds(game), day).end
+}
+
 pub fn require(key: ExplorerKey) -> u64 {
     if crate::rules::DAYS_IN_PLAY {
         crate::state::read().troops.army_days.read((key.game_id, key.explorer_id)).expect('missing army day')

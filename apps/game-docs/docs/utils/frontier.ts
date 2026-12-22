@@ -811,6 +811,8 @@ export const FRONTIER = {
     doctrineStep: pct(researchPreset.doctrineStepBps),
     stamina: researchFigures(research.STAMINA_RESEARCH),
     rations: researchFigures(research.RATIONS_RESEARCH),
+    homecoming: researchFigures(research.HOMECOMING_RESEARCH),
+    homecomingStep: pct(researchPreset.homecomingStepBps),
     oathSlots: oathSlotResearch,
     lore: researchFigures(research.LORE_RESEARCH).levels,
     ladderLevels: n(PRICED_RESEARCH_LEVELS),

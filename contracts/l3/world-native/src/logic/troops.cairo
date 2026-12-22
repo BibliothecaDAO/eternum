@@ -800,10 +800,7 @@ pub mod TroopsLogic {
 
             self.authorize(game_id, context);
             let home = crate::logic::troops::owned_structure(game_id, command.structure_id, actor);
-            self
-                .expire_home_armies(
-                    ResourceKey { game_id, entity_id: command.structure_id }, context.timestamp, context,
-                );
+            super::expire_home_armies(ResourceKey { game_id, entity_id: command.structure_id }, context);
             self
                 .pay_troops(
                     game_id,
@@ -931,7 +928,16 @@ pub mod TroopsLogic {
             explorer: ExplorerTroops,
             context: crate::commands::ActionContext,
         ) {
-            super::expire_explorer(key, explorer, crate::commands::execution_context(key.game_id, context));
+            let day = crate::logic::army_days::require(key);
+            let context = crate::commands::execution_context(key.game_id, context);
+            if let Some(survivors) = super::expire_explorer(key, explorer, context) {
+                crate::logic::stores::send_troops_home(
+                    ResourceKey { game_id: key.game_id, entity_id: explorer.owner }, day, array![survivors].span(),
+                );
+            }
+        }
+        fn expire_home_armies(ref self: ContractState, home: ResourceKey, context: crate::commands::ActionContext) {
+            super::expire_home_armies(home, crate::commands::execution_context(home.game_id, context));
         }
         fn command_explorer(
             self: @ContractState,
@@ -1013,24 +1019,6 @@ pub mod troop_helpers {
                 today,
                 crate::expeditions::VEIL,
             )
-        }
-
-        fn expire_home_armies(
-            ref self: TContractState,
-            home: ResourceKey,
-            timestamp: u64,
-            game_context: crate::commands::ExecutionContext,
-        ) {
-            let today = crate::logic::army_days::today(game_context.game.unbox(), timestamp);
-            for id in crate::logic::troops::home_armies(home) {
-                let key = ExplorerKey { game_id: home.game_id, explorer_id: *id };
-                let explorer = crate::logic::troops::explorer(key).expect('missing home army');
-                if crate::logic::army_days::require(key) != today {
-                    super::expire_explorer(key, explorer, game_context);
-                } else if crate::logic::deep_armies::is_dead(key, explorer, game_context) {
-                    super::reap_deep_explorer(key, explorer, game_context);
-                }
-            }
         }
 
         fn reveal_depth_arrival(
@@ -1188,15 +1176,45 @@ pub fn command_explorer(
     )
 }
 
-fn expire_explorer(key: ExplorerKey, mut explorer: ExplorerTroops, context: crate::commands::ExecutionContext) {
+#[inline(never)]
+fn expire_home_armies(home: ResourceKey, context: crate::commands::ExecutionContext) {
+    let today = crate::logic::army_days::today(context.game.unbox(), context.timestamp);
+    let mut ended = today;
+    let mut survivors = array![];
+    for id in home_armies(home) {
+        let key = ExplorerKey { game_id: home.game_id, explorer_id: *id };
+        let army = explorer(key).expect('missing home army');
+        let day = crate::logic::army_days::require(key);
+        if day != today {
+            ended = day;
+            if let Some(troops) = expire_explorer(key, army, context) {
+                survivors.append(troops);
+            }
+        } else if crate::logic::deep_armies::is_dead(key, army, context) {
+            reap_deep_explorer(key, army, context);
+        }
+    }
+    crate::logic::stores::send_troops_home(home, ended, survivors.span());
+}
+
+#[inline(never)]
+fn expire_explorer(
+    key: ExplorerKey, mut explorer: ExplorerTroops, context: crate::commands::ExecutionContext,
+) -> Option<crate::resources::ResourceAmount> {
     let today = crate::logic::army_days::today(context.game.unbox(), context.timestamp);
     assert!(crate::logic::army_days::require(key) < today, "army has not expired");
     explorer = crate::logic::army_slots::resolve(key, explorer, None);
     explorer = crate::logic::deep_armies::settle(key, explorer, context);
     if explorer.troops.count == 0 {
-        return;
+        return None;
     }
     end_explorer(key, explorer, false);
+    Some(
+        crate::resources::ResourceAmount {
+            resource_type: crate::troops::stock_resource(explorer.troops.category, explorer.troops.tier),
+            amount: explorer.troops.count,
+        },
+    )
 }
 
 fn reap_deep_explorer(key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ExecutionContext) {

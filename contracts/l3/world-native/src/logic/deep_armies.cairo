@@ -58,13 +58,9 @@ mod settlement {
             return None;
         };
         let rules = crate::logic::deep_sites::rules();
-        let day = crate::days::day_at_index(
-            context.game.unbox(),
-            crate::clock::day_unit_seconds(context.game.unbox()),
-            crate::logic::army_days::require(key),
-        );
+        let nightfall = crate::logic::army_days::nightfall(context.game.unbox(), crate::logic::army_days::require(key));
         let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
-        let tick = core::cmp::min(context.timestamp, day.end) / interval;
+        let tick = core::cmp::min(context.timestamp, nightfall) / interval;
         if tick <= last_tick {
             return None;
         }

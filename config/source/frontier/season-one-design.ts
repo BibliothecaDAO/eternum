@@ -129,6 +129,7 @@ export const seasonOneDesign = {
   research: {
     firstEssence: [1000, 2000, 4000, 8000],
     doctrineStepPercent: 10,
+    homecomingStepPercent: 3,
     rows: {
       fields: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
       tools: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
@@ -138,6 +139,7 @@ export const seasonOneDesign = {
       stamina: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
       rations: { opensAt: RealmLevels.Empire, lastLevel: 19, ladder: true },
       doctrine: { opensAt: RealmLevels.Kingdom, lastLevel: 0, ladder: true },
+      homecoming: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
     },
   },
   armies: {

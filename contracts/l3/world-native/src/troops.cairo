@@ -412,6 +412,7 @@ pub trait IBattleResolution<T> {
     fn expire_explorer(
         ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
     );
+    fn expire_home_armies(ref self: T, home: crate::resources::ResourceKey, context: crate::commands::ActionContext);
     // The explorer a command acts with: active this day, and owned by the actor when one is given.
     fn command_explorer(
         self: @T,

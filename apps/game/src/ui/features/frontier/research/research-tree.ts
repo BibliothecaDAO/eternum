@@ -70,7 +70,10 @@ export interface TreeNode {
   leadsTo: string[];
 }
 
-type ResearchRowName = Exclude<Extract<keyof typeof research, `${string}_RESEARCH`>, "DOCTRINE_RESEARCH">;
+type ResearchRowName = Exclude<
+  Extract<keyof typeof research, `${string}_RESEARCH`>,
+  "DOCTRINE_RESEARCH" | "HOMECOMING_RESEARCH"
+>;
 
 interface LevelledResearch {
   branch: Branch;
