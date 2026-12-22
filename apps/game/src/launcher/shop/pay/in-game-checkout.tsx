@@ -16,7 +16,9 @@ import { PayWindow } from "./pay-window";
 export const InGameShopCheckoutHost = () => {
   const request = useInGameShopCheckoutStore((state) => state.request);
   const close = useInGameShopCheckoutStore((state) => state.close);
-  useEffect(() => () => useInGameShopCheckoutStore.getState().close(), []);
+  useEffect(() => {
+    return () => useInGameShopCheckoutStore.getState().close();
+  }, []);
   if (!allowsWebCheckout() || !request) return null;
   return <VisitorCheckout key={request.nonce} request={request} onClose={close} />;
 };

@@ -8,6 +8,7 @@ const PURE_ASSET_LOADER_ALLOWLIST = new Set([
   "characters/clip-troops/clip-troop-actor.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
+  "launcher/hall.ts",
   "structures/deep-landmarks.ts",
   "structures/procedural-model-resolver.ts",
   "structures/well-shrine-kit.ts",
@@ -31,12 +32,14 @@ const REQUIRED_WARMUP_OWNERS = [
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
   "race/aspect-race-scene.ts",
+  "launcher/launcher.ts",
 ];
 
 const MODEL_LOADER_SYMBOL =
   /\b(gltfLoader|loadCosmeticAsset|resolveAllSkinGltfs|resolvePrimarySkinGltf|loadTerrainPropCatalog|loadBiomeCreature|loadDeepLandmark|resolveProceduralWellShrineKit|createWellKit|createShrineKit)\b/;
 
-const HAS_WARMUP_INVOCATION = /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(/;
+const HAS_WARMUP_INVOCATION =
+  /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(|\bawait compile\(/;
 
 function collectRuntimeThreeFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

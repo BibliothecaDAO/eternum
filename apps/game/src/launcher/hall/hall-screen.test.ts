@@ -14,6 +14,7 @@ const LINKS: HallLinks = {
   open: nothing,
   showRealms: nothing,
   linkWallet: null,
+  changeBackup: nothing,
   sendLords: null,
   invite: nothing,
   askCode: nothing,

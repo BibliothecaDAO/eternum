@@ -35,7 +35,9 @@ export const ConnectionNotice = () => {
 
 const Reconnecting = ({ place }: { place: PlaceName }) => {
   usePlaceNotice(useCallback((screen: PlaceScreen) => noticeUnderHead(place === "home", screen), [place]));
-  useEffect(() => readAgainOnceBack, []);
+  useEffect(() => {
+    return readAgainOnceBack;
+  }, []);
   return null;
 };
 
