@@ -18,9 +18,10 @@ interface PhaseDates {
 
 export type FrontierSeasonPhase = PhaseDates & { phase: "frontier"; season: number };
 export type SeasonPhase = FrontierSeasonPhase;
+export type AnnouncedPhase = SeasonPhase & { announcedAt: string };
 
 export interface CalendarStore {
-  list(): Promise<SeasonPhase[]>;
+  list(): Promise<AnnouncedPhase[]>;
   launched(gameName: string): Promise<LaunchedSeason | null>;
   set(phase: SeasonPhase, now: number): Promise<SeasonPhase>;
 }

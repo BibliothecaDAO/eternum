@@ -39,7 +39,7 @@ export interface Ticket {
 
 export function proposedEntries(accounts: readonly Account[]): Entry[] {
   const eligible = accounts
-    .filter(({ questDays }) => questDays >= QUESTS_FOR_A_TICKET)
+    .filter(({ preregisteredAt, questDays }) => preregisteredAt !== null && questDays >= QUESTS_FOR_A_TICKET)
     .toSorted((a, b) => a.signedUpAt - b.signedUpAt || (a.id < b.id ? -1 : 1));
   const { alone, together } = personsAmong(eligible);
   return [

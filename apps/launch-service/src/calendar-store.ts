@@ -2,6 +2,7 @@ import {
   assertFrontierSeason,
   CalendarConflict,
   PHASE_END_ERROR,
+  type AnnouncedPhase,
   type CalendarStore,
   type SeasonPhase,
   type SeasonPhaseName,
@@ -14,14 +15,16 @@ interface PhaseRow {
   season: number;
   starts_at: number;
   ends_at: number;
+  announced_at: number;
 }
 
 const iso = (time: number) => new Date(time).toISOString();
-const toPhase = (row: PhaseRow): SeasonPhase => ({
+const toPhase = (row: PhaseRow): AnnouncedPhase => ({
   phase: row.phase,
   season: row.season,
   startsAt: iso(row.starts_at),
   endsAt: iso(row.ends_at),
+  announcedAt: iso(row.announced_at),
 });
 
 const gameNameOf = (startsAt: number) => seasonGameName(startsAt / 1_000);
@@ -32,7 +35,7 @@ export class D1CalendarStore implements CalendarStore {
     private readonly isSeasonOver: IsSeasonOver,
   ) {}
 
-  async list(): Promise<SeasonPhase[]> {
+  async list(): Promise<AnnouncedPhase[]> {
     const { results } = await this.db.prepare("SELECT * FROM season_phases ORDER BY starts_at, phase").all<PhaseRow>();
     return results.map(toPhase);
   }
@@ -80,13 +83,14 @@ export class D1CalendarStore implements CalendarStore {
     // Check both the launch queue and the row as read in this write, so neither can race an edit.
     const written = await this.db
       .prepare(
-        `INSERT INTO season_phases (phase, starts_at, ends_at, updated_at, season)
-         SELECT ?1, ?2, ?3, ?4, ?7 WHERE
+        `INSERT INTO season_phases (phase, starts_at, ends_at, updated_at, season, announced_at)
+         SELECT ?1, ?2, ?3, ?4, ?7, ?4 WHERE
            NOT EXISTS (
              SELECT 1 FROM launch_runs WHERE kind = 'game' AND environment = 'madara.frontier'
                AND (name = ?8 OR (?11 = 0 AND name = ?10))
            ) OR (?2 = ?5 AND ?3 = ?6 AND ?7 = ?9)
-         ON CONFLICT (phase) DO UPDATE SET starts_at = ?2, ends_at = ?3, updated_at = ?4, season = ?7
+         ON CONFLICT (phase) DO UPDATE SET starts_at = ?2, ends_at = ?3, updated_at = ?4, season = ?7,
+           announced_at = CASE WHEN season_phases.season = ?7 THEN season_phases.announced_at ELSE ?4 END
          WHERE season_phases.starts_at = ?5 AND season_phases.ends_at = ?6 AND season_phases.season = ?9`,
       )
       .bind(

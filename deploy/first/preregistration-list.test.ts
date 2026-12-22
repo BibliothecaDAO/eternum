@@ -4,7 +4,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bagLengths } from "../../packages/core/src/utils/days";
 import { StructureType } from "../../packages/types/src/constants/structure-type";
-import { accountsOf, allRows, firstDaysEnd, questDaysByOwner, readPlayers } from "./preregistration-list";
+import {
+  accountsOf,
+  allRows,
+  firstDaysEnd,
+  questDaysByOwner,
+  readPlayers,
+  registrationOf,
+} from "./preregistration-list";
 import {
   countTickets,
   listText,
@@ -20,7 +27,7 @@ const account = (id: string, changes: Partial<Account> = {}): Account => ({
   id,
   name: `Player ${id}`,
   signedUpAt: Number(id) * 60_000,
-  preregisteredAt: null,
+  preregisteredAt: 1,
   questDays: 3,
   invitedBy: null,
   mailbox: `${id}@mail.test`,
@@ -38,9 +45,14 @@ const kept = (accounts: readonly Account[]) =>
     signs,
   }));
 
-test("three of the first four quests earn a ticket, with or without a pre-registration", () => {
+test("a pre-registration and three of the first four quests earn a ticket, neither alone does", () => {
   expect(
-    kept([account("0x1", { questDays: 2, preregisteredAt: 5 }), account("0x2"), account("0x3", { questDays: 4 })]),
+    kept([
+      account("0x1", { questDays: 2 }),
+      account("0x2"),
+      account("0x3", { questDays: 4 }),
+      account("0x4", { questDays: 4, preregisteredAt: null }),
+    ]),
   ).toEqual([
     { id: "0x2", keep: true, tickets: 1, group: "", signs: "" },
     { id: "0x3", keep: true, tickets: 1, group: "", signs: "" },
@@ -52,7 +64,8 @@ test("a friend who earned a ticket adds one, up to ten, and one who did not adds
     account(`0x${(index + 16).toString(16)}`, { invitedBy: "0x1" }),
   );
   const idle = account("0x40", { invitedBy: "0x2", questDays: 2 });
-  const counted = countTickets(proposedEntries([account("0x1"), account("0x2"), ...friends, idle]));
+  const unregistered = account("0x41", { invitedBy: "0x2", preregisteredAt: null });
+  const counted = countTickets(proposedEntries([account("0x1"), account("0x2"), ...friends, idle, unregistered]));
   expect(counted.slice(0, 2).map(({ id, friends, tickets }) => [id, friends, tickets])).toEqual([
     ["0x1", 12, 11],
     ["0x2", 0, 1],
@@ -112,25 +125,46 @@ const identityDatabase = () => {
   return database;
 };
 
-test("players are read from the identity database's own tables, this season's picks alone", () => {
+test("players are read from the identity database's own tables, with the picks and joins of the pre-registration alone", () => {
+  const registration = registrationOf({
+    phase: "frontier",
+    season: 2,
+    announcedAt: "2026-12-02T09:30:00.000Z",
+    startsAt: "2027-01-07T12:00:00.000Z",
+    endsAt: "2027-02-07T12:00:00.000Z",
+  });
+  expect(registration).toEqual({
+    season: 2,
+    from: Date.parse("2026-12-02T00:00:00Z"),
+    until: Date.parse("2027-01-07T12:00:00Z"),
+  });
   const database = identityDatabase();
   const user = database.prepare(
     `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId") VALUES (?1, ?2, ?3, 1, ?4, ?4, ?5)`,
   );
   user.run("u1", "Ana", "a.na+x@gmail.com", "2026-12-01T10:00:00.000Z", "0xa1");
   user.run("u2", "Bo", "ana@googlemail.com", "2026-12-02T10:00:00.000Z", "0xb2");
-  database.run(`INSERT INTO "realms_accounts" ("address", "realmsId") VALUES ('0x0c3', '0xb2')`);
+  user.run("u3", "Late", "late@mail.test", "2026-12-03T10:00:00.000Z", "0xc3");
+  user.run("u4", "Early", "early@mail.test", "2026-11-01T10:00:00.000Z", "0xd4");
+  database.run(`INSERT INTO "realms_accounts" ("address", "realmsId") VALUES ('0x0e5', '0xb2')`);
   database.run(
-    `INSERT INTO "order_intents" ("owner", "order", "chosen_at", "season") VALUES ('0xa1', 1, 50, 1), ('0xb2', 1, 60, 2)`,
+    `INSERT INTO "order_intents" ("owner", "order", "chosen_at", "season") VALUES ('0xa1', 1, 50, 1), ('0xb2', 1, ${registration.until - 1}, 2), ('0xc3', 1, ${registration.until}, 2)`,
   );
   database.run(
     `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at") VALUES ('CODE', '0xa1', 'aspect', '', 0, 0, 1)`,
   );
-  database.run(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES ('0xb2', 'CODE', 2)`);
+  database.run(
+    `INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES ('0xb2', 'CODE', ${registration.from / 1_000}), ('0xd4', 'CODE', ${registration.from / 1_000 - 1})`,
+  );
   database.run(`INSERT INTO "account_browsers" ("realmsId", "browser") VALUES ('0xb2', 'br')`);
   database.run(`INSERT INTO "revoked_devices" ("realmsId", "deviceKey", "revokedAt") VALUES ('0xa1', '0xd', 3)`);
-  const rows = readPlayers((statement) => database.query(statement).all() as Record<string, unknown>[], 2);
-  expect(accountsOf(rows, new Map([["0xc3", 3]]))).toEqual([
+  const rows = readPlayers((statement) => database.query(statement).all() as Record<string, unknown>[], registration);
+  const accounts = accountsOf(rows, new Map([["0xe5", 3]]));
+  expect(accounts.slice(2).map(({ id, preregisteredAt, invitedBy }) => [id, preregisteredAt, invitedBy])).toEqual([
+    ["0xc3", null, null],
+    ["0xd4", null, null],
+  ]);
+  expect(accounts.slice(0, 2)).toEqual([
     {
       id: "0xa1",
       name: "Ana",
@@ -146,7 +180,7 @@ test("players are read from the identity database's own tables, this season's pi
       id: "0xb2",
       name: "Bo",
       signedUpAt: Date.parse("2026-12-02T10:00:00Z"),
-      preregisteredAt: 60,
+      preregisteredAt: registration.until - 1,
       questDays: 3,
       invitedBy: "0xa1",
       mailbox: "ana@gmail.com",

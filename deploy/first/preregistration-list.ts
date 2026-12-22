@@ -1,5 +1,6 @@
 import { mailboxOf } from "../../apps/realms/server/mailbox";
 import { FRONTIER_SEASON } from "../../config/source/frontier/season";
+import type { AnnouncedPhase } from "../../apps/launch-service/src/calendar";
 import type { HeraldGameDirectoryEntry } from "../../packages/core/src/sync/herald-http-types";
 import { readHerald } from "../../packages/core/src/sync/herald-routes";
 import { dayAtIndex } from "../../packages/core/src/utils/days";
@@ -31,15 +32,31 @@ export interface PlayerRows {
   devices: readonly Row[];
 }
 
+export interface Registration {
+  season: number;
+  from: number;
+  until: number;
+}
+
+const DAY_MS = 86_400_000;
+
+export const registrationOf = ({ season, announcedAt, startsAt }: AnnouncedPhase): Registration => ({
+  season,
+  from: Math.floor(Date.parse(announcedAt) / DAY_MS) * DAY_MS,
+  until: Date.parse(startsAt),
+});
+
 type Query = (statement: string) => Row[];
 type ReadRows = (model: string) => Promise<Row[]>;
 
-export const readPlayers = (query: Query, season: number): PlayerRows => ({
+export const readPlayers = (query: Query, { season, from, until }: Registration): PlayerRows => ({
   users: query(`SELECT "realmsId", "name", "email", "createdAt" FROM "user" WHERE "realmsId" IS NOT NULL`),
   addresses: query(`SELECT "address", "realmsId" FROM "realms_accounts"`),
-  picks: query(`SELECT "owner", "chosen_at" FROM "order_intents" WHERE "season" = ${season}`),
+  picks: query(
+    `SELECT "owner", "chosen_at" FROM "order_intents" WHERE "season" = ${season} AND "chosen_at" < ${until}`,
+  ),
   joins: query(
-    `SELECT j."friend", l."sharer" FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code" WHERE l."sharer" <> j."friend"`,
+    `SELECT j."friend", l."sharer" FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code" WHERE l."sharer" <> j."friend" AND j."joined_at" >= ${from / 1_000}`,
   ),
   browsers: query(`SELECT "realmsId", "browser" AS "sign" FROM "account_browsers"`),
   devices: query(
@@ -130,6 +147,19 @@ export async function allRows(
   return rows;
 }
 
+async function announcedRegistration(target: IdentityTarget): Promise<Registration> {
+  const response = await fetch(`${target.app}/api/factory/calendar`, {
+    redirect: "error",
+    headers: { "User-Agent": "realms-deployment/1" },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`The calendar answered ${response.status}`);
+  const { phases } = (await response.json()) as { phases: AnnouncedPhase[] };
+  const phase = phases.find(({ season }) => season === FRONTIER_SEASON);
+  if (!phase) throw new Error(`The calendar no longer holds Season ${FRONTIER_SEASON}`);
+  return registrationOf(phase);
+}
+
 async function listedHerald(target: IdentityTarget): Promise<string> {
   const response = await fetch(`${target.app}/api/directory`, {
     redirect: "error",
@@ -155,7 +185,7 @@ async function writeList(target: IdentityTarget) {
   const entries = countTickets(
     proposedEntries(
       accountsOf(
-        readPlayers((statement) => d1(target, statement), FRONTIER_SEASON),
+        readPlayers((statement) => d1(target, statement), await announcedRegistration(target)),
         questDays,
       ),
     ),

@@ -313,11 +313,15 @@ pnpm preregistration list --env production --private "$HOME/.realms"
 pnpm preregistration tickets --env production --private "$HOME/.realms"
 ```
 
-`list` only reads: the identity database and Herald. It writes `preregistration-list.csv` in the private directory, with
-the accounts that share a mailbox, browser or device grouped first and the oldest of each group kept. Change `Keep` to
-yes or no and save it as CSV, then run `chmod 600` on it. `tickets` reads that file alone, counts every ticket again
-without the removed accounts and writes `preregistration-tickets.csv`, one numbered line for each ticket. Neither file
-holds an email address. `list` never replaces a list that is there.
+A ticket needs a pick made before the season opens and 3 of the first 4 daily quests. A friend counts when they joined
+by the link from the day the season was put in the calendar, and earned their own ticket. Do not set the season number
+in the calendar before pre-registration opens: that day is the first one that counts. Moving the dates keeps it.
+
+`list` only reads: the calendar, the identity database and Herald. It writes `preregistration-list.csv` in the private
+directory, with the accounts that share a mailbox, browser or device grouped first and the oldest of each group kept.
+Change `Keep` to yes or no and save it as CSV, then run `chmod 600` on it. `tickets` reads that file alone, counts every
+ticket again without the removed accounts and writes `preregistration-tickets.csv`, one numbered line for each ticket.
+Neither file holds an email address. `list` never replaces a list that is there.
 
 ## Alerts
 

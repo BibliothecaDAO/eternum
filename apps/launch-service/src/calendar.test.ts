@@ -79,8 +79,21 @@ test("a season moves until its game is launched, even once its start has come", 
   expect(await calendar.set(moved, Date.parse("2026-12-01T00:00:00Z"))).toEqual(moved);
   const late = seasonFrom(2, "2027-01-04T00:00:00.000Z");
   expect(await calendar.set(late, Date.parse("2027-01-02T06:00:00Z"))).toEqual(late);
-  expect(await calendar.list()).toEqual([late]);
+  expect(await calendar.list()).toMatchObject([late]);
   expect(await launches.list("madara.frontier")).toEqual([]);
+});
+
+test("a season keeps the day it was announced when its dates move, and the next season takes its own", async () => {
+  const { calendar } = stores();
+  const announced = async (season: number, startsAt: string, at: string) => {
+    await calendar.set(seasonFrom(season, startsAt), Date.parse(at));
+    return (await calendar.list())[0]!.announcedAt;
+  };
+  const first = "2026-12-01T09:00:00.000Z";
+  expect(await announced(2, "2027-01-01T00:00:00.000Z", first)).toBe(first);
+  expect(await announced(2, "2027-01-04T00:00:00.000Z", "2026-12-20T09:00:00.000Z")).toBe(first);
+  const second = "2026-12-21T09:00:00.000Z";
+  expect(await announced(3, "2027-01-04T00:00:00.000Z", second)).toBe(second);
 });
 
 test("a running season keeps its number, its start and its end", async () => {
@@ -92,7 +105,7 @@ test("a running season keeps its number, its start and its end", async () => {
   ])
     await expect(calendar.set({ ...played, ...change }, during)).rejects.toThrow("keeps its number and dates");
   expect(await calendar.set(played, during)).toEqual(played);
-  expect(await calendar.list()).toEqual([played]);
+  expect(await calendar.list()).toMatchObject([played]);
 });
 
 test("a season won before its planned end frees the calendar for the next one, never for an earlier number", async () => {
@@ -106,7 +119,7 @@ test("a season won before its planned end frees the calendar for the next one, n
   await expect(calendar.set(seasonFrom(1, "2027-02-01T00:00:00.000Z"), during)).rejects.toThrow("Season 2 was played");
   const next = seasonFrom(3, "2027-02-01T00:00:00.000Z");
   expect(await calendar.set(next, during)).toEqual(next);
-  expect(await calendar.list()).toEqual([next]);
+  expect(await calendar.list()).toMatchObject([next]);
   expect(asked).toContainEqual([
     { chainId: TEST_CHAIN, name: `frontier-${Date.parse(played.startsAt) / 1_000}` },
     during,
@@ -136,7 +149,7 @@ test("the calendar keeps a season whose game cannot be read", async () => {
     },
   });
   await expect(calendar.set(seasonFrom(2, "2027-02-01T00:00:00.000Z"), during)).rejects.toThrow("herald_unavailable");
-  expect(await calendar.list()).toEqual([played]);
+  expect(await calendar.list()).toMatchObject([played]);
 });
 
 test.each(["season_rules_not_deployed", "season_release_not_open"] as const)(
@@ -149,7 +162,9 @@ test.each(["season_rules_not_deployed", "season_release_not_open"] as const)(
     await waiting.tick(day(0));
     await waiting.tick(day(0, 0, 1));
     expect(await waiting.launches.list("madara.frontier")).toEqual([]);
-    expect(log.mock.calls).toEqual(Array(2).fill(["season_waits_for_its_release", { ...due, wait }]));
+    expect(log.mock.calls).toEqual(
+      Array(2).fill(["season_waits_for_its_release", expect.objectContaining({ ...due, wait })]),
+    );
     await stores().tick(day(0, 0, 2));
     expect(await waiting.launches.list("madara.frontier")).toMatchObject([
       { name: `frontier-${day(0).getTime() / 1_000}` },
@@ -163,7 +178,7 @@ test("a season launched on one chain is never opened again on another", async ()
   vi.spyOn(Date, "now").mockReturnValue(during);
   await Effect.runPromise(runLaunchSchedule(elsewhere, calendar, async () => null));
   expect(await elsewhere.list("madara.frontier")).toEqual([]);
-  expect(await calendar.list()).toEqual([played]);
+  expect(await calendar.list()).toMatchObject([played]);
 });
 
 test.each([0.5, 1.5, 9.3])("accepts %s bags without rounding the operator's end", async (bags) => {
@@ -173,7 +188,7 @@ test.each([0.5, 1.5, 9.3])("accepts %s bags without rounding the operator's end"
   const endsAt = new Date(Date.parse(startsAt) + bags * bagMs).toISOString();
   const phase = { phase: "frontier" as const, season: 1, startsAt, endsAt };
   expect(await calendar.set(phase, Date.now())).toEqual(phase);
-  expect(await calendar.list()).toEqual([phase]);
+  expect(await calendar.list()).toMatchObject([phase]);
 });
 
 test("refuses a zero-length season without writing", async () => {
