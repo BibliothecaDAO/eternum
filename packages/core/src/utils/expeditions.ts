@@ -81,12 +81,12 @@ export const siteReward = (
   if (site.clear) return null;
   const family = siteBeastFamily(store, site);
   if (!family) return undefined;
-  const { pay_percent } = store.require("RingRules", {
+  const rules = store.get("RingRules", {
     game_id: site.game_id,
     layer: siteDepth(store, site),
     ring: siteRing(store, site),
   });
-  return previewSiteReward(site.category, site.initial_guard_count, family === "band", pay_percent);
+  return rules && previewSiteReward(site.category, site.initial_guard_count, family === "band", rules.pay_percent);
 };
 
 export const siteHoldsOath = (

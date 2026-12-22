@@ -28,8 +28,8 @@ import { QuickAttackPreview } from "./quick-attack-preview";
 const ARMY = 201;
 const ENEMY = 301;
 /** The player's army and another player's army beside it, as the attack's preview names them. */
-const attacker = { type: ActorType.Explorer, id: ARMY, hex: { x: 41, y: 12 }, alt: false };
-const target = { type: ActorType.Explorer, id: ENEMY, hex: { x: 42, y: 12 }, alt: false };
+const attacker = { type: ActorType.Explorer, id: ARMY, hex: { x: 41, y: 2 }, alt: false };
+const target = { type: ActorType.Explorer, id: ENEMY, hex: { x: 42, y: 2 }, alt: false };
 /** The camp beside the army, its guard the structure's: the preview's structure path. */
 const camp = { type: ActorType.Structure, id: SITE, hex: { x: SITE_TILE.col, y: SITE_TILE.row }, alt: false };
 const CONFIRMED_SECOND = 360;

@@ -133,7 +133,7 @@ describe("the marker and receipt survive occupancy and snapshots", () => {
           game_id: 1,
           alt: false,
           col: 41,
-          row: 12,
+          row: 2,
           entity_id: 201,
           category: TileOccupier.ExplorerKnightT1,
           is_structure: false,

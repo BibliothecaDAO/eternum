@@ -54,12 +54,7 @@ const rules = {
   seed: 1n,
 };
 const expeditionRules = {
-  DepthRules: {
-    reveal_percent: 5,
-    reveal_cap: 500,
-    camp_labor_bps: 6250,
-    rift_essence_bps: 15000,
-  },
+  RingRules: { pay_percent: 75 },
   Guard: { troops: { category: "Knight" } },
   SliceRules: { day_unit_seconds: rules.dayUnitSeconds },
   SettlementRules: { spacing: rules.spacing },
@@ -319,103 +314,70 @@ it("counts season days from the exact start, whatever the time of day", () => {
 });
 
 describe("siteReward", () => {
+  const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
+  const siteOf = (category: StructureType, changes: { initial_guard_count?: bigint; clear?: object } = {}) =>
+    ({
+      game_id: 7,
+      entity_id: 9n,
+      col: 5,
+      row: 0,
+      category,
+      initial_guard_count: guard,
+      clear: null,
+      ...changes,
+    }) as never;
+  const rewardOf = (site: ReturnType<typeof siteOf>, rows: object = {}) =>
+    siteReward(storeWith({ ...expeditionRules, ...rows }) as never, site);
+
   it.each([
-    [350n, 1400n],
-    [320n, 1280n],
-  ])("previews the Cyclops wheat for %s starting troops", (troops, wheat) => {
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Beasts,
-        initial_guard_count: troops * RESOURCE_PRECISION_BIGINT,
-        clear: null,
-      }),
-    ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * RESOURCE_PRECISION_BIGINT });
-  });
-  it("pays as the contract does: camp labor and rift Essence follow DepthRules basis points", () => {
-    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toEqual({
-      resourceType: ResourcesIds.Labor,
-      amount: (guard * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n,
-    });
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Rift,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toEqual({
-      resourceType: ResourcesIds.Essence,
-      amount: (guard * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n,
-    });
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: 3n,
-        clear: null,
-      })?.amount,
-    ).toBe((3n * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n);
-    expect(
-      siteReward(storeWith({ ...expeditionRules, Guard: { troops: { category: "Archer" } } }) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Beasts,
-        initial_guard_count: 450n * RESOURCE_PRECISION_BIGINT,
-        clear: null,
-      }),
-    ).toBeNull();
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Ruin,
-        initial_guard_count: guard,
-        clear: null,
-      }),
-    ).toBeNull();
+    [StructureType.Beasts, ResourcesIds.Wheat],
+    [StructureType.Camp, ResourcesIds.Labor],
+    [StructureType.Rift, ResourcesIds.Essence],
+  ])("pays one share of the starting guard for every kind (category %s)", (category, resourceType) => {
+    expect(rewardOf(siteOf(category))).toEqual({ resourceType, amount: 825n * RESOURCE_PRECISION_BIGINT });
+    expect(rewardOf(siteOf(category, { initial_guard_count: 3n }))?.amount).toBe(2n);
   });
 
-  it("pays nothing more once the site is cleared: the contract pays a site once", () => {
-    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Camp,
-        initial_guard_count: guard,
-        clear: { explorer_id: 1n, home_id: 7n, reward: null },
-      }),
-    ).toBeNull();
-    expect(
-      siteReward(storeWith(expeditionRules) as never, {
-        game_id: 7,
-        entity_id: 9n,
-        row: 0,
-        category: StructureType.Rift,
-        initial_guard_count: guard,
-        clear: { explorer_id: 1n, home_id: 7n, reward: null },
-      }),
-    ).toBeNull();
+  it("pays no resource for a band, a ruin, a ring that pays nothing or a site already cleared", () => {
+    expect(rewardOf(siteOf(StructureType.Beasts), { Guard: { troops: { category: "Archer" } } })).toBeNull();
+    expect(rewardOf(siteOf(StructureType.Ruin))).toBeNull();
+    expect(rewardOf(siteOf(StructureType.Camp), { RingRules: { pay_percent: 0 } })).toBeNull();
+    for (const category of [StructureType.Camp, StructureType.Rift])
+      expect(rewardOf(siteOf(category, { clear: { explorer_id: 1n, home_id: 7n, reward: null } }))).toBeNull();
+  });
+
+  it("leaves the reward unknown until the beast's guard and the ring's rules are known", () => {
+    expect(rewardOf(siteOf(StructureType.Beasts), { Guard: undefined })).toBeUndefined();
+    expect(rewardOf(siteOf(StructureType.Camp), { RingRules: undefined })).toBeUndefined();
+  });
+
+  it("reads the row of the layer and ring the site stands in, counted outward on the Surface and inward below", () => {
+    const spacing = 40;
+    const asked: unknown[] = [];
+    const rows = storeWith({ ...expeditionRules, SettlementRules: { spacing } });
+    const store = {
+      ...rows,
+      get: (model: string, keys?: unknown) => {
+        if (model === "RingRules") asked.push(keys);
+        return rows.get(model);
+      },
+    };
+    const steps = [1, 5, 6, 10, 11, 15, 16];
+    for (const layer of [0, 1, 2])
+      for (const step of steps)
+        siteReward(
+          store as never,
+          {
+            ...(siteOf(StructureType.Camp) as object),
+            col: spacing / 2 + step,
+            row: spacing * layer + spacing / 2,
+          } as never,
+        );
+    const outward = [1, 1, 2, 2, 3, 3, 4];
+    const inward = [3, 3, 2, 2, 1, 1, 4];
+    expect(asked).toEqual(
+      [outward, inward, inward].flatMap((rings, layer) => rings.map((ring) => ({ game_id: 7, layer, ring }))),
+    );
   });
 });
 
@@ -484,41 +446,6 @@ it("keeps a full-width home namespace distinct from its trait template", () => {
     alt: false,
   });
   vi.restoreAllMocks();
-});
-
-it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (depth) => {
-  const store = storeWith(expeditionRules) as never;
-  const site = {
-    game_id: 7,
-    entity_id: 9n,
-    row: 80 + depth * 10 + 5,
-    category: StructureType.Rift,
-    initial_guard_count: 430n * RESOURCE_PRECISION_BIGINT,
-    clear: null,
-  };
-  const base = (site.initial_guard_count * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n;
-  expect(siteReward(store, site)).toEqual({
-    resourceType: ResourcesIds.Essence,
-    amount: (base * BigInt(2 + depth)) / 2n,
-  });
-});
-
-it("distinguishes a band without resources from a herd with wheat, and from a beast whose guard is unknown", () => {
-  const site = {
-    game_id: 7,
-    entity_id: 9n,
-    row: 0,
-    category: StructureType.Beasts,
-    initial_guard_count: 450_000_000_000n,
-    clear: null,
-  };
-  const guardedBy = (Guard: unknown) => storeWith({ ...expeditionRules, Guard }) as never;
-  expect(siteReward(guardedBy({ troops: { category: "Archer" } }), site)).toBeNull();
-  expect(siteReward(guardedBy({ troops: { category: "Knight" } }), site)).toEqual({
-    resourceType: ResourcesIds.Wheat,
-    amount: 1800_000_000_000n,
-  });
-  expect(siteReward(guardedBy(undefined), site)).toBeUndefined();
 });
 
 it("resolves the camera layer from expedition bands and shared Deep rules", () => {

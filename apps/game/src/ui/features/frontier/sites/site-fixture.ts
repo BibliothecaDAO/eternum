@@ -17,12 +17,12 @@ import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fi
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import frontierConfig from "../../../../../../../config/generated/frontier.madara.json";
-import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
+import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import type { SiteAttack } from "./site-card-plan";
 
 export const SITE = 710;
-export const SITE_TILE = { col: 40, row: 12, alt: false };
+export const SITE_TILE = { col: 40, row: 2, alt: false };
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 const troops = (count: bigint, stamina: bigint) => ({
   ...rowFixture.expected.value.troops,
@@ -42,10 +42,6 @@ export const reloadSiteFacts = (store: NativeFactStore): NativeFactStore => {
   return restored;
 };
 
-/**
- * The deploy fixture's Frontier day with a camp guarded by 1,100 T1 knights on row 12 and the realm's 1,498-knight army beside
- * it.
- */
 const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   Camp: StructureType.Camp,
   Rift: StructureType.Rift,
@@ -62,7 +58,7 @@ export const campBeside = (
   const { store } = frontierDay();
   const guardCount = kind === "Beasts" ? 1000n : 1100n;
   store.applyFacts([
-    depthRulesFact(1),
+    ...ringRulesFacts(),
     set("0x100", "SliceRules", {
       ...release.definition.rules,
       game_id: 1,
@@ -118,7 +114,7 @@ export const campBeside = (
       game_id: 1,
       alt: false,
       col: 41,
-      row: 12,
+      row: 2,
       entity_id: 201,
       category: TileOccupier.ExplorerKnightT1,
       is_structure: false,
