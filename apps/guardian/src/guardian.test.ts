@@ -1,7 +1,7 @@
 import { ec, hash, outsideExecution, typedData } from "starknet";
 import { describe, expect, it } from "vitest";
 import { deviceChangeHash } from "@realms-world/identity/account";
-import { coSignerReplacement } from "@realms-world/identity/wallet";
+import { backupAddCall, backupRemoveCall, coSignerReplacement, type AskedCall } from "@realms-world/identity/wallet";
 
 import {
   createGuardian,
@@ -82,10 +82,12 @@ describe("guardian co-signature on a default wallet", () => {
   const NEWER_KEY = "0x5ec0d";
   const publicOf = (key: string) => ec.starkCurve.getStarkKey(key);
   const replacing = createGuardian({ ...KEYS, walletReplacement: NEWER_KEY });
-  const replacementCall = (from: string, to: string) => {
-    const { contractAddress, entrypoint, calldata } = coSignerReplacement(WALLET, from, to);
-    return { to: contractAddress, selector: hash.getSelectorFromName(entrypoint), calldata: [...calldata] };
-  };
+  const built = ({ contractAddress, entrypoint, calldata }: AskedCall) => ({
+    to: contractAddress,
+    selector: hash.getSelectorFromName(entrypoint),
+    calldata: [...calldata],
+  });
+  const replacementCall = (from: string, to: string) => built(coSignerReplacement(WALLET, from, to));
   const only = (...calls: WalletExecution["calls"]): WalletExecution => ({ ...execution(LORDS), calls });
 
   it("co-signs its own replacement alone, and no other change of guardian", async () => {
@@ -101,6 +103,29 @@ describe("guardian co-signature on a default wallet", () => {
     await expect(createGuardian(KEYS).signWalletExecution(CHAIN, WALLET, only(exact))).rejects.toThrow(
       WalletSelfCallError,
     );
+  });
+
+  it("co-signs the named backup wallet's add and remove alone, and no other change of owner", async () => {
+    const BACKUP = "0x71c7656ec7ab88b098defb751b7401b5f6d8976f";
+    const guardian = createGuardian(KEYS);
+    const add = built(backupAddCall(WALLET, BACKUP));
+    const remove = built(backupRemoveCall(WALLET, BACKUP));
+    const signs = (execution: WalletExecution, backup?: string) =>
+      guardian.signWalletExecution(CHAIN, WALLET, execution, undefined, backup);
+    for (const change of [add, remove]) {
+      await expect(signs(only(change), BACKUP)).resolves.toHaveProperty("r");
+      await expect(signs(only(change))).rejects.toThrow(WalletSelfCallError);
+      await expect(signs(only(change), "0x5eed")).rejects.toThrow(WalletSelfCallError);
+      await expect(signs(only(change, ...execution(LORDS).calls), BACKUP)).rejects.toThrow(WalletSelfCallError);
+    }
+    const passkeyGuid = "0xabc";
+    for (const calldata of [
+      ["0x0", "0x1", "0x1", BACKUP, "0x1"],
+      ["0x0", "0x2", "0x3", BACKUP, "0x3", "0x5eed", "0x1"],
+      ["0x1", passkeyGuid, "0x0", "0x1"],
+      ["0x1", passkeyGuid, "0x1", "0x3", BACKUP, "0x1"],
+    ])
+      await expect(signs(only({ ...add, calldata }), BACKUP)).rejects.toThrow(WalletSelfCallError);
   });
 
   it("signs with the key the wallet has, and refuses a key it does not hold", async () => {

@@ -15,9 +15,10 @@ class NodeSettingsTest(unittest.TestCase):
             self.assertNotIn(key, node)
         self.assertEqual(node["cgroup_parent"], "node-athanor-smoke.slice")
         self.assertEqual(compose["services"]["metrics"]["environment"]["NODE_SLICE"], "node-athanor-smoke.slice")
-        self.assertIn("--db-max-kept-snapshots=0", node["command"])
+        required = {"--db-max-kept-snapshots=0", "--flush-every-n-blocks=1000"}
+        self.assertLessEqual(required, set(node["command"]))
         self.assertEqual(node["environment"]["MALLOC_ARENA_MAX"], "2")
-        command = [flag for flag in node["command"] if flag != "--db-max-kept-snapshots=0"]
+        command = [flag for flag in node["command"] if flag not in required]
         for prefix in ("--db-", "--parallel-merkle", "--flush-every", "--rpc-admin", "--gateway", "--feeder-gateway"):
             self.assertFalse(any(flag.startswith(prefix) for flag in command))
         self.assertIn("--devnet-contracts=0", node["command"])

@@ -45,7 +45,7 @@ for (const [signal, code] of [
 ] as const)
   process.once(signal, () => void releaseOwned().finally(() => process.exit(code)));
 
-function command(args: string[]): string {
+export function command(args: string[]): string {
   const result = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
   if (result.exitCode !== 0) throw new Error(`${args.join(" ")}: ${result.stderr.toString()}`);
   return result.stdout.toString().trim();

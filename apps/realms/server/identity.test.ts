@@ -19,7 +19,9 @@ import {
   firstAccountClassOn,
   SEASON_ONE_ACCOUNT_CLASS_HASH,
 } from "@realms-world/identity/account";
+import { backupProofMessage } from "@realms-world/identity";
 import { createGuardian } from "@realms-world/guardian";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import {
   byteArray,
   CallData,
@@ -43,8 +45,11 @@ import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
 import type { WalletEscape } from "@realms-world/identity/wallet";
 import {
+  backupAddCall,
+  backupRemoveCall,
   coSignerReplacement,
   defaultWalletDeployment,
+  NO_ESCAPE,
   passkeyChallenge,
   passkeyOwnerSignature,
   passkeySigner,
@@ -174,6 +179,17 @@ const listShard = (url: string, chainId: string) =>
     .bind(url, chainId)
     .run();
 let auth: ReturnType<typeof createIdentityAuth>;
+const createAuth = () =>
+  createIdentityAuth(env, {
+    verifyWalletSignature: verifyAsWallet,
+    sendWalletNotice: notices,
+    sendSignInCode: async (email, code) => void sentCodes.set(email, code),
+    paymaster,
+    isDeployed: (address) => isDeployed(address),
+    readEscape: (address) => readEscape(address),
+    readBackup: (address) => readBackup(address),
+    isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
+  });
 
 /** The default wallets' paymaster, as AVNU answers: it builds what it is asked and submits what it is given; our key lets it sponsor. */
 const paymaster = {
@@ -187,9 +203,9 @@ const built = (typedData: unknown, fee: WalletFee | null = null) => ({ typedData
 const isDeployed = vi.fn(async (_address: string) => false);
 const isCoSigner = vi.fn(async (_address: string, _publicKey: string) => false);
 /** A wallet's owner escape as the chain answers; none unless a test starts one. */
-const readEscape = vi.fn(
-  async (_address: string): Promise<WalletEscape> => ({ status: "none", readyAt: null, newOwner: null }),
-);
+const readEscape = vi.fn(async (_address: string): Promise<WalletEscape> => NO_ESCAPE);
+
+const readBackup = vi.fn(async (_address: string): Promise<string | null> => null);
 
 /** The email provider's inbox: the last sign-in code sent to each address. */
 const sentCodes = new Map<string, string>();
@@ -314,15 +330,7 @@ beforeAll(async () => {
     VERSION: { id: "test", tag: "", timestamp: "" },
     SHARE_CARDS: shareCards as unknown as IdentityEnv["SHARE_CARDS"],
   };
-  auth = createIdentityAuth(env, {
-    verifyWalletSignature: verifyAsWallet,
-    sendWalletNotice: notices,
-    sendSignInCode: async (email, code) => void sentCodes.set(email, code),
-    paymaster,
-    isDeployed: (address) => isDeployed(address),
-    readEscape: (address) => readEscape(address),
-    isCoSigner: (address, publicKey) => isCoSigner(address, publicKey),
-  });
+  auth = createAuth();
 });
 
 /** A shard manifest under our guardian and account class, the only kind our directory lists. */
@@ -2178,6 +2186,7 @@ describe("identity Worker", () => {
       expect.any(String),
       expect.any(String),
       "payout",
+      null,
     );
     for (const otp of [undefined, "12345", "1234567", "12345678", "abcdef"]) {
       expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
@@ -2188,7 +2197,7 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp: wrong } })).status).toBe(400);
     expect((await browser.session())!.user.address).not.toBeNull();
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(200);
-    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout");
+    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout", null);
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
     const expired = await walletCode(browser);
     await env.DB.prepare("UPDATE verification SET expiresAt = ? WHERE identifier = ?")
@@ -2658,7 +2667,7 @@ describe("default wallet", () => {
     );
     expect(wallet.address).toBe(expected.address);
     expect(user.address).toBe(expected.address);
-    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout");
+    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout", null);
     const history = await env.DB.prepare(
       "SELECT wallet FROM wallet_link_history WHERE account = ? AND replaced_at IS NULL",
     )
@@ -2672,7 +2681,6 @@ describe("default wallet", () => {
       publicKeyX: passkey.x,
       origin: ORIGIN,
       rpId: new URL(ORIGIN).hostname,
-      coSignerReplacement: null,
     });
   });
 
@@ -2709,8 +2717,22 @@ describe("default wallet", () => {
       signature: sign("sha256", signed, passkey.privateKey),
     });
   };
-  const waiting = { status: "waiting", readyAt: 1_900_000_000, newOwner: "0x1" } as const;
-  const noEscape = { status: "none", readyAt: null, newOwner: null } as const;
+  const signedSend = (
+    { passkey, wallet }: { passkey: ReturnType<typeof makePasskey>; wallet: { address: string } },
+    execution: ReturnType<typeof executionFor>,
+  ) => ({
+    typedData: execution,
+    ownerSignature: signedBy(passkey, typedData.getMessageHash(execution, wallet.address)),
+  });
+  const readStanding = async (browser: ReturnType<typeof createBrowser>) =>
+    (await (await browser.request("/api/auth/wallet/default/standing")).json()) as {
+      backup: string | null;
+      backupPage: string | null;
+      escape: WalletEscape;
+      coSignerReplacement: { from: string; to: string } | null;
+      takenOver: boolean;
+    };
+  const waiting = { status: "waiting", kind: "recovery", readyAt: 1_900_000_000, newOwner: "0x1" } as const;
   const passkeyBody = (passkey: ReturnType<typeof makePasskey>) => ({
     credentialId: passkey.credentialId,
     publicKey: passkey.publicKey,
@@ -2854,6 +2876,7 @@ describe("default wallet", () => {
     const NEWER_KEY = "0x5ec0d";
     const NEWER = ec.starkCurve.getStarkKey(NEWER_KEY);
     const FIRST = ec.starkCurve.getStarkKey(WALLET_GUARDIAN_KEY);
+    const CO_SIGNER_KEY = -3;
     const installNewer = () => {
       const newer = createGuardian({ wallet: WALLET_GUARDIAN_KEY, walletReplacement: NEWER_KEY, device: GUARDIAN_KEY });
       const spies = [
@@ -2871,54 +2894,51 @@ describe("default wallet", () => {
       env.DB.prepare("SELECT deploy_guardian_key, guardian_key FROM default_wallets WHERE address = ?")
         .bind(address)
         .first();
-    const readWallet = async (browser: ReturnType<typeof createBrowser>) =>
-      (
-        (await (await browser.request("/api/auth/wallet/default")).json()) as {
-          wallet: { coSignerReplacement: { from: string; to: string } | null };
-        }
-      ).wallet;
-    const send = (browser: ReturnType<typeof createBrowser>, calls: (typeof transfer)[], nonce: string) =>
-      browser.request("/api/auth/wallet/default/execute", {
-        body: { typedData: executionFor(calls, nonce), ownerSignature: ["0x4", "0x1", "0x2"] },
+    const send = (made: Awaited<ReturnType<typeof withWallet>>, calls: (typeof transfer)[], nonce: string) =>
+      made.browser.request("/api/auth/wallet/default/execute", {
+        body: signedSend(made, executionFor(calls, nonce)),
       });
 
     it("asks nothing of a wallet while there is one key", async () => {
+      isCoSigner.mockClear();
       const { browser, wallet } = await withWallet();
-      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
-      expect(isCoSigner).not.toHaveBeenCalled();
+      expect(isCoSigner).toHaveBeenCalledExactlyOnceWith(wallet.address, FIRST);
     });
 
     it("creates an unused wallet with its first key and moves it in one step, then signs with the newer key", async () => {
-      const { browser, passkey, wallet } = await withWallet();
+      const made = await withWallet();
+      const { browser, passkey, wallet } = made;
       const { realmsId } = (await browser.session())!.user;
       installNewer();
-      expect((await readWallet(browser)).coSignerReplacement).toEqual({ from: FIRST, to: NEWER });
+      expect((await readStanding(browser)).coSignerReplacement).toEqual({ from: FIRST, to: NEWER });
       const call = coSignerReplacement(wallet.address, FIRST, NEWER);
       const replacement = { ...call, calldata: [...call.calldata] };
       paymaster.execute.mockResolvedValue("0xabc");
-      expect((await send(browser, [replacement], "0xc1")).status).toBe(200);
+      expect((await send(made, [replacement], "0xc1")).status).toBe(200);
       const [, , signature, deployment, payer] = paymaster.execute.mock.lastCall!;
-      expect(BigInt(signature[5]!)).toBe(BigInt(FIRST));
+      expect(BigInt(signature.at(CO_SIGNER_KEY)!)).toBe(BigInt(FIRST));
       expect(payer).toBe("sponsor");
       const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
       expect(deployment).toEqual(defaultWalletDeployment(owner, FIRST, realmsId));
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: null });
 
       isCoSigner.mockResolvedValue(true);
-      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
       expect(isCoSigner).toHaveBeenLastCalledWith(wallet.address, NEWER);
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: null, guardian_key: NEWER });
-      expect((await send(browser, [transfer, transfer], "0xc2")).status).toBe(200);
-      expect(BigInt(paymaster.execute.mock.lastCall![2][5]!)).toBe(BigInt(NEWER));
-      expect((await send(browser, [replacement], "0xc3")).status).toBe(403);
+      expect((await send(made, [transfer, transfer], "0xc2")).status).toBe(200);
+      expect(BigInt(paymaster.execute.mock.lastCall![2].at(CO_SIGNER_KEY)!)).toBe(BigInt(NEWER));
+      expect((await send(made, [replacement], "0xc3")).status).toBe(403);
     });
 
     it("refuses any other change of co-signer", async () => {
-      const { browser, wallet } = await withWallet();
+      const made = await withWallet();
+      const { wallet } = made;
       installNewer();
       const call = coSignerReplacement(wallet.address, FIRST, "0x5eed");
-      const refused = await send(browser, [{ ...call, calldata: [...call.calldata] }], "0xc4");
+      const refused = await send(made, [{ ...call, calldata: [...call.calldata] }], "0xc4");
       expect(((await refused.json()) as { message: string }).message).toBe("WALLET_SELF_CALL");
       expect(paymaster.execute).not.toHaveBeenCalled();
     });
@@ -2930,7 +2950,214 @@ describe("default wallet", () => {
       const owner = { origin: ORIGIN, rpId: new URL(ORIGIN).hostname, publicKeyX: passkey.x };
       expect(wallet.address).toBe(defaultWalletDeployment(owner, NEWER, realmsId).address);
       expect(await keysOf(wallet.address)).toEqual({ deploy_guardian_key: NEWER, guardian_key: NEWER });
-      expect((await readWallet(browser)).coSignerReplacement).toBeNull();
+      expect((await readStanding(browser)).coSignerReplacement).toBeNull();
+    });
+  });
+
+  describe("backup wallet", () => {
+    const PAGE = "https://backup.realms.test";
+    const asked = ({ contractAddress, entrypoint, calldata }: ReturnType<typeof backupAddCall>) => ({
+      contractAddress,
+      entrypoint,
+      calldata: [...calldata],
+    });
+    const publishBackupPage = (page: string | undefined) => {
+      env = { ...env, WALLET_BACKUP_PAGE: page };
+      auth = createAuth();
+    };
+    const withBackupPage = async () => {
+      publishBackupPage(PAGE);
+      onTestFinished(() => {
+        publishBackupPage(undefined);
+        readBackup.mockReset().mockResolvedValue(null);
+        readEscape.mockReset().mockResolvedValue(NO_ESCAPE);
+        isDeployed.mockReset().mockResolvedValue(false);
+        isCoSigner.mockReset().mockResolvedValue(false);
+        paymaster.build.mockReset();
+        paymaster.execute.mockReset();
+        notices.mockReset().mockResolvedValue(undefined);
+      });
+      const made = await withWallet();
+      notices.mockClear();
+      const backup = privateKeyToAccount(generatePrivateKey());
+      return { ...made, backup, address: backup.address.toLowerCase() };
+    };
+    type Made = Awaited<ReturnType<typeof withBackupPage>>;
+    const proofOf = ({ backup, wallet }: Made) => backup.signMessage({ message: backupProofMessage(wallet.address) });
+    const change = (
+      made: Made,
+      call: ReturnType<typeof backupAddCall>,
+      { nonce = "0xb1", ...extra }: { nonce?: string; backupProof?: string } = {},
+    ) =>
+      made.browser.request("/api/auth/wallet/default/execute", {
+        body: { ...signedSend(made, executionFor([asked(call)], nonce)), ...extra },
+      });
+    const answered = async (response: Response) => [
+      response.status,
+      ((await response.json()) as { message?: string }).message,
+    ];
+    const queued = async (address: string) =>
+      (
+        await env.DB.prepare("SELECT kind FROM wallet_change_notices WHERE address = ?")
+          .bind(address)
+          .all<{ kind: string }>()
+      ).results.map(({ kind }) => kind);
+
+    it("is added with its own signature, sponsored, on a wallet not yet on chain, and told by email once", async () => {
+      const made = await withBackupPage();
+      const { user } = (await made.browser.session())!;
+      const add = backupAddCall(made.wallet.address, made.address);
+      paymaster.build.mockResolvedValueOnce(built(executionFor([asked(add)])));
+      const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [asked(add)] } });
+      expect(build.status).toBe(200);
+      paymaster.execute.mockResolvedValue("0xadd");
+      const sent = await change(made, add, { backupProof: await proofOf(made) });
+      expect(await sent.json()).toEqual({ transactionHash: "0xadd" });
+      const [, , , deployment, payer] = paymaster.execute.mock.lastCall!;
+      expect(deployment?.address).toBe(made.wallet.address);
+      expect(payer).toBe("sponsor");
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-added", null],
+      ]);
+      expect(await queued(made.address)).toEqual([]);
+      const { realmsId } = user;
+      expect(
+        await env.DB.prepare("SELECT warned_ready_at FROM wallet_backup_watches WHERE realms_id = ?")
+          .bind(realmsId)
+          .first(),
+      ).toEqual({ warned_ready_at: null });
+    });
+
+    it("is not added without its own signature over this wallet", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const stranger = privateKeyToAccount(generatePrivateKey());
+      const message = backupProofMessage(made.wallet.address);
+      for (const backupProof of [
+        undefined,
+        await stranger.signMessage({ message }),
+        await made.backup.signMessage({ message: backupProofMessage("0x5") }),
+      ])
+        expect(await answered(await change(made, add, backupProof ? { backupProof } : {}))).toEqual([
+          403,
+          "BACKUP_NOT_PROVEN",
+        ]);
+      expect(paymaster.execute).not.toHaveBeenCalled();
+      expect(await queued(made.address)).toEqual([]);
+    });
+
+    it("is refused while its page is not published, beside another backup, and while an escape stands", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      const refusals = async () => {
+        const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [asked(add)] } });
+        return [await answered(build), await answered(await change(made, add, { backupProof }))];
+      };
+      readBackup.mockResolvedValue("0x00000000000000000000000000000000000000aa");
+      expect(await refusals()).toEqual(Array(2).fill([409, "BACKUP_ALREADY_SET"]));
+      readBackup.mockResolvedValue(null);
+      readEscape.mockResolvedValue(waiting);
+      expect(await refusals()).toEqual(Array(2).fill([409, "RECOVERY_UNDER_WAY"]));
+      readEscape.mockResolvedValue(NO_ESCAPE);
+      publishBackupPage(undefined);
+      expect(await refusals()).toEqual(Array(2).fill([409, "BACKUP_UNAVAILABLE"]));
+      expect(paymaster.build).not.toHaveBeenCalled();
+      expect(paymaster.execute).not.toHaveBeenCalled();
+    });
+
+    it("signs no send for the wallet, which only the passkey sends from", async () => {
+      const made = await withBackupPage();
+      const execution = executionFor();
+      const digest = typedData.getMessageHash(execution, made.wallet.address) as `0x${string}`;
+      const raw = `0x${BigInt(digest).toString(16).padStart(64, "0")}` as const;
+      const signature = await made.backup.signMessage({ message: { raw } });
+      const felts = ["0x3", made.address, `0x${signature.slice(34, 66)}`, `0x${signature.slice(2, 34)}`, "0x1", "0x0"];
+      const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { typedData: execution, ownerSignature: [...felts, "0x0"] },
+      });
+      expect(await answered(refused)).toEqual([403, "NOT_SIGNED_BY_PASSKEY"]);
+    });
+
+    it("is removed while it takes control, and by its own address alone", async () => {
+      const made = await withBackupPage();
+      const { user } = (await made.browser.session())!;
+      readBackup.mockResolvedValue(made.address);
+      readEscape.mockResolvedValue({ status: "waiting", kind: "backup", readyAt: 1_900_000_000, newOwner: null });
+      paymaster.execute.mockResolvedValue("0xremove");
+      const other = backupRemoveCall(made.wallet.address, "0x00000000000000000000000000000000000000aa");
+      expect(await answered(await change(made, other))).toEqual([403, "WALLET_SELF_CALL"]);
+      expect((await change(made, backupRemoveCall(made.wallet.address, made.address))).status).toBe(200);
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-removed", null],
+      ]);
+    });
+
+    it("counts and tells nothing of a change its passkey did not sign", async () => {
+      const made = await withBackupPage();
+      readBackup.mockResolvedValue(made.address);
+      const remove = backupRemoveCall(made.wallet.address, made.address);
+      const other = await withWallet();
+      const forged = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { ...signedSend({ ...made, passkey: other.passkey }, executionFor([asked(remove)], "0xb1")) },
+      });
+      expect(await answered(forged)).toEqual([403, "NOT_SIGNED_BY_PASSKEY"]);
+      expect(await queued(made.address)).toEqual([]);
+      paymaster.execute.mockResolvedValue("0xchange");
+      for (const nonce of ["0xb2", "0xb3", "0xb4"]) expect((await change(made, remove, { nonce })).status).toBe(200);
+    });
+
+    it("changes three times a day, the last of them only a removal", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      paymaster.execute.mockResolvedValue("0xchange");
+      expect((await change(made, add, { nonce: "0xb1", backupProof })).status).toBe(200);
+      expect((await change(made, add, { nonce: "0xb2", backupProof })).status).toBe(200);
+      expect(await answered(await change(made, add, { nonce: "0xb3", backupProof }))).toEqual([
+        429,
+        "SPONSOR_CAP_REACHED",
+      ]);
+      readBackup.mockResolvedValue(made.address);
+      const remove = backupRemoveCall(made.wallet.address, made.address);
+      expect((await change(made, remove, { nonce: "0xb4" })).status).toBe(200);
+      expect(await answered(await change(made, remove, { nonce: "0xb5" }))).toEqual([429, "SPONSOR_CAP_REACHED"]);
+    });
+
+    it("tells nothing of a change proven unsent, and keeps the notice of one whose answer was lost", async () => {
+      const made = await withBackupPage();
+      const add = backupAddCall(made.wallet.address, made.address);
+      const backupProof = await proofOf(made);
+      paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("busy"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([502, "PAYMASTER_REFUSED"]);
+      expect(await queued(made.address)).toEqual([]);
+      paymaster.execute.mockRejectedValueOnce(new TypeError("fetch failed"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([503, "SEND_UNCERTAIN"]);
+      expect(await queued(made.address)).toEqual(["backup-added"]);
+      paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("nonce used"));
+      expect(await answered(await change(made, add, { backupProof }))).toEqual([502, "PAYMASTER_REFUSED"]);
+      expect(await queued(made.address)).toEqual(["backup-added"]);
+      expect(notices).not.toHaveBeenCalled();
+    });
+
+    it("is read apart from the wallet, which answers without the chain", async () => {
+      const made = await withBackupPage();
+      const escape = { status: "waiting", kind: "backup", readyAt: 1_900_000_000, newOwner: null } as const;
+      readBackup.mockResolvedValue(made.address);
+      readEscape.mockResolvedValue(escape);
+      isDeployed.mockResolvedValue(true);
+      isCoSigner.mockResolvedValue(true);
+      const standing = { backup: made.address, backupPage: PAGE, escape, coSignerReplacement: null };
+      expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: false });
+      isCoSigner.mockResolvedValue(false);
+      expect(await readStanding(made.browser)).toEqual({ ...standing, takenOver: true });
+      publishBackupPage(undefined);
+      expect(await readStanding(made.browser)).toEqual({ ...standing, backupPage: null, takenOver: true });
+      readBackup.mockRejectedValue(new TypeError("fetch failed"));
+      const unread = await made.browser.request("/api/auth/wallet/default/standing");
+      expect(await answered(unread)).toEqual([503, "WALLET_STANDING_UNREAD"]);
+      const wallet = await made.browser.request("/api/auth/wallet/default");
+      expect(((await wallet.json()) as { wallet: { address: string } }).wallet.address).toBe(made.wallet.address);
     });
   });
 
@@ -2943,12 +3170,13 @@ describe("default wallet", () => {
   });
 
   it("submits the passkey's signature with the guardian's over the execution's hash, the wallet paying, with no daily cap", async () => {
-    const { browser, wallet } = await withWallet();
+    const made = await withWallet();
+    const { browser, wallet } = made;
     const execution = executionFor([transfer, transfer]);
-    const ownerSignature = ["0x4", "0x1", "0x2"];
+    const signed = signedSend(made, execution);
     paymaster.execute.mockResolvedValue("0xabc");
     const sent = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature },
+      body: signed,
     });
     expect(await sent.json()).toEqual({ transactionHash: "0xabc" });
     const [address, submitted, signature, , payer] = paymaster.execute.mock.lastCall!;
@@ -2956,9 +3184,9 @@ describe("default wallet", () => {
     expect(submitted).toEqual(execution);
     expect(payer).toBe("wallet");
     const guardian = await env.GUARDIAN.publicKey();
-    expect(signature.slice(0, 6).map(BigInt)).toEqual([2n, 4n, 1n, 2n, 0n, BigInt(guardian)]);
+    expect(signature.slice(0, -2).map(BigInt)).toEqual(["0x2", ...signed.ownerSignature, "0x0", guardian].map(BigInt));
     const digest = typedData.getMessageHash(execution, wallet.address);
-    const [r, s] = signature.slice(6).map(BigInt);
+    const [r, s] = signature.slice(-2).map(BigInt);
     expect(
       ec.starkCurve.verify(
         new ec.starkCurve.Signature(r!, s!),
@@ -2969,7 +3197,7 @@ describe("default wallet", () => {
     // The wallet pays its own fees, so nothing caps how often it sends.
     for (let call = 1; call <= 4; call += 1) {
       const next = await browser.request("/api/auth/wallet/default/execute", {
-        body: { typedData: executionFor([transfer, transfer], `0x${(0x100 + call).toString(16)}`), ownerSignature },
+        body: signedSend(made, executionFor([transfer, transfer], `0x${(0x100 + call).toString(16)}`)),
       });
       expect(next.status).toBe(200);
     }
@@ -2978,10 +3206,10 @@ describe("default wallet", () => {
   });
 
   it("answers a send the paymaster refuses as proven never sent", async () => {
-    const { browser } = await withWallet();
+    const made = await withWallet();
     paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("invalid signature"));
-    const refused = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: executionFor(), ownerSignature: ["0x4"] },
+    const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+      body: signedSend(made, executionFor()),
     });
     expect(refused.status).toBe(502);
     expect(((await refused.json()) as { message: string }).message).toBe("PAYMASTER_REFUSED");
@@ -2989,19 +3217,21 @@ describe("default wallet", () => {
   });
 
   it("answers a lost paymaster answer as uncertain, and resubmits the same signed execution", async () => {
-    const { browser } = await withWallet();
+    const made = await withWallet();
+    const { browser } = made;
     const execution = executionFor([transfer], "0x77");
+    const signed = signedSend(made, execution);
     // The paymaster accepted the execution, then its answer was lost.
     paymaster.execute.mockRejectedValueOnce(new TypeError("fetch failed"));
     const lost = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature: ["0x4"] },
+      body: signed,
     });
     expect(lost.status).toBe(503);
     expect(((await lost.json()) as { message: string }).message).toBe("SEND_UNCERTAIN");
     // The browser sends the same signed execution again: the same nonce, so it can run once.
     paymaster.execute.mockResolvedValueOnce("0xsame");
     const again = await browser.request("/api/auth/wallet/default/execute", {
-      body: { typedData: execution, ownerSignature: ["0x4"] },
+      body: signed,
     });
     expect(await again.json()).toEqual({ transactionHash: "0xsame" });
     expect(paymaster.execute.mock.calls.map(([, submitted]) => submitted)).toEqual([execution, execution]);
@@ -3019,7 +3249,7 @@ describe("default wallet", () => {
       );
       paymaster.execute.mockResolvedValueOnce("0xpaid");
       const sent = await browser.request("/api/auth/wallet/default/execute", {
-        body: { typedData: executionFor(paidCalls), ownerSignature: ["0x4"] },
+        body: signedSend({ passkey, wallet }, executionFor(paidCalls)),
       });
       expect(await sent.json()).toEqual({ transactionHash: "0xpaid" });
       const sponsoredSend = await browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
@@ -3039,7 +3269,7 @@ describe("default wallet", () => {
         },
       });
       expect(((await cancelSend.json()) as { message: string }).message).toBe("SPONSOR_UNAVAILABLE");
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       const lost = makePasskey();
       const recovery = await browser.request("/api/auth/wallet/default/recovery", {
         body: { passkey: passkeyBody(lost), otp: await walletCode(browser) },
@@ -3049,11 +3279,28 @@ describe("default wallet", () => {
       expect(paymaster.build).toHaveBeenCalledTimes(1);
       expect(paymaster.execute).toHaveBeenCalledTimes(1);
     } finally {
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       paymaster.canSponsor = true;
       paymaster.build.mockReset();
       paymaster.execute.mockReset();
     }
+  });
+
+  it("co-signs nothing the wallet's own passkey did not sign", async () => {
+    const made = await withWallet();
+    const execution = executionFor();
+    const { ownerSignature } = signedSend({ ...made, passkey: makePasskey() }, execution);
+    const another = signedSend(made, executionFor([transfer], "0x98")).ownerSignature;
+    for (const signature of [ownerSignature, another, ["0x4"]]) {
+      const refused = await made.browser.request("/api/auth/wallet/default/execute", {
+        body: { typedData: execution, ownerSignature: signature },
+      });
+      expect([refused.status, ((await refused.json()) as { message: string }).message]).toEqual([
+        403,
+        "NOT_SIGNED_BY_PASSKEY",
+      ]);
+    }
+    expect(paymaster.execute).not.toHaveBeenCalled();
   });
 
   it("co-signs only an outside execution for this chain", async () => {
@@ -3140,7 +3387,7 @@ describe("default wallet", () => {
         public_key_x: lost.x,
         nonce: "0xe1",
       });
-      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery");
+      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery", null);
       // The wallet keeps its owner until the 7 days are up.
       expect((await walletRow(user.realmsId))?.public_key_x).toBe(passkey.x);
       resetPaymaster();
@@ -3197,7 +3444,7 @@ describe("default wallet", () => {
       await Effect.runPromise(deliverWalletNotices(env.DB, sent));
       expect(
         sent.mock.calls.filter(([, address, , kind]) => address === lost.wallet.address && kind === "recovery"),
-      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery"]]);
+      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery", null]]);
       resetPaymaster();
     });
 
@@ -3283,7 +3530,7 @@ describe("default wallet", () => {
       resetPaymaster();
       readEscape.mockResolvedValue(waiting);
       onTestFinished(() => {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         resetPaymaster();
       });
       return started;
@@ -3361,7 +3608,7 @@ describe("default wallet", () => {
         await cancelBy(signedOut, passkey, "0x1234", "0x4d1"),
         await cancelWith(signedOut, wallet.address, "0x4d1", ["0x4"]),
       ];
-      readEscape.mockResolvedValue(noEscape);
+      readEscape.mockResolvedValue(NO_ESCAPE);
       answers.push(await buildCancel(signedOut, wallet.address));
       answers.push(await cancelBy(signedOut, passkey, wallet.address, "0x4d1"));
       const told = await Promise.all(answers.map(async (answer) => [answer.status, await answer.text()]));
@@ -3528,7 +3775,7 @@ describe("default wallet", () => {
       const { browser, passkey, wallet } = await withWallet();
       const { user } = (await browser.session())!;
       const start = async (nonce: string) => {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         const next = makePasskey();
         paymaster.build.mockResolvedValueOnce(built(executionFor([escapeStart(wallet.address, next)], nonce)));
         paymaster.execute.mockResolvedValueOnce("0xescape");
@@ -3538,7 +3785,7 @@ describe("default wallet", () => {
         readEscape.mockResolvedValue(waiting);
         paymaster.execute.mockResolvedValueOnce("0xcancel");
         expect((await cancelBy(browser, passkey, wallet.address, nonce)).status).toBe(200);
-        await finishWith(wallet.address, { escape: noEscape, owner: false, nonceSpent: true });
+        await finishWith(wallet.address, { escape: NO_ESCAPE, owner: false, nonceSpent: true });
         resetPaymaster();
       };
       try {
@@ -3555,7 +3802,7 @@ describe("default wallet", () => {
           await nextDay(user.realmsId);
         }
       } finally {
-        readEscape.mockResolvedValue(noEscape);
+        readEscape.mockResolvedValue(NO_ESCAPE);
         resetPaymaster();
       }
     });
@@ -3566,7 +3813,7 @@ describe("default wallet", () => {
       await nextDay(realmsId);
       resetPaymaster();
       vi.spyOn(console, "error").mockImplementation(() => {});
-      const ready = { status: "ready" as const, readyAt: 1, newOwner: guidOf(lost) };
+      const ready = { status: "ready" as const, kind: "recovery" as const, readyAt: 1, newOwner: guidOf(lost) };
       const pass = async (nonce: string, refusedByPaymaster: boolean) => {
         if (refusedByPaymaster) paymaster.execute.mockRejectedValueOnce(new PaymasterRefusedError("busy"));
         return finishWith(wallet.address, { escape: ready, owner: true }, nonce);
@@ -3588,17 +3835,14 @@ describe("default wallet", () => {
 
     it("counts no wallet-paid send: after many sends the account still has its sponsored steps", async () => {
       resetPaymaster();
-      const { browser, user } = await withWallet().then(async (made) => ({
-        ...made,
-        user: (await made.browser.session())!.user,
+      const { user, ...made } = await withWallet().then(async (created) => ({
+        ...created,
+        user: (await created.browser.session())!.user,
       }));
       paymaster.execute.mockResolvedValue("0xpaid");
       for (let send = 0; send < 6; send += 1) {
-        const sent = await browser.request("/api/auth/wallet/default/execute", {
-          body: {
-            typedData: executionFor([transfer, transfer], `0x${(0x500 + send).toString(16)}`),
-            ownerSignature: ["0x4"],
-          },
+        const sent = await made.browser.request("/api/auth/wallet/default/execute", {
+          body: signedSend(made, executionFor([transfer, transfer], `0x${(0x500 + send).toString(16)}`)),
         });
         expect(sent.status).toBe(200);
       }
@@ -3608,14 +3852,14 @@ describe("default wallet", () => {
 
     it("sponsors five sends of one transfer a day apart from recovery's steps, and refuses the sixth before the paymaster", async () => {
       resetPaymaster();
-      const { browser, user } = await withWallet().then(async (made) => ({
-        ...made,
-        user: (await made.browser.session())!.user,
+      const { user, ...made } = await withWallet().then(async (created) => ({
+        ...created,
+        user: (await created.browser.session())!.user,
       }));
       paymaster.execute.mockResolvedValue("0xsponsored");
       const send = (nonce: string) =>
-        browser.request("/api/auth/wallet/default/execute", {
-          body: { typedData: executionFor([transfer], nonce), ownerSignature: ["0x4"] },
+        made.browser.request("/api/auth/wallet/default/execute", {
+          body: signedSend(made, executionFor([transfer], nonce)),
         });
       for (const nonce of ["0x601", "0x602", "0x603", "0x604", "0x605"]) expect((await send(nonce)).status).toBe(200);
       expect(paymaster.execute.mock.calls.map((call) => call[4])).toEqual(Array(5).fill("sponsor"));
@@ -3624,7 +3868,7 @@ describe("default wallet", () => {
       const sixth = await send("0x606");
       expect([sixth.status, ((await sixth.json()) as { message: string }).message]).toEqual([429, "SEND_CAP_REACHED"]);
       expect(paymaster.execute).not.toHaveBeenCalled();
-      const build = await browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
+      const build = await made.browser.request("/api/auth/wallet/default/build", { body: { calls: [transfer] } });
       expect(((await build.json()) as { message: string }).message).toBe("SEND_CAP_REACHED");
       expect(paymaster.build).not.toHaveBeenCalled();
       paymaster.execute.mockResolvedValue("0xsponsored");
@@ -3638,7 +3882,7 @@ describe("default wallet", () => {
       const { realmsId, passkey, lost, wallet } = await startedRecovery();
       resetPaymaster();
       await finishWith(wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(lost) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(lost) },
         owner: true,
       });
       expect(paymaster.build.mock.lastCall).toEqual([wallet.address, [escapeFinish(wallet.address)], null, "sponsor"]);
@@ -3656,7 +3900,7 @@ describe("default wallet", () => {
       const { realmsId, passkey, wallet } = await startedRecovery();
       resetPaymaster();
       await finishWith(wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(makePasskey()) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(makePasskey()) },
         owner: false,
       });
       expect(paymaster.build).not.toHaveBeenCalled();
@@ -3668,7 +3912,7 @@ describe("default wallet", () => {
 
     it("forgets an attempt only once the chain proves it over, and adopts a finish cut short", async () => {
       resetPaymaster();
-      const none = { status: "none" as const, readyAt: null, newOwner: null };
+      const none = NO_ESCAPE;
       const delayed = await startedRecovery();
       // Not on chain yet, its nonce unspent and its window open: it may still land.
       await finishWith(delayed.wallet.address, { escape: none, owner: false, nonceSpent: false, chainTime: 1_000 });
@@ -3691,7 +3935,7 @@ describe("default wallet", () => {
       expect((await walletRow(cutShort.realmsId))?.public_key_x).toBe(cutShort.lost.x);
       const unconfirmed = await startedRecovery();
       await finishWith(unconfirmed.wallet.address, {
-        escape: { status: "ready", readyAt: 1, newOwner: guidOf(unconfirmed.lost) },
+        escape: { status: "ready", kind: "recovery", readyAt: 1, newOwner: guidOf(unconfirmed.lost) },
         owner: false,
         succeeded: false,
       });
@@ -3727,7 +3971,7 @@ describe("default wallet", () => {
         return [emails, pushes].map((rows) => rows!.results.map(({ kind }) => kind));
       };
       expect(await waiting()).toEqual([["recovery"], ["recovery"]]);
-      const over = { escape: { status: "none" as const, readyAt: null, newOwner: null }, ...chain };
+      const over = { escape: NO_ESCAPE, ...chain };
       await Promise.all([finishWith(wallet.address, over), finishWith(wallet.address, over)]);
       const expected = told === null ? [] : [told];
       expect(await waiting()).toEqual([expected, expected]);
@@ -3777,7 +4021,7 @@ describe("default wallet", () => {
       );
       // Block 100 throughout: no escape and the nonce unspent, never "no escape, nonce spent".
       expect(state).toEqual({
-        escape: { status: "none", readyAt: null, newOwner: null },
+        escape: NO_ESCAPE,
         newOwnerOwns: false,
         nonceSpent: false,
         time: 1_000,
@@ -3795,7 +4039,7 @@ describe("default wallet", () => {
       } as unknown as ProviderInterface;
       const owner = { origin: ORIGIN, rpId, publicKeyX: "0x1" };
       expect(await readAttemptState(absent, "0x123", owner, "0x1")).toEqual({
-        escape: { status: "none", readyAt: null, newOwner: null },
+        escape: NO_ESCAPE,
         newOwnerOwns: false,
         nonceSpent: false,
         time: 2_000,
@@ -3812,7 +4056,7 @@ describe("default wallet", () => {
       const lostStart = await startedRecovery(async () => {
         throw new TypeError("fetch failed");
       });
-      const none = { status: "none" as const, readyAt: null, newOwner: null };
+      const none = NO_ESCAPE;
       // The wallet was never deployed: nothing on chain, and the block is past the start's window.
       await finishWith(lostStart.wallet.address, {
         escape: none,
@@ -3831,7 +4075,7 @@ describe("default wallet", () => {
 
     it("keeps a start made after an older expired escape until its own nonce or window settles it", async () => {
       resetPaymaster();
-      const expired = { status: "expired" as const, readyAt: 1, newOwner: "0xold" };
+      const expired = { status: "expired" as const, kind: "recovery" as const, readyAt: 1, newOwner: "0xold" };
       // An older escape expired; this start's answer was lost, so it may still land.
       readEscape.mockResolvedValueOnce(expired);
       const later = await startedRecovery(async () => {

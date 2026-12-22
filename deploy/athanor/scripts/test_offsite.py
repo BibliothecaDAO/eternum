@@ -1,5 +1,5 @@
 from base64 import b64encode
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -146,7 +146,16 @@ class NightlyTest(unittest.TestCase):
         self.captures = []
         self.enterContext(patch.object(backup, "LOCK", self.root / "stack.lock"))
         self.enterContext(patch.object(backup, "capture", side_effect=self.capture))
+        self.outcomes, self.tests = [], []
+        self.enterContext(patch.object(backup, "restore_test", side_effect=self.restore_test))
         self.sent = self.enterContext(patch.object(backup, "send", return_value={}))
+
+    def restore_test(self, _project, dest):
+        self.tests.append(dest.name)
+        result = {"passed": self.outcomes.pop(0) if self.outcomes else True}
+        (dest / "restore-test").mkdir(exist_ok=True)
+        (dest / "restore-test" / "result.json").write_text(json.dumps(result))
+        return result
 
     def capture(self, _project, _data, dest):
         self.captures.append(dest.name)
@@ -159,7 +168,7 @@ class NightlyTest(unittest.TestCase):
 
     def run_nightly(self):
         with patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
-                redirect_stdout(io.StringIO()):
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             backup.main(["nightly", "shard", "/data", str(self.root), "/bucket.json", "/owner.pub"])
 
     def test_the_newest_seven_complete_nights_stay_and_nothing_else_is_touched(self):
@@ -196,32 +205,36 @@ class NightlyTest(unittest.TestCase):
             self.assertEqual((self.root / self.today / "base.tar").read_text(), "half")
             self.assertTrue(backup.LOCK.exists())
 
-    def run_keep(self, outcomes):
-        tests = []
+    def test_a_night_whose_copy_the_node_refuses_is_captured_again_and_the_good_one_sent(self):
+        self.outcomes = [False, True]
+        self.run_nightly()
+        self.assertEqual((self.captures, self.tests), ([self.today] * 2, [self.today] * 2))
+        self.assertTrue(backup.tested(self.sent.call_args.args[0])["passed"])
 
-        def restore_test(_project, dest):
-            tests.append(dest.name)
-            result = {"passed": outcomes[len(tests) - 1]}
-            (dest / "restore-test").mkdir(exist_ok=True)
-            (dest / "restore-test" / "result.json").write_text(json.dumps(result))
-            return result
+    def test_a_night_no_copy_opens_sends_nothing_keeps_the_older_nights_and_fails(self):
+        nights = [f"nightly-2026010{day}" for day in range(1, 9)]
+        for name in nights:
+            self.night(name)
+        self.outcomes = [False] * backup.CAPTURES_PER_RUN
+        with self.assertRaisesRegex(RuntimeError, "none of 3 captures passed its restore test"):
+            self.run_nightly()
+        self.sent.assert_not_called()
+        self.assertTrue(all(backup.captured(self.root / name) for name in nights))
+        self.run_nightly()
+        self.assertEqual(self.captures, [self.today] * 4)
+        self.assertEqual(self.sent.call_count, 1)
 
-        codes = []
-        with patch.object(backup, "restore_test", side_effect=restore_test), \
-                patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
-                redirect_stdout(io.StringIO()):
-            for _ in outcomes:
-                with self.assertRaises(SystemExit) as exit:
-                    backup.main(["keep", "shard", "/data", str(self.root / "before-node")])
-                codes.append(exit.exception.code)
-        return codes, tests
+    def run_keep(self):
+        with patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
+                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exit:
+            backup.main(["keep", "shard", "/data", str(self.root / "before-node")])
+        return exit.exception.code
 
-    def test_a_copy_kept_for_the_older_node_is_captured_once_and_tested_until_its_test_passes(self):
+    def test_a_copy_kept_for_the_older_node_is_captured_until_one_passes_and_then_left_alone(self):
         self.night("before-node", captured=False)
-        codes, tests = self.run_keep([False, True, True])
-        self.assertEqual(codes, [1, 0, 0])
-        self.assertEqual(tests, ["before-node", "before-node"])
-        self.assertEqual(self.captures, ["before-node"])
+        self.outcomes = [False] * backup.CAPTURES_PER_RUN + [False, True]
+        self.assertEqual([self.run_keep() for _ in range(3)], [1, 0, 0])
+        self.assertEqual((self.captures, self.tests), (["before-node"] * 5, ["before-node"] * 5))
         self.assertFalse(backup.LOCK.exists())
 
     def killed_run_of(self, holder):

@@ -58,9 +58,12 @@ export class PasskeyAssertionError extends Error {}
 /** The short string 'Webauthn Signer' (`signer_signature.cairo`), the first felt of a passkey signer's GUID. */
 const WEBAUTHN_SIGNER_TYPE = BigInt(`0x${[..."Webauthn Signer"].map((c) => c.charCodeAt(0).toString(16)).join("")}`);
 const STARKNET_SIGNER_TYPE = BigInt(`0x${[..."Starknet Signer"].map((c) => c.charCodeAt(0).toString(16)).join("")}`);
+const ETHEREUM_SIGNER_TYPE = BigInt(`0x${[..."Eip191 Signer"].map((c) => c.charCodeAt(0).toString(16)).join("")}`);
 const SIGNER_STARKNET = 0n;
+const SIGNER_ETHEREUM = 3n;
 const SIGNER_WEBAUTHN = 4n;
 const OPTION_SOME = 0n;
+const OPTION_NONE = 1n;
 const ACCOUNT_SIGNATURES = 2n;
 const USER_PRESENT_AND_VERIFIED = 0b101;
 /** rpIdHash, flags and the sign count: the account rebuilds exactly these 37 bytes, so no extension data may follow. */
@@ -114,6 +117,29 @@ export const coSignerReplacement = (wallet: string, from: string, to: string): A
   entrypoint: "change_guardians",
   calldata: ["0x1", starknetSignerGuid(from), "0x1", toHex(SIGNER_STARKNET), toHex(BigInt(to))],
 });
+
+const ethereumSignerGuid = (address: string): string => toHex(poseidonHash(ETHEREUM_SIGNER_TYPE, BigInt(address)));
+
+const changeOwners = (wallet: string, calldata: readonly bigint[]): AskedCall => ({
+  contractAddress: wallet,
+  entrypoint: "change_owners",
+  calldata: calldata.map(toHex),
+});
+
+export const backupAddCall = (wallet: string, backup: string): AskedCall =>
+  changeOwners(wallet, [0n, 1n, SIGNER_ETHEREUM, BigInt(backup), OPTION_NONE]);
+
+export const backupRemoveCall = (wallet: string, backup: string): AskedCall =>
+  changeOwners(wallet, [1n, BigInt(ethereumSignerGuid(backup)), 0n, OPTION_NONE]);
+
+const OWNER_INFO_FELTS = 3;
+
+export const backupOf = (ownersInfo: readonly string[]): string | null => {
+  const [count, ...felts] = ownersInfo.map(BigInt);
+  if (count === undefined || felts.length !== Number(count) * OWNER_INFO_FELTS) throw new Error("unknown_owners_info");
+  const at = felts.findIndex((felt, index) => index % OWNER_INFO_FELTS === 0 && felt === SIGNER_ETHEREUM);
+  return at === -1 ? null : `0x${felts[at + 2]!.toString(16).padStart(40, "0")}`;
+};
 
 /**
  * The account's deployment, salted with the Realms id so one account's wallet is never another's even if a key
@@ -313,8 +339,10 @@ const paysFeeWithin = (call: BuiltCall, fee: FeeLimit) => {
 
 /** Where the wallet's owner escape stands (`EscapeStatus`): none, waiting out its 7 days, ready to finish, or expired. */
 type EscapeStatus = "none" | "waiting" | "ready" | "expired";
+export type EscapeKind = "recovery" | "backup";
 export interface WalletEscape {
   status: EscapeStatus;
+  kind: EscapeKind | null;
   /** Unix seconds from which it can be finished; null with no escape. */
   readyAt: number | null;
   /** The signer the escape hands the wallet to, as the account stores it (a passkey's GUID); null with none. */
@@ -322,6 +350,9 @@ export interface WalletEscape {
 }
 
 const ESCAPE_STATUSES: EscapeStatus[] = ["none", "waiting", "ready", "expired"];
+const ESCAPE_KINDS: (EscapeKind | null)[] = [null, "backup", "recovery"];
+
+export const NO_ESCAPE: WalletEscape = { status: "none", kind: null, readyAt: null, newOwner: null };
 
 /**
  * `get_escape_and_status()`'s answer as a WalletEscape: Escape { ready_at, escape_type, new_signer:
@@ -330,17 +361,23 @@ const ESCAPE_STATUSES: EscapeStatus[] = ["none", "waiting", "ready", "expired"];
 export const walletEscapeOf = (result: readonly string[]): WalletEscape => {
   const status = ESCAPE_STATUSES[Number(BigInt(result.at(-1) ?? "-1"))];
   if (!status) throw new Error("unknown_escape_status");
-  if (status === "none") return { status, readyAt: null, newOwner: null };
-  const hasNewOwner = BigInt(result[2] ?? "1") === OPTION_SOME && result.length === 6;
+  if (status === "none") return NO_ESCAPE;
+  const kind = ESCAPE_KINDS[Number(BigInt(result[1] ?? "-1"))];
+  if (!kind) throw new Error("unknown_escape_type");
+  const hasNewOwner = kind === "recovery" && BigInt(result[2] ?? "1") === OPTION_SOME && result.length === 6;
   return {
     status,
+    kind,
     readyAt: Number(BigInt(result[0]!)),
     newOwner: hasNewOwner ? toHex(BigInt(result[3]!)) : null,
   };
 };
 
-export const isRecoveryStanding = ({ status }: Pick<WalletEscape, "status">): boolean =>
+export const isEscapeStanding = ({ status }: Pick<WalletEscape, "status">): boolean =>
   status === "waiting" || status === "ready";
+
+export const isRecoveryStanding = (escape: Pick<WalletEscape, "status" | "kind">): boolean =>
+  isEscapeStanding(escape) && escape.kind === "recovery";
 
 /** `Signer::Webauthn(passkey).into_guid()`: how the account stores a passkey owner, and names an escape's new owner. */
 export const passkeySignerGuid = (owner: PasskeyOwner): string =>

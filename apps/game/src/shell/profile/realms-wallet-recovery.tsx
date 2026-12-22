@@ -1,6 +1,6 @@
 import { words } from "@/ui/design-system/kit/words";
 import type { NewPasskey } from "@realms-world/identity";
-import { isRecoveryStanding } from "@realms-world/identity/wallet";
+import { isEscapeStanding } from "@realms-world/identity/wallet";
 import { useState } from "react";
 
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
@@ -11,7 +11,7 @@ import { createPasskey } from "@/ui/modules/identity/passkey";
 
 export const RealmsWalletRecovery = ({ address, onRecover }: { address: string; onRecover: () => void }) => {
   const escape = useWalletEscape(address);
-  if (!escape || isRecoveryStanding(escape)) return null;
+  if (!escape || isEscapeStanding(escape)) return null;
   return (
     <span>
       <AppButton kind="quiet" icon="help" onClick={onRecover}>
