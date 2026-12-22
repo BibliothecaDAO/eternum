@@ -3,14 +3,14 @@ import { sharedWords } from "@bibliothecadao/types";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, iconButton, bigTitle, plate, price } from "@/three/ui/ui-kit";
+import { button, iconButton, bigTitle, plate, price, shade } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
-export const EDGE = { phone: 12, desktop: 16 } as const;
+const EDGE = { phone: 12, desktop: 16 } as const;
 const HEAD_HEIGHT = 44;
 const SIDE_SHARE = 0.36;
 
@@ -38,7 +38,10 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
-  return stack([body, column([head], { pad: [edge, edge, 0, edge] })], { width, height });
+  return stack([shade(width, 120, "top", 0.45), body, column([head], { pad: [edge, edge, 0, edge] })], {
+    width,
+    height,
+  });
 }
 
 export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => void): UiBox =>

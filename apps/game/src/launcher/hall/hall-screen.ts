@@ -195,19 +195,20 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
       ],
       { gap: GAP, align: "stretch" },
     ),
-  player.realm
-    ? listRow({
+  player.realm === "none"
+    ? text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" })
+    : player.realm &&
+      listRow({
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
         detail: player.own ? words.hall.thisSeason : words.hall.theirSeason,
-        end: [text(player.realm.rank, TYPE.strong, TONE.ink)],
-      })
-    : text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" }),
-  player.own && !player.realm && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
+        end: player.realm.rank === null ? undefined : [text(player.realm.rank, TYPE.strong, TONE.ink)],
+      }),
+  player.own && player.realm === "none" && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
   player.own &&
-    !player.realm &&
+    player.realm === "none" &&
     listRow({
       key: "code",
       lead: [icon(iconUrl("final-seal"), ROW_ICON)],

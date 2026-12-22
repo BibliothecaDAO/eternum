@@ -204,7 +204,7 @@ export const seasonPlayerHome = (season: Pick<DirectoryGame, "player_state"> | n
 export const seasonPlayerAspect = (season: Pick<DirectoryGame, "player_state"> | null | undefined): AspectId | null =>
   seasonPlayerHome(season).aspect;
 
-export type SeasonOpening = { season: number; startsAt: number; seasonDays: number | null };
+type SeasonOpening = { season: number; startsAt: number; seasonDays: number | null };
 
 export const seasonOpening = (phases: readonly SeasonPhase[], now: number): SeasonOpening | null => {
   const frontier = phases.find((phase) => phase.phase === "frontier");

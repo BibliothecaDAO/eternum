@@ -106,7 +106,7 @@ const readRaceDeeds = async (ref: GameRef, owner: string, home: number): Promise
   return { home, ...homeFacts(snapshot, home), sites: siteTotals(payouts), battles, tiles };
 };
 
-export type RaceHomeRead =
+type RaceHomeRead =
   | { state: "none" }
   | { state: "reading" }
   | { state: "failed"; error: unknown; retry: () => void }

@@ -1,4 +1,3 @@
-import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -140,6 +139,7 @@ import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { SeasonView } from "./season-view";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
