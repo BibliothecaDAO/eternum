@@ -1468,9 +1468,7 @@ const REFERRALS_WORDS = {
     reached: `Beat a ${VEIL_BOSS}`,
     paid: `Paid ${FRIEND_REWARD} each`,
   } satisfies Record<InvitedFriendState, string>,
-  leader: "Leader rewards",
   leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
-  sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 
 /** A shared link's landing: who shared which day, and the way into Frontier. */

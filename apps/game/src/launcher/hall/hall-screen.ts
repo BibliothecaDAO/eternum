@@ -398,12 +398,22 @@ const walletLine = (line: WalletLine): UiBox =>
     attributes: { [`data-${line.kind}`]: line.key },
   });
 
-const friendsBody = ({ friends, earned, retry }: HallFriendsView): UiChildren => {
+const friendsBody = ({ friends, earned, leader, retry }: HallFriendsView): UiChildren => {
   if (retry) return [serviceFailure("friends", retry)];
   if (!friends) return [loadingRows(words.referrals.friends)];
-  if (friends.length === 0) return [emptyState(iconUrl("people"), words.referrals.noFriends)];
-  return [earned !== null && text(earned, TYPE.label, TONE.gold), ...friends.map(friendRow)];
+  return [
+    ...(leader ? leaderPart(leader) : []),
+    earned !== null && text(earned, TYPE.label, TONE.gold),
+    ...friends.map(friendRow),
+    friends.length === 0 && emptyState(iconUrl("people"), words.referrals.noFriends),
+  ];
 };
+
+const leaderPart = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>): UiNode[] => [
+  text(words.referrals.leaderReward, TYPE.strong, TONE.gold, { element: { tag: "p" } }),
+  ...codes.map((code) => giftRow(code, copying)),
+  ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
+];
 
 const FRIEND_TINTS = { joined: "muted", reached: "good", paid: "gold" } as const satisfies Record<
   InvitedFriendState,

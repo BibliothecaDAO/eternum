@@ -87,7 +87,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const realms = useHeldRealmsView();
   const wins = useHallWins(account, true);
   const wallet = useHallWallet(owner);
-  const friends = useHallFriends();
+  const friends = useHallFriends(owner);
   const { privyAppId } = usePartners(owner);
   const { wallet: ownWallet } = useDefaultWallet();
   useReturnOnceLinked();

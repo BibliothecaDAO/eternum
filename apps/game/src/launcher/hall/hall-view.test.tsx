@@ -352,6 +352,28 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
   expect(whereIs(page)).toBe(CHAT_PATH);
 });
 
+it("tells a referral leader their rate and gives them their Seal codes to share, and any other player neither", async () => {
+  const given = { eventId: "award:0x1ab9:1:1", gameId: 1, code: "K7QM4RXT", redeemed: false };
+  const bought = { eventId: "gift:0x1ab9:1:9", gameId: 1, code: "P2WD8HLN", redeemed: false };
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [given, bought] });
+  const invited = vi
+    .spyOn(identityClient, "invitedFriends")
+    .mockResolvedValue({ friends: [], leader: { codes: [given.eventId] } });
+  const { page } = await openHall(REFERRALS_PATH);
+  const codes = () =>
+    [...page.querySelectorAll("[data-gifted-code]")].map((row) => row.getAttribute("data-gifted-code"));
+  await settled(() => expect(codes()).toEqual([given.code]));
+  expect(page.textContent).toContain(words.referrals.leaderReward);
+  expect(page.textContent).toContain(words.referrals.noFriends);
+  await leaveLauncherPages();
+
+  invited.mockResolvedValue({ friends: [], leader: null });
+  const { page: other } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(other.textContent).toContain(words.referrals.noFriends));
+  expect(other.querySelector("[data-gifted-code]")).toBeNull();
+  expect(other.textContent).not.toContain(words.referrals.leaderReward);
+});
+
 it("says when the friends cannot be read and asks again, never showing none", async () => {
   vi.spyOn(identityClient, "invitedFriends")
     .mockRejectedValueOnce(new Error("down"))
