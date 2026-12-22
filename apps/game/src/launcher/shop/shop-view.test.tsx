@@ -858,7 +858,11 @@ it("asks which wallet only once the ways to pay are read, never over a token win
   const price = pricesFragments();
   const { page } = await openInGame();
   await askInGame(GAME, 500, null);
-  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.walletPending));
+  await settled(() =>
+    expect(dialogIn(page)?.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe(
+      words.fragmentsPage.walletPending,
+    ),
+  );
   expect(payTokens(page)).toEqual([]);
   expect(price).not.toHaveBeenCalled();
   await act(async () =>
