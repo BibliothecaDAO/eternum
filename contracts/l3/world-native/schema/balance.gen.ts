@@ -99,6 +99,8 @@ export const nativeAchievementConstants = {
   "GARDEN_PLACE_KINDS": 3,
   "TACTICIAN_FOE_PERCENT": 50,
   "TACTICIAN_LOSS_PERCENT": 15,
+  "RAIDER_HELD_TICKS_MIN": 60,
+  "WARLORD_TROOPS_PER_REALM": 10000000000000,
   "GLORY_BY_STEPS": [
     100,
     200,
@@ -792,4 +794,4 @@ export const nativeOffers = {
     "archerSkin": false
   }
 } as const;
-export const nativeBalanceIdentity = "88f81fe4bdd2bbb5ec756ba46e7f389b6844debbeadb57a8126b5e058f55d500";
+export const nativeBalanceIdentity = "1f0c004989fcee2d32d165dbe39074caa3f2a08c88258b62a03b47b21f494da4";

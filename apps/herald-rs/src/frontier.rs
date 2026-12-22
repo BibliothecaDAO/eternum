@@ -10,7 +10,7 @@ use crate::rpc::Rpc;
 use crate::directory::is_check_game;
 use crate::felt::Felt;
 use crate::fold::Fold;
-use crate::race::RACE_MODELS;
+use crate::race::race_goal;
 use crate::schema::Registry;
 use crate::scope::SCOPE;
 use crate::skins::account_skins;
@@ -49,7 +49,7 @@ impl Rows<'_> {
     }
 
     fn races_aspects(&self, game: u32) -> bool {
-        RACE_MODELS.iter().any(|model| self.fold.game_row_count(self.of(model), game) > 0)
+        race_goal(self.fold, self.registry, game).is_some()
     }
 }
 
