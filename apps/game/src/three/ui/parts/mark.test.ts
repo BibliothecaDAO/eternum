@@ -64,3 +64,28 @@ it("wears a medal's own face and rim, a different one for each of the three plac
   expect(medals.map((faces) => faces.length)).toEqual([1, 1, 1]);
   expect(new Set(medals.flat()).size).toBe(3);
 });
+
+it("opens its own tip on a press, whatever lines the tip holds", () => {
+  const { tip, read } = kitOf(APP_LOOK);
+  const lines = [read("One line"), read("Another")];
+  show({ size: 20, sign: "i", label: "Tiers", opensTip: true, tip: tip({ title: "Every tier", lines }) });
+  const button = surface.querySelector<HTMLElement>('button[aria-label="Tiers"]')!;
+  expect(button.querySelector('[role="tooltip"]')!.textContent).toBe("Every tierOne lineAnother");
+  const platesDrawn = () => {
+    let plates = 0;
+    const nothing = () => {};
+    view.draw({
+      moved: (_by, draw) => draw(),
+      plate: () => (plates += 1),
+      ring: nothing,
+      line: nothing,
+      image: nothing,
+    });
+    return plates;
+  };
+  const shut = platesDrawn();
+  button.click();
+  expect(platesDrawn()).toBe(shut + 1);
+  button.click();
+  expect(platesDrawn()).toBe(shut);
+});

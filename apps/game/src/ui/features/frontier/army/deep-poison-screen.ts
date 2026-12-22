@@ -6,8 +6,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
-import { art } from "../frame/frame-marks";
-import { infoButton, tipCard } from "../tip-card";
+import { art, INFO_MARK } from "../frame/frame-marks";
 
 const troopsOf = (precise: bigint): number => Number(precise) / RESOURCE_PRECISION;
 
@@ -23,7 +22,11 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook, width: number): U
           art("poison", 16),
           text(line, type.label, tone.poison, { grow: 1, shrink: true }),
           drain.breakdown &&
-            infoButton(look, words.deep.poisonBreakdownLabel, breakdownCard(drain.breakdown, loss, cadence, look)),
+            kitOf(look).mark({
+              ...INFO_MARK,
+              label: words.deep.poisonBreakdownLabel,
+              tip: breakdownCard(drain.breakdown, loss, cadence, look),
+            }),
         ],
         { gap: 4, align: "center" },
       ),
@@ -57,9 +60,8 @@ const breakdownCard = (
     return row([text(label, style, color), text(rate, style, color)], { gap: 8, justify: "between" });
   };
   const rate = (precise: bigint) => words.deep.poisonRate(troopsOf(precise), cadence);
-  return tipCard(
-    look,
-    [
+  return kitOf(look).tip({
+    lines: [
       entry(words.deep.poisonBase, rate(parts.baseLossPerTick)),
       parts.vitriolActive &&
         entry(words.deep.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK), rate(parts.afterVitriolPerTick)),
@@ -71,6 +73,6 @@ const breakdownCard = (
       kitOf(look).rule(),
       entry(words.deep.poisonTotal, words.deep.poisonTotalRate(loss, cadence), true),
     ],
-    { "data-deep-poison-breakdown": "" },
-  );
+    attributes: { "data-deep-poison-breakdown": "" },
+  });
 };

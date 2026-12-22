@@ -53,6 +53,7 @@ export const tipSamples: PartSamples = ({ kit }) => [
   kit.viewStyle.tip("Plain words"),
   kit.tip({ title: "A tip" }),
   kit.tip({ title: "A tip", aside: "+20%" }),
+  kit.tip({ title: "A tip", lines: [kit.read(LINE), kit.rule(), kit.read(LINE)] }),
 ];
 
 export const loadingRowsSamples: PartSamples = ({ kit, width }) => [column([kit.loadingRows("Loading")], { width })];

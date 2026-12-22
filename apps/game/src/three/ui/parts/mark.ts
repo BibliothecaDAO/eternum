@@ -45,6 +45,7 @@ export type MarkOptions = {
   badge?: BadgeOptions;
   crownUrl?: string;
   press?: () => void;
+  opensTip?: boolean;
   expanded?: boolean;
 } & MarkFace &
   MarkShape;
@@ -101,6 +102,7 @@ export const markOf =
     badge,
     crownUrl,
     press,
+    opensTip = false,
     expanded,
   }: MarkOptions): UiBox => {
     const { tone } = look;
@@ -132,12 +134,13 @@ export const markOf =
         : image(iconUrl, icon, { opacity: isDimmed(state) ? FAINT : 1 });
     const crown = Math.round(size * 0.6);
     const opens = expanded === undefined ? undefined : { "aria-expanded": String(expanded) };
+    const isButton = press !== undefined || opensTip;
     const element: UiElement = {
-      tag: press ? "button" : "span",
+      tag: isButton ? "button" : "span",
       label,
       tip,
       press,
-      attributes: press ? opens : { role: "img" },
+      attributes: isButton ? opens : { role: "img" },
     };
 
     return stack(

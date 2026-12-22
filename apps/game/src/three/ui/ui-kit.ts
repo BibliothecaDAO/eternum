@@ -47,6 +47,7 @@ import { windowsOf } from "./ui-window";
 
 const FRAME = 6;
 const PAINTED_HEAD_HEIGHT = 104;
+const TIP_LINES_WIDTH = 264;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
@@ -280,19 +281,32 @@ export const kitOf = (look: UiLook) => {
       { gap: 12, pad: [16, 16, 16, 16], element: { tag: "div", label, attributes: { role: "status" } } },
     );
 
-  const tip = ({ title, aside }: { title: string; aside?: string }): UiBox =>
+  const tip = ({
+    title,
+    aside,
+    lines = [],
+    attributes,
+  }: {
+    title?: string;
+    aside?: string;
+    lines?: UiChildren;
+    attributes?: UiElement["attributes"];
+  }): UiBox =>
     column(
       [
-        row([text(title, TYPE.labelStrong, TONE.ink), aside && text(aside, TYPE.label, TONE.gold)], {
-          gap: 8,
-          wrap: true,
-        }),
+        title !== undefined &&
+          row([text(title, TYPE.labelStrong, TONE.ink), aside && text(aside, TYPE.label, TONE.gold)], {
+            gap: 8,
+            wrap: true,
+          }),
+        ...lines,
       ],
       {
-        gap: 2,
+        width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
+        gap: 4,
         pad: [14, 20, 14, 20],
         paint: look.surface.card.rest,
-        element: { tag: "span", attributes: { role: "tooltip" } },
+        element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },
     );
 

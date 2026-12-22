@@ -4,14 +4,17 @@ import { barOf, type BarOptions } from "./bar";
 
 export interface ChipOptions {
   iconUrl?: string;
+  start?: UiNode;
   label?: string;
   tint?: UiTint;
+  edge?: UiTint;
   pill?: boolean;
   press?: () => void;
   expanded?: boolean;
   tip?: UiElement["tip"];
   bar?: Pick<BarOptions, "value" | "max" | "tint">;
   end?: UiNode;
+  attributes?: UiElement["attributes"];
 }
 
 const PILL = { sidePad: 12, iconSize: 20, gap: 8 } as const;
@@ -21,29 +24,29 @@ export const chipOf = (look: UiLook) => {
   const { tone, type, radius } = look;
   const bar = barOf(look);
 
-  const elementOf = ({ label, tip, press, expanded }: ChipOptions): UiElement | undefined => {
+  const elementOf = ({ label, tip, press, expanded, attributes }: ChipOptions): UiElement | undefined => {
     const opens = expanded === undefined ? undefined : { "aria-expanded": String(expanded) };
-    if (press) return { tag: "button", label, press, tip, attributes: opens };
+    if (press) return { tag: "button", label, press, tip, attributes: { ...opens, ...attributes } };
     if (label === undefined && tip === undefined) return undefined;
-    return { tag: "span", label, tip, attributes: label === undefined ? undefined : { role: "img" } };
+    return { tag: "span", label, tip, attributes: { ...(label !== undefined && { role: "img" }), ...attributes } };
   };
 
   return (word: string, options: ChipOptions = {}): UiBox => {
-    const { iconUrl, tint, pill = false, press, expanded = false, bar: foot, end } = options;
+    const { iconUrl, start, edge, tint, pill = false, press, expanded = false, bar: foot, end } = options;
     const { sidePad, iconSize, gap } = pill ? PILL : look.chip;
     const height = pill ? look.control : look.chip.height;
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
     const face = pill ? look.surface.secondary : look.surface.tag;
     const inside = row(
       [
-        iconUrl && image(iconUrl, iconSize),
-        text(word, pill ? type.strong : type.label, color ?? tone.ink, { shrink: true, lines: 1 }),
+        start ?? (iconUrl && image(iconUrl, iconSize)),
+        word !== "" && text(word, pill ? type.strong : type.label, color ?? tone.ink, { shrink: true, lines: 1 }),
         end,
       ],
       { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
     );
     const outside = {
-      paint: expanded ? face.chosen : face.rest,
+      paint: { ...(expanded ? face.chosen : face.rest), ...(edge && { border: tintOf(look, edge), borderWidth: 1 }) },
       hover: press && !expanded ? face.hover : undefined,
       element: elementOf(options),
     };

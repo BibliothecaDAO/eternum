@@ -5,8 +5,8 @@ import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/do
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
+import { INFO_MARK } from "../frame/frame-marks";
 import { rankGem } from "../army/army-parts";
-import { infoButton, tipCard } from "../tip-card";
 
 type RelicTier = Exclude<Rank, 0>;
 
@@ -116,7 +116,11 @@ const relicTray = (selected: NonNullable<RelicDockView["selected"]>, look: HudLo
           text(title, type.strong, tone.ink, { shrink: true }),
           tier && rankGem(look, tier),
           column([], { grow: 1 }),
-          infoButton(look, words.relic.tierInfoLabel(words.relic.kinds[kind]), relicLadder(selected, look)),
+          kitOf(look).mark({
+            ...INFO_MARK,
+            label: words.relic.tierInfoLabel(words.relic.kinds[kind]),
+            tip: relicLadder(selected, look),
+          }),
           activate && activateButton(activate, look),
         ],
         { gap: 6, align: "center" },
@@ -148,10 +152,9 @@ const activateButton = (
 
 const relicLadder = ({ kind, tier: held, ladder }: NonNullable<RelicDockView["selected"]>, look: HudLook): UiBox => {
   const { type, tone } = look;
-  return tipCard(
-    look,
-    [
-      text(words.relic.tierLadderTitle(words.relic.kinds[kind]), type.labelStrong, tone.gold),
+  return kitOf(look).tip({
+    title: words.relic.tierLadderTitle(words.relic.kinds[kind]),
+    lines: [
       ...ladder.map(({ tier, stat, lasts }) => {
         const current = tier === held;
         return row(
@@ -167,6 +170,6 @@ const relicLadder = ({ kind, tier: held, ladder }: NonNullable<RelicDockView["se
       kitOf(look).rule(),
       text(words.relic.mergeHint, type.badge, tone.muted),
     ],
-    { "data-relic-ladder": kind },
-  );
+    attributes: { "data-relic-ladder": kind },
+  });
 };

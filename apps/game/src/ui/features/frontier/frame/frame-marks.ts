@@ -28,5 +28,14 @@ export const shownMark = (look: HudLook, options: MarkOptions): UiBox => ({
   silent: true,
 });
 
+export const INFO_MARK = {
+  sign: "i",
+  size: 20,
+  state: "open",
+  tint: "muted",
+  rim: "lineStrong",
+  opensTip: true,
+} as const satisfies Partial<MarkOptions>;
+
 export const closeButton = (look: HudLook, close: () => void, label: string): UiBox =>
   kitOf(look).iconButton(label, iconUrl("close"), close, { size: "small" });
