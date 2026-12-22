@@ -1,4 +1,5 @@
 import { mailboxOf } from "../../apps/realms/server/mailbox";
+import { PREREGISTRATION_TICKETS } from "../../config/source/frontier/preregistration";
 import { FRONTIER_SEASON } from "../../config/source/frontier/season";
 import type { AnnouncedPhase } from "../../apps/launch-service/src/calendar";
 import type { HeraldGameDirectoryEntry } from "../../packages/core/src/sync/herald-http-types";
@@ -11,7 +12,6 @@ import {
   listText,
   numberedTickets,
   proposedEntries,
-  QUEST_DAYS,
   readList,
   ticketsText,
   type Account,
@@ -73,7 +73,7 @@ export function firstDaysEnd({ expedition, clock }: Pick<HeraldGameDirectoryEntr
     endAt: clock.end_at,
     scheduledEndAt: clock.scheduled_end_at,
   };
-  return dayAtIndex(calendar, QUEST_DAYS - 1).end;
+  return dayAtIndex(calendar, PREREGISTRATION_TICKETS.questDays - 1).end;
 }
 
 export async function questDaysByOwner(rowsOf: ReadRows): Promise<Map<string, number>> {
@@ -86,7 +86,7 @@ export async function questDaysByOwner(rowsOf: ReadRows): Promise<Map<string, nu
   const daysOf = new Map<string, Set<number>>();
   for (const { home, day, completed_level } of quests) {
     const owner = ownerOf.get(BigInt(String(home)));
-    if (!owner || Number(completed_level) === 0 || Number(day) >= QUEST_DAYS) continue;
+    if (!owner || Number(completed_level) === 0 || Number(day) >= PREREGISTRATION_TICKETS.questDays) continue;
     daysOf.set(owner, (daysOf.get(owner) ?? new Set()).add(Number(day)));
   }
   return new Map([...daysOf].map(([owner, days]) => [owner, days.size]));
@@ -180,7 +180,9 @@ async function writeList(target: IdentityTarget) {
   if (!game) throw new Error(`The listed chain has no Season ${FRONTIER_SEASON}`);
   const end = firstDaysEnd(game);
   if (Date.now() < end * 1_000)
-    throw new Error(`Day ${QUEST_DAYS} ends ${new Date(end * 1_000).toISOString()}; the list is made after it`);
+    throw new Error(
+      `Day ${PREREGISTRATION_TICKETS.questDays} ends ${new Date(end * 1_000).toISOString()}; the list is made after it`,
+    );
   const questDays = await questDaysByOwner((model) => allRows(herald, game.game_id, model));
   const entries = countTickets(
     proposedEntries(

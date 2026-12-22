@@ -1,6 +1,4 @@
-const QUESTS_FOR_A_TICKET = 3;
-export const QUEST_DAYS = 4;
-const FRIEND_TICKETS_MAX = 10;
+import { PREREGISTRATION_TICKETS } from "../../config/source/frontier/preregistration";
 
 export interface Account {
   id: string;
@@ -39,7 +37,9 @@ interface Ticket {
 
 export function proposedEntries(accounts: readonly Account[]): Entry[] {
   const eligible = accounts
-    .filter(({ preregisteredAt, questDays }) => preregisteredAt !== null && questDays >= QUESTS_FOR_A_TICKET)
+    .filter(
+      ({ preregisteredAt, questDays }) => preregisteredAt !== null && questDays >= PREREGISTRATION_TICKETS.questsNeeded,
+    )
     .toSorted((a, b) => a.signedUpAt - b.signedUpAt || (a.id < b.id ? -1 : 1));
   const { alone, together } = personsAmong(eligible);
   return [
@@ -56,7 +56,11 @@ export function countTickets(entries: readonly Entry[]): CountedEntry[] {
     if (keep && invitedBy) friendsOf.set(invitedBy, (friendsOf.get(invitedBy) ?? 0) + 1);
   return entries.map((entry) => {
     const friends = friendsOf.get(entry.id) ?? 0;
-    return { ...entry, friends, tickets: entry.keep ? 1 + Math.min(friends, FRIEND_TICKETS_MAX) : 0 };
+    return {
+      ...entry,
+      friends,
+      tickets: entry.keep ? PREREGISTRATION_TICKETS.own + Math.min(friends, PREREGISTRATION_TICKETS.mostForFriends) : 0,
+    };
   });
 }
 
@@ -71,7 +75,7 @@ const COLUMNS = [
   "Account",
   "Signed up",
   "Pre-registered",
-  `Quests of ${QUEST_DAYS}`,
+  `Quests of ${PREREGISTRATION_TICKETS.questDays}`,
   "Invited by",
   "Friends",
   "Tickets",
@@ -112,7 +116,7 @@ export function readList(text: string): Entry[] {
       name: cell("Player"),
       signedUp: cell("Signed up"),
       preregistered: cell("Pre-registered"),
-      quests: Number(cell(`Quests of ${QUEST_DAYS}`)),
+      quests: Number(cell(`Quests of ${PREREGISTRATION_TICKETS.questDays}`)),
       invitedBy: cell("Invited by") && accountIdOf(cell("Invited by"), index + 2),
       group: cell("Group"),
       signs: cell("Same"),

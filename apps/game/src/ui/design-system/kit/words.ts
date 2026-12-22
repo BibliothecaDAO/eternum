@@ -3,6 +3,7 @@
  * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
  * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
  */
+import { PREREGISTRATION_TICKETS } from "../../../../../../config/source/frontier/preregistration";
 import { FRONTIER_SEASON } from "../../../../../../config/source/frontier/season";
 import { APP_HOST } from "../../../config/app-address";
 import {
@@ -207,8 +208,8 @@ const PRESEASON_WORDS = {
   opensAt: (players: number) => `Opens at ${formatCount(players, PLAYERS)}`,
   rules: "Rules",
   rulesTitle: (season: number) => `${sharedWords.seasonName(season)} pre-registration rules`,
-  ticket: "Pre-register, then finish 3 of the first 4 daily quests to earn 1 ticket.",
-  friendTicket: "+1 ticket for each friend who joins through your link and earns a ticket (up to 10).",
+  ticket: `Pre-register, then finish ${PREREGISTRATION_TICKETS.questsNeeded} of the first ${PREREGISTRATION_TICKETS.questDays} daily quests to earn ${formatCount(PREREGISTRATION_TICKETS.own, { one: "ticket", other: "tickets" })}.`,
+  friendTicket: `+1 ticket for each friend who joins through your link and earns a ticket (up to ${PREREGISTRATION_TICKETS.mostForFriends}).`,
   level: (players: number) => formatCount(players, PLAYERS),
   prize: {
     seal: (count: number) => formatCount(count, { one: sharedWords.ancientSeal, other: `${sharedWords.ancientSeal}s` }),
