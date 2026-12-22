@@ -70,8 +70,6 @@ const HASHED_QUANTITIES = [
   "quest.QUEST_COUNT",
   "race.STAGE_COUNT",
   "arrival.SLOTS_PER_DAY",
-  "research.SHRINE_LORE_LEVEL",
-  "research.SPIRE_LORE_LEVEL",
 ];
 
 test("every constant is either a hashed identifier or a tunable number, and a quantity-named identifier is named here", async () => {

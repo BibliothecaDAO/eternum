@@ -1,19 +1,8 @@
-pub const ROW_FARM: u8 = 0;
-pub const ROW_WORKSHOP: u8 = 1;
-pub const ROW_CONSCRIPTION: u8 = 2;
-pub const ROW_RATIONS: u8 = 4;
-pub const ROW_SUPPLY_YARD: u8 = 5;
-pub const ROW_KNIGHT_OATHS: u8 = 6;
-pub const ROW_SCOUT_OATHS: u8 = 7;
-pub const ROW_ARCHER_OATHS: u8 = 11;
 pub const OATH_SLOTS_BASE: u8 = 2;
 pub const OATH_SLOTS_STEPS: u8 = 3;
-pub const ROW_LORE: u8 = 10;
 pub const LORE_WELLS: u8 = 1;
 pub const LORE_SHRINES: u8 = 2;
 pub const LORE_SPIRES: u8 = 3;
-pub const SHRINE_LORE_LEVEL: u8 = 1;
-pub const SPIRE_LORE_LEVEL: u8 = 2;
 
 pub const FIELDS_RESEARCH: u8 = 0;
 pub const TOOLS_RESEARCH: u8 = 1;
@@ -23,7 +12,6 @@ pub const OATH_SLOTS_RESEARCH: u8 = 4;
 pub const STAMINA_RESEARCH: u8 = 5;
 pub const RATIONS_RESEARCH: u8 = 6;
 pub const OATH_SLOTS_FIRST: u8 = 1;
-
 
 // Building categories used by construction and research.
 pub const STOREROOM: u8 = 2;

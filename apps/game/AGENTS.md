@@ -356,9 +356,9 @@ layer's ground and mist at the play camera and four notches closer, entered thro
 a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and
 its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
 `--steps lab-after-battle` (the same game with two of the realm's armies merged through **Transfer troops**, under with
-and without lost Logistics training (the target always survives; lost Logistics training must be confirmed once more),
-or with the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token,
-hovered with nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
+and without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with
+the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
+nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
 (`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
 **Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
 Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
@@ -701,11 +701,11 @@ twice through the card, recording each command, army, guard and last-target fact
 `lab-deep-battle-target` checks the same path against a rival Deep guard. Native tests check both exchanges, rejection
 and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
 
-Oath capacity is researched at Barracks, Range and Scouts' Lodge, with two free slots and three purchases per troop. An
-army deploys with no Oath, so Deploy shows none; an army's panel shows the capacity it keeps from creation.
-`/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the third Knight slot through Research, check the exact price
-and deploy an army with three slots on desktop and phone. These are lab proofs; native tests cover immutable army
-capacity.
+Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
+third at a Kingdom. An army deploys with no Oath, so Deploy shows none; an army's panel shows the slots it keeps from
+creation. `/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the second slot through Research, check that its
+exact price is paid in Essence alone, and deploy an army with two slots beside the older one with one, on desktop and
+phone. These are lab proofs; native tests cover that an army keeps the slots it was created with.
 
 An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
 commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and

@@ -80,6 +80,23 @@ fn a_landing_corner_is_on_the_outer_ring_below_on_the_side_of_the_spire_above() 
     }
 }
 
+const ESSENCE_NO_REALM_EARNS_IN_A_SEASON: u128 = 100000000;
+
+fn stamina_level_bought_with(essence: u128) -> u16 {
+    let row = crate::logic::research::row(crate::research::STAMINA_RESEARCH);
+    let increase = crate::balance::rules::BUILDING_CONFIG.base_cost_percent_increase;
+    let mut left = essence * crate::rules::RESOURCE_PRECISION;
+    let mut level = 0;
+    loop {
+        let price = crate::logic::research::essence_price(row, level + 1, increase);
+        if price > left {
+            break level;
+        }
+        left -= price;
+        level += 1;
+    }
+}
+
 #[test]
 fn no_army_reaches_the_border_of_its_map_in_one_day() {
     let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
@@ -90,7 +107,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day() {
     )
         .into()
         + core::cmp::max(tiers.t2_max_bonus, tiers.t3_max_bonus).into()
-        + Into::<u8, u128>::into(crate::rules::LOGISTICS_STEP_STAMINA) * cap
+        + crate::rules::research_stamina(stamina_level_bought_with(ESSENCE_NO_REALM_EARNS_IN_A_SEASON)).into()
         + crate::oaths::TITANS_STAMINA.into();
     let day_seconds: u128 = crate::days::UNITS_PER_BAG.into() * crate::balance::rules::SWITCHES.day_unit_seconds.into();
     let ticks = day_seconds / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds.into();

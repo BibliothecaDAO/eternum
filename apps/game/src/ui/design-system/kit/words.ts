@@ -2547,8 +2547,6 @@ const RESEARCH_TREE = {
   oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
-  conscriptionLine: "More troops from every troop building.",
-  rationsLine: "Armies cost less wheat to deploy.",
   effects: {
     stamina: (value: string) => `${value} max stamina`,
     rations: (value: string) => `${value} wheat per troop`,
