@@ -115,6 +115,8 @@ export const nativeAchievementConstants = {
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 3,
+  "TACTICIAN_FOE_PERCENT": 50,
+  "TACTICIAN_LOSS_PERCENT": 15,
   "GLORY_BY_STEPS": [
     100,
     200,
@@ -612,4 +614,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "f937bcebd89d15f2b1be0e8d1e9183e5ea13d83d2ef417dfa08d2f069d605054";
+export const nativeBalanceIdentity = "f0eb747b683c4aee8b3167afbbe235fba40d0afbe9dee6feb135999fb14c6b03";
