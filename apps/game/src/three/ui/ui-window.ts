@@ -28,11 +28,6 @@ const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 const CARVED = 36;
 const EDGE = 14;
 const TITLE_ICON = 34;
-const TITLE_SIZES = [
-  { from: 400, size: 28 },
-  { from: 350, size: 25 },
-  { from: -Infinity, size: 22 },
-] as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -90,7 +85,11 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
             row(
               [
                 iconUrl && image(iconUrl, TITLE_ICON),
-                text(title, titleWithin(width), tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true }),
+                text(title, look.windowTitle(width ?? Infinity), tone.gold, {
+                  element: { tag: "h2" },
+                  lines: 1,
+                  shrink: true,
+                }),
                 ...(cue ?? []),
               ],
               { grow: 1, gap: 8, align: "center", justify: "center" },
@@ -123,11 +122,6 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
       },
     );
   };
-
-  const titleWithin = (width = Infinity): UiTextStyle => ({
-    ...type.title,
-    size: TITLE_SIZES.find(({ from }) => width > from)!.size,
-  });
 
   const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;
 

@@ -5,7 +5,8 @@ import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
-import { APP_LOOK } from "./ui-look";
+import { hudLook } from "./hud-look";
+import { APP_LOOK, type UiLook } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
@@ -217,4 +218,25 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
   const rights = names.map((name) => pageLeft(buttonNamed(name)) + parseFloat(buttonNamed(name).style.width));
   expect(Math.max(...rights)).toBeLessThanOrEqual(pageLeft(dialog("Army")!) + 330);
   expect(new Set(names.map((name) => buttonNamed(name).style.top)).size).toBeGreaterThan(1);
+});
+
+const titleStyleIn = (look: UiLook, width: number) => {
+  const drawn = kitOf(look).frame({ title: "Menu", width, body: [] });
+  const titleOf = (node: UiNode): UiNode | null => {
+    if (node.kind === "text" && node.element?.tag === "h2") return node;
+    if (node.kind !== "box") return null;
+    return node.children.reduce<UiNode | null>((found, child) => found ?? (child ? titleOf(child) : null), null);
+  };
+  const title = titleOf(drawn);
+  if (title?.kind !== "text") throw new Error("the window drew no title");
+  return title.style;
+};
+
+it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
+  const match = hudLook("frontier", true);
+  expect(titleStyleIn(match, 390)).toEqual(match.type.heading);
+  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 28 });
+  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 22 });
+  for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
+    expect(style.size).toBeLessThan(style.line);
 });

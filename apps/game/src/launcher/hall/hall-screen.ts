@@ -444,7 +444,9 @@ const friendsBody = ({ friends, earned, leader, retry }: HallFriendsView): UiChi
 };
 
 const leaderPart = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>): UiNode[] => [
-  text(words.referrals.leaderReward, TYPE.strong, TONE.gold, { element: { tag: "p" } }),
+  text(words.referrals.leaderReward, TYPE.strong, TONE.gold, {
+    element: { tag: "p", attributes: { "data-leader": "" } },
+  }),
   ...codes.map((code) => giftRow(code, copying)),
   ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
 ];

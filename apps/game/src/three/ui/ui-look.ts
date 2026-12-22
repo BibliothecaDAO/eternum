@@ -44,6 +44,7 @@ export type UiButtonKind = "primary" | "secondary" | "quiet" | "danger";
 
 export interface UiLook extends UiFaces {
   type: Readonly<Record<UiRole, UiTextStyle>>;
+  windowTitle: (width: number) => UiTextStyle;
   tone: Readonly<Record<UiTone, UiColor>>;
   radius: Readonly<Record<"chip" | "control" | "panel", number>>;
   rarity: Readonly<Record<UiRarity, UiColor>>;
@@ -125,6 +126,17 @@ const letters = {
 };
 const type: UiLook["type"] = { ...letters, ...displayRolesOf(letters) };
 
+const WINDOW_TITLES = [
+  { from: 400, size: 28 },
+  { from: 350, size: 25 },
+  { from: -Infinity, size: 22 },
+] as const;
+
+const windowTitle = (width: number): UiTextStyle => ({
+  ...letters.title,
+  size: WINDOW_TITLES.find(({ from }) => width > from)!.size,
+});
+
 const { tone: painted, bar, ring, count, title: titles, shade } = UI_SKIN;
 
 export const SKIN_TONES = {
@@ -191,6 +203,7 @@ const radius = {
 export const APP_LOOK: UiLook = {
   ...SKIN_LOOK,
   type,
+  windowTitle,
   tone: SKIN_TONES,
   rarity: RARITY_TINTS,
   aspect: ASPECT_TINTS,

@@ -8,6 +8,7 @@ import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
 import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
 import type { AppShellModalKind } from "@/app";
+import type { PlaceName } from "@/launcher/standing";
 import type { LabConnectStep, LabDoorwayState, LabPartnerState } from "@/shell/lab/app-lab-flows";
 import type { LabMessageName } from "@/shell/lab/lab-messages";
 import type { LabPayState } from "@/shell/lab/lab-pay";
@@ -129,6 +130,19 @@ const SHELL_ROUTE_SWEEP = {
   "account-delete": ["shell-account-delete"],
   credits: ["shell-credits"],
 } as const satisfies Record<ShellRouteKey, readonly [PanelSweepId, ...PanelSweepId[]]>;
+
+const PLACE_SWEEP = {
+  home: ["shell-play", "shell-shared-link"],
+  islands: ["shell-islands"],
+  gate: ["doorway"],
+  before: ["shell-next-season"],
+  founding: ["doorway-founding"],
+  victory: ["shell-results"],
+  shop: ["shell-shop"],
+  skins: ["shell-cosmetics"],
+  hall: ["shell-profile", "shell-profile-wallet", "shell-player", "shell-referrals", "shell-referrals-leader"],
+  season: ["shell-season"],
+} as const satisfies Record<PlaceName, readonly [PanelSweepId, ...PanelSweepId[]]>;
 
 const SHELL_MODAL_SWEEP = {
   "sign-in": "shell-sign-in",
@@ -261,6 +275,18 @@ describe("panel sweep registry", () => {
 
     const selectionCardIds = Object.values(SELECTION_CARD_SWEEP).flat();
     expect(new Set(selectionCardIds).size).toBe(selectionCardIds.length);
+  });
+
+  it("waits for each launcher place by its name and for its loading rows to go, never for the page that holds them all", () => {
+    for (const [place, ids] of Object.entries(PLACE_SWEEP))
+      for (const id of ids)
+        expect(PANEL_SWEEP_REGISTRY[id].selector, id).toMatch(
+          new RegExp(`^html\\[data-place='${place}'\\] \\[data-.+:not\\(:has\\(\\[data-loading\\]\\)\\)$`),
+        );
+    const held = Object.entries(PANEL_SWEEP_REGISTRY).filter(([, { selector }]) =>
+      /\[data-game-interface\]$/.test(selector),
+    );
+    expect(held.map(([id]) => id)).toEqual([]);
   });
 
   it("registers every required Frontier HUD panel and realms.party shell page", () => {

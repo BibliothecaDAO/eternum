@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect } from "react";
+import { type ComponentType, useEffect, useLayoutEffect } from "react";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 
@@ -28,6 +28,16 @@ const PLACES: Record<PlaceName, { View: ComponentType; next: PlaceName | null }>
   season: { View: SeasonView, next: null },
 };
 
+const usePlaceMark = (name: PlaceName | null): void =>
+  useLayoutEffect(() => {
+    if (name === null) return;
+    const { dataset } = document.documentElement;
+    dataset.place = name;
+    return () => {
+      delete dataset.place;
+    };
+  }, [name]);
+
 export const PlacePage = ({ name }: { name: PlaceName }) => {
   const stands = useStandingPlace(({ standing }) => standing?.name === name);
   const troubled = useStandingPlace((state) => state.trouble !== null);
@@ -41,5 +51,6 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   useEffect(() => {
     if (stands && next) preparePlace(next);
   }, [stands, next]);
+  usePlaceMark(stands ? name : null);
   return stands ? <View /> : null;
 };

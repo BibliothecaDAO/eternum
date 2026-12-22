@@ -7,6 +7,7 @@ import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_PLAYER, LAB_SCREENS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
+import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
 
 import { PlacePage } from "../place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
@@ -100,4 +101,14 @@ it("names them plainly while their game account is not known", async () => {
   await says(UNCLAIMED_NAME);
   expect(page.textContent).not.toContain(unclaimedPlayerName(LAB_PLAYER));
   expect(page.textContent).not.toContain(ACCOUNT_ID.slice(0, 6));
+});
+
+it("is found by the panel sweep as Home once drawn, never as another place, and not after it is left", async () => {
+  served.games = LAB_SCREENS["preseason-returning"].games;
+  const { says } = await stand();
+  await says(words.app.results.toUpperCase());
+  expect(document.querySelector(sweptPanels["shell-play"].selector)).not.toBeNull();
+  expect(document.querySelector(sweptPanels["shell-islands"].selector)).toBeNull();
+  await leaveLauncherPages();
+  expect(document.querySelector(sweptPanels["shell-play"].selector)).toBeNull();
 });

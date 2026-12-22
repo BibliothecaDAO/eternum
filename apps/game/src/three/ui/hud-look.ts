@@ -69,6 +69,7 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     mode,
     phone,
     type,
+    windowTitle: () => type.heading,
     tone,
     rarity: RARITY_TINTS,
     aspect: ASPECT_TINTS,

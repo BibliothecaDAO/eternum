@@ -271,7 +271,11 @@ export const kitOf = (look: UiLook) => {
   const loadingRows = (label: string, rows = 3): UiBox =>
     column(
       Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
-      { gap: 12, pad: [16, 16, 16, 16], element: { tag: "div", label, attributes: { role: "status" } } },
+      {
+        gap: 12,
+        pad: [16, 16, 16, 16],
+        element: { tag: "div", label, attributes: { role: "status", "data-loading": "" } },
+      },
     );
 
   const tip = ({
