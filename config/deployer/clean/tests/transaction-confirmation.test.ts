@@ -33,7 +33,7 @@ test("confirms a transaction over HTTP against an RPC that serves no WebSockets"
   } finally {
     server.stop(true);
   }
-}, 15_000);
+});
 
 const receipt = {
   type: "INVOKE",

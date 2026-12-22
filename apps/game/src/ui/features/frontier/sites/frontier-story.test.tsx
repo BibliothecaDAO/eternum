@@ -17,36 +17,10 @@ function encounter(kind: SiteKind) {
       value: {
         ...store.require("ExpeditionSite", { game_id: 1, entity_id: SITE }),
         row: 2,
-        initial_guard_count: kind === "Beasts" ? "314000000000" : "1000000000000",
+        initial_guard_count: "1000000000000",
       },
     },
   ] as never);
-  if (kind === "Beasts")
-    store.applyFacts([
-      {
-        model: "DepthRules",
-        key: "0x777",
-        value: {
-          game_id: 1,
-          depth: 0,
-          beast_weak_lower: 300,
-          beast_weak_upper: 350,
-          beast_strong_lower: 450,
-          beast_strong_upper: 550,
-          site_guard_lower: 1,
-          site_guard_upper: 2,
-          rift_guard_lower: 1,
-          rift_guard_upper: 2,
-          reveal_site_neighbors: false,
-          chest: { common: 1, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
-          reveal_percent: 1,
-          reveal_cap: 500,
-          camp_labor_bps: 6250,
-          rift_essence_bps: 15000,
-          guard_step: 1,
-        },
-      },
-    ] as never);
   return store;
 }
 
@@ -94,7 +68,6 @@ it.each(KINDS)(
             },
           },
           { model: "Structure", key: "0x71", value: null },
-          { model: "Guard", key: "0x73", value: null },
         ] as never);
       const story = buildStoryEventPresentation(battle(army, guard), store, names);
       expect(story.title).toBe(`clientlane vs ${siteName(SITE)} · ${verdict}`);

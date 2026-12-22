@@ -54,7 +54,7 @@ it("uses the game's category meaning before an encounter's entity facts arrive",
   try {
     gameMode.id = "frontier";
     expect(draw(TileOccupier.Camp)).toContain('data-marker="beast-troll"');
-    expect(draw(TileOccupier.Beasts)).toContain('data-marker="beast-cyclops"');
+    expect(draw(TileOccupier.Beasts)).toContain('data-marker="beasts"');
     gameMode.id = "blitz";
     expect(draw(TileOccupier.Camp)).toContain('data-marker="camp"');
   } finally {

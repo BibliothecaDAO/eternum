@@ -17,6 +17,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readsSettled } from "@/testing/settles";
+import rowFixture from "../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
 /** The players the rows name, as the one name reader gives them. */
 const DJIZUS = "0x510";
@@ -344,57 +345,42 @@ const fightAt = (site: number) =>
 const paintings = () =>
   [...host.querySelectorAll("[data-feed-line] [data-icon]")].map((icon) => icon.getAttribute("data-icon"));
 
-/** The depth of the camp's row, with its beast bounds, which tell a roaming beast's two strengths apart. */
-const depthWithBounds = () => {
+const campDepth = () => {
   const site = game.store.require("ExpeditionSite", { game_id: 1, entity_id: CAMP });
-  const depth = expeditionDepth(readExpeditionRules(game.store, 1)!, { y: site.row });
-  game.store.applyFacts([
-    {
-      model: "DepthRules",
-      key: "0x777",
-      value: {
-        game_id: 1,
-        depth,
-        beast_weak_lower: 300,
-        beast_weak_upper: 350,
-        beast_strong_lower: 450,
-        beast_strong_upper: 550,
-        site_guard_lower: 1000,
-        site_guard_upper: 1600,
-        rift_guard_lower: 1000,
-        rift_guard_upper: 1600,
-        reveal_site_neighbors: false,
-        reveal_percent: 5,
-        reveal_cap: 500,
-        camp_labor_bps: 6250,
-        rift_essence_bps: 15000,
-        chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
-        guard_step: 100,
-      },
-    },
-  ] as never);
-  return { site, depth };
+  return { site, depth: expeditionDepth(readExpeditionRules(game.store, 1)!, { y: site.row }) };
 };
-/** Every kind of site the game guards, by its starting guard, and the beast the map paints for it at that depth. */
 const guardsAt = (depth: number) =>
   [
-    [StructureType.Camp, 1_400, `beast-${frontierBeast(depth, StructureType.Camp).beast}`],
-    [StructureType.Rift, 1_400, `beast-${frontierBeast(depth, StructureType.Rift).beast}`],
-    [StructureType.Beasts, 320, `beast-${frontierBeast(depth, StructureType.Beasts, "lowly").beast}`],
-    [StructureType.Beasts, 500, `beast-${frontierBeast(depth, StructureType.Beasts, "stronger").beast}`],
-    [StructureType.Ruin, 3_000, `beast-${frontierBeast(depth).beast}`],
+    [StructureType.Camp, "Knight", `beast-${frontierBeast(depth, "camp").beast}`],
+    [StructureType.Rift, "Archer", `beast-${frontierBeast(depth, "rift").beast}`],
+    [StructureType.Beasts, "Knight", `beast-${frontierBeast(depth, "herd").beast}`],
+    [StructureType.Beasts, "Archer", `beast-${frontierBeast(depth, "band").beast}`],
+    [StructureType.Ruin, "Knight", `beast-${frontierBeast(depth).beast}`],
   ] as const;
+const beatenGuard = (category: string) => ({
+  model: "Guard",
+  key: "0x1:0x2329:0x0",
+  value: {
+    game_id: 1,
+    structure_id: CAMP,
+    slot: 0,
+    troops: { ...rowFixture.expected.value.troops, category, count: "0" },
+    destroyed_tick: 0,
+    oaths: 0,
+  },
+});
 const hex = (value: number | bigint | string) => `0x${BigInt(value).toString(16)}`;
 
 it("draws the guard a fight was against as the map draws it, for every kind of site the game guards", async () => {
-  const { site, depth } = depthWithBounds();
+  const { site, depth } = campDepth();
   for (const [category, guard, painting] of guardsAt(depth)) {
     game.store.applyFacts([
       {
         model: "ExpeditionSite",
         key: "0x1:0x2329",
-        value: { ...site, category, initial_guard_count: scaled(guard) },
+        value: { ...site, category },
       },
+      beatenGuard(guard),
     ] as never);
     await draw(fightAt(CAMP));
     expect(paintings()).toEqual(["attack", painting]);
@@ -403,14 +389,15 @@ it("draws the guard a fight was against as the map draws it, for every kind of s
 
 // The owner, 28 October 2026: "the icons in the chat arent the new ones ?" ("Loaf attacked Runegrasp · Army lost").
 it("draws the guard of a fight far from the player's armies from Herald's row of that site, for every kind", async () => {
-  const { site, depth } = depthWithBounds();
+  const { site, depth } = campDepth();
   for (const [index, [category, guard, painting]] of guardsAt(depth).entries()) {
     const far = 4_242 + index;
     herald.set(far, {
       game_id: "0x1",
       entity_id: hex(far),
       category: hex(category),
-      initial_guard_count: hex(scaled(guard)),
+      initial_guard_count: hex(scaled(1_000)),
+      guard_category: guard,
       alt: false,
       col: hex(site.col + 40),
       row: hex(site.row),
@@ -423,7 +410,7 @@ it("draws the guard of a fight far from the player's armies from Herald's row of
 });
 
 it("keeps a site's guard once the player's map lets the site go, as when their army leaves its region", async () => {
-  const { site } = depthWithBounds();
+  const { site } = campDepth();
   herald.set(CAMP, {
     game_id: "0x1",
     entity_id: hex(CAMP),

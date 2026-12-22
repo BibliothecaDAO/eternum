@@ -24,7 +24,7 @@
     "tests:inventory": "node ./scripts/test-inventory.mjs",
     "music:encode": "node ./scripts/encode-music.mjs",
     "playtest": "node ./scripts/run-client-playtest.mjs",
-    "playtest:landing": "node ./scripts/run-landing-playtest.mjs",
+    "playtest:landing": "sh ./scripts/lib/in-own-network.sh node ./scripts/run-landing-playtest.mjs",
     "playtest:panels": "node ./scripts/run-panel-sweep.mjs",
     "playtest:perf": "node ./scripts/run-perf-benchmark.mjs",
     "styles:inventory": "node ./scripts/style-inventory.mjs",

@@ -17,6 +17,7 @@ export const SITE_EFFECT_MODELS = [
   "SettlementRules",
   "Structure",
   "ExpeditionSite",
+  "Guard",
   "DepthRules",
 ] as const;
 
@@ -70,11 +71,12 @@ export function readSiteReward(
   store: NativeFactStore,
   site: NativeRows["ExpeditionSite"],
   timestamp?: number,
-): NativeFactResult<{ reward: ReturnType<typeof siteReward> }> {
+): NativeFactResult<{ reward: Exclude<ReturnType<typeof siteReward>, undefined> }> {
   const effects = readSiteEffects(store, site, timestamp);
   if (!effects.known) return effects;
   const percent = effects.known.spoilsPercent;
   const base = siteReward(store, site);
+  if (base === undefined) return { unknown: "MISSING_SITE_GUARD" };
   return {
     known: {
       reward: base && { ...base, amount: (base.amount * BigInt(percent)) / 100n },

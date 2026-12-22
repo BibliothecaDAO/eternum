@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { Mesh } from "three";
-import { DEEPLESS_FOURTH_LAYER_BEASTS, StructureType, beastModel, beastsOfFamily } from "@bibliothecadao/types";
+import { DEEPLESS_FOURTH_LAYER_BEASTS, beastModel, beastsOfFamily } from "@bibliothecadao/types";
 import { frontierBeast } from "../../src/three/structures/frontier-beast";
 import { RUIN_VARIANTS, createRuinKit } from "../../src/three/structures/ruin-kit";
 import { measureBeastPlacement } from "../frontier/verify-beast-placement.mjs";
@@ -42,11 +42,11 @@ for (const { layer: depth, name, scale, ...row } of [...beastsOfFamily("ruin"), 
   }
 }
 
-for (const band of ["lowly", "stronger"]) {
-  it(`${band} roaming beast fits its tile with no structure`, async () => {
-    const { beast, scale } = frontierBeast(0, StructureType.Beasts, band);
+for (const family of ["herd", "band"]) {
+  it(`${family} roaming beast fits its tile with no structure`, async () => {
+    const { beast, scale } = frontierBeast(0, family);
     const result = await measureBeastPlacement(beast, scale);
-    console.log(JSON.stringify({ band, ...result }));
+    console.log(JSON.stringify({ family, ...result }));
     expect(result.fitsTile).toBe(true);
     expect(result.masonryContacts).toBe(0);
     expect(result.passed).toBe(true);
