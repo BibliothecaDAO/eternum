@@ -38,7 +38,7 @@ export const bossWorths = (
     },
     {
       sign: "fragment" as const,
-      name: sharedWords.fragments,
+      name: sharedWords.fragments.other,
       now: formatExact(now.fragments),
       most: formatExact(most.fragments),
     },
