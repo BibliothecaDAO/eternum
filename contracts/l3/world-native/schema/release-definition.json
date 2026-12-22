@@ -1036,9 +1036,9 @@
         "Some": {
           "demolition_refund_bps": 5000,
           "workshop_rate": "33333333",
-          "output_step_bps": 5000,
+          "output_step_bps": 1000,
           "storage_step_bps": 5000,
-          "ration_step": "200000000",
+          "ration_step": "100000000",
           "troop_store_deploys": 0,
           "settlement_resource_cap": 10000,
           "city_resource_cap": 20000,
@@ -1046,304 +1046,60 @@
           "empire_resource_cap": 80000
         }
       },
-      "research": [
-        {
-          "row": 0,
-          "tier": 1,
-          "price": {
-            "essence": "1000000000000",
-            "labor": "500000000000"
-          }
-        },
-        {
-          "row": 0,
-          "tier": 2,
-          "price": {
-            "essence": "2000000000000",
-            "labor": "1000000000000"
-          }
-        },
-        {
-          "row": 0,
-          "tier": 3,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "2500000000000"
-          }
-        },
-        {
-          "row": 0,
-          "tier": 4,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 0,
-          "tier": 5,
-          "price": {
-            "essence": "17000000000000",
-            "labor": "8500000000000"
-          }
-        },
-        {
-          "row": 1,
-          "tier": 1,
-          "price": {
-            "essence": "1000000000000",
-            "labor": "500000000000"
-          }
-        },
-        {
-          "row": 1,
-          "tier": 2,
-          "price": {
-            "essence": "2000000000000",
-            "labor": "1000000000000"
-          }
-        },
-        {
-          "row": 1,
-          "tier": 3,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "2500000000000"
-          }
-        },
-        {
-          "row": 1,
-          "tier": 4,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 1,
-          "tier": 5,
-          "price": {
-            "essence": "17000000000000",
-            "labor": "8500000000000"
-          }
-        },
-        {
-          "row": 2,
-          "tier": 1,
-          "price": {
-            "essence": "2500000000000",
-            "labor": "1000000000000"
-          }
-        },
-        {
-          "row": 2,
-          "tier": 2,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "2000000000000"
-          }
-        },
-        {
-          "row": 2,
-          "tier": 3,
-          "price": {
-            "essence": "12500000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 2,
-          "tier": 4,
-          "price": {
-            "essence": "25000000000000",
-            "labor": "10000000000000"
-          }
-        },
-        {
-          "row": 2,
-          "tier": 5,
-          "price": {
-            "essence": "42500000000000",
-            "labor": "17000000000000"
-          }
-        },
-        {
-          "row": 4,
-          "tier": 1,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "2500000000000"
-          }
-        },
-        {
-          "row": 4,
-          "tier": 2,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 4,
-          "tier": 3,
-          "price": {
-            "essence": "25000000000000",
-            "labor": "12500000000000"
-          }
-        },
-        {
-          "row": 4,
-          "tier": 4,
-          "price": {
-            "essence": "50000000000000",
-            "labor": "25000000000000"
-          }
-        },
-        {
-          "row": 4,
-          "tier": 5,
-          "price": {
-            "essence": "85000000000000",
-            "labor": "42500000000000"
-          }
-        },
-        {
-          "row": 5,
-          "tier": 1,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "2500000000000"
-          }
-        },
-        {
-          "row": 5,
-          "tier": 2,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 5,
-          "tier": 3,
-          "price": {
-            "essence": "25000000000000",
-            "labor": "12500000000000"
-          }
-        },
-        {
-          "row": 5,
-          "tier": 4,
-          "price": {
-            "essence": "50000000000000",
-            "labor": "25000000000000"
-          }
-        },
-        {
-          "row": 5,
-          "tier": 5,
-          "price": {
-            "essence": "85000000000000",
-            "labor": "42500000000000"
-          }
-        },
-        {
-          "row": 6,
-          "tier": 1,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 6,
-          "tier": 2,
-          "price": {
-            "essence": "20000000000000",
-            "labor": "10000000000000"
-          }
-        },
-        {
-          "row": 6,
-          "tier": 3,
-          "price": {
-            "essence": "50000000000000",
-            "labor": "25000000000000"
-          }
-        },
-        {
-          "row": 7,
-          "tier": 1,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 7,
-          "tier": 2,
-          "price": {
-            "essence": "20000000000000",
-            "labor": "10000000000000"
-          }
-        },
-        {
-          "row": 7,
-          "tier": 3,
-          "price": {
-            "essence": "50000000000000",
-            "labor": "25000000000000"
-          }
-        },
-        {
-          "row": 11,
-          "tier": 1,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "5000000000000"
-          }
-        },
-        {
-          "row": 11,
-          "tier": 2,
-          "price": {
-            "essence": "20000000000000",
-            "labor": "10000000000000"
-          }
-        },
-        {
-          "row": 11,
-          "tier": 3,
-          "price": {
-            "essence": "50000000000000",
-            "labor": "25000000000000"
-          }
-        },
-        {
-          "row": 10,
-          "tier": 1,
-          "price": {
-            "essence": "2500000000000",
-            "labor": "0"
-          }
-        },
-        {
-          "row": 10,
-          "tier": 2,
-          "price": {
-            "essence": "5000000000000",
-            "labor": "0"
-          }
-        },
-        {
-          "row": 10,
-          "tier": 3,
-          "price": {
-            "essence": "10000000000000",
-            "labor": "0"
-          }
+      "research_rules": {
+        "Some": {
+          "first_essence": [
+            "1000000000000",
+            "2000000000000",
+            "4000000000000",
+            "8000000000000"
+          ],
+          "rows": [
+            {
+              "row": 0,
+              "opens_at": 0,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 1,
+              "opens_at": 0,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 2,
+              "opens_at": 1,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 3,
+              "opens_at": 0,
+              "last_level": 3,
+              "ladder": false
+            },
+            {
+              "row": 4,
+              "opens_at": 1,
+              "last_level": 2,
+              "ladder": false
+            },
+            {
+              "row": 5,
+              "opens_at": 3,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 6,
+              "opens_at": 3,
+              "last_level": 19,
+              "ladder": true
+            }
+          ]
         }
-      ],
+      },
       "buildings": [
         {
           "category": 1,
