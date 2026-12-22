@@ -1,8 +1,6 @@
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import type { HudLook } from "@/three/ui/hud-look";
-import type { UiColor } from "@/three/ui/ui-node";
-import type { QuestTone } from "@/ui/design-system/kit/quest-panel";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -12,20 +10,8 @@ import { useCallback } from "react";
 import { useBaneToday } from "../day/bane-face";
 import { dayQuestFace } from "../day/day-quest-face";
 import { toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
-import { QUEST_STANDINGS, questStanding } from "../day/quest-standing";
+import { QUEST_STANDINGS, questStanding, standingColor } from "../day/quest-standing";
 import type { QuestView } from "./top-bar";
-
-type StandingTone = Exclude<QuestTone, "aspect">;
-
-const standingColor = ({ tone }: HudLook, standing: StandingTone): UiColor =>
-  ({
-    quest: tone.rim,
-    done: tone.good,
-    claimed: tone.gold,
-    bane: tone.bane,
-    "bane-held": tone.baneHeld,
-    "bane-broken": tone.good,
-  })[standing];
 
 const shareOf = (part: number, whole: number, none: number): number => (whole > 0 ? Math.min(1, part / whole) : none);
 
@@ -46,7 +32,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
   const progress = reading ? safeInteger(reading.progress) : 0;
   const target = reading ? safeInteger(reading.target) : 0;
   const standing = reading ? questStanding(reading, now) : "running";
-  const { tone, badge, waits } = QUEST_STANDINGS[standing];
+  const { badge, waits } = QUEST_STANDINGS[standing];
   const count = reading ? words.dayBanner.fraction(progress, target) : sharedWords.unknown;
   const ownShare = reading !== undefined && reading.state !== "running" ? 1 : shareOf(progress, target, 0);
   const badgeOf = (): QuestView["badge"] => {
@@ -71,7 +57,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
     tip: bane?.line,
     open,
     standing,
-    color: standingColor(look, tone),
+    color: standingColor(look, standing),
     running: standing === "running",
     waits,
     undrawn,

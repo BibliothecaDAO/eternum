@@ -6,14 +6,14 @@ import {
   HemisphereLight,
   type Material,
   Matrix4,
-  PerspectiveCamera,
+  type PerspectiveCamera,
   Scene,
   type Vector3,
 } from "three";
 
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
-import { createPipelineCompiler, type PipelineCompilingRenderer } from "@/three/pipeline-compiler";
+import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
@@ -50,21 +50,20 @@ export interface RaceWorld {
 }
 
 export interface RaceWorldInput {
-  renderer: PipelineCompilingRenderer;
-  display: RaceDisplay;
+  camera: PerspectiveCamera;
+  compile: PipelineCompiler;
+  display: Pick<RaceDisplay, "shadows" | "shadowMapSize">;
   look: RaceLook;
-  aspect: number;
   deep: RaceDeep;
   standings: readonly RaceTowerEntry[];
   finishHeight: number;
 }
 
 export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld> {
-  const { renderer, display, look } = input;
+  const { camera, compile, display, look } = input;
   const scene = new Scene();
   const sky = new Color(look.fog.color);
   scene.background = sky;
-  const camera = new PerspectiveCamera(30, input.aspect, 0.1, 200);
   const target = frameAspectRaceCamera(camera, look);
   let terrain: ProceduralTerrain | null = null;
   let atmosphere: WorldAtmosphereController | null = null;
@@ -78,7 +77,7 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
     hyperstructures = createHyperstructures(scene);
     const world = { ...built, atmosphere, scene, camera, hyperstructures, entries: input.standings };
     standTowers(world, input.standings, input.finishHeight);
-    await createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => camera })(scene, scene);
+    await compile(scene, scene);
     return world;
   } catch (error) {
     hyperstructures?.dispose();
@@ -150,7 +149,7 @@ async function createWorldTerrain(
 function createWorldLighting(
   scene: Scene,
   target: Vector3,
-  display: RaceDisplay,
+  display: RaceWorldInput["display"],
   look: RaceLook,
 ): WorldAtmosphereController {
   const ambient = new AmbientLight();

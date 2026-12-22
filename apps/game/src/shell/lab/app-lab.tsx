@@ -30,23 +30,18 @@ import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
-import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { PlacePage } from "@/launcher/place-page";
-import { ISLANDS_PATH } from "@/launcher/places-route";
+import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
 import { SharedLinkPage } from "../share/shared-link-page";
-import { FragmentsPage } from "../shop/fragments-page";
-import { CosmeticsPage } from "../cosmetics/cosmetics-page";
-import { ReferralsPage } from "../referrals/referrals-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
-import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
+import { SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
-import { SeasonPage } from "../season-tab/season-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -64,6 +59,7 @@ import {
   LAB_PLAYER,
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
+  LAB_CONVERSATIONS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
@@ -94,8 +90,8 @@ import {
 } from "./app-lab-fixtures";
 import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, LabWalletPay } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
+import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
-import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import {
   seasonRewardLedgerKey,
@@ -149,17 +145,17 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
         <Routes>
           <Route index element={<PlacePage name="home" />} />
           <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
-          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+          <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
+          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
+          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
+          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
           <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
           <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
+          <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
@@ -167,9 +163,9 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
-          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SeasonRewardProvider>
@@ -353,7 +349,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
   appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
-  answerLabChat({ history: () => LAB_GLOBAL_CHAT });
+  answerLabChat({ history: () => LAB_GLOBAL_CHAT, conversations: LAB_CONVERSATIONS });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
   return () => {
@@ -414,9 +410,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { id: 3, name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { id: 2, name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { id: 1, name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
+  { id: 3, realmsId: "friend-3", name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  { id: 2, realmsId: "friend-2", name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
+  { id: 1, realmsId: "friend-1", name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
 
 const LAB_LEADER_BANDS = [40, 7, 0];

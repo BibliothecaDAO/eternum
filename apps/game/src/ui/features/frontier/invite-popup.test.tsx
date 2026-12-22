@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { loadOpening } from "@/ui/features/frontier/opening/opening-store";
 import { words } from "@/ui/design-system/kit/words";
 import { GAME_OPENS, type Session } from "@realms-world/identity";
@@ -33,6 +34,7 @@ const Where = () => {
 };
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   service = accountAnswers();
   path = "";
   now = Date.parse("2026-12-05T12:00:00Z");

@@ -1048,6 +1048,7 @@ const TRIUMPH_WORDS = {
 } as const;
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
+const raceProgress = (height: number) => `${formatExact(height)} Progress`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
@@ -1056,7 +1057,8 @@ const SEASON_BOARD_WORDS = {
   altar: ALTAR_CHARGE,
   altarCharge,
   altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
-  goal: (height: number) => `Goal: ${formatExact(height)}`,
+  progress: raceProgress,
+  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1511,6 +1513,7 @@ const SHOP_WORDS = {
   valuePacks: "Value packs",
   tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
   fragmentsHeading: sharedWords.fragments.other,
+  itemsHeading: "Items",
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
@@ -1994,7 +1997,7 @@ const SEASON_WORDS = {
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   share: "Share",
   of: "of",
-  boardEmpty: "No Realm yet. Create one on Play.",
+  boardEmpty: "No Realm yet. Create your Realm to join.",
   notOnBoard: "Not on the board yet",
   pastSeasons: "Past seasons",
   playtest: "Playtest",
@@ -2002,7 +2005,7 @@ const SEASON_WORDS = {
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
-  noRealmYet: "Create a Realm on Play to join an Aspect.",
+  noRealmYet: "Create a Realm to join an Aspect.",
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
@@ -2015,6 +2018,21 @@ const PURCHASES_WORDS = {
   codeRedeemed: "Code redeemed",
   game: (gameId: number) => `Game ${formatExact(gameId)}`,
   day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
+} as const;
+
+const sendTitle = (symbol: string) => `Send ${symbol}`;
+
+const HALL_WORDS = {
+  title: "Great Hall",
+  tabs: { you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
+  tabsLabel: "Great Hall sections",
+  inTheRace: "in the race",
+  thisSeason: `Your ${REALM} this season`,
+  theirSeason: `${REALM} this season`,
+  online: "Online",
+  sendLords: sendTitle(sharedWords.lords),
+  noRealm: `No ${REALM} this season`,
+  signIn: "Sign in to see your Great Hall.",
 } as const;
 
 const PROFILE_WORDS = {
@@ -2137,10 +2155,17 @@ const WALLET_WORDS = {
   brambleLine: "A Starknet wallet for Chrome on a computer.",
   yourWallet: "Your wallet",
   realmsWallet: "Realms wallet",
-  createWallet: "Create my wallet",
+  starknetWallet: "Starknet wallet",
+  prizesQuestion: "Where should your prizes go?",
+  realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
+  createWallet: "Create Realms wallet",
+  ownWallet: "My Starknet wallet",
+  ownWalletLine: "Connect Ready, Braavos, or Bramble. Prizes go straight there.",
+  linkOwnWallet: "Link Starknet wallet",
   createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
+  sendTitle,
   sendNeeds: WALLET_SEND_NEEDS,
   sendTo: "To",
   sendToHint: "An exchange deposit address, or another wallet of yours",
@@ -3388,6 +3413,7 @@ const en = {
   season: SEASON_WORDS,
   purchases: PURCHASES_WORDS,
   profile: PROFILE_WORDS,
+  hall: HALL_WORDS,
   accountDeletion: ACCOUNT_DELETION_WORDS,
   wallet: WALLET_WORDS,
   value: VALUE_WORDS,

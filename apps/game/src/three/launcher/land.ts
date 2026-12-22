@@ -18,7 +18,6 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
-import type { Lens } from "@/three/map-finish";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";

@@ -4,45 +4,38 @@ import { configManager } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { formatDuration, formatShortDuration } from "@bibliothecadao/types";
 import { useState } from "react";
-import type { Account } from "starknet";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
+import { HudTier } from "@/ui/design-system/kit/hud-elements";
 import { words, type Rank } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
-import { playOnApplied } from "@/audio/sound-cues";
 
 const RANKS: readonly Rank[] = Array.from(
   { length: nativeRuleConstants.ATTRIBUTE_CAP },
   (_, index) => (index + 1) as Rank,
 );
 
-export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) => {
-  const { setup, account } = useGame();
+export const ArmyRelicSlots = ({ explorerId }: { explorerId: number }) => {
+  const { setup } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
   const pickBase = usePickEffectBase(explorerId)();
-  const switching = useInFlight("army", explorerId) !== undefined;
   const gameId = configManager.getActiveGameId();
   const relics = readArmyRelics(setup.store, gameId, explorerId, now);
   const rules = setup.store.get("SliceRules", { game_id: gameId });
   const [selectedKind, setSelectedKind] = useState<RelicKind | null>(null);
-  const [pressingKind, setPressingKind] = useState<RelicKind | null>(null);
   const [ladderOpen, setLadderOpen] = useState(false);
 
   if (!relics) return null;
 
-  const hasAnyRelics = hasArmyRelics(relics);
-  if (readOnly && !hasAnyRelics) return null;
+  if (!hasArmyRelics(relics)) return null;
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??
@@ -50,20 +43,6 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
     null;
   const activeKind = selectedKind ?? fallbackKind;
   const selected = activeKind ? (relics.byKind.find((slot) => slot.kind === activeKind) ?? null) : null;
-
-  const activate = (kind: RelicKind, rank: number) => {
-    setPressingKind(kind);
-    return sendOnce("army", explorerId, { order: "use" }, () =>
-      setup.systemCalls.apply_relic({
-        signer: account.account as unknown as Account,
-        entity_id: explorerId,
-        kind,
-        expected_rank: rank,
-      }),
-    )
-      .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, words.relic.useFailed));
-  };
 
   return (
     <section className="relic-dock" aria-label={words.relic.title} data-army-relics>
@@ -81,7 +60,7 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
             secondsPerRank={rules?.relic_seconds_per_rank}
             selected={selected !== null && slot.kind === selected.kind}
             onSelect={() => {
-              setSelectedKind((current) => (!hasAnyRelics && current === slot.kind ? null : slot.kind));
+              setSelectedKind(slot.kind);
               setLadderOpen(false);
             }}
           />
@@ -92,13 +71,9 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
           slot={selected}
           pickBase={pickBase}
           secondsPerRank={rules?.relic_seconds_per_rank}
-          readOnly={readOnly}
-          switching={switching}
-          pressing={switching && pressingKind === selected.kind}
           ladderOpen={ladderOpen}
           onToggleLadder={() => setLadderOpen((open) => !open)}
           onCloseLadder={() => setLadderOpen(false)}
-          onActivate={() => activate(selected.kind, selected.carriedRank)}
         />
       )}
     </section>
@@ -172,24 +147,16 @@ const RelicActionTray = ({
   slot,
   pickBase,
   secondsPerRank,
-  readOnly,
-  switching,
-  pressing,
   ladderOpen,
   onToggleLadder,
   onCloseLadder,
-  onActivate,
 }: {
   slot: ArmyRelicSlot;
   pickBase: ReturnType<ReturnType<typeof usePickEffectBase>>;
   secondsPerRank: number | undefined;
-  readOnly: boolean;
-  switching: boolean;
-  pressing: boolean;
   ladderOpen: boolean;
   onToggleLadder: () => void;
   onCloseLadder: () => void;
-  onActivate: () => void;
 }) => {
   const displayRank = slot.carriedRank || slot.active?.rank || 0;
   const kindLabel = words.relic.kinds[slot.kind];
@@ -202,9 +169,7 @@ const RelicActionTray = ({
       : undefined;
   const effectText =
     displayRank === 0
-      ? readOnly
-        ? words.relic.empty
-        : words.relic.mergeHint
+      ? words.relic.empty
       : slot.carriedRank > 0
         ? relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase)
         : relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase);
@@ -241,17 +206,6 @@ const RelicActionTray = ({
               <RelicTierLadder kind={slot.kind} currentRank={displayRank} secondsPerRank={secondsPerRank} />
             )}
           </div>
-          {!readOnly && slot.carriedRank > 0 && (
-            <HudButton
-              kind="primary"
-              size="sm"
-              disabled={switching}
-              aria-label={`${words.relic.switchOn} ${relicName({ kind: slot.kind, rank: slot.carriedRank })}`}
-              onClick={onActivate}
-            >
-              {pressing ? words.relic.switching : words.relic.switchOn}
-            </HudButton>
-          )}
         </div>
       </div>
       <div className="relic-tray__detail">

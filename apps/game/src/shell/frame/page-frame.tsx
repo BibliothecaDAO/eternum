@@ -6,13 +6,11 @@ import { AppPageHead } from "@/ui/design-system/kit/app-elements";
 
 import { paintingSources, type Painting } from "@/ui/design-system/kit/paintings";
 import { useAppNotice } from "./app-notice";
-import { WalletRecoveryNotice } from "../value/wallet-recovery-notice";
 import { useDesktopKeys } from "./desktop-keys";
 import { AppFooter } from "./footer";
 import { useLayout } from "./layout";
 import { Lockup } from "./lockup";
 import { DesktopBar, TabBar, TopBarEnd, useIsPlace } from "./tabs";
-import { AppChatDock } from "../chat/app-chat";
 import { RewardWaitingBar } from "../value/season-reward-surfaces";
 
 type PageFrameProps = {
@@ -101,9 +99,6 @@ const PhoneFrame = ({
         <PhoneHead title={title} />
         <TopBarEnd />
       </header>
-      <div className="shrink-0 px-gutter pb-2 empty:hidden">
-        <WalletRecoveryNotice />
-      </div>
       {/* The page fills the first screen at least, so the footer starts below it and no fold falls among its links. */}
       <div
         className={
@@ -165,9 +160,6 @@ const DesktopFrame = ({
       )}
       <DesktopBar notice={notice} />
       <div className={scene ? "flex min-h-0 flex-1 flex-col" : "app-frame__page"}>
-        <div className={scene ? "px-10 py-3 empty:hidden" : "empty:hidden"}>
-          <WalletRecoveryNotice />
-        </div>
         {title && !scene ? (
           <div data-band="title">
             <AppPageHead title={title} aside={aside} />
@@ -179,7 +171,6 @@ const DesktopFrame = ({
         {foot ? <div data-band="foot">{foot}</div> : null}
         {!scene && <AppFooter />}
       </div>
-      <AppChatDock />
     </div>
   );
 };

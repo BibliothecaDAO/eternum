@@ -35,7 +35,7 @@ function boardAt(base: number) {
     buildingInstances: new Map<string, Group>(),
     pendingBuildingKeys: new Set<string>(),
     pinnedPlots: [],
-    labels: [],
+    words: { drop: () => {}, hide: () => {} },
     models: { get: () => ({ model: template, animations: [] }) },
     structureStage: RealmLevels.Settlement,
     proceduralTerrain: {

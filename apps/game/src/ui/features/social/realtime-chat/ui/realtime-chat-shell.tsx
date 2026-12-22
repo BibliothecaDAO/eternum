@@ -4,13 +4,12 @@ import { words } from "@/ui/design-system/kit/words";
 import { useEffect } from "react";
 
 import { useRealtimeChatActions, useRealtimeChatSelector } from "../hooks/use-realtime-chat";
+import { MESSAGES_TAB as MESSAGES, useShownPlace } from "../hooks/use-shown-place";
 import type { ChatRoom } from "../model/chat-rooms";
-import { directUnread, threadShown } from "../model/direct-unread";
+import { directUnread } from "../model/direct-unread";
 import { DirectMessagesPanel } from "./direct-messages/direct-messages-panel";
 import { MessagesList } from "./direct-messages/messages-list";
 import { WorldChatPanel } from "./world-chat/world-chat-panel";
-
-const MESSAGES = "messages";
 
 /**
  * The chat, wherever it stands (a desktop's rail, a phone's page): a tab for each room the player has, then Messages,
@@ -95,22 +94,6 @@ export function RealtimeChatBody({ rooms, className }: { rooms: readonly ChatRoo
     </div>
   );
 }
-
-/**
- * Where the chat stands among this place's rooms: the view, the room shown (a room this place does not have, a game's
- * kept from another game, gives way to the first it has), its tab, and the conversation open, while its player is not
- * muted (one muted gives way to Messages, where Unmute is).
- */
-const useShownPlace = (rooms: readonly ChatRoom[]) => {
-  const view = useRealtimeChatSelector((state) => state.view);
-  const conversation = useRealtimeChatSelector((state) =>
-    state.view.kind === "conversation" && threadShown(state, state.view.threadId) ? state.view.threadId : null,
-  );
-  const strayRoom = view.kind === "room" && !rooms.some((room) => room.zoneId === view.zoneId);
-  const zoneId = view.kind === "room" && !strayRoom ? view.zoneId : rooms[0]?.zoneId;
-  const tab = view.kind === "room" ? (zoneId ?? MESSAGES) : MESSAGES;
-  return { view, zoneId, tab, conversation, strayRoom };
-};
 
 /** A tab's count, shown only once something is unread. */
 const shown = (count: number | undefined) => (count ? count : undefined);

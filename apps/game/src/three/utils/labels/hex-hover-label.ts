@@ -65,7 +65,6 @@ export const hoveredBuildingFace =
           element: { tag: "div", attributes: attributesOf(building) },
         },
       ),
-      { face: "quiet" },
     );
 
 export const pausedFace: WordsFace = (look) =>

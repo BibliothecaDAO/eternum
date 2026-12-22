@@ -16,7 +16,7 @@ export const BaneDayProvider = ({
   children: ReactNode;
 }) => <BaneDay.Provider value={useBaneToday(realm)}>{children}</BaneDay.Provider>;
 
-const useBaneCut = (figure: Figure) => {
+export const useBaneCut = (figure: Figure) => {
   const today = useContext(BaneDay);
   return today?.figure === figure ? today : null;
 };

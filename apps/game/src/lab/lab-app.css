@@ -94,3 +94,6 @@ html[data-screen-holder="place"] .lab-app {
   outline: 2px solid #d4b986;
   outline-offset: 2px;
 }
+html[data-screen-holder="place"] .lab-app {
+  display: none;
+}

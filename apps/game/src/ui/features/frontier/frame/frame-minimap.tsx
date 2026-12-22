@@ -34,7 +34,9 @@ const VIEWPORT = { width: INSIDE, height: INSIDE };
 const inHudPixels = (framing: Framing): Framing => ({ ...framing, scale: framing.scale / gameLayers.scale });
 
 const useStand = (build: FramePart["build"]) => {
-  useEffect(() => framePlaces.stand("minimap", { build }), [build]);
+  useEffect(() => {
+    return framePlaces.stand("minimap", { build });
+  }, [build]);
 };
 
 export const FrameMinimap = () =>

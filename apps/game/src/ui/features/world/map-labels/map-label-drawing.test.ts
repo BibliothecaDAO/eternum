@@ -150,7 +150,7 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     const watched = { ...army, watched: { seat: 8, colour: "#5f6fa1", mark: { letter: "T", ink: "light" as const } } };
     const seated = token(watched);
     expect(wordsOf(seated)).toEqual(["T", "T3", "1,400"]);
-    expect(seated.dataset.tint).toBe("rgb(95, 111, 161)");
+    expect(seated.dataset.tint).toBe("rgb(95 111 161 / 1)");
     const nobody = { ...rift, watched: { seat: null, colour: "#b9b1a1", mark: null } };
     expect(wordsOf(token(nobody))).toEqual(["T2", "300"]);
   });

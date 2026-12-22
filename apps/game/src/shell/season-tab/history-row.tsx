@@ -11,7 +11,7 @@ import { type DirectoryGame, gameRefOf, useLeaderboard } from "../herald";
 import { ageOf, type AgeMode } from "../play/ages";
 import { resultsHref } from "./results-link";
 
-const ageOfGame = (game: DirectoryGame): AgeMode => (game.mode === "frontier" ? "frontier" : "blitz");
+export const ageOfGame = (game: DirectoryGame): AgeMode => (game.mode === "frontier" ? "frontier" : "blitz");
 
 export const gameTitle = (game: DirectoryGame) =>
   `${ageOf(ageOfGame(game)).name} ${formatClockTime(game.clock.start_main_at)}`;

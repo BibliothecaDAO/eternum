@@ -13,7 +13,7 @@ import { questBonusOf } from "../season";
 import { chooseSeason } from "../season-pick";
 import { heldLineOf, useRedeemSealCode, useSealCode } from "./seal-code";
 
-const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
+export const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
 
 export const SealCodeCard = ({
   owner,

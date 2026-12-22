@@ -47,7 +47,6 @@
   "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,
   "apps/game/src/ui/features/frontier/size-row.tsx": 3,
   "apps/game/src/ui/features/frontier/troops/unit-details-popover.tsx": 1,
-  "apps/game/src/ui/features/frontier/tutorial/aspect-emissary-dock.tsx": 2,
   "apps/game/src/ui/features/game-entry/aspect-picker.tsx": 1,
   "apps/game/src/ui/features/game-entry/game-entry-modal.tsx": 1,
   "apps/game/src/ui/features/game-entry/home-source-picker.tsx": 6,

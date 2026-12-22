@@ -30,7 +30,6 @@ const AREAS = {
     "ui/features/frontier/deploy/deploy-sheet.tsx",
     "ui/features/frontier/amount-range.tsx",
     "ui/features/frontier/refused-verb.tsx",
-    "ui/features/frontier/full-in.tsx",
   ],
   "D. Military, rings, leaderboard": [
     "ui/features/military",
@@ -61,7 +60,6 @@ const AREAS = {
     "ui/features/frontier/frontier-hud.tsx",
     "ui/features/frontier/frontier-selection-sheet.tsx",
     "ui/features/frontier/spire-card.tsx",
-    "ui/features/frontier/full-in.tsx",
     "ui/features/frontier/hud",
     "ui/features/frontier/army",
     "ui/features/frontier/sites",

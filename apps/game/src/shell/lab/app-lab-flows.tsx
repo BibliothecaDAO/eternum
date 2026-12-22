@@ -17,6 +17,9 @@ import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 import type { DayBest } from "@/ui/features/frontier/rollover/day-share";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import type { SiteKind } from "@bibliothecadao/eternum";
+import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
+import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
+import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { layerswapSourcesOf } from "@realms-world/chain";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
@@ -24,15 +27,13 @@ import { PlayPage } from "../play/play-page";
 import { PageAddress } from "../frame/page-address";
 import { DayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
-import { SignInStage } from "../sign-in/sign-in-stage";
-import { HandoffStep } from "../sign-in/handoff-step";
 import { NotFoundPage } from "../not-found";
 import { PageFrame } from "../frame/page-frame";
 import { PartnerCheckCard, type PartnerCheckStep } from "../partners/partner-check";
+import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 import { PartnerBadges, PartnerRows } from "../partners/partner-profile";
-import { CodeStep } from "../sign-in/code-step";
-import { ProfileStep } from "../sign-in/profile-step";
-import { StartStep } from "../sign-in/start-step";
+import { NameNewAccount } from "../sign-in/connect-flow";
+import { WindowStage } from "./lab-window";
 import { useWallClockSeconds } from "../use-now";
 import { useLayout } from "../frame/layout";
 import { FragmentsPage } from "../shop/fragments-page";
@@ -58,70 +59,56 @@ import {
 
 const noop = () => undefined;
 
-/** Connect's steps over the fixtures, by name: each step's title and its body; the real flow reaches the later steps
- * only through the identity service. */
-const labConnectStep = (step: string | undefined): { title: string; body: ReactNode } | null => {
+const labConnectStep = (step: string | undefined): ReactNode => {
   switch (step) {
     case "start":
     case "start-refused":
     case "opening":
-      return {
-        title: words.app.connect,
-        body: (
-          <StartStep
-            sending={false}
-            preparing={null}
-            // A phone's tap handed Discord's sign-in to its app, which is coming up.
-            opening={step === "opening" ? "discord" : null}
-            // A provider refused: its email already has an account, which signs in with an email code.
-            error={step === "start-refused" ? labRefusal("social", "account_not_linked") : null}
-            providers={SOCIAL_PROVIDERS}
-            onProvider={noop}
-            onEmail={noop}
-          />
-        ),
-      };
+      return (
+        <StartWindow
+          sending={false}
+          preparing={null}
+          opening={step === "opening" ? "discord" : null}
+          error={step === "start-refused" ? labRefusal("social", "account_not_linked") : null}
+          providers={SOCIAL_PROVIDERS}
+          onProvider={noop}
+          onEmail={noop}
+          onClose={noop}
+        />
+      );
     case "code":
     case "code-refused":
-      return {
-        title: words.signIn.codeSent,
-        body: (
-          <CodeStep
-            email={LAB_SIGN_IN_EMAIL}
-            expiresAt={labCodeExpiry()}
-            checking={false}
-            sending={false}
-            // The service refused the code after too many tries with it.
-            error={step === "code-refused" ? labRefusal("code", "TOO_MANY_ATTEMPTS") : null}
-            onCode={async () => false}
-            onNewCode={noop}
-            onChangeEmail={noop}
-            onTyping={noop}
-          />
-        ),
-      };
+      return (
+        <CodeWindow
+          email={LAB_SIGN_IN_EMAIL}
+          expiresAt={labCodeExpiry()}
+          checking={false}
+          sending={false}
+          error={step === "code-refused" ? labRefusal("code", "TOO_MANY_ATTEMPTS") : null}
+          onCode={async () => false}
+          onNewCode={noop}
+          onChangeEmail={noop}
+          onTyping={noop}
+          onClose={noop}
+        />
+      );
     case "handoff":
-      return {
-        title: words.signInProviderNames.google,
-        body: (
-          <HandoffStep
-            provider="google"
-            checking={false}
-            preparing={false}
-            error={null}
-            onCode={async () => false}
-            onRetry={noop}
-            onTyping={noop}
-          />
-        ),
-      };
+      return (
+        <HandoffWindow
+          provider="google"
+          checking={false}
+          preparing={false}
+          error={null}
+          onCode={async () => false}
+          onRetry={noop}
+          onTyping={noop}
+          onClose={noop}
+        />
+      );
     case "name":
     case "name-refused":
     case "name-email":
-      return {
-        title: words.signIn.yourName,
-        body: <ProfileStep session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} />,
-      };
+      return <NameNewAccount session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} onClose={noop} />;
     default:
       return null;
   }
@@ -140,22 +127,7 @@ const labRefusal = (action: "social" | "code", code: string) =>
 export const LabConnect = () => {
   const { step } = useParams();
   const shown = labConnectStep(step);
-  if (!shown) return <NotFoundPage />;
-  // Play is at its own address under the window, so its place is lit as in the app.
-  const isStart = step === "start" || step === "start-refused" || step === "opening";
-  return (
-    <PageAddress.Provider value="/">
-      <PlayPage />
-      <SignInStage
-        title={shown.title}
-        heading={isStart ? words.signIn.enterHeading : undefined}
-        subtitle={isStart ? words.signIn.enterSubtitle : undefined}
-        onClose={noop}
-      >
-        {shown.body}
-      </SignInStage>
-    </PageAddress.Provider>
-  );
+  return shown ? <WindowStage>{shown}</WindowStage> : <NotFoundPage />;
 };
 
 /** The Frontier game the lab's doorway enters: the campaign's season, as the home step's picker reads it. */
@@ -489,6 +461,7 @@ export const LabPartnerCheck = () => {
     <PageAddress.Provider value="/">
       <PlayPage />
       <PartnerCheckCard
+        Card={StandingPopupCard}
         partner="clash-of-coins"
         step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
         onCheck={noop}
