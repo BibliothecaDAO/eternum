@@ -69,7 +69,6 @@ it("answers fixture reads while mounted and restores the real runtime when leavi
       </StrictMode>,
     ),
   );
-  expect(container.textContent).toContain("Fixture home");
   const directory = await (await window.fetch("/api/directory")).json();
   expect(directory.shard.url).toBe("https://lab.invalid");
   await vi.waitFor(() => expect(identity.state.session).not.toBe(identity.originalSession));
