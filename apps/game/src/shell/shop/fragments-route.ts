@@ -1,11 +1,11 @@
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
+import type { PackForSale } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 
 import { gameRefOf, type DirectoryGame } from "../herald";
 import { chooseSeason, isOpenSeason } from "../season-pick";
 
 export type DirectPurchaseTarget =
-  | { readonly kind: "pack"; readonly packId: ShopPackId; readonly gift?: true }
+  | { readonly kind: "pack"; readonly packId: PackForSale; readonly gift?: true }
   | { readonly kind: "seal"; readonly gift?: true };
 
 export type ShopOrder = number | DirectPurchaseTarget;

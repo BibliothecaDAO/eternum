@@ -39,7 +39,7 @@ import { keepRefusedPayment } from "./refused-payments";
 import { signedInRealmsId } from "./session";
 import type { NamedGame, ReadShopEntitlements } from "./shop-game";
 import { QUOTE_SECONDS, SOLANA_BLOCKHASH_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
-import { deliverDirectShopFulfillments, targetOfRow, type ResolvedDirectPurchase } from "./shop-targets";
+import { deliverDirectShopFulfillments, targetOfRow, type AdmittedDirectPurchase } from "./shop-targets";
 import { isSvixSigned, svixHeadersOf } from "./webhook-signatures";
 
 const SWAP_LIFETIME_SECONDS = 6 * 3_600;
@@ -65,7 +65,7 @@ type SwapQuote = RailQuote<"layerswap">;
 export interface LayerswapBuyer {
   owner: string;
   game: NamedGame;
-  purchase: ResolvedDirectPurchase;
+  purchase: AdmittedDirectPurchase;
 }
 
 export interface SourceWallet {

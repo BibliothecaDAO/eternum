@@ -27,7 +27,7 @@ import {
   safeInteger,
   type NativeFactStore,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
@@ -271,9 +271,14 @@ const SHOP_PACK_MEANINGS = {
   Rerolls10: "pack-rerolls-10",
   FillRelics10: "pack-fill-relics-10",
   SwordsShields5: "pack-swords-shields-5",
-} as const satisfies Record<ShopPackId, IconMeaning>;
+  City: "realm-1",
+  Kingdom: "realm-2",
+  Empire: "realm-3",
+  Boss: "beasts",
+  Boon: "reward",
+} as const satisfies Record<PackForSale, IconMeaning>;
 
-export function shopPackMeaning(packId: ShopPackId): IconMeaning {
+export function shopPackMeaning(packId: PackForSale): IconMeaning {
   const meaning = SHOP_PACK_MEANINGS[packId];
   iconDefinition(meaning);
   return meaning;
@@ -286,9 +291,14 @@ const SHOP_PACK_ART = {
   Rerolls10: "/images/shop/pack-rerolls-10.webp",
   FillRelics10: "/images/shop/pack-fill-relics-10.webp",
   SwordsShields5: iconUrl(SHOP_PACK_MEANINGS.SwordsShields5, 256),
-} as const satisfies Record<ShopPackId, string>;
+  City: iconUrl(SHOP_PACK_MEANINGS.City, 256),
+  Kingdom: iconUrl(SHOP_PACK_MEANINGS.Kingdom, 256),
+  Empire: iconUrl(SHOP_PACK_MEANINGS.Empire, 256),
+  Boss: iconUrl(SHOP_PACK_MEANINGS.Boss, 256),
+  Boon: iconUrl(SHOP_PACK_MEANINGS.Boon, 256),
+} as const satisfies Record<PackForSale, string>;
 
-export const shopPackArt = (packId: ShopPackId): string => SHOP_PACK_ART[packId];
+export const shopPackArt = (packId: PackForSale): string => SHOP_PACK_ART[packId];
 
 export const SEAL_ART_URL = "/images/shop/seal.webp";
 export const STARKNET_BUNKER_ICON = "starknet-realm-3" satisfies IconMeaning;

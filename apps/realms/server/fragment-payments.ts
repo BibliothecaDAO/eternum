@@ -16,6 +16,7 @@ import { giftLine, sealGiftLine } from "@realms-world/identity";
 import type { IdentityAuth } from "./auth";
 import { readDefaultWallet } from "./default-wallets";
 import {
+  creditFirstPurchaseGiftOf,
   creditFragmentsOf,
   creditPackOf,
   grantDirectSealOf,
@@ -24,6 +25,11 @@ import {
   type FragmentCredit,
   type PackCredit,
 } from "./fragment-credit";
+import {
+  deliverFirstPurchaseGifts,
+  queueFirstPurchaseGiftStatement,
+  type FirstPurchaseGiftWorld,
+} from "./first-purchase-gift";
 import { layerswapRailOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
@@ -38,7 +44,7 @@ import { claimUnreported, openQuotesOf, type UnreportedPayment, type UnreportedR
 import {
   deliverDirectShopFulfillments,
   directTargetConflict,
-  queueDirectFulfillmentStatement,
+  queueDirectFulfillmentStatements,
   STRIPE_RESERVATION_SECONDS,
   targetOfRow,
   type DirectShopTarget,
@@ -85,6 +91,7 @@ export interface FragmentPaymentWorld {
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
+  creditFirstPurchaseGift?: FirstPurchaseGiftWorld["creditFirstPurchaseGift"];
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
   mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
   readEntitlements: ReadShopEntitlements;
@@ -130,6 +137,7 @@ export const fragmentPaymentWorldOf = (
       ].filter((address): address is string => Boolean(address)),
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
+    creditFirstPurchaseGift: creditFirstPurchaseGiftOf(env),
     grantDirectSeal: grantDirectSealOf(env),
     mintGiftCode: giftCodeMinterOf(env),
     readEntitlements: shopEntitlementsOf(env, now),
@@ -241,6 +249,7 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   });
   await deliverFragmentCredits(world);
   await deliverDirectShopFulfillments(world);
+  await deliverFirstPurchaseGifts(world);
 }
 
 const lordsRail = (world: FragmentPaymentWorld): UnreportedRail<Quote> => ({
@@ -714,6 +723,7 @@ export function atomicFragmentReceiptStatements(
          ON CONFLICT ("receipt") DO NOTHING`,
       )
       .bind(input.receipt, input.owner, input.fragments, input.now, input.chainId, input.gameId),
+    queueFirstPurchaseGiftStatement(db, input),
   ];
 }
 
@@ -749,7 +759,7 @@ const recordPurchase = (
             .bind(receipt, now, quote.owner, outcome),
           ...((outcome === "pack" || outcome === "seal") && quote.owner
             ? [
-                queueDirectFulfillmentStatement(db, {
+                ...queueDirectFulfillmentStatements(db, {
                   receipt,
                   owner: quote.owner,
                   chainId: quote.chainId,
