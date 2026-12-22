@@ -303,7 +303,7 @@ export const kitOf = (look: UiLook) => {
       ],
       {
         gap: 2,
-        pad: [10, 14, 10, 14],
+        pad: [14, 20, 14, 20],
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       },

@@ -1,5 +1,5 @@
 import type { UiPlaced } from "./ui-layout";
-import type { UiElement, UiInput, UiMove, UiNode, UiSlider } from "./ui-node";
+import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
 import { ELLIPSIS, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
@@ -21,6 +21,7 @@ const PLACED_CSS = cssOf(PLACED_STYLE);
 const TEXT_CSS = cssOf(TEXT_STYLE);
 const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
+const CLIPPED_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip", "pointer-events": "none" });
 const PINNED_CSS = cssOf({ ...PLACED_STYLE, "z-index": "1" });
 const SLIDER_CSS = cssOf({ ...PLACED_STYLE, cursor: "pointer" });
 const CONTENT_CSS = "position:absolute";
@@ -179,7 +180,7 @@ export class UiMirror {
     }
     if (placed.node.kind === "box" && placed.node.scroll) return this.writeScroller(element, placed, inside);
     if (placed.node.kind === "box" && placed.node.view) return this.writeMoving(element, placed, inside);
-    this.fill(element, placed.tip ? [...placed.children, placed.tip] : placed.children, inside);
+    this.fill(element, placed.tip ? [...placed.children, onlySaid(placed, placed.tip)] : placed.children, inside);
   }
 
   private writeTyped(element: HTMLInputElement, { value, holds }: UiInput): void {
@@ -248,6 +249,19 @@ export class UiMirror {
   }
 }
 
+const ONLY_SAID = column([], { clipped: true, untouched: true });
+
+const onlySaid = ({ x, y }: UiPlaced, tip: UiPlaced): UiPlaced => ({
+  ...tip,
+  id: `${tip.id}/said`,
+  node: ONLY_SAID,
+  x,
+  y,
+  width: 1,
+  height: 1,
+  children: [tip],
+});
+
 const isUntouched = ({ node }: UiPlaced, frame: Frame): boolean =>
   frame.untouched || (node.kind === "box" && node.untouched === true);
 
@@ -268,7 +282,7 @@ function twinsOf(placed: UiPlaced): UiPlaced[] {
     placed.node.kind === "text" ||
     placed.node.kind === "input" ||
     placed.node.kind === "slider" ||
-    (placed.node.kind === "box" && placed.node.scroll);
+    (placed.node.kind === "box" && (placed.node.scroll || placed.node.clipped));
   if (isTwin) return [placed];
   const inside = placed.children.flatMap(twinsOf);
   return placed.node.kind === "box" && placed.node.view && inside.length > 0 ? [placed] : inside;
@@ -295,7 +309,9 @@ const styleOf = ({ node }: UiPlaced): string => {
   if (node.kind === "slider") return SLIDER_CSS;
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   if (node.kind === "box" && node.pinned) return PINNED_CSS;
-  return node.kind === "box" && node.scroll ? SCROLLER_CSS : PLACED_CSS;
+  if (node.kind === "box" && node.scroll) return SCROLLER_CSS;
+  if (node.kind === "box" && node.clipped) return node.element ? SCROLLER_CSS : CLIPPED_CSS;
+  return PLACED_CSS;
 };
 
 const rangeAttributes = ({ min, max, step, disabled }: UiSlider): Readonly<Record<string, string>> => ({

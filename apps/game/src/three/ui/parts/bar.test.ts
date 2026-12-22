@@ -50,8 +50,8 @@ it("fills as much of its width as there is, never past its end", () => {
 });
 
 it("adds what is gained in gold, up to the bar's end", () => {
-  expect(widthsDrawnIn({ value: 30, max: 120, gain: 60 }, APP_LOOK.tone.gold)).toEqual([60]);
-  expect(widthsDrawnIn({ value: 90, max: 120, gain: 60 }, APP_LOOK.tone.gold)).toEqual([30]);
+  expect(widthsDrawnIn({ value: 30, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([60]);
+  expect(widthsDrawnIn({ value: 90, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([30]);
 });
 
 it("tells its amount to a player who cannot see it, and only its bounds while it is not known", () => {

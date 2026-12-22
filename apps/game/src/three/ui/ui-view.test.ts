@@ -121,6 +121,13 @@ it("takes presses on a button only while it is neither disabled nor busy", () =>
   ]);
 });
 
+it("cuts what it says and takes presses on where it cuts what it draws", () => {
+  const wide = column([button("Far", () => {}, {})], { width: 300, height: 40 });
+  view.show(() => row([column([wide], { width: 80, height: 40, clipped: true })], { align: "start" }));
+  const cut = surface.querySelector("button")!.parentElement!;
+  expect([cut.style.overflow, cut.style.width, cut.style.pointerEvents]).toEqual(["clip", "80px", "none"]);
+});
+
 const drawn = async (node: UiNode) => {
   const lines: { line: string; x: number }[] = [];
   const pictures: { width: number; height: number }[] = [];
@@ -232,6 +239,23 @@ it("holds a button until what it sent settles, and says its press", async () => 
 it("shows a tip given as words", () => {
   view.show(() => row([column([], { width: 40, height: 40, element: { tag: "span", tip: "Wood in store" } })]));
   expect(surface.querySelector('[role="tooltip"]')!.textContent).toBe("Wood in store");
+});
+
+it("keeps a tip that is only said out of the way of presses, in one pixel of its own part", () => {
+  view.show(() =>
+    row([column([], { width: 40, height: 40, offset: [90, 30], element: { tag: "section", tip: "Wood in store" } })]),
+  );
+  const tip = surface.querySelector<HTMLElement>('[role="tooltip"]')!;
+  const { style, parentElement } = tip.parentElement!;
+  expect(parentElement!.localName).toBe("section");
+  expect([style.left, style.top, style.width, style.height, style.overflow]).toEqual([
+    "0px",
+    "0px",
+    "1px",
+    "1px",
+    "clip",
+  ]);
+  expect([style.pointerEvents, tip.style.pointerEvents]).toEqual(["none", "none"]);
 });
 
 const pointer = (type: string, target: Element, clientX: number, clientY: number, pointerType = "mouse") =>
