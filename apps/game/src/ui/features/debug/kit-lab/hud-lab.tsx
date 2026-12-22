@@ -1069,6 +1069,7 @@ const LabDeploySheet = ({
   const wheatMax = Math.floor(wheat / 2);
   const most = Math.min(troopsAtHome, wheatMax);
   const wheatStop = wheatStopsAt({ troopsMax: troopsAtHome, wheatMax, max: most }, count);
+  useLabSheet();
   return (
     <DeployView
       troopSelection={{
@@ -1108,6 +1109,17 @@ const LabDeploySheet = ({
   );
 };
 
+const useLabSheet = () =>
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
+      width,
+      height,
+      justify: "end",
+      align: "end",
+      pad: [LAB_BAR, 8, LAB_BAR, 8],
+    }),
+  );
+
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
   const label = armyName(TroopType.Knight, base.troops);
@@ -1139,15 +1151,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
         space,
       ),
   });
-  useGameView("frame", "frontier", (look, { width, height }) =>
-    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
-      width,
-      height,
-      justify: "end",
-      align: "end",
-      pad: [LAB_BAR, 8, LAB_BAR, 8],
-    }),
-  );
+  useLabSheet();
   return null;
 };
 
