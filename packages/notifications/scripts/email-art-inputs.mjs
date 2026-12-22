@@ -16,7 +16,7 @@ export const ART = {
   "wallet-recovered": { painting: "season-citadel", focus: 0.45, title: "Recovery finished" },
   "backup-added": { painting: "season-citadel", focus: 0.45, title: "Backup added" },
   "backup-removed": { painting: "season-citadel", focus: 0.45, title: "Backup removed" },
-  "backup-started": { painting: "season-citadel", focus: 0.45, title: "Backup taking control" },
+  "backup-started": { painting: "season-citadel", focus: 0.45, title: "Backup taking over" },
   "frontier-back": { painting: "frontier-mist", focus: 0.35, title: "Frontier is back" },
 };
 

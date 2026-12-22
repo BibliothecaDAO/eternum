@@ -180,7 +180,7 @@ describe("the backup wallet emails", () => {
       subject: "Backup wallet taking control on 4 January",
       text: "Your backup wallet 0x71c7…976f takes control of your Realms wallet on 4 January. If this was not you, open Realms and remove it with your passkey before then.",
     });
-    expect(email.html).toContain('alt="Realms: Backup taking control"');
+    expect(email.html).toContain('alt="Realms: Backup taking over"');
     expectSelfContained(email);
   });
 });
