@@ -6,12 +6,15 @@ import { IS_MOBILE } from "@/ui/config";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
-export type PlaceName = "home" | "islands" | "gate";
+export type PlaceName = "home" | "islands" | "gate" | "before" | "founding" | "victory";
 
 export const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
+  before: () => lateLoads.load(() => import("@/three/launcher/before")).then(({ beforePlace }) => beforePlace),
+  founding: () => lateLoads.load(() => import("@/three/launcher/founding")).then(({ foundingPlace }) => foundingPlace),
+  victory: () => lateLoads.load(() => import("@/three/launcher/victory")).then(({ victoryPlace }) => victoryPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 interface StandingState {

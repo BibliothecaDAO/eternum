@@ -35,6 +35,7 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
 import { type Pose, setCameraToPose } from "./camera-walk";
+import { sceneLightOf } from "@/three/scene-light";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
@@ -47,7 +48,9 @@ const TUFT_RELIEF = 0.007;
 
 type LandModels = ReadonlyMap<string, GLTF>;
 
-export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles => {
+type Moves = Pick<Place, "arriveFrom" | "leaveTo">;
+
+export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, moves: Moves = {}): PlaceFiles => {
   let loading: Promise<LandModels> | null = null;
   const load = () => (loading ??= loadModels(set).catch(forgetFailure));
   const forgetFailure = (error: unknown): never => {
@@ -59,7 +62,7 @@ export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): P
     async build(building) {
       const models = await load();
       loading = null;
-      return buildLand(building, set, models, stand);
+      return { ...(await buildLand(building, set, models, stand)), ...moves };
     },
   };
 };
@@ -200,7 +203,18 @@ async function buildLand(
     });
   };
 
+  const lightHeart = () => {
+    if (!set.light) return;
+    const lamp = sceneLightOf(scene);
+    if (!lamp?.claim(set)) return;
+    const { at, tint, power, reach } = set.light;
+    lamp.light.color.set(tint);
+    lamp.light.position.set(...at);
+    Object.assign(lamp.light, { intensity: power, distance: reach });
+  };
+
   try {
+    lightHeart();
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();

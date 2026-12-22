@@ -200,7 +200,13 @@ const islandsLand = (phone: boolean): LandSet => {
   };
 };
 
-const islandsAt = (phone: boolean): PlaceFiles =>
-  landPlace(islandsLand(phone), () => ISLAND_POSES[phone ? "phone" : "desktop"]);
+const islandsAt = (phone: boolean): PlaceFiles => {
+  const rest = ISLAND_POSES[phone ? "phone" : "desktop"];
+  const [x, z] = ISLAND_PORTS[phone ? "phone" : "desktop"].frontier.at;
+  return landPlace(islandsLand(phone), () => rest, {
+    arriveFrom: () => ({ pose: { ...rest, distance: rest.distance * 1.7, tilt: 62, turn: -24 }, seconds: 1.8 }),
+    leaveTo: () => ({ pose: { ...rest, target: [x + 0.9, 1, z + 0.4], distance: rest.distance * 0.45 }, seconds: 1 }),
+  });
+};
 
 export const islandsPlace = bySize(islandsAt(true), islandsAt(false));

@@ -1,14 +1,15 @@
-import { barePlace } from "./bare-place";
+import type { Pose } from "./camera-walk";
+import { gateLand } from "./gate-land";
+import { landPlace } from "./land";
 
-export const gatePlace = barePlace({
-  sky: 0x9a8a72,
-  ground: 0x3c4a2e,
-  blocks: [
-    { at: [-3, 0], size: [2, 7, 2] },
-    { at: [3, 0], size: [2, 7, 2] },
-    { at: [0, 0], size: [8, 1.6, 2], lift: 7 },
-  ],
-  rest: { target: [0, 3.4, 0], distance: 15, tilt: 82, turn: 6, fov: 44 },
-  from: { target: [0, 1.6, 4], distance: 9, tilt: 84, turn: 24, fov: 52 },
-  to: { target: [0, 2.4, -6], distance: 3.4, tilt: 88, turn: 0, fov: 64 },
+const POSES = {
+  desktop: { target: [0, 3.1, -2], distance: 13.5, tilt: 82, turn: 12, fov: 54 },
+  phone: { target: [0, 2.2, -2], distance: 14, tilt: 79, turn: 9, fov: 60 },
+} as const satisfies Record<string, Pose>;
+const LOW: Pose = { target: [0.2, 1.4, 3.5], distance: 8, tilt: 82, turn: 24, fov: 52 };
+const THROUGH: Pose = { target: [0, 2.2, -5], distance: 3.2, tilt: 88, turn: 0, fov: 64 };
+
+export const gatePlace = landPlace(gateLand(false), ({ phone }) => POSES[phone ? "phone" : "desktop"], {
+  arriveFrom: () => ({ pose: LOW, seconds: 3 }),
+  leaveTo: () => ({ pose: THROUGH, seconds: 1.4 }),
 });
