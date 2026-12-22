@@ -179,6 +179,7 @@ export const BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheSiteCard, "Map
 
 const FARM = sharedWords.frontierBuildingNames[BuildingType.ResourceWheat].one;
 const ORCHARD = sharedWords.frontierBuildingNames[BuildingType.Orchard].one;
+const NEAREST_PLOTS = [90, 100, 110, 120, 130, 150, 170].map((away) => [0, -away]);
 const FARM_CARD = `JSON.stringify(document.querySelector("[data-building-card]")?.textContent ?? null)`;
 const FARM_CANDIDATES = [60, 80, 100, 120, 40].flatMap((away) => [
   [away, 0],
@@ -238,7 +239,7 @@ export const NATURE_STEPS = [
   clickToResultStep(
     "build-orchard",
     "CreateBuilding",
-    (context) => buildOnAnOpenPlot(context, ORCHARD),
+    (context) => buildOnAnOpenPlot(context, ORCHARD, NEAREST_PLOTS),
     ({ actionLatency }) => {
       const built = buildingIn((actionLatency.chainAnswers ?? []).at(-1)?.answered);
       return built && { presented: `building:${built.inner_col},${built.inner_row}:${built.category}` };
