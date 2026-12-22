@@ -15,11 +15,14 @@ interface UiParagraphOptions extends Pick<UiBox, "key" | "width"> {
   parts: readonly UiParagraphPart[];
   role?: "body" | "label";
   tint?: UiTint;
+  bullet?: boolean;
 }
+
+const DOT = 5;
 
 export const paragraphOf =
   (look: UiLook) =>
-  ({ parts, role = "body", tint = "ink", ...placement }: UiParagraphOptions): UiBox => {
+  ({ parts, role = "body", tint = "ink", bullet = false, ...placement }: UiParagraphOptions): UiBox => {
     const style = look.type[role];
 
     const words = (value: string, letters: UiTextStyle, color: UiTint): UiNode[] =>
@@ -41,5 +44,18 @@ export const paragraphOf =
       return [link(part)];
     };
 
-    return row(parts.flatMap(nodesOf), { ...placement, wrap: true, align: "center", element: { tag: "p" } });
+    const said = parts.flatMap(nodesOf);
+    if (!bullet) return row(said, { ...placement, wrap: true, align: "center", element: { tag: "p" } });
+    const dot = column(
+      [column([], { width: DOT, height: DOT, paint: { fill: tintOf(look, tint), radius: DOT / 2 } })],
+      {
+        pad: [(style.line - DOT) / 2, 0, 0, DOT],
+      },
+    );
+    return row([dot, row(said, { wrap: true, align: "center", shrink: true })], {
+      ...placement,
+      gap: 10,
+      align: "start",
+      element: { tag: "li" },
+    });
   };

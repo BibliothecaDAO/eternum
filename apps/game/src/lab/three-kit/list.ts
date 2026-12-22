@@ -41,6 +41,13 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
         kit.listRow({ key: "read", title: "A row to read", end: [kit.chip("Chip", { iconUrl })] }),
         kit.listRow({ key: "opens", pictureUrl, title: "A row that opens", detail: "Its detail", press }),
         kit.listRow({
+          key: "wraps",
+          pictureUrl,
+          title: "A row that says it all",
+          detail: "Its detail is a whole sentence, and folds onto as many lines as it needs",
+          wraps: true,
+        }),
+        kit.listRow({
           key: "chosen",
           title: "A row to choose",
           detail: "Its detail",

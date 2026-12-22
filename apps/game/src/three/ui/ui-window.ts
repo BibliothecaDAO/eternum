@@ -1,4 +1,3 @@
-import { closeMarkOf } from "./parts/close-mark";
 import type { UiLook } from "./ui-look";
 import {
   column,
@@ -46,9 +45,10 @@ export const overPage = ({ width, height, phone }: UiPage, dialog: UiBox, close?
     element: { tag: "div", layer: { modal: true, close } },
   });
 
-export const windowsOf = (look: UiLook) => {
+type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
+
+export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
   const { type, tone } = look;
-  const closeMark = closeMarkOf(look);
 
   const frame = ({
     title,
@@ -92,7 +92,7 @@ export const windowsOf = (look: UiLook) => {
               ],
               { grow: 1, gap: 8, align: "center", justify: "center" },
             ),
-            closing && closeMark(closing),
+            closing && iconButton(closing.label, closing.iconUrl, closing.close),
           ],
           {
             gap: 8,

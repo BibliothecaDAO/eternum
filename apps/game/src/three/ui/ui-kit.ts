@@ -6,7 +6,6 @@ import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
-import { artOf } from "./parts/art";
 import { barOf } from "./parts/bar";
 import { hexagon } from "./parts/hexagon";
 import { mapLabelOf } from "./parts/map-label";
@@ -20,14 +19,11 @@ import { nameOf } from "./parts/name";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
-import { bulletsOf } from "./parts/bullets";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf } from "./parts/plate";
+import { dockedPanelOf } from "./parts/docked-panel";
 import { floatingOf } from "./parts/floating";
-import { risingOf } from "./parts/rising";
 import { cardsOf } from "./parts/card";
-import { pagesOf } from "./parts/page";
-import { posterOf } from "./parts/poster";
 import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import {
@@ -63,6 +59,7 @@ interface UiButtonOptions {
   busy?: string;
   disabled?: boolean;
   href?: string;
+  spoken?: string;
   grow?: number;
 }
 
@@ -188,7 +185,17 @@ export const kitOf = (look: UiLook) => {
   };
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
+    const {
+      kind = "secondary",
+      size = "regular",
+      iconUrl,
+      end,
+      busy,
+      disabled = false,
+      href,
+      spoken,
+      ...placement
+    } = options;
     const type = look.button.type[kind];
     const face = look.surface[kind];
     const { height, sidePad, iconSize, letters } = sizes[size];
@@ -215,6 +222,7 @@ export const kitOf = (look: UiLook) => {
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
+          label: spoken,
           href: pressable ? href : undefined,
           press: pressable ? press : undefined,
           voice: "click",
@@ -223,16 +231,6 @@ export const kitOf = (look: UiLook) => {
       },
     );
   };
-
-  const textLink = (label: string, href: string, follow: (path: string) => void): UiBox =>
-    row([text(label, TYPE.label, TONE.muted)], {
-      height: look.control,
-      pad: [0, 8, 0, 8],
-      align: "center",
-      hover: { fill: look.hover, radius: RADIUS.control },
-      paint: { fill: withAlpha(look.hover, 0), radius: RADIUS.control },
-      element: { tag: "a", href, press: () => follow(href) },
-    });
 
   const washed = (lit: boolean): Pick<UiBox, "paint" | "hover"> => ({
     paint: { fill: withAlpha(look.hover, lit ? look.hover[3] : 0), radius: Infinity },
@@ -265,19 +263,6 @@ export const kitOf = (look: UiLook) => {
 
   const emptyState = (iconUrl: string, line: string, action?: UiNode): UiBox =>
     column([icon(iconUrl, 56), read(line), action], { gap: 16, align: "center", pad: [24, 24, 24, 24] });
-
-  const failure = (line: string, retryLabel: string, retry: () => void): UiBox =>
-    column(
-      [
-        text(line, TYPE.body, TONE.bad, { element: { tag: "p", attributes: { role: "alert" } } }),
-        button(retryLabel, retry),
-      ],
-      {
-        gap: 16,
-        align: "start",
-        pad: [20, 20, 20, 20],
-      },
-    );
 
   const loadingRows = (label: string, rows = 3): UiBox =>
     column(
@@ -324,7 +309,6 @@ export const kitOf = (look: UiLook) => {
     badge: badgeOf(look),
     mark: markOf(look),
     button,
-    textLink,
     iconButton,
     tabs: tabsOf(look),
     ...listOf(look),
@@ -332,11 +316,9 @@ export const kitOf = (look: UiLook) => {
     figure: figureOf(look),
     name: nameOf(look, portrait),
     emptyState,
-    failure,
     loadingRows,
     tip,
     bar: barOf(look),
-    art: artOf(look),
     hexagon,
     mapMark: mapMarkOf(look),
     mapLabel: mapLabelOf(look),
@@ -344,18 +326,15 @@ export const kitOf = (look: UiLook) => {
     price: priceOf(look),
     ...overSceneOf(look),
     notice: noticeOf(look),
-    ...pagesOf(look),
-    ...posterOf(look, portrait),
     ...cardsOf(look),
     plate: plateOf(look),
-    rising: risingOf(look),
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
-    bullets: bulletsOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
-    ...windowsOf(look),
-    messageCard: messageCardOf(look, button),
+    dockedPanel: dockedPanelOf(look),
+    ...windowsOf(look, iconButton),
+    messageCard: messageCardOf(look, button, iconButton),
   };
 };
 
@@ -368,13 +347,10 @@ export const {
   chip,
   badge,
   bar,
-  page,
-  doorPage,
   card,
   cardGrid,
   mark,
   button,
-  textLink,
   iconButton,
   tabs,
   list,
@@ -383,27 +359,21 @@ export const {
   figure,
   name,
   emptyState,
-  failure,
   loadingRows,
   notice,
   plate,
   price,
   tip,
-  posterAt,
-  posterSheet,
-  litIcon,
   frame,
+  dockedPanel,
   messageCard,
   switch: switchNode,
   typingField,
   codeBoxes,
   menu,
   paragraph,
-  storyTicks,
-  bullets,
   bigButton,
   shade,
   outlined,
-  placeTitle,
   bigTitle,
 } = kitOf(APP_LOOK);

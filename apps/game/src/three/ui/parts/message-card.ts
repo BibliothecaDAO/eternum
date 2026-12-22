@@ -11,7 +11,6 @@ import {
   type UiImage,
   type UiNode,
 } from "../ui-node";
-import { closeMarkOf } from "./close-mark";
 import type { UiPageSize } from "./page";
 import { plateOf } from "./plate";
 
@@ -20,6 +19,8 @@ type DrawButton = (
   press: () => void,
   options: { kind: "primary"; busy?: string; grow: number },
 ) => UiBox;
+
+type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
 
 interface MessageLine {
   text: string;
@@ -46,10 +47,9 @@ const SIGN = { disc: 76, picture: 48 };
 const SIDE = 24;
 const FOOT = 24;
 
-export const messageCardOf = (look: UiLook, button: DrawButton) => {
+export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: DrawIconButton) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const closeMark = closeMarkOf(look);
 
   const headOf = ({ pictureUrl, focus, signUrl, closing }: MessageCardOptions, width: number): UiBox => {
     const sign = row([image(signUrl, SIGN.picture)], {
@@ -63,7 +63,7 @@ export const messageCardOf = (look: UiLook, button: DrawButton) => {
       [
         image(pictureUrl, width, { height: PICTURE_HEIGHT, focus, fill: true, radius: look.radius.control }),
         plate(sign, { face: "round" }),
-        row([closeMark(closing)], { width, justify: "end", pad: [4, 4, 0, 0] }),
+        row([iconButton(closing.label, closing.iconUrl, closing.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
       ],
       {
         width,

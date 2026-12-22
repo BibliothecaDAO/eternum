@@ -23,6 +23,7 @@ interface BigButtonOptions {
 }
 
 type TitleTint = keyof UiLook["title"];
+type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72 };
 const BUSY_MARK = 24;
@@ -87,17 +88,19 @@ export const overSceneOf = (look: UiLook) => {
     };
   };
 
-  const placeTitle = (line: string, width: number): UiText => {
+  const titleInBar = (line: string, width: number): UiText => {
     const style: UiTextStyle =
       width < NARROW.width ? { ...type.title, size: type.title.size - NARROW.less } : type.title;
     return text(line, outlined(style), tone.gold, { lines: 1, shrink: true, element: { tag: "h1" } });
   };
 
-  const bigTitle = (line: string, { phone, tint }: { phone: boolean; tint: TitleTint }): UiText => {
+  const bigTitle = (line: string, place: BigTitlePlace): UiText => {
+    if ("barWidth" in place) return titleInBar(line, place.barWidth);
+    const { phone, tint } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
     return text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, { lines: 1, element: { tag: "h1" } });
   };
 
-  return { bigButton, shade, outlined, placeTitle, bigTitle };
+  return { bigButton, shade, outlined, bigTitle };
 };

@@ -3,7 +3,17 @@ import tseslint from "typescript-eslint";
 const KIT_MODULE = /(^|\/)three\/ui\/ui-kit$|^\.\.?\/ui\/ui-kit$/;
 const NO_SCREEN = /\.test\.tsx?$|^apps\/game\/src\/(three\/ui|lab|testing|shell\/lab|ui\/features\/debug)\//;
 
-export const SINGLE_USES = {};
+export const SINGLE_USES = {
+  hexagon: { comparedWith: "plate", reason: "The minimap's ground is hexagons; a plate has four corners" },
+  mapMark: { comparedWith: "mark", reason: "The minimap's marks scale with the map; a mark has fixed sizes" },
+  mapLabel: { comparedWith: "chip", reason: "The labels over the map's armies and sites have one drawer" },
+  messageCard: {
+    comparedWith: "frame",
+    reason: "Every message goes through one caller, launcher/windows/message-card",
+  },
+  list: { comparedWith: "listRow", reason: "The Season board alone is long enough to build only the rows in view" },
+  menu: { comparedWith: "list", reason: "The names a chat line suggests, steered by the keys of its field" },
+};
 
 const nodesOf = function* (node) {
   if (typeof node?.type !== "string") return;
