@@ -20,6 +20,7 @@
     "buildings.research": "Map<(u32, u64, u8), u16>",
     "buildings.structure_buildings": "Map<(u32, u64), struct StructureBuildings { packed_counts_1: u128, packed_counts_2: u128, packed_counts_3: u128, population: struct Population { current: u32, max: u32 } stored by u64 fn pack(value: Population) -> u64 { value.current.into() + Into::<u32, u64>::into(value.max) * 0x100000000 } fn unpack(value: u64) -> Population { Population { current: (value % 0x100000000).try_into().unwrap(), max: (value / 0x100000000).try_into().unwrap(), } } }>",
     "buildings.structure_buildings_more": "Map<(u32, u64), u128>",
+    "buildings.troop_output": "Map<(u32, u64, u8), u64>",
     "deep.army_ticks": "Map<(u32, u64), Option<u64>>",
     "deep.day_draws": "Map<(u32, u64), Option<u256>>",
     "deep.days": "Map<(u32, u64), Option<struct DeepDayRecord { size: u8, arrangement: u8, mirror: u8 }>>",

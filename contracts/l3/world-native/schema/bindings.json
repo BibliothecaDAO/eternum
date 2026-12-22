@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "597312c65953b2570ab24e993ff7650b3f5c0b9e07726df8919614bf3fe584e0",
+  "schemaIdentity": "2e58113d4765fc058500fbca4ebcec4abca72b074c4bdde3b3d36e0aa040fd38",
   "commandAbi": [
     {
       "type": "interface",
@@ -1061,6 +1061,10 @@
         },
         {
           "name": "row",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "troop",
           "type": "core::integer::u8"
         }
       ]
