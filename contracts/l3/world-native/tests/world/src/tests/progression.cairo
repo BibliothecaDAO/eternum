@@ -130,7 +130,7 @@ fn a_scout_reveals_for_ten_stamina() {
     let target = exploration_destination(d, key);
     let root = super::registrar::discovery_root(game_id, discovery, 0, crate::discovery::Discovery::Camp);
     explore(d, key, root, FIXTURE_START + 10);
-    assert_eq!(bar(d, key, game_id), 0);
+    assert_eq!(bar(d, key, game_id, FIXTURE_START + 10), 0);
     let map = crate::map::IMapLogicDispatcher { contract_address: d.games };
     assert!(map.tile(crate::geometry::tile_key(game_id, target)).is_some());
 }

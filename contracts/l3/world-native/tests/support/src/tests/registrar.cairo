@@ -359,7 +359,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
     let mine_id = structures
         .create_discovery(
             game_id,
-            1,
+            home.entity_id,
             mine_coord,
             crate::discovery::Discovery::Rift,
             101,

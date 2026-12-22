@@ -1140,7 +1140,9 @@ fn anger_lets_an_army_with_twenty_stamina_attack_where_the_base_cost_refuses_it(
             0
         };
         set_stamina(d, key, oaths, Option::None, Some(20));
-        let camp = place_camp(d, game_id, crate::geometry::neighbor(army.coord, 0));
+        let home = crate::resources::ResourceKey { game_id, entity_id: army.owner };
+        let site = crate::geometry::neighbor(army.coord, 0);
+        let camp = super::registrar::place_camp(d, home, site, 123, FIXTURE_START + 10).entity_id;
         let command = crate::commands::Command::BattleGuard(
             crate::commands::Battle { attacker_id: key.explorer_id, defender_id: camp },
         );
@@ -1383,25 +1385,6 @@ fn stamina_of(d: super::Deployment, key: crate::troops::ExplorerKey) -> u64 {
                 .amount
         },
     )
-}
-
-fn place_camp(d: super::Deployment, game_id: u32, coord: crate::troops::Coord) -> u64 {
-    let context = crate::commands::ExecutionContext {
-        timestamp: FIXTURE_START + 10, ..crate::tests::context(d.games, game_id),
-    };
-    snforge_std::start_cheat_caller_address(d.games, d.games);
-    let site = crate::structures::IStructureOperationsDispatcherTrait::create_discovery(
-        crate::structures::IStructureOperationsDispatcher { contract_address: d.games },
-        game_id,
-        1,
-        coord,
-        crate::discovery::Discovery::Camp,
-        123,
-        FIXTURE_START + 10,
-        crate::commands::action_context(context),
-    );
-    snforge_std::stop_cheat_caller_address(d.games);
-    site
 }
 
 fn army_home(key: crate::troops::ExplorerKey) -> crate::resources::ResourceKey {

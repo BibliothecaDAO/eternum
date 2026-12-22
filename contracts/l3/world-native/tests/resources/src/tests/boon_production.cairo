@@ -36,6 +36,16 @@ fn production_keeps_every_packed_value_and_reads_those_stored_before_the_fractio
     assert_eq!(ProductionPacking::unpack(packed.try_into().unwrap()), legacy);
 }
 
+fn windows_until(windows: Span<RateWindow>, now: u32) -> Span<RateWindow> {
+    let mut reached = array![];
+    for window in windows {
+        if *window.start < now {
+            reached.append(RateWindow { end: core::cmp::min(*window.end, now), ..*window });
+        }
+    }
+    reached.span()
+}
+
 #[test]
 fn production_settled_every_second_or_once_makes_the_same_across_a_windows_edges() {
     let windows = array![RateWindow { rate: 9, start: 103, end: 110 }, RateWindow { rate: 5, start: 110, end: 112 }]
@@ -46,7 +56,7 @@ fn production_settled_every_second_or_once_makes_the_same_across_a_windows_edges
     assert_eq!(whole.production.production_rate, 7);
     let mut pieces = producer();
     for now in 101_u32..114 {
-        settle_windows(crate::resources::LABOR, ref pieces, 0, now, windows);
+        settle_windows(crate::resources::LABOR, ref pieces, 0, now, windows_until(windows, now));
     }
     assert_eq!(pieces.balance, whole.balance);
     assert_eq!(pieces.production, whole.production);

@@ -183,10 +183,12 @@ fn the_workers_percent_adds_to_the_doctrines_on_what_the_buildings_make() {
 #[test]
 fn a_farm_of_348_an_hour_makes_435_on_the_workers_day_and_the_castles_labor_stays() {
     let (d, home) = research_world();
+    let wheat = made_by(crate::research::FARM);
     build(d, home, crate::research::FARM, array![0_u8].span(), NOW);
-    let farm = rate(d, home, made_by(crate::research::FARM));
-    assert_eq!(on_workers_day(d, home, made_by(crate::research::FARM), true), farm * 125 / 100);
-    assert_eq!(348 * worked(farm, 0, true) / farm, 435);
+    build(d, home, crate::research::ORCHARD, array![0_u8, 0].span(), NOW);
+    build(d, home, POND, array![0_u8, 1].span(), NOW);
+    assert_eq!(an_hour(rate(d, home, wheat)), 348);
+    assert_eq!(an_hour(on_workers_day(d, home, wheat, true)), 435);
     let castle = rate(d, home, crate::resources::LABOR);
     assert!(castle != 0);
     assert_eq!(on_workers_day(d, home, crate::resources::LABOR, true), castle);
