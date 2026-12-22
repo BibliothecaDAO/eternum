@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeResearchConstants as research } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
