@@ -775,10 +775,6 @@ const ChestSection = () => (
   />
 );
 
-/**
- * The app's real pages on the sheet, over the app lab's fixtures (shell/lab), each in the direction the owner picked:
- * what `pnpm prove:app` captures and checks.
- */
 const APP_PAGES = [
   { name: "Play", direction: "B · Ages", path: "/lab/app/home" },
   { name: "Season", direction: "A · Launcher", path: "/lab/app/season-running/season" },

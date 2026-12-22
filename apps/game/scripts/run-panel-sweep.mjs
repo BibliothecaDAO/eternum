@@ -14,6 +14,7 @@ import { startClient } from "./client-playtest/client-server.mjs";
 import {
   buildPanelAuditExpression,
   judgePanelGeometry,
+  KEEP_PAGE_ERRORS,
   normalizeViewportKey,
   renderSweepGalleryHtml,
   SWEEP_VIEWPORTS,
@@ -783,6 +784,7 @@ export async function runPanelSweep(options) {
     browser = createBrowserSession(sessionName, { profile: profileDir, headed: false });
     browser.run(["open", "about:blank"]);
     devTools = await openPageDevTools(browser);
+    await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: KEEP_PAGE_ERRORS });
 
     for (const viewportKey of options.viewports) {
       const form = viewportForm(viewportKey);

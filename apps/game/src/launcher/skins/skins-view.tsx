@@ -8,7 +8,7 @@ import { placeFrame } from "../place-frame";
 import { useBuiltPlace } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
-import { skinsScreen } from "./skins-screen";
+import { panelHeightOf, skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
 
 export const SkinsView = () => {
@@ -22,17 +22,11 @@ export const SkinsView = () => {
     place.wear({ code, aspect, rank }).catch((error: unknown) => console.error("skin_not_shown", error));
   }, [place, code, aspect, rank]);
   const open = (path: string) => navigate(path);
-  usePlaceView((screen) =>
-    placeFrame(
-      {
-        title: words.launcherHome.skins,
-        purse,
-        open,
-        body: skinsScreen(view, { linkWallet: () => open(WALLET_PATH), open }, screen),
-      },
-      screen,
-    ),
-  );
+  usePlaceView((screen) => {
+    const body = skinsScreen(view, { linkWallet: () => open(WALLET_PATH), open }, screen);
+    place?.keepClear(panelHeightOf(body, screen.width));
+    return placeFrame({ title: words.launcherHome.skins, purse, open, body }, screen);
+  });
   return null;
 };
 

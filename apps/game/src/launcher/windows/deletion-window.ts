@@ -13,7 +13,7 @@ import { useSmallWindow } from "./window-slot";
 
 export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () => void }) => {
   const [confirming, setConfirming] = useState(false);
-  const { left, entry, openWallet } = useAccountDeletion(email, confirming);
+  const { left, hasBackup, entry, openWallet } = useAccountDeletion(email, confirming);
   useSmallWindow(
     smallWindow({
       title: words.accountDeletion.title,
@@ -26,7 +26,10 @@ export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () 
               notice({ tint: "bad", line: words.accountDeletion.intro, urgent: true }),
               ...leftInWallet(left, openWallet),
               consequences(words.accountDeletion.goesTitle, words.accountDeletion.goes),
-              consequences(words.accountDeletion.staysTitle, words.accountDeletion.stays),
+              consequences(
+                words.accountDeletion.staysTitle,
+                hasBackup ? words.accountDeletion.staysWithBackup : words.accountDeletion.stays,
+              ),
             ],
       actions: confirming
         ? undefined

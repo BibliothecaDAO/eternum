@@ -1,5 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { badge, button, card, cardGrid, loadingRows, dockedPanel, panel, read, tabs } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -32,8 +33,11 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
           [
             column(
               [
-                text(view.name, TYPE.heading, TONE.gold, { lines: 1, element: { tag: "h2" } }),
-                text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, { lines: 2 }),
+                text(view.name, TYPE.heading, TONE.gold, { lines: 2, element: { tag: "h2" } }),
+                !(size.phone && view.action.kind === "wallet") &&
+                  text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, {
+                    lines: 2,
+                  }),
               ],
               { grow: 1, shrink: true },
             ),
@@ -66,6 +70,7 @@ const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, pi
     pictureUrl: iconUrl(icon, 128),
     pictureSize: picture,
     state: worn ? "own" : standing === "owned" ? "plain" : "locked",
+    vivid: true,
     chosen: picked,
     corner:
       standing === "owned"
@@ -126,3 +131,6 @@ const accountPrompt = (
       ),
     ],
   });
+
+export const panelHeightOf = (docked: UiBox, width: number): number =>
+  heightWithin({ ...docked, height: undefined }, width);

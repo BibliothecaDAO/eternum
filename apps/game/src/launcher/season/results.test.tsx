@@ -15,7 +15,6 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
-import { gameEndHref, gameOfResults } from "@/shell/season-tab/results-link";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -157,7 +156,7 @@ it("shows a player of a listed ended season their place and what they did", asyn
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
 
-const SEASON_ONE_END = gameEndHref(gameOfResults(SEASON_ONE.split("/").at(-1))!);
+const SEASON_ONE_END = `${SEASON_ONE}?end`;
 const Address = () => {
   const { pathname, search } = useLocation();
   return <output data-address>{`${pathname}${search}`}</output>;

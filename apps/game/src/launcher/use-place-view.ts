@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
+import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { HUD_QUERIES } from "@/tokens";
 import { forwardLayers, type GameLayers, gameLayers, launcherLayers, openGameView } from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
-import type { UiBox } from "@/three/ui/ui-node";
+import { column, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
@@ -35,6 +36,13 @@ export const useIsMatchInFront = (): boolean =>
 
 export const usePlaceWindow = (dialog: PlaceDrawing, close: () => void): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
-  const drawn = useCallback<PlaceDrawing>((screen) => overPage(screen, dialog(screen), close), [dialog, close]);
+  const keyboard = useKeyboardHeight();
+  const drawn = useCallback<PlaceDrawing>(
+    (screen) => {
+      const aboveKeyboard = { ...screen, height: screen.height - keyboard };
+      return column([overPage(aboveKeyboard, dialog(aboveKeyboard), close)]);
+    },
+    [dialog, close, keyboard],
+  );
   useDrawnOver("popup", layers, drawn);
 };

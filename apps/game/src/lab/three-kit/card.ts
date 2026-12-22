@@ -18,6 +18,18 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
     press,
     width: 160,
   }),
+  ...[false, true].map((vivid) =>
+    kit.card({
+      title: "A corner on its picture",
+      line: vivid ? "locked, vivid" : "locked",
+      pictureUrl: iconUrl,
+      state: "locked",
+      vivid,
+      corner: kit.badge({ iconUrl }),
+      press,
+      width: 160,
+    }),
+  ),
   ...(["plain", "locked"] as const).map((state) =>
     kit.card({
       title: "Over its picture",

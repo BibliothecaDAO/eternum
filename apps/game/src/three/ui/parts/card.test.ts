@@ -39,6 +39,13 @@ it("is picked by a press anywhere on it, and tells whether it is the chosen one"
   expect(surface.querySelector("button")!.getAttribute("aria-pressed")).toBe("true");
 });
 
+it("draws the chosen card's ring on a locked one too", () => {
+  const { chosen, off } = APP_LOOK.surface.card;
+  expect(card({ title: "Base", state: "locked", chosen: true }).paint).toEqual(chosen);
+  expect(card({ title: "Base", state: "locked" }).paint).toEqual(off);
+  expect(chosen).not.toEqual(off);
+});
+
 it("keeps the feet of a line of cards level when one title takes two lines", () => {
   const button = kitOf(APP_LOOK).button;
   const cards = ["Seal", "A stamina refill for ten armies"].map((title) =>
@@ -117,4 +124,24 @@ it("stands cards in rows, each as tall as the tallest beside it", () => {
 it("leaves its carved frame to the panel it stands in", () => {
   const paints = [undefined, true].map((inPanel) => card({ title: "Pack", inPanel }).paint);
   expect(paints).toEqual([APP_LOOK.surface.card.rest, APP_LOOK.surface.quiet.rest]);
+});
+
+it("hangs its corner over the picture, clear of the card's carved edge, and takes no height for it", () => {
+  const cardOf = (corner?: UiNode) => card({ title: "Base", pictureUrl: "/castle.webp", width: 120, corner });
+  const lock = column([], { width: 20, height: 20, element: { tag: "div", label: "Lock" } });
+  const heightOf = (corner?: UiNode) => {
+    show(column([cardOf(corner)]));
+    return surface.querySelector("article")!.style.height;
+  };
+  const plain = heightOf();
+  expect(heightOf(lock)).toBe(plain);
+  const { left, width } = surface.querySelector<HTMLElement>('[aria-label="Lock"]')!.style;
+  expect(parseFloat(left) + parseFloat(width)).toBe(100);
+});
+
+it("shows a locked picture in full colour only when asked", () => {
+  const drawnPictures = (vivid?: boolean) =>
+    JSON.stringify(card({ title: "Base", pictureUrl: "/castle.webp", state: "locked", vivid })).split("castle.webp")
+      .length - 1;
+  expect([drawnPictures(), drawnPictures(true)]).toEqual([2, 1]);
 });

@@ -7,7 +7,7 @@ import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-vie
 import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
-import { layerName } from "@bibliothecadao/types";
+import { aspects, layerName, ordersOfAspect } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
@@ -1118,9 +1118,9 @@ it("requires an opened army panel and no retired LORDS controls", () => {
 
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
-  const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
+  const choice = { sent: 0, choices: aspects.map(({ name }) => ({ name, open: true })) };
   const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
-  const orders = [{ label: "Play as the Order shown first", order: "3" }];
+  const order = { name: ordersOfAspect(3)[0].fullOrderName, order: "3" };
   const release = JSON.parse(
     readFileSync(
       new URL("../../../../contracts/l3/world-native/schema/release-definition.json", import.meta.url),
@@ -1140,24 +1140,22 @@ it("requires the selected Aspect in both the founding command and its membership
     ],
   };
   const deploy = { sheet: "Deploy", offered: true, notice: null };
-  const answering = (answered) => ({ seen, played: { orders, choice, deploy, founded: [{ ...founded, answered }] } });
-  expect(verify({ seen, played: { orders, choice, deploy, founded: [founded] } }).status).toBe("completed");
-  expect(verify({ seen, played: { orders, choice: { ...choice, sent: 1 }, deploy, founded: [founded] } }).status).toBe(
-    "failed",
-  );
-  expect(verify({ seen, played: { orders, choice, deploy, founded: [] } }).status).toBe("failed");
+  const answering = (answered) => ({ seen, played: { order, ...choice, deploy, founded: [{ ...founded, answered }] } });
+  expect(verify({ seen, played: { order, ...choice, deploy, founded: [founded] } }).status).toBe("completed");
+  expect(verify({ seen, played: { order, ...choice, sent: 1, deploy, founded: [founded] } }).status).toBe("failed");
+  expect(verify({ seen, played: { order, ...choice, deploy, founded: [] } }).status).toBe("failed");
   for (const shown of [
     undefined,
     { sheet: null, offered: false, notice: null },
     { sheet: "Deploy", offered: false, notice: "No troops at home" },
     { sheet: "Deploy", offered: true, notice: "No troops at home · in 10s" },
   ])
-    expect(verify({ seen, played: { orders, choice, deploy: shown, founded: [founded] } }).status).toBe("failed");
+    expect(verify({ seen, played: { order, ...choice, deploy: shown, founded: [founded] } }).status).toBe("failed");
   expect(verify(answering([])).status).toBe("failed");
   expect(
     verify({
       seen,
-      played: { orders, choice, deploy, founded: [{ ...founded, command: { span: ["10", "1", "0", "2"] } }] },
+      played: { order, ...choice, deploy, founded: [{ ...founded, command: { span: ["10", "1", "0", "2"] } }] },
     }).status,
   ).toBe("failed");
   expect(verify(answering([{ model: "HomeAspect", value: { home: 7, aspect: 2 } }, founded.answered[1]])).status).toBe(

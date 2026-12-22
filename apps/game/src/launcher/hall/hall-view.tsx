@@ -38,6 +38,7 @@ import {
 } from "./hall-screen";
 import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
 import { PrizeWalletWindow } from "../windows/prize-wallet-window";
+import { WalletBackupWindow } from "../windows/wallet-backup-window";
 import { WalletSendWindow } from "../windows/wallet-send-window";
 import { InviteWindow } from "./invite-window";
 import { RealmsWindow } from "./realms-window";
@@ -75,6 +76,7 @@ type HallWindow =
   | { kind: "invite" }
   | { kind: "code" }
   | { kind: "send" }
+  | { kind: "backup" }
   | { kind: "prize-wallet" }
   | { kind: "realms" }
   | { kind: "partner"; partner: Partner };
@@ -87,7 +89,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const realms = useHeldRealmsView();
   const wins = useHallWins(account, true);
   const wallet = useHallWallet(owner);
-  const friends = useHallFriends();
+  const friends = useHallFriends(owner);
   const { privyAppId } = usePartners(owner);
   const { wallet: ownWallet } = useDefaultWallet();
   useReturnOnceLinked();
@@ -112,12 +114,14 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     createRealm: () => navigate(ISLANDS_PATH),
     check: (partner) => openWindow({ kind: "partner", partner }),
     linkWallet: () => openWindow({ kind: "prize-wallet" }),
+    changeBackup: () => openWindow({ kind: "backup" }),
     sendLords: ownWallet ? () => openWindow({ kind: "send" }) : null,
   };
   useHallFrame((size) => hallScreen(pages[tab], tabs, links, size));
   const close = () => openWindow(null);
   if (opened?.kind === "invite") return <InviteWindow owner={owner} onClose={close} />;
   if (opened?.kind === "send") return <WalletSendWindow onClose={close} />;
+  if (opened?.kind === "backup") return <WalletBackupWindow privyAppId={privyAppId} onClose={close} />;
   if (opened?.kind === "prize-wallet") return <PrizeWalletWindow onClose={close} />;
   if (opened?.kind === "code") return <CodeWindow owner={owner} onClose={close} />;
   if (opened?.kind === "realms" && realms.state === "held")
@@ -165,6 +169,7 @@ const OtherHall = ({ account, realmsId }: { account: string; realmsId: string })
     check: nothing,
     linkWallet: null,
     sendLords: null,
+    changeBackup: nothing,
   };
   const message = () => {
     openConversation(realmsId);

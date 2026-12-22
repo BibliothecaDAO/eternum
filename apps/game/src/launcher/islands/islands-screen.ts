@@ -86,7 +86,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: 
   return placeFrame(
     {
       title: words.launcherHome.games,
-      purse: phone ? null : facts.purse,
+      purse: facts.purse,
       open: facts.open,
       body: stack(
         [

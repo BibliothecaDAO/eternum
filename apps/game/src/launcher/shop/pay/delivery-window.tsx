@@ -13,8 +13,10 @@ import { column, image, row, text } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useBackupOffer } from "../../windows/use-backup-offer";
 import { failureText } from "../../windows/failure-text";
 import { smallWindow } from "../../windows/small-window";
+import { WalletBackupWindow } from "../../windows/wallet-backup-window";
 import { useSmallWindow } from "../../windows/window-slot";
 import { rewardRows } from "../reward-rows";
 import { PRODUCT_ART } from "./pack-window";
@@ -41,9 +43,14 @@ export const DeliveryWindow = ({
   onClose,
   onDone = onAgain,
 }: DeliveryWindowProps) => {
+  const backup = useBackupOffer(inFlight.rail === "evm");
+  const collect = () => {
+    if (!backup.ask()) onDone();
+  };
   const { payment, isUnread, isDelivered, refusal, check } = useDelivery(inFlight, onSettled);
   const order = orderOfPaid(inFlight);
   const { label } = purchaseSummary(order);
+  if (backup.open) return <WalletBackupWindow privyAppId={backup.privyAppId} offered onClose={onDone} />;
   if (refusal === "quote_expired")
     return (
       <RefusedWindow
@@ -67,7 +74,7 @@ export const DeliveryWindow = ({
   if (!isDelivered) return <OnItsWay inFlight={inFlight} payment={payment} onClose={onClose} />;
   if (inFlight.target?.gift)
     return <GiftWindow name={label} giftEventId={payment?.giftEventId ?? null} order={order} onDone={onDone} />;
-  return <DeliveredWindow order={order} questBonusPercent={questBonusPercent} onDone={onDone} />;
+  return <DeliveredWindow order={order} questBonusPercent={questBonusPercent} onDone={collect} />;
 };
 
 const OnItsWay = ({

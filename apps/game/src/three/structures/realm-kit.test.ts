@@ -11,7 +11,7 @@ import {
 import { Box3, Mesh, Triangle, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
-import { REALM_RANKS, wornRealmSkin } from "../cosmetics/realm-skins";
+import { REALM_RANKS, wornWardrobeFamily } from "../cosmetics/realm-skins";
 import { resolveBuildingModelSelection } from "../scenes/hexception-building-model";
 import { devconRealmKitPath } from "./devcon-realm-kit";
 import { requireFlagAnchors } from "./flag-anchors";
@@ -332,7 +332,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
           for (const equipped of Object.values(REALM_SKIN_FAMILIES)) {
             for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
               const wornFamily = wornRealmSkinFamily({ skins, aspect, hasWonder }, equipped);
-              const cosmeticsSkin = wornRealmSkin({ skins, aspect, hasWonder, equipped });
+              const cosmeticsSkin = wornWardrobeFamily({ skins, aspect, hasWonder, equipped });
               const showsWonder = wornFamily === REALM_SKIN_FAMILIES.WONDER_REALM_SKIN;
               const mapIndex = realmModelIndex(level, showsWonder, aspect, wornFamily);
               const mapAsset = REALM_ASSETS[mapIndex];
@@ -346,7 +346,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
               });
 
               const expectSeasonOne = wornFamily === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN;
-              expect(cosmeticsSkin.family === "season-1").toBe(expectSeasonOne);
+              expect(cosmeticsSkin.id === "season-1").toBe(expectSeasonOne);
               expect(mapAsset.skin === "season-1").toBe(expectSeasonOne);
               if (expectSeasonOne) {
                 expect(mapAsset.aspect).toBe(aspect);

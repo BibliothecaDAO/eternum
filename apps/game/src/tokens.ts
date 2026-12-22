@@ -404,7 +404,7 @@ export const HUD_MAP_LEAST_SHARE = 25;
 
 export const DESKTOP_MIN_PX = 1024;
 
-export const TABLET_MIN_PX = 768;
+const TABLET_MIN_PX = 768;
 
 const HUD_PORTRAIT_DESKTOP_MIN_PX = 1440;
 
@@ -921,7 +921,7 @@ export const APP_SHEET = {
  * The HUD's elements drawn in the app (its chat, in a pane over a page or a page of its own): the app sheet's accent,
  * surfaces and ink in the HUD's roles, so the one chat reads as the app around it ([data-hud-mode="app"]).
  */
-export const HUD_APP_MODE = {
+const HUD_APP_MODE = {
   accent: APP_SHEET.accent,
   rim: APP_SHEET.accent,
   "accent-deep": channels(tint("#000000", SHELL_COLORS.peach, 0.35)),

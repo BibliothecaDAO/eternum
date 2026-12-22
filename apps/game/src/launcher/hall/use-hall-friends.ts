@@ -1,6 +1,8 @@
 import type { InvitedFriendState } from "@realms-world/identity";
 import { useNavigate } from "react-router-dom";
 
+import { useCopy } from "@/hooks/use-copy";
+import { type GiftedSealCode, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { useInvitedFriends, useShareTally } from "@/shell/share/own-shares";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
@@ -25,13 +27,17 @@ export interface HallFriendsView {
   friends: readonly HallFriend[] | null;
   online: number;
   earned: string | null;
+  leader: { codes: readonly GiftedSealCode[]; copying: ReturnType<typeof useCopy<string>> } | null;
   retry: (() => void) | null;
 }
 
-export const useHallFriends = (): HallFriendsView => {
+export const useHallFriends = (owner: string): HallFriendsView => {
   const navigate = useNavigate();
   const read = useInvitedFriends();
   const tally = useShareTally();
+  const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
+  const copying = useCopy<string>();
+  const leader = read.data?.leader ?? null;
   const onlinePlayers = useRealtimeChatSelector((state) => state.onlinePlayers);
   const { openConversation } = useRealtimeChatActions();
   const { portraitOf } = useChatPeople();
@@ -54,6 +60,7 @@ export const useHallFriends = (): HallFriendsView => {
     friends: friends?.toSorted((left, right) => Number(right.isOnline) - Number(left.isOnline)) ?? null,
     online: friends?.filter(({ isOnline }) => isOnline).length ?? 0,
     earned: tally && tally.friendsPaid > 0 ? words.referrals.earned(tally.fragmentsEarned, tally.friendsPaid) : null,
+    leader: leader && { codes: gifts.filter(({ eventId }) => leader.codes.includes(eventId)), copying },
     retry: read.isError ? () => void read.refetch() : null,
   };
 };

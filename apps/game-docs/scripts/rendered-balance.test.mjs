@@ -117,7 +117,7 @@ test("Realms home shows Games card without quick-link panels, and Frontier omits
   ]) {
     assert.ok(home.includes(phrase), `Realms home missing "${phrase}"`);
   }
-  for (const removed of ["Payout wallet", "Live dashboard", "Get the data"]) {
+  for (const removed of ["Realms wallet", "Live dashboard", "Get the data"]) {
     assert.equal(home.includes(removed), false, `Realms home must not duplicate sidebar link "${removed}"`);
   }
   const frontierHtml = readFileSync(join(dist, "frontier", "index.html"), "utf8");

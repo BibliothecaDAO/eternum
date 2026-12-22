@@ -30,8 +30,7 @@ import { PlacePage } from "@/launcher/place-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
-import { directTargetCents } from "../shop/fragment-payment";
-import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { directShopTargetCents, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "@/launcher/results-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
@@ -148,8 +147,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
           <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow opens="chat" />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow opens="news" />} />
+          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow shown="chat" />} />
+          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow shown="news" />} />
           <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
@@ -484,8 +483,8 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
         typeof purchase === "number"
           ? purchase * FRAGMENT_CENTS
           : purchase.kind === "seal"
-            ? directTargetCents({ kind: "seal" })
-            : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+            ? directShopTargetCents({ kind: "seal" })
+            : directShopTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
       const fragments = typeof purchase === "number" ? purchase : 0;
       const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
       const split = splitLordsPayment(LAB_FRAGMENT_QUOTE, total);

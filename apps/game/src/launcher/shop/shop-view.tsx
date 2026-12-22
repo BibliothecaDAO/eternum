@@ -71,6 +71,9 @@ const useShopFrame = (body: (screen: PlaceScreen) => UiNode): void => {
   const navigate = useNavigate();
   const purse = usePurse();
   usePlaceView((screen) =>
-    placeFrame({ title: words.app.shop, purse, open: (path) => navigate(path), body: body(screen) }, screen),
+    placeFrame(
+      { title: words.app.shop, purse, buysHere: true, open: (path) => navigate(path), body: body(screen) },
+      screen,
+    ),
   );
 };
