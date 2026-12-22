@@ -18,6 +18,7 @@ import { entryHref } from "@/shell/game-links";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
+import { ResultsPage } from "../results-page";
 import { SeasonView } from "./season-view";
 
 const SEASON_ONE = "/results/0x50524f44554354494f4e5f31386564363065633966633533656334-1";
@@ -169,8 +170,9 @@ it("offers no way to withdraw to a visitor, nor from a season whose shard is gon
   expect(buttonSaying(gone, words.withdraw)).toBeUndefined();
 });
 
-it("offers Play where the address names no finished season", async () => {
-  const page = await open("/results/unknown");
+it("says there is nothing at an address that names no finished season, and leads home", async () => {
+  const { page } = await openLauncherPage({ "/results/:id": <ResultsPage /> }, { at: "/results/unknown" });
   await settled(() => expect(page.textContent).toContain(words.appState.nothingHereLine));
-  expect(buttonSaying(page, words.app.play)).toBeDefined();
+  await press(page, words.app.play);
+  expect(page.querySelector("[data-where]")?.textContent).toBe("/");
 });

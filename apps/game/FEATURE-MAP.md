@@ -78,9 +78,9 @@ packs, Fragments and game supplies with the Ancient Seal, a press on a card open
 Friends, `/p/<key>` for another player) has four parts, **You** (card, race place, Glory, Realms), **Wins** (finished
 games), **Wallet** (LORDS, Fragments, prize, gift codes, what was bought and credited) and **Friends** (each friend's
 state, **Chat**, **Invite friends**, **Have a code?**), its old addresses (`#wallet`, `#purchases`, `?next=`) still
-opening their part and `#cosmetics` leading to Skins; Results (`/results/:id`) shows a Frontier season's 4-card
-chronicle recap (Season 1 Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's
-patch notes, newest first.
+opening their part and `#cosmetics` leading to Skins; Results (`/results/:id`) is the Season place for one ended season,
+Season 1 and the Playtest from their saved boards; What's new (`/scroll`) writes out every release's patch notes, newest
+first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
@@ -238,12 +238,18 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ### Season, You and Results
 
-- **Season** (`src/shell/season-tab/season-screen.ts`) is one three.js picture: the four towers of the Aspect race, a
+- **Season** (`src/launcher/season/season-screen.ts`) is one three.js picture: the four towers of the Aspect race, a
   card for each Aspect, the Glory leaderboard (**All players** or one Aspect, in a scroll ten rows tall, twelve on a
   phone; yours lit and held in sight at the scroll's foot or top until you reach it), **Your standing**, **Past
   seasons** and, at the end of the page, the same links as the other pages' footer. A row opens that player; a past
   season, one without Aspects included, opens its Results. A device with no 3D shows a notice instead
   (`/lab/app/season-running/season`).
+- **Results** (`/results/<chain>-<game>`, `src/launcher/season/`) is the same place for one ended season: who won, your
+  own result with **Share** and, where a prize can still be taken out, **Withdraw**, the four Aspects and each one's
+  board. Season 1 and the Playtest are read from saved boards, with no chain. A finished Blitz opens the victory place;
+  an address that names no finished game opens the card that leads home.
+- **The Shop before it opens** shows one line, "The Shop opens on" and the calendar's opening day, and sells nothing; an
+  order already paid is still followed to its delivery. On dev it is always open (`/lab/app/preseason/shop`).
 - **The Great Hall** (`src/launcher/hall/`) opens on **You**: your name and portrait from the session, never a stand-in
   name. **Wins** lists your last 8 finished games in every mode, each row opening its Results. Signed out it asks to
   sign in; an account with no name claimed yet offers **Save name** and **Sign out**. A partner the account came from
@@ -254,9 +260,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   so Results): an archived season goes by its archive entry's own name, with no number (prod's October season is the
   **Playtest**); any other by the number the directory serves, counted from 1 on each chain (the season of 2 December is
   "Season 1").
-- **A Frontier season's end** is one recap, the same in the game and on its Results
-  (`src/shell/season-tab/season-recap.tsx`; the owner's pick B, 1 November 2026: four cards, Wrapped style). It shows
-  the season and how it ended, then your four cards:
+- **A Frontier season's end** is one recap, shown in the game (`src/shell/season-tab/season-recap.tsx`; the owner's pick
+  B, 1 November 2026: four cards, Wrapped style). It shows the season and how it ended, then your four cards:
   - **Your place:** your portrait with your Order, your place ("#3 of 45 realms"), your name (wrapped, never cut), and
     the prize your podium place pays when the season has a pool.
   - **Podium:** "… won the season", then the ledger's prize places once a pool is published (each holder, or Pending,
@@ -279,8 +284,7 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   - **A desktop** sees the four cards side by side, flipping in one after another (none under reduced motion). Over the
     HUD the cards take the height the season and the steps leave, so the whole recap, its steps included, stands on one
     screen down to 1280 × 720, LORDS to withdraw or not; they shrink no further than their smallest words (19 px in the
-    deck) reading at the app's 14 px, and a screen shorter than that scrolls. On Results they take the page's width, and
-    the page scrolls.
+    deck) reading at the app's 14 px, and a screen shorter than that scrolls.
   - **A phone** steps through them as a story: a strip of four marks on top, a tap at the right or a swipe left for the
     next card, a tap at the left or a swipe right for the one before.
   - **In the game,** the recap covers the HUD once the season is over, with one **Exit** (to Play) before the two steps
@@ -288,12 +292,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
     above its steps. A phone draws Exit as its icon and the two steps by their words and numbers, so the row fits its
     width. It is drawn at the app's size, never the desktop HUD's zoom. A phone holds the steps at the screen's foot.
     Once the season's end has come, no day's end plays.
-  - **On Results** (`/results/:chainId-:gameId` of a Frontier season), the steps are **Season**, then **Withdraw** while
-    its shard stands, on a season paid inside the game (an Aspect season's LORDS are sent to the player's wallet), then
-    **Continue** when not opened from a list, in outline before the two steps to post; an Aspect season with your cards
-    has no Continue.
-  - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, so
-    Continue is the gold step (over the HUD, Exit stands alone).
+  - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, and
+    Exit stands alone.
   - **1 Copy image** makes the deck on screen into a PNG at its own size (modern-screenshot, loaded on the press): the
     four cards side by side at 1200 × 675 from a desktop, two by two at 1080 × 1350 from a phone (the phone's story is a
     view over that same deck, so the image holds all four cards). It puts the image on the clipboard and reads "Image

@@ -66,9 +66,8 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
 
   const view = ((): SeasonView => {
     if (failure) return { state: "failed", line: failureLine("season"), retry: () => void failure.refetch() };
-    if (pending) return { state: "loading" };
     if (boardOnly) return { state: "race", past: [], race: boardOnly };
-    if (!season || !race) return { state: "missing" };
+    if (pending || !season || !race) return { state: "loading" };
     const over = isGameOver(season);
     const day = directoryDay(season, now);
     const ownAspect = seasonPlayerAspect(season);

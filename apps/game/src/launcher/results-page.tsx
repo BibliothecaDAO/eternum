@@ -7,6 +7,7 @@ import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { gameOfResults } from "@/shell/season-tab/results-link";
 
 import { PlacePage } from "./place-page";
+import { LostPage } from "./windows/lost-page";
 
 export const ResultsPage = () => {
   const { id } = useParams();
@@ -16,5 +17,6 @@ export const ResultsPage = () => {
     if (ref) markResultsSeen(gameKey({ chainId: ref.chainId, game_id: ref.gameId }));
   }, [ref]);
   if (ref && game === undefined) return null;
-  return <PlacePage name={game?.mode === "blitz" ? "victory" : "season"} />;
+  if (game?.mode === "blitz") return <PlacePage name="victory" />;
+  return game?.mode === "frontier" ? <PlacePage name="season" /> : <LostPage />;
 };

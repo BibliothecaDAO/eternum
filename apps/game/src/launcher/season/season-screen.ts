@@ -120,7 +120,6 @@ export interface SeasonRace {
 export type SeasonView =
   | { state: "failed"; line: string; retry: () => void }
   | { state: "loading" }
-  | { state: "missing" }
   | { state: "race"; race: SeasonRace; past: readonly PastSeasonRow[] };
 
 interface ScreenSize {
@@ -190,13 +189,6 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
 function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): UiNode[] {
   if (view.state === "failed") return [panel({ body: [failed(view.line, view.retry)], flush: true })];
   if (view.state === "loading") return [panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
-  if (view.state === "missing")
-    return [
-      panel({
-        title: words.appState.nothingHere,
-        body: [emptyState(art("warning"), words.appState.nothingHereLine, playButton(actions))],
-      }),
-    ];
   const { race, past } = view;
   const layout = size.phone ? "phone" : "desktop";
   const board = gloryBoard(race, actions, size);

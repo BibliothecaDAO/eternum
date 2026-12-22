@@ -545,9 +545,7 @@ export function buildPanelAuditExpression(selector) {
 
     return {
       found: true,
-      notFound: Boolean(
-        panel.querySelector('[data-state-card="not-found"]') ?? document.querySelector('[data-message="lost"]'),
-      ),
+      notFound: document.querySelector('[data-message="lost"]') !== null,
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
