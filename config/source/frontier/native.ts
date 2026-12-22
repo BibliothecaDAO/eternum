@@ -117,7 +117,7 @@ export const frontierPreset = {
       "MarkGameSettled",
     ] satisfies Array<keyof typeof nativeCommandBits>
   ).reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n),
-  spacing: 100_000,
+  spacing: 200_000,
   // Four-hour units: days of 8 to 24 hours, bags of 80 hours, a season of 21 bags in ten weeks.
   dayUnitSeconds: FRONTIER_DAY_UNIT_SECONDS,
   relicSecondsPerRank: 900,
