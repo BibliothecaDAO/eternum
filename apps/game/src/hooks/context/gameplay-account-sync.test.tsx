@@ -116,7 +116,7 @@ it("clears the gameplay signer when the identity session is absent", async () =>
 });
 
 it.each([
-  ["device_revoked", "device_removed"],
+  ["device_revoked", words.profile.deviceRemovedLine],
   ["account_not_secured", "Sign in with Discord or a code."],
   ["not_your_account", "This game account is not yours."],
   ["device_limit", words.doorway.deviceLimit],

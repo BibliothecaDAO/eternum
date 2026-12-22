@@ -4,6 +4,7 @@ import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/game
 import { signOutIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { DEVICES_PATH } from "./profile/settings-route";
@@ -44,7 +45,8 @@ export const useAccountStatePrompt = (onRetry?: () => void): AccountStatePromptV
       await signOutIdentitySession();
       requestSignIn();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "That did not work. Try again.");
+      console.error("sign_out_failed", { error: cause });
+      setError(failureLine("identity"));
     } finally {
       setPending(false);
     }

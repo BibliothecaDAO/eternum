@@ -115,7 +115,7 @@ const isRefused = (error: unknown): boolean =>
   (error instanceof IdentityRequestError && error.status < 500 && !RETRIED_REFUSALS.has(error.status));
 
 /** The account state a player resolves themselves; it is not a failure and is not logged as an error. */
-const DEVICE_REMOVED = "device_removed";
+const DEVICE_REMOVED = words.profile.deviceRemovedLine;
 
 export const isAccountStatePrompt = (provisioningError: string | null): boolean => provisioningError === DEVICE_REMOVED;
 
