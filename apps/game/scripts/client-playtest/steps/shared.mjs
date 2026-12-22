@@ -23,6 +23,24 @@ import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 
 export const VEIL = layerName(1);
 
+const REGION_TILES = release.definition.settlement.spacing;
+
+const LAB_REALM_COLUMN = 6;
+
+const LAB_ASPECT_COLUMN = 0;
+
+const LAB_DEEP_COLUMN = 0;
+
+const LAB_LAYER_COLUMNS = [LAB_REALM_COLUMN, LAB_REALM_COLUMN, LAB_ASPECT_COLUMN, LAB_DEEP_COLUMN];
+
+export const regionOf = (hex) =>
+  hex && { column: Math.floor(hex.col / REGION_TILES), layer: Math.floor(hex.row / REGION_TILES) % 4 };
+
+export const onTheRealmsOwnMap = (hex, layer) => {
+  const region = regionOf(hex);
+  return region !== null && region.layer === layer && region.column === LAB_LAYER_COLUMNS[layer];
+};
+
 export const SCENE_WAIT_MS = 15_000;
 
 const SCENE_HOLD_MS = 3_000;
@@ -1487,8 +1505,8 @@ export const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
   { name: "army-panel", play: readTheArmyPanel, watchMs: 0, verify: armyPanelOffersSpire },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffersDepths },
-  { name: "enter-depth", play: enterLayer(VEIL), watchMs: 0, verify: armyEnteredTheVeil },
+  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
+  { name: "enter-depth", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
 ];
 
 export const HUD_SHEETS = [
@@ -1542,6 +1560,10 @@ function armyPanelOffersSpire({ played }) {
 
 export async function pressSpire({ browser }) {
   browser.click("Spire");
+  return readTheSpireCard({ browser });
+}
+
+export async function readTheSpireCard({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
     (shown) => shown.sheet === "Spire",
@@ -1550,17 +1572,19 @@ export async function pressSpire({ browser }) {
   return { spire: "Spire", state };
 }
 
-export function spireCardOffersDepths({ played, seen }) {
-  const shown = { ...played.state, pressed: seen.pressed };
-  if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
-  if (!shown.army) return failed("Spire dropped the army", shown);
-  const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
-  const expected = [`${VEIL}|null|Enter|true`];
-  if (JSON.stringify(offered) !== JSON.stringify(expected))
-    return failed(`the card offers ${offered.join(", ")}`, shown);
-  if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
-    return failed("the card does not say what entering commits the army to", shown);
-  return completed(shown);
+export function spireCardOffers(layer) {
+  return ({ played, seen }) => {
+    const shown = { ...played.state, pressed: seen.pressed };
+    if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
+    if (!shown.army) return failed("Spire dropped the army", shown);
+    const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
+    const expected = [`${layer}|null|Enter|true`];
+    if (JSON.stringify(offered) !== JSON.stringify(expected))
+      return failed(`the card offers ${offered.join(", ")}`, shown);
+    if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
+      return failed("the card does not say what entering commits the army to", shown);
+    return completed(shown);
+  };
 }
 
 export function enterLayer(label) {
@@ -1575,20 +1599,23 @@ export function enterLayer(label) {
   };
 }
 
-function armyEnteredTheVeil({ played }) {
-  const { before, after } = played;
-  const command = after.sent.at(-1);
-  if (after.sent.length !== before.sent.length + 1 || command?.kind !== "EnterDepth")
-    return failed("Enter sent no EnterDepth command", { before, after });
-  if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== "1")
-    return failed(`EnterDepth was sent for ${JSON.stringify(command.fields)}`, { before, after });
-  if (after.army?.hex.col !== before.army.hex.col || after.army.hex.row - before.army.hex.row !== 100)
-    return failed(`the army did not land in the ${VEIL}`, { before, after });
-  if (played.camera === null || hexesApart(played.camera, after.army.hex) > FRAMED_WITHIN_HEXES)
-    return failed(`the view did not switch to the army in the ${VEIL}`, { before, after, camera: played.camera });
-  if (after.army?.id !== before.army.id)
-    return failed(`the army is no longer selected in the ${VEIL}`, { before, after });
-  return completed({ command, before: before.army, after: after.army, camera: played.camera });
+export function armyEntered(layer) {
+  return ({ played }) => {
+    const { before, after } = played;
+    const word = layerName(layer);
+    const command = after.sent.at(-1);
+    if (after.sent.length !== before.sent.length + 1 || command?.kind !== "EnterDepth")
+      return failed("Enter sent no EnterDepth command", { before, after });
+    if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== String(layer))
+      return failed(`EnterDepth was sent for ${JSON.stringify(command.fields)}`, { before, after });
+    if (!onTheRealmsOwnMap(after.army?.hex ?? null, layer))
+      return failed(`the army did not land on its realm's ${word}`, { before, after });
+    if (played.camera === null || hexesApart(played.camera, after.army.hex) > FRAMED_WITHIN_HEXES)
+      return failed(`the view did not switch to the army in the ${word}`, { before, after, camera: played.camera });
+    if (after.army?.id !== before.army.id)
+      return failed(`the army is no longer selected in the ${word}`, { before, after });
+    return completed({ command, before: before.army, after: after.army, camera: played.camera });
+  };
 }
 
 export function chooseLayer(word) {

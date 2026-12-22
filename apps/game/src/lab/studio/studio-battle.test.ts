@@ -71,7 +71,6 @@ vi.mock("./armies", () => ({
   },
 }));
 vi.mock("@/three/structures/rigged-beasts", async (importOriginal) => {
-  const { Group } = await import("three");
   return {
     ...(await importOriginal<object>()),
     disposeRiggedTemplate: vi.fn(),

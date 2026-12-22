@@ -36,38 +36,26 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-out", session: null }),
 }));
-vi.mock("@/runtime/world", async (importOriginal) => {
-  const { ARCHIVED_SEASONS } = await import("./archive/archive");
-  return {
-    ...(await importOriginal<typeof import("@/runtime/world")>()),
-    getActiveGame: () => ({ chainId: ARCHIVED_SEASONS[0]!.chainId }),
-  };
-});
-vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@bibliothecadao/eternum")>();
-  const { ARCHIVED_SEASONS } = await import("./archive/archive");
-  return {
-    ...original,
-    configManager: {
-      isGameOver: () => true,
-      getActiveGameId: () => ARCHIVED_SEASONS[0]!.game_id,
-      raceWinner: () => (facts.race ? 3 : null),
-    },
-  };
-});
-vi.mock("@/ui/features/frontier/board/season-board", async () => {
-  const { ARCHIVED_SEASONS, archivedSeason } = await import("./archive/archive");
-  const board = archivedSeason({ chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id })!.board;
-  return {
-    useFrontierBoard: (select: (state: { data: typeof board }) => unknown) => {
-      if (facts.race) throw new Error("Race cannot read the sites-cleared board");
-      return select({ data: board });
-    },
-    useSeasonViewer: () => facts.viewer,
-  };
-});
-vi.mock("./finished-game", async () => {
-  const { ARCHIVED_SEASONS } = await import("./archive/archive");
+vi.mock("@/runtime/world", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world")>()),
+  getActiveGame: () => ({ chainId: ARCHIVED_SEASONS[0]!.chainId }),
+}));
+vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
+  configManager: {
+    isGameOver: () => true,
+    getActiveGameId: () => ARCHIVED_SEASONS[0]!.game_id,
+    raceWinner: () => (facts.race ? 3 : null),
+  },
+}));
+vi.mock("@/ui/features/frontier/board/season-board", () => ({
+  useFrontierBoard: (select: (state: { data: ReturnType<typeof endedBoard> }) => unknown) => {
+    if (facts.race) throw new Error("Race cannot read the sites-cleared board");
+    return select({ data: endedBoard() });
+  },
+  useSeasonViewer: () => facts.viewer,
+}));
+vi.mock("./finished-game", () => {
   const race = {
     finish_height: 10_000,
     season_days: 18,
@@ -96,8 +84,11 @@ import { aspectName } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { setViewportWidth } from "../frame/test-viewport";
 import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
-import { ARCHIVED_SEASONS } from "./archive/archive";
+import { ARCHIVED_SEASONS, archivedSeason } from "./archive/archive";
 import { SeasonOver } from "./season-over";
+
+const endedBoard = () =>
+  archivedSeason({ chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id })!.board;
 
 beforeEach(() => onChainClock(0));
 

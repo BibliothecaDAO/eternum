@@ -490,6 +490,7 @@ mod fragments;
 mod glory;
 
 mod lane_interfaces;
+mod layer_vectors;
 
 mod oaths;
 mod progression;

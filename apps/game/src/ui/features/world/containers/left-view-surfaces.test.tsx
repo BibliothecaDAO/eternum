@@ -7,6 +7,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
 import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/surface-panel-testing";
 
+import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
 import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
@@ -22,8 +23,7 @@ vi.mock("@/utils/can-issue-orders", () => ({
   refusedBeforePlay: () => false,
   useActNowRefusal: () => null,
 }));
-vi.mock("@/ui/features/world/containers/military-modal", async () => {
-  const { SurfaceFrame } = await import("@/ui/design-system/molecules/popover");
+vi.mock("@/ui/features/world/containers/military-modal", () => {
   return {
     MilitaryModal: () => (
       <SurfaceFrame title={words.military} onClose={() => {}}>

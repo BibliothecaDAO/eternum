@@ -13,8 +13,7 @@ import { installHudSheet } from "./hud-sheet-test-support";
 
 const profiles = vi.hoisted(() => new Map<string, { name: string | null; portrait: string | null }>());
 // Identity has answered for every account here: what each shows is known, and the one rule names it.
-vi.mock("@/hooks/use-player-profile", async () => {
-  const { readKnownPlayerName } = await import("@/services/identity/player-profiles");
+vi.mock("@/hooks/use-player-profile", () => {
   const profile = (account: string) => profiles.get(account) ?? { name: null, portrait: null };
   return {
     usePlayerProfile: (account: string | null) => ({ ...(account ? profile(account) : profile("")), known: true }),
@@ -22,6 +21,7 @@ vi.mock("@/hooks/use-player-profile", async () => {
   };
 });
 
+import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { PlayerName } from "./player-name";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";

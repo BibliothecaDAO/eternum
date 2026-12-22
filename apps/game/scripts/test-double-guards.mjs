@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
 export const TEST_DOUBLE_RULE = "test-double/no-module-fake";
+export const FACTORY_IMPORT_RULE = "test-double/no-factory-import";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -176,6 +177,20 @@ const noModuleFake = {
   }),
 };
 
+const FACTORY_IMPORT_MESSAGE =
+  "A mock's factory imports a module. When that module reads the mocked one, directly or through others, each waits for the other: the test file never ends and the whole run hangs. Import it at the top of the file and read it inside the mock's functions, or from a getter.";
+
+const noFactoryImport = {
+  create: (context) => ({
+    CallExpression(node) {
+      const factory = node.arguments[1];
+      if (!isModuleMock(node) || !isFunction(factory)) return;
+      if (someNode(factory.body, ({ type }) => type === "ImportExpression"))
+        context.report({ node, message: FACTORY_IMPORT_MESSAGE });
+    },
+  }),
+};
+
 export const TEST_DOUBLE_FILES = [
   "apps/*/src/**/*.{ts,tsx,mjs,js}",
   "apps/*/server/**/*.{ts,tsx,mjs,js}",
@@ -188,7 +203,7 @@ export const testDoubleGuardConfigs = [
     files: TEST_DOUBLE_FILES,
     languageOptions: { parser: tseslint.parser },
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
-    plugins: { "test-double": { rules: { "no-module-fake": noModuleFake } } },
-    rules: { [TEST_DOUBLE_RULE]: "error" },
+    plugins: { "test-double": { rules: { "no-module-fake": noModuleFake, "no-factory-import": noFactoryImport } } },
+    rules: { [TEST_DOUBLE_RULE]: "error", [FACTORY_IMPORT_RULE]: "error" },
   },
 ];

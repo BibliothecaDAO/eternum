@@ -4,7 +4,12 @@ import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { BOUNDARY_EXPORTS, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
+import {
+  BOUNDARY_EXPORTS,
+  FACTORY_IMPORT_RULE,
+  TEST_DOUBLE_RULE,
+  testDoubleGuardConfigs,
+} from "./test-double-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const guard = new ESLint({ cwd: REPO, overrideConfigFile: true, overrideConfig: testDoubleGuardConfigs });
@@ -90,6 +95,43 @@ describe("a test runs this repo's modules, faking only the boundary", () => {
     ["the Workers runtime", `vi.mock("cloudflare:workers", () => ({ env: {} }));`],
     ["the host's processes", `vi.mock("node:child_process", () => ({ spawn: vi.fn() }));`],
     ["the renderer", `vi.mock("three/webgpu", () => ({ WebGPURenderer: vi.fn() }));`],
+  ])("allows %s", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([]);
+  });
+});
+
+describe("a mock's factory never waits for a module that may read the mock", () => {
+  it.each([
+    [
+      "a module of the repo imported before the mock is made",
+      `vi.mock("starknet", async () => { const { held } = await import("./held"); return { RpcProvider: held }; });`,
+    ],
+    [
+      "a module imported inside the object it returns",
+      `vi.mock("starknet", async () => ({ RpcProvider: (await import("./held")).held }));`,
+    ],
+    [
+      "an import beside the original's",
+      `vi.mock("starknet", async (importOriginal) => { const { held } = await import("./held"); return { ...(await importOriginal()), held }; });`,
+    ],
+    [
+      "an import in a mock made later in the file",
+      `vi.doMock("starknet", async () => ({ ...(await import("./held")) }));`,
+    ],
+  ])("refuses %s", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([FACTORY_IMPORT_RULE]);
+  });
+
+  it.each([
+    [
+      "the original, typed by its import",
+      `vi.mock("starknet", async (importOriginal) => ({ ...(await importOriginal<typeof import("starknet")>()), RpcProvider: vi.fn() }));`,
+    ],
+    [
+      "a module imported at the top and read when the mock is called",
+      `import { held } from "./held"; vi.mock("starknet", () => ({ RpcProvider: () => held, get CallData() { return held; } }));`,
+    ],
+    ["a module named by its import", `vi.mock(import("starknet"), () => ({ RpcProvider: vi.fn() }));`],
   ])("allows %s", async (_, source) => {
     expect(await rulesHit(source)).toEqual([]);
   });

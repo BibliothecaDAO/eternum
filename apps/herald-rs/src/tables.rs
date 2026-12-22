@@ -173,6 +173,7 @@ pub struct Tables {
     pub scope_rule_models: Vec<String>,
     pub days: Days,
     pub expedition_layers: Vec<i64>,
+    pub hollow_depth: i64,
     pub limits: Limits,
     pub quest: HashMap<String, i64>,
     pub fragment: HashMap<String, i64>,

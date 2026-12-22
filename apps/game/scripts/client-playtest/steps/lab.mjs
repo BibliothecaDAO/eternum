@@ -58,6 +58,7 @@ import {
   armyDeployed,
   armyOnScreen,
   armySelected,
+  armyEntered,
   arrives,
   attackFromTheSiteCard,
   battleTargetSteps,
@@ -83,6 +84,7 @@ import {
   offersItsKnightsOut,
   onADesktop,
   onTheOpenMap,
+  onTheRealmsOwnMap,
   openDailyQuestIfChip,
   openPlace,
   openTheArmyPanel,
@@ -94,10 +96,13 @@ import {
   pickTheSpireArmy,
   playFromTheHomeCard,
   pressSpire,
+  readTheSpireCard,
+  regionOf,
   reloadOn,
   sameHex,
   selectTheReadiestArmy,
   spireArmyPicked,
+  spireCardOffers,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -600,21 +605,7 @@ export const DISCOVERED_SPIRE_STEPS = [
     name: "enter-next-layer",
     play: enterLayer(HOLLOW),
     watchMs: 0,
-    verify: ({ played }) => {
-      const { before, after, camera } = played;
-      const command = after.sent.at(-1);
-      return after.sent.length === before.sent.length + 1 &&
-        command?.kind === "EnterDepth" &&
-        Number(command.fields.explorer_id) === before.army.id &&
-        command.fields.depth === "2" &&
-        after.army?.id === before.army.id &&
-        after.army.hex.row - before.army.hex.row === 100 &&
-        after.army.hex.col === before.army.hex.col - 1 &&
-        camera &&
-        hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES
-        ? completed(played)
-        : failed("Discovered Spire did not enter the adjacent layer and follow the army", played);
-    },
+    verify: armyEntered(2),
   },
 ];
 
@@ -854,6 +845,55 @@ export const LAB_VEIL_STEPS = [
   },
 ];
 
+const tabTo = (layer, name = `tab-to-${layerName(layer).toLowerCase()}`) => ({
+  name,
+  play: chooseLayer(layerName(layer)),
+  watchMs: 1_500,
+  verify: cameraInLayer(layer),
+});
+
+async function walkToTheHollowsCentre({ browser }) {
+  browser.tap([0, 0]);
+  const card = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (sheet) => sheet === "Spire",
+    SHEET_WAIT_MS,
+  );
+  const from = browser.observe().selection?.army ?? null;
+  if (card !== "Spire" || !from) return { card, from, to: null };
+  browser.click(wordAt("move"));
+  const to = await readUntil(
+    () => browser.observe().selection?.army ?? null,
+    (army) => army !== null && !sameHex(army.hex, from.hex),
+    SPIRE_WAIT_MS,
+  );
+  return { card, from, to };
+}
+
+export const LAB_WAY_DOWN_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  { name: "veil-spire", play: pressSpire, watchMs: 0, verify: spireCardOffers(HOLLOW) },
+  { name: "enter-hollow", play: enterLayer(HOLLOW), watchMs: 1_500, verify: armyEntered(2) },
+  tabTo(0),
+  tabTo(1),
+  tabTo(2),
+  {
+    name: "walk-to-the-centre",
+    play: walkToTheHollowsCentre,
+    watchMs: 1_500,
+    verify: ({ played }) =>
+      played.to && !sameHex(played.to.hex, played.from.hex)
+        ? completed(played)
+        : failed("the army did not walk to the Hollow's centre", played),
+  },
+  { name: "hollow-spire", play: readTheSpireCard, watchMs: 0, verify: spireCardOffers(layerName(3)) },
+  { name: "enter-deep", play: enterLayer(layerName(3)), watchMs: 1_500, verify: armyEntered(3) },
+  tabTo(2, "back-to-hollow"),
+  tabTo(3),
+  tabTo(1, "back-to-veil"),
+  tabTo(0, "back-to-surface"),
+];
+
 export const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
@@ -864,8 +904,6 @@ export const LAB_LAYERS_STEPS = [
 ];
 
 const LAB_LAYERS = sharedWords.layerNames.slice(1);
-
-const REGION_ROWS = 100;
 
 export const VEIL_WATER_STEPS = [
   ...LAB_SPIRE_STEPS,
@@ -909,14 +947,13 @@ function cameraInLayer(layer) {
       const words = played.choices.map((choice) => choice.word);
       if (JSON.stringify(words) !== JSON.stringify(LAB_LAYERS))
         return failed(`the views listed are ${JSON.stringify(words)}, not ${JSON.stringify(LAB_LAYERS)}`, played);
-      const expectedChecked = Math.floor(before.row / REGION_ROWS) % 4 === 0 ? 0 : 1;
+      const expectedChecked = regionOf(before).layer === 0 ? 0 : 1;
       if (played.choices.filter((choice) => choice.shown).length !== expectedChecked)
         return failed("the list did not check the active depth", played);
     }
-    const rows = after.row - before.row;
-    if (after.col !== before.col || rows % REGION_ROWS !== 0 || Math.floor(after.row / REGION_ROWS) % 4 !== layer)
+    if (!onTheRealmsOwnMap(after, layer))
       return failed(
-        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not ${played.word}'s same spot`,
+        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not to the realm's own ${played.word}`,
         played,
       );
     if (played.switchWord !== played.word)

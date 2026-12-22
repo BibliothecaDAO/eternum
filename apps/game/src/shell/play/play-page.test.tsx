@@ -14,7 +14,7 @@ import release from "../../../../../contracts/l3/world-native/schema/release-def
 import { seasonEnded } from "../season";
 import type { SeasonCalendar } from "../season-calendar";
 import type { DirectoryGame } from "../herald";
-import type { SealCodeRefusal } from "@realms-world/identity";
+import { IdentityRequestError, type SealCodeRefusal } from "@realms-world/identity";
 
 /** A query as the page reads it: answered with `data`, failed, or still on its way. */
 type Read<T> = { data: T | undefined; isSuccess: boolean; isError: boolean; error: unknown; refetch: () => void };
@@ -68,7 +68,6 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
     },
     getSealCode: async () => ({ held: reads.sealHeld }),
     redeemSealCode: async (code: string) => {
-      const { IdentityRequestError } = await import("@realms-world/identity");
       reads.redeemed.push(code);
       if (code.trim().toUpperCase() !== "SEAL2345")
         throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
