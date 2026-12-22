@@ -1,6 +1,6 @@
 import { mapRouteHex } from "@/play/navigation/play-route";
 import type { Position } from "@bibliothecadao/eternum";
-import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/ui/constants";
+import { UNDEFINED_STRUCTURE_ENTITY_ID } from "@/utils/native-id";
 import { readActivePlayerStructures } from "@/sync/fact-views";
 import { ID } from "@bibliothecadao/types";
 import { isExplicitSpectateSession, overrideSpectateIntent } from "@/utils/spectator-session";
