@@ -3,11 +3,11 @@ import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import { matchPath } from "react-router-dom";
 
-export const ISLANDS_PATH = "/islands";
-export const NEXT_SEASON_PATH = "/next-season";
+export const ISLANDS_PATH = SHELL_ROUTE_PATHS.islands;
+export const NEXT_SEASON_PATH = SHELL_ROUTE_PATHS["next-season"];
 
 const PLACE_ADDRESSES: readonly string[] = [
-  "/",
+  SHELL_ROUTE_PATHS.play,
   ISLANDS_PATH,
   NEXT_SEASON_PATH,
   SHELL_ROUTE_PATHS["shared-link"],
