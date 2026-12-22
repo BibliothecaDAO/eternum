@@ -26,10 +26,8 @@ export function handleOrderIntent(
 function serveOrderIntent(request: Request, auth: IdentityAuth, db: D1Database, readSeason: ReadSeason) {
   return Effect.gen(function* () {
     const owner = yield* Effect.promise(() => signedInRealmsId(request, auth));
-    const signedIn = typeof owner === "string";
-    if (request.method === "GET")
-      return json(yield* readIntent(db, signedIn ? owner : null, yield* calendarSeason(readSeason)));
-    if (!signedIn) return owner;
+    if (typeof owner !== "string") return owner;
+    if (request.method === "GET") return json(yield* readIntent(db, owner, yield* calendarSeason(readSeason)));
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json")
       return json({ error: "json_required" }, 415);
@@ -58,7 +56,7 @@ const catalogOrder = (value: unknown): number | null => {
   return orders.some(({ orderId, aspect }) => orderId === order && aspect !== null) ? (order as number) : null;
 };
 
-const readIntent = (db: D1Database, owner: string | null, season: CalendarSeason | null) =>
+const readIntent = (db: D1Database, owner: string, season: CalendarSeason | null) =>
   Effect.tryPromise({
     try: async (): Promise<OrderIntent> => {
       if (season === null) return { order: null, members: {} };
@@ -67,7 +65,7 @@ const readIntent = (db: D1Database, owner: string | null, season: CalendarSeason
         .bind(season.number)
         .all<{ order: number; members: number }>();
       return {
-        order: owner === null ? null : await keptOrder(db, owner, season.number),
+        order: await keptOrder(db, owner, season.number),
         members: Object.fromEntries(results.map(({ order, members }) => [order, members])),
       };
     },

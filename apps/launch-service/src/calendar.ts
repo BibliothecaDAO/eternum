@@ -16,14 +16,15 @@ interface PhaseDates {
   endsAt: string;
 }
 
-export type FrontierSeasonPhase = PhaseDates & { phase: "frontier"; season: number };
+export type FrontierSeasonDates = PhaseDates & { phase: "frontier" };
+export type FrontierSeasonPhase = FrontierSeasonDates & { season: number };
 export type SeasonPhase = FrontierSeasonPhase;
 export type AnnouncedPhase = SeasonPhase & { announcedAt: string };
 
 export interface CalendarStore {
   list(): Promise<AnnouncedPhase[]>;
   launched(gameName: string): Promise<LaunchedSeason | null>;
-  set(phase: SeasonPhase, now: number): Promise<SeasonPhase>;
+  set(dates: FrontierSeasonDates, now: number): Promise<SeasonPhase>;
 }
 
 export class CalendarConflict extends Error {}

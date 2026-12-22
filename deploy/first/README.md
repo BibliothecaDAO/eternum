@@ -314,8 +314,9 @@ pnpm preregistration tickets --env production --private "$HOME/.realms"
 ```
 
 A ticket needs a pick made before the season opens and 3 of the first 4 daily quests. A friend counts when they joined
-by the link from the day the season was put in the calendar, and earned their own ticket. Do not set the season number
-in the calendar before pre-registration opens: that day is the first one that counts. Moving the dates keeps it.
+by the link from the day the season's dates were put in the calendar, and earned their own ticket. Do not set them
+before pre-registration opens: that day is the first one that counts. Moving the dates keeps it. The calendar numbers a
+season by its start, from `FRONTIER_SEASONS` in `config/source/frontier/season.ts`.
 
 `list` only reads: the calendar, the identity database and Herald. It writes `preregistration-list.csv` in the private
 directory, with the accounts that share a mailbox, browser or device grouped first and the oldest of each group kept.

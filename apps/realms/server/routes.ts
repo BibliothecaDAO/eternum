@@ -203,11 +203,7 @@ export const routeIdentityRequest = async (
   if (pathname.startsWith("/api/chat/")) return routeChat(request, env, auth, pathname);
   if (pathname === "/api/notifications/preferences") return handleNotificationPreferences(request, auth, env.DB);
   if (pathname === "/api/opening") return handleOpeningProgress(request, auth, env.DB);
-  if (pathname === "/api/order-intent") {
-    if (request.method === "GET" && !(await withinPublicBudget(env, "order-intent", request)))
-      return json({ error: "too_many_requests" }, 429);
-    return handleOrderIntent(request, auth, env.DB, () => readSeason(env.LAUNCH));
-  }
+  if (pathname === "/api/order-intent") return handleOrderIntent(request, auth, env.DB, () => readSeason(env.LAUNCH));
   if (pathname === "/api/seal-code") {
     if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
       return json({ error: "too_many_attempts" }, 429);

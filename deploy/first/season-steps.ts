@@ -1,5 +1,5 @@
 import { PHASE_END_ERROR, type SeasonPhase } from "../../apps/launch-service/src/calendar";
-import { FRONTIER_SEASON } from "../../config/source/frontier/season";
+import { FRONTIER_SEASON, frontierSeasonAt } from "../../config/source/frontier/season";
 import { seconds } from "./dates";
 import { PublicError } from "./errors";
 import type { Deployment } from "./main";
@@ -62,11 +62,12 @@ export function seasonSteps(context: Season): Step[] {
         const begins = seconds(context.inputs!.frontierStart);
         const ends = seconds(context.inputs!.frontierEnd);
         if (!(ends > Date.now() / 1000)) throw new PublicError(PHASE_END_ERROR);
+        if (frontierSeasonAt(begins * 1000) !== FRONTIER_SEASON)
+          throw new PublicError(`The saved dates are not season ${FRONTIER_SEASON}'s`);
         context.output(
           `Setting frontier calendar: ${new Date(begins * 1000).toISOString()} to ${new Date(ends * 1000).toISOString()}.`,
         );
         await service(context, "/api/factory/calendar/frontier", "PUT", {
-          season: FRONTIER_SEASON,
           startsAt: new Date(begins * 1000).toISOString(),
           endsAt: new Date(ends * 1000).toISOString(),
         });

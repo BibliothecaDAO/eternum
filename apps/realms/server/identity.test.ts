@@ -106,7 +106,7 @@ const seasonFrom = (startsAt: number, season = 1) => [
   },
 ];
 const comingSeason = () => seasonFrom(Date.now() + 86_400_000);
-let seasonPhases: ReturnType<typeof seasonFrom> = comingSeason();
+let seasonPhases: ReturnType<typeof seasonFrom> | null = comingSeason();
 const fetchShard = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const body = heralds.get(new URL(input instanceof Request ? input.url : input).href);
   if (body === STALLED)
@@ -1805,11 +1805,7 @@ describe("identity Worker", () => {
     expect((await choose(first, { order: 17 })).status).toBe(400);
     expect((await choose(first, { order: 0 })).status).toBe(400);
     expect((await choose(first, { order: "4" })).status).toBe(400);
-    expect(await (await createBrowser().request("/api/order-intent")).json()).toEqual({
-      order: null,
-      members: { 4: 1, 5: 1 },
-    });
-    expect((await choose(createBrowser(), { order: 4 })).status).toBe(401);
+    expect((await createBrowser().request("/api/order-intent")).status).toBe(401);
     seasonPhases = comingSeason();
   });
 
@@ -4308,6 +4304,16 @@ describe("shared links", () => {
     ]);
     const named = await sharer.browser.request("/api/shares", { body: { kind: "aspect", chainId, gameId, moment: 2 } });
     expect(named.status).toBe(400);
+  });
+
+  it("names a playing sharer's Aspect from the game's Herald alone, even while the calendar cannot answer", async () => {
+    const sharer = await player("calendar-down-inviter");
+    publishAspects(sharer.account, 3);
+    seasonPhases = null;
+    onTestFinished(() => void (seasonPhases = comingSeason()));
+    const made = (await (await ownInvite(sharer)).json()) as { code: string; aspect: number };
+    expect(made).toEqual({ code: expect.any(String), aspect: 3 });
+    expect(await visit(createBrowser(), made.code)).toMatchObject([200, { kind: "aspect", moment: 3 }]);
   });
 
   it("invites to the coming season before any game, to the Aspect of the Order the sharer chose, and records the friend who came by it as joined", async () => {
