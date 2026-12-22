@@ -90,7 +90,7 @@ fn strengthen(key: ExpeditionDiscoveryKey, boss: VeilBoss, troops: u128) {
     }
     write(key, stronger);
     if stronger.points != boss.points {
-        let troops = troops_of(stronger.points - boss.points);
+        let troops = troops_of(stronger.points - boss.points) * crate::rules::RESOURCE_PRECISION;
         let home = ResourceKey { game_id: key.game_id, entity_id: key.structure_id };
         crate::logic::expeditions::recount_site(
             site,

@@ -93,7 +93,7 @@ fn rates_in(windows: Span<BoonWindow>, home: ResourceKey, resource_type: u8) -> 
 
 #[derive(Copy, Drop)]
 struct RealmOutput {
-    castle: u64,
+    castle: u128,
     sum: u128,
     doctrine_bps: u128,
     clock_scale: u64,
@@ -101,12 +101,13 @@ struct RealmOutput {
 
 fn realm_output_of(home: ResourceKey, resource_type: u8) -> RealmOutput {
     let clock_scale = crate::clock::per_second(home.game_id, 1);
-    let castle = castle_labor(home, resource_type);
     let doctrine_bps = production_percent(home, resource_type);
     let running: u128 = (crate::logic::resources::production(home, resource_type).production_rate / clock_scale).into();
-    let made_by_buildings = running - core::cmp::min(running, castle.into());
+    let castle = core::cmp::min(running, castle_labor(home, resource_type).into());
     let whole = WHOLE_BPS + doctrine_bps;
-    RealmOutput { castle, sum: (made_by_buildings * WHOLE_BPS + whole - 1) / whole, doctrine_bps, clock_scale }
+    RealmOutput {
+        castle, sum: ((running - castle) * WHOLE_BPS + whole - 1) / whole, doctrine_bps, clock_scale,
+    }
 }
 
 fn castle_labor(home: ResourceKey, resource_type: u8) -> u64 {
@@ -118,5 +119,5 @@ fn castle_labor(home: ResourceKey, resource_type: u8) -> u64 {
 
 fn rate_at(output: RealmOutput, percent: u16) -> u64 {
     let raised = output.sum * (output.doctrine_bps + Into::<u16, u128>::into(percent) * 100) / WHOLE_BPS;
-    (output.castle + raised.try_into().unwrap()) * output.clock_scale
+    (output.castle + raised).try_into().unwrap() * output.clock_scale
 }
