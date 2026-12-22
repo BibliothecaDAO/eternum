@@ -1,5 +1,11 @@
 import { useCallback, useState } from "react";
-import { deepDayAt, deepGateTiles, type NativeFactStore, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
+import {
+  deepDayAt,
+  deepGateTiles,
+  isWayDownOpen,
+  type NativeFactStore,
+  TRIUMPH_MODELS,
+} from "@bibliothecadao/eternum/game-client";
 import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
@@ -50,6 +56,7 @@ const SPIRE_MODELS = [
   "TileOccupancy",
   "DeepRules",
   "DeepDay",
+  "DeepShadow",
   "DeepSite",
   "Guard",
   "GarrisonSlot",
@@ -165,6 +172,8 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const choice = (depth: 1 | 2 | 3) => {
     if (!actor || !position || !beside) return { why: null, open: false };
     if (depth === DEEP_DEPTH && sharedDeep) {
+      if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
+        return { why: words.deep.wayDownClosed, open: false };
       const block = readDeepOrderBlock(store, gameId, proven);
       return {
         why: block === "syncing" ? words.deep.syncing : block === "settling" ? words.deep.spireSettling : null,

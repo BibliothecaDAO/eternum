@@ -329,6 +329,29 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
   }
 });
 
+it("keeps the way down closed until the Aspect's Deep Shadow of the day is beaten, then opens it", () => {
+  const { store, startsAt, opensOn } = deepSpireScenario("grown");
+  const { tick_config } = store.require("SliceRules", { game_id: 1 });
+  const now = startsAt + Number(tick_config.armies_tick_in_seconds);
+  setBlockTimestampSource(() => now);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: now, currentDefaultTick: now });
+  const beaten = store.require("DeepShadow", { game_id: 1, aspect: 1, day: 1n });
+  const key = store.wireKeyOf("DeepShadow", beaten)!;
+  const hud = renderHud(store);
+  const closed = [{ depth: layerName(3), line: words.deep.wayDownClosed, button: words.spire.enter, enabled: false }];
+  try {
+    act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) }]));
+    tapSpireWithArmy(opensOn);
+    expect(hud.depths()).toEqual(closed);
+    act(() => store.applyFacts([{ model: "DeepShadow", key, value: null }]));
+    expect(hud.depths()).toEqual(closed);
+    act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire(beaten) }]));
+    expect(hud.depths()).toEqual([{ depth: layerName(3), line: undefined, button: words.spire.enter, enabled: true }]);
+  } finally {
+    hud.unmount();
+  }
+});
+
 it("renders the Deep row as syncing when the next day arrives before the clock turns", () => {
   const { store, startsAt, opensOn } = deepSpireScenario("grown");
   store.applyFacts([
