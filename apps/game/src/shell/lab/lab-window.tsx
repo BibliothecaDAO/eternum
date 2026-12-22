@@ -23,8 +23,8 @@ type LabWindowName = keyof typeof LAB_WINDOWS;
 
 const isLabWindow = (name: string): name is LabWindowName => Object.hasOwn(LAB_WINDOWS, name);
 
-export const LabWindow = ({ opens }: { opens?: LabWindowName }) => {
-  const { screen, name = opens ?? "" } = useParams();
+export const LabWindow = ({ shown }: { shown?: LabWindowName }) => {
+  const { screen, name = shown ?? "" } = useParams();
   const navigate = useNavigate();
   if (!isLabWindow(name)) return <LostPage />;
   const Shown = LAB_WINDOWS[name];
