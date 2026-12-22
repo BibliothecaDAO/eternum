@@ -435,7 +435,7 @@
     "label": "Play",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running"
@@ -449,7 +449,7 @@
     "label": "Games",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/islands"
@@ -463,7 +463,7 @@
     "label": "Next Season",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/preseason/next-season"
@@ -477,7 +477,7 @@
     "label": "Shared Link",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/s/MRGHT234"
@@ -490,7 +490,7 @@
     "label": "Season",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/season"
@@ -504,8 +504,7 @@
     "label": "Season Results",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-over/results/0x5245414c4d53-3"
@@ -518,7 +517,7 @@
     "label": "Shop Store",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/shop"
@@ -532,7 +531,7 @@
     "label": "Shop Cosmetics",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/cosmetics",
@@ -548,8 +547,7 @@
     "label": "App Chat",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "[role='dialog']",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/chat"
@@ -563,8 +561,7 @@
     "label": "News & Patch Notes",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-surface='shell']",
-    "waitFor": "main[data-band='body']",
+    "selector": "[role='dialog']",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/scroll"
@@ -578,7 +575,7 @@
     "label": "Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/profile"
@@ -592,7 +589,7 @@
     "label": "Referral program",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/referrals"
@@ -606,7 +603,7 @@
     "label": "Referral program, leader",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/shared-days/referrals"
@@ -619,7 +616,7 @@
     "label": "Profile Wallet",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/profile#wallet"
@@ -633,7 +630,7 @@
     "label": "Profile Settings",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/profile#settings"
@@ -647,7 +644,7 @@
     "label": "Player Profile",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "html[data-screen-holder='place'] [data-game-interface]",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-running/p/yrk"
@@ -660,7 +657,7 @@
     "label": "Sign-In",
     "category": "shell-modal",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-screen-holder='place']",
+    "selector": "[role='dialog']",
     "local": {
       "kind": "route",
       "path": "/lab/app/home/connect/start"

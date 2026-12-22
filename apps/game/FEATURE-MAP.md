@@ -55,12 +55,9 @@ each tier, sealed and opened, among them), and links to the real pages on the sh
 captures those pages on a desktop and a phone and checks them (nothing spills out of its block, every picture loads, one
 gold verb at most, the page's place the one lit, the painting and the bar on a desktop, each place's word whole on a
 phone), the bar with the longest name beside the install notice at 1024 and 1440 px (`/lab/app/long-name`), the phone's
-four places at 360 px, the account's pages on a desktop and a phone, the phone's with a phone's user agent (`account`:
-sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout wallet and Sign out rows
-open, the wallet picker **I have a wallet** opens, and each window over the page, Realms' and Connect's, closed from its
-cross as a player presses it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`,
-the map booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit,
-a Blitz to watch, one ended), and every element of the sheet.
+four places at 360 px, the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map
+booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz
+to watch, one ended), and every element of the sheet.
 
 `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
 Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
@@ -373,11 +370,12 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
   gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
   for everyone; a Season 1 player's unopened results stand beside it as **Season 1 · Results**
-  (`/lab/app/preseason-returning/islands`). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
-  `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet),
-  `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held),
-  `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final
-  testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
+  (`/lab/app/preseason-returning/islands`). **Have a code?** opens the code window here, in the Shop and in the Great
+  Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
+  Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,
+  no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code
+  held), `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live
+  Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
   `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
@@ -943,14 +941,14 @@ that day, `/s/<code>`, made by identity as the sheet opens (the game's address w
 signed in); Post records the post. Nothing leaves the device until a way to post is pressed: Post on X (or a phone's
 Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of Frontier"; closing the sheet publishes
 nothing. The link's landing says who shared which day and leads into the game, recording the visit for this browser; an
-account made on that browser afterwards is the link's, and counts as activated once it holds `FRIEND_GLORY` Glory in the
-link's game (`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows
-and copies the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone whose share sheet
-takes images also gets **Share** above the two steps: the tall card's PNG, the post's line and the link, to any app.
-Each link carries the button that made it (`?via=x`, `?via=system`), which its landing hands identity with the visit.
-The friends a shared day brought are listed in the Great Hall's Friends with the invite's, each with their Glory and
-state; the sheet says what the player's days brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich
-day), `day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's **Yesterday's recap** opens yesterday's;
+account made on that browser afterwards is the link's, and counts as activated once it has beaten a Veil boss
+(`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows and copies
+the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone whose share sheet takes images
+also gets **Share** above the two steps: the tall card's PNG, the post's line and the link, to any app. Each link
+carries the button that made it (`?via=x`, `?via=system`), which its landing hands identity with the visit. The friends
+a shared day brought are listed in the Great Hall's Friends with the invite's, each with their Glory and state; the
+sheet says what the player's days brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day),
+`day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's **Yesterday's recap** opens yesterday's;
 `/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best moment, trail and post),
 `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it through) and `system-share.tsx`,
 `shell/share/` (its steps, the account's links in `own-shares.ts`, and the landing), `launcher/hall/`.

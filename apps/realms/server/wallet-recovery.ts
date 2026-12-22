@@ -2,6 +2,8 @@ import { WALLET_SENDS_PER_DAY } from "@realms-world/identity";
 import {
   callsMatch,
   guardianAloneSignature,
+  isEscapeStanding,
+  NO_ESCAPE,
   passkeySigner,
   passkeySignerGuid,
   WALLET_RECOVERY,
@@ -84,8 +86,7 @@ export const readWalletEscape = async (provider: ProviderInterface, address: str
       await provider.callContract({ contractAddress: address, entrypoint: "get_escape_and_status" }, "latest"),
     );
   } catch (error) {
-    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))
-      return { status: "none", readyAt: null, newOwner: null };
+    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND")) return NO_ESCAPE;
     throw error;
   }
 };
@@ -128,7 +129,7 @@ export const readAttemptState = async (
   } catch (error) {
     if (!(error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))) throw error;
     return {
-      escape: { status: "none", readyAt: null, newOwner: null },
+      escape: NO_ESCAPE,
       newOwnerOwns: false,
       nonceSpent: false,
       time: block.timestamp,
@@ -151,7 +152,7 @@ export const startRecovery = async (
   spendCode: () => Promise<void>,
 ): Promise<string> => {
   const escape = await services.readEscape(row.address);
-  if (isRecoveryStanding(escape)) throw new RecoveryUnderWayError();
+  if (isEscapeStanding(escape)) throw new RecoveryUnderWayError();
   if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1) throw new SponsoredStepsSpentError();
   await spendCode();
   const attempt = crypto.randomUUID();
@@ -309,9 +310,9 @@ const buildExactly = async (
   return { typedData, execution };
 };
 
-export type SponsoredKind = "recovery" | "send" | "replacement";
+export type SponsoredKind = "recovery" | "send" | "replacement" | "backup";
 
-const SPONSORED_PER_DAY = { recovery: 2, send: WALLET_SENDS_PER_DAY, replacement: 2 } satisfies Record<
+const SPONSORED_PER_DAY = { recovery: 2, send: WALLET_SENDS_PER_DAY, replacement: 2, backup: 3 } satisfies Record<
   SponsoredKind,
   number
 >;
@@ -327,7 +328,13 @@ export const freeSponsoredSteps = async (db: D1Database, realmsId: string, kind:
   return SPONSORED_PER_DAY[kind] - (taken?.steps ?? 0);
 };
 
-export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce: string, kind: SponsoredKind) => {
+export const countSponsoredStep = async (
+  db: D1Database,
+  realmsId: string,
+  nonce: string,
+  kind: SponsoredKind,
+  leaving = 0,
+) => {
   const [, counted] = await db.batch([
     db
       .prepare(
@@ -335,7 +342,7 @@ export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce
          SELECT ?1, ?2, ?3, ?5
          WHERE (SELECT COUNT(*) FROM sponsored_executions WHERE realms_id = ?1 AND day = ?3 AND kind = ?5) < ?4`,
       )
-      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind], kind),
+      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind] - leaving, kind),
     db.prepare(`SELECT 1 AS held FROM sponsored_executions WHERE realms_id = ? AND nonce = ?`).bind(realmsId, nonce),
   ]);
   return counted?.results.length === 1;

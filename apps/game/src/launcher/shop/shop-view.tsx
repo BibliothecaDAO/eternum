@@ -2,7 +2,7 @@ import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { prefilledCode } from "@/shell/play/seal-code-card";
+import { prefilledCode } from "@/shell/play/seal-code";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";

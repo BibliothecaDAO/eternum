@@ -1,6 +1,6 @@
 import { formatDate } from "@bibliothecadao/types";
 import { isSameStarknetAddress, type NewPasskey } from "@realms-world/identity";
-import { isRecoveryStanding } from "@realms-world/identity/wallet";
+import { isEscapeStanding } from "@realms-world/identity/wallet";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Suspense, useState } from "react";
 
@@ -116,7 +116,7 @@ const useLostPasskey = (recover: () => void) => {
   const { wallet } = useDefaultWallet();
   const escape = useWalletEscape(wallet?.address ?? null);
   return (): UiNode | null =>
-    wallet && escape && !isRecoveryStanding(escape)
+    wallet && escape && !isEscapeStanding(escape)
       ? button(words.wallet.lostPasskey, recover, { kind: "quiet", iconUrl: iconUrl("help") })
       : null;
 };

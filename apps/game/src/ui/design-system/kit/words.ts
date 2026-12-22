@@ -44,6 +44,7 @@ import {
   type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
+  LEADER_EXTRA_FRAGMENTS,
   formatClockTime,
   formatDuration,
   ResourcesIds,
@@ -426,14 +427,12 @@ const VEIL_BOSS = structureName(StructureType.VeilBoss);
 const FRIEND_REWARD = formatCount(FRIEND_FRAGMENTS, sharedWords.fragments);
 
 const SEAL_CODE_WORDS = {
-  title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
   line: `A code gives the ${sharedWords.ancientSeal} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
   redeeming: "Applying…",
-  held: `Your ${sharedWords.ancientSeal} is held`,
   heldLine: "Yours for one season: the first you enter.",
   boundLine: "Yours for this season.",
   usedFor: (season: string) => `Your ${sharedWords.ancientSeal} for ${season}`,
@@ -444,7 +443,7 @@ const SEAL_CODE_WORDS = {
     own_invite_code: "That is your own invite code.",
     referrer_held: "You already joined through a friend's invite.",
     account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
-    already_playing: "An invite code only works before you earn Glory.",
+    already_playing: `An invite code only works before you beat a ${VEIL_BOSS}.`,
   } satisfies Record<SealCodeRefusal, string>,
   joinedInvite: (friend: string | null) =>
     `You joined through ${friend === null ? "a friend" : friend}'s invite. Beat your first ${VEIL_BOSS} and you both get ${FRIEND_REWARD}.`,
@@ -1398,17 +1397,7 @@ const REFERRALS_WORDS = {
     paid: `Paid ${FRIEND_REWARD} each`,
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
-  band: (from: number, to: number, cents: number) =>
-    `Friends ${formatExact(from)}–${formatExact(to)}: ${formatDollars(cents)} each`,
-  counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
-  bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
-  cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
-  give: `Give ${sharedWords.fragments.other}`,
-  giveTo: (name: string) => `Give ${name} ${sharedWords.fragments.other}`,
-  bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
-  given: (fragments: number, name: string) =>
-    `Sent ${formatExact(fragments)} ${sharedWords.fragments.other} to ${name}.`,
-  giveFailed: `Could not send the ${sharedWords.fragments.other}. Try again.`,
+  leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
   sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 

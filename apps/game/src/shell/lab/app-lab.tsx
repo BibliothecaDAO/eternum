@@ -1,15 +1,7 @@
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
-import {
-  aspects,
-  catalogOrder,
-  FRAGMENT_CENTS,
-  leaderEarnedCents,
-  leaderGiftCents,
-  type AspectId,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { aspects, catalogOrder, FRAGMENT_CENTS, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -22,7 +14,6 @@ import {
   IdentityRequestError,
   SOCIAL_PROVIDERS,
   type InvitedFriends,
-  type LeaderBank,
   type SealCodeRefusal,
 } from "@realms-world/identity";
 
@@ -157,6 +148,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
           <Route path={SHELL_ROUTE_PATHS.credits.slice(1)} element={<CreditsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<LabWindow opens="chat" />} />
+          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<LabWindow opens="news" />} />
           <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
@@ -438,16 +431,6 @@ const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
   { id: 1, realmsId: "friend-1", name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
 
-const LAB_LEADER_BANDS = [40, 7, 0];
-const LAB_LEADER_BANK: LeaderBank = {
-  open: true,
-  codes: LAB_LEADER_CODES.map(labLeaderEvent),
-  bands: LAB_LEADER_BANDS,
-  earnedCents: leaderEarnedCents(LAB_LEADER_BANDS),
-  leftCents: leaderEarnedCents(LAB_LEADER_BANDS) - 1_250,
-  gifts: 5,
-};
-
 const labInviteOf = (screen: LabScreen, order: number | null) => {
   const games: DirectoryGame[] = LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN }));
   const season = chooseSeason(games, LAB_SCREENS[screen].signedIn);
@@ -463,7 +446,6 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
   const spend = async (code: unknown) => {
     if (code !== LAB_EMAIL_CODE) throw new IdentityRequestError(400, "INVALID_OTP");
   };
-  let bank = LAB_SHARE_TALLIES[screen] ? LAB_LEADER_BANK : null;
   const baseIntent = labOrderIntent(screen);
   let intent =
     LAB_SHARE_TALLIES[screen] && baseIntent.order === null ? { ...baseIntent, order: LAB_INVITE.order } : baseIntent;
@@ -475,12 +457,8 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     shareTally: async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES,
     invitedFriends: async () => ({
       friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
-      leader: bank,
+      leader: LAB_SHARE_TALLIES[screen] ? { codes: LAB_LEADER_CODES.map(labLeaderEvent) } : null,
     }),
-    giveFragments: async ({ fragments, after }) => {
-      bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
-      return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
-    },
     getOrderIntent: async () => intent,
     chooseOrder: async (order) => {
       intent = { ...intent, order };

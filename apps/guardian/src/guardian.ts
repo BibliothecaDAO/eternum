@@ -1,5 +1,11 @@
 import { deviceChangeHash, type DeviceChange } from "@realms-world/identity/account";
-import { callsMatch, coSignerReplacement, WALLET_RECOVERY } from "@realms-world/identity/wallet";
+import {
+  backupAddCall,
+  backupRemoveCall,
+  callsMatch,
+  coSignerReplacement,
+  WALLET_RECOVERY,
+} from "@realms-world/identity/wallet";
 import { ec, hash, num, OutsideExecutionTypesV2, typedData } from "starknet";
 
 export interface GuardianSignature {
@@ -66,8 +72,13 @@ export interface Guardian {
     wallet: string,
     execution: WalletExecution,
     coSigner?: string,
+    backup?: string,
   ): Promise<GuardianSignature>;
 }
+
+const isBackupChange = (wallet: string, calls: WalletCall[], backup: string | undefined) =>
+  backup !== undefined &&
+  [backupAddCall, backupRemoveCall].some((change) => callsMatch(calls, [change(wallet, backup)], null));
 
 export const createGuardian = (keys: GuardianKeys): Guardian => {
   const sign = (digest: string, privateKey: string): GuardianSignature => {
@@ -88,8 +99,9 @@ export const createGuardian = (keys: GuardianKeys): Guardian => {
     replacementKey: async () => replacement,
     devicePublicKey: async () => ec.starkCurve.getStarkKey(keys.device),
     signDeviceChange: async (change) => sign(deviceChangeHash(change), keys.device),
-    signWalletExecution: async (chainId, wallet, execution, coSigner = first) => {
-      if (isRefusedSelfCall(wallet, execution.calls) && !isReplacement(wallet, execution.calls))
+    signWalletExecution: async (chainId, wallet, execution, coSigner = first, backup) => {
+      const { calls } = execution;
+      if (isRefusedSelfCall(wallet, calls) && !isReplacement(wallet, calls) && !isBackupChange(wallet, calls, backup))
         throw new WalletSelfCallError();
       return sign(walletExecutionHash(chainId, wallet, execution), keyOf(coSigner));
     },

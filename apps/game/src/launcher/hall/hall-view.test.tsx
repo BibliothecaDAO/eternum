@@ -1,7 +1,7 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatOrdinal, FRIEND_GLORY, rankName, StructureType } from "@bibliothecadao/types";
+import { formatDollars, formatOrdinal, rankName, StructureType } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -332,7 +332,7 @@ const LIVE_SEASON = {
 const FRIENDS: InvitedFriends["friends"] = [
   { id: 3, realmsId: "0x33", name: null, joinedAt: 3, glory: 120, state: "reached" },
   { id: 2, realmsId: "0x22", name: "Rowan", joinedAt: 2, glory: 100, state: "paid" },
-  { id: 1, realmsId: "0x11", name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" },
+  { id: 1, realmsId: "0x11", name: "Aldric", joinedAt: 1, glory: 40, state: "joined" },
 ];
 
 it("lists each friend with how far they went, and opens Chat from one", async () => {

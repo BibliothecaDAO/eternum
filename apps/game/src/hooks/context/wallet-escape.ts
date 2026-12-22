@@ -1,4 +1,4 @@
-import { walletEscapeOf, type WalletEscape } from "@realms-world/identity/wallet";
+import { NO_ESCAPE, walletEscapeOf, type WalletEscape } from "@realms-world/identity/wallet";
 import { useQuery } from "@tanstack/react-query";
 import { RpcError } from "starknet";
 
@@ -7,7 +7,6 @@ import { appQueryClient } from "@/runtime/query-client";
 
 const READ_AGAIN_MS = 60 * 60_000;
 const FRESH_FOR_MS = 10 * 60_000;
-const NO_ESCAPE: WalletEscape = { status: "none", readyAt: null, newOwner: null };
 
 const escapeKey = (address: string | null) => ["wallet-escape", address] as const;
 
