@@ -142,6 +142,7 @@ describe("daily quest facts", () => {
   it("reads no quest in a game whose rules hold an earlier season's seven targets", () => {
     const { store, read } = fixture();
     const rules = store.require("QuestRules", { game_id: 1 });
+    expect(read()).toMatchObject({ reading: { known: { quest: { id: nativeQuestConstants.MAP } } } });
     store.applyFacts([{ model: "QuestRules", key: "1", value: { ...rules, base_counts: [2, 2, 1, 1, 1, 3, 15] } }]);
     expect(read()).toBeUndefined();
   });
