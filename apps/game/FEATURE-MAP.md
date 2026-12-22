@@ -56,12 +56,9 @@ and links to the real pages on the sheet over the app lab's fixtures;
 captures those pages on a desktop and a phone and checks them (nothing spills out of its block, every picture loads, one
 gold verb at most, the page's place the one lit, the painting and the bar on a desktop, each place's word whole on a
 phone), the bar with the longest name beside the install notice at 1024 and 1440 px (`/lab/app/long-name`), the phone's
-four places at 360 px, the account's pages on a desktop and a phone, the phone's with a phone's user agent (`account`:
-sign-in's steps, You signed in, out and unnamed, Settings and what its Name, Portrait, Payout wallet and Sign out rows
-open, the wallet picker **I have a wallet** opens, and each window over the page, Realms' and Connect's, closed from its
-cross as a player presses it), the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`,
-the map booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit,
-a Blitz to watch, one ended), and every element of the sheet.
+four places at 360 px, the doorway into a game at each of its holds (`doorway`: `/lab/app/home/doorway/<state>`, the map
+booting, sign-in, the season awaited, a roster filling, the map failed with the realm to open, the device limit, a Blitz
+to watch, one ended), and every element of the sheet.
 
 `prove:app <base-url> <out-dir> qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone:
 Share on Results, a legal page's places, a Season row's chips, Settings' Name, You with no finished game
