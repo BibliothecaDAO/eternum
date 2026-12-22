@@ -29,6 +29,12 @@ function realmWith(...facts: Fact[]) {
       value: gameRegistryRow({ scheduled_end_at: "10000", end_at: "10000", seed: "5" }),
     },
     {
+      model: "SettlementRules",
+      key: "1",
+      value: { game_id: 1, registration_start: 1, registration_limit: 2, spacing: 1024, mode: "Single" },
+    },
+    { model: "HomeAspect", key: "1:7", value: { game_id: 1, home: 7, aspect: 1 } },
+    {
       model: "Structure",
       key: "1:7",
       value: {
