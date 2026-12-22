@@ -166,3 +166,8 @@ it("closes a list that asks for it on a press outside it, and leaves its opener'
   pressDown("Elsewhere");
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("draws a window that opens before the page has a size", () => {
+  view.show(() => frame({ title: "Chat", body: [text("Hello", TYPE.body, INK)], width: -20, maxHeight: -32 }));
+  expect(dialog("Chat")?.querySelector("h2")?.textContent).toBe("Chat");
+});

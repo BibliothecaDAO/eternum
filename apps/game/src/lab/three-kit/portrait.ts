@@ -12,5 +12,7 @@ export const portraitSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => {
     kit.portrait(pictureUrl, true, 48, {
       marks: { topLeft: corner, bottomRight: { ...corner, tint: "gold" } },
     }),
+    kit.portrait(pictureUrl, false, 48, { press: () => undefined, label: "Not chosen", chosen: false }),
+    kit.portrait(pictureUrl, false, 48, { press: () => undefined, label: "Chosen", chosen: true }),
   ];
 };

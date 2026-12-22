@@ -31,7 +31,7 @@ const TITLE_ICON = 34;
 const TITLE_SIZES = [
   { from: 400, size: 28 },
   { from: 350, size: 25 },
-  { from: 0, size: 22 },
+  { from: -Infinity, size: 22 },
 ] as const;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));

@@ -10,6 +10,7 @@ import { AlertsPopup, AttackAlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
 import { InvitePopup } from "../invite-popup";
+import { useIsMatchInFront } from "@/launcher/use-place-view";
 import { NewsPrompt } from "@/launcher/windows/news-card";
 import { PartnerCheckPopup } from "@/shell/partners/partner-check";
 import { endedHomeArmies } from "../frontier-home";
@@ -104,7 +105,8 @@ export const DayDone = ({
 
   // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
   // is coming for its push.
-  const clear = !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
+  const isInFront = useIsMatchInFront();
+  const clear = isInFront && !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
   return (
     <>
       <DayEndScreen summary={summary} />

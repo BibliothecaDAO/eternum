@@ -1,6 +1,6 @@
 import { useWallClockSeconds } from "@/shell/use-now";
 import { button, chip, icon, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
@@ -55,7 +55,7 @@ export const CodeWindow = ({
       body: (width) => [
         column(
           [
-            sentTo(email, onChangeEmail),
+            button(email, onChangeEmail, { iconUrl: iconUrl("mail"), end: icon(iconUrl("edit"), 20) }),
             boxes({ label: words.signIn.code, refused: error !== null, most: width, disabled: checking || expired }),
             standing(),
             failureText(error),
@@ -67,16 +67,6 @@ export const CodeWindow = ({
   );
   return null;
 };
-
-const sentTo = (email: string, change: () => void): UiBox =>
-  row(
-    [
-      icon(iconUrl("mail"), 24),
-      text(email, TYPE.strong, TONE.ink, { lines: 1, shrink: true, writtenByPlayer: true }),
-      icon(iconUrl("edit"), 20),
-    ],
-    { gap: 8, height: 48, align: "center", element: { tag: "button", press: change } },
-  );
 
 const expiryChip = (at: number, now: number): UiBox =>
   chip(clockLine("expires", at, now), { iconUrl: iconUrl(clockIcon({ prefix: "expires", at, now })) });
