@@ -68,7 +68,13 @@ const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
     iconUrl: iconUrl(icon),
     title,
     line: line ?? undefined,
-    action: action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
+    action:
+      action &&
+      button(action.word, action.press, {
+        kind: "primary",
+        size: "small",
+        busy: action.busy ? action.word : undefined,
+      }),
   });
 
 const doorsTo = (shown: readonly Door[], { follow }: HomeFacts): UiBox =>

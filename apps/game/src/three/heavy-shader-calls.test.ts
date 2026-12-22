@@ -10,7 +10,7 @@ import {
   type Material,
   type Object3D,
 } from "three";
-import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import { MeshBasicNodeMaterial, type Node, NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
@@ -80,7 +80,7 @@ const launcherGate = (sealed: boolean): Mesh[] => {
     emblemUrl: "",
     phone: false,
   });
-  return meshesOf(land);
+  return meshesOf(land).filter(({ material }) => material instanceof NodeMaterial);
 };
 
 const launcherSky = (): Mesh[] => {

@@ -2,6 +2,7 @@ import { mapCenter } from "@bibliothecadao/eternum";
 import { lifetimeOf } from "@bibliothecadao/notifications";
 import { deepSites } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
+import { useIsFetching } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
@@ -13,7 +14,6 @@ import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { buildPlayHref } from "@/play/navigation/play-route";
 import type { DirectoryGame } from "@/shell/herald";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
-import { words } from "@/ui/design-system/kit/words";
 
 import { useGuardAttack } from "./guard-attack";
 
@@ -25,6 +25,8 @@ const OFFSET = 1000;
 const NOW = 1_800_000_000;
 const HIT_AT = NOW - 600;
 const [site] = deepSites;
+const READING = "reading";
+const NOTHING = "nothing";
 
 const battle = (value: object = {}) => ({
   model: "BattleEvent",
@@ -77,10 +79,11 @@ afterEach(async () => {
 
 const News = ({ now }: { now: number }) => {
   const attack = useGuardAttack(GAME, now);
+  const isReading = useIsFetching() > 0;
   return attack ? (
     <button onClick={attack.markSeen}>{[attack.kind, attack.siteName, attack.href].join(" ")}</button>
   ) : (
-    <p>{words.nothingYet}</p>
+    <p>{isReading ? READING : NOTHING}</p>
   );
 };
 const openAt = async (now: number) => {
@@ -107,7 +110,7 @@ it.each([
   Object.assign(served, { battles, siteId });
   const page = await openAt(NOW);
   await settled(() => expect(asked).toContain("/games/7/history"));
-  await settled(() => expect(page.textContent).toBe(words.nothingYet));
+  await settled(() => expect(page.textContent).toBe(NOTHING));
 });
 
 it("stands until the alert's own life ends", async () => {
@@ -116,15 +119,15 @@ it("stands until the alert's own life ends", async () => {
   await settled(() => expect(page.textContent).toBe(told("guard-attacked")));
   const later = await openAt(HIT_AT + life);
   await settled(() => expect(asked.filter((path) => path === "/games/7/snapshot")).toHaveLength(2));
-  expect(later.textContent).toBe(words.nothingYet);
+  await settled(() => expect(later.textContent).toBe(NOTHING));
 });
 
 it("goes once the player went there, and stays gone on the next visit", async () => {
   const page = await openAt(NOW);
   await settled(() => expect(page.textContent).toBe(told("guard-attacked")));
   await press(page, site!.name);
-  expect(page.textContent).toBe(words.nothingYet);
+  expect(page.textContent).toBe(NOTHING);
   const again = await openAt(NOW);
   await settled(() => expect(asked.filter((path) => path === "/games/7/snapshot")).toHaveLength(2));
-  expect(again.textContent).toBe(words.nothingYet);
+  await settled(() => expect(again.textContent).toBe(NOTHING));
 });
