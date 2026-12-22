@@ -1,4 +1,4 @@
-import { beastOfModel, type ID } from "@bibliothecadao/types";
+import { beastOfModel, TroopType, type ID } from "@bibliothecadao/types";
 import {
   AnimationMixer,
   Group,
@@ -26,11 +26,12 @@ import {
   type FighterTiming,
   type Reach,
 } from "@/three/combat/fight-choreography";
-import { riggedBeastFighter } from "@/three/combat/fighters";
+import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
 import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
@@ -57,7 +58,8 @@ export type RiggedAttackEffect =
       readonly chargeFrom: number;
       readonly releaseAt: number;
       readonly endAt: number;
-    };
+    }
+  | { readonly kind: "weapon"; readonly reach: Reach; readonly at?: number };
 
 export interface RiggedBeastSpec {
   readonly species: FrontierSpecies;
@@ -68,7 +70,27 @@ export interface RiggedBeastSpec {
   readonly attack: RiggedAttackEffect;
   readonly attackVariants?: Readonly<Record<string, RiggedAttackEffect>>;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
+  readonly hiddenParts?: readonly string[];
 }
+
+const stragglerSpec = <Model extends FrontierSpecies>(
+  species: Model,
+  troop: TroopType,
+  idleHeight: number,
+): RiggedBeastSpec & { readonly species: Model } => {
+  const { worldScale, strikeLandsAt = {} } = CLIP_TROOP_MODELS[troop];
+  const strike = (at?: number) => ({ kind: "weapon", reach: troopReach(troop), at }) as const;
+  return {
+    species,
+    path: FRONTIER_BEASTS[species].path,
+    fitScale: worldScale,
+    idleHeight,
+    idleRate: 1,
+    attack: strike(strikeLandsAt.attack),
+    attackVariants: Object.fromEntries(Object.entries(strikeLandsAt).map(([clip, at]) => [clip, strike(at)])),
+    hiddenParts: ["helmet", "shield_logo"],
+  };
+};
 
 export const RIGGED_BEAST_SPECS = {
   troll: {
@@ -267,6 +289,9 @@ export const RIGGED_BEAST_SPECS = {
     },
     aura: { school: "shade", bone: "mixamorigSpine2" },
   },
+  scout: stragglerSpec("scout", TroopType.Paladin, 2.861),
+  knight: stragglerSpec("knight", TroopType.Knight, 1.667),
+  archer: stragglerSpec("archer", TroopType.Archer, 1.68),
 } as const satisfies Record<FrontierSpecies, RiggedBeastSpec>;
 
 export function riggedBeastRenderScale(species: FrontierSpecies, catalogScale: number): number {
@@ -383,7 +408,7 @@ export interface RiggedBeastActionOptions {
 
 const blowMoment = (attack: RiggedAttackEffect | undefined): number | undefined => {
   if (!attack) return undefined;
-  if (attack.kind === "blow") return attack.at;
+  if (attack.kind === "blow" || attack.kind === "weapon") return attack.at;
   return attack.kind === "breath" ? attack.from : attack.releaseAt;
 };
 
@@ -422,7 +447,8 @@ export class RiggedBeastActor {
     });
     this.mixer = new AnimationMixer(this.root);
     for (const clip of template.animations) this.clips.set(clip.name, this.mixer.clipAction(clip));
-    this.attackBone = this.spec.attack.kind === "blow" ? null : requireBone(this.root, this.spec.attack.bone, species);
+    this.attackBone = "bone" in this.spec.attack ? requireBone(this.root, this.spec.attack.bone, species) : null;
+    this.spec.hiddenParts?.forEach((name) => this.root.getObjectByName(name)?.removeFromParent());
     this.auraBone = this.spec.aura ? requireBone(this.root, this.spec.aura.bone, species) : null;
     this.playAction("idle");
     if (options.phaseOffset && this.playing) {
@@ -484,7 +510,9 @@ export class RiggedBeastActor {
   }
 
   public get reachByLook(): Reach {
-    return this.spec.attack.kind === "blow" ? "melee" : "ranged";
+    const { attack } = this.spec;
+    if (attack.kind === "weapon") return attack.reach;
+    return attack.kind === "blow" ? "melee" : "ranged";
   }
 
   public get fightTiming(): Omit<FighterTiming, "reach"> {
@@ -590,7 +618,7 @@ export class RiggedBeastActor {
     if (this.activeAction !== "attack" || !this.playing || !this.playing.isRunning()) return;
     const clip = this.playing.getClip().name;
     const attack = clip === "attack" ? this.spec.attack : this.spec.attackVariants?.[clip];
-    if (!attack) return;
+    if (!attack || attack.kind === "weapon") return;
     const scale = this.renderScale;
     const seconds = this.playing.time;
     const yaw = this.root.rotation.y;

@@ -8,24 +8,15 @@ use crate::deep::DeepShare;
 use crate::logic::race::DeepRaceTrait;
 use crate::race::{AspectKey, IRaceDispatcherTrait, IRaceLibraryDispatcher, RaceMember, TriumphKey};
 use crate::resources::ResourceKey;
-use crate::rules::{DEEP_ALTAR, DEEP_FOUNDATION, RESOURCE_PRECISION};
+use crate::rules::RESOURCE_PRECISION;
 use super::army_activity::{found, player};
 
 fn stage() -> u32 {
     crate::balance::race::RACE_RULES.stage_height
 }
 
-fn stage_glory(height: u32) -> u128 {
-    crate::glory::stage_glory(crate::balance::glory::GLORY_RULES, height, stage())
-}
-
-fn counted(won: u128) -> u128 {
-    let line: u128 = crate::balance::glory::GLORY_RULES.daily_line.into() * RESOURCE_PRECISION;
-    if won <= line {
-        won
-    } else {
-        line + (won - line) / 2
-    }
+fn archivist_glory(contribution: u128) -> u128 {
+    crate::logic::achievements::steps_glory(crate::achievements::ARCHIVIST, 0, contribution)
 }
 
 fn setup() -> (Deployment, u32) {
@@ -36,17 +27,17 @@ fn race(game_id: u32) -> IRaceLibraryDispatcher {
     IRaceLibraryDispatcher { class_hash: crate::logic::release::class_of(game_id, crate::slots::ECONOMY) }
 }
 
-fn pay(d: Deployment, game_id: u32, kind: u8, aspect: u8, shares: Span<DeepShare>, amount: u32, boundary: u64) {
+fn build(d: Deployment, game_id: u32, aspect: u8, shares: Span<DeepShare>, amount: u32, boundary: u64) {
     interact_with_state(
         d.games,
         || {
             let mut race = DeepRaceTrait::load(game_id, boundary);
-            let (glory, contribution) = race.pay(kind, aspect, shares, amount, 0, boundary);
+            let contribution = race.build_archive(aspect, shares, amount, boundary);
             for index in 0..shares.len() {
-                race.credit(*shares.at(index).home, *glory.at(index), *contribution.at(index));
+                race.contribute(*shares.at(index).home, *contribution.at(index));
             }
             race.finish_tick(boundary);
-            race.flush(boundary);
+            race.flush();
         },
     );
 }
@@ -70,8 +61,8 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     super::banes::train(d, home, FIXTURE_START);
     let shares = array![DeepShare { home: home.entity_id, troops: 1 }].span();
-    pay(d, game_id, DEEP_FOUNDATION, 1, shares, stage(), FIXTURE_START + 120);
-    pay(d, game_id, DEEP_FOUNDATION, 1, shares, stage(), FIXTURE_START + 240);
+    build(d, game_id, 1, shares, stage(), FIXTURE_START + 120);
+    build(d, game_id, 1, shares, stage(), FIXTURE_START + 240);
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
     super::banes::given_world_bane(d, game_id, 1, crate::banes::MIST_TIDE);
     assert!(
@@ -168,7 +159,7 @@ fn factory_initializes_four_height_counters_without_map_structures() {
 }
 
 #[test]
-fn foundation_splits_its_glory_with_the_stage_glory_and_height_by_troops_while_altar_pays_only_glory() {
+fn an_archive_splits_its_progress_by_troops_and_pays_no_glory_before_a_step() {
     let (d, game_id) = setup();
     let first = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let mate = player(d, 11001);
@@ -176,58 +167,37 @@ fn foundation_splits_its_glory_with_the_stage_glory_and_height_by_troops_while_a
     let shares = array![DeepShare { home: first.entity_id, troops: 1 }, DeepShare { home: second.entity_id, troops: 3 }]
         .span();
     let mut events = spy_events();
-    pay(d, game_id, DEEP_FOUNDATION, 1, shares, 5, FIXTURE_START + 120);
+    build(d, game_id, 1, shares, 5, FIXTURE_START + 120);
     let quarter = 5 * RESOURCE_PRECISION / 4;
-    let built = (5 * RESOURCE_PRECISION + stage_glory(5)) / 4;
     let emitted = events.get_events();
-    assert_eq!(emitted.events.len(), 7);
-    let (_, first_day) = emitted.events.at(1);
-    assert_eq!(first_day.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'GloryDay'].span());
-    assert_eq!(*first_day.data.at(5), built.into());
-    let (_, first_credit) = emitted.events.at(2);
-    assert_eq!(first_credit.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'RaceMember'].span());
-    assert_eq!(
-        first_credit.data.span(),
-        array![2, game_id.into(), first.entity_id.into(), 2, built.into(), quarter.into()].span(),
-    );
-    let (_, first_lifetime) = emitted.events.at(3);
-    assert_eq!(
-        first_lifetime.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'AccountGlory'].span(),
-    );
-    assert_eq!(*first_lifetime.data.at(3), built.into());
-    assert_eq!(member(d, first), RaceMember { glory: built, contribution: quarter });
-    assert_eq!(member(d, second), RaceMember { glory: built * 3, contribution: quarter * 3 });
+    assert_eq!(emitted.events.len(), 3);
+    let (_, credit) = emitted.events.at(1);
+    assert_eq!(credit.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'RaceMember'].span());
+    assert_eq!(credit.data.span(), array![2, game_id.into(), first.entity_id.into(), 2, 0, quarter.into()].span());
+    assert_eq!(member(d, first), RaceMember { glory: 0, contribution: quarter });
+    assert_eq!(member(d, second), RaceMember { glory: 0, contribution: quarter * 3 });
     assert_eq!(height(d, game_id, 1), 5);
-    pay(d, game_id, DEEP_ALTAR, 1, shares, 5, FIXTURE_START + 120);
-    assert_eq!(member(d, first), RaceMember { glory: built + quarter, contribution: quarter });
-    assert_eq!(member(d, second), RaceMember { glory: built * 3 + quarter * 3, contribution: quarter * 3 });
-    assert_eq!(height(d, game_id, 1), 5);
-    assert_eq!(member(d, first).glory + member(d, second).glory, 10 * RESOURCE_PRECISION + stage_glory(5));
 }
 
 #[test]
-fn a_real_team_bane_blocks_height_but_not_glory_until_its_quest_is_completed() {
+fn a_real_team_bane_blocks_height_and_progress_until_its_quest_is_completed() {
     let (d, game_id) = setup();
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 2) };
     super::banes::train(d, home, FIXTURE_START);
     let shares = array![DeepShare { home: home.entity_id, troops: 1 }].span();
-    pay(d, game_id, DEEP_FOUNDATION, 2, shares, 5, FIXTURE_START + 120);
+    build(d, game_id, 2, shares, 5, FIXTURE_START + 120);
     super::banes::altar(d, game_id, 1, FIXTURE_START + 240);
     super::banes::altar(d, game_id, 1, FIXTURE_START + 360);
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
-    pay(d, game_id, DEEP_FOUNDATION, 2, shares, 5, tomorrow + 120);
+    build(d, game_id, 2, shares, 5, tomorrow + 120);
     assert_eq!(height(d, game_id, 2), 5);
-    let built = 5 * RESOURCE_PRECISION + stage_glory(5);
-    assert_eq!(
-        member(d, home), RaceMember { glory: built + 5 * RESOURCE_PRECISION, contribution: 5 * RESOURCE_PRECISION },
-    );
+    assert_eq!(member(d, home), RaceMember { glory: 0, contribution: 5 * RESOURCE_PRECISION });
     super::banes::complete(d, home, 1, tomorrow + 240);
-    pay(d, game_id, DEEP_FOUNDATION, 2, shares, 5, tomorrow + 360);
+    build(d, game_id, 2, shares, 5, tomorrow + 360);
     assert_eq!(height(d, game_id, 2), 10);
-    assert_eq!(
-        member(d, home),
-        RaceMember { glory: built * 2 + 5 * RESOURCE_PRECISION, contribution: 10 * RESOURCE_PRECISION },
-    );
+    let step = archivist_glory(10 * RESOURCE_PRECISION);
+    let won = step + step * crate::balance::glory::QUEST_RENOWN_PERCENT.into() / 100;
+    assert_eq!(member(d, home), RaceMember { glory: won, contribution: 10 * RESOURCE_PRECISION });
 }
 
 #[test]
@@ -238,7 +208,7 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
     let step = stage() / 4;
     let paid: u128 = step.into() * RESOURCE_PRECISION;
     for tick in 1_u64..20 {
-        pay(d, game_id, DEEP_FOUNDATION, 1, shares, step, FIXTURE_START + tick * 120);
+        build(d, game_id, 1, shares, step, FIXTURE_START + tick * 120);
     }
     assert_eq!(height(d, game_id, 1), 19 * step);
     interact_with_state(
@@ -252,11 +222,9 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
     );
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
     let finish = tomorrow + 120;
-    pay(d, game_id, DEEP_FOUNDATION, 1, shares, step, finish);
-    pay(d, game_id, DEEP_ALTAR, 1, shares, step, finish);
+    build(d, game_id, 1, shares, step, finish);
     assert_eq!(height(d, game_id, 1), 20 * step);
-    let tick = paid + stage_glory(step);
-    let won = counted(19 * tick) + counted(tick + paid);
+    let won = archivist_glory(20 * paid);
     assert_eq!(member(d, home), RaceMember { glory: won, contribution: 20 * paid });
     interact_with_state(
         d.games,
@@ -287,15 +255,7 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
 fn a_stage_on_the_last_tick_does_not_schedule_a_triumph_outside_the_season() {
     let (d, game_id) = setup();
     let home = found(d, game_id, 1);
-    pay(
-        d,
-        game_id,
-        DEEP_FOUNDATION,
-        1,
-        array![DeepShare { home, troops: 1 }].span(),
-        stage(),
-        FIXTURE_START + FIXTURE_SEASON_SECONDS,
-    );
+    build(d, game_id, 1, array![DeepShare { home, troops: 1 }].span(), stage(), FIXTURE_START + FIXTURE_SEASON_SECONDS);
     assert_eq!(height(d, game_id, 1), stage());
     interact_with_state(
         d.games, || {
@@ -313,14 +273,8 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
         if spires {
             world_test_support::tests::registrar::learn_spire_lore(d, home, FIXTURE_START);
         }
-        pay(
-            d,
-            game_id,
-            DEEP_FOUNDATION,
-            1,
-            array![DeepShare { home: home.entity_id, troops: 1 }].span(),
-            stage(),
-            FIXTURE_START + 120,
+        build(
+            d, game_id, 1, array![DeepShare { home: home.entity_id, troops: 1 }].span(), stage(), FIXTURE_START + 120,
         );
         let (root, misted_site) = clear_mist_root(game_id, home_discovery(d, home), spires);
         for day in 0_u64..3 {
@@ -399,10 +353,9 @@ fn moons_project_each_battle_and_preserve_base_losses(blood: bool, pale: bool) {
     super::banes::train(d, home, FIXTURE_START);
     if pale {
         for tick in 1_u64..4 {
-            pay(
+            build(
                 d,
                 game_id,
-                DEEP_FOUNDATION,
                 1,
                 array![DeepShare { home: home.entity_id, troops: 1 }].span(),
                 stage(),
@@ -520,10 +473,9 @@ fn spoils_clear(category: u8) {
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     super::banes::train(d, home, FIXTURE_START);
     for tick in 1_u64..5 {
-        pay(
+        build(
             d,
             game_id,
-            DEEP_FOUNDATION,
             1,
             array![DeepShare { home: home.entity_id, troops: 1 }].span(),
             stage(),

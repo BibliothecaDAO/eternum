@@ -611,6 +611,23 @@
   line-height: 1.15;
   color: var(--app-muted);
 }
+.season-deck:not([data-cut="tall"]) .season-card__tiles:has(> :nth-child(5)) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.season-deck:not([data-cut="tall"]) .season-card__tiles:has(> :nth-child(5)) .season-card__tile {
+  flex-direction: row;
+  gap: 8px;
+  padding: 2px 12px 2px 6px;
+}
+.season-deck:not([data-cut="tall"]) .season-card__tiles:has(> :nth-child(5)) .season-card__tile > :first-child {
+  width: 44px;
+  height: 44px;
+}
+.season-deck:not([data-cut="tall"]) .season-card__tiles:has(> :nth-child(5)) .season-card__tile b {
+  order: 1;
+  margin-left: auto;
+}
 .season-card__depth {
   display: flex;
   align-items: center;
@@ -681,6 +698,12 @@
 /* A tall card is wider than it is tall for its tiles: the four kinds stand in one row. */
 .season-deck[data-cut="tall"] .season-card[data-card="sites"] .season-card__tiles {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.season-deck[data-cut="tall"] .season-card[data-card="sites"] .season-card__tiles:has(> :nth-child(5)) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.season-deck[data-cut="tall"] .season-card__tiles:has(> :nth-child(5)) > :last-child {
+  grid-column: auto;
 }
 .season-deck[data-cut="tall"] .season-card__tile b {
   font-size: 34px;

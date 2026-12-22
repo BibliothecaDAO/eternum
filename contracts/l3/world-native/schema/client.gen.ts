@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "af2da3be60cafb3286505988f8f2d86fef9ea89cdd71afeb7e650ebf0f660b39";
+export const nativeFactSchemaIdentity = "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -33,7 +33,10 @@ export const nativeIdentifiers = {
     "DEEP_GUARD_SLOTS": 4
   },
   "ring": {
+    "SURFACE": 0,
     "VEIL": 1,
+    "HOLLOW": 2,
+    "DEEP": 3,
     "RING_COUNT": 3,
     "DARK": 4
   },
@@ -62,6 +65,30 @@ export const nativeIdentifiers = {
     "SECOND_WIND_STAGE": 2,
     "PALE_MOON_STAGE": 3,
     "SPOILS_STAGE": 4
+  },
+  "achievement": {
+    "CROWN": 1,
+    "BUILDER": 2,
+    "SCHOLAR": 3,
+    "GARDENER": 4,
+    "FIGHTER": 5,
+    "OATHKEEPER": 6,
+    "WELL_FINDER": 7,
+    "TACTICIAN": 8,
+    "EXPLORER": 9,
+    "CHAMPION": 10,
+    "SLAYER": 11,
+    "CONQUEROR": 12,
+    "SEEKER": 13,
+    "RELIC_MASTER": 14,
+    "BREAKER": 15,
+    "ARCHIVIST": 16,
+    "ALTAR_GUARD": 17,
+    "MINER": 18,
+    "ALLY": 19,
+    "RAIDER": 20,
+    "DUELIST": 21,
+    "WARLORD": 22
   },
   "arrival": {
     "SLOTS_PER_DAY": 48
@@ -163,6 +190,7 @@ export enum NativeStructureCategory {
   Beasts = 11,
   DeepSite = 12,
   VeilBoss = 13,
+  DeepShadow = 14,
 }
 /** Tile occupiers named in src/taxonomy.cairo. */
 export enum NativeTileOccupier {
@@ -197,6 +225,7 @@ export enum NativeTileOccupier {
   DeepSite = 46,
   SupplyPost = 47,
   VeilBoss = 48,
+  DeepShadow = 49,
   Rift = 42,
   Ruin = 43,
   Beasts = 44,
@@ -239,6 +268,8 @@ export interface NativeRows {
   DepositSource: { readonly game_id: number; readonly chain: bigint; readonly ledger: bigint; readonly signer: bigint; readonly epoch: bigint };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
   VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly kind: "Hydra" | "Wyvern" | "Ammit" | "Kappa" | "Kitsune" | "Basilisk"; readonly points: number; readonly troops_counted: bigint; readonly site_id: bigint; readonly beaten: boolean };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number; readonly venom: number; readonly venom_tick: bigint; readonly charm: number; readonly shield: bigint; readonly inferno_foe: bigint; readonly inferno_hits: number };
+  DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly site_id: bigint; readonly beaten: boolean; readonly joining: bigint };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number; readonly opened: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
@@ -261,6 +292,8 @@ export interface NativeRows {
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
   BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number; readonly count: bigint };
+  Renown: { readonly game_id: number; readonly entity_id: bigint; readonly earned: bigint; readonly quests: number };
   GlorySpent: { readonly game_id: number; readonly entity_id: bigint; readonly spent: bigint };
   GloryDay: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly won: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
@@ -364,6 +397,8 @@ export interface NativeKeys {
   DepositSource: { readonly game_id: number };
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number };
   VeilBoss: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
+  PowerEffects: { readonly game_id: number; readonly entity_id: bigint; readonly slot: number };
+  DeepShadow: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   ExpeditionDark: { readonly game_id: number; readonly alt: boolean; readonly col: number; readonly row: number };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint };
   FragmentCredit: { readonly game_id: number; readonly id: bigint };
@@ -386,6 +421,8 @@ export interface NativeKeys {
   RaceRules: { readonly game_id: number };
   BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
+  Achievement: { readonly game_id: number; readonly entity_id: bigint; readonly achievement: number };
+  Renown: { readonly game_id: number; readonly entity_id: bigint };
   GlorySpent: { readonly game_id: number; readonly entity_id: bigint };
   GloryDay: { readonly game_id: number; readonly entity_id: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
@@ -602,6 +639,49 @@ export const nativeFactModels = {
       },
       "value": "unused",
       "meaning": "No army of this home has landed in the Veil on this day."
+    }
+  },
+  "PowerEffects": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "slot": "u8",
+      "venom": "u8",
+      "venom_tick": "u64",
+      "charm": "u8",
+      "shield": "u128",
+      "inferno_foe": "u64",
+      "inferno_hits": "u8"
+    },
+    "absence": {
+      "parent": "GameRegistry",
+      "value": "zero",
+      "meaning": "This army or guard carries no effect of a Veil boss's power.",
+      "parentKeys": {
+        "game_id": "game_id"
+      }
+    }
+  },
+  "DeepShadow": {
+    "keys": [
+      "game_id",
+      "aspect",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "aspect": "u8",
+      "day": "u64",
+      "site_id": "u64",
+      "beaten": "boolean",
+      "joining": "u128"
     }
   },
   "ExpeditionDark": {
@@ -966,6 +1046,51 @@ export const nativeFactModels = {
       "parent": "Structure",
       "value": "zero",
       "meaning": "This home has earned no Glory or height contribution yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Achievement": {
+    "keys": [
+      "game_id",
+      "entity_id",
+      "achievement"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "achievement": "u8",
+      "count": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has counted nothing for this yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "Renown": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "earned": "u128",
+      "quests": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has earned no achievement Glory and done no daily quest yet.",
       "parentKeys": {
         "game_id": "game_id",
         "entity_id": "entity_id"
@@ -2973,6 +3098,16 @@ export const nativeSyncScopes = {
   "RaceRules": "shared",
   "BlitzRules": "shared",
   "RaceMember": "shared",
+  "Achievement": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "Renown": {
+    "entities": [
+      "entity_id"
+    ]
+  },
   "GlorySpent": "shared",
   "GloryDay": {
     "entities": [
@@ -3221,7 +3356,7 @@ export const nativeSyncScopes = {
     "epoch": "epoch"
   },
   "VeilBoss": {
-    "realms": [
+    "entities": [
       "structure_id"
     ],
     "epoch": "epoch"
@@ -3245,12 +3380,18 @@ export const nativeSyncScopes = {
       "explorer_id"
     ]
   },
+  "PowerEffects": {
+    "entities": [
+      "entity_id"
+    ]
+  },
   "AspectActivity": "shared",
   "DeepTick": "shared",
   "DeepSite": "shared",
   "DeepDay": "shared",
   "GarrisonSlot": "shared",
   "DeepArmy": "shared",
+  "DeepShadow": "shared",
   "ArmySlot": {
     "entities": [
       "structure_id"

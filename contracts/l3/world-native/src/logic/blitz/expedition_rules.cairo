@@ -20,3 +20,11 @@ pub fn depth_rules(_depth: u8) -> DepthRules {
 pub fn veil_boss_rules() -> crate::veil_boss::VeilBossRules {
     panic!("Blitz has no depth rules")
 }
+
+pub fn deep_shadow_rules() -> crate::deep::DeepShadowRules {
+    panic!("Blitz has no depth rules")
+}
+
+pub fn stragglers_per_relic() -> u8 {
+    panic!("Blitz has no depth rules")
+}

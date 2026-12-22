@@ -1,8 +1,8 @@
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess};
 use crate::fragments::{
-    BuyItem, FragmentCredit, GiftSealBought, OfferRepeat, PackCredit, SealCredit, ShopItemKind, ShopPackId, SpendGlory,
-    UseItem, is_season_item, item_kind_id, item_price, offer, offered_items, pack_id_index, pack_of,
+    BuyItem, FragmentCredit, GiftSealBought, OfferRepeat, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem,
+    is_season_item, item_kind_id, item_price, offer, offered_items, pack_id_index, pack_of,
     quest_boost_seconds,
 };
 use crate::stamina::{StaminaSourceTrait, StaminaTrait};
@@ -148,16 +148,6 @@ pub fn buy_item(game_id: u32, actor: ContractAddress, command: BuyItem, context:
     let next = checked_item_sum(item_count(game_id, actor, command.item_kind), command.quantity);
     spend(game_id, actor, cost);
     write_item_count(game_id, actor, command.item_kind, next);
-}
-
-pub fn spend_glory(game_id: u32, actor: ContractAddress, command: SpendGlory, context: crate::commands::ActionContext) {
-    let execution = crate::commands::execution_context(game_id, context);
-    crate::game::assert_playing(execution.game.unbox(), context.timestamp);
-    assert!(command.amount >= 1, "invalid glory amount");
-    let home = crate::resources::ResourceKey { game_id, entity_id: command.home };
-    assert!(crate::logic::structures::owner(home) == actor, "glory is spent by its home's owner");
-    crate::logic::race::spend_glory(home, command.amount * crate::rules::RESOURCE_PRECISION);
-    add(game_id, actor, command.amount);
 }
 
 fn grant_pack_contents(game_id: u32, account: ContractAddress, pack: ShopPackId, timestamp: u64) {

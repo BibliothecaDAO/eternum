@@ -4,6 +4,7 @@ import { type NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { readTroopStaminaRules, staminaAt, type TroopStaminaRules } from "../managers/troop-stamina";
+import { NO_STANCE, sameStance, staminaDrained, stanceAfter, strengthBps, takeHit, type Stance } from "./boss-powers";
 import { landEdge } from "./land-edge";
 import {
   add,
@@ -102,6 +103,8 @@ interface ExchangeContext {
   attackerOaths: number;
   defenderOaths: number;
   attackerTwin: ExchangeTroops | null;
+  attackerStance?: Stance;
+  defenderStance?: Stance;
   ambush?: boolean;
 }
 
@@ -138,6 +141,8 @@ type ExchangeResult =
       defenderLoss: bigint;
       attacker: ExchangeTroops;
       defender: ExchangeTroops;
+      attackerStance: Stance;
+      defenderStance: Stance;
     };
 
 const BPS_100 = unscaled(10_000);
@@ -146,6 +151,7 @@ const REFUND_FLOOR = fixed(46116860184273879040n);
 const REFUND_CEILING = fixed(184467440737095516160n);
 
 const percent = (numerator: number): Fixed => div(fixed(BigInt(numerator)), fixed(100n));
+const bps = (numerator: number): Fixed => div(fixed(BigInt(numerator)), fixed(10_000n));
 
 export const resolveExchange = (
   attacker: ExchangeTroops,
@@ -155,6 +161,7 @@ export const resolveExchange = (
 ): ExchangeResult => {
   if (attacker.count === 0n || defender.count === 0n) return { ok: false, refusal: "no-troops" };
   const now = context.timestamp;
+  const { attackerStance = NO_STANCE, defenderStance = NO_STANCE } = context;
   const attackerCooldownEnd = Math.max(attacker.battle_cooldown_end, now);
   const defenderCooldownEnd = Math.max(defender.battle_cooldown_end, now);
   if (attackerCooldownEnd > now) return { ok: false, refusal: "cooldown" };
@@ -181,7 +188,7 @@ export const resolveExchange = (
     attackerSkillMultiplier: oathSkillMultiplier(context.attackerOaths, attackerStamina - attackStamina),
   });
   const twin = context.attackerTwin
-    ? exchangeDamage(context.attackerTwin, defender, { ...context, attackerOaths: 0 }, rules, {
+    ? exchangeDamage(context.attackerTwin, defender, { ...withoutPowers(context), attackerOaths: 0 }, rules, {
         defenderCooldownMultiplier,
         defenderStaminaMultiplier,
         attackerSkillMultiplier: ONE,
@@ -197,8 +204,12 @@ export const resolveExchange = (
     toWhole(round(damage.attacker)) * RESOURCE_PRECISION_BIGINT +
     oathTwinDamage(context.attackerOaths, toWhole(round(twin)) * RESOURCE_PRECISION_BIGINT);
   const defenderDamage = toWhole(round(damage.defender)) * RESOURCE_PRECISION_BIGINT;
-  const attackerLoss = defenderDamage < attacker.count ? defenderDamage : attacker.count;
-  const defenderLoss = attackerDamage < defender.count ? attackerDamage : defender.count;
+  const attackerHit = takeHit(attacker.count, attackerStance.shield, defenderDamage, defenderStance);
+  const defenderHit = takeHit(defender.count, defenderStance.shield, attackerDamage, attackerStance);
+  const attackerLoss = attackerHit.lost;
+  const defenderLoss = defenderHit.lost;
+  const attackerDrain = defenderDamage > 0n ? staminaDrained(attackerStance, defenderStance) : 0n;
+  const defenderDrain = attackerDamage > 0n ? staminaDrained(defenderStance, attackerStance) : 0n;
   if (defenderLoss === defender.count && attackerLoss < attacker.count) {
     const refund = BigInt(oathFuryRefund(context.attackerOaths, Number(attackStamina)));
     attackerStaminaLoss -= refund < attackerStaminaLoss ? refund : attackerStaminaLoss;
@@ -211,19 +222,39 @@ export const resolveExchange = (
     attacker: afterExchange(
       attacker,
       attackerLoss,
-      attackerStamina - attackerStaminaLoss,
+      drain(attackerStamina - attackerStaminaLoss, attackerDrain),
       attackerBar,
       attackerCooldownEnd + exchangeCooldown(rules.cooldownSeconds, damage.attacker, damage.defender),
     ),
     defender: afterExchange(
       defender,
       defenderLoss,
-      defenderStamina - defenderStaminaLoss,
+      drain(defenderStamina - defenderStaminaLoss, defenderDrain),
       defenderBar,
       defenderCooldownEnd + exchangeCooldown(rules.cooldownSeconds, damage.defender, damage.attacker),
     ),
+    attackerStance: stanceAfter(attackerStance, defenderStance, {
+      shield: attackerHit.shield,
+      struck: defenderDamage > 0n,
+      hit: attackerDamage > 0n,
+      foeLives: defenderLoss < defender.count,
+    }),
+    defenderStance: stanceAfter(defenderStance, attackerStance, {
+      shield: defenderHit.shield,
+      struck: attackerDamage > 0n,
+      hit: defenderDamage > 0n,
+      foeLives: attackerLoss < attacker.count,
+    }),
   };
 };
+
+const withoutPowers = (context: ExchangeContext): ExchangeContext => ({
+  ...context,
+  attackerStance: NO_STANCE,
+  defenderStance: NO_STANCE,
+});
+
+const drain = (stamina: bigint, drained: bigint): bigint => (stamina > drained ? stamina - drained : 0n);
 
 const afterExchange = (
   troops: ExchangeTroops,
@@ -303,11 +334,20 @@ const exchangeDamage = (
     defenderDamage,
     oathDamageMultiplier(context.defenderOaths, context.attackerOaths, context.attackerIsStructureGuard),
   );
+  const { attackerStance = NO_STANCE, defenderStance = NO_STANCE } = context;
+  attackerDamage = mul(attackerDamage, bps(strengthBps(attackerStance)));
+  defenderDamage = mul(defenderDamage, bps(strengthBps(defenderStance)));
   const firstStrike = firstStrikeOf(attacker, defender, context, family);
   if (firstStrike === "attacker") {
-    defenderDamage = mul(defenderDamage, survivingFraction(defenderTroops, attackerDamage));
+    defenderDamage = mul(
+      defenderDamage,
+      fractionAfterFirstStrike(defender.count, defenderStance.shield, attackerDamage, attackerStance),
+    );
   } else if (firstStrike === "defender") {
-    attackerDamage = mul(attackerDamage, survivingFraction(attackerTroops, defenderDamage));
+    attackerDamage = mul(
+      attackerDamage,
+      fractionAfterFirstStrike(attacker.count, attackerStance.shield, defenderDamage, defenderStance),
+    );
   }
   return { attacker: attackerDamage, defender: defenderDamage, firstStrike };
 };
@@ -320,6 +360,16 @@ const firstStrikeOf = (
 ): FirstStrikeSide => {
   if (context.ambush) return "attacker";
   return family.bowsStrikeFirst ? resolveFirstStrike(attacker.category, defender.category) : null;
+};
+
+const fractionAfterFirstStrike = (count: bigint, shield: bigint, damage: Fixed, by: Stance): Fixed => {
+  if (by.power?.kind === "Basilisk") {
+    const dealt = toWhole(round(damage)) * RESOURCE_PRECISION_BIGINT;
+    if (takeHit(count, shield, dealt, by).lost === count) return ZERO;
+  }
+  const absorbed = unscaled(shield / RESOURCE_PRECISION_BIGINT);
+  if (lte(damage, absorbed)) return ONE;
+  return survivingFraction(unscaled(count / RESOURCE_PRECISION_BIGINT), sub(damage, absorbed));
 };
 
 const survivingFraction = (troops: Fixed, damage: Fixed): Fixed =>
@@ -359,9 +409,11 @@ const refundMultiplier = (dealt: Fixed, taken: Fixed): Fixed => {
 };
 
 const exchangeChangesNothing = (
-  before: { attacker: ExchangeTroops; defender: ExchangeTroops },
-  after: { attacker: ExchangeTroops; defender: ExchangeTroops },
+  before: Extract<ExchangeResult, { ok: true }>,
+  after: Extract<ExchangeResult, { ok: true }>,
 ): boolean =>
+  sameStance(before.attackerStance, after.attackerStance) &&
+  sameStance(before.defenderStance, after.defenderStance) &&
   (["attacker", "defender"] as const).every(
     (side) => after[side].count === before[side].count && after[side].stamina.amount === before[side].stamina.amount,
   );
@@ -380,6 +432,7 @@ export type FightForecast =
       staminaSpent: bigint;
       attacker: ExchangeTroops;
       defender: ExchangeTroops;
+      attackerStance: Stance;
     };
 
 /**
@@ -401,7 +454,8 @@ export const forecastFight = (
   let attackerLoss = first.attackerLoss;
   let defenderLoss = first.defenderLoss;
   while (state.attacker.count > 0n && state.defender.count > 0n) {
-    const next = resolveExchange(state.attacker, state.defender, context, rules);
+    const { attackerStance, defenderStance } = state;
+    const next = resolveExchange(state.attacker, state.defender, { ...context, attackerStance, defenderStance }, rules);
     if (!next.ok) {
       stoppedBy = next.refusal;
       break;
@@ -423,5 +477,6 @@ export const forecastFight = (
     staminaSpent: startingStamina - state.attacker.stamina.amount,
     attacker: state.attacker,
     defender: state.defender,
+    attackerStance: state.attackerStance,
   };
 };

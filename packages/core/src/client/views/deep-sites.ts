@@ -5,6 +5,7 @@ import { nativeRuleConstants } from "../../../../../contracts/l3/world-native/sc
 import type { NativeFactStore } from "../native-fact-store";
 import { configManager } from "../../managers/config-manager";
 import { troopsAfterDeepTicks, type ArmyRelicEffect } from "../../utils/army-relics";
+import { guardAfterVenom, powerEffects, venomLoss } from "../../utils/boss-powers";
 import { dayAtIndex } from "../../utils/days";
 import { type DeepRates, deepSiteRates } from "../../utils/deep";
 import { mapDay, readExpeditionRules } from "../../utils/expeditions";
@@ -36,6 +37,7 @@ export interface DeepGarrison {
   home: bigint;
   oaths: number;
   antidote?: ArmyRelicEffect;
+  venom: number;
   troops: NativeRows["Guard"]["troops"];
 }
 
@@ -117,7 +119,7 @@ function deepSiteView(
   if (!kind) throw new Error(`Unknown site kind ${site.kind}`);
   const gameId = site.game_id;
   const rates = deepSiteRates(store, site);
-  const { current, guard, troops, category } = todaysBeast(store, today, site, rates.guard);
+  const { current, guard, troops, category } = todaysBeast(store, today, site, rates.guard, timestamp);
   return {
     gameId,
     id: site.entity_id,
@@ -145,7 +147,13 @@ export function sitePay(pay: NativeRows["DeepRules"]["building_pay"], ring: numb
   return ring === 0 ? pay.center : pay.ring;
 }
 
-function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["DeepSite"], full: bigint) {
+function todaysBeast(
+  store: NativeFactStore,
+  today: DeepDay,
+  site: NativeRows["DeepSite"],
+  full: bigint,
+  timestamp: number,
+) {
   if (site.day > BigInt(today.index)) throw new Error("Deep site is ahead of the game clock");
   const current = site.day === BigInt(today.index);
   const beast = today.rules.beasts[site.kind];
@@ -156,7 +164,9 @@ function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["D
   if (site.aspect !== 0) return { current, guard: store.get("Guard", key), troops: 0n, category };
   const guard = store.get("Guard", key);
   if (!guard && !store.absenceKnown("Guard", key).known) throw new Error("Deep beast is unknown");
-  return { current, guard, troops: guard?.troops.count ?? 0n, category: guard?.troops.category ?? category };
+  if (!guard) return { current, guard, troops: 0n, category };
+  const troops = { ...guard.troops, count: guardAfterVenom(store, guard, guard.troops.count, timestamp) };
+  return { current, guard: { ...guard, troops }, troops: troops.count, category: troops.category };
 }
 
 export { homeAspect } from "../../utils/army-opponents";
@@ -193,8 +203,10 @@ function readGarrisons(
         structure_id: site.entity_id,
         slot,
       });
-      const count = troopsAfterDeepTicks(troops.count, oaths, poison, antidote, paid, tick, interval);
-      return { slot, home, oaths, antidote, troops: { ...troops, count } };
+      const venom = powerEffects(store, gameId, { id: site.entity_id, slot })?.venom ?? 0;
+      const loss = poison + venomLoss(venom);
+      const count = troopsAfterDeepTicks(troops.count, oaths, loss, antidote, paid, tick, interval);
+      return { slot, home, oaths, antidote, venom, troops: { ...troops, count } };
     })
     .filter(({ troops }) => troops.count > 0n);
 }

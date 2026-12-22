@@ -99,7 +99,7 @@ pub fn expire_home_armies(home: ResourceKey, context: ExecutionContext) {
 
 fn settle_expired(
     key: ExplorerKey, mut explorer: ExplorerTroops, context: ExecutionContext,
-) -> Option<crate::resources::ResourceAmount> {
+) -> Option<crate::resources::ReturningArmy> {
     let current_day = today(context.game.unbox(), context.timestamp);
     assert!(require(key) < current_day, "army has not expired");
     explorer = crate::logic::army_slots::resolve(key, explorer, None);
@@ -109,9 +109,12 @@ fn settle_expired(
     }
     crate::logic::troops::end_explorer(key, explorer, false);
     Some(
-        crate::resources::ResourceAmount {
-            resource_type: crate::troops::stock_resource(explorer.troops.category, explorer.troops.tier),
-            amount: explorer.troops.count,
+        crate::resources::ReturningArmy {
+            troops: crate::resources::ResourceAmount {
+                resource_type: crate::troops::stock_resource(explorer.troops.category, explorer.troops.tier),
+                amount: explorer.troops.count,
+            },
+            from_deep: crate::logic::deep::contains(key.game_id, explorer.coord),
         },
     )
 }

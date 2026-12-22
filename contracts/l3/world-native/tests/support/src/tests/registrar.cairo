@@ -540,8 +540,12 @@ pub fn stand_in_ring(d: super::Deployment, key: ExplorerKey, layer: u8, ring: u8
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
     let surface = crate::expeditions::region_center(army.coord, spacing);
-    let bands = (Into::<u8, u32>::into(layer) + 4 - surface.y / spacing % 4) % 4;
-    let center = crate::troops::Coord { y: surface.y + bands * spacing, ..surface };
+    let center = if layer == crate::expeditions::HOLLOW {
+        aspect_hollow(d, ResourceKey { game_id: key.game_id, entity_id: army.owner }, surface)
+    } else {
+        let bands = (Into::<u8, u32>::into(layer) + 4 - surface.y / spacing % 4) % 4;
+        crate::troops::Coord { y: surface.y + bands * spacing, ..surface }
+    };
     let outward: u32 = if layer == 0 || ring == crate::expeditions::DARK {
         ring.into()
     } else {
@@ -557,6 +561,12 @@ pub fn stand_in_ring(d: super::Deployment, key: ExplorerKey, layer: u8, ring: u8
     assert_eq!(snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(next)), ring);
 }
 #[cfg(not(feature: "blitz"))]
+pub fn aspect_hollow(d: super::Deployment, home: ResourceKey, stands: crate::troops::Coord) -> crate::troops::Coord {
+    let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
+    let aspect = snforge_std::interact_with_state(d.games, || crate::logic::aspects::home_aspect(home));
+    crate::expeditions::hollow(spacing, aspect, crate::expeditions::region_day(stands, spacing))
+}
+#[cfg(not(feature: "blitz"))]
 pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guard: u128) {
     let ring = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(coord));
     assert!(ring != crate::expeditions::DARK, "the fixture's site stands inside the rings");
@@ -570,13 +580,13 @@ pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guar
     );
 }
 #[cfg(not(feature: "blitz"))]
-pub fn raise_veil_boss(d: super::Deployment, home: ResourceKey, center: crate::troops::Coord, timestamp: u64) -> u64 {
+pub fn raise_guardian(d: super::Deployment, home: ResourceKey, center: crate::troops::Coord, timestamp: u64) -> u64 {
     let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, home.game_id) };
     start_cheat_caller_address(d.games, d.games);
     let site = snforge_std::interact_with_state(
         d.games,
         || {
-            crate::logic::discovery::raise_veil_boss(home, center, crate::commands::action_context(context));
+            crate::logic::discovery::raise_guardian(home, center, crate::commands::action_context(context));
             crate::logic::map::occupancy(crate::geometry::tile_key(home.game_id, center)).unwrap().entity_id
         },
     );

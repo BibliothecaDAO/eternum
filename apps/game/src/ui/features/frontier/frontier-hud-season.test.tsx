@@ -1,4 +1,3 @@
-import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { SeasonOver } from "@/shell/season-tab/season-over";
 import { mapRouteHex } from "@/play/navigation/play-route";
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
@@ -16,7 +15,6 @@ import { configManager, Position, readExpeditionRules, setBlockTimestampSource }
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { wire as wireFact } from "@/testing/frontier/facts";
-import { HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
@@ -72,7 +70,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
     address: `0x${(0xa00 + rank).toString(16)}`,
     structure_id: String(900 + rank),
     rank,
-    sites_cleared: { total: 10 - rank, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
+    sites_cleared: { total: 10 - rank, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
     chests_earned: 0,
     rewards: { lords: "0", essence: "0", labor: "0" },
     deepest_depth: depth,
@@ -116,7 +114,7 @@ const openSeasonWith = async (prize: unknown) => {
     address,
     structure_id: String(900 + rank),
     rank,
-    sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
+    sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
     chests_earned: 0,
     rewards: { lords: "0", essence: "0", labor: "0" },
     deepest_depth: 1,
@@ -790,12 +788,9 @@ it.each([1920, 390])(
   },
 );
 
-it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
+it("shows the Season Glory won inside the desktop Season button, nothing at zero, and on a phone on the Season page its tab opens, not in the top bar", async () => {
   const { formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
-  const altarId = siteId(HELD_SITE);
-  const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-  const pay = deepSitesInLab(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
 
   viewport.set(1440);
   scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });
@@ -825,43 +820,21 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   const desktopSeason = () =>
     host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
   expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-  expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.hudGlory.tip(1250));
+  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.deep.glory(1250));
 
-  const allySlotKey = scenario.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: altarId, slot: 1 })!;
-  const allyGuardKey = scenario.store.wireKeyOf("Guard", { game_id: 1, structure_id: altarId, slot: 1 })!;
-  const sampleGuard = scenario.store.require("Guard", { game_id: 1, structure_id: altarId, slot: 1 });
-  await act(async () =>
-    scenario.store.applyFacts([
-      { model: "GarrisonSlot", key: allySlotKey, value: null },
-      { model: "Guard", key: allyGuardKey, value: null },
-    ] as never),
-  );
-  expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
-
-  await act(async () =>
-    scenario.store.applyFacts([
-      {
-        model: "GarrisonSlot",
-        key: "0xf901",
-        value: { game_id: 1, structure_id: String(altarId), slot: 0, home: "7" },
-      },
-      {
-        model: "Guard",
-        key: "0xf902",
-        value: wireFact({
-          game_id: 1,
-          structure_id: altarId,
-          slot: 0,
-          troops: { ...sampleGuard.troops, count: 500n * RESOURCE_PRECISION_BIGINT },
-          destroyed_tick: 0,
-          oaths: 0,
-        }),
-      },
-    ] as never),
-  );
-  expect(desktopSeason().querySelector("[data-glory-live]")).not.toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.hudGlory.earningTip(1250, pay * (60 / interval)));
+  const won = scenario.store.require("RaceMember", { game_id: 1, entity_id: 7n });
+  const winGlory = (glory: bigint) =>
+    act(async () =>
+      scenario.store.applyFacts([
+        { model: "RaceMember", key: scenario.store.wireKeyOf("RaceMember", won)!, value: wireFact({ ...won, glory }) },
+      ] as never),
+    );
+  await winGlory(0n);
+  expect(desktopSeason().getAttribute("data-glory")).toBeNull();
+  expect(desktopSeason().getAttribute("data-tip")).toBeNull();
+  expect(desktopSeason().textContent).toBe(wordTable.seasonWord);
+  await winGlory(1250n * RESOURCE_PRECISION_BIGINT);
+  expect(desktopSeason().getAttribute("data-glory")).toBe("true");
 
   await act(async () => desktopSeason().click());
   expect(host.querySelector(SEASON_PAGE)).not.toBeNull();

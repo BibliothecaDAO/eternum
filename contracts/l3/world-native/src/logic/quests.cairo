@@ -183,7 +183,6 @@ pub mod QuestState {
             if crate::logic::banes::won(home, day) && self.data.banes.bonus_grants.read(key).is_none() {
                 let grant = self.grant_reward(home, actor, progress.completed_level, context);
                 self.record_bane_grant(day, grant);
-                crate::logic::glory::bane_day_done(home, context.timestamp);
             }
         }
     }
@@ -280,6 +279,9 @@ pub mod QuestState {
                         values: array![progress.progress.into(), progress.completed_level.into()].span(),
                     },
                 );
+            if progress.completed_level != 0 {
+                crate::logic::achievements::quest_done(home);
+            }
         }
     }
 }

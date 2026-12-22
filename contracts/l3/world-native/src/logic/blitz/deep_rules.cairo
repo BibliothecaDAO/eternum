@@ -15,3 +15,7 @@ pub fn ring_sites(_size: u8, _ring: u8) -> Span<u8> {
 pub fn is_ranged(_kind: u8) -> bool {
     panic!("this family has no Deep")
 }
+
+pub fn size_entered_by(_entries: u32) -> u8 {
+    panic!("this family has no Deep")
+}

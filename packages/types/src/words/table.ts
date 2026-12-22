@@ -107,6 +107,12 @@ const BEAST_NAMES = {
   darkFey: "Dark fey",
 } as const;
 
+const STRAGGLER_NAMES = {
+  Paladin: { one: "Corrupted Scout", other: "Corrupted Scouts" },
+  Knight: { one: "Corrupted Knight", other: "Corrupted Knights" },
+  Archer: { one: "Corrupted Archer", other: "Corrupted Archers" },
+} as const satisfies Record<TroopType, PluralForms>;
+
 const DEEP_BEAST_NAMES = {
   foundation: "Colossus",
   core: "Warlock",
@@ -129,35 +135,6 @@ const ARMY_RELIC_KIND_NAMES = {
   Plunder: "Plunder",
   StaminaRegen: "Stamina",
   Antidote: "Antidote",
-} as const;
-
-const REVERT_WORDS = {
-  refused: "The game refused this action.",
-  staleRelease: "The game was updated. Reload to keep playing.",
-  insufficientResources: "You do not have enough resources for this.",
-  tileOccupied: "That tile is taken. Pick another.",
-  deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
-  oathHeld: "Your Realm already holds that Oath today.",
-  refillsSpent:
-    "Another Stamina Refill would add 0 stamina to this army today. You keep it, and refills give a full bar again next game day.",
-  mapEdge: "That tile is past the edge of the map. Pick one inside it.",
-  buildingPlace: "You cannot build there. Pick another place.",
-  buildingClosed: "This building cannot be built in this match.",
-  buildingTop: "This building is at its highest level.",
-  noMaker: "None of your buildings makes this. Build one first.",
-  castleFirst: "Raise the castle first.",
-  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
-  armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
-  castleStays: "The castle cannot be destroyed.",
-  noRealm: "You hold no realm in this match.",
-  gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
-  seasonShopOnly: "Swords and Shields are sold in the season's shop.",
-  noBlitzSeason: "No Blitz season is open.",
-  campNotYours: "Only the camp's holder can settle it.",
-  notOneAccount: "Ask for one account's rating.",
-  notEnoughGlory: "This home does not hold that much Glory.",
-  gloryOwner: "Only the home's owner can spend its Glory.",
-  gloryAmount: "Spend at least 1 Glory.",
 } as const;
 
 const AGES = {
@@ -271,7 +248,35 @@ const STRUCTURE_NAMES = {
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
   [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
+  [StructureType.DeepShadow]: { one: "Deep Shadow", other: "Deep Shadows" },
 } as const satisfies Record<StructureType, PluralForms>;
+
+const REVERT_WORDS = {
+  refused: "The game refused this action.",
+  staleRelease: "The game was updated. Reload to keep playing.",
+  insufficientResources: "You do not have enough resources for this.",
+  tileOccupied: "That tile is taken. Pick another.",
+  deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
+  oathHeld: "Your Realm already holds that Oath today.",
+  refillsSpent:
+    "Another Stamina Refill would add 0 stamina to this army today. You keep it, and refills give a full bar again next game day.",
+  mapEdge: "That tile is past the edge of the map. Pick one inside it.",
+  buildingPlace: "You cannot build there. Pick another place.",
+  buildingClosed: "This building cannot be built in this match.",
+  buildingTop: "This building is at its highest level.",
+  noMaker: "None of your buildings makes this. Build one first.",
+  castleFirst: "Raise the castle first.",
+  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
+  armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
+  castleStays: "The castle cannot be destroyed.",
+  noRealm: "You hold no realm in this match.",
+  gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
+  seasonShopOnly: "Swords and Shields are sold in the season's shop.",
+  noBlitzSeason: "No Blitz season is open.",
+  campNotYours: "Only the camp's holder can settle it.",
+  notOneAccount: "Ask for one account's rating.",
+} as const;
 
 const MINE_NAMES = {
   [RIFT_MINE_KIND]: { one: "Rift", other: "Rifts" },
@@ -404,6 +409,7 @@ const en = {
   eternumMapNames: ETERNUM_MAP_NAMES,
   beastNames: BEAST_NAMES,
   deepBeastNames: DEEP_BEAST_NAMES,
+  stragglerNames: STRAGGLER_NAMES,
   deepCaptureLines: DEEP_CAPTURE_LINES,
   victory: VICTORY,
   armyLost: ARMY_LOST,

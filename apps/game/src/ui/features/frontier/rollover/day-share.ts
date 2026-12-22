@@ -21,6 +21,7 @@ export const DAY_MARKS = {
   Ruin: "🏛️",
   Beasts: "🐺",
   VeilBoss: "🐉",
+  DeepShadow: "👑",
   "army-lost": "💀",
   "guard-holds": "🛡️",
 } as const satisfies Record<DayMark, string>;
@@ -126,7 +127,7 @@ export const dayBestMoment = (best: DayBest): DayBestMoment => {
 };
 
 /** Which clear leads when two beat the same guard: the rarer site. */
-const SITE_RANK: Record<SiteKind, number> = { VeilBoss: 4, Ruin: 3, Rift: 2, Camp: 1, Beasts: 0 };
+const SITE_RANK: Record<SiteKind, number> = { DeepShadow: 5, VeilBoss: 4, Ruin: 3, Rift: 2, Camp: 1, Beasts: 0 };
 
 /** The day's best moment from the player's own stories of the day (usePlayerDay), and its reveals as the fallback. */
 export const dayBest = (stories: readonly DayStory[], reveals: number): DayBest => {

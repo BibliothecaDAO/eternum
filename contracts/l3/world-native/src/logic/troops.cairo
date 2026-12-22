@@ -148,6 +148,7 @@ pub mod TroopState {
         let previous = state.troops.explorers.entry((key.game_id, key.explorer_id)).owner.read();
         assert!(previous != 0, "missing explorer");
         write_home_membership(key, previous, 0);
+        crate::logic::boss_powers::remove_army(key);
         crate::logic::deep_armies::remove(key);
         crate::logic::army_days::remove(key);
         crate::logic::army_combat::remove(key);
@@ -441,6 +442,7 @@ pub mod TroopsLogic {
                     crate::commands::resource_context(game_context),
                 );
             crate::logic::troops::TroopState::update_troops(key, explorer.troops);
+            crate::logic::boss_powers::fill_army_shield(key, explorer.owner, explorer.troops.count);
         }
     }
 
@@ -491,6 +493,9 @@ pub mod TroopsLogic {
             crate::logic::troops::TroopState::create(
                 ExplorerKey { game_id, explorer_id: id },
                 crate::troops::ExplorerRecord { owner: command.structure_id, troops },
+            );
+            crate::logic::boss_powers::fill_army_shield(
+                ExplorerKey { game_id, explorer_id: id }, command.structure_id, command.amount,
             );
             self
                 .resources_dispatcher(game_id)

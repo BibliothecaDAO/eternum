@@ -1,4 +1,5 @@
 import { SITE_EFFECT_MODELS, readSiteEffects, effectiveGuardCount } from "../client/views/site-effects";
+import { guardAfterVenom } from "./boss-powers";
 import { currentResourceWeight } from "./deep";
 import { safeInteger } from "./safe-integer";
 import { inlineTroops, resolveExplorerTroops } from "../managers/troop-stamina";
@@ -18,6 +19,7 @@ import { divideByPrecision, gramToKg, nanogramToKg } from "./utils";
 import { getArmyName } from "./entities";
 import { getTileAt } from "./tile";
 import type { PlayerNameResolver } from "./entities";
+import { getBlockTimestamp } from "./timestamp";
 import { isViewerOwner } from "./viewer";
 
 export const getExplorerOwner = (store: NativeFactStore, explorer: NativeRows["ExplorerTroops"]): bigint =>
@@ -76,6 +78,7 @@ export const getGuardsByStructure = (
     if (!effects.known) return undefined;
     beastBps = effects.known.beastBps;
   }
+  const now = timestamp ?? getBlockTimestamp().currentDefaultTick;
   const delay = configManager.getTroopConfig().troop_limit_config.guard_resurrection_delay;
   const tickSeconds = configManager.getTick(TickIds.Armies);
   const slots = Array.from({ length: structure.base.troop_max_guard_count }, (_, slot) =>
@@ -90,7 +93,10 @@ export const getGuardsByStructure = (
             slot: guard.slot,
             oaths: guard.oaths,
             troops: inlineTroops(
-              { ...guard.troops, count: effectiveGuardCount(guard.troops.count, beastBps) },
+              {
+                ...guard.troops,
+                count: effectiveGuardCount(guardAfterVenom(store, guard, guard.troops.count, now), beastBps),
+              },
               store.require("SliceRules", { game_id: structure.game_id }),
             ),
             destroyedTick: guard.destroyed_tick,

@@ -59,6 +59,16 @@
     "RaceRules": "shared",
     "BlitzRules": "shared",
     "RaceMember": "shared",
+    "Achievement": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "Renown": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "GlorySpent": "shared",
     "GloryDay": {
       "entities": [
@@ -307,7 +317,7 @@
       "epoch": "epoch"
     },
     "VeilBoss": {
-      "realms": [
+      "entities": [
         "structure_id"
       ],
       "epoch": "epoch"
@@ -331,12 +341,18 @@
         "explorer_id"
       ]
     },
+    "PowerEffects": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "AspectActivity": "shared",
     "DeepTick": "shared",
     "DeepSite": "shared",
     "DeepDay": "shared",
     "GarrisonSlot": "shared",
     "DeepArmy": "shared",
+    "DeepShadow": "shared",
     "ArmySlot": {
       "entities": [
         "structure_id"
@@ -429,7 +445,8 @@
     "Ruin": 10,
     "Beasts": 11,
     "DeepSite": 12,
-    "VeilBoss": 13
+    "VeilBoss": 13,
+    "DeepShadow": 14
   },
   "tileOccupiers": {
     "None": 0,
@@ -463,6 +480,7 @@
     "DeepSite": 46,
     "SupplyPost": 47,
     "VeilBoss": 48,
+    "DeepShadow": 49,
     "Rift": 42,
     "Ruin": 43,
     "Beasts": 44

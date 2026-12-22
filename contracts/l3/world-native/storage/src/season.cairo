@@ -5,6 +5,8 @@ use starknet::storage::Map;
 pub struct SeasonPointsStorage {
     pub aspect_heights: Map<(u32, u8), u32>,
     pub race_members: Map<(u32, u64), (u128, u128)>,
+    pub achievements: Map<(u32, u64, u8), u128>,
+    pub renown: Map<(u32, u64), (u128, u16)>,
     pub glory_spent: Map<(u32, u64), u128>,
     pub account_glory: Map<ContractAddress, u128>,
     pub carried_glory: Map<ContractAddress, u128>,

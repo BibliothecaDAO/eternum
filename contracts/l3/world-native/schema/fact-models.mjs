@@ -591,6 +591,45 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::boss_powers::PowerEffectsKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "entity_id", type: "core::integer::u64" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::boss_powers::PowerEffects",
+    members: [
+      { name: "venom", type: "core::integer::u8" },
+      { name: "venom_tick", type: "core::integer::u64" },
+      { name: "charm", type: "core::integer::u8" },
+      { name: "shield", type: "core::integer::u128" },
+      { name: "inferno_foe", type: "core::integer::u64" },
+      { name: "inferno_hits", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepShadowKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "aspect", type: "core::integer::u8" },
+      { name: "day", type: "core::integer::u64" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepShadow",
+    members: [
+      { name: "site_id", type: "core::integer::u64" },
+      { name: "beaten", type: "core::bool" },
+      { name: "joining", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::deep::DeepArmy",
     members: [{ name: "last_tick", type: "core::integer::u64" }],
   },
@@ -1292,6 +1331,14 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This home has earned no Glory or height contribution yet.",
       };
+    if (row.name === "Achievement")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has counted nothing for this yet." };
+    if (row.name === "Renown")
+      row.absence = {
+        parent: "Structure",
+        value: "zero",
+        meaning: "This home has earned no achievement Glory and done no daily quest yet.",
+      };
     if (row.name === "GlorySpent")
       row.absence = { parent: "Structure", value: "zero", meaning: "This home has spent no Glory yet." };
     if (row.name === "GloryDay")
@@ -1312,6 +1359,12 @@ export function defineFactModels({ struct, model: declare }) {
         parentKeys: { entity_id: "structure_id" },
         value: "unused",
         meaning: "No army of this home has landed in the Veil on this day.",
+      };
+    if (row.name === "PowerEffects")
+      row.absence = {
+        parent: "GameRegistry",
+        value: "zero",
+        meaning: "This army or guard carries no effect of a Veil boss's power.",
       };
     if (row.name === "ArmyDiscovery")
       row.absence = {
@@ -1437,6 +1490,8 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
     model("VeilBoss", "game", struct("expeditions::ExpeditionDiscoveryKey"), struct("veil_boss::VeilBoss")),
+    model("PowerEffects", "game", struct("boss_powers::PowerEffectsKey"), struct("boss_powers::PowerEffects")),
+    model("DeepShadow", "game", struct("deep::DeepShadowKey"), struct("deep::DeepShadow")),
     model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
@@ -1606,6 +1661,16 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "points_to_win", type: "core::integer::u128" }],
     ),
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
+    model(
+      "Achievement",
+      "game",
+      [...struct("resources::ResourceKey"), { name: "achievement", type: "core::integer::u8" }],
+      [{ name: "count", type: "core::integer::u128" }],
+    ),
+    model("Renown", "game", struct("resources::ResourceKey"), [
+      { name: "earned", type: "core::integer::u128" },
+      { name: "quests", type: "core::integer::u16" },
+    ]),
     model("GlorySpent", "game", struct("resources::ResourceKey"), [{ name: "spent", type: "core::integer::u128" }]),
     model("GloryDay", "game", struct("resources::ResourceKey"), [
       { name: "day", type: "core::integer::u64" },
@@ -2176,6 +2241,8 @@ export const syncScopes = {
   RaceRules: "shared",
   BlitzRules: "shared",
   RaceMember: "shared",
+  Achievement: byEntity,
+  Renown: byEntity,
   GlorySpent: "shared",
   GloryDay: byEntity,
   AspectHyperstructure: "shared",
@@ -2235,16 +2302,18 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
-  VeilBoss: { realms: ["structure_id"], epoch: "epoch" },
+  VeilBoss: { entities: ["structure_id"], epoch: "epoch" },
   ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
+  PowerEffects: { entities: ["entity_id"] },
   AspectActivity: shared,
   DeepTick: shared,
   DeepSite: shared,
   DeepDay: shared,
   GarrisonSlot: shared,
   DeepArmy: shared,
+  DeepShadow: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
   TroopSlot: { entities: ["structure_id"] },
   RealmSlot: { entities: ["structure_id"] },

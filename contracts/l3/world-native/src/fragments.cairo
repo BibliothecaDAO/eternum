@@ -83,12 +83,6 @@ pub struct BuyItem {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct SpendGlory {
-    pub home: u64,
-    pub amount: u128,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct UseItem {
     pub item_kind: ShopItemKind,
     pub explorer_id: u64,
@@ -105,9 +99,6 @@ pub trait ISealShop<T> {
     fn buy_gift_seal(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
     fn buy_item(
         ref self: T, game_id: u32, actor: ContractAddress, command: BuyItem, context: crate::commands::ActionContext,
-    );
-    fn spend_glory(
-        ref self: T, game_id: u32, actor: ContractAddress, command: SpendGlory, context: crate::commands::ActionContext,
     );
 }
 

@@ -33,18 +33,18 @@ type ArchivedGameEntry = Omit<HeraldGameDirectoryEntry, "clock_scale" | "clock">
 
 type BoardEntry = HeraldFrontierLeaderboard["entries"][number];
 type ArchivedBoardEntry = Omit<BoardEntry, "sites_cleared"> & {
-  sites_cleared: Omit<BoardEntry["sites_cleared"], "veil_bosses">;
+  sites_cleared: Omit<BoardEntry["sites_cleared"], keyof typeof BOSSES_OF_NO_ARCHIVED_SEASON>;
 };
 type ArchivedLeaderboard = Omit<HeraldFrontierLeaderboard, "entries"> & { entries: ArchivedBoardEntry[] };
 
 const REAL_SPEED = 1;
-const BOSSES_BEFORE_THE_VEIL_HAD_ONE = 0;
+const BOSSES_OF_NO_ARCHIVED_SEASON = { veil_bosses: 0, deep_shadows: 0 } as const;
 
 const boardOf = (archived: ArchivedLeaderboard): HeraldFrontierLeaderboard => ({
   ...archived,
   entries: archived.entries.map((entry) => ({
     ...entry,
-    sites_cleared: { ...entry.sites_cleared, veil_bosses: BOSSES_BEFORE_THE_VEIL_HAD_ONE },
+    sites_cleared: { ...entry.sites_cleared, ...BOSSES_OF_NO_ARCHIVED_SEASON },
   })),
 });
 

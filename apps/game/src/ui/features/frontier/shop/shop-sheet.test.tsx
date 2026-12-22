@@ -146,7 +146,6 @@ const view = (over: Partial<ShopViewProps>) => {
       <ShopView
         place="page"
         fragments={340}
-        glory={null}
         pass={{ held: false, onBuy }}
         questBonus={50}
         bonusNote={null}
@@ -257,33 +256,6 @@ describe("the shop", () => {
       expect(priceOf(`pack:${packId}`)).toEqual([formatDollars(SHOP_PACKS[packId].cents)]);
     for (const product of Object.values(STORE_PRODUCTS))
       expect(priceOf(`fragments:${product.fragments}`)).toEqual([formatDollars(product.cents)]);
-  });
-
-  it("pays a supply's missing Fragments with Glory in one tap: the Glory is turned first, then the supply is bought", async () => {
-    const price = SHOP_ITEM_PRICE.StaminaRefill;
-    const order: string[] = [];
-    const spend = vi.fn(async (glory: number) => {
-      order.push(`glory:${glory}`);
-      return true;
-    });
-    const onBuyItem = vi.fn((kind: ShopItemKind) => order.push(`buy:${kind}`));
-    view({ fragments: 40, glory: { held: price, spend }, onBuyItem });
-    act(() => buyCard("item:StaminaRefill")!.click());
-    await act(async () => confirmButton(wordTable.shop.payWithGlory(40, price - 40))!.click());
-    expect(order).toEqual([`glory:${price - 40}`, "buy:StaminaRefill"]);
-  });
-
-  it("buys nothing when the Glory could not be turned, and offers no Glory it does not hold", async () => {
-    const price = SHOP_ITEM_PRICE.StaminaRefill;
-    const onBuyItem = vi.fn();
-    view({ fragments: 40, glory: { held: price, spend: async () => false }, onBuyItem });
-    act(() => buyCard("item:StaminaRefill")!.click());
-    await act(async () => confirmButton(wordTable.shop.payWithGlory(40, price - 40))!.click());
-    expect(onBuyItem).not.toHaveBeenCalled();
-    expect(host.querySelector("[data-shop-confirm]")).toBeNull();
-    view({ fragments: 40, glory: { held: price - 41, spend: async () => true }, onBuyItem });
-    act(() => buyCard("item:StaminaRefill")!.click());
-    expect(payFragments(price)?.disabled).toBe(true);
   });
 
   it("spends no Fragments on a tap: the Seal's and a supply's card ask first, showing the price, and Cancel spends nothing", () => {

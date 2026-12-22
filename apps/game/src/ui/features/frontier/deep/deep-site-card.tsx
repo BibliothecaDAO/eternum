@@ -450,7 +450,6 @@ function siteRates(store: NativeFactStore, game_id: number, site: Site, selected
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),
     baseDrain: Number(poison) / RESOURCE_PRECISION,
-    glory: pays.includes("glory") ? site.buildingPay : 0,
     height: pays.includes("height") ? site.buildingPay : 0,
     essence: pays.includes("essence") ? Number(pay) / RESOURCE_PRECISION : 0,
     labor: pays.includes("labor") ? Number(pay) / RESOURCE_PRECISION : 0,
@@ -527,11 +526,7 @@ function guardView(
     };
   });
   const owner = deepSiteHolder(store, site);
-  const mine = site.garrisons.find((_, index) => slots[index]!.side === "own");
-  const side = mine ? "own" : sideFor(owner, site.aspect, viewer);
-  const gloryHome =
-    mine?.home ??
-    (side === "own" || side === "ally" ? viewerHomeInAspect(store, game_id, viewer.address, site.aspect) : undefined);
+  const side = slots.some((slot) => slot.side === "own") ? "own" : sideFor(owner, site.aspect, viewer);
   return {
     kind: "taken",
     ownerName: nameOf(owner),
@@ -540,7 +535,6 @@ function guardView(
     slots,
     mayAdd: mayGuard(store, game_id, site, viewer),
     alliesMayGuard: deepAlliesGarrison(store, game_id, site.kind),
-    gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
 }
 
@@ -548,28 +542,4 @@ function sideFor(owner: bigint, aspect: number, viewer: Viewer): DeepSide {
   if (isViewerOwner(owner, viewer.address)) return "own";
   if (viewer.aspects.has(aspect)) return "ally";
   return viewer.aspects.size > 0 ? "rival" : "held";
-}
-
-function viewerHomeInAspect(
-  store: NativeFactStore,
-  game_id: number,
-  address: bigint | null,
-  aspect: number,
-): bigint | undefined {
-  if (address === null) return undefined;
-  return [...store.structuresOwnedBy(game_id, address)].find(
-    (structure) => store.get("HomeAspect", { game_id, home: structure.entity_id })?.aspect === aspect,
-  )?.entity_id;
-}
-
-function confirmedGlory(
-  store: NativeFactStore,
-  game_id: number,
-  home: bigint,
-  includeZero: boolean,
-): number | undefined {
-  const member = store.requireOrAbsent("RaceMember", { game_id, entity_id: home });
-  if (!member.known) return undefined;
-  if (!includeZero && member.known.glory === 0n) return undefined;
-  return Number(member.known.glory) / RESOURCE_PRECISION;
 }

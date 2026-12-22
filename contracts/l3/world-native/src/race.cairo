@@ -31,11 +31,6 @@ pub struct RaceMember {
     pub contribution: u128,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq, Default)]
-pub struct GlorySpent {
-    pub spent: u128,
-}
-
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct TriumphKey {
     pub game_id: u32,

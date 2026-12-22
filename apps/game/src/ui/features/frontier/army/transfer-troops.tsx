@@ -158,6 +158,7 @@ const TransferAmount = ({
     "ArmyRelics",
     "ArmyRelicEffect",
     "DeepArmy",
+    "PowerEffects",
     ...SLOT_MODELS,
     "TileOccupancy",
     "Structure",

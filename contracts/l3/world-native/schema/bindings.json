@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "af2da3be60cafb3286505988f8f2d86fef9ea89cdd71afeb7e650ebf0f660b39",
+  "schemaIdentity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4",
   "commandAbi": [
     {
       "type": "interface",
@@ -37,11 +37,6 @@
           "name": "BuyItem",
           "type": "world_native::fragments::BuyItem",
           "wireId": 80
-        },
-        {
-          "name": "SpendGlory",
-          "type": "world_native::fragments::SpendGlory",
-          "wireId": 89
         },
         {
           "name": "UseItem",
@@ -312,20 +307,6 @@
         {
           "name": "Shield",
           "type": "()"
-        }
-      ]
-    },
-    {
-      "type": "struct",
-      "name": "world_native::fragments::SpendGlory",
-      "members": [
-        {
-          "name": "home",
-          "type": "core::integer::u64"
-        },
-        {
-          "name": "amount",
-          "type": "core::integer::u128"
         }
       ]
     },
@@ -1180,6 +1161,14 @@
       "scope": "game"
     },
     {
+      "name": "PowerEffects",
+      "scope": "game"
+    },
+    {
+      "name": "DeepShadow",
+      "scope": "game"
+    },
+    {
       "name": "ExpeditionDark",
       "scope": "game"
     },
@@ -1265,6 +1254,14 @@
     },
     {
       "name": "RaceMember",
+      "scope": "game"
+    },
+    {
+      "name": "Achievement",
+      "scope": "game"
+    },
+    {
+      "name": "Renown",
       "scope": "game"
     },
     {

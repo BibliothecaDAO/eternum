@@ -1785,7 +1785,7 @@ const BOSS_TROOPS_LEFT = 5_000;
 export const LAB_VEIL_BOSS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-boss", play: openTheVeilBoss, watchMs: 0, verify: veilBossShown },
-  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  { name: "pick-army", play: pickTheSpireArmyFromTheDock, watchMs: 0, verify: spireArmyPicked },
   clickToResultStep("beat-boss", "BattleGuard", attackFromTheSiteCard, ({ played, actionLatency }) => {
     const rows = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1)?.answered ?? [];
     const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
@@ -1796,7 +1796,7 @@ export const LAB_VEIL_BOSS_STEPS = [
 ];
 
 function openTheVeilBoss(context) {
-  return openBesideTheArmy(context, (sheet) => VEIL_BOSS_NAMES.some((name) => sheet.includes(name)), "veil-boss");
+  return openBesideTheArmy(context, ({ text }) => VEIL_BOSS_NAMES.some((name) => text?.includes(name)), "veil-boss");
 }
 
 function veilBossShown({ played }) {
@@ -1807,7 +1807,7 @@ function veilBossShown({ played }) {
 }
 
 async function openTheSupplyPost(context, post = { offset: null }) {
-  const opened = await openBesideTheArmy(context, (sheet) => SUPPLY_POST_SHEET.test(sheet), "supply-post");
+  const opened = await openBesideTheArmy(context, ({ sheet }) => SUPPLY_POST_SHEET.test(sheet ?? ""), "supply-post");
   if (opened.found) post.offset = opened.offset;
   return opened;
 }
@@ -1818,12 +1818,8 @@ async function openBesideTheArmy({ browser, extraScreenshot }, isTheSheet, shot)
   if (!armyAt) return { found: false };
   for (const [dx, dy] of NEIGHBOUR_RING) {
     browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
-    const state = await readUntil(
-      () => browser.read(REINFORCE_STATE),
-      (shown) => isTheSheet(shown.sheet ?? ""),
-      SHEET_WAIT_MS,
-    );
-    if (isTheSheet(state.sheet ?? "")) {
+    const state = await readUntil(() => browser.read(REINFORCE_STATE), isTheSheet, SHEET_WAIT_MS);
+    if (isTheSheet(state)) {
       extraScreenshot(shot);
       return { found: true, offset: [dx, dy], state };
     }

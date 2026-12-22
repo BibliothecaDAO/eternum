@@ -81,6 +81,7 @@ export const structureTypeToBuildingType: Record<StructureType, BuildingType> = 
   [StructureType.Beasts]: BuildingType.ResourceLabor,
   [StructureType.DeepSite]: BuildingType.ResourceLabor,
   [StructureType.VeilBoss]: BuildingType.ResourceLabor,
+  [StructureType.DeepShadow]: BuildingType.ResourceLabor,
 };
 
 export const castleLevelToRealmCastle: Record<RealmLevels, RealmLevelNames> = {
@@ -181,6 +182,7 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Beasts]: [],
     [StructureType.DeepSite]: [],
     [StructureType.VeilBoss]: [SUPPLY_POST_MODEL_PATH],
+    [StructureType.DeepShadow]: [],
   };
 }
 

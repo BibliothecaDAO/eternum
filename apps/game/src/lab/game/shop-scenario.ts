@@ -67,43 +67,6 @@ export const refillsScenario = (): LabScenario => {
   return shop;
 };
 
-const GLORY_SHOP_FRAGMENTS = 40n;
-
-export const gloryShopScenario = (): LabScenario => {
-  const race = raceScenario();
-  const { store } = race;
-  holdFragments(store, race.player, GLORY_SHOP_FRAGMENTS);
-  store.applyFacts([commandOpened(store, "SpendGlory")] as never);
-  return {
-    ...race,
-    answer: (command, chain, now) => {
-      if (command.kind === "SpendGlory") return glorySpent(command, chain, race.player);
-      if (command.kind === "BuyItem") return itemBought(command, chain, race.player);
-      return race.answer(command, chain, now);
-    },
-  };
-};
-
-const glorySpent = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {
-  const key = { game_id: 1, entity_id: BigInt(command.fields.home) };
-  const amount = BigInt(command.fields.amount);
-  const spent = (chain.get("GlorySpent", key)?.spent ?? 0n) + amount * RESOURCE_PRECISION_BIGINT;
-  if (spent > chain.require("RaceMember", key).glory) throw new Error("not enough glory");
-  return [
-    { model: "GlorySpent", key: chain.wireKeyOf("GlorySpent", key) ?? "0x9105", value: wire({ ...key, spent }) },
-    fragmentsHeld(player, fragmentsHeldBy(chain, player) + amount),
-  ];
-};
-
-const commandOpened = (store: NativeFactStore, command: keyof typeof nativeCommandBits): LabFact => {
-  const rules = store.require("SliceRules", { game_id: 1 });
-  return {
-    model: "SliceRules",
-    key: store.wireKeyOf("SliceRules", rules)!,
-    value: wire({ ...rules, command_mask: BigInt(rules.command_mask) | BigInt(nativeCommandBits[command]) }),
-  };
-};
-
 const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
   const slot = realmSlotKey(army, 0);
   return [

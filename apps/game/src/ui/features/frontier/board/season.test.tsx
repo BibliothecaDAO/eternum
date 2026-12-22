@@ -168,7 +168,7 @@ describe("the season list", () => {
   });
 
   it("draws each kind of site cleared as the attack cards draw it: its guard's painting and its name (one source)", () => {
-    const sites = { total: 10, camps: 1, rifts: 2, ruins: 3, beasts: 4, veil_bosses: 0 };
+    const sites = { total: 10, camps: 1, rifts: 2, ruins: 3, beasts: 4, veil_bosses: 0, deep_shadows: 0 };
     const detail = { rank: 2, order: 2, sites, chests: 0, lords: 0, depth: 0, essence: 0, labor: 0 };
     const { host, unmount } = render(<SeasonDetailSheet detail={detail} label="Aldric" onClose={vi.fn()} />);
     const chip = (name: string) => host.querySelector(`[aria-label='${name}']`);
@@ -191,7 +191,7 @@ describe("the season list", () => {
     const detail = {
       rank: 2,
       order: 2,
-      sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0 },
+      sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0, deep_shadows: 0 },
       chests: 9,
       lords: 640,
       depth: 0,
@@ -252,9 +252,18 @@ describe("the season's prizes in game", () => {
     seasonPodium({
       prize: { pool: "300", top_n: 3, count: null, awards: [] },
       entries: [
-        { address: "Realm 1", sites_cleared: { total: 5, camps: 5, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 } },
-        { address: "Realm 2", sites_cleared: { total: 1, camps: 1, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 } },
-        { address: "Realm 3", sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 } },
+        {
+          address: "Realm 1",
+          sites_cleared: { total: 5, camps: 5, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
+        },
+        {
+          address: "Realm 2",
+          sites_cleared: { total: 1, camps: 1, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
+        },
+        {
+          address: "Realm 3",
+          sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
+        },
       ],
     })!.map(({ place, lords, holder }) => ({
       place,

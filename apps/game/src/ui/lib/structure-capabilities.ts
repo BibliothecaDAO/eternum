@@ -63,6 +63,7 @@ const CATEGORY_CAPABILITIES: Record<StructureType, CategoryCapabilities> = {
   [StructureType.Beasts]: NONE,
   [StructureType.DeepSite]: NONE,
   [StructureType.VeilBoss]: NONE,
+  [StructureType.DeepShadow]: NONE,
 };
 
 /** Whether a structure of this category can do it; an unknown category can do nothing. */

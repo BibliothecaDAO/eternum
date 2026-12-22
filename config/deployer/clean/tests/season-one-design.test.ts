@@ -224,6 +224,21 @@ function generatedSeasonOne(): Design {
         troopsPerPoint: rings.veil_boss.troops_per_point,
         firstRingCountPercent: rings.veil_boss.first_ring_percent,
       },
+      bossPowers: {
+        venomTroopsPerPoint: rings.boss_powers.venom_troops,
+        drainStaminaPerPoint: rings.boss_powers.drain_stamina,
+        charmPercentPerPoint: rings.boss_powers.charm_bps / 100,
+        executionPercentPerPoint: rings.boss_powers.execution_bps / 100,
+        infernoPercentPerPoint: rings.boss_powers.inferno_bps / 100,
+        infernoSteps: rings.boss_powers.inferno_steps,
+        thickHidePercentPerPoint: rings.boss_powers.thick_hide_bps / 100,
+      },
+      deepShadow: {
+        deepGuardsPercent: rings.deep_shadow.guards_percent,
+        deadPercent: rings.deep_shadow.dead_percent,
+        stragglerPercent: rings.deep_shadow.straggler_percent,
+      },
+      stragglersPerRelic: rings.stragglers_per_relic,
     },
     fragments: {
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,

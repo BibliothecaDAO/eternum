@@ -56,6 +56,10 @@ pub mod ResourcesLogic {
             context: crate::commands::ActionContext,
         ) -> () {
             let context = crate::commands::execution_context(key.game_id, context);
+            if crate::rules::DEEP_IN_PLAY && home_id == 0 {
+                crate::logic::combat::clear_for_nobody(key, crate::logic::boss_powers::tick_of(context));
+                return;
+            }
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
             assert!(site.clear.is_none(), "site already cleared");
             let category = site.category;
@@ -63,13 +67,6 @@ pub mod ResourcesLogic {
             let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
             let pay_percent = crate::logic::expeditions::ring_rules_at(key.game_id, coord).pay_percent;
             let band = crate::logic::expeditions::is_band(key);
-            if band {
-                crate::logic::glory::win(
-                    ResourceKey { game_id: key.game_id, entity_id: home_id },
-                    crate::glory::GloryWin::Band(depth),
-                    context.timestamp,
-                );
-            }
             let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
             let spoils: u128 = if depth < 3 {
@@ -97,12 +94,17 @@ pub mod ResourcesLogic {
             };
             self.resources.destroy(key);
             crate::logic::expeditions::clear_site(
-                key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                key,
+                crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                crate::logic::boss_powers::tick_of(context),
             );
             if depth == crate::expeditions::VEIL {
-                crate::logic::veil_boss::guard_beaten(home, site, coord);
+                crate::logic::veil_boss::guard_beaten(home, site, coord, context);
             }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
+            if category != crate::taxonomy::VEIL_BOSS_CATEGORY {
+                crate::logic::achievements::guard_beaten(home, depth, site.initial_guard_count);
+            }
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;
             crate::logic::stories::emit_entity_story(
                 key,
@@ -334,7 +336,7 @@ pub mod ResourcesLogic {
             self.resources.unload_cart(key, timestamp.try_into().unwrap());
         }
         fn bring_troops_home(
-            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ResourceAmount>,
+            ref self: ContractState, home: ResourceKey, day: u64, survivors: Span<crate::resources::ReturningArmy>,
         ) {
             let level = crate::logic::research::level(home, crate::research::HOMECOMING_RESEARCH);
             if level == 0 {
@@ -343,10 +345,11 @@ pub mod ResourcesLogic {
             let nightfall = crate::logic::army_days::nightfall(crate::logic::game::game(home.game_id), day);
             let before = crate::logic::stores::homecoming(home, day);
             let mut returned = before;
+            let mut from_deep = 0;
             for army in survivors {
-                let troop = *army.resource_type;
+                let troop = *army.troops.resource_type;
                 let coming = crate::resources::troops_coming_home(
-                    *army.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
+                    *army.troops.amount, level, crate::balance::structures::HOMECOMING_STEP_BPS,
                 );
                 let stored = self
                     .resources
@@ -358,7 +361,11 @@ pub mod ResourcesLogic {
                         nightfall.try_into().unwrap(),
                     );
                 returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
+                if *army.from_deep {
+                    from_deep += stored;
+                }
             }
+            crate::logic::deep_shadow::came_home(home, day, from_deep);
             if returned != before {
                 crate::logic::stores::write_homecoming(home, returned);
             }

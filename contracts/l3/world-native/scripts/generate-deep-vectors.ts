@@ -14,7 +14,6 @@ interface Slot {
 
 const deep = frontierSeasonOnePreset.deep!;
 const race = frontierSeasonOnePreset.race!;
-const stage = frontierSeasonOnePreset.glory!.stage;
 const largestSize = deep.sizes.length;
 const worldSpacing = releaseDefinition.definition.settlement.spacing;
 const testSpacings = [100, 1024];
@@ -408,18 +407,14 @@ function finishRow(root: bigint, { before, sites }: FinishCase, goal: number) {
   });
   const after = [...before];
   const finishers: number[] = [];
-  const paid = new Map<number, { glory: bigint; contribution: bigint }>();
+  const paid = new Map<number, bigint>();
   for (const { index, kind, aspect, guards } of placed) {
     const amount = buildingPay(index);
     const height = kind === archive ? Math.min(amount, goal - after[aspect - 1]!) : 0;
     after[aspect - 1]! += height;
     if (height > 0 && after[aspect - 1] === goal) finishers.push(aspect);
-    const glory = split(whole(amount), guards);
     const contribution = split(whole(height), guards);
-    const stageShare = split((whole(height) * BigInt(stage)) / BigInt(race.stageHeight), guards);
-    guards.forEach(([home], place) =>
-      paid.set(home, { glory: glory[place]! + stageShare[place]!, contribution: contribution[place]! }),
-    );
+    guards.forEach(([home], place) => paid.set(home, contribution[place]!));
   }
   const payouts = [...paid].sort(([left], [right]) => left - right);
   return [
@@ -439,7 +434,7 @@ function finishRow(root: bigint, { before, sites }: FinishCase, goal: number) {
     ...finishers,
     ...after,
     payouts.length,
-    ...payouts.flatMap(([home, { glory, contribution }]) => [home, glory, contribution]),
+    ...payouts.flat(),
   ];
 }
 
