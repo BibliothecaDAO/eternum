@@ -3441,7 +3441,7 @@ describe("default wallet", () => {
       await Effect.runPromise(deliverWalletNotices(env.DB, sent));
       expect(
         sent.mock.calls.filter(([, address, , kind]) => address === lost.wallet.address && kind === "recovery"),
-      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery"]]);
+      ).toEqual([[expect.any(String), lost.wallet.address, queued[0]!.id, "recovery", null]]);
       resetPaymaster();
     });
 
