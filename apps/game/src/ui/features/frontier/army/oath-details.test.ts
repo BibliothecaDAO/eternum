@@ -58,7 +58,7 @@ it("reads Enlightenment as the same share of the game's regen at any clock scale
     },
   ] as never);
   for (const held of [0, oathBit(oaths.ENLIGHTENMENT)]) {
-    const army = { category: TroopType.Knight, tier: TroopTier.T1, logistics: 0, oaths: held };
+    const army = { category: TroopType.Knight, tier: TroopTier.T1, staminaLevel: 0, oaths: held };
     expect(oathStatBadge(oaths.ENLIGHTENMENT, readPickEffectBase(fast, 1, army)).hero).toBe(
       formatPercent(enlightenmentPercent / 100, { signed: true }),
     );
