@@ -1,3 +1,4 @@
+import { WALLET_SENDS_PER_DAY } from "../../../../packages/identity/src/account-rules";
 import { RACE_CLAIM_WINDOW_SECONDS } from "../../../../packages/value-ledger/src/codecs";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../../packages/value-ledger/src/payout-wallet";
 import { words } from "../../../game/src/ui/design-system/kit/words";
@@ -6,6 +7,7 @@ import { STARKNET_WALLET_NAME_LIST, WALLET_TO_GET } from "../../../game/src/ui/m
 export const PAYOUT_WALLET = {
   changeHoldHours: PAYOUT_WALLET_CHANGE_SECONDS / 3600,
   claimWindowDays: RACE_CLAIM_WINDOW_SECONDS / 86400,
+  sendsPerDay: WALLET_SENDS_PER_DAY,
   sendNeeds: words.wallet.sendNeeds,
   wallets: new Intl.ListFormat("en", { type: "disjunction" }).format(STARKNET_WALLET_NAME_LIST),
   walletToGet: {

@@ -29,9 +29,9 @@ There is no seed phrase. The passkey syncs to your other devices through your ph
 new passkey after 7 days unless you cancel it with your passkey.
 
 Your LORDS show under **You**, **Wallet**, **Payout wallet**, with **Send**. Paste an address (an exchange deposit
-address or your own wallet), choose the amount, tap **Review**, then **Confirm with your passkey**. Each send pays its
-network fee in LORDS from the wallet, shown before you confirm. You never pay more than the shown maximum, and the
-unused fee is refunded. **Max** sends everything except that fee.
+address or your own wallet), choose the amount, tap **Review**, then **Confirm with your passkey**. Realms pays the
+network fee, up to {PAYOUT_WALLET.sendsPerDay} sends and conversions in total per UTC day. **Max** sends your whole
+balance.
 
 ### If you lose your passkey
 
@@ -76,6 +76,7 @@ payout, and the wait gives you time to notice a change you did not make. Payouts
 
 ## Network fees
 
-From your Realms wallet, the fee is paid in LORDS inside the same transaction. From a wallet you linked, paying in the
-Shop is a transaction your wallet signs, and it pays its network fee in STRK. With no STRK for the fee, the page shows
-**Swap on AVNU**.
+Realms pays the network fee when you send or convert from your Realms wallet (up to {PAYOUT_WALLET.sendsPerDay} in total
+per UTC day). A Shop payment from it pays its fee in LORDS inside the same transaction. From a wallet you linked, paying
+in the Shop is a transaction your wallet signs, and it pays its network fee in STRK. With no STRK for the fee, the page
+shows **Swap on AVNU**.

@@ -296,7 +296,8 @@ Why those two financial features:
 - **Cryptocurrency wallet.** The app creates a Realms wallet: a Starknet account owned by a passkey on the player's
   device, which holds LORDS and sends them to any address (`apps/game-docs/docs/pages/account/payout-wallet.mdx`; the
   `defaultWallet` plugin in `apps/realms/server/auth.ts`). Players can also link a Ready, Braavos or Controller wallet.
-  The wallet is non-custodial: Realms co-signs as guardian but cannot move funds alone.
+  The wallet is non-custodial: every send needs the player's passkey, and Realms co-signs. Realms cannot send alone; it
+  can start a recovery, which gives the wallet to a new passkey after 7 days unless the player cancels it.
 - **Tokenized digital asset awards.** Frontier chests and season prizes pay LORDS, a token on Starknet. Blitz prizes and
   chests pay LORDS too (`account/lords.mdx`). A Realm NFT the player's wallet holds can found their Frontier home
   (`frontier/index.mdx`).
