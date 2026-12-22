@@ -13,24 +13,27 @@
 
 PROJECT is the shard's compose project and DATA_DIR its private data directory (the package's SHARD_DATA). Capture
 writes DEST once: Herald's Postgres hot (a base backup plus a dump), the chain's volume, the private VRF key, the data
-directory, the images every service runs and checksums of all of it, then `capture.json`. The node is never stopped.
-It is frozen while its files are hard-linked, milliseconds of work between two Docker calls that take longer on a busy
+directory, the images every service runs and checksums of all of it, then `capture.json`. The node is never stopped. It
+is frozen while its files are hard-linked, milliseconds of work between two Docker calls that take longer on a busy
 machine (`frozen_seconds` in capture.json has the total), then runs on while the links are archived: RocksDB never
-rewrites a table file and only appends to its logs, so the links, with each log cut to its length at the freeze, are
-the database a killed node leaves, which it opens by itself. Restore-test brings the copy up in scratch containers
-without a network, compares the restored chain's block at the captured head with the one the node served when it was
-captured, restores both Postgres copies, and writes `restore-test/result.json`; it exits non-zero unless everything
-matches. It needs nothing of the shard itself, so it runs on any machine with Docker, the box being lost or not.
+rewrites a table file and only appends to its logs, so the links, with each log cut to its length at the freeze, are the
+database a killed node leaves. The node refuses it when the freeze fell between writing a block's state and publishing
+the block, which only a restore test shows. Restore-test brings the copy up in scratch containers without a network,
+waits for the restored node to make a block, compares its block at the captured head with the one the node served when
+it was captured, restores both Postgres copies, and writes `restore-test/result.json`; it exits non-zero unless
+everything matches. It needs nothing of the shard itself, so it runs on any machine with Docker, the box being lost or
+not.
 
 Keep is capture and restore-test made safe to run again: it captures DEST unless a capture finished there, tests the
-restore unless a test of that capture passed, and exits non-zero unless one did. A deployment runs it before a new node
-image migrates the chain, so the copy the older node opens is proven before anything changes.
+restore unless a test of that capture passed, captures again when the test fails, up to CAPTURES_PER_RUN times, and
+exits non-zero unless one passed. A deployment runs it before a new node image migrates the chain, so the copy the older
+node opens is proven before anything changes.
 
 Send puts DEST in the bucket under its own name, encrypted to the owner's public key (offsite.py), and is safe to run
 again: only what the bucket lacks is sent. Fetch is its way back, on the machine whose keyring holds the private key,
-never the box: it writes the backup NAME to DEST and checks it, ready for restore-test. Nightly captures the shard into
-ROOT as `nightly-YYYYMMDD`, keeps the newest KEEP_NIGHTLY of them there and sends the day's; run again the same day, it
-finishes what is missing.
+never the box: it writes the backup NAME to DEST and checks it, ready for restore-test. Nightly keeps the shard in ROOT
+as `nightly-YYYYMMDD`, with the newest KEEP_NIGHTLY of them, and sends the day's; run again the same day, it finishes
+what is missing. A night no capture passes sends nothing, removes nothing and fails.
 
 A final copy, the one a production teardown removes the shard after, is taken at a write boundary. The shard's RPC
 proxy is its one write path (the node publishes no port) and also the path the value relay reads receipts through.
@@ -68,6 +71,8 @@ DATABASE = "herald"
 # Blocks read per RPC batch when counting what the node accepted after a capture.
 BLOCKS_PER_BATCH = 100
 KEEP_NIGHTLY = 7
+CAPTURES_PER_RUN = 3
+SCRATCH_NODE_MEMORY = "16g"
 # One line per user table, `schema.table|rows`, exact rather than estimated.
 COUNTS_SQL = """SELECT format('SELECT %L || ''|'' || count(*) FROM %I.%I;', schemaname || '.' || relname, schemaname,
 relname) FROM pg_stat_user_tables ORDER BY schemaname, relname
@@ -123,16 +128,28 @@ def fetch(name, bucket_file, dest):
 
 
 def keep(project, data, dest):
-    capture_once(project, data, dest)
-    tested = dest / "restore-test" / "result.json"
-    earlier = json.loads(tested.read_text()) if tested.exists() else {"passed": False}
-    return earlier if earlier["passed"] else restore_test(project, dest)
+    """A freeze between two of the node's writes can leave a copy its node refuses, so one that fails its test is
+    captured again."""
+    for _ in range(CAPTURES_PER_RUN):
+        capture_once(project, data, dest)
+        result = tested(dest) or restore_test(project, dest)
+        if result["passed"]:
+            return result
+        print(f"{dest.name}: its restore test failed: {json.dumps(result)}", file=sys.stderr, flush=True)
+        (dest / "capture.json").unlink()
+    return result
+
+
+def tested(dest):
+    result = dest / "restore-test" / "result.json"
+    return json.loads(result.read_text()) if result.exists() else None
 
 
 def nightly(project, data, root, bucket_file, public_key):
     dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
     with box_lock("nightly", project):
-        capture_once(project, data, dest)
+        if not keep(project, data, dest)["passed"]:
+            raise RuntimeError(f"{dest.name}: none of {CAPTURES_PER_RUN} captures passed its restore test; nothing was sent")
         remove_old_nightly(root)
     return send(dest, bucket_file, public_key)
 
@@ -342,7 +359,8 @@ def scratch_container(name):
 
 
 def start_scratch_node(name, image, args, files, config):
-    docker(["run", "-d", "--name", name, "--network", "none", "-v", f"{files}:/data",
+    docker(["run", "-d", "--name", name, "--network", "none", "--memory", SCRATCH_NODE_MEMORY,
+            "--memory-swap", SCRATCH_NODE_MEMORY, "-v", f"{files}:/data",
             "-v", f"{config}:/config/chain-config.yaml:ro", image, *restored_node_args(args)])
 
 
@@ -357,8 +375,7 @@ def restore_chain(project, record, dest, scratch):
             extract(dest / "data.tar.zst", scratch / "data")
             captured_config = scratch / "data" / "chain-config.yaml"
             start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name, captured_config)
-            wait_for_node(name)
-            restored = node_block(name, {"block_number": head["block_number"]})
+            restored = node_block(name, {"block_number": head["block_number"]}) if comes_up(name) else None
     finally:
         docker(["volume", "rm", name], check=False)
         shutil.rmtree(scratch / "data", ignore_errors=True)
@@ -535,11 +552,16 @@ def refuse_a_working_chain(project, files, data, record):
 def scratch_node_makes_blocks(name, image, args, files, config):
     with scratch_container(name):
         start_scratch_node(name, image, args, files, config)
-        try:
-            wait_for_node(name)
-            return makes_blocks(name)
-        except NodeSilent:
-            return False
+        return comes_up(name)
+
+
+def comes_up(container):
+    """Answering is not enough: a node that refuses its files serves RPC for a moment before it exits."""
+    try:
+        wait_for_node(container)
+        return makes_blocks(container)
+    except NodeSilent:
+        return False
 
 
 def makes_blocks(container, questions=60):
