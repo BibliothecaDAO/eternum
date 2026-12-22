@@ -163,7 +163,7 @@
     "label": "Feed",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "section[aria-label='Feed']",
+    "selector": "[data-kit-sheet][aria-label='Feed']",
     "local": { "kind": "lab-game", "scenario": "panels", "action": "open-place", "target": "Feed" },
     "dev": { "action": "open-place", "target": "Feed" }
   },

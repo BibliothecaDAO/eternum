@@ -36,9 +36,9 @@ const cornerMark = (icon: IconMeaning, label: string, offset: readonly [number, 
   offset,
 });
 
-export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>): UiBox =>
+export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>, size: 20 | 24 = 24): UiBox =>
   kitOf(look).mark({
-    size: 24,
+    size,
     shape: "gem",
     sign: tierNumeral(tier),
     label: tierNumeral(tier),

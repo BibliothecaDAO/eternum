@@ -26,7 +26,7 @@ import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { HudIconButton, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -43,7 +43,7 @@ import { MenuPage } from "@/ui/features/frontier/hud/menu-page";
 import { installLabRoom } from "./chat-lab";
 import { DrawnGround } from "./drawn-ground";
 import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
-import { FrontierFeedLine } from "@/ui/features/frontier/hud/frontier-feed";
+import { useFeedSheet } from "@/ui/features/frontier/hud/frontier-feed";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
@@ -1111,13 +1111,20 @@ const LabDeploySheet = ({
 
 const useLabSheet = () =>
   useGameView("frame", "frontier", (look, { width, height }) =>
-    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
-      width,
-      height,
-      justify: "end",
-      align: "end",
-      pad: [LAB_BAR, 8, LAB_BAR, 8],
-    }),
+    column(
+      [
+        framePlaces
+          .partIn("sheet")
+          ?.build({ width: Math.min(width - 16, LAB_SHEET), height: height - 2 * LAB_BAR, look }),
+      ],
+      {
+        width,
+        height,
+        justify: "end",
+        align: "end",
+        pad: [LAB_BAR, 8, LAB_BAR, 8],
+      },
+    ),
   );
 
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
@@ -1408,7 +1415,7 @@ const LabFeed = () => {
     attacker: { player: PLAYER, category: "Knight", tier: "T1", before: "7000000000000", after: armyAfter, roll: 0 },
     defender: { player: RIVAL, category: "Knight", tier: "T1", before: "1400000000000", after: guardAfter, roll: 0 },
   });
-  const stories = [
+  const [stories] = useState(() => [
     told("rival-well", RIVAL, 2, "SiteUsed", used({ Well: 60 })),
     told("won", PLAYER, 6, "BattleEvent", fight("6500000000000", "0")),
     told("spent", PLAYER, 11, "SkillPointSpent", {
@@ -1424,16 +1431,10 @@ const LabFeed = () => {
     ...[38, 46, 55, 63, 72, 84, 97, 110, 125, 140].map((minutesAgo, at) =>
       told(`well-${minutesAgo}`, at % 2 ? PLAYER : RIVAL, minutesAgo, "SiteUsed", used({ Well: 60 })),
     ),
-  ];
-  return (
-    <HudSheet label={words.events.feed} onClose={noop}>
-      <div className="flex flex-col">
-        {stories.map((story) => (
-          <FrontierFeedLine key={story.id} story={story} />
-        ))}
-      </div>
-    </HudSheet>
-  );
+  ]);
+  useFeedSheet(stories, { failed: null, lens: { chosen: "all", choose: noop }, close: noop });
+  useLabSheet();
+  return null;
 };
 
 /** The same transfer selection as the map, on two adjacent armies; this lab never sends a transaction. */

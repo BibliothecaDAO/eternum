@@ -1,5 +1,7 @@
 import "./day-done.css";
 
+import { useMemo } from "react";
+
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Icon } from "@/ui/design-system/icon";
 import { HudActions, HudButton, HudNotice, HudPanel } from "@/ui/design-system/kit/hud-elements";
@@ -7,6 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { oneStoryPerAction } from "../../event-feed/event-stories";
 import { FeedLine } from "../../event-feed/feed-line";
+import { useToldStories } from "../../event-feed/told-stories";
 import type { DayClock } from "../hud/day-clock";
 import { DayGains, type DayGainsReading } from "../log/day-gains";
 import type { DayHistory } from "../log/player-day";
@@ -62,12 +65,16 @@ export const DayDoneCard = ({
 );
 
 const DayLines = ({ stories }: { stories: readonly ProcessedStoryEvent[] }) => {
-  const lines = oneKindEach(oneStoryPerAction(stories).reverse()).slice(0, DAY_LINES);
-  if (lines.length === 0) return null;
+  const lines = useMemo(() => oneKindEach(oneStoryPerAction(stories).reverse()).slice(0, DAY_LINES), [stories]);
+  return lines.length === 0 ? null : <ToldLines stories={lines} />;
+};
+
+const ToldLines = ({ stories }: { stories: readonly ProcessedStoryEvent[] }) => {
+  const told = useToldStories(stories);
   return (
     <div data-day-lines className="day-done__lines">
-      {lines.map((story) => (
-        <FeedLine key={story.event_id} story={story} />
+      {told.map((line) => (
+        <FeedLine key={line.story.event_id} told={line} />
       ))}
     </div>
   );

@@ -49,6 +49,7 @@ interface ListOptions<Entry> {
   figuresOf?: (entry: Entry) => readonly RowFigure[];
   heads?: { title: string; figures: readonly string[] };
   visibleRows: number;
+  rowHeight?: number;
   boxed?: boolean;
   compact?: boolean;
 }
@@ -173,7 +174,7 @@ export const listOf = (look: UiLook) => {
 
   const list = <Entry>(options: ListOptions<Entry>): UiBox => {
     const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, boxed = false, compact = false } = options;
-    const rowHeight = look.control + (compact ? 0 : ROOMY);
+    const { rowHeight = look.control + (compact ? 0 : ROOMY) } = options;
     const gap = boxed ? 12 : 8;
     const room: RowRoom = { gap, left: gap, right: gap + 4, height: rowHeight - RULE };
     const table = figuresOf ? entries.map(figuresOf) : [];

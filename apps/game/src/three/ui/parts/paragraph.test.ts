@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiNode } from "../ui-node";
+import { column, image, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { paragraph } = kitOf(APP_LOOK);
@@ -60,4 +60,19 @@ it("sends an outside link to its address and lets the page follow its own", () =
   expect(guide!.getAttribute("target")).toBe("_blank");
   shop!.click();
   expect(press).toHaveBeenCalledTimes(1);
+});
+
+it("stops at the lines it is given", () => {
+  const parts = ["A sentence that is far too long to stand on two lines of a page this narrow, whatever it says."];
+  show(paragraph({ parts }), 120);
+  const whole = parseFloat(said().style.height);
+  show(paragraph({ parts, lines: 2 }), 120);
+  expect(parseFloat(said().style.height)).toBe(2 * APP_LOOK.type.body.line);
+  expect(whole).toBeGreaterThan(2 * APP_LOOK.type.body.line);
+});
+
+it("sets a drawn picture between its words, on their line", () => {
+  show(paragraph({ parts: ["Krump attacked ", { drawn: image("/golem.png", 16) }, "Runegrasp"] }));
+  expect(said().textContent).toBe("Krump attacked Runegrasp");
+  expect(parseFloat(said().style.height)).toBe(APP_LOOK.type.body.line);
 });

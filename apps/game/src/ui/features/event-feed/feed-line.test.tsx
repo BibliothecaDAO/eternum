@@ -34,7 +34,7 @@ vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
   usePlayerNames: () => ({ text: (address: string) => nameOf(address) ?? "?" }),
 }));
 // Where a row opens is the opener's, covered by its own tests (feed-row-line.test.tsx).
-vi.mock("./story-feed-row", () => ({ useStoryOpener: () => null }));
+vi.mock("./story-feed-row", () => ({ useStoryOpeners: (stories: readonly unknown[]) => stories.map(() => null) }));
 // Herald, as the game's shard names it; its answers are the `fetch` each test serves.
 vi.mock("@/runtime/world", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world")>()),
@@ -45,7 +45,8 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
 }));
 
-const { FeedLine, FeedRuleLine } = await import("./feed-line");
+const { FeedLine } = await import("./feed-line");
+const { useToldStories } = await import("./told-stories");
 const { GameProvider } = await import("@/hooks/context/game-context");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
@@ -127,12 +128,17 @@ const story = (owner: string, kind: string, payload: Record<string, unknown>): P
 /** A reward of `units` of a resource, at the chain's precision. */
 const scaled = (units: number) => String(BigInt(Math.round(units * 1_000_000_000)));
 
-const draw = async (row: ProcessedStoryEvent, Line = FeedLine) => {
+const Told = ({ stories }: { stories: readonly ProcessedStoryEvent[] }) => (
+  <FeedLine told={useToldStories(stories)[0]!} />
+);
+
+const draw = async (row: ProcessedStoryEvent) => {
+  const stories = [row];
   await act(async () =>
     root.render(
       <GameProvider value={{ store: game.store } as never} account={{ address: DJIZUS } as never}>
         <QueryClientProvider client={queries}>
-          <Line story={row} />
+          <Told stories={stories} />
         </QueryClientProvider>
       </GameProvider>,
     ),
@@ -228,37 +234,7 @@ it("names the army's player where a site's foe ambushed it", async () => {
   expect((await draw(row)).words).toBe(row.presentation.title);
 });
 
-it("draws mobile feed rows without a leading vertical bar and shows how long ago each row happened", async () => {
-  const fight = (attacker: string, armyAfter: string, guardAfter: string) =>
-    story(attacker, "BattleEvent", {
-      attacker_id: 70,
-      defender_id: CAMP,
-      attacker: {
-        player: attacker,
-        category: "Knight",
-        tier: "T1",
-        before: "7000000000000",
-        after: armyAfter,
-        roll: 0,
-      },
-      defender: { player: "0x0", category: "Knight", tier: "T1", before: "1400000000000", after: guardAfter, roll: 0 },
-    });
-  for (const row of [
-    fight(DJIZUS, "6500000000000", "0"),
-    fight(DJIZUS, "0", "1028000000000"),
-    fight(KRUMP, "6500000000000", "0"),
-    story(DJIZUS, "TierBought", { explorer_id: 70, attribute: "Logistics", tier: 3, price: 400 }),
-  ]) {
-    await draw(row, FeedRuleLine);
-    const line = host.querySelector("[data-feed-line]")!;
-    expect(line.hasAttribute("data-rule")).toBe(false);
-    expect(line.querySelector(':scope > span[aria-hidden="true"]')).toBeNull();
-    expect(line.firstElementChild?.classList.contains("ui-event__text")).toBe(true);
-    expect(line.querySelector(".ui-event__time")!.textContent).toBe("2m");
-  }
-});
-
-it("colors actor and defender usernames by their NativeFactStore Aspect in desktop and mobile feed lines", async () => {
+it("colors actor and defender usernames by their NativeFactStore Aspect in the line", async () => {
   const baseRealm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
   game.store.applyFacts([
     { model: "Structure", key: "0x71", value: { ...baseRealm, entity_id: 71, owner: DJIZUS } },
@@ -276,21 +252,19 @@ it("colors actor and defender usernames by their NativeFactStore Aspect in deskt
 
   const sheet = installHudSheet();
   try {
-    for (const Line of [FeedLine, FeedRuleLine]) {
-      await draw(battle, Line);
-      const names = [...host.querySelectorAll<HTMLElement>("[data-feed-line] .ui-aspect-name")];
-      expect(
-        names.map((node) => [
-          node.textContent,
-          node.getAttribute("data-aspect"),
-          node.style.getPropertyValue("--hud-aspect"),
-          window.getComputedStyle(node).color,
-        ]),
-      ).toEqual([
-        ["djizus", "1", aspectVariables(1)["--hud-aspect"], "rgb(var(--hud-aspect))"],
-        ["Krump", "4", aspectVariables(4)["--hud-aspect"], "rgb(var(--hud-aspect))"],
-      ]);
-    }
+    await draw(battle);
+    const names = [...host.querySelectorAll<HTMLElement>("[data-feed-line] .ui-aspect-name")];
+    expect(
+      names.map((node) => [
+        node.textContent,
+        node.getAttribute("data-aspect"),
+        node.style.getPropertyValue("--hud-aspect"),
+        window.getComputedStyle(node).color,
+      ]),
+    ).toEqual([
+      ["djizus", "1", aspectVariables(1)["--hud-aspect"], "rgb(var(--hud-aspect))"],
+      ["Krump", "4", aspectVariables(4)["--hud-aspect"], "rgb(var(--hud-aspect))"],
+    ]);
   } finally {
     sheet.remove();
   }
@@ -305,7 +279,7 @@ it("draws a feed player with no Aspect in NativeFactStore in the kit's muted gre
       resource_type: ResourcesIds.Essence,
       amount: scaled(646.7),
     });
-    await draw(worldRow, FeedRuleLine);
+    await draw(worldRow);
     const worldName = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
     expect(worldName.textContent).toBe("Krump");
     expect(worldName.hasAttribute("data-aspect")).toBe(false);
@@ -318,7 +292,7 @@ it("draws a feed player with no Aspect in NativeFactStore in the kit's muted gre
       resource_type: ResourcesIds.Labor,
       amount: scaled(0.4),
     });
-    await draw(ownRow, FeedRuleLine);
+    await draw(ownRow);
     const ownName = host.querySelector<HTMLElement>("[data-feed-line] .ui-aspect-name")!;
     expect(ownName.textContent).toBe("djizus");
     expect(ownName.hasAttribute("data-aspect")).toBe(false);
@@ -525,28 +499,6 @@ it("names the player once where a story's own words already name them, in gold w
 it("names no one on a story no player owns", async () => {
   const row = story("0x0", "BlitzFinalized", {});
   expect(await draw(row)).toEqual({ words: "Blitz finalized", reward: null, gold: false });
-});
-
-it("allows mobile feed rows to wrap so battle outcomes are never truncated mid-word", async () => {
-  const sheet = installHudSheet();
-  try {
-    const row = story(DJIZUS, "BattleEvent", {
-      attacker_id: 201,
-      defender_id: 301,
-      attacker: { player: DJIZUS, category: "Knight", tier: "T1", before: scaled(7000), after: "0", roll: 0 },
-      defender: { player: KRUMP, category: "Knight", tier: "T1", before: scaled(1400), after: scaled(1028), roll: 0 },
-    });
-    await draw(row, FeedRuleLine);
-    const mobileText = host.querySelector<HTMLElement>("[data-feed-line] .ui-event__text")!;
-    expect(mobileText.textContent).toContain("Army lost");
-    expect(window.getComputedStyle(mobileText).whiteSpace).toBe("normal");
-
-    await draw(row, FeedLine);
-    const desktopText = host.querySelector<HTMLElement>("[data-feed-line] .ui-event__text")!;
-    expect(window.getComputedStyle(desktopText).whiteSpace).toBe("nowrap");
-  } finally {
-    sheet.remove();
-  }
 });
 
 it.each([

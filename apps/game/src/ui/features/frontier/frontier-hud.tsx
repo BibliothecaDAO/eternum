@@ -186,8 +186,6 @@ function FrontierHudBodyView({
       <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
     ) : surface === "season" ? (
       <FrontierSeason rules={rules} onVisited={close} onClose={close} />
-    ) : surface === "feed" ? (
-      <FrontierFeed onClose={close} />
     ) : surface === "chat" && !desktop ? (
       <ChatPage
         rooms={chat.rooms}
@@ -247,6 +245,8 @@ function FrontierHudBodyView({
       <ArmyLostSheet onClose={close} />
     ) : surface === "shop" && own && desktop ? (
       <ShopSheet realm={own} place="rail" onClose={close} />
+    ) : surface === "feed" ? (
+      <FrontierFeed onClose={close} />
     ) : surface === "settings" ? (
       <HudSheet label={words.settingsWord} onClose={close}>
         <SettingsPanel />

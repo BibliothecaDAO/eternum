@@ -1,7 +1,7 @@
 import { configManager, readSeasonPass } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeModelName } from "@bibliothecadao/eternum/game-client";
 
-import { useOptionalNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection, useOptionalNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { parseFeltAddress } from "@/hooks/use-player-aspect";
 
 const SEAL_MODELS: readonly NativeModelName[] = ["Seal"];
@@ -24,3 +24,9 @@ export const useSealHolder = (address: string | bigint | null | undefined, expli
   );
   return explicit ?? live;
 };
+
+export const useSealHolders = (addresses: readonly string[]): ReadonlySet<string> =>
+  useNativeSelection<ReadonlySet<string>>(
+    SEAL_MODELS,
+    (store) => new Set(addresses.filter((address) => readSealHolder(store, configManager.getActiveGameId(), address))),
+  );
