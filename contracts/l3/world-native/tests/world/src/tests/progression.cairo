@@ -79,7 +79,7 @@ fn an_armys_own_maximum_reads_its_logistics_tier_and_a_troops_without_progress()
 }
 
 #[test]
-fn training_starts_only_later_armies_at_their_realms_tiers_and_raises_their_maximum_over_the_slots_bar() {
+fn training_starts_only_later_armies_at_their_realms_tiers_and_a_fresh_place_fills_their_raised_maximum() {
     let d = super::registrar::setup();
     let (game_id, home, category) = super::registrar::expedition_home(d);
     snforge_std::start_cheat_caller_address(d.games, d.games);
@@ -112,7 +112,7 @@ fn training_starts_only_later_armies_at_their_realms_tiers_and_raises_their_maxi
     let rules = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let untrained_max = crate::progression::stamina_max(Default::default(), troops.category, troops.tier, rules);
     assert_eq!(crate::progression::stamina_max(progress, troops.category, troops.tier, rules), untrained_max + 30);
-    assert_eq!(troops.stamina.inline().amount, untrained_max);
+    assert_eq!(troops.stamina.inline().amount, untrained_max + 30);
 }
 
 #[test]
