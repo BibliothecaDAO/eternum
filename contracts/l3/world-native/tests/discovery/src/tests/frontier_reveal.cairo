@@ -93,7 +93,7 @@ fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
         let cleared = crate::logic::expeditions::expedition_site(key).unwrap();
         assert_eq!(cleared.clear, Some(receipt));
         assert!(crate::logic::map::occupancy(tile).is_none());
-        assert_eq!(crate::logic::map::entity_coord(key), Some(coord));
+        assert_eq!((cleared.alt, cleared.col, cleared.row), (coord.alt, coord.x, coord.y));
         assert_eq!(cleared.initial_guard_count, site.initial_guard_count);
         assert_eq!(site_reward(RIFT_CATEGORY, cleared, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
     }

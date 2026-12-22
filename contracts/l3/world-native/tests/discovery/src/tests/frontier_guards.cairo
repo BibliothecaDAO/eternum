@@ -77,12 +77,21 @@ fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts
         for opened in 0_u32..4 {
             assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, dark)).opened, opened);
             let grown = base * (100 + growth * opened.into()) / 100;
-            assert_guards_within(rules, dark, camp, false, TroopType::Knight, grown * 9 / 10, grown * 11 / 10);
+            assert_guards_within(rules, dark, camp, false, camp_side(layer, dark), grown * 9 / 10, grown * 11 / 10);
             crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(1, elsewhere));
         }
         let tomorrow = ring_tile(layer, crate::expeditions::DARK, 1);
         assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, tomorrow)).opened, 0);
-        assert_guards_within(rules, tomorrow, camp, false, TroopType::Knight, base * 9 / 10, base * 11 / 10);
+        let side = camp_side(layer, tomorrow);
+        assert_guards_within(rules, tomorrow, camp, false, side, base * 9 / 10, base * 11 / 10);
+    }
+}
+
+fn camp_side(layer: u8, coord: crate::troops::Coord) -> TroopType {
+    if layer == crate::expeditions::VEIL {
+        crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(1, coord))
+    } else {
+        TroopType::Knight
     }
 }
 
