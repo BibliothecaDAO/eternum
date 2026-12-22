@@ -18,14 +18,13 @@ writeFileSync(
   [cases.length, ...cases.flat(), bareArmyIntoEmptySlot, ""].join("\n"),
 );
 
-// Relics are ordered Blade, Ward, Plunder, Stamina, Antidote. Each has carried rank, active rank and expiry.
+// Relics are ordered Blade, Ward, Stamina, Antidote. Each has carried rank, active rank and expiry.
 const now = 1200;
 const armyOaths = 12;
 const armyRelics = [
   [0, 4, 4800],
   [2, 3, 2400],
-  [0, 2, now],
-  [1, 0, 0],
+  [1, 2, now],
   [0, 5, 7200],
 ];
 const guardOaths = 4;
@@ -37,7 +36,9 @@ const guardRelics = [
 const sourceTraining = [2, 4];
 const targetTraining = [3, 2];
 const active = (rank, expiry) => (rank && expiry > now ? [rank, expiry] : [0, 0]);
-const army = [armyOaths, ...armyRelics.flatMap(([carried, rank, expiry]) => [carried, ...active(rank, expiry)])];
+const relicWords = armyRelics.map(([carried, rank, expiry]) => [carried, ...active(rank, expiry)]);
+const servedPlunder = [0, 0, 0];
+const army = [armyOaths, ...relicWords.slice(0, 2).flat(), ...servedPlunder, ...relicWords.slice(2).flat()];
 const guard = [guardOaths, ...guardRelics.flatMap(([rank, expiry]) => active(rank, expiry))];
 
 // Kind 0 is a field army, kind 1 is a Deep slot. All rows move the whole source.

@@ -121,7 +121,7 @@ fn archers_take_a_fallen_knight_place_at_zero_with_its_oaths_and_refills_but_no_
     let key = place(home, 0);
     let knights = standing(d, key);
     let oaths = swear(d, knights, crate::oaths::POWER);
-    gift_relic(d, knights, 970120, RelicKind::Blade, 2, true);
+    gift_relic(d, knights, RelicKind::Blade, 2, true);
     count_refill(d, knights);
     waiting_oath(d, knights, crate::oaths::GIANTS);
     kill(d, home.game_id, knights);

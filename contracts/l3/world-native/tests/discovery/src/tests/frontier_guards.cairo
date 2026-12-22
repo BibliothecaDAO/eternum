@@ -81,49 +81,6 @@ fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts
     }
 }
 
-#[test]
-fn ruin_guards_follow_their_relics_place_on_the_layer_doubled_each_layer_down() {
-    let rules = release_rules();
-    for (depth, rank, base) in array![
-        (0_u8, 1_u8, 1000_u128), (0, 2, 1500), (0, 3, 2500), (1, 2, 2000), (1, 3, 3000), (1, 4, 5000), (2, 3, 4000),
-        (2, 4, 6000), (2, 5, 10000),
-    ] {
-        let lower = base - base / 10;
-        let upper = base + base / 10;
-        let mut saw_lower = false;
-        let mut saw_upper = false;
-        for seed in 0_u32..1000 {
-            let guard = crate::troops::ruin_guard(
-                crate::army_relics::ArmyRelic { kind: crate::army_relics::RelicKind::Blade, rank },
-                depth,
-                seed.into(),
-                rules,
-                360,
-            );
-            let count = guard.count / RESOURCE_PRECISION;
-            assert!(count >= lower && count <= upper);
-            assert_eq!((count - lower) % 50, 0);
-            assert_eq!(guard.category, TroopType::Knight);
-            assert_eq!(guard.tier, TroopTier::T1);
-            saw_lower = saw_lower || count == lower;
-            saw_upper = saw_upper || count == upper;
-        }
-        assert!(saw_lower && saw_upper);
-    }
-}
-
-#[test]
-#[should_panic(expected: "relic outside its layer")]
-fn a_ruin_refuses_a_relic_below_its_layer() {
-    crate::army_relics::ruin_strength(1, 1);
-}
-
-#[test]
-#[should_panic(expected: "relic outside its layer")]
-fn a_ruin_refuses_a_relic_above_its_layer() {
-    crate::army_relics::ruin_strength(4, 0);
-}
-
 fn release_rules() -> crate::rules::SliceRules {
     crate::game::IGameDispatcherTrait::rules(
         crate::game::IGameDispatcher { contract_address: super::setup(true).games }, 1,

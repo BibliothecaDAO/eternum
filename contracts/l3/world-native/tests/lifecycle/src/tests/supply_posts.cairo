@@ -44,7 +44,6 @@ fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_the_surface_and_in_t
             discovery,
             find_percent,
             0,
-            Some(world_test_support::tests::registrar::any_relic()),
             crate::discovery::Discovery::Camp,
         );
         assert!(explore_with_root(d, game_id, key.explorer_id, root, FIXTURE_START));

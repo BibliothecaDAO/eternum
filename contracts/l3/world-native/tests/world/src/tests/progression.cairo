@@ -134,7 +134,6 @@ fn a_scout_reveals_for_ten_stamina() {
         discovery,
         100,
         0,
-        Some(world_test_support::tests::registrar::any_relic()),
         crate::discovery::Discovery::Camp,
     );
     explore(d, key, root, FIXTURE_START + 10);
