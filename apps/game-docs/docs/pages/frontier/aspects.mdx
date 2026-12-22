@@ -47,9 +47,8 @@ directly.
 - While a rival Team Bane is active on your Aspect, your hyperstructure stops gaining height until your Aspect ends the
   bane ([Banes and Triumphs](/frontier/banes#rival-team-banes)).
 
-Open the **Season** tab in the game to view the Season 1 leaderboard: all four Aspects' hyperstructure heights, stages,
-and LORDS pools, the Glory leaderboard across every Aspect or filtered to one, your own standing (rank, Glory, LORDS
-share, active Stage Triumphs, bane altar charge, and invite link), and the Deep jump button.
+Open the **Season** tab in the game to view the leaderboard: all four Aspects' hyperstructure heights, the Glory
+leaderboard across every Aspect or filtered to one, your own standing, and the Deep jump button.
 
 <Shot
   name="frontier/season"
@@ -58,12 +57,20 @@ share, active Stage Triumphs, bane altar charge, and invite link), and the Deep 
 
 ## Glory and LORDS rewards
 
-<GameIcon name="lords" /> When the season ends, each Glory you still hold pays in LORDS: the lower of 1 cent and the
-season's pool divided by all the Glory players hold. The LORDS are priced once, when the season's pool is funded after
-it ends.
+<GameIcon name="lords" /> When the season ends, up to {FRONTIER.race.pools.total} LORDS are shared across three prize
+pools:
 
-- You earn Glory from achievements. See [the Deep](/frontier/deep) for what each step pays.
-- A home holding less than 1 Glory gets nothing. There is no Realm NFT, ticket, Seal, or per-player cap.
-- The Aspect race decides the season's winner; it no longer sets anyone's LORDS.
+| Pool               | LORDS                              | Who shares it                                              | If the Mist wins |
+| ------------------ | ---------------------------------- | ---------------------------------------------------------- | ---------------- |
+| **Glory pool**     | {FRONTIER.race.pools.glory}        | Realms that beat at least one Veil Boss, by Glory × Renown | Paid             |
+| **Progress pool**  | {FRONTIER.race.pools.progress}     | Realms that earned Progress in the Deep, by Progress       | Paid             |
+| **Winners' bonus** | {FRONTIER.race.pools.winnersBonus} | Realms of the winning Aspect, by Progress                  | Not paid         |
+
+- You earn Glory from achievements; see [the Deep](/frontier/deep) for what each step pays.
+- Any Realm that qualifies for more than one pool receives one combined LORDS payout.
+- Any Glory above 0 (after beating at least one Veil Boss) shares the Glory pool, and any Progress above 0 shares the
+  Progress pool. There is no Realm NFT, ticket, Ancient Seal, or per-player cap.
+- Each pool is shared in full among the Realms that qualify for it. If nobody qualifies for a pool, its LORDS stay in
+  the treasury and no other pool grows.
 
 Your linked [Payout wallet](/account/payout-wallet) receives your LORDS after the season ends.
