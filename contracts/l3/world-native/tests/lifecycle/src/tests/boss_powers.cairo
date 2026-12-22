@@ -246,13 +246,17 @@ fn a_shield_takes_a_rivals_hit_and_leaves_poison_to_the_troops() {
 fn at_points(scale: u8, kind: VeilBossKind, points: u8) -> Veil {
     let veil = landed_before(scale, Some(kind));
     assert_eq!(boss(veil).kind, kind);
+    grow(veil, points);
+    veil
+}
+
+fn grow(veil: Veil, points: u8) {
     let grown = points - boss(veil).points;
     if grown != 0 {
         let troops = grown.into() * crate::balance::expeditions::VEIL_BOSS_TROOPS_PER_POINT.into();
         beat_beast(veil, 0, RING_TWO, troops);
     }
     assert_eq!(boss(veil).points, points);
-    veil
 }
 
 fn boss_slot(veil: Veil) -> PowerEffectsKey {
@@ -544,25 +548,57 @@ fn beating_ammit_at_thirty_points_shields_every_army_until_nightfall_and_a_deplo
     ammit_shields_a_realm_until_nightfall(30);
 }
 
-#[test]
-fn a_transfer_takes_venom_along_and_the_receiver_keeps_the_larger_one() {
-    let veil = at_points(1, VeilBossKind::Hydra, 10);
+fn transfer(veil: Veil, source: ExplorerKey, target: ExplorerKey) {
     let d = veil.expedition.d;
-    let game_id = veil.home.game_id;
-    let key = veil.expedition.key;
-    let second = ExplorerKey { game_id, explorer_id: next_army(veil) };
-    face(veil, boss(veil).site_id, 900, 900);
-    stand(d, second, crate::geometry::neighbor(army(d, key).coord, 0));
-    swell(d, second, TroopType::Knight, 500);
+    swell(d, source, TroopType::Knight, 500);
+    swell(d, target, TroopType::Knight, 500);
+    stand(d, source, out(veil.center, 3, 3));
+    stand(d, target, crate::geometry::neighbor(army(d, source).coord, 0));
     let command = world_test_support::tests::troop_management::reviewed_transfer(
         d,
-        game_id,
-        crate::troop_management::Army::Explorer(key.explorer_id),
-        crate::troop_management::Army::Explorer(second.explorer_id),
+        source.game_id,
+        crate::troop_management::Army::Explorer(source.explorer_id),
+        crate::troop_management::Army::Explorer(target.explorer_id),
         whole(100),
         veil.now,
     );
-    applied(d, game_id, command, veil.now);
-    let venom = PowerEffects { venom: 10, venom_tick: veil.now / interval(d, game_id), ..Default::default() };
-    assert_eq!((effects(d, key), effects(d, second)), (venom, venom));
+    applied(d, source.game_id, command, veil.now);
+    assert_eq!((left(d, source), left(d, target)), (whole(400), whole(600)));
+}
+
+fn ailment(veil: Veil, kind: VeilBossKind, points: u8) -> PowerEffects {
+    if kind == VeilBossKind::Kitsune {
+        return PowerEffects { charm: points, ..Default::default() };
+    }
+    let venom_tick = veil.now / interval(veil.expedition.d, veil.home.game_id);
+    PowerEffects { venom: points, venom_tick, ..Default::default() }
+}
+
+#[test]
+fn a_transfer_takes_venom_and_charm_along_and_the_receiver_keeps_the_larger_one() {
+    for kind in array![VeilBossKind::Hydra, VeilBossKind::Kitsune] {
+        let veil = at_points(1, kind, 10);
+        let d = veil.expedition.d;
+        let first = veil.expedition.key;
+        let second = ExplorerKey { game_id: veil.home.game_id, explorer_id: next_army(veil) };
+        let (small, large) = (ailment(veil, kind, 10), ailment(veil, kind, 30));
+        let none: PowerEffects = Default::default();
+
+        face(veil, boss(veil).site_id, 900, 900);
+        assert_eq!((effects(d, first), effects(d, second)), (small, none));
+        transfer(veil, first, second);
+        assert_eq!((effects(d, first), effects(d, second)), (small, small));
+
+        grow(veil, 30);
+        let of_second = Veil {
+            expedition: super::expedition_spires::Expedition { key: second, ..veil.expedition }, ..veil,
+        };
+        stand(d, first, out(veil.center, 3, 3));
+        face(of_second, boss(veil).site_id, 900, 900);
+        assert_eq!((effects(d, first), effects(d, second)), (small, large));
+        transfer(veil, first, second);
+        assert_eq!((effects(d, first), effects(d, second)), (small, large));
+        transfer(veil, second, first);
+        assert_eq!((effects(d, first), effects(d, second)), (large, large));
+    }
 }
