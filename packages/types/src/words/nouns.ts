@@ -145,7 +145,7 @@ export type BeastModel =
   | "minotaur";
 export type BeastFamily = "herd" | "band" | "camp" | "rift" | "ruin";
 type BeastLook = { model: BeastModel };
-export type BeastRow = {
+type BeastRow = {
   name: string;
   family: BeastFamily;
   layer: MapLayer;
