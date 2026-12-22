@@ -1,10 +1,12 @@
 import type { UiTextStyle } from "./ui-node";
 
-const ELLIPSIS = "…";
+export const ELLIPSIS = "…";
 const CACHE_LIMIT = 4000;
 
 export const fontOf = ({ family, size, weight }: UiTextStyle, scale = 1): string =>
   `${weight} ${size * scale}px ${family}`;
+
+export const typeKeyOf = (style: UiTextStyle, scale = 1): string => `${fontOf(style, scale)}|${style.spacing ?? 0}`;
 
 let pen: CanvasRenderingContext2D | null = null;
 const widths = new Map<string, number>();
@@ -31,21 +33,34 @@ function remembered<Value>(known: Map<string, Value>, key: string, measure: () =
 }
 
 export function textWidth(value: string, style: UiTextStyle): number {
-  const font = fontOf(style);
-  return remembered(widths, `${font}|${value}`, () => {
+  return remembered(widths, `${typeKeyOf(style)}|${value}`, () => {
     const context = measuringPen();
-    context.font = font;
-    return context.measureText(value).width;
+    context.font = fontOf(style);
+    return context.measureText(value).width + (style.spacing ? style.spacing * lettersOf(value).length : 0);
   });
 }
+
+const TYPED_PIECE = /\s+|\S{1,24}/gu;
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+
+export const typedPieces = (value: string): readonly string[] =>
+  RIGHT_TO_LEFT.test(value) ? [value] : (value.match(TYPED_PIECE) ?? []);
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const wordBreaks = new Intl.Segmenter(undefined, { granularity: "word" });
 const partsOf = (segmenter: Intl.Segmenter, value: string) =>
   Array.from(segmenter.segment(value), ({ segment }) => segment);
 
+export const lettersOf = (value: string): string[] => partsOf(graphemes, value);
+
+const SPACED_WORD = /\S+\s*|\s+/gu;
+const UNSPACED_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+
+export const flowingWords = (value: string): string[] =>
+  (value.match(SPACED_WORD) ?? []).flatMap((word) => (UNSPACED_SCRIPT.test(word) ? partsOf(wordBreaks, word) : [word]));
+
 function cutToWidth(value: string, style: UiTextStyle, width: number): string {
-  const letters = partsOf(graphemes, value);
+  const letters = lettersOf(value);
   let low = 0;
   let high = letters.length;
   while (low < high) {
@@ -58,13 +73,17 @@ function cutToWidth(value: string, style: UiTextStyle, width: number): string {
 
 export function textLines(value: string, style: UiTextStyle, width: number, most = Infinity): string[] {
   if (textWidth(value, style) <= width) return [value];
-  return remembered(wrapped, `${fontOf(style)}|${width}|${most}|${value}`, () => breakLines(value, style, width, most));
+  return remembered(wrapped, `${typeKeyOf(style)}|${width}|${most}|${value}`, () =>
+    breakLines(value, style, width, most),
+  );
 }
 
 function breakLines(value: string, style: UiTextStyle, width: number, most: number): string[] {
   const lines: string[] = [];
   let line = "";
-  const words = partsOf(wordBreaks, value);
+  const words = flowingWords(value).flatMap((word) =>
+    textWidth(word.trimEnd(), style) > width ? partsOf(wordBreaks, word) : [word],
+  );
   for (let index = 0; index < words.length; index += 1) {
     const longer = line + words[index]!;
     if (line.trim() === "" || textWidth(longer.trimEnd(), style) <= width) {

@@ -303,7 +303,7 @@ import {
   readOrderRequest,
   stepBackOnEscape,
 } from "./worldmap-order-request";
-import { hudFor } from "@/ui/layouts/hud-for";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import {
   type OrderTip,
@@ -1003,7 +1003,6 @@ export default class WorldmapScene extends WarpTravel {
     controls: MapControls,
     mouse: Vector2,
     sceneManager: SceneManager,
-    private readonly markLabelsDirty: () => void = () => {},
     private readonly compilePipelines: PipelineCompiler = async () => {},
   ) {
     super(SceneName.WorldMap, controls, gameContext, mouse, raycaster, sceneManager);
@@ -1062,7 +1061,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private initializeWorldmapSceneServices(): void {
-    this.fxManager = new FXManager(this.scene);
+    this.fxManager = new FXManager();
     this.proceduralTerrain = new WorldmapProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
@@ -1121,13 +1120,14 @@ export default class WorldmapScene extends WarpTravel {
   private initializeWorldmapManagers(): void {
     this.worldSpatialProjection = requireActiveGameSyncRuntime().requireWorldSpatialProjection();
     this.unbindMapSelection = bindMapSelection(this.worldSpatialProjection);
-    this.mapPlates = new MapPlateLayer(() => document.getElementById("labelrenderer"));
+    this.mapPlates = new MapPlateLayer(mapLabelDrawing(getGameModeId()));
 
     this.armyManager = new ArmyManager(
       this.scene,
       this.renderChunkSize,
       this.worldSpatialProjection,
       this.mapPlates.createScope("army"),
+      this.fxManager,
       this,
       this.game,
       this.visibilityManager,
@@ -1244,7 +1244,6 @@ export default class WorldmapScene extends WarpTravel {
         },
       },
       (hexCoords: HexPosition) => this.getHexagonEntity(hexCoords),
-      this.markLabelsDirty,
     );
 
     this.terrainVisibilityHealthMonitor = new WorldmapTerrainVisibilityHealthMonitor(
@@ -2220,7 +2219,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private isFrontierHud(): boolean {
-    return hudFor(getGameModeId(), true) === "frontier";
+    return getGameModeId() === "frontier";
   }
 
   /**
@@ -4479,6 +4478,7 @@ export default class WorldmapScene extends WarpTravel {
     });
     this.applyWorldmapSceneExitProjection(nextSceneName);
     this.mapPlates.setVisible(false);
+    this.fxManager.clear();
     this.invalidateWorldmapSwitchOffTransitions();
     // A dive through a spire ends with the map: it writes the shared camera and canvas no more.
     this.spireDive?.dive.cancel();
@@ -7400,7 +7400,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.update(deltaTime);
       this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
-      this.fxManager.update(deltaTime);
+      this.fxManager.update(deltaTime, this.camera);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
     }
@@ -7487,14 +7487,6 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     if (VERBOSE_LOGS_ENABLED) console.debug("[WorldmapChunkTrace]", event, this.buildChunkTraceState(details));
-  }
-
-  public hasActiveLabelAnimations(): boolean {
-    return (
-      this.armyManager.hasMovingArmies() ||
-      this.fxManager.hasActiveLabelFx() ||
-      this.hoverLabelManager.hasActiveLabels()
-    );
   }
 
   public clearTileEntityCache() {

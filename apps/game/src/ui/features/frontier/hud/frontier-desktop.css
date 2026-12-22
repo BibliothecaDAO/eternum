@@ -23,16 +23,6 @@
   gap: theme(spacing[2.5]);
   container-type: inline-size;
 }
-@container (max-width: 680px) {
-  .frontier-crown .frontier-quest-orb__objective {
-    display: none;
-  }
-}
-@container (max-width: 560px) {
-  .frontier-crown .frontier-quest-orb__words {
-    display: none;
-  }
-}
 @container (max-width: 480px) {
   .frontier-crown .frontier-place-switch__word,
   .frontier-crown .frontier-place-pill__name {
@@ -40,11 +30,6 @@
   }
   .frontier-crown .frontier-place-pill {
     min-width: 0;
-  }
-}
-@container (max-width: 320px) {
-  .frontier-crown .frontier-day-pill__ring {
-    display: none;
   }
 }
 .frontier-crown .frontier-place-pill {
@@ -56,95 +41,6 @@
   flex: 1;
   font-size: var(--hud-text-label);
   text-align: left;
-}
-.frontier-crown .frontier-quest-orb {
-  height: var(--frontier-top-bar-height);
-  flex-direction: row;
-  gap: theme(spacing.2);
-  overflow: hidden;
-  border-radius: var(--hud-radius-control);
-  padding: 0 theme(spacing.3) 3px 4px;
-}
-.frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] {
-  width: 30px;
-  height: 30px;
-  border: 1.5px solid var(--hud-line-strong);
-}
-.frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] img {
-  width: 18px;
-  height: 18px;
-}
-.frontier-crown .frontier-quest-orb__badges {
-  order: 2;
-  margin-top: 0;
-  gap: 4px;
-}
-.frontier-crown .frontier-quest-orb__count {
-  position: static;
-  transform: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-label);
-  text-transform: none;
-  letter-spacing: 0;
-}
-.frontier-crown .frontier-quest-orb__share {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: auto;
-  height: 3px;
-  margin-top: 0;
-  border-radius: 0;
-}
-.frontier-crown .frontier-quest-orb:not([data-standing="running"]) {
-  border-color: color-mix(in srgb, var(--standing) 85%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--standing) 16%, var(--hud-surface-from)),
-    color-mix(in srgb, var(--standing) 8%, var(--hud-surface-to))
-  );
-  box-shadow:
-    var(--hud-shadow-panel),
-    inset 0 1px 0 color-mix(in srgb, var(--standing) 30%, transparent);
-}
-.frontier-crown .frontier-quest-orb:not([data-standing="running"]) .frontier-quest-orb__name,
-.frontier-crown .frontier-quest-orb:not([data-standing="running"]) .frontier-quest-orb__kicker {
-  color: var(--standing);
-}
-.frontier-crown .frontier-quest-orb[data-waits] {
-  box-shadow:
-    var(--hud-shadow-panel),
-    0 0 18px color-mix(in srgb, var(--standing) 55%, transparent),
-    inset 0 0 10px color-mix(in srgb, var(--standing) 22%, transparent);
-}
-.frontier-crown .frontier-quest-orb__count[data-settled] {
-  height: 20px;
-  border: 1px solid var(--standing);
-  border-radius: var(--hud-radius-round);
-  padding: 0 6px 0 4px;
-}
-.frontier-crown .frontier-quest-orb__count[data-settled] {
-  width: 20px;
-  padding: 0;
-}
-.frontier-crown .frontier-quest-orb__words {
-  display: inline-flex;
-  order: 1;
-  align-items: baseline;
-  gap: theme(spacing.2);
-  white-space: nowrap;
-}
-.frontier-crown .frontier-quest-orb__name {
-  font-size: var(--hud-text-body);
-  font-weight: var(--hud-weight-title);
-}
-.frontier-crown .frontier-quest-orb__objective {
-  font-size: var(--hud-text-label);
-  color: var(--hud-muted);
 }
 .frontier-place-popover[data-layout="desktop"] {
   --popover-width: 192px;
@@ -192,13 +88,6 @@
   right: var(--frontier-top-bar-inset);
   bottom: 72px;
   gap: theme(spacing.4);
-}
-.frontier-minimap {
-  width: 100%;
-  height: auto;
-  flex: none;
-  margin-top: auto;
-  pointer-events: auto;
 }
 .frontier-chat-dock {
   position: fixed;
@@ -400,11 +289,6 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.frontier-place--icon {
-  width: 32px;
-  flex: none;
-  padding: 0;
-}
 .frontier-place[data-glory="true"] {
   border-color: rgb(var(--hud-gold) / 0.55);
   box-shadow:
@@ -412,21 +296,6 @@
     0 0 14px rgb(var(--hud-gold) / 0.24),
     inset 0 0 10px rgb(var(--hud-gold) / 0.08);
   padding: 0 8px;
-}
-.frontier-place__sep {
-  color: var(--hud-muted);
-  font-family: var(--hud-font);
-  line-height: 1;
-}
-.frontier-place__glory {
-  color: rgb(var(--hud-gold));
-  font-family: var(--hud-font);
-  font-size: var(--hud-text-body);
-  line-height: 1;
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  text-transform: none;
 }
 .frontier-place__dot {
   position: absolute;
@@ -530,4 +399,9 @@
   width: 36px;
   height: 36px;
   border-radius: var(--hud-radius-round);
+}
+.frontier-today-under-bar {
+  position: absolute;
+  top: calc(100% + theme(spacing[2.5]));
+  width: 352px;
 }

@@ -27,17 +27,6 @@ export type PlateSegment =
 
 type PlateRow = readonly PlateSegment[];
 
-/**
- * What a plate says opened, row by row (the owner's rounds 5 and 6 of the map labels, the sheet's round 3), at most
- * three, from the most important fact down. No id anywhere. At rest a thing is its token (map-plate-token.tsx).
- *
- * - An army: "player | home realm" as on that realm's plate ("clientlane | Stolsli"), then its troops, then its stamina
- *   on its own row, the bar with its exact "84/150" (owner, map labels 2026-10-18).
- * - A realm or a hyperstructure: "player | name", its guard slots in attack order, each with its stamina under it, and
- *   a row of troops on their way, each time before its troops. In a game with no guard slots (Frontier) a realm has no
- *   guard to tell, so no guard row: nobody can attack it (owner, map labels 2026-10-19).
- * - A camp or a rift: its owner, its lore name and kind, and its guard with what it holds beside it.
- */
 export const plateRows = (plate: MapPlate): PlateRow[] => {
   if (plate.kind === "army") return armyRows(plate);
   return plate.named ? placeRows(plate) : siteRows(plate);

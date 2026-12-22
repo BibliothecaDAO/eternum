@@ -7,7 +7,7 @@ interface RendererEffectsScenes {
   worldmapScene: { applyRenderVisualProfile(features: RenderVisualProfile): void };
 }
 interface CreateRendererEffectsRuntimeInput {
-  backend: RendererBackend;
+  display: Pick<RendererBackend, "applyRenderVisuals">;
   scenes: RendererEffectsScenes;
 }
 export interface RendererEffectsRuntime {
@@ -20,7 +20,7 @@ export function createRendererEffectsRuntime(input: CreateRendererEffectsRuntime
         devicePixelRatio: window.devicePixelRatio,
         cap: features.pixelRatio,
       });
-      input.backend.applyRenderVisuals({
+      input.display.applyRenderVisuals({
         height: window.innerHeight,
         pixelRatio,
         shadows: features.shadows,

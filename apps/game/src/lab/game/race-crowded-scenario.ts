@@ -13,7 +13,7 @@ const ALTAR_MINUTES = [
 export const raceCrowdedScenario = (): LabScenario => {
   const race = raceScenario();
   const secondDay = { ...race, startsAt: dayOf(readExpeditionRules(race.store, 1)!, race.startsAt)!.end + 60 };
-  const scenario = withBoonToday(secondDay, { boon: "Worker", bane: { kind: "Warrior", sender: 2 } });
+  const scenario = withBoonToday(secondDay, { boon: "Worker", banes: [{ kind: "Warrior", sender: 2 }] });
   const { store, startsAt } = scenario;
   const { index: day } = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
   store.applyFacts([

@@ -6,13 +6,13 @@ import type { LabBoonDay } from "./boon-scenario";
 import { staminaScenario } from "./stamina-scenario";
 
 const boon = "Traveller" as const;
-const bane = { kind: boon, sender: 2 } as const;
+const banes = [{ kind: boon, sender: 2 }] as const;
 
 it.each([
   [{}, 60, 240],
   [{ boon }, 65, 180],
-  [{ bane }, 55, 340],
-  [{ boon, bane }, 60, 240],
+  [{ banes }, 55, 340],
+  [{ boon, banes }, 60, 240],
 ] as readonly [LabBoonDay, number, number][])(
   "shows the army's bar and the exact second it is full on a day of %o",
   (today, amount, seconds) => {

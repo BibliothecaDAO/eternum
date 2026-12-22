@@ -19,6 +19,7 @@ import {
   SWEEP_VIEWPORTS,
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
+import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
@@ -55,7 +56,7 @@ const NEIGHBOUR_RING = [
   [-65, -70],
 ];
 
-const HUD_DRAWN = `document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]') !== null`;
+const HUD_DRAWN = `document.querySelector('[aria-label="Armies"], [data-frame-bar], [data-frontier-rail]') !== null`;
 const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
 const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
@@ -124,7 +125,7 @@ function dismissTutorial(browser) {
   browser.read(`JSON.stringify((() => {
     const skip = [...document.querySelectorAll("button")].find((button) =>
       /skip|dismiss|close/i.test((button.getAttribute("aria-label") || button.textContent || "").trim()) &&
-      button.closest("[data-opening-notice]")
+      button.closest("[data-tutorial-dock], [data-site-alert-offer]")
     );
     if (skip) { skip.click(); return true; }
     return false;
@@ -180,7 +181,7 @@ async function openArmySheet(browser, viewportKey) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) => {
       const r = b.getBoundingClientRect();
       return !b.disabled && r.width > 0 && b.getAttribute("aria-label") !== "Deploy";
     })`,
@@ -204,7 +205,7 @@ async function openRealmSurface(browser, viewportKey) {
   if (viewportForm(viewportKey) === "desktop") {
     return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
   }
-  clickElementByExpression(browser, `() => document.querySelector('.frontier-bar__stocks, .frontier-bar button')`);
+  clickElementByExpression(browser, `() => document.querySelector('[data-frame-realm]')`);
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
 
@@ -278,7 +279,7 @@ async function openShopSheet(browser, viewportKey, selector) {
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
-      `() => document.querySelector('[data-store="fragments"] button') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+      `() => document.querySelector('section[aria-label="Realm"] [data-store="fragments"]') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
         const text = (b.textContent || "").trim();
         const aria = (b.getAttribute("aria-label") || "").trim();
         return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
@@ -303,7 +304,7 @@ async function openDeploySheet(browser, selector) {
   await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button, button')].find((b) => {
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button, button')].find((b) => {
       const label = (b.getAttribute("aria-label") || b.textContent || "").trim();
       return !b.disabled && b.getBoundingClientRect().width > 0 && label === "Deploy";
     })`,
@@ -314,10 +315,7 @@ async function openDeploySheet(browser, selector) {
 
 async function openTodaySheet(browser, selector) {
   await closeOpenSurfaces(browser);
-  const clicked = clickElementByExpression(
-    browser,
-    `() => document.querySelector('button[aria-label="Today"], .frontier-bar__day button, button[aria-label^="Day "]')`,
-  );
+  const clicked = clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Today"]')`);
   if (!clicked) return false;
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
@@ -342,7 +340,7 @@ async function pickFirstArmy(browser, selector) {
   await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
-    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+    `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
       !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
     )`,
   );
@@ -352,11 +350,8 @@ async function pickFirstArmy(browser, selector) {
 
 function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
   return browser.read(`JSON.stringify((() => {
-    const slot = document.querySelector(${JSON.stringify(selector)});
-    if (!slot || getComputedStyle(slot).display === "none") return null;
-    const target = slot.firstElementChild ?? slot;
-    const rect = target.getBoundingClientRect();
-    if (rect.width < 1 || rect.height < 1) return null;
+    const rect = ${boxOfFace(`document.querySelector(${JSON.stringify(selector)})`)};
+    if (!rect) return null;
     return [
       Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
       Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
@@ -380,7 +375,7 @@ async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbac
 
 async function openStructureByPlate(browser, entityId, selector) {
   await closeOpenSurfaces(browser);
-  const plateSelector = `.mp-at[data-key="structure:${entityId}"], .mp-at[data-key$=":${entityId}"]`;
+  const plateSelector = `${labelFace(`structure:${entityId}`)}, ${labelFace(`:${entityId}`, "$=")}`;
   return tapPlateUntilSheet(browser, plateSelector, selector, [
     [0, -40],
     [-35, -35],
@@ -390,7 +385,7 @@ async function openStructureByPlate(browser, entityId, selector) {
 
 async function openDeepSite(browser, selector) {
   await closeOpenSurfaces(browser);
-  return tapPlateUntilSheet(browser, `.mp-at[data-key^="deep-site:"]`, selector, [
+  return tapPlateUntilSheet(browser, labelFaces("deep-site"), selector, [
     [0, 0],
     [0, 30],
     [0, -30],
@@ -402,14 +397,14 @@ async function openNeighborSheet(browser, { label, anySheet }) {
   const selectArmy = () =>
     clickElementByExpression(
       browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
         !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
       )`,
     );
   selectArmy();
   await waitForArmyPicked(browser);
   const armyLabel = browser.read(`JSON.stringify(${SHEET_LABEL})`);
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!armyOffset) return false;
@@ -438,13 +433,10 @@ async function openNeighborSheet(browser, { label, anySheet }) {
 
 async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   await closeOpenSurfaces(browser);
-  const realmOffset = await readUntil(
-    () => plateOffset(browser, `.mp-at[data-key="structure:7"]`),
-    Boolean,
-    SHEET_WAIT_MS,
-    { everyMs: 200 },
-  );
-  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+  const realmOffset = await readUntil(() => plateOffset(browser, labelFace("structure:7")), Boolean, SHEET_WAIT_MS, {
+    everyMs: 200,
+  });
+  const armyOffset = await readUntil(() => plateOffset(browser, labelFaces("army")), Boolean, SHEET_WAIT_MS, {
     everyMs: 200,
   });
   if (!realmOffset || !armyOffset) return false;
@@ -463,14 +455,14 @@ async function triggerArmyLostSheet(browser, selector) {
   const selectArmy = () =>
     clickElementByExpression(
       browser,
-      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
         !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
       )`,
     );
   selectArmy();
   await waitForArmyPicked(browser);
   const openedSite =
-    (await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]])) ||
+    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]])) ||
     (await openNeighborSheet(browser, { anySheet: true }));
   if (!openedSite) return false;
   let attacked = clickElementByExpression(
@@ -482,7 +474,7 @@ async function triggerArmyLostSheet(browser, selector) {
   if (!attacked) {
     selectArmy();
     await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]]);
+    await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]]);
     attacked = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>

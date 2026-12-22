@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
-import { column, text } from "./ui-node";
-import { UiView } from "./ui-view";
+import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
+import { APP_LOOK } from "./ui-look";
+import { column, image, row, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
+import { textLines, textWidth } from "./ui-type";
+import { type UiPainter, UiView } from "./ui-view";
 
 const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;
@@ -26,17 +28,14 @@ const showPlayers = (count: number, own: number | null) =>
       list({
         key: "players",
         entries: Array.from({ length: count }, (_, index) => ({ index, own: index === own })),
-        valueOf: ({ index }) => String(index),
-        rowOf: ({ index, own: mine }) => ({
+        isOwn: ({ own: mine }) => mine,
+        figuresOf: ({ index }) => [{ iconUrl: "/glory.png", value: String(index), label: "" }],
+        rowOf: ({ index }) => ({
           key: `player-${index}`,
-          own: mine,
-          lead: [],
-          name: text(`Player ${index}`, TYPE.label, INK),
-          figure: { iconUrl: "/glory.png", value: String(index), label: "" },
+          title: `Player ${index}`,
           press: () => {},
         }),
         visibleRows: VISIBLE_ROWS,
-        boxed: false,
       }),
     ]),
   );
@@ -87,9 +86,13 @@ it("holds the player's own row at the list's edge until its place is in view", (
   expect(onTop.map((twin) => twin.textContent)).toEqual([expect.stringContaining("Player 50")]);
 });
 
-it("keeps the player's own row and the focused row wherever the list stands", () => {
+it.each([
+  { by: "the keyboard", ring: true },
+  { by: "a mouse, with no ring", ring: false },
+])("keeps the player's own row and the row focused by $by wherever the list stands", ({ ring }) => {
   showPlayers(1_000, 500);
   const focused = twins()[2]!.querySelector("button")!;
+  vi.spyOn(focused, "matches").mockReturnValue(ring);
   focused.focus();
   wheel(400);
   wheel(1_000_000);
@@ -97,4 +100,348 @@ it("keeps the player's own row and the focused row wherever the list stands", ()
   expect(surface.querySelector("[data-own]")!.textContent).toContain("Player 500");
   expect(document.activeElement).toBe(focused);
   expect(focused.closest("li")!.getAttribute("aria-posinset")).toBe("3");
+});
+
+it("takes presses on a button only while it is neither disabled nor busy", () => {
+  const pressed: string[] = [];
+  view.show(() =>
+    column([
+      button("Send", () => pressed.push("send")),
+      button("Buy", () => pressed.push("buy"), { disabled: true }),
+      button("Pay", () => pressed.push("pay"), { busy: "Paying" }),
+    ]),
+  );
+  const buttons = [...surface.querySelectorAll("button")];
+  for (const each of buttons) each.click();
+  expect(pressed).toEqual(["send"]);
+  expect(buttons.map((each) => [each.textContent, each.disabled, each.getAttribute("aria-busy")])).toEqual([
+    ["Send", false, null],
+    ["Buy", true, null],
+    ["Paying", true, "true"],
+  ]);
+});
+
+it("cuts what it says and takes presses on where it cuts what it draws", () => {
+  const wide = column([button("Far", () => {}, {})], { width: 300, height: 40 });
+  view.show(() => row([column([wide], { width: 80, height: 40, clipped: true })], { align: "start" }));
+  const cut = surface.querySelector("button")!.parentElement!;
+  expect([cut.style.overflow, cut.style.width, cut.style.pointerEvents]).toEqual(["clip", "80px", "none"]);
+});
+
+const drawn = async (node: UiNode) => {
+  const lines: { line: string; x: number }[] = [];
+  const pictures: { width: number; height: number }[] = [];
+  const painter: UiPainter = {
+    plate: () => {},
+    ring: () => {},
+    moved: (_by, draw) => draw(),
+    line: (x, _y, line) => lines.push({ line, x }),
+    image: (_x, _y, { width, height }) => pictures.push({ width, height }),
+  };
+  view.show(() => row([node], { align: "start" }));
+  await vi.waitFor(() => {
+    view.draw(painter);
+    expect(lines.length + pictures.length).toBeGreaterThan(0);
+  });
+  return { lines, pictures };
+};
+
+it("writes a gold button in dark letters and draws it pressed only while it is held", async () => {
+  const { rest, hover } = APP_LOOK.surface.primary;
+  view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
+  const inks: UiColor[] = [];
+  const plates: (UiPaint["tile"] | undefined)[] = [];
+  const ignore = () => {};
+  const draw = () => {
+    inks.length = plates.length = 0;
+    view.draw({
+      plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
+      line: (_x, _y, _line, { color }) => void inks.push(color),
+      moved: (_by, inside) => inside(),
+      ring: ignore,
+      image: ignore,
+    });
+  };
+  await vi.waitFor(() => {
+    draw();
+    expect(inks).toEqual([rest.letters!.swaps[0]![1]]);
+  });
+  const face = surface.querySelector("button")!;
+  const point = (type: string) =>
+    face.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  const drawnAfter = (type: string) => {
+    point(type);
+    draw();
+    return plates[0]?.key;
+  };
+  expect(plates[0]?.key).toBe(rest.tile!.key);
+  expect(["pointermove", "pointerdown", "pointerup"].map(drawnAfter)).toEqual([
+    hover.tile!.key,
+    rest.pressed!.tile!.key,
+    hover.tile!.key,
+  ]);
+});
+
+it("centres each line of a text in its own width", async () => {
+  const { lines } = await drawn(text("Hi there", TYPE.label, INK, { align: "center", width: 300 }));
+  expect(lines).toEqual([{ line: "Hi there", x: (300 - textWidth("Hi there", TYPE.label)) / 2 }]);
+});
+
+it("spaces letters apart", () => {
+  const spaced = { ...TYPE.label, spacing: 2 };
+  expect(textWidth("Realm", spaced)).toBe(textWidth("Realm", TYPE.label) + 10);
+});
+
+it("fills the box its row stretches a picture to", async () => {
+  const { pictures } = await drawn(
+    row([image("/quest.webp", 40, { fill: true, grow: 1 }), column([], { width: 60, height: 90 })], {
+      width: 300,
+      height: 90,
+      align: "stretch",
+    }),
+  );
+  expect(pictures).toEqual([{ width: 240, height: 90 }]);
+});
+
+it("gives a narrow button's sides to its word before cutting it", async () => {
+  const label = "Thirteen long";
+  const width = Math.ceil(textWidth(label, TYPE.control)) + 18;
+  const { lines } = await drawn(row([button(label, () => {}, { grow: 1 })], { width }));
+  expect(lines.map(({ line }) => line)).toEqual([label]);
+});
+
+it("makes a button with an address a link", () => {
+  view.show(() => button("Linked", () => {}, { href: "/referrals" }));
+  expect(surface.querySelector("a")!.getAttribute("href")).toBe("/referrals");
+});
+
+it("holds a button until what it sent settles, and says its press", async () => {
+  view.dispose();
+  const voices: string[] = [];
+  view = new UiView(surface, { ...VIEW_STYLE, onVoice: (voice) => voices.push(voice) });
+  let settle = () => {};
+  let sent = 0;
+  const send = () => {
+    sent += 1;
+    return new Promise<void>((done) => (settle = done));
+  };
+  view.show(() => row([button("Send", send, {})]));
+  const shown = () => surface.querySelector("button")!;
+  shown().click();
+  shown().click();
+  expect([sent, voices, shown().disabled, shown().getAttribute("aria-busy")]).toEqual([1, ["click"], true, "true"]);
+  settle();
+  await vi.waitFor(() => expect(shown().disabled).toBe(false));
+  shown().click();
+  expect(sent).toBe(2);
+});
+
+it("shows a tip given as words", () => {
+  view.show(() => row([column([], { width: 40, height: 40, element: { tag: "span", tip: "Wood in store" } })]));
+  expect(surface.querySelector('[role="tooltip"]')!.textContent).toBe("Wood in store");
+});
+
+it("keeps a tip that is only said out of the way of presses, in one pixel of its own part", () => {
+  view.show(() =>
+    row([column([], { width: 40, height: 40, offset: [90, 30], element: { tag: "section", tip: "Wood in store" } })]),
+  );
+  const tip = surface.querySelector<HTMLElement>('[role="tooltip"]')!;
+  const { style, parentElement } = tip.parentElement!;
+  expect(parentElement!.localName).toBe("section");
+  expect([style.left, style.top, style.width, style.height, style.overflow]).toEqual([
+    "0px",
+    "0px",
+    "1px",
+    "1px",
+    "clip",
+  ]);
+  expect([style.pointerEvents, tip.style.pointerEvents]).toEqual(["none", "none"]);
+});
+
+const pointer = (type: string, target: Element, clientX: number, clientY: number, pointerType = "mouse") =>
+  target.dispatchEvent(
+    Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY }), {
+      pointerId: 1,
+      pointerType,
+    }),
+  );
+
+it("makes a tip card no taller than its words need at the card's own width", () => {
+  const words = "Its troops leave with the army at nightfall";
+  const heights: number[] = [];
+  const painter: UiPainter = {
+    moved: (_by, draw) => draw(),
+    plate: (_x, _y, _width, height) => heights.push(height),
+    ring: () => {},
+    line: () => {},
+    image: () => {},
+  };
+  const card = column([text(words, TYPE.label, INK)], { width: textWidth(words, TYPE.label), paint: { fill: INK } });
+  view.show(() => row([column([], { width: 40, height: 40, element: { tag: "span", tip: card } })]));
+  pointer("pointermove", surface.querySelector("span")!, 20, 20);
+  view.draw(painter);
+  expect(heights).toEqual([TYPE.label.line]);
+});
+
+it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
+  let drawn = 0;
+  const painter: UiPainter = {
+    moved: (_by, draw) => draw(),
+    plate: () => (drawn += 1),
+    ring: () => {},
+    line: () => {},
+    image: () => {},
+  };
+  const tip = column([], { width: 60, height: 20, paint: { fill: INK } });
+  const part = (tag: "button" | "span", press?: () => void) =>
+    column([], { width: 40, height: 40, element: { tag, press, tip } });
+  view.show(() => row([part("button", () => {}), part("span")]));
+  surface.querySelector("button")!.click();
+  view.draw(painter);
+  expect(drawn).toBe(0);
+  surface.querySelector("span")!.click();
+  view.draw(painter);
+  expect(drawn).toBe(1);
+});
+
+it("keeps a mark and its number on one line, and breaks a word longer than the line", () => {
+  const short = textWidth("Refill ×1", TYPE.label);
+  expect(textLines("Refill ×10", TYPE.label, short)).toEqual(["Refill", "×10"]);
+  expect(textLines("one/two", TYPE.label, textWidth("one/t", TYPE.label))).toEqual(["one/", "two"]);
+});
+
+it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {
+  let at: { x: number; y: number; scale: number } | null = { x: 30, y: 20, scale: 2 };
+  const moves: unknown[] = [];
+  const lines: string[] = [];
+  const painter: UiPainter = {
+    moved: (by, draw) => (moves.push(by), draw()),
+    plate: () => {},
+    ring: () => {},
+    line: (_x, _y, line) => lines.push(line),
+    image: () => {},
+  };
+  view.show(() =>
+    column([
+      column([column([text("Keep", TYPE.label, INK)], { element: { tag: "div", label: "Label" } })], {
+        view: () => at,
+        untouched: true,
+        offset: [10, 0],
+      }),
+    ]),
+  );
+  return Promise.resolve().then(() => {
+    view.draw(painter);
+    const label = surface.querySelector<HTMLElement>('[aria-label="Label"]')!;
+    const content = label.parentElement!;
+    expect(moves).toEqual([{ x: 20, y: 20, scale: 2 }]);
+    expect(content.style.transform).toBe("translate(30px,20px) scale(2)");
+    expect(label.style.pointerEvents).toBe("none");
+    at = null;
+    lines.length = 0;
+    view.draw(painter);
+    expect([moves.length, lines, content.style.display]).toEqual([1, [], "none"]);
+  });
+});
+
+it("hands a drag both ways and the wheel to the part that asks, and spares it the click that ends a drag", () => {
+  const press = vi.fn();
+  const moved = vi.fn();
+  const wheeled = vi.fn();
+  view.show(() =>
+    column([
+      column([button("Mark", press)], { element: { tag: "div", label: "Map", drag: () => moved, wheel: wheeled } }),
+    ]),
+  );
+  const mark = surface.querySelector("button")!;
+  pointer("pointerdown", mark, 100, 100);
+  pointer("pointermove", mark, 103, 100);
+  expect(moved).not.toHaveBeenCalled();
+  pointer("pointermove", mark, 80, 130);
+  pointer("pointerup", mark, 80, 130);
+  pointer("click", mark, 80, 130);
+  expect(moved.mock.calls).toEqual([[-20, 30]]);
+  expect(press).not.toHaveBeenCalled();
+  mark.dispatchEvent(new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }));
+  expect(wheeled.mock.calls).toEqual([[40]]);
+});
+
+it("brings the part an address names to the top of what scrolls, and stays put for a name it does not hold", () => {
+  const part = (id: string) => column([], { height: 300, element: { tag: "div", attributes: { id } } });
+  const parts = ["first", "second", "third", "last"].map(part);
+  view.show(() => column([column(parts, { scroll: { maxHeight: 400 } })]));
+  const scrolledBy = () =>
+    surface.querySelector("#first")!.closest<HTMLElement>('[style*="translateY"]')!.style.transform;
+  view.bring("second");
+  view.advance(10);
+  expect(scrolledBy()).toBe("translateY(-300px)");
+  view.bring("nowhere");
+  view.advance(10);
+  expect(scrolledBy()).toBe("translateY(-300px)");
+  view.bring("last");
+  view.advance(10);
+  expect(scrolledBy()).toBe("translateY(-800px)");
+});
+
+it("hears a swipe across, by finger or mouse, and neither a short one nor a scroll down the page", () => {
+  const swipe = vi.fn();
+  const press = vi.fn();
+  view.show(() =>
+    column([button("Ahead", press), column([], { height: 3000 })], {
+      height: 300,
+      scroll: {},
+      element: { tag: "div", label: "Story", swipe },
+    }),
+  );
+  const story = surface.querySelector("button")!;
+  const drawFinger = (points: readonly (readonly [number, number])[], kind = "touch") => {
+    points.forEach(([x, y], index) => pointer(index ? "pointermove" : "pointerdown", story, x, y, kind));
+    pointer("pointerup", story, ...points.at(-1)!, kind);
+    pointer("click", story, ...points.at(-1)!, kind);
+  };
+  drawFinger([
+    [200, 100],
+    [150, 104],
+  ]);
+  drawFinger(
+    [
+      [100, 100],
+      [150, 100],
+    ],
+    "mouse",
+  );
+  expect(swipe.mock.calls).toEqual([["next"], ["previous"]]);
+  expect(press).not.toHaveBeenCalled();
+  drawFinger([
+    [200, 200],
+    [198, 150],
+    [100, 140],
+  ]);
+  expect(press).not.toHaveBeenCalled();
+  drawFinger([
+    [200, 100],
+    [170, 100],
+  ]);
+  expect(swipe).toHaveBeenCalledTimes(2);
+  expect(press).toHaveBeenCalledOnce();
+});
+
+it.each([
+  { top: 0, foot: 34, head: 47 },
+  { top: 40, foot: 34, head: 7 },
+  { top: 60, foot: 34, head: 0 },
+])("tells a screen how far a phone's notch and home bar reach into it: $head px at its top from $top", (at) => {
+  vi.spyOn(window, "getComputedStyle").mockReturnValue({ paddingTop: "47px", paddingBottom: "34px" } as never);
+  const page = document.body.appendChild(document.createElement("div"));
+  vi.spyOn(page, "getBoundingClientRect").mockReturnValue({ top: at.top, bottom: window.innerHeight } as DOMRect);
+  const told: number[][] = [];
+  const screen = new UiView(page, VIEW_STYLE);
+  screen.show((_width, _height, foot, head) => {
+    told.push([foot, head]);
+    return column([]);
+  });
+  screen.dispose();
+  page.remove();
+  vi.restoreAllMocks();
+  expect(told.at(-1)).toEqual([at.foot, at.head]);
 });

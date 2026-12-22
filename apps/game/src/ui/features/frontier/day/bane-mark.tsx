@@ -4,6 +4,7 @@ import { Icon } from "@/ui/design-system/icon";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { baneOn } from "./bane-on";
 import { type BoonKind, type BoonToday, useBoonsToday } from "./boon-face";
 
 const BaneDay = createContext<readonly BoonToday[]>([]);
@@ -16,8 +17,7 @@ export const BaneDayProvider = ({
   children: ReactNode;
 }) => <BaneDay.Provider value={useBoonsToday(realm)}>{children}</BaneDay.Provider>;
 
-const useBaneCut = (figure: BoonKind) =>
-  useContext(BaneDay).find(({ kind, effect }) => kind === figure && effect === "bane") ?? null;
+export const useBaneCut = (figure: BoonKind): BoonToday | null => baneOn(useContext(BaneDay), figure) ?? null;
 
 export const BaneFigure = ({
   figure,

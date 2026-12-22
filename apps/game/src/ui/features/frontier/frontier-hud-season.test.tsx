@@ -10,6 +10,7 @@ import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { stateSettles } from "@/testing/settles";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -94,7 +95,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
   await renderHud();
   for (const entry of board.entries)
     expect(shownStore.get("Structure", { game_id: 1, entity_id: BigInt(entry.structure_id) })).toBeUndefined();
-  const season = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Season"]')!;
+  const season = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Season"]')!;
   await act(async () => season.click());
   const badges = () =>
     [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
@@ -131,7 +132,7 @@ const openSeasonWith = async (prize: unknown) => {
     ),
   );
   await renderHud();
-  const places = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')];
+  const places = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
   const seasonButton = places.find((button) => button.getAttribute("aria-label") === "Season");
   if (seasonButton) await act(async () => seasonButton.click());
   else {
@@ -262,18 +263,18 @@ it("keeps the extended season live past its old end and reloads its final day fr
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 10");
   await advance(approved.oldEnd);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await boot(approved.oldEnd);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   expect(configManager.getSeasonConfig().endAt).toBe(approved.end);
   await boot(approved.end - 1);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 15");
-  expect(host.textContent).not.toContain("Game finished");
+  expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await advance(approved.end);
-  expect(host.textContent).toContain("Game finished");
+  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
   await boot(approved.end);
-  expect(host.textContent).toContain("Game finished");
+  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
   expect(host.querySelector('button[aria-label="Today"]')).toBeNull();
 });
 
@@ -496,17 +497,17 @@ it.each([
 
     try {
       window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+      useUIStore.getState().deselectEntity();
       await mountTutorialHud(false);
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
 
       expect(useOpeningStore.getState().showing).toBe("explore");
-      const initialDock = host.querySelector<HTMLElement>(
+      const initialDock = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="showing"]',
       );
       expect(initialDock).not.toBeNull();
-      expect(initialDock?.dataset.tutorialLayout).toBe(layout);
       expect(initialDock?.dataset.tutorialForm).toBe("card");
-      expect(initialDock?.querySelector(".emissary-dock__action")?.textContent).toContain(
+      expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
         wordTable.opening.actions.explore,
       );
 
@@ -515,16 +516,16 @@ it.each([
         window.dispatchEvent(new Event("urlChanged"));
       });
       expect(useOpeningStore.getState().showing).toBe("explore");
-      expect(host.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
       const armyButton = host.querySelector<HTMLButtonElement>('[aria-label="Armies"] button');
       expect(armyButton).not.toBeNull();
       await act(async () => armyButton!.click());
       if (layout === "desktop") {
-        expect(host.querySelector('[data-rail-panel] section[aria-label="100 Knights"]')).not.toBeNull();
+        expect(document.querySelector('section[aria-label="100 Knights"]')).not.toBeNull();
       }
       expect(useOpeningStore.getState().showing).toBe("explore");
-      expect(host.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
+      expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
       await act(async () =>
         shownStore.applyFacts([
@@ -537,7 +538,7 @@ it.each([
       );
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
 
-      const confirmed = host.querySelector<HTMLElement>(
+      const confirmed = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
       );
       expect(confirmed).not.toBeNull();
@@ -546,18 +547,18 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
-      const raceNext = host.querySelector<HTMLElement>(
+      const raceNext = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
       expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
       await act(async () => closeIn(raceNext!)!.click());
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
         window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
         window.dispatchEvent(new Event("urlChanged"));
       });
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       useOpeningStore.setState({
         owner: null,
@@ -572,7 +573,7 @@ it.each([
       });
       await mountTutorialHud(false);
       await openingLoaded();
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
     }
@@ -646,7 +647,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     resetMemory();
     await mountWithDayUnit(3_600);
     await shownIn('[data-tutorial-dock="barracks"]');
-    const barracksDock = host.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
+    const barracksDock = document.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
     const expectedRate = formatRate(
       buildingOutput(
@@ -669,7 +670,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     });
     await mountWithDayUnit(100);
     await shownIn('[data-tutorial-dock="day-end"][data-tutorial-status="showing"]');
-    const dayEndDock = host.querySelector<HTMLElement>(
+    const dayEndDock = document.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="showing"]',
     );
     expect(dayEndDock).not.toBeNull();
@@ -686,18 +687,18 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     await act(async () =>
       document.querySelector<HTMLButtonElement>('section[aria-label="Today"] button[aria-label="Close"]')!.click(),
     );
-    const dayEndConfirmed = host.querySelector<HTMLElement>(
+    const dayEndConfirmed = document.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="completed"]',
     );
     expect(dayEndConfirmed).not.toBeNull();
     expect(dayEndConfirmed!.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1);
     await act(async () => clearConfirmedTutorial());
-    expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
 
     resetMemory();
     await mountWithDayUnit(100);
     await openingLoaded();
-    expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
   } finally {
     localStorage.clear();
   }
@@ -755,10 +756,12 @@ it.each([1920, 390])(
       await mountRace();
       await shownIn('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
 
-      const deepDock = host.querySelector<HTMLElement>('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
+      const deepDock = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="deep"][data-tutorial-status="showing"]',
+      );
       expect(deepDock).not.toBeNull();
       expect(deepDock?.textContent).toContain("Hold sites to earn");
-      const places = [...(host.querySelector('nav[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
+      const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
@@ -766,12 +769,14 @@ it.each([1920, 390])(
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {
-        const dock = host.querySelector<HTMLElement>("[data-tutorial-dock]");
+        const dock = document.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
         await act(async () => closeIn(dock)!.click());
         await vi.waitFor(() =>
-          expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
+          expect(document.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(
+            told.at(-1),
+          ),
         );
       }
       expect(told[0]).toBe("deep");
@@ -781,7 +786,7 @@ it.each([1920, 390])(
       resetMemory();
       await mountRace();
       await openingLoaded();
-      expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
     }
@@ -818,9 +823,9 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   );
 
   const desktopSeason = () =>
-    host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
+    host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
   expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.deep.glory(1250));
+  expect(desktopSeason().textContent).toContain(wordTable.deep.glory(1250));
 
   const won = scenario.store.require("RaceMember", { game_id: 1, entity_id: 7n });
   const winGlory = (glory: bigint) =>
@@ -831,7 +836,6 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
     );
   await winGlory(0n);
   expect(desktopSeason().getAttribute("data-glory")).toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBeNull();
   expect(desktopSeason().textContent).toBe(wordTable.seasonWord);
   await winGlory(1250n * RESOURCE_PRECISION_BIGINT);
   expect(desktopSeason().getAttribute("data-glory")).toBe("true");
@@ -842,10 +846,10 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
   expect(host.querySelector(SEASON_PAGE)).toBeNull();
 
   await act(async () => viewport.set(390));
-  expect(host.querySelector(".frontier-bar")).not.toBeNull();
-  expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
+  expect(host.querySelector("[data-hud-menu]")).not.toBeNull();
+  expect(host.querySelector("[data-glory]")).toBeNull();
   const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
-    `nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
+    `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
   await act(async () => phoneSeasonTab.click());
   expect(host.querySelector(`section[aria-label="${wordTable.seasonBoard.phoneTitle}"]`)).not.toBeNull();

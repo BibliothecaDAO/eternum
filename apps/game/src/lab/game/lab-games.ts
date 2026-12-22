@@ -188,7 +188,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "bane-warrior": warriorBaneScenario,
   upkeep: upkeepScenario,
   stores: storesScenario,
-  "stamina-mist": () => staminaScenario({ bane: { kind: "Traveller", sender: 2 } }),
+  "stamina-mist": () => staminaScenario({ banes: [{ kind: "Traveller", sender: 2 }] }),
   "stamina-wind": () => staminaScenario({ boon: "Traveller" }),
   settle: settleScenario,
   "aspect-settle-held": () => ({

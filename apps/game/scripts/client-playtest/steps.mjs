@@ -341,21 +341,21 @@ export const STEP_SETS = {
           await reloadUntilPlayable(browser);
           await putAwayTheWalletStep(browser);
           await readUntil(
-            () => browser.read(`document.querySelectorAll('nav[aria-label="Armies"] button').length`),
+            () => browser.read(`document.querySelectorAll('[aria-label="Armies"] button').length`),
             (armies) => armies > 0,
             SCENE_WAIT_MS,
           );
           const shot = extraScreenshot("world");
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
-            places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
-            menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
+            places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
+            menuButton: Boolean(document.querySelector('button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
-            armies: document.querySelectorAll('nav[aria-label="Armies"] button').length,
-            desktopStores: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
-            realmCard: Boolean(document.querySelector('.frontier-realm-card')),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            armies: document.querySelectorAll('[aria-label="Armies"] button').length,
+            desktopStores: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
+            realmCard: Boolean(document.querySelector('section[aria-label="Realm"]')),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
           if (menuOpened) browser.press("Escape");
@@ -406,7 +406,7 @@ export const STEP_SETS = {
           const selected = await readUntil(
             () =>
               browser.read(
-                `Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`,
+                `Boolean(document.querySelector('[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`,
               ),
             Boolean,
             SHEET_WAIT_MS,
@@ -447,7 +447,7 @@ export const STEP_SETS = {
           const shot = extraScreenshot("realm");
           if (!onADesktop()) {
             browser.read(
-              `(() => { const chip = document.querySelector('.frontier-bar button.frontier-stock-chips'); if (!chip) return false; chip.click(); return true; })()`,
+              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
             );
           }
           await readUntil(
@@ -456,15 +456,15 @@ export const STEP_SETS = {
             PLAYABLE_WAIT_MS,
           );
           const realmHud = browser.read(`(() => ({
-            stocks: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
+            stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasDeploy: Boolean(document.querySelector('[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           if (!onADesktop()) {
             browser.read(
-              `(() => { const chip = document.querySelector('.frontier-bar button.frontier-stock-chips'); if (!chip) return false; chip.click(); return true; })()`,
+              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
             );
             await readUntil(
               () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
@@ -657,8 +657,8 @@ export const STEP_SETS = {
             () =>
               browser.read(`JSON.stringify({
                 open: Boolean(document.querySelector('[aria-label="${target}"]:not(button)')),
-                rows: [...document.querySelectorAll('section[aria-label="Menu"] .menu-tiles [aria-label]')].map((row) => row.getAttribute('aria-label')),
-                places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
+                rows: [...document.querySelectorAll('section[aria-label="Menu"] button[aria-label]')].map((row) => row.getAttribute('aria-label')),
+                places: [...document.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label')),
               })`),
             (state) => state.open && (onADesktop() || state.rows.length > 0),
             SHEET_WAIT_MS,

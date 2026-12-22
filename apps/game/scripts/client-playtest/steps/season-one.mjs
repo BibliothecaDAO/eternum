@@ -1,6 +1,7 @@
 import { deepAxialToTile } from "@bibliothecadao/eternum/game-client";
 import { aspects } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
+import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
 import { answerStandingPrompts, ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
@@ -58,15 +59,15 @@ const buttonIn = (selector, pattern) => `JSON.stringify((() => {
   return { name: nameOf(button), offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)] };
 })())`;
 
-const DEEP_SITE_SLOTS = `[...document.querySelectorAll('.mp-at[data-key^="deep-site:"]')]`;
+const DEEP_SITE_FACES = `[...document.querySelectorAll('${labelFaces("deep-site")}')]`;
 
 const DEEP_SITE_KEYS = new Set(DEEP_SITE_NAMES.map(({ name }) => name));
 
-const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_SLOTS}.flatMap((slot) => {
-    if (getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
-    const box = slot.firstElementChild.getBoundingClientRect();
+const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_FACES}.flatMap((face) => {
+    const box = ${boxOfFace("face")};
+    if (!box) return [];
     if (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight) return [];
-    return [{ key: slot.getAttribute("data-key"),
+    return [{ key: ${KEY_OF_FACE}(face),
       token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)] }];
   }))`;
 

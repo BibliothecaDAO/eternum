@@ -2,7 +2,6 @@ interface RunRendererAnimationTickInput {
   getCurrentTime: () => number;
   getCycleProgress: () => number;
   isDestroyed: boolean;
-  isLabelRuntimeReady: boolean;
   lastTime: number;
   lastFrameTime: number;
   logDestroyed?: (message: string) => void;
@@ -41,11 +40,6 @@ export function runRendererAnimationTick(input: RunRendererAnimationTickInput): 
   const timing = { lastTime: input.lastTime, lastFrameTime: input.lastFrameTime };
   if (shouldStopRendererAnimation(input)) {
     input.logDestroyed?.("GameRenderer destroyed, stopping animation loop");
-    return timing;
-  }
-
-  if (shouldWaitForRendererLabels(input)) {
-    input.requestNextFrame();
     return timing;
   }
 
@@ -134,10 +128,6 @@ function createRendererFrameFailureFingerprint(error: unknown): string {
 
 function shouldStopRendererAnimation(input: Pick<RunRendererAnimationTickInput, "isDestroyed">): boolean {
   return input.isDestroyed;
-}
-
-function shouldWaitForRendererLabels(input: Pick<RunRendererAnimationTickInput, "isLabelRuntimeReady">): boolean {
-  return !input.isLabelRuntimeReady;
 }
 
 export function resolveRendererAnimationFrameState(

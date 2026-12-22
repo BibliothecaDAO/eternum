@@ -18,6 +18,7 @@ import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "..
 import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "../result-capture.mjs";
 import { measureFrameChanges, recordFrames } from "../frames.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
 import { judgePlates, PLATES_EXPRESSION } from "../plates.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 
@@ -108,6 +109,7 @@ export const HUD_WORDS = {
   settings: wordAt("settingsWord"),
   today: wordAt("todayWord"),
   skipTutorial: wordAt("opening.skipTutorial"),
+  showLesson: wordAt("opening.showLesson"),
 };
 
 const PHONE_PLACE_PRESSES = {
@@ -116,7 +118,7 @@ const PHONE_PLACE_PRESSES = {
   [HUD_WORDS.chat]: (browser) => browser.tapPlace(HUD_WORDS.chat),
   [HUD_WORDS.season]: (browser) => browser.tapPlace(HUD_WORDS.season),
   [HUD_WORDS.settings]: async (browser) => {
-    const tile = `section[aria-label="${HUD_WORDS.menu}"] .menu-tiles [aria-label="${HUD_WORDS.settings}"]`;
+    const tile = `section[aria-label="${HUD_WORDS.menu}"] button[aria-label="${HUD_WORDS.settings}"]`;
     if (!browser.read(`Boolean(document.querySelector('${tile}'))`)) browser.tapPlace(HUD_WORDS.menu);
     await readUntil(() => browser.read(`Boolean(document.querySelector('${tile}'))`), Boolean, SHEET_WAIT_MS);
     browser.run(["click", tile]);
@@ -330,7 +332,7 @@ export async function findTheAttack(browser, armyAt) {
 }
 
 export const armyToken = (army) => `JSON.stringify((() => {
-  const rect = document.querySelector('.mp-at[data-key="army:${army}"]')?.firstElementChild?.getBoundingClientRect();
+  const rect = ${boxOfFace(`document.querySelector('${labelFace(`army:${army}`)}')`)};
   return rect ? { region: { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) } } : null;
 })())`;
 
@@ -340,7 +342,7 @@ export const tokensShowTheChainsCounts = (browser, kind) => {
   const answer = (window.__labChain?.sent ?? []).slice(${after}).filter(({ command }) => command.kind === "${kind}").at(-1);
   const rows = (answer?.answered ?? []).filter(({ model, value }) => model === "ExplorerTroops" && value !== null);
   return rows.length > 0 && rows.every(({ value }) =>
-    document.querySelector('.mp-at[data-key="army:' + value.explorer_id + '"] .mp-count')?.textContent ===
+    document.querySelector('${labelCount("army:' + value.explorer_id + '")}')?.textContent ===
       (BigInt(value.troops.count) / 1000000000n).toLocaleString("en-US"));
 })()`;
 };
@@ -497,7 +499,7 @@ function deleteOathArmyStep() {
       const retained = browser.read(`(() =>
         !document.querySelector('[role="alertdialog"]') &&
         [...document.querySelectorAll('[data-oath-slots] [data-filled]')].map((oath) => oath.getAttribute('aria-label')).join() === ${JSON.stringify(before.held)} &&
-        !!document.querySelector('.mp-at[data-key="army:${armyId}"]') &&
+        !!document.querySelector('${labelFace(`army:${armyId}`)}') &&
         window.__labChain?.sent.length === ${before.commands})()`);
       if (!retained) return { before, confirmation, retained };
       await press(browser, "Delete");
@@ -515,7 +517,7 @@ function deleteOathArmyStep() {
           window.__labChain.sent.length === ${before.commands + 1} && progress?.value === null && army?.value === null &&
           Number(slot?.explorer_id) === 0 && Number(slot?.stamina.amount) === 0 &&
           Number(slot?.oaths) === ${Number(before.progress.value.oaths)} &&
-          !document.querySelector('.mp-at[data-key="army:${armyId}"]') &&
+          !document.querySelector('${labelFace(`army:${armyId}`)}') &&
           !document.querySelector('[data-oath-slots]') && !window.__eternumMapSelection?.army;
       })()`),
         Boolean,
@@ -808,7 +810,7 @@ export const ARMY_SHEET_NAME = `JSON.stringify(document.querySelector(${JSON.str
 export const exactly = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const dockArmyName = (number) =>
-  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
+  `JSON.stringify([...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
 
 export const SHEET_WAIT_MS = 3_000;
 
@@ -1404,7 +1406,10 @@ async function clickThroughTheLabels({ browser, extraScreenshot }) {
   const seen = browser.read(PLATES_EXPRESSION);
   const page = browser.read("JSON.stringify({ width: innerWidth, height: innerHeight })");
   const layer = (visibility) =>
-    browser.run(["eval", `void document.querySelector(".mp")?.style.setProperty("visibility", "${visibility}")`]);
+    browser.run([
+      "eval",
+      `void document.querySelector('${LABELS_LAYER}')?.style.setProperty("visibility", "${visibility}")`,
+    ]);
   const offsetOf = ({ x, y }) => [Math.round(x - page.width / 2), Math.round(y - page.height / 2)];
   const clicks = [];
   for (const [index, label] of (seen?.things ?? [])
@@ -1692,7 +1697,7 @@ export const POINTER_PARKED = [0, -300];
 
 const HOVER_MARKS = `JSON.stringify({
   tip: document.querySelector('[role="tooltip"][aria-hidden="false"]')?.textContent ?? null,
-  open: [...document.querySelectorAll('[data-key] [data-open="true"]')].map((plate) => plate.closest("[data-key]")?.dataset.key ?? null),
+  open: [...document.querySelectorAll('[data-label-face="open"]')].map(${KEY_OF_FACE}),
 })`;
 
 export async function parkThePointer(browser) {
@@ -1724,7 +1729,7 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
     layout: document.querySelector('[data-season-board]')?.dataset.seasonBoard ?? null };
 })())`;
 
-const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] .emissary-dock__fold-btn'); fold?.click(); return Boolean(fold); })())`;
+const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] button[aria-label=${JSON.stringify(HUD_WORDS.showLesson)}]'); fold?.click(); return Boolean(fold); })())`;
 
 const SKIP_PRESSES = 2;
 
@@ -1793,11 +1798,11 @@ export const MERGE_STATE = `JSON.stringify({
     answered.filter(({ model, value }) => model === "ExplorerTroops" && value === null).map(({ key }) => Number(key.split(":")[1]))),
 })`;
 
-export const ARMY_TILES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.mp-at[data-key^="army:"]')]
-  .filter((slot) => slot.querySelector(".mp-token") && getComputedStyle(slot).display !== "none")
-  .map((slot) => {
-    const token = slot.firstElementChild.getBoundingClientRect();
-    return [slot.dataset.key.split(":")[1], [
+export const ARMY_TILES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces("army")}')]
+  .filter((face) => face.dataset.labelFace === "token" && face.getClientRects().length > 0)
+  .map((face) => {
+    const token = face.getBoundingClientRect();
+    return [${KEY_OF_FACE}(face).split(":")[1], [
       Math.round(token.left + token.width / 2 - innerWidth / 2),
       Math.round(token.top + token.height / 2 + ${TOKEN_ABOVE_TILE_PX} - innerHeight / 2),
     ]];

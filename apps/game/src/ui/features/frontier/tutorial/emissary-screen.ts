@@ -1,0 +1,140 @@
+import type { AspectId } from "@bibliothecadao/types";
+
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+import { questClose, questDone, questLine, questPanel } from "../day/quest-panel-screen";
+import { part } from "../frame/frame-marks";
+import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
+
+export type EmissaryForm = "card" | "strip" | "reminder";
+
+export interface EmissaryLesson {
+  form: EmissaryForm;
+  aspect: AspectId;
+  speaker: string;
+  title: string;
+  shownTitle: string;
+  line: string | undefined;
+  action: { icon: IconMeaning; label: string } | null;
+  completed: boolean;
+  skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
+  attributes: Readonly<Record<string, string>>;
+  unfold: () => void;
+  close: () => void;
+}
+
+const ACTION_ICON_SIZE = 16;
+const FOLD_PORTRAIT = { strip: 34, reminder: 24 } as const;
+
+export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox =>
+  lesson.form === "card"
+    ? emissaryCard(lesson, look, width)
+    : foldedLesson(
+        lesson,
+        look,
+        lesson.form === "strip" ? stripParts(lesson, look) : reminderParts(lesson, look),
+        width,
+      );
+
+const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
+  const { aspect, completed, action, line = "" } = lesson;
+  const { type, tone } = look;
+  const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
+  const taught = [text(line, type.body, tone.ink, { shrink: true }), action && lessonAction(action, look)];
+  return questPanel(
+    {
+      tint: completed ? "good" : look.aspect[aspect],
+      pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+      mark: { url: iconUrl(aspectMeaning(aspect)), label: lesson.speaker },
+      kicker: lesson.speaker,
+      title: lesson.shownTitle,
+      label: `${lesson.speaker}: ${lesson.title}`,
+      controls: [!look.phone && skips, !lesson.skipping?.asked && questClose(lesson.close, look)],
+      attributes: lesson.attributes,
+      body: [
+        questLine(
+          [look.phone ? column(taught, { grow: 1, gap: 4 }) : row(taught, { grow: 1, gap: 6, align: "center" })],
+          completed ? questDone(words.opening.completedLabel, look) : undefined,
+        ),
+        look.phone && skips,
+      ],
+    },
+    look,
+    width,
+  );
+};
+
+const lessonAction = ({ icon, label }: NonNullable<EmissaryLesson["action"]>, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl(icon), ACTION_ICON_SIZE), text(label, type.strong, tone.gold, { shrink: true })], {
+    gap: 6,
+    align: "center",
+    shrink: true,
+    element: { tag: "span", attributes: { "data-tutorial-action": "" } },
+  });
+
+const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiBox[], width: number): UiBox =>
+  kitOf(look).plate(
+    row(parts, {
+      width,
+      gap: 8,
+      align: "center",
+      pad: [4, 6, 4, 6],
+      element: part({
+        tag: "section",
+        label: `${lesson.speaker}: ${lesson.title}`,
+        attributes: lesson.attributes,
+      }),
+    }),
+    { face: "strip", edge: lesson.completed ? "good" : undefined },
+  );
+
+const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
+  foldPortrait(lesson, look, FOLD_PORTRAIT.reminder),
+  row(
+    [
+      text(words.opening.tutorial, look.type.badge, look.tone.gold),
+      text(lesson.shownTitle, look.type.labelStrong, look.tone.ink, { shrink: true }),
+    ],
+    { gap: 8, align: "center", grow: 1 },
+  ),
+  kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
+  questClose(lesson.close, look),
+];
+
+const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
+  const { completed, shownTitle, line, close } = lesson;
+  const { type, tone } = look;
+  return [
+    foldPortrait(lesson, look, FOLD_PORTRAIT.strip),
+    column([text(shownTitle, type.labelStrong, tone.gold), line && text(line, type.badge, tone.ink)], { grow: 1 }),
+    ...(completed ? [questDone(words.opening.completedLabel, look)] : []),
+    ...skipControls(lesson, look),
+    ...(completed ? [questClose(close, look)] : []),
+  ];
+};
+
+const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook, size: number): UiBox =>
+  kitOf(look).plate(
+    row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)], {
+      width: size,
+      height: size,
+      align: "center",
+      justify: "center",
+    }),
+    { face: "well", edge: look.aspect[aspect] },
+  );
+
+const skipControls = ({ skipping }: EmissaryLesson, look: HudLook): UiBox[] => {
+  if (!skipping) return [];
+  const { asked, ask, keep, skip } = skipping;
+  const quiet = (label: string, press: () => void) =>
+    kitOf(look).button(label, press, { kind: "quiet", size: "small" });
+  return [
+    quiet(words.opening.skipTutorial, asked ? skip : ask),
+    ...(asked ? [quiet(words.opening.keepTutorial, keep)] : []),
+  ];
+};

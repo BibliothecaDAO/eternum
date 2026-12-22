@@ -83,9 +83,8 @@ import { CentralizedVisibilityManager } from "../utils/centralized-visibility-ma
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { trackGuiFolder, type TrackableGuiFolder } from "../utils/gui-folder-lifecycle";
 import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions";
-import type { HoverLabelShowResult } from "./hover-label-show-result";
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
-import { FXManager } from "./fx-manager";
+import type { FXManager } from "./fx-manager";
 import { armyPathColour } from "./army-path-colour";
 import { PathRenderer } from "./path-renderer";
 import { resolveArmyCosmeticPresentation, resolveArmyPresentationPosition } from "./army-instance-presentation";
@@ -196,7 +195,6 @@ export class ArmyManager {
   private currentCameraView: CameraView;
   private contentLadder: WorldmapContentLadder;
   private hexagonScene?: HexagonScene;
-  private fxManager: FXManager;
   private store?: NativeFactStore;
   private movementStartListeners: Map<number, Set<() => void>> = new Map();
   private movementCompleteListeners: Map<number, Set<() => void>> = new Map();
@@ -256,6 +254,7 @@ export class ArmyManager {
     renderChunkSize: { width: number; height: number },
     worldSpatialProjection: WorldSpatialProjection,
     plates: MapPlateScope,
+    private readonly fxManager: FXManager,
     hexagonScene?: HexagonScene,
     gameContext?: SetupResult,
     visibilityManager?: CentralizedVisibilityManager,
@@ -276,7 +275,6 @@ export class ArmyManager {
     this.chunkStride = Math.max(1, chunkStride ?? Math.floor(this.renderChunkSize.width / 2));
     this.visibilityManager = visibilityManager;
     this.hexagonScene = hexagonScene;
-    this.fxManager = new FXManager(scene);
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.unsubscribeArmyProjection = worldSpatialProjection.subscribeArmies((changes) => {
       this.handleArmyProjectionChanges(projectionChangesForLayer(changes, activeMapLayer()));
@@ -2199,9 +2197,6 @@ export class ArmyManager {
     this.armyModel.updateMovements(deltaTime);
     this.requestMovingArmyShadowRefresh();
 
-    // Update FX
-    this.fxManager.update(deltaTime);
-
     this.pathRenderer.update(deltaTime);
   }
 
@@ -2601,10 +2596,10 @@ export class ArmyManager {
   }
 
   /** Opens the army's plate: the pointer is on its tile. */
-  public showLabel(entityId: ID): HoverLabelShowResult {
-    if (!this.armyPresentations.has(entityId)) return { status: "missing" };
+  public showLabel(entityId: ID): boolean {
+    if (!this.armyPresentations.has(entityId)) return false;
     this.plates.setHover(entityId);
-    return { status: "shown" };
+    return true;
   }
 
   public hideLabel(_entityId: ID): void {
@@ -2957,9 +2952,6 @@ ${
 
     // Dispose army model resources including shared materials
     this.armyModel.dispose();
-
-    // Tear down FX to avoid lingering RAF loops and textures
-    this.fxManager.destroy();
 
     this.plates.dispose();
 

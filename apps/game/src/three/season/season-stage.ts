@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { Color, PerspectiveCamera, Scene } from "three";
 
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
-import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtime";
+import { sizeOfHost, stageSizeOf } from "@/three/ui/stage-size";
 import {
   advanceRaceWorld,
   createRaceWorld,
@@ -20,7 +20,6 @@ import {
   SEASON_RACE_LOOKS,
 } from "@/three/race/aspect-race-world";
 import { type RaceBackendInput, runRaceLoop, startRaceBackend } from "@/three/race/race-backend";
-import type { UiStageSize } from "@/three/ui/ui-canvas";
 import { UiStage } from "@/three/ui/ui-stage";
 import type { UiView } from "@/three/ui/ui-view";
 
@@ -50,7 +49,7 @@ export interface SeasonStage {
 }
 
 const SCENE_NAME = "season";
-const SHARPEST_INTERFACE_RATIO = 3;
+const SCENE_SAMPLES = 4;
 const SCENE_RESTS_FOR_SECONDS = 0.5;
 const FOOT_RANGE = [3, 97] as const;
 
@@ -59,27 +58,9 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 export async function mountSeasonStage(input: SeasonStageInput): Promise<SeasonStage> {
   const { host, surface, view, onError } = input;
   const look = SEASON_RACE_LOOKS[input.layout];
-  const canvasSize = (): [width: number, height: number] => [
-    Math.max(1, host.clientWidth),
-    Math.max(1, host.clientHeight),
-  ];
-  const { backend, display } = await startRaceBackend({ ...input, size: canvasSize }, { antialias: false });
-  const stageSize = (): UiStageSize => {
-    const [width, height] = canvasSize();
-    const outer = host.getBoundingClientRect();
-    const inner = surface.getBoundingClientRect();
-    return {
-      width,
-      height,
-      ratio: resolveRendererTargetPixelRatio({
-        devicePixelRatio: window.devicePixelRatio,
-        cap: SHARPEST_INTERFACE_RATIO,
-      }),
-      sceneRatio: display.pixelRatio,
-      origin: [inner.left - outer.left, inner.top - outer.top],
-    };
-  };
-  const stage = new UiStage(backend, view, stageSize());
+  const { backend, display } = await startRaceBackend({ ...input, size: () => sizeOfHost(host) }, { antialias: false });
+  const stageSize = () => stageSizeOf(host, surface, display.pixelRatio);
+  const stage = new UiStage({ backend, layers: () => [view], size: stageSize(), sceneSamples: SCENE_SAMPLES });
   const discard = () => {
     stage.dispose();
     backend.dispose();
@@ -126,7 +107,7 @@ export async function mountSeasonStage(input: SeasonStageInput): Promise<SeasonS
     sceneIsStale = true;
   };
   const openScene = async () => {
-    const [width, height] = canvasSize();
+    const [width, height] = sizeOfHost(host);
     const built = await createRaceWorld({
       deep: input.deep,
       standings,

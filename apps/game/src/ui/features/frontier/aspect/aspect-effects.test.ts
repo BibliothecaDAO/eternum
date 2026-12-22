@@ -27,7 +27,7 @@ it("shows nothing when a Boon and a Bane of one kind cancel, and the day's effec
   const { store, startsAt } = raceCrowdedScenario();
   const today = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
   store.applyFacts(
-    boonDayFacts(store, 1, today.index, { boon: "Worker", bane: { kind: "Worker", sender: 2 } }) as never,
+    boonDayFacts(store, 1, today.index, { boon: "Worker", banes: [{ kind: "Worker", sender: 2 }] }) as never,
   );
   expect(readAspectEffects(store, 1, startsAt).get(1)).toEqual([]);
   expect(readAspectEffects(store, 1, today.end - 1).get(2)).toHaveLength(1);

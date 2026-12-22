@@ -9,7 +9,7 @@ import {
 } from "@/hooks/store/use-popover-store";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
-import { isInLayerOpenedFrom } from "@/ui/design-system/kit/sheet-closes";
+import { isInLayerOpenedFrom } from "@/utils/page-layers";
 
 import {
   type CSSProperties,

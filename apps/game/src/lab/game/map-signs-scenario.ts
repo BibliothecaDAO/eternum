@@ -150,7 +150,7 @@ const runningRelics = (army: number, running: readonly RelicKind[], now: number)
   }));
 
 const baneOn = (store: NativeFactStore, aspect: AspectId, day: number, sender: AspectId): LabFact[] =>
-  boonDayFacts(store, aspect, day, { bane: { kind: "Worker", sender } });
+  boonDayFacts(store, aspect, day, { banes: [{ kind: "Worker", sender }] });
 
 const everyResourceRich = (store: NativeFactStore): LabFact[] =>
   [...store.rows("ResourceBalance")]

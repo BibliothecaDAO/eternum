@@ -1,5 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 import { completed, failed } from "../evidence.mjs";
+import { labelFace } from "../map-labels.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { exploreBesideArmy, HUD_WORDS, inScene, openTheFeed, PICKED_ARMY } from "./shared.mjs";
@@ -83,7 +84,7 @@ const RECORD_THE_REPLAYS = `(() => {
 const AMBUSH_STATE = `JSON.stringify({
   explored: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length,
   replays: window.__fightReplays ?? [],
-  armyToken: document.querySelector('[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
+  armyToken: document.querySelector('${labelFace(`army:${PICKED_ARMY}`)}')?.textContent ?? null,
 })`;
 
 const FEED_LINES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({

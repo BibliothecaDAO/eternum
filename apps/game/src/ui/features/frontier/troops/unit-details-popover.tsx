@@ -1,15 +1,15 @@
 import "./unit-details-popover.css";
 
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { Icon } from "@/ui/design-system/icon";
 import { relicMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { HOLD_MS, HOLD_SLOP_PX } from "@/ui/design-system/kit/named-tips";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { useSystemBackCloses } from "@/ui/design-system/kit/sheet-closes";
-import { words, type TroopFigures } from "@/ui/design-system/kit/words";
-import { configManager, heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
+import { words } from "@/ui/design-system/kit/words";
+import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { buildingName, formatExact, formatDuration, type TroopType } from "@bibliothecadao/types";
+import { formatDuration } from "@bibliothecadao/types";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -30,58 +30,16 @@ import { create } from "zustand";
 
 import { useOptionalNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { oathEffectDescription, oathName, oathRule } from "../army/oath-details";
-import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot, useHudPixels } from "../hud/hud-popover";
-import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
+import { relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
 import { readPickEffectBase } from "../pick-effect-text";
-import { CombatMarkBadge, combatMarkOf } from "../sites/combat-mark";
-import { buildingForTroop } from "./troop-traits-card";
+import { CombatMarkBadge } from "../sites/combat-mark";
+import { type UnitDetailsSubject, unitDetailsOf, type UnitRelicBoost } from "./unit-details";
 
 const POPOVER_GAP = 10;
 const POPOVER_WIDTH = 304;
 const POPOVER_ESTIMATED_HEIGHT = 240;
 const VIEWPORT_MARGIN = 12;
-
-export type UnitDetailsRole = keyof typeof words.unitDetails.role;
-
-const ROLE_META = {
-  player: { enemy: false, guard: false },
-  ownGuard: { enemy: false, guard: true },
-  allyGuard: { enemy: false, guard: true },
-  beast: { enemy: true, guard: false },
-  deepBeast: { enemy: true, guard: false },
-  enemyGuard: { enemy: true, guard: true },
-  enemyArmy: { enemy: true, guard: false },
-} as const satisfies Record<UnitDetailsRole, { enemy: boolean; guard: boolean }>;
-
-interface UnitDetailsRow {
-  label: string;
-  value: string;
-  tone?: "good" | "warn" | "bad";
-}
-
-export type UnitRelicBoost =
-  | { kind: GuardRelicKind; percentBps: number; secondsLeft: number }
-  | { kind: "Antidote"; rank: number; secondsLeft: number };
-
-export interface UnitDetailsSubject {
-  role: UnitDetailsRole;
-  name: string;
-  art: IconMeaning;
-  category: TroopType;
-  strength?: number;
-  cap?: number;
-  figures?: TroopFigures;
-  staminaCosts?: ArmyStaminaCosts;
-  vsCategory?: TroopType;
-  oaths?: number;
-  relics?: readonly UnitRelicBoost[];
-  occupiedOwnSlot?: boolean;
-  deepPoison?: { base: number; rate: string };
-  share?: string;
-  timeLeft?: string;
-  actions?: (close: () => void) => ReactNode;
-}
 
 type OpenState = { id: string; pinned: boolean } | null;
 
@@ -258,13 +216,7 @@ const UnitDetailsCard = ({
   position: { left: number; top: number; above: boolean } | null;
   onClose: () => void;
 }) => {
-  const markKey = troopMark(subject.category);
-  const mark = combatMarkOf(subject.category);
-  const traits = troopTraits(subject.category);
-  const { enemy: isEnemy } = ROLE_META[subject.role];
-  const calloutHead = buildCalloutHead(subject, markKey, traits);
-  const calloutSub = words.unitDetails.strikeRule[markKey];
-  const rows = buildDetailRows(subject, traits);
+  const { role, side, mark, callout, rule, rows } = unitDetailsOf(subject);
   const oathList = subject.oaths === undefined ? undefined : heldOaths(subject.oaths);
   const style: CSSProperties | undefined = position
     ? {
@@ -304,8 +256,8 @@ const UnitDetailsCard = ({
         </span>
         <span className="unit-details-popover__title-wrap">
           <span className="unit-details-popover__title">{subject.name}</span>
-          <span className="unit-details-popover__role" data-tone={isEnemy ? "bad" : "good"}>
-            {`${words.unitDetails.role[subject.role]} · ${mark.label}`}
+          <span className="unit-details-popover__role" data-tone={side}>
+            {role}
           </span>
         </span>
         {pinned && (
@@ -316,10 +268,10 @@ const UnitDetailsCard = ({
       </div>
       <div className="unit-details-popover__callout">
         <span className="unit-details-popover__callout-head">
-          <Icon name={mark.icon} size={15} />
-          <span>{calloutHead}</span>
+          <Icon name={mark} size={15} />
+          <span>{callout}</span>
         </span>
-        <span className="unit-details-popover__callout-sub">{calloutSub}</span>
+        <span className="unit-details-popover__callout-sub">{rule}</span>
       </div>
       {rows.length > 0 && (
         <div className="unit-details-popover__rows">
@@ -401,81 +353,6 @@ const UnitRelicsSection = ({ relics }: { relics: readonly UnitRelicBoost[] }) =>
     )}
   </div>
 );
-
-function buildCalloutHead(
-  subject: UnitDetailsSubject,
-  markKey: ReturnType<typeof troopMark>,
-  traits: ReturnType<typeof troopTraits>,
-): string {
-  const { guard: isGuard } = ROLE_META[subject.role];
-  const prefix = isGuard ? words.unitDetails.classGuard(markKey) : words.unitDetails.classUnit(markKey);
-  if (subject.role === "beast" || subject.role === "deepBeast" || !subject.figures) {
-    return prefix;
-  }
-  const headline = words.unitDetails.headline(traits, subject.figures);
-  return headline ? `${prefix} · ${headline}` : prefix;
-}
-
-function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof troopTraits>): UnitDetailsRow[] {
-  const rows: UnitDetailsRow[] = [];
-  if (subject.strength !== undefined) {
-    const value =
-      subject.cap !== undefined
-        ? `${formatExact(subject.strength)} / ${formatExact(subject.cap)}`
-        : formatExact(subject.strength);
-    rows.push({ label: words.unitDetails.rows.strength, value });
-  }
-  if (subject.role === "player" && subject.figures) {
-    if (traits.damageCut) {
-      rows.push({
-        label: words.unitDetails.rows.damage,
-        value: words.troopTrait.damageValue(traits.damageCut, subject.figures),
-        tone: "warn",
-      });
-    }
-    const revealStamina =
-      subject.staminaCosts?.reveal ?? (traits.scout ? subject.figures.scoutReveal : subject.figures.baseReveal);
-    const attackStamina = subject.staminaCosts?.attack ?? subject.figures.attackStamina;
-    rows.push({
-      label: words.unitDetails.rows.revealStamina,
-      value: words.unitDetails.staminaPerTile(revealStamina),
-      tone: revealStamina < subject.figures.baseReveal ? "good" : undefined,
-    });
-    rows.push({
-      label: words.unitDetails.rows.attackStamina,
-      value: words.unitDetails.staminaCost(attackStamina),
-      tone: attackStamina < subject.figures.attackStamina ? "good" : undefined,
-    });
-    rows.push({
-      label: words.unitDetails.rows.trainedAt,
-      value: buildingName(buildingForTroop(subject.category), true),
-    });
-  } else {
-    if (subject.share) {
-      rows.push({ label: words.unitDetails.rows.share, value: subject.share });
-    }
-    if (subject.deepPoison) {
-      rows.push({ label: words.unitDetails.rows.poison, value: subject.deepPoison.rate });
-    }
-    if (subject.timeLeft) {
-      rows.push({ label: words.unitDetails.rows.timeLeft, value: subject.timeLeft });
-    }
-    if (subject.vsCategory !== undefined) {
-      const strike = resolveFirstStrike(subject.vsCategory, subject.category);
-      rows.push({
-        label: words.unitDetails.rows.matchup,
-        value:
-          strike === "attacker"
-            ? words.unitDetails.matchup.attacker
-            : strike === "defender"
-              ? words.unitDetails.matchup.defender
-              : words.unitDetails.matchup.simultaneous,
-        tone: strike === "attacker" ? "good" : strike === "defender" ? "warn" : undefined,
-      });
-    }
-  }
-  return rows;
-}
 
 function usePopoverPosition(trigger: RefObject<HTMLElement>, popover: RefObject<HTMLElement>, open: boolean) {
   const toHud = useHudPixels();

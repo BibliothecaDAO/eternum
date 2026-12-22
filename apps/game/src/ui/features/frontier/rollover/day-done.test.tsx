@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
 import { formatContentDay, formatExact } from "@bibliothecadao/types";
@@ -233,6 +234,7 @@ const BEFORE_PLAYING_ON = {
 };
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   window.localStorage.clear();
   useDayEndStore.setState(RESTING);

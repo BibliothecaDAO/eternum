@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { getGameModeConfig } from "@/config/game-modes";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
-import { Plate } from "@/three/map-plates/map-plates";
-import { buildStructurePlate } from "@/three/map-plates/map-plate-model";
+import { drawPart } from "@/testing/drawn-part";
+import { hudLook } from "@/three/ui/hud-look";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
+import { buildStructurePlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
 import { buildStoryEventPresentation, readFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
 import { BEASTS, StructureType } from "@bibliothecadao/types";
@@ -12,6 +14,8 @@ import { attackTargetName } from "./site-marks";
 import { SiteCardView } from "./site-card-view";
 import { SiteReceipt } from "./site-receipt";
 import { campBeside, SITE, SITE_TILE } from "./site-fixture";
+
+const FRONTIER_LOOK = hudLook("frontier", false);
 
 /** Inspect visible words and accessible labels, not contract keys or artwork URLs. */
 const publicText = (view: ReactNode) => {
@@ -31,6 +35,16 @@ const publicText = (view: ReactNode) => {
     .join(" ");
   act(() => root.unmount());
   host.remove();
+  return text;
+};
+
+const plateText = (plate: StructurePlate) => {
+  const { surface, clear } = drawPart(
+    FRONTIER_LOOK,
+    mapLabelDrawing(getGameModeConfig(GAME_FAMILIES.frontier).id).faceOf(plate, "open", false),
+  );
+  const text = surface.textContent!;
+  clear();
   return text;
 };
 
@@ -79,7 +93,7 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
     unknownGuard: attackTargetName("Camp"),
   };
   const words = {
-    kindLine: publicText(<Plate plate={plate} />),
+    kindLine: plateText(plate),
     selectionLabel: attackTargetName("Camp", identity),
     events: events.map(({ title, description }) => `${title} ${description}`).join(" "),
     card: publicText(

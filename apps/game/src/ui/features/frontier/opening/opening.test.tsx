@@ -1,8 +1,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BANNED_WORDS, VOICE_RULES } from "@bibliothecadao/types";
-import { AspectEmissaryDock } from "../tutorial/aspect-emissary-dock";
+import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { OpeningNotice } from "./opening-notice";
 import { OpeningProvider, usePartShown } from "./opening-context";
 import { OPENING, OPENING_MOMENTS, partShown, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
@@ -10,23 +11,26 @@ import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
+let lesson: ReturnType<typeof drawFramePlaceInTestPage>;
 beforeEach(() => {
+  lesson = drawFramePlaceInTestPage("lesson", { phone: false });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
 });
 afterEach(() => {
   act(() => root.unmount());
+  lesson.close();
   host.remove();
 });
 
-const renderMoment = (moment: OpeningMoment, onDismiss = () => {}, onSkipAll?: () => void) => {
+const renderMoment = (moment: OpeningMoment) => {
   act(() =>
     root.render(
-      <AspectEmissaryDock moment={moment} rules={OPENING_RULES} onDismiss={onDismiss} onSkipAll={onSkipAll} />,
+      <OpeningNotice lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, dismiss: () => {} }} />,
     ),
   );
-  return host.textContent ?? "";
+  return lesson.surface.textContent ?? "";
 };
 
 describe("the interface that opens as you play", () => {
@@ -120,25 +124,5 @@ describe("the interface that opens as you play", () => {
     expect(host.querySelector("[data-part]")).not.toBeNull();
     draw();
     expect(host.querySelector("[data-part]")).not.toBeNull();
-  });
-
-  it("dismisses a line with OK and skips all with Skip tutorial", () => {
-    const onDismiss = vi.fn();
-    const onSkipAll = vi.fn();
-    renderMoment("essence", onDismiss, onSkipAll);
-    act(() =>
-      [...host.querySelectorAll("button")].find((each) => each.getAttribute("aria-label") === wordTable.close)!.click(),
-    );
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    const pressSkip = () =>
-      act(() =>
-        [...host.querySelectorAll("button")]
-          .find((each) => each.textContent === wordTable.opening.skipTutorial)!
-          .click(),
-      );
-    pressSkip();
-    expect(onSkipAll).not.toHaveBeenCalled();
-    pressSkip();
-    expect(onSkipAll).toHaveBeenCalledTimes(1);
   });
 });

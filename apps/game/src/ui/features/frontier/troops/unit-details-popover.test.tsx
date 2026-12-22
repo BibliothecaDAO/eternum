@@ -17,7 +17,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { troopTraits } from "../deploy/troop-figures";
 import { PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { buildingForTroop } from "./troop-traits-card";
-import { UnitDetailsTrigger, type UnitDetailsSubject } from "./unit-details-popover";
+import type { UnitDetailsSubject } from "./unit-details";
+import { UnitDetailsTrigger } from "./unit-details-popover";
 
 let host: HTMLDivElement;
 let root: Root;

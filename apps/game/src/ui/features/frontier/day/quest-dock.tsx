@@ -29,7 +29,7 @@ const questSpeaker = (ownAspect?: AspectId | null): AspectId => {
   return speaker;
 };
 
-export const QuestDock = ({ realm, layout }: { realm: NativeRows["Structure"]; layout: "desktop" | "phone" }) => {
+export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);
@@ -56,7 +56,6 @@ export const QuestDock = ({ realm, layout }: { realm: NativeRows["Structure"]; l
   };
   return (
     <QuestDockView
-      layout={layout}
       speaker={questSpeaker(ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
       reading={reading ? questReading(reading, overflow) : null}

@@ -16,15 +16,25 @@ import { positionGeometry, renderOutput, texture, vec2, vec4 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
-import type { RendererBackend, RendererSurfaceLike } from "@/three/renderer-backend";
+import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 
 import type { UiAtlasRenderer } from "./ui-atlas";
 import { UiCanvas, type UiStageSize } from "./ui-canvas";
-import type { UiView } from "./ui-view";
+import type { UiPainter } from "./ui-view";
 
 type StageBackend = RendererBackend & { renderer: RendererSurfaceLike };
 
-const SCENE_SAMPLES = 4;
+export interface UiLayer {
+  draw(painter: UiPainter): void;
+  takeStale(): boolean;
+}
+
+interface UiStageInput {
+  backend: StageBackend;
+  layers: () => readonly UiLayer[];
+  size: UiStageSize;
+  sceneSamples: number;
+}
 
 export class UiStage {
   private readonly target: RenderTarget;
@@ -32,22 +42,23 @@ export class UiStage {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera();
   private readonly backdrop: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
+  private readonly backend: StageBackend;
+  private readonly layers: UiStageInput["layers"];
+  private stale = true;
 
-  constructor(
-    private readonly backend: StageBackend,
-    private readonly view: UiView,
-    size: UiStageSize,
-  ) {
+  constructor({ backend, layers, size, sceneSamples }: UiStageInput) {
+    this.backend = backend;
+    this.layers = layers;
     const { renderer } = backend;
     renderer.toneMapping = NoToneMapping;
     renderer.outputColorSpace = LinearSRGBColorSpace;
     this.target = new RenderTarget(1, 1, {
       type: HalfFloatType,
-      samples: SCENE_SAMPLES,
+      samples: sceneSamples,
       minFilter: LinearFilter,
       magFilter: LinearFilter,
     });
-    this.canvas = new UiCanvas(renderer as unknown as UiAtlasRenderer, () => view.invalidate());
+    this.canvas = new UiCanvas(renderer as unknown as UiAtlasRenderer, () => this.invalidate());
     this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(this.target));
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
@@ -65,7 +76,11 @@ export class UiStage {
     });
     this.target.setSize(Math.round(width * sceneRatio), Math.round(height * sceneRatio));
     this.canvas.resize(size);
-    this.view.invalidate();
+    this.invalidate();
+  }
+
+  invalidate(): void {
+    this.stale = true;
   }
 
   get sceneCompiler(): PipelineCompilingRenderer {
@@ -79,8 +94,15 @@ export class UiStage {
   }
 
   render(scene: Scene, camera: Camera, sceneName: string): void {
-    this.renderScene(scene, camera);
-    this.present(sceneName);
+    this.renderFrame({ mainScene: scene, mainCamera: camera, sceneName });
+  }
+
+  renderFrame(pipeline: RendererFramePipeline): void {
+    this.paint();
+    this.backend.renderFrame({
+      ...pipeline,
+      presents: { picture: this.target, scene: this.scene, camera: this.camera },
+    });
   }
 
   renderScene(scene: Scene, camera: Camera): void {
@@ -88,8 +110,16 @@ export class UiStage {
   }
 
   present(sceneName: string): void {
-    if (this.view.takeStale()) this.canvas.paint((painter) => this.view.draw(painter));
+    this.paint();
     this.backend.renderFrame({ mainScene: this.scene, mainCamera: this.camera, sceneName });
+  }
+
+  private paint(): void {
+    const layers = this.layers();
+    const stale = layers.map((layer) => layer.takeStale());
+    if (!this.stale && !stale.includes(true)) return;
+    this.stale = false;
+    this.canvas.paint((painter) => layers.forEach((layer) => layer.draw(painter)));
   }
 
   private intoTarget<Result>(draw: () => Result): Result {

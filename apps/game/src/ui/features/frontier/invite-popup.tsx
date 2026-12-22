@@ -2,10 +2,9 @@ import { useNavigate } from "react-router-dom";
 
 import { type InvitePopupAsk, useInvitePopup } from "@/shell/referrals/invite-ask";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
-import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-import { StandingPopupCard } from "./standing-popup-card";
+import { StandingPopup } from "./popups/standing-popup";
 
 export const InvitePopup = ({ clear }: { clear: boolean }) => {
   const ask = useInvitePopup(clear);
@@ -15,26 +14,22 @@ export const InvitePopup = ({ clear }: { clear: boolean }) => {
 export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
   const navigate = useNavigate();
   return (
-    <StandingPopupCard
+    <StandingPopup
       prompt="invite-popup"
       title={words.invitePopupTitle}
       painting="season-citadel"
-      focus="center 30%"
+      focus={[0.5, 0.3]}
       medal="fragment"
       close={ask.close}
-      lines={<span>{words.referrals.reward}</span>}
-      action={
-        <HudButton
-          kind="primary"
-          icon="people"
-          onClick={() => {
-            ask.close();
-            navigate(REFERRALS_PATH);
-          }}
-        >
-          {words.referrals.invite}
-        </HudButton>
-      }
+      lines={[{ text: words.referrals.reward }]}
+      action={{
+        label: words.referrals.invite,
+        icon: "people",
+        press: () => {
+          ask.close();
+          navigate(REFERRALS_PATH);
+        },
+      }}
     />
   );
 };

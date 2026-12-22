@@ -24,7 +24,6 @@ import { createRendererFoundationRuntime } from "./renderer-foundation-runtime";
 import { runRendererFrame } from "./renderer-frame-runtime";
 import { discardGpuBackendFrame, startGpuBackendFrame } from "./gpu-backend-hot-path-instrumentation";
 import type { RendererInteractionRuntime } from "./renderer-interaction-runtime";
-import type { RendererLabelRuntime } from "./renderer-label-runtime";
 import { settleGraphics, settledRenderProfile } from "./render-profile";
 import { prepareGameRendererScenes } from "./renderer-scene-orchestration";
 import { destroyRendererRuntime } from "./renderer-destroy-runtime";
@@ -46,26 +45,23 @@ import type HexceptionScene from "@/three/scenes/hexception";
 import type WorldmapScene from "@/three/scenes/worldmap";
 import type { TransitionManager } from "@/three/managers/transition-manager";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
+import { GameInterface } from "@/three/game-ui/game-interface";
 
 const GRAPHICS_DEV_ENABLED = DEV_MODE_ENABLED;
 
 type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
 export default class GameRenderer {
-  private labelRuntime!: RendererLabelRuntime;
   private readonly sessionRuntime: RendererSessionRuntime<HUDScene>;
   private readonly supportRuntimeRegistry: RendererSupportRuntimeRegistry;
   private backend!: RendererBackendRuntime;
   private renderer!: RendererSurfaceLike;
+  private gameInterface!: GameInterface;
   private interactionRuntime!: RendererInteractionRuntime;
   private camera!: RendererInteractionRuntime["camera"];
   // Reads the live backend at call time: the backend can be replaced after a device loss.
   private readonly pipelineCompiler = createPipelineCompiler({
-    getRenderer: () => this.backend?.renderer,
+    getRenderer: () => this.gameInterface?.compiler,
     getCamera: () => this.camera,
-    compileObjectAsync: (object, camera, targetScene) =>
-      this.backend?.compileObjectAsync?.(object, camera, targetScene) ??
-      this.backend?.renderer?.compileAsync?.(object, camera, targetScene).then(() => undefined) ??
-      Promise.resolve(),
   });
   private raycaster!: RendererInteractionRuntime["raycaster"];
   private mouse!: RendererInteractionRuntime["pointer"];
@@ -119,11 +115,10 @@ export default class GameRenderer {
 
   private resolveRuntimeState(): GameRendererRuntimeState {
     return {
-      backend: this.backend,
+      display: this.gameInterface,
       controls: this.controls,
       hexceptionScene: this.hexceptionScene,
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
       renderer: this.renderer,
       sceneManager: this.sceneManager,
       transitionManager: this.transitionManager,
@@ -132,15 +127,9 @@ export default class GameRenderer {
   }
 
   private initializeFoundationRuntime() {
-    const foundationRuntime = createRendererFoundationRuntime({
-      isMobileDevice: this.isMobileDevice,
-      onControlsChange: () => {
-        this.supportRuntimeRegistry.getControlBridge().handleInteractionChange();
-      },
-    });
+    const foundationRuntime = createRendererFoundationRuntime();
 
     this.interactionRuntime = foundationRuntime.interactionRuntime;
-    this.labelRuntime = foundationRuntime.labelRuntime;
     this.camera = foundationRuntime.camera;
     this.raycaster = foundationRuntime.raycaster;
     this.mouse = foundationRuntime.pointer;
@@ -161,6 +150,14 @@ export default class GameRenderer {
     }
     this.backend = backend;
     this.renderer = renderer;
+    this.gameInterface = new GameInterface({
+      backend,
+      size: { width: window.innerWidth, height: window.innerHeight },
+      sceneRatio: resolveRendererTargetPixelRatio({
+        devicePixelRatio: window.devicePixelRatio,
+        cap: settledRenderProfile().visuals.pixelRatio,
+      }),
+    });
     configureGltfTextureSupport(renderer);
   }
 
@@ -259,6 +256,7 @@ export default class GameRenderer {
       this.initializeFoundationRuntime();
     }
 
+    this.gameInterface.standIn(document.body);
     this.interactionRuntime.attachSurface(this.renderer.domElement);
     if (!this.interactionRuntime.controls) {
       throw new Error("GameRenderer: Failed to attach renderer interaction runtime");
@@ -275,7 +273,6 @@ export default class GameRenderer {
       effectsBridgeRuntime: this.supportRuntimeRegistry.ensureEffectsBridge(),
       inputSurface: this.renderer.domElement,
       compilePipelines: this.pipelineCompiler,
-      markLabelsDirty: () => this.labelRuntime?.markDirty(),
       mouse: this.mouse,
       renderVisuals: settledRenderProfile().visuals,
       raycaster: this.raycaster,
@@ -296,12 +293,10 @@ export default class GameRenderer {
 
   onWindowResize() {
     resizeRendererDisplay({
-      backend: this.backend,
+      display: this.gameInterface,
       camera: this.camera,
       getContainer: () => document.getElementById("three-container"),
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
-      markLabelsDirty: () => this.supportRuntimeRegistry.getControlBridge().markLabelsDirty(),
       windowHeight: window.innerHeight,
       windowWidth: window.innerWidth,
     });
@@ -328,7 +323,6 @@ export default class GameRenderer {
       getCurrentTime: () => performance.now(),
       getCycleProgress: () => useUIStore.getState().cycleProgress || 0,
       isDestroyed: shouldStopAnimationLoop,
-      isLabelRuntimeReady: this.labelRuntime?.isReady() ?? false,
       lastTime: this.lastTime,
       lastFrameTime: this.lastFrameTime,
       logDestroyed: (message) => {
@@ -341,7 +335,7 @@ export default class GameRenderer {
       renderFrame: ({ currentTime, cycleProgress, deltaTime }) => {
         const sceneName = this.sceneManager?.getRenderingScene();
         const rendered = runRendererFrame({
-          backend: this.backend,
+          display: this.gameInterface,
           camera: this.camera,
           captureStatsSample: () => this.sessionRuntime.captureStatsSample(),
           currentScene: sceneName,
@@ -357,7 +351,6 @@ export default class GameRenderer {
           deltaTime,
           hexceptionScene: this.hexceptionScene,
           hudScene: this.hudScene,
-          labelRuntime: this.labelRuntime,
           worldmapScene: this.worldmapScene,
         });
 
@@ -436,6 +429,7 @@ export default class GameRenderer {
   private ownPage(owns: boolean): void {
     this.isOffPage = !owns;
     if (this.renderer) this.renderer.domElement.style.display = owns ? "" : "none";
+    this.gameInterface?.setShown(owns);
     if (owns && !this.isDestroyed) this.animate();
   }
 
@@ -451,6 +445,7 @@ export default class GameRenderer {
     this.stopAnimationLoop();
     discardGpuBackendFrame();
 
+    this.gameInterface?.dispose();
     destroyRendererRuntime({
       backend: this.backend,
       controls: this.controls,
@@ -458,7 +453,6 @@ export default class GameRenderer {
       guiFolders: this.guiFolders ?? [],
       handleWindowResize: this.handleWindowResize,
       interactionRuntime: this.interactionRuntime,
-      labelRuntime: this.labelRuntime,
       monitoringRuntime: this.supportRuntimeRegistry.getMonitoring(),
       removeWindowListener: (type, listener) => window.removeEventListener(type, listener),
       renderer: this.renderer,

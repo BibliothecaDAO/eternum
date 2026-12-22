@@ -3,7 +3,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { relicName, relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { describe, expect, it } from "vitest";
 
-import { plateSize } from "./map-plate-layout";
 import type { ArmyPlate, PlateTroops, StructurePlate } from "./map-plate-model";
 import { plateRows, type PlateSegment } from "./map-plate-rows";
 
@@ -85,8 +84,6 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
   it("opens an army with its player and home, then its troops, then its exact stamina on its own row", () => {
     expect(read(army)).toEqual(["djizus | Sangsang", "T3 300", "84/150"]);
     expect(read({ ...army, stamina: undefined })).toEqual(["djizus | Sangsang", "T3 300"]);
-    expect(plateSize(army).height).toBe(3 * 24 + 6);
-    expect(plateSize({ ...army, stamina: undefined }).height).toBe(2 * 24 + 6);
   });
 
   it("writes a player and their realm the same on the realm's plate and on its army's", () => {
@@ -152,7 +149,6 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
   it("gives a realm no guard row in a game with no guard slots (Frontier), and keeps a guarded site's guard", () => {
     const frontierRealm = { ...realm, relation: "own", owner: "djizus", name: "Niziz", guards: null } as const;
     expect(read(frontierRealm)).toEqual(["djizus | Niziz"]);
-    expect(plateSize(frontierRealm).height).toBe(24 + 6);
     expect(read({ ...rift, guards: null, reward: undefined })).toEqual(["The Vanguard", "Duskmere Rift"]);
   });
 
@@ -199,9 +195,6 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       `Tnull 9,050 | ${formatCount(120, sharedWords.fragments)}`,
     ]);
     expect(read(wraith)).toEqual(["Misthold Wraith", "Kitsune", `Tnull 5,930 | ${words.siteOath.label}`]);
-    for (const plate of [ruinRelic, ruinCache, wraith]) {
-      expect(plateRows(plate)).toHaveLength(3);
-      expect(plateSize(plate).height).toBe(3 * 24 + 6);
-    }
+    for (const plate of [ruinRelic, ruinCache, wraith]) expect(plateRows(plate)).toHaveLength(3);
   });
 });

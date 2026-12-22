@@ -21,7 +21,6 @@ import { Profiler } from "react";
 import { MotionLayer } from "@/ui/motion/motion-layer";
 import { PlayOverlayManager } from "./play-overlay-manager";
 import { BuildTag } from "./build-tag";
-import { LabelLayer } from "./label-layer";
 
 export const World = () => {
   return (
@@ -55,7 +54,6 @@ export const World = () => {
         <ArmyMovementLatencyOverlay />
         <ActionTimelineOverlay />
         {DEV_MODE_ENABLED && <DevSyncOverlay />}
-        <LabelLayer />
       </div>
     </>
   );

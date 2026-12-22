@@ -39,3 +39,10 @@ export function requireBiomeColor(biome: BiomeType): string {
   if (!color) throw new Error(`Missing biome color for ${biome}`);
   return color;
 }
+
+const UNKNOWN_GROUND = "#4b5563";
+
+export const groundColor = (biomeId: number | undefined): string => {
+  const biome = resolveBiomeTypeFromId(biomeId);
+  return biome ? requireBiomeColor(biome) : UNKNOWN_GROUND;
+};

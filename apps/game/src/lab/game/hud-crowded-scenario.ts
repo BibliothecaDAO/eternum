@@ -4,6 +4,7 @@ import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { withBoonToday } from "@/lab/game/boon-scenario";
+import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { spireScenario } from "@/lab/game/spire-scenario";
 import { staminaScenario } from "@/lab/game/stamina-scenario";
 import { asEmpire } from "./reinforce-scenario";
@@ -48,7 +49,15 @@ export const hudCrowdedScenario = (): LabScenario => {
     store.applyFacts(armyLike(store, explorerId, index + 1, CROWDED_TROOPS[index]) as never),
   );
   store.applyFacts(CROWDED_STOCKS.map(([resource, amount]) => stock(store, resource, amount)) as never);
-  return withBoonToday(scenario, { boon: "Hunter", bane: { kind: "Traveller", sender: 3 } });
+  store.applyFacts([labQuestRulesFact()]);
+  return withBoonToday(scenario, {
+    boon: "Hunter",
+    banes: [
+      { kind: "Traveller", sender: 1 },
+      { kind: "Worker", sender: 3 },
+      { kind: "Warrior", sender: 4 },
+    ],
+  });
 };
 
 const armyLike = (store: NativeFactStore, explorerId: number, slot: number, troops: bigint): LabFact[] => {

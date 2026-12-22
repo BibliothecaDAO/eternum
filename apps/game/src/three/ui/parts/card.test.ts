@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+
+import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
+import { column, type UiNode } from "../ui-node";
+import { UiView } from "../ui-view";
+
+const { card, cardGrid } = kitOf(APP_LOOK);
+
+let surface: HTMLElement;
+let view: UiView;
+
+beforeEach(() => {
+  giveTestPageAnInterfaceSurface();
+  surface = document.createElement("div");
+  document.body.append(surface);
+  view = new UiView(surface, VIEW_STYLE);
+});
+afterEach(() => {
+  view.dispose();
+  surface.remove();
+});
+
+const show = (node: UiNode) => view.show(() => node);
+
+it("is picked by a press anywhere on it, and tells whether it is the chosen one", () => {
+  const press = vi.fn();
+  show(card({ title: "Base", line: "Classic look", press }));
+  const button = surface.querySelector("button")!;
+  expect(button.textContent).toBe("BaseClassic look");
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+  button.click();
+  expect(press).toHaveBeenCalledTimes(1);
+
+  show(card({ title: "Base", state: "locked", chosen: true, press }));
+  expect(surface.querySelector("button")!.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("is read under its title where it is not pressed", () => {
+  show(card({ title: "Alpha", pictureAt: "behind", pictureUrl: "/art.webp" }));
+  expect(surface.querySelector("button")).toBeNull();
+  expect(surface.querySelector("article")!.getAttribute("aria-label")).toBe("Alpha");
+});
+
+it("is read under the name it is given, and stands its words and presses beside its picture", () => {
+  const skip = vi.fn();
+  const side = {
+    title: "Build",
+    label: "Luminary: Build",
+    pictureAt: "side",
+    pictureUrl: "/art.webp",
+    width: 300,
+  } as const;
+  const button = kitOf(APP_LOOK).button("Skip", skip);
+  show(column([card({ ...side, kicker: "Luminary", line: "A line", tint: "good", corner: button })]));
+  const coloured = surface.querySelector("article")!;
+  expect(coloured.getAttribute("aria-label")).toBe("Luminary: Build");
+  expect(coloured.style.width).toBe("300px");
+  expect(coloured.textContent).toBe("LUMINARYBuildSkipA line");
+  coloured.querySelector("button")!.click();
+  expect(skip).toHaveBeenCalledTimes(1);
+
+  show(column([card({ ...side, line: "A line" })]));
+  const plain = surface.querySelector("article")!;
+  expect(plain.textContent).toBe("BuildA line");
+  expect(parseFloat(plain.style.height)).toBe(80);
+});
+
+it("stands cards in rows, each as tall as the tallest beside it", () => {
+  const press = () => {};
+  const cards = [
+    card({ title: "Tall", pictureUrl: "/art.webp", press }),
+    card({ title: "Short", press }),
+    card({ title: "Alone", press }),
+  ];
+  show(cardGrid(cards, { width: 300, across: 2, gap: 20 }));
+  const [tall, short, alone] = [...surface.querySelectorAll("button")].map(({ style }) => style);
+  expect([tall!.width, short!.width]).toEqual(["140px", "140px"]);
+  expect(short!.height).toBe(tall!.height);
+  expect(parseFloat(alone!.height)).toBeLessThan(parseFloat(tall!.height));
+
+  show(cardGrid(cards, { width: 300, across: 2, gap: 20, leastHeight: 200 }));
+  expect([...surface.querySelectorAll("button")].map(({ style }) => style.height)).toEqual(["200px", "200px", "200px"]);
+});

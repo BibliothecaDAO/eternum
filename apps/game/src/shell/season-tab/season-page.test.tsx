@@ -279,7 +279,7 @@ it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a 
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    const link = [...container.querySelectorAll<HTMLElement>('[role="link"]')].find(
+    const link = [...container.querySelectorAll<HTMLAnchorElement>("[data-interface-stage] a[href]")].find(
       (twin) => twin.textContent === word,
     );
     await act(async () => link!.click());
@@ -291,17 +291,17 @@ it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a 
 
 it("holds every link of the other pages' footer, another site's in a new tab", async () => {
   reads.directory = answered({ games: [] });
-  const opened = vi.spyOn(window, "open").mockReturnValue(null);
   const { container, unmount } = await mount(390);
   try {
-    const twins = [...container.querySelectorAll<HTMLElement>('[role="link"]')];
-    const links = FOOTER_COLUMNS.flatMap((column) => column.links);
-    expect(twins.map((twin) => twin.textContent)).toEqual(links.map(({ word }) => word));
-    const sites = links.filter(({ to }) => !to.startsWith("/"));
-    for (const { word } of sites) await act(async () => twins.find((twin) => twin.textContent === word)!.click());
-    expect(opened.mock.calls.map(([address]) => address)).toEqual(sites.map(({ to }) => to));
+    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-interface-stage] a[href]")];
+    expect(shown.map((link) => [link.textContent, link.getAttribute("href"), link.target])).toEqual(
+      FOOTER_COLUMNS.flatMap(({ links }) => links).map(({ word, to }) => [
+        word,
+        to,
+        to.startsWith("/") ? "" : "_blank",
+      ]),
+    );
   } finally {
-    opened.mockRestore();
     await unmount();
   }
 });

@@ -72,21 +72,16 @@ import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headl
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
-import { Token } from "@/three/map-plates/map-plate-token";
-import { Plate } from "@/three/map-plates/map-plates";
-import { plateSideStyle, type ArmyPlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
 import { orderTip } from "@/ui/features/frontier/hud/order-tip";
 import { ActionType } from "@bibliothecadao/eternum";
-import "@/three/map-plates/map-plates.css";
 import { AppSurfacesSection } from "./app-surfaces-section";
 import { LabTip } from "./lab-tip";
 import { DeploySection } from "./deploy-section";
 import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
-import { QuestPanelSection } from "./quest-panel-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds, siteName } from "@bibliothecadao/types";
+import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -218,7 +213,6 @@ export const StyleSheetLab = () => {
               <MeterSection />
               <RowsSection />
               <CardSection />
-              <QuestPanelSection />
               <EventsSection store={store} />
               <WindowSection />
               <SheetSection />
@@ -226,7 +220,6 @@ export const StyleSheetLab = () => {
               <ConfirmSection />
               <LoadingSection />
               <TopBarSection />
-              <PlatesSection />
               <MapContextSection
                 world={
                   <Suspense fallback={<p>Loading map comparison…</p>}>
@@ -1482,98 +1475,6 @@ const SheetSection = () => (
           <HudButton kind="primary">Refill</HudButton>
         </KitSheet>
       </div>
-    }
-  />
-);
-
-const ARMY: ArmyPlate = {
-  kind: "army",
-  relation: "enemy",
-  owner: "Moonhand",
-  homeName: "Xeswet",
-  troops: { type: "paladin", tier: 3, count: 300 },
-  stamina: { current: 84, max: 150, perExplore: 20 },
-};
-const REALM: StructurePlate = {
-  kind: "structure",
-  relation: "own",
-  owner: "djizus",
-  name: "Sangsang",
-  named: true,
-  guards: [
-    { type: "archer", tier: 1, count: 516 },
-    { type: "knight", tier: 2, count: 577 },
-    { type: "paladin", tier: 3, count: 638 },
-  ],
-  arrivals: [{ troops: { type: "paladin", tier: 2, count: 300 }, secondsLeft: 780 }],
-  icon: "realm",
-};
-const RIFT: StructurePlate = {
-  kind: "structure",
-  relation: "neutral",
-  owner: "The Vanguard",
-  name: "Essence Rift",
-  named: false,
-  place: siteName(7 * 2 ** 32 + 103),
-  reward: "1,200 Essence",
-  guards: [{ type: "knight", tier: 2, count: 300 }],
-  arrivals: [],
-  icon: "rift",
-};
-const CAMP: StructurePlate = {
-  ...RIFT,
-  name: "Camp",
-  place: siteName(7 * 2 ** 32 + 41),
-  reward: "640 Labor",
-  guards: [{ type: "archer", tier: 1, count: 250 }],
-  icon: "camp",
-};
-
-/** A thing as the layer draws it, standing in the page instead of over the map: its token, or its plate opened. */
-const PlateAt = ({
-  plate,
-  open = false,
-  selected = false,
-}: {
-  plate: ArmyPlate | StructurePlate;
-  open?: boolean;
-  selected?: boolean;
-}) => (
-  <div className="mp !static !overflow-visible">
-    <div
-      className="mp-at !static"
-      data-relation={plate.relation}
-      data-selected={selected}
-      style={plateSideStyle(plate)}
-    >
-      {open ? <Plate plate={plate} /> : <Token plate={plate} />}
-    </div>
-  </div>
-);
-
-const PlatesSection = () => (
-  <Element
-    name="Map plate"
-    rule="At rest every thing is its token: a disk in its side's colour, then its tier and count, a site's holding, an army's stamina bar; undefended, a dashed ring. Selected, its token is ringed in gold and stays at rest: its detail is the HUD's panel. Hovered, its plate opens in the token's place, at most three rows, never an id. An army: player | home, then troops, then its stamina bar and exact x/y. A realm: player | name, its guard slots with each one's stamina, its arrivals (time first). A Frontier realm: player | name alone, since nobody can attack it. A camp or rift: its owner, its lore name and kind, its guard and what it holds."
-    sheet={
-      <div className="flex flex-wrap items-end gap-4">
-        <PlateAt plate={ARMY} />
-        <PlateAt plate={ARMY} open />
-        <PlateAt plate={REALM} selected />
-        <PlateAt plate={REALM} open selected />
-        <PlateAt plate={RIFT} />
-        <PlateAt plate={RIFT} open />
-        <PlateAt plate={CAMP} />
-        <PlateAt plate={CAMP} open />
-        <PlateAt plate={{ ...REALM, relation: "ally", owner: "Kestrel", name: "Šommun", guards: [] }} />
-        <PlateAt plate={{ ...REALM, relation: "own", owner: "djizus", name: "Niziz", guards: null }} />
-      </div>
-    }
-    today={
-      <span className="text-sm text-white/70">
-        The plates already draw on the panel's surface (map-labels round 5); the sheet gives their colours and surface
-        from its tokens instead of the plates' own variables, so they follow the sheet.
-      </span>
     }
   />
 );

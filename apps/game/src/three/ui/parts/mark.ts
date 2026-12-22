@@ -1,0 +1,182 @@
+import { MEDAL_COLORS } from "@/tokens";
+
+import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import {
+  blend,
+  colorOf,
+  column,
+  fainter,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiElement,
+  type UiPaint,
+  type UiTextStyle,
+  withAlpha,
+} from "../ui-node";
+import { badgeOf, type BadgeOptions } from "./badge";
+import { cssOf, drawnUrl } from "./drawn";
+
+const SIZES = {
+  20: { icon: 14, badgeOut: [4, 2] },
+  24: { icon: 16, badgeOut: [4, 2] },
+  32: { icon: 22, badgeOut: [6, 3] },
+  46: { icon: 30, badgeOut: [5, 3] },
+} as const satisfies Record<number, { icon: number; badgeOut: readonly [right: number, bottom: number] }>;
+
+export type MedalPlace = 1 | 2 | 3;
+type MarkState = "lit" | "faint" | "locked" | "open" | "waiting";
+type MarkFace = { iconUrl: string; sign?: undefined } | { sign: string; iconUrl?: undefined };
+type MarkShape =
+  | { shape?: "round"; ring?: { share: number; tint: UiTint } }
+  | { shape: "gem" | "shield"; ring?: undefined };
+
+export type MarkOptions = {
+  label: string;
+  tip?: UiElement["tip"];
+  size: keyof typeof SIZES;
+  tint?: UiTint;
+  rim?: UiTint;
+  medal?: MedalPlace;
+  state?: MarkState;
+  badge?: BadgeOptions;
+  crownUrl?: string;
+  press?: () => void;
+  opensTip?: boolean;
+  expanded?: boolean;
+} & MarkFace &
+  MarkShape;
+
+const FAINT = 0.6;
+const WHITE: UiColor = [1, 1, 1, 1];
+const BLACK: UiColor = [0, 0, 0, 1];
+const GEM = "6.5,0 19.5,0 26,11 19.5,22 6.5,22 0,11";
+const GEM_WIDTH = 26 / 24;
+const GEM_HEIGHT = 22 / 24;
+const SHIELD =
+  "M4,.75H36A3.25,3.25 0 0 1 39.25,4V27.25A18,18 0 0 1 21.25,45.25H18.75A18,18 0 0 1 .75,27.25V4A3.25,3.25 0 0 1 4,.75Z";
+const SHIELD_WIDTH = 40 / 46;
+const RING_REACH = 41.5 / 44;
+const RING_THICKNESS = 3.5 / 44;
+
+const gemUrl = (color: UiColor): string =>
+  drawnUrl(
+    26,
+    22,
+    `<defs><linearGradient id='g' x1='.2' y1='0' x2='.8' y2='1'><stop offset='0' stop-color='${cssOf(blend(color, WHITE, 0.35))}'/><stop offset='.55' stop-color='${cssOf(color)}'/><stop offset='1' stop-color='${cssOf(blend(color, BLACK, 0.3))}'/></linearGradient></defs><polygon points='${GEM}' fill='url(#g)'/>`,
+  );
+
+const shieldUrl = (color: UiColor, well: UiColor): string =>
+  drawnUrl(
+    40,
+    46,
+    `<defs><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='20' cy='19.3' r='33'><stop offset='0' stop-color='${cssOf(blend(well, color, 0.36))}'/><stop offset='.76' stop-color='${cssOf(well)}'/></radialGradient></defs><path d='${SHIELD}' fill='url(#g)' stroke='${cssOf(color)}' stroke-width='1.5'/>`,
+  );
+
+const medalTint = (colors: readonly string[], medal: MedalPlace): UiColor => colorOf(colors[medal - 1]!);
+
+const isDimmed = (state: MarkState): boolean => state === "faint" || state === "locked";
+
+const letteredAt = ({ type }: UiLook, size: number, isGem: boolean): UiTextStyle => {
+  if (isGem) return type.badge;
+  return size < 28 ? type.labelStrong : type.strong;
+};
+
+export const markOf =
+  (look: UiLook) =>
+  ({
+    iconUrl,
+    sign,
+    label,
+    tip,
+    size,
+    medal,
+    tint = medal ? medalTint(MEDAL_COLORS.faces, medal) : "lineStrong",
+    rim = medal && medalTint(MEDAL_COLORS.rims, medal),
+    state = "lit",
+    ring,
+    shape = "round",
+    badge,
+    crownUrl,
+    press,
+    opensTip = false,
+    expanded,
+  }: MarkOptions): UiBox => {
+    const { tone } = look;
+    const color = tintOf(look, tint);
+    const isGem = shape === "gem";
+    const isFilled = sign !== undefined && state === "lit";
+    const isShield = shape === "shield";
+    const width = isGem ? size * GEM_WIDTH : isShield ? size * SHIELD_WIDTH : size;
+    const height = isGem ? size * GEM_HEIGHT : size;
+    const { icon, badgeOut } = SIZES[size];
+    const [right, bottom] = badge ? badgeOut : [0, 0];
+
+    const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
+
+    const roundPaint = (): UiPaint => {
+      const { rest, chosen, off } = look.disc.button;
+      const ground = isFilled ? { fill: color, radius: size / 2 } : expanded ? chosen : isDimmed(state) ? off : rest;
+      const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
+      return {
+        ...ground,
+        ...((isFilled || rim || tint !== "lineStrong") && { border: edge, borderWidth: rim ? 2 : 1.5 }),
+        ...(state === "waiting" && { glow: { color: withAlpha(color, 0.65), radius: 8 } }),
+      };
+    };
+    const signInk = isFilled || isGem ? tone.dark : isDimmed(state) ? fainter(color, FAINT) : color;
+    const inside =
+      iconUrl === undefined
+        ? text(sign!, letteredAt(look, size, isGem), signInk)
+        : image(iconUrl, icon, { opacity: isDimmed(state) ? FAINT : 1 });
+    const crown = Math.round(size * 0.6);
+    const opens = expanded === undefined ? undefined : { "aria-expanded": String(expanded) };
+    const isButton = press !== undefined || opensTip;
+    const element: UiElement = {
+      tag: isButton ? "button" : "span",
+      label,
+      tip,
+      press,
+      attributes: isButton ? opens : { role: "img" },
+    };
+
+    return stack(
+      [
+        stack(
+          [
+            isGem || isShield
+              ? {
+                  ...image(isGem ? gemUrl(color) : shieldUrl(color, tone.well), width, {
+                    opacity: isDimmed(state) ? FAINT : 1,
+                  }),
+                  height,
+                }
+              : column([], { width, height, paint: roundPaint() }),
+            ring && {
+              kind: "ring",
+              width: size * RING_REACH,
+              height: size * RING_REACH,
+              thickness: size * RING_THICKNESS,
+              share: Math.min(1, Math.max(0, ring.share)),
+              color: tintOf(look, ring.tint),
+              track: look.bar.ringTrack,
+            },
+            inside,
+            crownUrl && { ...image(crownUrl, crown), offset: [0, -size / 2 - crown * 0.05] as const },
+          ],
+          { width, height, align: "center", justify: "center" },
+        ),
+        badge &&
+          row([badgeOf(look)(badge)], {
+            width: width + right,
+            height: height + bottom,
+            align: "end",
+            justify: "end",
+          }),
+      ],
+      { width: width + right, height: height + bottom, element },
+    );
+  };

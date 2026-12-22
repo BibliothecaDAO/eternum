@@ -59,7 +59,6 @@ const framesDrawnInOneSecond = (displayHz: number, targetFPS: number): number =>
       getCurrentTime: () => now,
       getCycleProgress: () => 0,
       isDestroyed: false,
-      isLabelRuntimeReady: true,
       renderFrame: () => ((drawn += 1), true),
       requestNextFrame: () => {},
       targetFPS,

@@ -8,13 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ArmyDetail } from "../army/army-panel";
 import { ArmyCard } from "../hud/army-row";
-import { RealmCard } from "../hud/realm-card";
-import { storeLine, type StoreReading } from "../hud/status-strip";
-import { StoreCard, type StoreLine } from "../production/store-card";
 import { FightArena } from "../sites/fight-side";
 import { FightForecast, SiteCardView } from "../sites/site-card-view";
 import type { BoonKind, BoonToday } from "./boon-face";
-import { BaneDayProvider } from "./bane-mark";
+import { BaneDayProvider, BaneFigure as CutFigure, BaneLine } from "./bane-mark";
 
 const day = vi.hoisted(() => ({ today: [] as readonly BoonToday[] }));
 vi.mock("./boon-face", async (original) => ({
@@ -66,39 +63,10 @@ const draw = (node: ReactNode) => {
   );
 };
 
-const wheat: StoreReading = {
-  kind: "wheat",
-  amount: 6_352,
-  limit: 18_000,
-  perHour: 300,
-  fullIn: 40_000,
-  tone: "calm",
-  flyTarget: "wheat",
-};
-
-const wheatLine: StoreLine = {
-  kind: "wheat",
-  perHour: 300,
-  held: 6_352,
-  limit: 18_000,
-  tone: "calm",
-  fullIn: 40_000,
-  noBuilding: false,
-  makers: [{ line: "2 Farms +5/min" }],
-};
-
-const labor: StoreReading = { ...wheat, kind: "labor", perHour: 204, flyTarget: "labor" };
-const laborLine: StoreLine = {
-  ...wheatLine,
-  kind: "labor",
-  perHour: 204,
-  makers: [{ line: "3 Workshops" }, { line: "Castle", castle: true }],
-};
-
 const everyFigure = (
   <>
-    <RealmCard name="Num" kind="realm" level={1} stores={[wheat]} fragments={0} lords={0n} />
-    <StoreCard line={wheatLine} onSpend={() => undefined} onBuild={() => undefined} />
+    <CutFigure figure="Worker">+5/min</CutFigure>
+    <BaneLine figure="Worker" />
     <ArmyCard
       label="Knights"
       number={1}
@@ -135,34 +103,10 @@ describe("a bane day on the figures it cuts", () => {
   it("marks each production figure crimson with ▾ under the Worker's Bane, and no other figure", () => {
     onBaneDay("Worker");
     draw(everyFigure);
-    expect(marked("Worker")).toEqual(["+5/min▾", "+5/min▾", "2 Farms +5/min▾"]);
+    expect(marked("Worker")).toEqual(["+5/min▾"]);
     expect(marked("Traveller")).toEqual([]);
     expect(marked("Warrior")).toEqual([]);
     expect(host.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(LINES.Worker.line);
-  });
-
-  it("leaves the castle's own labor unmarked under the Worker's Bane, and a store the castle alone fills", () => {
-    onBaneDay("Worker");
-    const card = (line: StoreLine) => <StoreCard line={line} onSpend={() => undefined} onBuild={() => undefined} />;
-    draw(card(laborLine));
-    expect(marked("Worker")).toEqual(["+3.4/min▾", "3 Workshops▾"]);
-    act(() => root?.unmount());
-    host.remove();
-    draw(
-      <>
-        <RealmCard
-          name="Num"
-          kind="realm"
-          level={1}
-          stores={[{ ...labor, castleOnly: true }]}
-          fragments={0}
-          lords={0n}
-        />
-        {card({ ...laborLine, castleOnly: true, makers: [{ line: "Castle", castle: true }] })}
-      </>,
-    );
-    expect(host.textContent).toContain("+3.4/min");
-    expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
   });
 
   it("marks the stamina figures under the Traveller's Bane: the row, the panel's bar and its Full in, with the line in the panel", () => {
@@ -220,14 +164,10 @@ describe("a bane day on the figures it cuts", () => {
     expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
   });
 
-  it("adds the bane's line under a cut figure's own tooltip, and says it alone where the figure had none", () => {
+  it("says the bane's line alone on a cut figure that had no tooltip of its own", () => {
     onBaneDay("Worker");
     draw(everyFigure);
-    expect(hover(host.querySelector('[data-store="wheat"] [data-bane-figure]')!)).toEqual([
-      storeLine(wheat),
-      LINES.Worker.line,
-    ]);
-    expect(hover(host.querySelector('[data-store-card="wheat"] [data-bane-figure]')!)).toEqual([LINES.Worker.line]);
+    expect(hover(host.querySelector("[data-bane-figure=Worker]")!)).toEqual([LINES.Worker.line]);
   });
 
   it("marks a site's guards under the Warrior's Bane and names the bane on the guard's own tooltip, never an enemy army's", () => {

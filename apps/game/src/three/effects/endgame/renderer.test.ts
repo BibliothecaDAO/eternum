@@ -110,10 +110,8 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
     paused = vi.fn(),
     advance = vi.fn((frame, delta) => manager.advanceGameEnd(frame, delta, camera, { col: 2, row: 2 }));
   const controller = {
-    getCurrentCameraView: () => undefined,
     getInteractionOverlayScene: () => new Scene(),
     getScene: () => scene,
-    hasActiveLabelAnimations: () => false,
     setWeatherAtmosphereState: () => {},
     setAnimationsPaused: paused,
     update: () => {},
@@ -121,7 +119,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
   };
   const render = (delta = 0.1) =>
     runRendererFrame({
-      backend: { renderer: {}, renderFrame: vi.fn() } as never,
+      display: { advance: () => {}, renderFrame: () => {} },
       camera,
       captureStatsSample: () => {},
       currentScene: SceneName.WorldMap,
@@ -137,7 +135,6 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
         update,
       },
-      labelRuntime: { render: () => {}, shouldRender: () => false },
     });
   return { store, registry, manager, render, paused, advance, update, compile, preparedCompiles, scene };
 }

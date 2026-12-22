@@ -92,7 +92,7 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
   document.body.append(host);
   const root = createRoot(host);
   const barLabels = () =>
-    [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute("aria-label"));
+    [...host.querySelectorAll('[aria-label="Places"] button')].map((button) => button.getAttribute("aria-label"));
   const menuLabels = () =>
     [...host.querySelectorAll("nav.menu-tiles button")].map((button) => button.getAttribute("aria-label"));
   const renderCompact = (key: string) =>

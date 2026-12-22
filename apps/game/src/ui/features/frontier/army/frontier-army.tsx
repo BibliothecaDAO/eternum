@@ -3,16 +3,15 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { Side } from "@/tokens";
-import { HudChip, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { armyStaminaCosts, troopFigures, type ArmyStaminaCosts } from "../deploy/troop-figures";
 import { useArmyStamina, useOrderAt } from "../hud/army-order";
 import { type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
-import { ArmyFillRelics } from "../relics/army-fill-relics";
 import { ArmyRelicSlots } from "../relics/army-relic-slots";
 import { useApproachTile } from "../sites/approach";
 import { useFightRefusal } from "../sites/fight-refusal";
@@ -20,29 +19,22 @@ import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readArmyCard } from "../sites/site-card-plan";
 import { facingOf, FightForecast, isArmyLost, SiteVerbFoot } from "../sites/site-card-view";
 import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
-import { useArmySpireStatus } from "../spire-card";
-import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
+import { useFrameSheet } from "../use-frame-sheet";
 import { ArmyDetail } from "./army-panel";
-import { ArmyRefill, NextRefillLine, useArmyShowsRefill } from "./army-refill";
+import { armyPanel } from "./army-screen";
 import { ArmyOathEffects, ArmyOathSockets } from "./oath-slots";
+import { useOwnArmyPanel } from "./use-own-army-panel";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
-  const { setup } = useGame();
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
-  const row = army
-    ? setup.store.get("ExplorerTroops", { game_id: realm.game_id, explorer_id: BigInt(army.explorerId) })
-    : undefined;
-  return army ? (
-    <ArmyPanel
-      key={army.explorerId}
-      side="own"
-      army={army}
-      figures={troopFigures(setup.store, realm.game_id)}
-      staminaCosts={row ? armyStaminaCosts(setup.store, row) : undefined}
-      onClose={onClose}
-    />
-  ) : null;
+  return army?.stamina ? <OwnArmyPanel key={army.explorerId} army={army} onClose={onClose} /> : null;
+};
+
+const OwnArmyPanel = ({ army, onClose }: { army: DockArmy; onClose: () => void }) => {
+  const view = useOwnArmyPanel(army, onClose);
+  useFrameSheet({ label: view.label, close: onClose, build: (space) => armyPanel(view, space) });
+  return null;
 };
 
 export const InspectedArmyCard = ({
@@ -60,7 +52,7 @@ export const InspectedArmyCard = ({
   const staminaCosts = armyStaminaCosts(setup.store, inspected.row);
   const combat = useEnemyArmyCombat(inspected, figures);
   return (
-    <ArmyPanel
+    <InspectedArmyPanel
       key={inspected.army.explorerId}
       side={inspected.side}
       ownerAccount={inspected.ownerAccount}
@@ -151,23 +143,10 @@ const useEnemyArmyCombat = (
   };
 };
 
-const OwnArmyFoot = ({ army, onDelete }: { army: DockArmy; onDelete: () => void }) => {
-  const spire = useArmySpireStatus(army.explorerId);
-  return (
-    <HudWindowFoot>
-      <span className="army-foot__verbs">
-        <ArmyFillRelics explorerId={army.explorerId} ethereal={army.ethereal} />
-        {spire}
-        <ArmyDeleteButton army={army} onPress={onDelete} />
-      </span>
-    </HudWindowFoot>
-  );
-};
-
-const ArmyPanel = ({
-  side = "own",
-  ownerAccount = null,
-  ownerAspect = null,
+const InspectedArmyPanel = ({
+  side,
+  ownerAccount,
+  ownerAspect,
   army,
   figures,
   staminaCosts,
@@ -175,9 +154,9 @@ const ArmyPanel = ({
   combat,
   onClose,
 }: {
-  side?: Side | null;
-  ownerAccount?: bigint | string | null;
-  ownerAspect?: AspectId | null;
+  side: Side | null;
+  ownerAccount: bigint | null;
+  ownerAspect: AspectId | null;
   army: DockArmy;
   figures: ReturnType<typeof troopFigures>;
   staminaCosts: ArmyStaminaCosts | undefined;
@@ -185,29 +164,22 @@ const ArmyPanel = ({
   combat?: ArmyPanelCombat;
   onClose: () => void;
 }) => {
-  const isOwn = side === "own";
-  const [deleting, setDeleting] = useState(false);
-  const canRefill = useArmyShowsRefill(army);
-  if (isOwn && !army.stamina) return null;
   const cue =
     side === "ally" || side === "enemy" ? <HudChip side={side}>{words.armyInspect.relation[side]}</HudChip> : undefined;
   return (
     <HudSheet label={army.label} cue={cue} onClose={onClose}>
       <ArmyDetail
-        owner={isOwn ? undefined : ownerAccount}
-        ownerAspect={isOwn ? null : ownerAspect}
+        owner={ownerAccount}
+        ownerAspect={ownerAspect}
         side={side}
         army={{ ...army, category: army.troopsFact.category, figures, staminaCosts, stamina: army.stamina }}
-        refill={isOwn && canRefill ? <ArmyRefill army={army} spelled /> : undefined}
-        nextRefill={isOwn && canRefill ? <NextRefillLine army={army} /> : undefined}
       />
-      <ArmyOathSockets explorerId={army.explorerId} readOnly={!isOwn} />
+      <ArmyOathSockets explorerId={army.explorerId} />
       <ArmyOathEffects explorerId={army.explorerId} />
-      <ArmyRelicSlots explorerId={army.explorerId} readOnly={!isOwn} />
+      <ArmyRelicSlots explorerId={army.explorerId} />
       {receipt}
       {combat?.arena}
-      {isOwn && deleting && <ArmyDeleteConfirm army={army} onCancel={() => setDeleting(false)} onDeleted={onClose} />}
-      {isOwn ? <OwnArmyFoot army={army} onDelete={() => setDeleting(true)} /> : (combat?.foot ?? null)}
+      {combat?.foot}
     </HudSheet>
   );
 };

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
 import {
+  centreBesideHud,
   HUD_COLUMN_MARK,
   HUD_FOOT_MARK,
   HUD_HUNG_MARK,
   HUD_TOP_MARK,
-  keepLabelsBesideHudColumns,
   openMapArea,
 } from "./hud-clearance";
 
@@ -17,67 +17,29 @@ const column = (left: number, right: number) => {
   document.body.append(element);
 };
 
-/** A world label CSS2DRenderer anchored at (x, y), this wide. */
-const label = (layer: HTMLElement, x: number, y: number, width: number) => {
-  const element = document.createElement("div");
-  element.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`;
-  Object.defineProperty(element, "offsetWidth", { value: width });
-  layer.append(element);
-  return element;
-};
-
 afterEach(() => document.body.replaceChildren());
 
-it("shifts a label anchored on the open map back beside the column it would reach under", () => {
-  column(12, 332);
-  column(1588, 1908);
-  const layer = document.createElement("div");
-  const crate = label(layer, 425, 200, 300);
-  const nearRight = label(layer, 1500, 400, 300);
-  keepLabelsBesideHudColumns(layer);
-  expect(crate.style.translate).toBe("57px 0");
-  expect(nearRight.style.translate).toBe("-62px 0");
+const COLUMNS = [
+  { left: 12, right: 332, top: 60, bottom: 1060 },
+  { left: 1588, right: 1908, top: 60, bottom: 1060 },
+];
+const centreOf = (x: number, y: number, width: number, pageWidth = 1920) =>
+  centreBesideHud({ x, y }, width, pageWidth, pageWidth === 1920 ? COLUMNS : []);
+
+it("stands words said over the open map beside the column they would reach under", () => {
+  expect(centreOf(425, 200, 300)).toBe(482);
+  expect(centreOf(1500, 400, 300)).toBe(1438);
 });
 
-it("leaves a label alone clear of the columns, under one, or once it no longer reaches", () => {
-  column(12, 332);
-  const layer = document.createElement("div");
-  const open = label(layer, 900, 200, 300);
-  const under = label(layer, 200, 200, 300);
-  const crate = label(layer, 425, 200, 300);
-  keepLabelsBesideHudColumns(layer);
-  expect([open.style.translate, under.style.translate]).toEqual(["", ""]);
-  crate.style.transform = "translate(-50%,-50%) translate(700px,200px)";
-  keepLabelsBesideHudColumns(layer);
-  expect(crate.style.translate).toBe("");
+it("leaves words over their place clear of the columns, under one, or above it", () => {
+  expect([centreOf(900, 200, 300), centreOf(200, 200, 300), centreOf(425, 20, 300)]).toEqual([900, 200, 425]);
 });
 
-it("reads every label's width before it moves any, so the page is laid out once, not once per label", () => {
-  column(12, 332);
-  const layer = document.createElement("div");
-  const order: string[] = [];
-  for (const x of [425, 430, 435]) {
-    const element = document.createElement("div");
-    element.style.transform = `translate(-50%,-50%) translate(${x}px,200px)`;
-    Object.defineProperty(element, "offsetWidth", {
-      get: () => {
-        order.push("read");
-        return 300;
-      },
-    });
-    const style = element.style;
-    let translate = "";
-    Object.defineProperty(style, "translate", {
-      get: () => translate,
-      set: (value: string) => {
-        order.push("write");
-        translate = value;
-      },
-    });
-    layer.append(element);
-  }
-  keepLabelsBesideHudColumns(layer);
-  expect(order).toEqual(["read", "read", "read", "write", "write", "write"]);
+it("holds words whole on a narrow phone, and leaves alone those that are off it", () => {
+  const phone = (x: number, width: number) => centreOf(x, 420, width, 390);
+  expect([phone(310, 200), phone(410, 232), phone(40, 200), phone(195, 200), phone(600, 200)]).toEqual([
+    282, 266, 108, 195, 600,
+  ]);
 });
 
 it("finds the map's open area between the columns, below their tops and above the order bubbles", () => {
@@ -154,27 +116,4 @@ it("keeps a desktop's open area where it was while a card hangs under its top ba
   hung.append(card);
   document.body.append(hung);
   expect(openMapArea({ width: 1920, height: 1080 })).toEqual({ left: 332, right: 1588, top: 60, bottom: 1080 });
-});
-
-it("clamps hex hover tips inside a narrow phone viewport while leaving map labels over their tiles", () => {
-  const layer = document.createElement("div");
-  layer.style.width = "390px";
-  const tip = (x: number, y: number, width: number) => {
-    const element = label(layer, x, y, width);
-    element.setAttribute("data-label-type", "hex-hover");
-    return element;
-  };
-  const rightEdge = tip(310, 420, 200);
-  const edgeStraddling = tip(410, 470, 232);
-  const leftEdge = tip(40, 420, 200);
-  const centered = tip(195, 420, 200);
-  const offScreen = tip(600, 420, 200);
-  const mapPlateNearEdge = label(layer, 410, 470, 232);
-  keepLabelsBesideHudColumns(layer);
-  expect(rightEdge.style.translate).toBe("-28px 0");
-  expect(edgeStraddling.style.translate).toBe("-144px 0");
-  expect(leftEdge.style.translate).toBe("68px 0");
-  expect(centered.style.translate).toBe("");
-  expect(offScreen.style.translate).toBe("");
-  expect(mapPlateNearEdge.style.translate).toBe("");
 });

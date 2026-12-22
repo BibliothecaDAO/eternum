@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { sharedWords, formatShort, TroopType } from "@bibliothecadao/types";
+import { sharedWords, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -19,17 +19,10 @@ import { dayClock, dayBounds, endedDay, seasonDay } from "./day-clock";
 import { armyName } from "./dock-armies";
 import { useOnePanel } from "./one-panel";
 import { MenuPage } from "./menu-page";
-import { OrderBar } from "./order-bar";
-import { PickedArmy } from "./picked-army";
-import { DayMedallion, DayPill } from "./day-pill";
-import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
-import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
-import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
-import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
 
@@ -112,70 +105,13 @@ describe("the status strip", () => {
     flyTarget: `test-${kind}`,
   });
 
-  it("reads a 24-hour day in hours on the day pill, as Play does: never '1d' (live-qa-night-1 P3-8)", () => {
-    const day = dayClock(
-      {
-        dayUnitSeconds: 4 * 3_600,
-        seed: 1n,
-        startMainAt: 0,
-        scheduledEndAt: 21 * 20 * 14_400,
-        endAt: 21 * 20 * 14_400,
-      },
-      3_600,
-    );
-    const clock = { ...day, secondsLeft: 24 * 3_600, tomorrowSeconds: 24 * 3_600 };
-    const markup = renderToStaticMarkup(<DayPill clock={clock} />);
-    expect(markup).toContain(`aria-label="Day ${day.day}`);
-    expect(text(markup)).toContain("24h");
-    expect(markup).not.toMatch(/\b1d\b/);
-  });
-
-  it("turns the day pill red in its last hour", () => {
-    const day = dayClock(
-      {
-        dayUnitSeconds: 4 * 3_600,
-        seed: 1n,
-        startMainAt: 0,
-        scheduledEndAt: 21 * 20 * 14_400,
-        endAt: 21 * 20 * 14_400,
-      },
-      3_600,
-    );
-    const morning = renderToStaticMarkup(<DayPill clock={{ ...day, shareLeft: 0.75, tone: "calm" }} />);
-    expect(text(morning)).not.toContain("Day ends");
-    expect(text(morning)).not.toContain(wordTable.tomorrowLasts(0).words);
-    expect(morning).toContain("text-hud-ink");
-    expect(morning).not.toContain("text-hud-bad");
-    expect(morning).toContain('data-fill-share="25"');
-    const lastHour = renderToStaticMarkup(
-      <DayPill clock={{ ...day, secondsLeft: 600, shareLeft: 0.05, tone: "ember" }} />,
-    );
-    expect(lastHour).toContain(`aria-label="Day ${day.day}`);
-    expect(text(lastHour)).toContain("10m");
-    expect(lastHour).toContain("text-hud-bad");
-    expect(lastHour).toContain('data-fill-share="95"');
-    expect(lastHour).toContain('data-tone="ember"');
-  });
-
-  it("lays a phone's and a tablet's one bar: the place switch, Essence, Labor and Wheat opening the realm, the day; the lesson and the quest under it", () => {
-    const day = dayClock(
-      {
-        dayUnitSeconds: 4 * 3_600,
-        seed: 1n,
-        startMainAt: 0,
-        scheduledEndAt: 21 * 20 * 14_400,
-        endAt: 21 * 20 * 14_400,
-      },
-      3_600,
-    );
+  it("lays a phone's one bar: Essence, Labor and Wheat opening the realm, the time, the menu, and what floats under it", () => {
     const onOpenRealm = vi.fn();
     const onOpenMenu = vi.fn();
-    const onShop = vi.fn();
     act(() =>
       root.render(
         <TopBarView
-          clock={<DayMedallion clock={day} />}
-          fragments={{ held: 1_250, open: false, onShop }}
+          clock={<span role="timer">3h</span>}
           menu={{ open: false, dot: "2 unread feed events", onOpen: onOpenMenu }}
           stocks={{
             realmName: "Duskbite",
@@ -187,154 +123,26 @@ describe("the status strip", () => {
               store("troops", 1_500, 3_000),
             ],
           }}
-          notice={<aside aria-label="Lesson" />}
+          spectatorChip={<aside aria-label="Spectating" />}
           quest={<button type="button">Quest</button>}
         />,
       ),
     );
-    const bar = host.querySelector(".frontier-bar")!;
-    expect(
-      [...bar.children].map(
-        (part) => part.getAttribute("aria-label") || part.querySelector("[aria-label]")?.getAttribute("aria-label"),
-      ),
-    ).toEqual(["Duskbite", wordTable.shop.fragments(1_250), wordTable.todayWord, "Menu"]);
-    const sun = bar.querySelector<HTMLElement>("[data-medallion]")!;
-    expect(sun.textContent).toBe(wordTable.dayLeftCompact(day.secondsLeft));
-    expect(sun.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
-      String(Math.round((1 - day.shareLeft!) * 100)),
-    );
-    const fragments = bar.querySelector<HTMLButtonElement>('button[data-store="fragments"]')!;
-    expect(fragments.textContent).toBe(formatShort(1_250));
-    act(() => fragments.click());
-    expect(onShop).toHaveBeenCalledTimes(1);
-    const menu = bar.querySelector<HTMLButtonElement>(':scope > button[aria-label="Menu"]')!;
-    expect(menu.hasAttribute("data-hud-menu")).toBe(true);
-    expect(menu.classList.contains("ui-popover")).toBe(false);
-    expect(menu.querySelector('[data-icon="menu"]')).not.toBeNull();
+    expect(barButtons()).toEqual(["Duskbite", wordTable.menu, "Quest"]);
+    expect(host.querySelector('[role="timer"]')?.textContent).toBe("3h");
+    const menu = host.querySelector<HTMLButtonElement>("[data-hud-menu]")!;
     expect(menu.querySelector("[data-dot]")).not.toBeNull();
     act(() => menu.click());
     expect(onOpenMenu).toHaveBeenCalledTimes(1);
-    const realm = bar.querySelector<HTMLButtonElement>('button[aria-label="Duskbite"]')!;
-    expect([...realm.querySelectorAll(".frontier-stock-chip")].map((chip) => chip.getAttribute("data-store"))).toEqual([
+    const realm = host.querySelector<HTMLButtonElement>('button[aria-label="Duskbite"]')!;
+    expect([...realm.querySelectorAll("[data-store]")].map((chip) => chip.getAttribute("data-store"))).toEqual([
       "essence",
       "labor",
       "wheat",
     ]);
     act(() => realm.click());
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
-    expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
-    expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
-  });
-
-  it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {
-    const onShop = vi.fn();
-    act(() =>
-      root.render(
-        <RealmCard
-          name="Duskbite"
-          kind="realm"
-          level={1}
-          fragments={250}
-          lords={null}
-          onShop={onShop}
-          stores={[
-            store("essence", 125_000),
-            store("labor", 18_000, 18_000),
-            { ...store("wheat", undefined, 6_000), perHour: 300 },
-            store("troops", 420, 1_500),
-          ]}
-        />,
-      ),
-    );
-    const plates = [...host.querySelectorAll('[data-store] [role="img"]')];
-    expect(plates.map((plate) => plate.closest("[data-store]")!.getAttribute("data-store"))).toEqual([
-      "essence",
-      "labor",
-      "wheat",
-      "lords",
-      "troops",
-    ]);
-    expect(plates.map((plate) => plate.getAttribute("aria-label"))).toEqual([
-      "Essence 125,000",
-      "Labor 18,000 of 18,000",
-      "Wheat — of 6,000 · +5/min",
-      "LORDS",
-      "Knights 420 of 1,500",
-    ]);
-    expect(host.querySelector('[data-store="wheat"] .frontier-realm-card__caption')?.textContent).toBe("+5/min");
-    expect(host.querySelector('[data-store="labor"] .frontier-realm-card__caption')?.textContent).toBe("Labor");
-    const fragments = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
-    expect(fragments?.getAttribute("aria-label")).toBe("Fragments 250");
-    act(() => fragments!.click());
-    expect(onShop).toHaveBeenCalledTimes(1);
-  });
-
-  it("lays the player's bag under the troops as the troops lie: each item's icon and count, the Seal when held, no labels, and a tap opens the Shop", () => {
-    const onShop = vi.fn();
-    const store = new NativeFactStore();
-    const account = 0x111n;
-    store.applyFacts([
-      { model: "AccountItem", key: "0x17e0", value: { game_id: 1, account, item_kind: "StaminaRefill", count: 2 } },
-      { model: "AccountItem", key: "0x17e1", value: { game_id: 1, account, item_kind: "OathReroll", count: 3 } },
-      { model: "Seal", key: "0x5ea1", value: { game_id: 1, account, granted_at: "1" } },
-      { model: "CurrentSeason", key: "0x5ea2", value: { family: GAME_FAMILIES.blitz, season_game_id: 1 } },
-    ] as never);
-    const bag = readRealmBag(store, 1, account);
-    act(() =>
-      root.render(
-        <RealmCard
-          name="Duskbite"
-          kind="realm"
-          level={1}
-          fragments={0}
-          lords={null}
-          bag={bag}
-          onShop={onShop}
-          stores={[]}
-        />,
-      ),
-    );
-    const cells = [...host.querySelectorAll("[data-realm-bag] > li")];
-    expect(cells.map((cell) => cell.getAttribute("data-bag-item") ?? "seal")).toEqual([...SHOP_ITEM_KINDS, "seal"]);
-    expect(cells.map((cell) => cell.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual([
-      wordTable.shop.itemCount("StaminaRefill", 2),
-      wordTable.shop.itemCount("OathReroll", 3),
-      wordTable.shop.itemCount("FillRelics", 0),
-      wordTable.shop.itemCount("Sword", 0),
-      wordTable.shop.itemCount("Shield", 0),
-      wordTable.shop.sealHolder,
-    ]);
-    expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);
-    act(() => cells[1]!.querySelector("button")!.click());
-    expect(onShop).toHaveBeenCalledTimes(1);
-
-    act(() =>
-      root.render(
-        <RealmCard
-          name="Duskbite"
-          kind="realm"
-          level={1}
-          fragments={0}
-          lords={null}
-          bag={readRealmBag(new NativeFactStore(), 1, account)}
-          stores={[]}
-        />,
-      ),
-    );
-    expect(host.querySelector("[data-bag-seal]")).toBeNull();
-    const outsideTheSeason = [...host.querySelectorAll("[data-realm-bag] > li")].map((cell) =>
-      cell.getAttribute("data-bag-item"),
-    );
-    expect(outsideTheSeason).toEqual(["StaminaRefill", "OathReroll", "FillRelics"]);
-    const seasons = (family: number, season_game_id: number) => {
-      const seasonStore = new NativeFactStore();
-      seasonStore.applyFacts([{ model: "CurrentSeason", key: "0x5ea3", value: { family, season_game_id } }] as never);
-      return readRealmBag(seasonStore, 1, account).items.map((item) => item.kind);
-    };
-    expect(seasons(GAME_FAMILIES.blitz, 2)).toEqual(outsideTheSeason);
-    expect(seasons(GAME_FAMILIES.frontier, 1)).toEqual(outsideTheSeason);
-    act(() => root.render(<RealmCard name="Duskbite" kind="realm" level={1} fragments={0} lords={null} stores={[]} />));
-    expect(host.querySelector("[data-realm-bag]")).toBeNull();
+    expect(host.querySelector('aside[aria-label="Spectating"]')).not.toBeNull();
   });
 
   it("formats store rates through one helper", () => {
@@ -514,28 +322,9 @@ describe("the phone tab bar", () => {
     expect(barButtons()).toEqual(["Season", "Chat"]);
   });
 
-  it("names an army by its troops, and the picked army by that name alone, with no chip for the count", () => {
+  it("names an army by its troops", () => {
     expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${sharedWords.frontierTroopNames[TroopType.Paladin].other}`);
     expect(armyName(TroopType.Archer, 1)).toBe(`1 ${sharedWords.frontierTroopNames[TroopType.Archer].one}`);
-    act(() =>
-      root.render(
-        <PickedArmy
-          army={{
-            explorerId: 7,
-            label: armyName(TroopType.Paladin, 400),
-            number: 1,
-            art: "paladin-t1",
-            stamina: { current: 100, max: 100, perExplore: 10 },
-            secondsToFull: 0,
-            ethereal: undefined,
-          }}
-          refill={null}
-          onDetails={() => undefined}
-        />,
-      ),
-    );
-    expect(host.querySelector(".army-tray__name")?.textContent).toBe("400 Scouts");
-    expect(host.querySelector(".ui-chip")).toBeNull();
   });
 
   it("dots Research only while a node can be researched now", () => {
@@ -599,189 +388,7 @@ describe("the HUD's surfaces", () => {
   });
 });
 
-describe("the order bar", () => {
-  const covered = { cost: 30, held: 90, wait: undefined };
-
-  // Owner, 27 October 2026: "Yes double tapping to explore on mobile, the confirm bar can be compacted into one single
-  // row". The second tap on the tile sends the order (worldmap-order-preview.test.tsx); the bar is its preview.
-  it("shows in one row what an order leaves, its verb to send it and × to drop it", () => {
-    const onCancel = vi.fn();
-    const onGo = vi.fn();
-    act(() =>
-      root.render(
-        <OrderBar
-          kind="explore"
-          stamina={covered}
-          wheat={{ cost: 100, held: 4_410, wait: undefined }}
-          onCancel={onCancel}
-          onGo={onGo}
-        />,
-      ),
-    );
-    expect(host.children).toHaveLength(1);
-    // Named for assistive technology (and the playtest's phone step) by its order; its icons say it on screen.
-    expect(host.querySelector('section[aria-label="Explore"]')).not.toBeNull();
-    expect([...host.querySelectorAll('[role="img"]')].map((chip) => chip.getAttribute("aria-label"))).toEqual([
-      "stamina 90 → 60",
-      "Wheat −100",
-    ]);
-    expect(host.textContent).toBe("90 → 60−100Explore");
-    expect(barButtons()).toEqual(["Explore", "Cancel"]);
-    act(() => host.querySelector<HTMLButtonElement>('button[data-kind="primary"]')!.click());
-    expect(onGo).toHaveBeenCalledTimes(1);
-    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click());
-    expect(onCancel).toHaveBeenCalled();
-  });
-
-  it("says in the Dark how much larger the next guards are, and nothing before they grow", () => {
-    const explore = (guardGrowth: number) =>
-      act(() =>
-        root.render(
-          <OrderBar
-            kind="explore"
-            stamina={covered}
-            wheat={{ cost: 100, held: 4_410, wait: undefined }}
-            guardGrowth={guardGrowth}
-            onCancel={() => {}}
-            onGo={() => {}}
-          />,
-        ),
-      );
-    explore(10);
-    expect(host.textContent).toContain(wordTable.guardsLarger(10));
-    explore(0);
-    expect(host.textContent).toBe("90 → 60−100Explore");
-  });
-
-  it("stands the refill in the row when the order's stamina is short", () => {
-    act(() =>
-      root.render(
-        <OrderBar
-          kind="explore"
-          stamina={{ cost: 30, held: 13, wait: 111 }}
-          wheat={{ cost: 100, held: 4_410, wait: undefined }}
-          refill={<button type="button">Refill</button>}
-          onCancel={() => {}}
-          onGo={() => {}}
-        />,
-      ),
-    );
-    expect(host.children).toHaveLength(1);
-    expect(host.querySelector('section[aria-label="Explore"] [data-tone="bad"]')).not.toBeNull();
-    expect(barButtons()).toEqual(["Refill", "Cancel"]);
-  });
-
-  it("names a fractional wheat charge as charged, covered or short", () => {
-    const bar = (wheat: { cost: number; held: number }) =>
-      root.render(
-        <OrderBar
-          kind="move"
-          stamina={covered}
-          wheat={{ ...wheat, wait: undefined }}
-          onCancel={() => {}}
-          onGo={() => {}}
-        />,
-      );
-    const wheatChip = () =>
-      [...host.querySelectorAll('[role="img"]')]
-        .map((chip) => chip.getAttribute("aria-label"))
-        .find((label) => label?.startsWith("Wheat"));
-
-    // 30 troops' step at 0.02 wheat each.
-    act(() => bar({ cost: 0.6, held: 10 }));
-    expect(wheatChip()).toBe("Wheat −<1");
-    // Short under a unit: what is held reads as held, below what is needed.
-    act(() => bar({ cost: 0.6, held: 0.5 }));
-    expect(wheatChip()).toBe("Wheat 0.5 / 0.6");
-  });
-
-  describe("a cost on either side of its rounding", () => {
-    const explore = (wheat: { cost: number; held: number }, onGo = vi.fn()) => {
-      act(() =>
-        root.render(
-          <OrderBar
-            kind="explore"
-            stamina={{ cost: 21, held: 120, wait: undefined }}
-            wheat={{ ...wheat, wait: undefined }}
-            onCancel={() => {}}
-            onGo={onGo}
-          />,
-        ),
-      );
-      return onGo;
-    };
-    const wheatChip = () => host.querySelector('[aria-label^="wheat "]')!.getAttribute("aria-label");
-    const buttons = barButtons;
-
-    // QA's 28.15 wheat (563 troops at 0.05 a step) rounds to 28; held just under it must not read as 28 of 28.
-    it.each([
-      [28, "Wheat 28 / 28.2"],
-      [28.1, "Wheat 28.1 / 28.2"],
-      [28.149, "Wheat 28.1 / 28.2"],
-    ])("never reads a short %s of 28.15 as met, and offers only Cancel", (held, chip) => {
-      const onGo = explore({ cost: 28.15, held });
-      expect(wheatChip()).toBe(chip);
-      expect(buttons()).toEqual(["Cancel"]);
-      act(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-      expect(onGo).not.toHaveBeenCalled();
-    });
-
-    it.each([28.15, 28.2, 28.99])("takes a covered %s of 28.15 at its rounded charge, once", (held) => {
-      const onGo = explore({ cost: 28.15, held });
-      expect(wheatChip()).toBe("Wheat −28");
-      act(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-      expect(onGo).toHaveBeenCalledOnce();
-    });
-
-    it("tells a short compact cost from what is held", () => {
-      explore({ cost: 12_449, held: 12_440 });
-      expect(wheatChip()).toBe("Wheat 12,440 / 12,449");
-    });
-  });
-
-  it("confirms on Enter and takes the key, but never while the player types", () => {
-    const onGo = vi.fn();
-    act(() =>
-      root.render(
-        <>
-          <input aria-label="message" />
-          <OrderBar
-            kind="move"
-            stamina={covered}
-            wheat={{ cost: 4, held: 4_410, wait: undefined }}
-            onCancel={() => {}}
-            onGo={onGo}
-          />
-        </>,
-      ),
-    );
-    const typed = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    host.querySelector("input")!.dispatchEvent(typed);
-    expect(onGo).not.toHaveBeenCalled();
-    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    document.body.dispatchEvent(enter);
-    expect(onGo).toHaveBeenCalledTimes(1);
-    expect(enter.defaultPrevented).toBe(true);
-  });
-
-  it("turns a short cost ember with its exact wait, and takes the verb away", () => {
-    act(() =>
-      root.render(
-        <OrderBar
-          kind="move"
-          stamina={covered}
-          wheat={{ cost: 300, held: 40, wait: 4 * 60 }}
-          onCancel={() => {}}
-          onGo={() => {}}
-        />,
-      ),
-    );
-    const wheat = host.querySelector('[aria-label="Wheat 40 / 300"]');
-    expect(wheat?.getAttribute("data-tone")).toBe("bad");
-    expect(host.querySelector('[aria-label="left 4m"]')).not.toBeNull();
-    expect(barButtons()).toEqual(["Cancel"]);
-  });
-
+describe("the wait for a cost", () => {
   it("waits for wheat at the farms' rate, none for wheat already held or unknown, and says when none is coming", () => {
     const stock = (held: number | undefined, perHour: number | undefined) => ({ held, perHour, limit: undefined });
     expect(realmWait(stock(40, 900), 100)).toBe(240);
@@ -828,10 +435,6 @@ it.each([81, 84, 85])("shows the last %ih day with its real countdown and no tom
   const clock = dayClock(calendar, endAt - 600);
   const day = hours === 81 ? 10 : 11;
   expect(clock).toMatchObject({ day, endsAt: endAt, secondsLeft: 600, tomorrowSeconds: undefined, tone: "ember" });
-  const markup = renderToStaticMarkup(<DayPill clock={clock} />);
-  expect(markup).toContain(`aria-label="Day ${day}`);
-  expect(text(markup)).toContain("10m");
-  expect(markup).not.toContain("Tomorrow");
   expect(seasonDay(calendar, endAt - 1)).toEqual({ day, lastDay: day });
   const start = (hours === 81 ? 68 : 80) * 3600;
   expect(dayBounds(calendar, endAt + 1, day)).toEqual({ start, end: endAt });

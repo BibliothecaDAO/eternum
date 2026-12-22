@@ -16,14 +16,14 @@ const OWN_ASPECT: AspectId = 2;
 
 export interface LabBoonDay {
   boon?: BoonKind;
-  bane?: { kind: BoonKind; sender: AspectId };
+  banes?: readonly { kind: BoonKind; sender: AspectId }[];
 }
 
 export const boonDayFacts = (
   store: NativeFactStore,
   aspect: number,
   day: number,
-  { boon, bane }: LabBoonDay,
+  { boon, banes = [] }: LabBoonDay,
 ): GameSyncFact[] => {
   const { boons } = frontierSeasonOnePreset;
   return [
@@ -41,7 +41,7 @@ export const boonDayFacts = (
     {
       model: "BoonDay",
       key: store.wireKeyOf("BoonDay", { game_id: 1, aspect, day }) ?? `0xb4${aspect}${day.toString(16)}`,
-      value: { game_id: 1, aspect, day, boon: boon ?? null, banes: bane ? [bane] : [] },
+      value: { game_id: 1, aspect, day, boon: boon ?? null, banes },
     },
   ];
 };
@@ -61,11 +61,11 @@ export function withBoonToday(scenario: LabScenario, today: LabBoonDay): LabScen
 export function workerBaneScenario(): LabScenario {
   const scenario = questScenario();
   withRealmEconomy(scenario.store);
-  return withBoonToday(scenario, { bane: { kind: "Worker", sender: 1 } });
+  return withBoonToday(scenario, { banes: [{ kind: "Worker", sender: 1 }] });
 }
 
 export function warriorBaneScenario(): LabScenario {
   const scenario = staminaScenario({});
   scenario.store.applyFacts(homeCampBesideArmy(scenario.store) as never);
-  return withBoonToday(scenario, { bane: { kind: "Warrior", sender: 3 } });
+  return withBoonToday(scenario, { banes: [{ kind: "Warrior", sender: 3 }] });
 }

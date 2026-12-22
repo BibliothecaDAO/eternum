@@ -148,9 +148,9 @@ async function tapUntil(page, { offsets, waitFor, dismiss = "Escape", button = "
       page,
       around === "army"
         ? `(() => {
-            const slot = [...document.querySelectorAll('.mp-at[data-key^="army:"]')].find((el) => el.firstElementChild && getComputedStyle(el).display !== "none");
-            if (!slot) return [innerWidth / 2, innerHeight / 2];
-            const r = slot.firstElementChild.getBoundingClientRect();
+            const face = [...document.querySelectorAll('[data-map-label^="army:"] [data-label-face]')].find((el) => el.getClientRects().length > 0);
+            if (!face) return [innerWidth / 2, innerHeight / 2];
+            const r = face.getBoundingClientRect();
             return [r.left + r.width / 2, r.top + r.height / 2 + 100];
           })()`
         : "[innerWidth / 2, innerHeight / 2]",

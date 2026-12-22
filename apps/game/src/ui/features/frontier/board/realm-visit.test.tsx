@@ -1,5 +1,5 @@
 import { aspectName, catalogOrder } from "@bibliothecadao/types";
-import { act } from "react";
+import { act, useEffect, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,12 +18,23 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { disposeGameSyncSession, installActiveGameClient, startRealmVisit } from "@/sync/active-game-client";
+import {
+  disposeGameSyncSession,
+  installActiveGameClient,
+  startRealmVisit,
+  useRealmVisit,
+} from "@/sync/active-game-client";
 import { configManager, type GameClient } from "@bibliothecadao/eternum";
 import { type GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { aspectVariables } from "@/tokens";
-import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation } from "./realm-visit";
-import { VisitFoot } from "./visit-foot";
+import { drawPart, spokenName } from "@/testing/drawn-part";
+import { hudLook } from "@/three/ui/hud-look";
+import { words } from "@/ui/design-system/kit/words";
+
+import { useVisitView } from "../frame/use-watching";
+import { type VisitView, visitFoot, watchedChip } from "../frame/watching";
+import { useRealmVisitNavigation, useVisitedRealm } from "./realm-visit";
+
+const look = hudLook("frontier", false);
 
 const realmRow = (entityId: number, owner: string) => ({
   model: "Structure",
@@ -79,54 +90,69 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type Home = Parameters<typeof RealmVisitFoot>[0]["home"];
-type Layout = "desktop" | "phone";
+type Home = Parameters<typeof useVisitView>[0];
 
-/**
- * As FrontierHud holds a visit: its way in and out once, above the layouts, and the foot inside the layout shown, a
- * different parent on each, so a layout change remounts the foot and only the foot.
- */
-const VisitHud = ({ home, layout }: { home: Home; layout: Layout }) => {
+const VisitHud = ({ home }: { home: Home }) => {
   useRealmVisitNavigation(home);
-  return layout === "desktop" ? (
-    <div>
-      <RealmVisitFoot home={home} />
-    </div>
-  ) : (
-    <section>
-      <RealmVisitFoot home={home} />
-    </section>
-  );
+  const visit = useVisitView(home, useVisitedRealm(useRealmVisit()));
+  return visit ? <DrawnFoot visit={visit} /> : null;
 };
 
-const renderFoot = (
-  home: Home = store.require("Structure", { game_id: 1, entity_id: 7 }),
-  layout: Layout = "desktop",
-) =>
+const DrawnFoot = ({ visit }: { visit: VisitView }) => {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const { surface, clear } = drawPart(look, visitFoot(look, visit, false));
+    at.current!.append(surface);
+    return clear;
+  }, [visit]);
+  return <div ref={at} />;
+};
+
+const renderFoot = (home: Home = store.require("Structure", { game_id: 1, entity_id: 7 })) =>
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-        <VisitHud home={home} layout={layout} />
+        <VisitHud home={home} />
       </GameProvider>,
     ),
   );
 
+const pressLeave = () =>
+  act(() => [...host.querySelectorAll("button")].find((button) => spokenName(button) === words.leave)!.click());
+
 describe("a realm visit", () => {
-  it("marks the visited realm by its Aspect, its Order only in the tip", () => {
-    act(() => root.render(<VisitFoot label="Rival" order={1} name="Rival" arriving={false} />));
-    const mark = host.querySelector('[data-realm-aspect="1"]')!;
-    expect(mark.querySelector('[data-aspect-mark="1"]')?.getAttribute("alt")).toBe(aspectName(1));
-    expect(mark.getAttribute("data-tip")).toBe(catalogOrder(1).fullOrderName);
+  it("marks the visited realm by its Aspect, its Order only in the tip, and its owner in their own Aspect", () => {
+    const visited = realmRow(8, "0x222");
+    store.applyFacts([
+      { ...visited, value: { ...visited.value, metadata: { ...visited.value.metadata, order: 1 } } },
+      { model: "HomeAspect", key: "0x1:8", value: { game_id: 1, home: 8, aspect: 3 } },
+    ] as never);
+    const seen: (VisitView | null)[] = [];
+    const Read = () => {
+      seen.push(useVisitView(null, store.require("Structure", { game_id: 1, entity_id: 8 })));
+      return null;
+    };
+    act(() => startRealmVisit({ player: "0x222", structureId: 8, opensOn: null }));
+    act(() =>
+      root.render(
+        <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <Read />
+        </GameProvider>,
+      ),
+    );
+    const view = seen.at(-1)!;
+    expect(view.player).toEqual({ name: "Rival", aspect: 3 });
+    expect(view.crest).toMatchObject({ label: aspectName(1), tip: catalogOrder(1).fullOrderName });
   });
 
-  it("renders the spectated player's display name in SpectatedPlayerChip and opens on press", () => {
+  it("names the spectated player on their chip and opens on press", () => {
     const onOpen = vi.fn();
-    act(() => root.render(<SpectatedPlayerChip player="0x222" onOpen={onOpen} />));
-    const button = host.querySelector<HTMLButtonElement>("button")!;
-    expect(button.getAttribute("aria-label")).toBe("Rival");
-    expect(button.querySelector("[data-spectated-player]")?.textContent).toBe("Rival");
-    act(() => button.click());
+    const { surface, clear } = drawPart(look, watchedChip(look, { name: "Rival", aspect: 3 }, onOpen));
+    const button = surface.querySelector("button")!;
+    expect(spokenName(button)).toBe("Rival");
+    button.click();
     expect(onOpen).toHaveBeenCalledOnce();
+    clear();
   });
 
   it("streams the visited realm, opens it as a spectator once it arrives, and leaves for home whole", () => {
@@ -137,17 +163,17 @@ describe("a realm visit", () => {
     expect(visit).toHaveBeenLastCalledWith("0x222");
     const foot = () => host.querySelector('[role="status"]')!;
     expect(foot().getAttribute("aria-label")).toBe("Visit Rival");
-    // Until its rows arrive the name pulses and the realm stays closed.
-    expect(foot().querySelector(".animate-pulse")?.textContent).toBe("Rival");
+    expect(foot().getAttribute("aria-busy")).toBe("true");
+    expect(foot().textContent).toContain("Rival");
     expect(goTo).not.toHaveBeenCalled();
 
     // Herald's visit scope brings the realm in: it opens once, read-only.
     act(() => store.applyFacts([realmRow(8, "0x222")] as never));
     expect(goTo).toHaveBeenCalledOnce();
     expect(goTo).toHaveBeenLastCalledWith(8, expect.anything(), false, { spectator: true });
-    expect(foot().querySelector(".animate-pulse")).toBeNull();
+    expect(foot().getAttribute("aria-busy")).toBeNull();
 
-    act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Leave")!.click());
+    pressLeave();
     expect(visit).toHaveBeenLastCalledWith(null);
     expect(goTo).toHaveBeenLastCalledWith(7, expect.anything(), false, { spectator: false });
     expect(host.textContent).toBe("");
@@ -211,36 +237,27 @@ describe("a visit opened from a place shared in chat", () => {
     select: { kind: "army" as const, entityId: 31, tile: "own" as const },
   };
 
-  it.each(["desktop", "phone"] as const)(
-    "opens the place read-only on its tile once the realm arrives, then Leave returns home (%s)",
-    (layout) => {
-      useUIStore.setState({ isSpectating: false, structureEntityId: 7 });
-      renderFoot(undefined, layout);
-      act(() => startRealmVisit({ player: "0x222", structureId: 8, opensOn: sharedArmy }));
-      expect(visit).toHaveBeenLastCalledWith("0x222");
-      // Nothing moves until the visit's scope has brought the realm.
-      expect(goTo).not.toHaveBeenCalled();
+  it("opens the place read-only on its tile once the realm arrives, then Leave returns home", () => {
+    useUIStore.setState({ isSpectating: false, structureEntityId: 7 });
+    renderFoot();
+    act(() => startRealmVisit({ player: "0x222", structureId: 8, opensOn: sharedArmy }));
+    expect(visit).toHaveBeenLastCalledWith("0x222");
+    expect(goTo).not.toHaveBeenCalled();
 
-      act(() => store.applyFacts([realmRow(8, "0x222")] as never));
-      expect(goTo).toHaveBeenCalledOnce();
-      const [realm, position, onMap, options] = goTo.mock.calls[0];
-      expect([realm, position.getContract(), onMap, options]).toEqual([
-        8,
-        { x: 752, y: 51 },
-        true,
-        { spectator: true },
-      ]);
-      expect(useUIStore.getState().mapLayer).toBe(true);
-      expect(useUIStore.getState().mapSelection).toEqual(sharedArmy.select);
-      expect(useUIStore.getState().isSpectating).toBe(true);
+    act(() => store.applyFacts([realmRow(8, "0x222")] as never));
+    expect(goTo).toHaveBeenCalledOnce();
+    const [realm, position, onMap, options] = goTo.mock.calls[0];
+    expect([realm, position.getContract(), onMap, options]).toEqual([8, { x: 752, y: 51 }, true, { spectator: true }]);
+    expect(useUIStore.getState().mapLayer).toBe(true);
+    expect(useUIStore.getState().mapSelection).toEqual(sharedArmy.select);
+    expect(useUIStore.getState().isSpectating).toBe(true);
 
-      act(() => [...host.querySelectorAll("button")].find((button) => button.textContent === "Leave")!.click());
-      expect(visit).toHaveBeenLastCalledWith(null);
-      expect(goTo).toHaveBeenLastCalledWith(7, expect.anything(), false, { spectator: false });
-      expect(useUIStore.getState().isSpectating).toBe(false);
-      expect(host.textContent).toBe("");
-    },
-  );
+    pressLeave();
+    expect(visit).toHaveBeenLastCalledWith(null);
+    expect(goTo).toHaveBeenLastCalledWith(7, expect.anything(), false, { spectator: false });
+    expect(useUIStore.getState().isSpectating).toBe(false);
+    expect(host.textContent).toBe("");
+  });
 
   it("opens a shared realm on its own tile, selected as the realm", () => {
     renderFoot();
@@ -279,37 +296,13 @@ it("returns home when the replacement account's realm arrives after the visit cl
   expect(goTo).toHaveBeenCalledWith(7, expect.anything(), false, { spectator: false });
 });
 
-it("replays no visit when the layout changes, desktop to phone and back, after the viewer moved on from its arrival", () => {
+it("replays no visit once the viewer moved on from its arrival", () => {
   act(() => store.applyFacts([realmRow(8, "0x222")] as never));
   act(() => startRealmVisit({ player: "0x222", structureId: 8, opensOn: "map" }));
-  renderFoot(null, "desktop");
+  renderFoot(null);
   expect(goTo).toHaveBeenCalledOnce();
-
-  // The viewer has since opened Realm; no new visit is asked for, and each layout keeps the foot.
   goTo.mockClear();
-  renderFoot(null, "phone");
-  expect(host.querySelector("section [role='status']")).not.toBeNull();
-  renderFoot(null, "desktop");
-  expect(host.querySelector("div > [role='status']")).not.toBeNull();
+  renderFoot(null);
+  expect(host.querySelector("[role='status']")).not.toBeNull();
   expect(goTo).not.toHaveBeenCalled();
-});
-
-it("colours the spectated player chip in their NativeFactStore Aspect", () => {
-  act(() =>
-    store.applyFacts([
-      realmRow(8, "0x222"),
-      { model: "HomeAspect", key: "0x1:8", value: { game_id: 1, home: 8, aspect: 3 } },
-    ] as never),
-  );
-  act(() =>
-    root.render(
-      <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-        <SpectatedPlayerChip player="0x222" onOpen={() => {}} />
-      </GameProvider>,
-    ),
-  );
-  const node = host.querySelector<HTMLElement>("[data-spectated-player] .ui-aspect-name")!;
-  expect(node.textContent).toBe("Rival");
-  expect(node.getAttribute("data-aspect")).toBe("3");
-  expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(3)["--hud-aspect"]);
 });

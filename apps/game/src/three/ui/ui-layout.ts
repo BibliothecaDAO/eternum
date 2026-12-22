@@ -30,7 +30,7 @@ interface Size {
 }
 
 const NO_PAD: UiInsets = [0, 0, 0, 0];
-const TIP_MAX_WIDTH = 240;
+const TIP_MAX_WIDTH = { card: 240, words: 384 } as const;
 const ROWS_BEYOND_VIEW = 4;
 
 const padOf = (box: UiBox): UiInsets => box.pad ?? NO_PAD;
@@ -41,7 +41,10 @@ const largest = (values: readonly number[]): number => values.reduce((most, valu
 export class UiLayout {
   private readonly sizes = new Map<UiNode, Map<number, Size>>();
 
-  constructor(private readonly rowsInView: (id: string) => RowsInView) {}
+  constructor(
+    private readonly rowsInView: (id: string) => RowsInView,
+    private readonly tipOf: (words: string) => UiNode,
+  ) {}
 
   place(node: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
     const inner = this.placeInside(node, x, y, width, height, id);
@@ -68,7 +71,7 @@ export class UiLayout {
       if (placed) return placed;
       const row = rows.rowAt(index);
       const top = y + index * rows.rowHeight;
-      return { ...this.place(row, x, top, width, rows.rowHeight, `${id}/${row.key ?? index}`), rowIndex: index };
+      return { ...this.place(row, x, top, width, rows.rowHeight, childIdOf(id, row, index)), rowIndex: index };
     });
   }
 
@@ -87,22 +90,39 @@ export class UiLayout {
     return size;
   }
 
-  private placeTip(tip: UiNode, id: string): UiPlaced {
-    const { width, height } = this.measure(tip, TIP_MAX_WIDTH);
+  private placeTip(given: UiNode | string, id: string): UiPlaced {
+    const isWords = typeof given === "string";
+    const tip = isWords ? this.tipOf(given) : given;
+    const { width, height } = this.measure(tip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]);
     return this.place(tip, 0, 0, width, height, id);
   }
 
   private sizeOf(node: UiNode, most: number): Size {
     if (node.kind === "image" || node.kind === "ring") return { width: node.width, height: node.height };
     if (node.kind === "text") return sizeOfText(node, most);
+    if (node.kind === "input") {
+      const [top, right, bottom, left] = node.pad ?? NO_PAD;
+      const width = Number.isFinite(most) ? most : left + right;
+      return { width: node.width ?? width, height: node.height ?? node.style.line + top + bottom };
+    }
+    if (node.kind === "slider")
+      return { width: node.width ?? (Number.isFinite(most) ? most : node.thumb), height: node.height ?? node.thumb };
     if (node.kind === "rows") return { width: Number.isFinite(most) ? most : 0, height: node.count * node.rowHeight };
-    const [top, right, bottom, left] = padOf(node);
+    const [top, right, bottom, left] = this.padWithin(node, most);
     const content = this.contentSize(node, most - left - right);
     const height = content.height + top + bottom;
     return {
       width: node.width ?? Math.min(most, content.width + left + right),
-      height: node.height ?? Math.min(height, node.scroll?.maxHeight ?? Infinity),
+      height: node.height ?? Math.min(height, node.maxHeight ?? Infinity, node.scroll?.maxHeight ?? Infinity),
     };
+  }
+
+  private padWithin(box: UiBox, width: number): UiInsets {
+    const [top, right, bottom, left] = padOf(box);
+    const { leastSidePad: least } = box;
+    if (least === undefined) return [top, right, bottom, left];
+    const side = Math.max(least, (width - this.contentSize(box, Infinity).width) / 2);
+    return [top, Math.min(right, side), bottom, Math.min(left, side)];
   }
 
   private contentSize(box: UiBox, most: number): Size {
@@ -160,17 +180,17 @@ export class UiLayout {
   }
 
   private placeChildren(box: UiBox, x: number, y: number, width: number, height: number, id: string): UiPlaced[] {
-    const [top, right, bottom, left] = padOf(box);
+    const [top, right, bottom, left] = this.padWithin(box, width);
     const area = { x: x + left, y: y + top, width: width - left - right, height: height - top - bottom };
-    const childId = (index: number) => `${id}/${box.children[index]!.key ?? index}`;
     const put = (index: number, childX: number, childY: number, childWidth: number, childHeight: number) => {
       const child = box.children[index]!;
       const [dx, dy] = child.offset ?? [0, 0];
-      return this.place(child, childX + dx, childY + dy, childWidth, childHeight, childId(index));
+      return this.place(child, childX + dx, childY + dy, childWidth, childHeight, childIdOf(id, child, index));
     };
     if (box.axis === "stack")
       return box.children.map((child, index) => {
-        const size = this.measure(child, area.width);
+        const measured = this.measure(child, area.width);
+        const size = child.grow ? { ...measured, width: area.width } : measured;
         return put(
           index,
           area.x + slack(box.justify === "between" ? "start" : box.justify, area.width - size.width),
@@ -213,13 +233,17 @@ export class UiLayout {
         return placed;
       });
     }
+    const beyond =
+      box.maxHeight === undefined ? 0 : Math.max(0, this.contentSize(box, area.width).height - area.height);
     let childY = area.y;
     return box.children.map((child, index) => {
-      const natural = this.measure(child, area.width);
+      const measured = this.measure(child, area.width);
+      const gives = child.kind === "box" && child.scroll !== undefined;
+      const natural = gives ? { ...measured, height: Math.max(0, measured.height - beyond) } : measured;
       const stretched =
         child.width === undefined &&
         (box.align ?? "stretch") === "stretch" &&
-        child.kind !== "image" &&
+        (child.kind !== "image" || child.fill === true) &&
         child.kind !== "ring";
       const childWidth = stretched ? area.width : natural.width;
       const childX = area.x + (stretched ? 0 : slack(box.align, area.width - childWidth));
@@ -230,6 +254,24 @@ export class UiLayout {
   }
 }
 
+export const sizeWithin = (node: UiNode, width: number): Size =>
+  new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => node,
+  ).measure(node, width);
+
+export const heightWithin = (node: UiNode, width: number): number => sizeWithin(node, width).height;
+
+const childIdOf = (parent: string, child: UiNode, index: number): string => `${parent}/${child.key ?? index}`;
+
+export function withSent(node: UiNode, sending: ReadonlySet<string>, id = "ui"): UiNode {
+  if (sending.size === 0) return node;
+  const inside = (child: UiNode, index: number) => withSent(child, sending, childIdOf(id, child, index));
+  if (node.kind === "rows") return { ...node, rowAt: (index) => inside(node.rowAt(index), index) };
+  if (node.kind !== "box") return node;
+  return node.sent && sending.has(id) ? node.sent : { ...node, children: node.children.map(inside) };
+}
+
 function rowsWanted({ count, inView, pinnedRow }: UiRows, { first, held }: RowsInView): number[] {
   const from = Math.max(0, Math.min(first, count - inView) - ROWS_BEYOND_VIEW);
   const until = Math.min(count, from + inView + ROWS_BEYOND_VIEW * 2 + 1);
@@ -238,7 +280,7 @@ function rowsWanted({ count, inView, pinnedRow }: UiRows, { first, held }: RowsI
   return [...wanted].toSorted((one, other) => one - other);
 }
 
-function slack(align: UiBox["align"], free: number): number {
+export function slack(align: UiBox["align"], free: number): number {
   if (align === "center") return free / 2;
   return align === "end" ? free : 0;
 }

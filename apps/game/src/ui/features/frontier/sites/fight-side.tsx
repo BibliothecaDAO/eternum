@@ -27,7 +27,8 @@ import type { ReactNode } from "react";
 
 import type { BoonKind } from "../day/boon-face";
 import { BaneFigure } from "../day/bane-mark";
-import { UnitDetailsTrigger, type UnitDetailsSubject } from "../troops/unit-details-popover";
+import type { UnitDetailsSubject } from "../troops/unit-details";
+import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 import { BeastMarkBadge, CombatMarkBadge } from "./combat-mark";
 
 export const AttackStamina = ({ stamina }: { stamina: number }) => (

@@ -15,7 +15,7 @@ import {
 
 import { buildingForms } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
-import type { StoreMaker } from "./store-card";
+import type { StoreMaker } from "../frame/store-card";
 
 /**
  * The buildings of a type standing on a realm, from its facts (the packed counts Blitz's tables read too). The castle's

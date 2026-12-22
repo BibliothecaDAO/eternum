@@ -26,7 +26,7 @@ import {
 } from "@/ui/design-system/domain-icon-meaning";
 import { realmSkinPainting } from "@/ui/design-system/home-icons";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import type { MarkerOwner } from "@/ui/design-system/hex-marker";
+import type { MarkerOwner } from "@/ui/design-system/marker-owner";
 export interface MinimapMarker {
   name: IconMeaning;
   owner: MarkerOwner;

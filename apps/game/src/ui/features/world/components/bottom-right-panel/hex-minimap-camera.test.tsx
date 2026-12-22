@@ -3,7 +3,7 @@ import { act, Profiler } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { MinimapTile } from "./hex-minimap";
+import type { MinimapTile } from "./minimap-plan";
 
 // The minimap's markers and the game's synchronized configuration are not this test's business.
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => new Map() }));

@@ -15,7 +15,6 @@ interface CreateRendererControlBridgeRuntimeInput {
     close(): void;
   };
   getRenderer: () => { toneMapping: number; toneMappingExposure: number } | undefined;
-  markLabelsDirty: () => void;
   moveCameraToColRow: (col: number, row: number, duration: number) => void;
   moveCameraToXYZ: (x: number, y: number, z: number, duration: number) => void;
   switchScene: (sceneName: SceneName) => void;
@@ -23,8 +22,6 @@ interface CreateRendererControlBridgeRuntimeInput {
 }
 
 export interface RendererControlBridgeRuntime {
-  handleInteractionChange(): void;
-  markLabelsDirty(): void;
   setupGuiControls(isActive: () => boolean): Promise<void>;
 }
 
@@ -32,14 +29,6 @@ export function createRendererControlBridgeRuntime(
   input: CreateRendererControlBridgeRuntimeInput,
 ): RendererControlBridgeRuntime {
   return {
-    handleInteractionChange() {
-      input.markLabelsDirty();
-    },
-
-    markLabelsDirty() {
-      input.markLabelsDirty();
-    },
-
     async setupGuiControls(isActive) {
       const { setupRendererDevGui } = await lateLoads.load(() => import("./renderer-dev-gui-runtime"));
       if (!isActive()) return;

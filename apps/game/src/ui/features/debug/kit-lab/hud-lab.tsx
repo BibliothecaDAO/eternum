@@ -11,12 +11,10 @@ import {
   castleLaborScale,
   formatRate,
   FRIEND_FRAGMENTS,
-  rankName,
   RealmLevels,
   RESOURCE_PRECISION,
   ResourcesIds,
   TroopType,
-  type AspectId,
   buildingOpensAtLevel,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -28,17 +26,13 @@ import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudIconButton, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
-import { ArmyCard, ArmySlotsCard, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
-import { ArmyToken, OpenSlot } from "@/ui/features/frontier/hud/army-token";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
-import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/frontier-desktop";
-import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
-import { TopBarView } from "@/ui/features/frontier/hud/phone-top-bar";
-import { RealmCard } from "@/ui/features/frontier/hud/realm-card";
+import { FrontierDesktop } from "@/ui/features/frontier/hud/frontier-desktop";
+import { PhoneTabBar, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { WhatsNewPopupCard } from "@/ui/features/frontier/whats-new-popup";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
@@ -50,8 +44,6 @@ import { installLabRoom } from "./chat-lab";
 import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
 import { FrontierFeedLine } from "@/ui/features/frontier/hud/frontier-feed";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
-import { OrderBar } from "@/ui/features/frontier/hud/order-bar";
-import { PickedArmy, type PickedArmyView } from "@/ui/features/frontier/hud/picked-army";
 import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
@@ -67,7 +59,10 @@ import { RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { BuildView } from "@/ui/features/frontier/build/build-view";
 import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
-import { ArmyDetail } from "@/ui/features/frontier/army/army-panel";
+import { armyPanel } from "@/ui/features/frontier/army/army-screen";
+import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
+import { framePlaces } from "@/three/game-ui/frame-places";
+import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
   MID_REALM,
@@ -85,17 +80,10 @@ import {
   SHOP_ITEM_KINDS,
 } from "@bibliothecadao/eternum/game-client";
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
-import { StoreCard, type StoreLine } from "@/ui/features/frontier/production/store-card";
-import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
+import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
-import {
-  bestOpenSlot,
-  openSlotsByStamina,
-  type SlotStart,
-  wheatStopsAt,
-} from "@/ui/features/frontier/deploy/deploy-plan";
-import { slotStart } from "@/ui/features/frontier/deploy/slot-start";
+import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
 import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
@@ -104,32 +92,30 @@ import { SeasonOverRecap } from "@/shell/season-tab/season-over";
 import { ARCHIVED_SEASONS, archivedSeason } from "@/shell/season-tab/archive/archive";
 import { SeasonPayoutRow } from "@/ui/features/frontier/value/season-payout";
 import { linkWalletLine } from "@/ui/features/frontier/value/link-wallet";
-import { VisitFoot } from "@/ui/features/frontier/board/visit-foot";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
-import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
+import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen";
+import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { RefillGain } from "@/ui/features/frontier/army/army-refill";
-import { HeldItemButton } from "@/ui/features/frontier/shop/held-item";
-import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
-import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
 import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
-import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
-import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
+import { useGameView } from "@/hooks/use-game-view";
+import { column } from "@/three/ui/ui-node";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
-import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
+import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
+import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
 import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
-import { PhonePlaceTabs, PlaceSwitch, placeLines } from "@/ui/features/frontier/hud/surface-deep-switch";
+import { placeLines } from "@/ui/features/frontier/frame/use-switch-view";
+import { PhonePlaceTabs } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { WithdrawSheet } from "@/ui/features/frontier/value/withdraw-sheet";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
@@ -152,15 +138,6 @@ const CLOCK = {
 /** The season the fiction's Day 12 stands in: its last day the 14th, ending two days after today at 21:40. */
 const SEASON_LAST_DAY = 14;
 const SEASON_ENDS_AT = CLOCK.endsAt! + 2 * 24 * HOUR;
-
-const UNKNOWN_CLOCK: DayClock = {
-  day: undefined,
-  endsAt: undefined,
-  secondsLeft: undefined,
-  tomorrowSeconds: undefined,
-  shareLeft: undefined,
-  tone: "calm",
-};
 
 const store = (
   kind: StoreReading["kind"],
@@ -201,48 +178,14 @@ const STORES = [
 /** The realm's Essence short of its Workshops' next tier (8,000), as the top bar and the Workshop's card both read it. */
 const SHORT_ESSENCE = 6_800;
 const SHORT_ESSENCE_STORES = [store("essence", SHORT_ESSENCE), ...STORES.slice(1)];
-const FULL_STORES = [
-  store("essence", 18_250),
-  store("labor", CITY_STORE, CITY_STORE, "ember"),
-  store("wheat", CITY_STORE - 420, CITY_STORE, "amber"),
-  store("troops", 1_200, CITY_STORE),
-];
-const UNKNOWN_STORES = [
-  store("essence", undefined),
-  store("labor", undefined, 0),
-  store("wheat", undefined, 0),
-  store("troops", undefined, 0),
-];
-
 type LabArmy = { troops?: number; stamina?: number; ethereal?: EtherealLayer };
 const ARMIES: LabArmy[] = [
   { troops: 5_000, stamina: 90 },
   { troops: 1, stamina: 150 },
   { troops: 1_200, stamina: 21 },
 ];
-const UNKNOWN_ARMIES: LabArmy[] = [{}, {}, {}];
-/** The same armies through the spire: Army 2 in Ethereal II, Army 3 in Ethereal I, Army 1 on the surface. */
-const ETHEREAL_ARMIES: LabArmy[] = [ARMIES[0]!, { ...ARMIES[1]!, ethereal: 2 }, { ...ARMIES[2]!, ethereal: 1 }];
 /** The lab's explore cost, as its rules say it: a 150 bar is five explores. */
 const LAB_EXPLORE = 30;
-
-/** Army 1 (5,000 troops, 90 stamina) explores a new tile, or moves three tiles over known ground. */
-const EXPLORE: LabOrder = {
-  kind: "explore",
-  stamina: { cost: 30, held: 90, wait: undefined },
-  wheat: { cost: 100, held: 4_410, wait: undefined },
-};
-const MOVE: LabOrder = {
-  kind: "move",
-  stamina: { cost: 30, held: 90, wait: undefined },
-  wheat: { cost: 300, held: 4_410, wait: undefined },
-};
-
-type LabOrder = {
-  kind: "explore" | "move";
-  stamina: { cost: number; held: number | undefined; wait: number | undefined };
-  wheat: { cost: number; held: number | undefined; wait: number | undefined };
-};
 
 /** A deploy order on the state's realm: the troops it asks for, 2 wheat a troop, against the troops and wheat its stores hold. */
 type LabDeploy = {
@@ -292,7 +235,6 @@ const NIGHT: DayClock = {
   tone: "calm",
 };
 const LAST_HOUR: DayClock = { ...CLOCK, secondsLeft: 42 * 60, shareLeft: 42 / 960, tone: "ember" };
-const FINAL_MINUTES: DayClock = { ...CLOCK, secondsLeft: 9 * 60, shareLeft: 9 / 960, tone: "ember" };
 const DAY_DONE = {
   endedDay: 12,
   clock: { ...NIGHT, secondsLeft: 7 * HOUR + 55 * 60 },
@@ -433,18 +375,6 @@ type LabArmySheet = {
   fragments?: number;
   stamina?: number;
   ethereal?: EtherealLayer;
-};
-
-const WHEAT_LINE: StoreLine = {
-  kind: "wheat",
-  perHour: 1_500,
-  level: 5,
-  held: 4_410,
-  limit: CITY_STORE,
-  tone: "calm",
-  fullIn: Math.round(((CITY_STORE - 4_410) / 1_500) * HOUR),
-  noBuilding: false,
-  makers: [{ line: "9 Farms · +25/min" }],
 };
 
 const SEASON_NAMES = [
@@ -596,7 +526,6 @@ const STATES = {
     alertsPopup: "remind",
     alertsReason: "attack",
   },
-  "alerts-reminder": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true },
   "alerts-reminder-menu": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true, menu: true },
   "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
@@ -607,17 +536,10 @@ const STATES = {
   "gift-season-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "seasonOne" },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
   "starknet-bunker-ask": { clock: CLOCK, stores: STORES, armies: ARMIES, bunkerAsk: true },
-  "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
-  "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
-  "selected-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES, selected: 1, army: { ethereal: 2 } },
   "deploy-slots": { clock: CLOCK, stores: STORES, armies: [], slots: 3, deploy: DEPLOY },
   "deploy-slots-inherited": { clock: CLOCK, stores: STORES, armies: [], slots: 3, slotLeftToday: true, deploy: DEPLOY },
   // An army picked opens its panel, as the game opens it on a selection.
-  selected: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 0, army: {} },
-  // A phone's picked army, its card not opened: the row in the dock's place.
-  picked: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 1, picked: "owner" },
-  full: { clock: CLOCK, stores: FULL_STORES, armies: ARMIES },
-  offline: { clock: UNKNOWN_CLOCK, stores: UNKNOWN_STORES, armies: UNKNOWN_ARMIES, offline: true },
+  selected: { clock: CLOCK, stores: STORES, armies: ARMIES, army: {} },
   "offline-tutorial": { clock: CLOCK, stores: STORES, armies: ARMIES, offline: true, tutorial: OPENING_MOMENTS[0] },
   "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Claim waits" },
   "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
@@ -631,10 +553,6 @@ const STATES = {
   },
   menu: { clock: CLOCK, stores: STORES, armies: ARMIES, menu: true },
   chat: { clock: CLOCK, stores: STORES, armies: ARMIES, chat: true },
-  empty: { clock: CLOCK, stores: STORES, armies: [] },
-  "empire-dock": { clock: CLOCK, stores: STORES, armies: ARMIES, slots: 6 },
-  explore: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 0, order: EXPLORE },
-  move: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 0, order: MOVE },
   deploy: { clock: CLOCK, stores: STORES, armies: ARMIES, deploy: DEPLOY },
   "site-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, site: CAMP_CARD },
   "spire-tile": { clock: CLOCK, stores: STORES, armies: ARMIES, spireTile: true },
@@ -712,23 +630,10 @@ const STATES = {
       pay: null,
     },
   },
-  "last-hour": { clock: LAST_HOUR, stores: STORES, armies: ARMIES, lastHour: true },
-  // The day's last ten minutes: the day end's line turns red.
-  "last-minutes": { clock: FINAL_MINUTES, stores: STORES, armies: ARMIES, lastHour: true },
   "day-done": { clock: NIGHT, stores: STORES, armies: [], dayDone: DAY_DONE },
   "day-share": { clock: NIGHT, stores: STORES, armies: [], dayShare: DAY_SHARE },
   // A thin day, the owner's day 1 on dev: one site, no chest, no rank yet.
   "day-share-thin": { clock: NIGHT, stores: STORES, armies: [], dayShare: THIN_DAY_SHARE },
-  night: {
-    clock: NIGHT,
-    stores: [
-      store("essence", 24_650),
-      store("labor", 10_790, CITY_STORE),
-      store("wheat", 15_560, CITY_STORE),
-      store("troops", 7_400, CITY_STORE),
-    ],
-    armies: [],
-  },
   build: { clock: CLOCK, stores: STORES, armies: ARMIES, realmView: "build" },
   "build-early": { clock: CLOCK, stores: STORES, armies: ARMIES, realmView: "build-early" },
   "build-short": { clock: CLOCK, stores: BUILD_SHORT_STORES, armies: ARMIES, realmView: "build-short" },
@@ -747,14 +652,14 @@ const STATES = {
     clock: CLOCK,
     stores: STORES,
     armies: ARMIES,
-    selected: 0,
+
     army: { stamina: 20, fragments: LAB_FRAGMENTS },
   },
   "army-refill-short": {
     clock: CLOCK,
     stores: STORES,
     armies: ARMIES,
-    selected: 0,
+
     army: { stamina: 20, fragments: 0 },
   },
   shop: { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: false } },
@@ -766,15 +671,6 @@ const STATES = {
     armies: ARMIES,
     shop: { fragments: LAB_FRAGMENTS, held: true, granted: "seal" },
   },
-  "move-refill": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    selected: 0,
-    refill: LAB_FRAGMENTS,
-    order: { ...EXPLORE, stamina: { cost: 30, held: 10, wait: 40 * 60 } },
-  },
-  stores: { clock: CLOCK, stores: STORES, armies: ARMIES, storeCard: WHEAT_LINE },
   research: { clock: CLOCK, stores: STORES, armies: ARMIES, research: MID_REALM },
   "research-short": { clock: CLOCK, stores: STORES, armies: ARMIES, research: { ...MID_REALM, essence: 717 } },
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
@@ -782,7 +678,7 @@ const STATES = {
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },
   today: { clock: CLOCK, stores: STORES, armies: ARMIES, results: "today" },
   // Today in the day's last hour, opened from the day end's line.
-  "today-last-hour": { clock: LAST_HOUR, stores: STORES, armies: ARMIES, lastHour: true, results: "today" },
+  "today-last-hour": { clock: LAST_HOUR, stores: STORES, armies: ARMIES, results: "today" },
   "season-over": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over" },
   "season-over-strong": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over-strong" },
   "season-over-payout": { clock: CLOCK, stores: STORES, armies: ARMIES, results: "over", seasonLords: true },
@@ -797,7 +693,6 @@ const STATES = {
   season: { clock: CLOCK, stores: STORES, armies: ARMIES, season: "list" },
   "season-detail": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail" },
   "season-detail-first": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail", seasonFirst: true },
-  visiting: { clock: CLOCK, stores: STORES, armies: ARMIES, visiting: true },
   // The owner's phone card on prod (10-27): Runereach's guard of 3,500 against 4,291 knights, an Uncommon chest of 100
   // LORDS, and the stamina short of an attack.
   "site-runereach": {
@@ -837,25 +732,17 @@ const STATES = {
       fight: FIGHT(1, 98_765_432_099),
     },
   },
-  "value-hud": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    purse: { lords: 1_240 },
-  },
   "value-menu": {
     clock: CLOCK,
     stores: STORES,
     armies: ARMIES,
-    purse: { lords: 1_240 },
     menu: true,
   },
-  withdraw: { clock: CLOCK, stores: STORES, armies: ARMIES, purse: { lords: 1_240 }, withdraw: WITHDRAW_500 },
+  withdraw: { clock: CLOCK, stores: STORES, armies: ARMIES, withdraw: WITHDRAW_500 },
 } as const;
 
 type LabState = {
   merge?: boolean;
-  refill?: number;
   results?: "today" | "over" | "over-strong";
   /** The realm's LORDS waiting for automatic payout. */
   seasonLords?: boolean;
@@ -864,17 +751,13 @@ type LabState = {
   season?: "list" | "detail";
   /** The player first on the season's board, right under its column names. */
   seasonFirst?: boolean;
-  visiting?: boolean;
   /** A notice the client raises (a refused order), as the game's notice store holds it. */
   notice?: string;
   /** Research's page: the tree on the realm some days in. */
   research?: RealmResearchFacts;
-  /** The card a store's ring or plate opened. */
-  storeCard?: StoreLine;
   army?: LabArmySheet;
   shop?: { fragments: number; held: boolean; granted?: RedeemCodeKind };
   gifts?: keyof typeof LAB_GIFTS;
-  picked?: "owner";
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
   building?: keyof typeof LAB_BUILDINGS;
@@ -888,8 +771,6 @@ type LabState = {
   whatsNew?: boolean;
   invitePopup?: boolean;
   bunkerAsk?: boolean;
-  lastHour?: boolean;
-  order?: LabOrder;
   site?: LabSite;
   spireTile?: boolean;
   /** The Feed's lines for ranked stories beside plain ones, to read their alignment. */
@@ -901,14 +782,12 @@ type LabState = {
   clock: DayClock;
   stores: readonly StoreReading[];
   armies: readonly LabArmy[];
-  selected?: number;
   offline?: boolean;
   tutorial?: OpeningMoment;
   quest?: keyof typeof QUEST_DOCK_CASES;
   menu?: boolean;
   /** Chat open: a page on a phone, docked on desktop. Its controls are there to be measured for touch. */
   chat?: boolean;
-  purse?: { lords: number; gain?: number };
   withdraw?: LabWithdraw;
 };
 
@@ -946,21 +825,30 @@ export const HUD_LAB_STATES = Object.keys(STATES);
 const SLOTS = 4;
 const noop = () => undefined;
 
-const LAB_REFILL_GAIN = 120;
-
-const LabRefill = ({ held }: { held: number }) => {
-  const press = heldItemPress(held, { useItem: true, shop: true });
-  return (
-    press && (
-      <HeldItemButton
-        item="StaminaRefill"
-        press={press}
-        gives={<RefillGain gain={LAB_REFILL_GAIN} />}
-        onUse={noop}
-        onShop={noop}
-      />
-    )
+const LAB_BAR = 64;
+const LAB_SHEET = 384;
+const LAB_FLOAT = 72;
+const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
+  const card = useQuestCard(QUEST_DOCK_CASES[quest]);
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([questDockScreen(card, look, width - 16)], { width, height, pad: [LAB_BAR, 8, 0, 8] }),
   );
+  return null;
+};
+
+const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
+  const lesson = useEmissaryLesson({
+    moment,
+    rules: OPENING_RULES,
+    status: "showing",
+    phone: true,
+    dismiss: noop,
+    skipAll: noop,
+  });
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([lesson && emissaryScreen(lesson, look, width - LAB_FLOAT)], { width, height, pad: [LAB_BAR, 8, 0, 8] }),
+  );
+  return null;
 };
 
 export const HudLab = () => {
@@ -978,7 +866,6 @@ export const HudLab = () => {
   const chatPane = useRef<HTMLElement>(null);
   const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
   const places = labPlaces(lab);
-  const phoneMenu = usePhoneMenuProps({ ...places, remind: lab.remind });
   if (lab.merge)
     return (
       <div data-lab="frontier-merge" className="ui min-h-screen bg-hud-surface flex items-center justify-center p-3">
@@ -994,31 +881,12 @@ export const HudLab = () => {
         data-lab="frontier"
         className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
       />
+      {lab.quest && <LabQuestCard quest={lab.quest} />}
+      {lab.tutorial && <LabLesson moment={lab.tutorial} />}
       <LabBands
         desktop={desktop}
         lab={lab}
-        strip={
-          <TopBarView
-            stocks={{ stores: [...lab.stores], realmName: LAB_REALM_NAME, onOpenRealm: noop }}
-            clock={<DayMedallion clock={lab.clock} />}
-            menu={phoneMenu}
-            quest={<LabDailyQuest />}
-            questCard={lab.quest && <QuestDockView {...QUEST_DOCK_CASES[lab.quest]} layout="phone" />}
-            notice={
-              lab.tutorial && (
-                <AspectEmissaryDock
-                  moment={lab.tutorial}
-                  rules={OPENING_RULES}
-                  layout="phone"
-                  status="showing"
-                  onDismiss={noop}
-                  onSkipAll={noop}
-                />
-              )
-            }
-            realmCard={lab.storeCard && <LabRealmCard lab={lab} />}
-          />
-        }
+        strip={null}
         page={
           chat && !desktop ? (
             chat
@@ -1069,38 +937,21 @@ export const HudLab = () => {
             )
           ) : undefined
         }
-        action={
-          <>
-            {lab.order && !desktop && (
-              <OrderBar
-                {...lab.order}
-                refill={lab.refill === undefined ? undefined : <LabRefill held={lab.refill} />}
-                onCancel={noop}
-                onGo={noop}
-              />
-            )}
-            {!desktop && !lab.order && lab.selected !== undefined && <LabPicked lab={lab} />}
-            {lab.visiting && <VisitFoot label="Aldric" order={2} name="Aldric" arriving={false} onLeave={noop} />}
-          </>
-        }
-        dock={(desktop || !lab.order) && <LabDock lab={lab} />}
         nav={
-          !lab.visiting && (
-            <PhoneTabBar
-              {...places}
-              placeTabs={
-                <PhonePlaceTabs
-                  isMapView={lab.realmView === undefined}
-                  layers={LAB_MAP_LAYERS}
-                  onGoRealm={noop}
-                  onGoSurface={noop}
-                  realm={{ mark: homeIcon("realm", 1) }}
-                  lines={placeLines(lab.armies)}
-                  surfaceOpen={places.surface !== null}
-                />
-              }
-            />
-          )
+          <PhoneTabBar
+            {...places}
+            placeTabs={
+              <PhonePlaceTabs
+                isMapView={lab.realmView === undefined}
+                layers={LAB_MAP_LAYERS}
+                onGoRealm={noop}
+                onGoSurface={noop}
+                realm={{ mark: homeIcon("realm", 1) }}
+                lines={placeLines(lab.armies)}
+                surfaceOpen={places.surface !== null}
+              />
+            }
+          />
         }
       >
         {lab.deploy && <LabDeploySheet deploy={lab.deploy} stores={lab.stores} open={labOpenSlots(lab)} />}
@@ -1267,63 +1118,47 @@ const LabDeploySheet = ({
   );
 };
 
-/** A phone's picked army on the fiction, as the action row draws it in the dock's place. */
-const LabPicked = ({ lab }: { lab: LabState }) => {
-  const { army, fragments } = labPickedArmy(lab);
-  return (
-    <PickedArmy
-      army={army}
-      oaths={<OathSockets oaths={[]} slots={2} most={3} />}
-      refill={<LabRefill held={fragments > 0 ? 2 : 0} />}
-      onDetails={noop}
-      onClose={noop}
-    />
-  );
-};
-
-const labPickedArmy = (lab: LabState): { army: PickedArmyView; fragments: number } => {
-  const index = lab.selected ?? 0;
-  const base = {
-    explorerId: index + 1,
-    number: index + 1,
-    art: "knight-t1" as const,
-    ethereal: lab.armies[index]?.ethereal,
-  };
-  if (lab.picked) {
-    const army = {
-      ...base,
-      label: armyName(TroopType.Knight, 1_342),
-      stamina: { current: 14, max: 140, perExplore: 20 },
-      secondsToFull: 4 * HOUR + 11 * 60,
-    };
-    return { army, fragments: 0 };
-  }
-  const army = lab.armies[index];
-  const current = army.stamina ?? 0;
-  return {
-    army: {
-      ...base,
-      label: armyName(TroopType.Knight, army.troops ?? 0),
-      stamina: { current, max: 150, perExplore: LAB_EXPLORE },
-      secondsToFull: (150 - current) * 60,
-    },
-    fragments: lab.army?.fragments ?? LAB_FRAGMENTS,
-  };
-};
-
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
-  const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
-  const view = { ...base, stamina, ethereal: army.ethereal };
-  const refill = army.fragments === undefined ? undefined : <LabRefill held={army.fragments > 0 ? 2 : 0} />;
-  return (
-    <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
-      <ArmyDetail army={view} refill={refill} />
-      <HudWindowFoot>
-        <HudIconButton icon="trash" label={words.armyManagement.remove} kind="danger" size="sm" onClick={noop} />
-      </HudWindowFoot>
-    </HudSheet>
+  const label = armyName(TroopType.Knight, base.troops);
+  const stamina = base.stamina && { ...base.stamina, current: army.stamina ?? base.stamina.current };
+  const held = army.fragments === undefined ? undefined : army.fragments > 0 ? 2 : 0;
+  useFrameSheet({
+    label,
+    close: noop,
+    build: (space) =>
+      armyPanel(
+        {
+          label,
+          side: "own",
+          army: { ...base, stamina, ethereal: army.ethereal },
+          oaths: null,
+          refill:
+            held === undefined
+              ? undefined
+              : {
+                  control: (look) =>
+                    kitOf(look).button(words.shop.itemShort("StaminaRefill", held), noop, {
+                      kind: held > 0 ? "primary" : "secondary",
+                      size: "small",
+                    }),
+                },
+          foot: () => [],
+          close: noop,
+        },
+        space,
+      ),
+  });
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
+      width,
+      height,
+      justify: "end",
+      align: "end",
+      pad: [LAB_BAR, 8, LAB_BAR, 8],
+    }),
   );
+  return null;
 };
 
 /**
@@ -1410,36 +1245,7 @@ const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
   );
 };
 
-/**
- * The HUD's slots in the lab as the game composes them: on a phone today's bands; on a desktop the HUD every mode
- * shares (FrontierDesktop) on the lab's game, its top bar, rail and minimap the game's own, Frontier's panels the lab's.
- */
-const LabDailyQuest = () => {
-  const { setup } = useGame();
-  const realm = setup.store.get("Structure", { game_id: 1, entity_id: 7 });
-  return realm ? <DailyQuestChip realm={realm} /> : null;
-};
-
 const labQuestFacts = () => [labQuestRulesFact()];
-
-const LabRealmCard = ({ lab }: { lab: LabState }) => (
-  <RealmCard
-    name={LAB_REALM_NAME}
-    kind="realm"
-    level={1}
-    rankUp={lab.visiting ? undefined : { name: rankName(2), sending: false, onUpgrade: noop }}
-    aspect={LAB_ASPECT}
-    orderId={LAB_ORDER_ID}
-    stores={everyStore(lab.stores)}
-    fragments={LAB_FRAGMENTS}
-    lords={lab.visiting ? null : BigInt(lab.purse?.lords ?? LAB_LORDS) * 10n ** 18n}
-    openStore={lab.storeCard?.kind}
-    storeCard={lab.storeCard && <StoreCard line={lab.storeCard} onSpend={noop} onBuild={noop} />}
-    onStore={noop}
-    onShop={noop}
-    onHome={noop}
-  />
-);
 
 const LabBands = ({
   desktop,
@@ -1452,18 +1258,6 @@ const LabBands = ({
         {lab.offline && <LabConnectionLost />}
         {desktop ? (
           <FrontierDesktop
-            clock={<DayPill clock={lab.clock} />}
-            quest={<LabDailyQuest />}
-            placeSwitch={
-              <PlaceSwitch
-                isMapView={lab.realmView === undefined}
-                layers={LAB_MAP_LAYERS}
-                onGoRealm={noop}
-                onGoSurface={noop}
-              />
-            }
-            realm={<LabRealmCard lab={lab} />}
-            armies={slots.dock}
             page={slots.page}
             widePage={Boolean(lab.research)}
             foot={
@@ -1471,16 +1265,6 @@ const LabBands = ({
                 {slots.notices}
                 {slots.action}
               </>
-            }
-            places={
-              !lab.visiting && (
-                <FrontierPlaces
-                  surface={labSurface(lab)}
-                  onSurface={noop}
-                  research={!lab.offline}
-                  remind={lab.remind}
-                />
-              )
             }
           >
             {slots.children}
@@ -1501,15 +1285,7 @@ const LabConnectionLost = () => {
   return <NewsHeadlineBanner headline={null} />;
 };
 
-const everyStore = (stores: readonly StoreReading[]): StoreReading[] =>
-  STORE_KINDS.map((kind) => stores.find((each) => each.kind === kind) ?? store(kind, 0));
-
-/** The lab realm's name and its LORDS where a state names none, as the desktop's realm panel reads them. */
-const LAB_REALM_NAME = "Duskbite";
-const LAB_ASPECT: AspectId = 1;
-const LAB_ORDER_ID = 12;
 const LAB_MAP_LAYERS: MapLayers = { layers: [0, 1], shown: 0, go: noop };
-const LAB_LORDS = 320;
 
 /** The place a lab state has open, as the desktop's round places light it. */
 const labPlaces = (lab: LabState) => ({
@@ -1523,68 +1299,8 @@ const labPlaces = (lab: LabState) => ({
 const labSurface = (lab: LabState): HudSurface | null =>
   lab.season ? "season" : lab.research ? "research" : lab.results === "today" ? "today" : null;
 
-/**
- * The armies on the lab, as ArmyDock draws them: a phone's row of tokens with an open slot for each army still to
- * deploy, or a desktop's list of rows with one Deploy (the header counts the slots).
- */
-const LabDock = ({ lab }: { lab: LabState }) => {
-  const armyArt = (army: LabArmy) => (army.troops === undefined ? undefined : ("knight-t1" as const));
-  const stamina = (army: LabArmy) =>
-    army.stamina === undefined ? undefined : { current: army.stamina, max: 150, perExplore: LAB_EXPLORE };
-  if (useHudLayout() === "desktop")
-    return (
-      <ArmySlotsCard count={words.armySlot.count(lab.armies.length, lab.slots ?? SLOTS)}>
-        {lab.armies.map((army, index) => (
-          <ArmyCard
-            key={index}
-            label={armyName(TroopType.Knight, army.troops ?? 0)}
-            number={index + 1}
-            art={armyArt(army)}
-            stamina={stamina(army)}
-            ethereal={army.ethereal}
-            selected={lab.selected === index}
-            onPick={lab.visiting ? undefined : noop}
-          />
-        ))}
-        {labSlots(lab).map((slot) => (
-          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
-        ))}
-      </ArmySlotsCard>
-    );
-  return (
-    <nav aria-label="Armies" className="pointer-events-auto flex gap-1.5">
-      {lab.armies.map((army, index) => (
-        <ArmyToken
-          key={index}
-          label={`Army ${index + 1}`}
-          art={armyArt(army)}
-          stamina={stamina(army)}
-          troops={army.troops}
-          ethereal={army.ethereal}
-          selected={lab.selected === index}
-          onPick={noop}
-        />
-      ))}
-      {labSlots(lab).map((slot) => (
-        <OpenSlot
-          key={slot.number}
-          label="Deploy"
-          pulse={slot.pulse}
-          tip={slot.start?.words}
-          bar={slot.start?.bar}
-          onDeploy={noop}
-        />
-      ))}
-    </nav>
-  );
-};
-
-/**
- * The lab realm's open slots, as the deploy plan reads them: the first after an army starts on the 60 of 150 stamina it
- * left, a fresh one full. The dock and Deploy read the same.
- */
 const labOpenSlots = (lab: LabState): SlotStart[] =>
-  Array.from({ length: lab.visiting ? 0 : (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {
+  Array.from({ length: (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {
     const inherited = index === 0 && (lab.armies.length > 0 || lab.slotLeftToday === true);
     return {
       slot: lab.armies.length + index,
@@ -1594,17 +1310,6 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
       start: { current: inherited ? 60 : 150, max: 150, perExplore: LAB_EXPLORE },
     };
   });
-
-/** The open slots as the dock draws them, the first pulsing while no army is out. */
-const labSlots = (lab: LabState) => {
-  const open = openSlotsByStamina(labOpenSlots(lab));
-  const next = open[0];
-  return open.map((slot) => ({
-    number: slot.number,
-    pulse: slot === next && lab.armies.length === 0,
-    start: slotStart(slot),
-  }));
-};
 
 /** The season the lab's season-over shows: prod's Playtest as its archive holds it, read by its third place. */
 const LAB_SEASON = { chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id };

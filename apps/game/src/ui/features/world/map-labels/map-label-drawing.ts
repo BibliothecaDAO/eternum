@@ -1,0 +1,251 @@
+import type { GameModeId } from "@/config/game-modes";
+import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
+import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
+import { type HudLook, hudLook } from "@/three/ui/hud-look";
+import { cssOf } from "@/three/ui/parts/drawn";
+import { MAP_DISC_SIZE as DISC } from "@/three/ui/parts/map-label";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
+import type { Rank } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
+import { rankGem } from "@/ui/features/frontier/army/army-parts";
+import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
+import { hudModeOf } from "@/ui/layouts/hud-for";
+import { formatExact } from "@bibliothecadao/types";
+
+import { type MapPlate, plateTint, plateTroopMeaning, type PlateTroops } from "@/three/map-plates/map-plate-model";
+import { plateRows, type PlateSegment } from "@/three/map-plates/map-plate-rows";
+import { combatOfStack, type TokenReading, tokenReading, tokenWords } from "./token-reading";
+
+const MARK = 18;
+const COMBAT = { size: 20, right: 5, down: -1 } as const;
+const STACK_COMBAT = { size: 14, icon: 10, out: 4 } as const;
+const STRIP_HEIGHT = 24;
+const STRIP_OVERLAP = 2;
+const STAMINA_HEIGHT = 6;
+const STAMINA_INSET = 4;
+const STAMINA_LEAST = 36;
+const STAMINA_SEGMENT = 30;
+const ROW_HEIGHT = 24;
+const ROW_GAP = 6;
+const PLATE_PAD = 8;
+const PAINTING = 20;
+
+const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | undefined => {
+  if (watched) return undefined;
+  return relation === "own" || relation === "ally" ? relation : "foe";
+};
+
+export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
+  const look = () => hudLook(hudModeOf(gameMode), hudLayoutNow() !== "desktop");
+  return {
+    style: kitOf(look()).viewStyle,
+    faceOf: (plate, view, selected) => labelFace(look(), plate, view, selected),
+    isHidden: () => isSeasonEnding(useSeasonEndingStore.getState().phase),
+  };
+};
+
+const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
+  const face = view === "token" ? tokenFace(look, plate, selected) : openedFace(look, plate, selected);
+  return {
+    ...face,
+    element: {
+      tag: "div",
+      label: view === "token" ? tokenWords(tokenReading(plate)) : undefined,
+      attributes: {
+        "data-label-face": view,
+        "data-tint": cssOf(plateTint(plate)),
+        ...(view === "token" && { role: "img" }),
+      },
+    },
+  };
+};
+
+const tokenCombat = (look: HudLook, { label, icon }: CombatMarkLook): UiBox => ({
+  ...kitOf(look).mark({ size: COMBAT.size, iconUrl: iconUrl(icon), label }),
+  offset: [DISC / 2 + COMBAT.right, DISC / 2 + COMBAT.down],
+  element: { tag: "span", attributes: { "data-combat-mark": label } },
+});
+
+const stackCombat = (look: HudLook, { label, icon }: CombatMarkLook, tint: UiColor): UiBox => {
+  const { size, icon: painting, out } = STACK_COMBAT;
+  const at = PAINTING - size + out;
+  return {
+    ...kitOf(look).mapLabel.tag([image(iconUrl(icon), painting)], {
+      tint,
+      height: size,
+      sidePad: (size - painting) / 2,
+    }),
+    offset: [at, at],
+    element: { tag: "span", attributes: { "data-combat-mark": label } },
+  };
+};
+
+const staminaLine = (look: HudLook, { current, max }: StaminaBar, tint: UiColor, width?: number): UiBox =>
+  kitOf(look).bar({
+    value: current,
+    max,
+    segment: STAMINA_SEGMENT,
+    height: STAMINA_HEIGHT,
+    tint,
+    track: "well",
+    width,
+    grow: 1,
+  });
+
+const tierWord = (look: HudLook, tier: PlateTroops["tier"]): UiBox | false =>
+  tier !== null &&
+  kitOf(look).badge({ word: `T${tier}`, label: `T${tier}`, tint: look.rarity[tier], face: "outlined" });
+
+const countOf = (look: HudLook, count: number, style: "strong" | "labelStrong"): UiNode =>
+  text(formatExact(count), look.type[style], look.tone.ink, {
+    element: { tag: "span", attributes: { "data-count": "" } },
+  });
+
+const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): readonly (UiNode | false | null)[] => {
+  const { mapLabel } = kitOf(look);
+  const { mark, combat, distance, crest } = reading;
+  return [
+    mark && { ...mapLabel.seat(mark.letter, tint, mark.ink), offset: [-6, -6] },
+    combat && tokenCombat(look, combat),
+    distance !== null && {
+      ...mapLabel.tag([text(formatExact(distance), look.type.label, look.tone.ink)], {
+        tint,
+        height: MARK,
+        sidePad: 6,
+      }),
+      offset: [-8, -8],
+      element: { tag: "span", attributes: { "data-distance": "" } },
+    },
+    crest !== null && { ...image(iconUrl(aspectMeaning(crest)), MARK), offset: [DISC - MARK + 8, -8] },
+  ];
+};
+
+const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
+  const { mapLabel } = kitOf(look);
+  const reading = tokenReading(plate);
+  const { icon, strength, stamina, undefended } = reading;
+  const tint = plateTint(plate);
+  const side = plateSide(plate);
+  const disc = mapLabel.disc({
+    side,
+    iconUrl: iconUrl(icon),
+    tint,
+    selected,
+    dashed: undefended,
+    corners: tokenCorners(look, reading, tint),
+  });
+  const strip =
+    strength &&
+    mapLabel.tag([tierWord(look, strength.tier), countOf(look, strength.count, "labelStrong")], {
+      side,
+      tint,
+      height: STRIP_HEIGHT,
+      washed: true,
+      sidePad: 7,
+    });
+  return column(
+    [
+      row([strip ? { ...disc, height: DISC - STRIP_OVERLAP } : disc], { justify: "center" }),
+      strip && row([strip], { justify: "center" }),
+      stamina && row([staminaLine(look, stamina, tint)], { pad: [2, STAMINA_INSET, 0, STAMINA_INSET] }),
+    ],
+    {},
+  );
+};
+
+const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
+  const tint = plateTint(plate);
+  const rows = plateRows(plate).map((segments) =>
+    row(
+      segments.map((segment) => segmentNode(look, segment, tint)),
+      {
+        height: ROW_HEIGHT,
+        gap: ROW_GAP,
+        align: "center",
+        element: { tag: "div", attributes: { "data-label-row": "" } },
+      },
+    ),
+  );
+  return kitOf(look).mapLabel.opened(rows, { tint, height: rows.length * ROW_HEIGHT + PLATE_PAD, selected });
+};
+
+const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNode => {
+  const { type, tone } = look;
+  const { mapLabel, rule } = kitOf(look);
+  switch (segment.kind) {
+    case "owner":
+      return mapLabel.name(segment.text, tint);
+    case "title":
+      return mapLabel.name(segment.text, "accent");
+    case "word":
+      return mapLabel.name(segment.text, "ink");
+    case "label":
+    case "cue":
+      return text(segment.text, type.body, tone.muted);
+    case "ranked":
+      return row(
+        segment.words.map((part) =>
+          typeof part === "string" ? text(part, type.body, tone.muted) : rankGem(look, part.rank as Exclude<Rank, 0>),
+        ),
+        { gap: 4, align: "center" },
+      );
+    case "next":
+      return row([text("›", type.strong, tone.muted)], { pad: [0, 2, 0, 2] });
+    case "divider":
+      return rule({ height: 14 });
+    case "stamina":
+      return row(
+        [
+          staminaLine(look, segment, tint, STAMINA_LEAST),
+          text(words.staminaReading(segment.current, segment.max), type.body, tone.muted),
+        ],
+        {
+          grow: 1,
+          gap: ROW_GAP,
+          align: "center",
+          element: {
+            tag: "div",
+            label: words.staminaLabel(segment.current, segment.max),
+            attributes: { role: "group", "data-label-stamina": "" },
+          },
+        },
+      );
+    case "troops":
+      return troopsNode(look, segment.troops, tint);
+  }
+};
+
+const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox => {
+  const painting = iconUrl(troops.beast ? beastMeaning(troops.beast) : plateTroopMeaning(troops));
+  const { stamina } = troops;
+  const reading = row(
+    [
+      stack([image(painting, PAINTING), stackCombat(look, combatOfStack(troops), tint)], {
+        width: PAINTING,
+        height: PAINTING,
+      }),
+      !troops.beast && tierWord(look, troops.tier),
+      countOf(look, troops.count, "strong"),
+    ],
+    { height: ROW_HEIGHT, gap: 4, align: "center" },
+  );
+  return stack(
+    [
+      reading,
+      stamina && {
+        ...staminaLine(look, stamina, tint),
+        element: {
+          tag: "span",
+          label: words.guard.guardStamina(words.staminaLabel(stamina.current, stamina.max)),
+          attributes: { role: "img" },
+        },
+      },
+    ],
+    { height: ROW_HEIGHT, align: "end" },
+  );
+};

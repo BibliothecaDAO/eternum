@@ -129,11 +129,7 @@ vi.mock("../value/fragments", () => ({
 vi.mock("../value/shop-items", () => ({
   useAccountItemCount: (kind: string) => (kind === "StaminaRefill" ? game.refillsHeld : 0),
 }));
-// The army stands away from its spire: its panel has no Spire (spire-card.test.tsx plays the spire).
-vi.mock("../spire-card", () => ({ useArmySpireStatus: () => null }));
 
-const { FrontierArmy } = await import("./frontier-army");
-const { ShopOpener } = await import("../shop/shop-sheet");
 const { ArmyDock } = await import("../hud/army-dock");
 
 let host: HTMLDivElement;
@@ -161,8 +157,6 @@ afterEach(() => {
   host.remove();
 });
 
-const button = (text: RegExp) => [...host.querySelectorAll("button")].find((each) => text.test(each.textContent ?? ""));
-
 it("opens the army's panel from its row on a desktop, through its existing selection callback", () => {
   const onOpenArmy = vi.fn();
   const realm = { owner: "0x111", base: { troop_max_explorer_count: 3 } };
@@ -172,86 +166,6 @@ it("opens the army's panel from its row on a desktop, through its existing selec
   expect(onOpenArmy).toHaveBeenCalledOnce();
   expect(onOpenArmy).toHaveBeenCalledWith(12);
   expect(game.select).not.toHaveBeenCalled();
-});
-
-it("keeps Delete as a trash at the foot's bottom right, asking before it deletes, and offers no Reinforce", () => {
-  selectArmy(12);
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
-  const trash = host.querySelector<HTMLButtonElement>('.ui-window__foot button[aria-label="Delete"]');
-  expect(trash?.nextElementSibling).toBeNull();
-  expect(host.querySelector('.ui-frame__head button[aria-label="Delete"]')).toBeNull();
-  expect(trash?.dataset.kind).toBe("danger");
-  expect(button(/Reinforce/)).toBeUndefined();
-  expect(host.querySelector('[role="alertdialog"]')).toBeNull();
-  act(() => trash!.click());
-  expect(host.querySelector('.ui-frame__body [role="alertdialog"]')?.textContent).toContain(words.armyManagement.loss);
-});
-
-it("spells what each sworn Oath grants in the panel, no hover needed", async () => {
-  const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
-  selectArmy(12);
-  game.progress.oath_slots = 2;
-  game.progress.oaths = (1 << (oaths.POWER - 1)) | (1 << (oaths.GIANTS - 1));
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
-  const rows = [...host.querySelectorAll("[data-oath-effects] li")].map((row) =>
-    [...row.children].map((part) => part.textContent),
-  );
-  expect(rows).toEqual([
-    ["Giants", `-${oaths.GIANTS_REDUCTION_PERCENT}%`, words.pickEffect.battleDamageTaken],
-    ["Power", `+${oaths.POWER_DAMAGE_PERCENT}%`, words.pickEffect.battleDamageDealt],
-  ]);
-});
-
-vi.mock("../relics/army-relic-slots", () => ({ ArmyRelicSlots: () => null }));
-vi.mock("../relics/army-fill-relics", () => ({ ArmyFillRelics: () => <span data-held-item="FillRelics" /> }));
-
-it("shows the army's own Oath slots, the ones no army holds yet locked", () => {
-  selectArmy(12);
-  game.progress.oath_slots = 2;
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
-  const sockets = () => host.querySelector("[data-oath-slots]")!;
-  expect(sockets().getAttribute("aria-label")).toBe("2 Oath slots");
-  expect(sockets().querySelectorAll("[data-open]")).toHaveLength(2);
-  expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(1);
-  game.progress.oath_slots = 3;
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
-  expect(sockets().getAttribute("aria-label")).toBe("3 Oath slots");
-  expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
-});
-
-it("keeps Oath sockets on their own body row above the footer, Refill in the stamina header at ×0 when none are held, and Fill Relics in the footer", () => {
-  selectArmy(12);
-  game.fragments = 0;
-  game.refillsHeld = 0;
-  game.progress.oath_slots = 3;
-  const panel = () => (
-    <ShopOpener.Provider value={vi.fn()}>
-      <FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />
-    </ShopOpener.Provider>
-  );
-  act(() => root.render(panel()));
-  expect(host.querySelector(".ui-frame__body > [data-oath-slots]")).not.toBeNull();
-  expect(host.querySelector(".ui-window__foot [data-oath-slots]")).toBeNull();
-  expect(host.querySelector(".ui-window__foot .ui-actions__note")?.childNodes).toHaveLength(0);
-  expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
-  expect(
-    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
-      ?.textContent,
-  ).toBe(words.shop.itemShort("StaminaRefill", 0));
-  expect(host.querySelector('[data-army-step="stats"] [data-next-refill]')?.textContent).toBe(
-    words.shop.nextRefill(army.nextRefill, army.stamina.max),
-  );
-  expect(host.querySelector("footer [data-held-item=FillRelics]")).not.toBeNull();
-  expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
-
-  game.refillsHeld = 4;
-  act(() => root.render(panel()));
-  expect(
-    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=use]')
-      ?.textContent,
-  ).toBe(words.shop.itemShort("StaminaRefill", 4));
-  expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
-  expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")).toBeNull();
 });
 
 it("draws each offered Oath with its Order crest, effect line and the army's slot in the head, without job colours", async () => {

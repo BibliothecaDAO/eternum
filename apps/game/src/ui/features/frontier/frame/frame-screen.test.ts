@@ -1,0 +1,179 @@
+import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { hudLook } from "@/three/ui/hud-look";
+import { column } from "@/three/ui/ui-node";
+import { words } from "@/ui/design-system/kit/words";
+import { describe, afterEach, beforeAll, expect, it } from "vitest";
+
+import { slotsCard } from "./army-slots";
+import type { ArmyView } from "./army-view";
+import { frameScreen, type FrameView } from "./frame-screen";
+
+const look = hudLook("frontier", false);
+const REALM_HEIGHT = 230;
+const MINIMAP_HEIGHT = 304;
+
+const army = (id: number): ArmyView => ({
+  kind: "army",
+  id,
+  label: `${id},000`,
+  number: id,
+  icon: undefined,
+  stamina: undefined,
+  staminaText: "",
+  troops: `${id},000`,
+  selected: false,
+  oathWaiting: false,
+  pick: () => {},
+});
+
+const standing = (label: string, height: number) => column([], { height, element: { tag: "section", label } });
+
+const desktop: FrameView = {
+  form: "desktop",
+  safe: { top: 0, right: 0, bottom: 0, left: 0 },
+  keyboard: 0,
+  partIn: (name) => (name === "minimap" ? { build: () => standing(words.hud.minimap, MINIMAP_HEIGHT) } : null),
+  coveredByWeb: false,
+  bar: () => null,
+  float: [],
+  realmCard: () => standing(words.realm, REALM_HEIGHT),
+  armies: (width, room) => slotsCard(look, { slots: [1, 2, 3, 4, 5, 6].map(army) }, width, room),
+  tray: null,
+  tabs: null,
+  crown: null,
+  places: null,
+  menu: null,
+  watching: [],
+  watchingPanel: null,
+  visit: null,
+  layers: null,
+};
+
+beforeAll(giveTestPageAnInterfaceSurface);
+
+let clear: (() => void) | undefined;
+afterEach(() => clear?.());
+
+const pageTop = (element: HTMLElement | null): number =>
+  element?.style.position === "absolute" ? parseFloat(element.style.top || "0") + pageTop(element.parentElement) : 0;
+
+const pageLeft = (element: HTMLElement | null): number =>
+  element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + pageLeft(element.parentElement) : 0;
+
+const armiesAndMinimapAt = (height: number) => {
+  const drawn = drawPart(look, frameScreen(look, desktop, 1600, height));
+  clear = drawn.clear;
+  const named = (name: string) => drawn.surface.querySelector<HTMLElement>(`section[aria-label="${name}"]`)!;
+  const armies = named(words.armySlot.title);
+  return {
+    armiesFoot: pageTop(armies) + parseFloat(armies.style.height),
+    minimapTop: pageTop(named(words.hud.minimap)),
+    armies: armies.querySelectorAll("button").length,
+  };
+};
+
+it.each([900, 1080])("keeps the armies above the minimap on a page %i high, each still in the list", (height) => {
+  const { armiesFoot, minimapTop, armies } = armiesAndMinimapAt(height);
+  expect(minimapTop).toBeGreaterThan(0);
+  expect(armiesFoot).toBeLessThan(minimapTop);
+  expect(armies).toBe(6);
+});
+
+it.each([
+  [667, 375],
+  [844, 390],
+])("stands the lesson over the open map of a phone held sideways, clear of the armies (%ix%i)", (width, height) => {
+  const phone = hudLook("frontier", true);
+  const drawn = drawPart(
+    phone,
+    frameScreen(
+      phone,
+      {
+        ...desktop,
+        form: "sideways",
+        realmCard: null,
+        partIn: (name) =>
+          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 200), width: space.width }) } : null,
+        tabs: (rail) => ({ ...standing("tabs", height), width: rail }),
+      },
+      width,
+      height,
+    ),
+  );
+  clear = drawn.clear;
+  const edges = (label: string) => {
+    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    return {
+      left: pageLeft(part),
+      right: pageLeft(part) + parseFloat(part.style.width),
+      foot: pageTop(part) + parseFloat(part.style.height),
+    };
+  };
+  expect(edges("lesson").left).toBeGreaterThanOrEqual(edges("tabs").right);
+  expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armySlot.title).left);
+  expect(edges("lesson").foot).toBe(height);
+});
+
+describe("the top row of a computer", () => {
+  const crownAt = (width: number, marks: number) => {
+    const wide = { all: 300, name: 200, none: 100 };
+    const view: FrameView = {
+      ...desktop,
+      crown: ({ quest }) => [
+        column([], { width: wide[quest], height: 40, element: { tag: "section", label: quest } }),
+        ...Array.from({ length: marks }, () =>
+          column([], { width: 32, height: 32, element: { tag: "section", attributes: { "data-mark": "" } } }),
+        ),
+      ],
+      places: column([], { width: 400, height: 40, element: { tag: "section", label: words.hud.places } }),
+    };
+    const drawn = drawPart(look, frameScreen(look, view, width, 900));
+    clear = drawn.clear;
+    const right = Math.max(
+      ...[...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")].map((mark) => pageLeft(mark) + 32),
+    );
+    const placesLeft = pageLeft(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.places}"]`));
+    const quest = (["all", "name", "none"] as const).find((form) =>
+      drawn.surface.querySelector(`section[aria-label="${form}"]`),
+    );
+    return { quest, clearOfThePlaces: right <= placesLeft };
+  };
+
+  it("shortens the quest's words before a mark of the day slides under the places", () => {
+    expect(crownAt(1200, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
+    expect(crownAt(1200, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
+    expect(crownAt(1100, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
+  });
+});
+
+describe("the day's marks beside a phone's lesson", () => {
+  it("stand two to a row, so five of them leave the lesson its width", () => {
+    let lessonWidth = 0;
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: (name) =>
+        name === "lesson"
+          ? {
+              build: ({ width }) => {
+                lessonWidth = width;
+                return column([], { width, height: 100 });
+              },
+            }
+          : null,
+      realmCard: null,
+      float: Array.from({ length: 5 }, () =>
+        column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
+      ),
+    };
+    const drawn = drawPart(look, frameScreen(look, view, 360, 800));
+    clear = drawn.clear;
+    const marks = [...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")];
+    const perRow = Map.groupBy(marks, pageTop);
+    expect([...perRow.entries()].toSorted(([one], [other]) => one - other).map(([, row]) => row.length)).toEqual([
+      2, 2, 1,
+    ]);
+    expect(lessonWidth).toBeGreaterThan(220);
+  });
+});

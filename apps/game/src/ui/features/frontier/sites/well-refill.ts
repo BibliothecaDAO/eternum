@@ -25,6 +25,12 @@ export const armWellRefill = (explorerId: number): void => {
   setTimeout(() => setArmed(explorerId, false), ARMED_MS);
 };
 
+export const takeWellRefill = (explorerId: number): boolean => {
+  const armed = useArmedStore.getState().armed.has(explorerId);
+  if (armed) setArmed(explorerId, false);
+  return armed;
+};
+
 /**
  * A Well's refill on this army's bar: armed by the Use, started by the army's stamina rising. The bar holds the old
  * fill for a frame, then sweeps up to the new one, so the rise plays instead of jumping.

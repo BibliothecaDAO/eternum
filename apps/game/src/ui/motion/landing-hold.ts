@@ -18,6 +18,8 @@ export const holdUntilLanding = (target: string): (() => void) => {
   };
 };
 
+export const useLandingHolds = (): Readonly<Record<string, number>> => useHolds();
+
 /** What a counter shows: its live value, or while a sprite is on its way, the value it showed before the flight. */
 export const useLandedValue = <T>(target: string, value: T): T => {
   const held = useHolds((holds) => (holds[target] ?? 0) > 0);
@@ -34,5 +36,7 @@ const useDeltas = create<Record<string, { amount: number; at: number }>>(() => (
 
 export const announceLanding = (target: string, amount: number): void =>
   useDeltas.setState({ [target]: { amount, at: performance.now() } });
+
+export const useLandingDeltas = () => useDeltas();
 
 export const useLandingDelta = (target: string) => useDeltas((deltas) => deltas[target] ?? null);

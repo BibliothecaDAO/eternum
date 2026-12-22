@@ -1,0 +1,396 @@
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import type { UiViewStyle } from "@/three/ui/ui-view";
+import type { ID } from "@bibliothecadao/types";
+import { Camera, type Ray, Vector3 } from "three";
+
+import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
+import { HEX_SIZE } from "../constants/scene-constants";
+import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
+import { hudColumnRects } from "../utils/labels/hud-clearance";
+import { placePlates, type OrderLineAsk, type PlateSpot, type PlateThing, type Size } from "./map-plate-layout";
+import type { MapPlate } from "./map-plate-model";
+
+/**
+ * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
+ * above it), and what its plate says.
+ */
+export interface MapPlateInput {
+  entityId: ID;
+  position: Vector3;
+  plate: MapPlate;
+}
+
+/** One manager's view of the layer: its own things, keyed by entity id. */
+export interface MapPlateScope {
+  setLabel(input: MapPlateInput): void;
+  /** Moves a thing's label as it stands, saying the same: a marching army each frame. A thing with none has none. */
+  setPosition(entityId: ID, position: Vector3): void;
+  removeLabel(entityId: ID): void;
+  removeMany(entityIds: Iterable<ID>): void;
+  /** Keeps only the plates whose thing is still placed: the reconcile that hides a model hides its plate too. */
+  retainOnly(entityIds: Iterable<ID>): void;
+  clear(): void;
+  /** Opens this thing's plate: the pointer is on its tile. */
+  setHover(entityId: ID): void;
+  clearHover(): void;
+  dispose(): void;
+}
+
+export type LabelView = "token" | "open";
+
+export interface MapLabelDrawing {
+  style: UiViewStyle;
+  faceOf(plate: MapPlate, view: LabelView, selected: boolean): UiBox;
+  isHidden(): boolean;
+}
+
+interface LabelFace {
+  face: UiBox;
+  size: Size;
+}
+
+interface PlateEntry {
+  key: string;
+  entityId: ID;
+  plate: MapPlate;
+  says: string;
+  position: Vector3;
+  faces: Map<string, LabelFace>;
+}
+
+/** How much a thing's place is worth: yours, then what threatens you. */
+const RELATION_PRIORITY = { own: 60, enemy: 40, ally: 30, neutral: 10 } as const;
+const KIND_PRIORITY = { army: 8, structure: 5 } as const;
+
+const RELAYOUT_MS = 500;
+/** The HUD's bar across the top of the screen: the order line stays under it. */
+const SCREEN_TOP = 56;
+/** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
+const ROUNDING = 1e-9;
+/**
+ * A thing's outline as the pointer meets it: half its breadth, and how far its label point stands over the model's top.
+ * An army is half a tile wide, up to the tallest army as drawn; a structure stands across its tile, up to its roof. The
+ * ground seen between a model's top and its token is the tile behind, and the token takes no pointer (owner,
+ * 2026-10-20: "we click the tile and that's it"), so neither belongs to the thing (owner, 2026-10-27: "right clicking
+ * here I'd expect the army to move").
+ */
+interface Outline {
+  halfWidth: number;
+  overTop: number;
+}
+const OUTLINES: Record<MapPlate["kind"], Outline> = {
+  army: { halfWidth: 0.5, overTop: ARMY_PLATE_HEIGHT - ARMY_MODEL_TOP },
+  structure: { halfWidth: (HEX_SIZE * Math.sqrt(3)) / 2, overTop: PLATE_CLEARANCE },
+};
+
+export class MapPlateLayer {
+  private readonly shown: ReturnType<typeof openGameView>;
+  private readonly entries = new Map<string, PlateEntry>();
+  private spots = new Map<string, PlateSpot>();
+  private hovered: string | null = null;
+  private selected: ID | null = null;
+  /** The hovered thing as it was selected: it rests until the pointer leaves it, and opens on the next hover. */
+  private restingHover: string | null = null;
+  /** A thing hovered whose plate the layout could not open clear of the others: it stays its token. */
+  private closed = new Set<string>();
+  private orderLineAsk: OrderLineAsk | null = null;
+  private orderLineAt: { x: number; y: number } | null = null;
+  private drawnSize: { width: number; height: number } | null = null;
+  private readonly drawn = new Camera();
+  private visible = true;
+  private hidden = false;
+  private contentDirty = true;
+  private layoutDirty = true;
+  private lastViewport = "";
+  private lastLayoutAt = -Infinity;
+  private readonly point = new Vector3();
+
+  constructor(private readonly drawing: MapLabelDrawing) {
+    this.shown = openGameView("labels", drawing.style);
+  }
+
+  public setVisible(visible: boolean): void {
+    if (this.visible === visible) return;
+    this.visible = visible;
+    this.show();
+  }
+
+  public createScope(namespace: string): MapPlateScope {
+    const keyOf = (entityId: ID) => `${namespace}:${entityId}`;
+    const ownKeys = () => [...this.entries.keys()].filter((key) => key.startsWith(`${namespace}:`));
+    return {
+      setLabel: (input) => this.setEntry(keyOf(input.entityId), input),
+      setPosition: (entityId, position) => this.moveEntry(keyOf(entityId), position),
+      removeLabel: (entityId) => this.removeEntries([keyOf(entityId)]),
+      removeMany: (entityIds) => this.removeEntries([...entityIds].map(keyOf)),
+      retainOnly: (entityIds) => {
+        const keep = new Set([...entityIds].map(keyOf));
+        this.removeEntries(ownKeys().filter((key) => !keep.has(key)));
+      },
+      clear: () => this.removeEntries(ownKeys()),
+      setHover: (entityId) => this.setHovered(keyOf(entityId)),
+      clearHover: () => {
+        if (this.hovered?.startsWith(`${namespace}:`)) this.setHovered(null);
+      },
+      dispose: () => this.removeEntries(ownKeys()),
+    };
+  }
+
+  /**
+   * Where the map's order line goes for the tile under the pointer (`ask.at`, on screen): beside the tile, clear of the
+   * opened plates; the tokens under it step aside until it goes (null). Null when no frame was laid out yet.
+   */
+  public placeOrderLine(ask: OrderLineAsk | null): { x: number; y: number } | null {
+    this.orderLineAsk = ask;
+    this.layoutDirty = true;
+    if (this.drawnSize) this.layout(this.drawnSize.width, this.drawnSize.height);
+    return ask && this.orderLineAt;
+  }
+
+  /**
+   * The selected thing's token is ringed in gold, and goes back to rest: its detail is the HUD's panel, so its plate
+   * opens only while it is hovered, as any thing's (owner, 20 October 2026: "on select it goes back to the rest state
+   * and we just open up a detail panel"). Selected under the pointer, it rests too, until the pointer leaves it.
+   */
+  public setSelected(entityId: ID | null): void {
+    if (this.selected === entityId) return;
+    this.selected = entityId;
+    const hovered = this.hovered === null ? undefined : this.entries.get(this.hovered);
+    if (entityId !== null && hovered?.entityId === entityId) this.restingHover = this.hovered;
+    this.invalidate();
+  }
+
+  public update(camera: Camera, width: number, height: number): void {
+    const hidden = this.drawing.isHidden();
+    if (hidden !== this.hidden) {
+      this.hidden = hidden;
+      this.contentDirty = true;
+    }
+    const viewport = `${width}x${height}`;
+    const now = performance.now();
+    camera.updateMatrixWorld();
+    if (
+      !this.contentDirty &&
+      !this.layoutDirty &&
+      viewport === this.lastViewport &&
+      this.drawn.matrixWorld.equals(camera.matrixWorld) &&
+      this.drawn.projectionMatrix.equals(camera.projectionMatrix) &&
+      now - this.lastLayoutAt < RELAYOUT_MS
+    )
+      return;
+    this.lastViewport = viewport;
+    this.drawn.matrixWorld.copy(camera.matrixWorld);
+    this.drawn.matrixWorldInverse.copy(camera.matrixWorldInverse);
+    this.drawn.projectionMatrix.copy(camera.projectionMatrix);
+    this.lastLayoutAt = now;
+    this.drawnSize = { width, height };
+    this.layout(width, height);
+  }
+
+  /**
+   * The label point of the thing the ray meets first (map labels, owner 2026-10-27: "at a certain zoom level I cant get
+   * the hover modal"): the pointer on a model is on its thing at every zoom, not on the tile behind the model, and the
+   * pointer over the model, on the ground it shows there, is on that ground's tile (`OUTLINES`). Null where the ray
+   * meets none.
+   */
+  public thingHitBy(ray: Ray): Vector3 | null {
+    let nearest: { distance: number; position: Vector3 } | null = null;
+    for (const { position, plate } of this.entries.values()) {
+      const distance = outlineHit(ray, position, OUTLINES[plate.kind]);
+      if (distance !== null && (nearest === null || distance < nearest.distance)) nearest = { distance, position };
+    }
+    return nearest?.position ?? null;
+  }
+
+  public dispose(): void {
+    this.entries.clear();
+    this.shown.close();
+  }
+
+  private setEntry(key: string, input: MapPlateInput): void {
+    const says = JSON.stringify(input.plate);
+    if (this.entries.get(key)?.says === says) {
+      this.moveEntry(key, input.position);
+      return;
+    }
+    this.entries.set(key, {
+      key,
+      entityId: input.entityId,
+      plate: input.plate,
+      says,
+      position: input.position.clone(),
+      faces: new Map(),
+    });
+    this.invalidate();
+  }
+
+  private moveEntry(key: string, position: Vector3): void {
+    const entry = this.entries.get(key);
+    if (!entry || entry.position.equals(position)) return;
+    entry.position.copy(position);
+    this.layoutDirty = true;
+  }
+
+  private removeEntries(keys: readonly string[]): void {
+    let removed = false;
+    for (const key of keys) removed = this.entries.delete(key) || removed;
+    if (removed) this.invalidate();
+  }
+
+  private setHovered(key: string | null): void {
+    if (this.hovered === key) return;
+    this.hovered = key;
+    // The pointer left the thing it selected: its next hover opens it.
+    if (key !== this.restingHover) this.restingHover = null;
+    this.invalidate();
+  }
+
+  /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
+  private askedViewOf(entry: PlateEntry): LabelView {
+    return entry.key === this.hovered && entry.key !== this.restingHover ? "open" : "token";
+  }
+
+  /** How a thing is drawn: as it asks, but its token where the layout could not open its plate clear of the others. */
+  private viewOf(entry: PlateEntry): LabelView {
+    return this.closed.has(entry.key) ? "token" : this.askedViewOf(entry);
+  }
+
+  private invalidate(): void {
+    this.contentDirty = true;
+    this.layoutDirty = true;
+  }
+
+  private faceOf(entry: PlateEntry, view: LabelView): LabelFace {
+    const selected = entry.entityId === this.selected;
+    const known = `${view}|${selected}`;
+    let drawn = entry.faces.get(known);
+    if (!drawn) {
+      const face = this.drawing.faceOf(entry.plate, view, selected);
+      const size = sizeWithin(face, Infinity);
+      entry.faces.set(known, (drawn = { face: { ...face, width: size.width }, size }));
+    }
+    return drawn;
+  }
+
+  private show(): void {
+    let isKept = true;
+    this.shown.view.show((width, height) => {
+      if (!isKept) this.forgetFaces();
+      isKept = false;
+      const shown = this.visible && !this.hidden ? [...this.entries.values()] : [];
+      const opened = (entry: PlateEntry) => Number(this.viewOf(entry) === "open");
+      return stack(
+        shown.toSorted((a, b) => opened(a) - opened(b)).map((entry) => this.slot(entry, width, height)),
+        { width, height, untouched: true },
+      );
+    });
+  }
+
+  private forgetFaces(): void {
+    for (const entry of this.entries.values()) entry.faces.clear();
+    this.layoutDirty = true;
+  }
+
+  private slot(entry: PlateEntry, width: number, height: number): UiBox {
+    const { plate, key } = entry;
+    const { watched } = plate;
+    return stack([this.faceOf(entry, this.viewOf(entry)).face], {
+      key,
+      width,
+      height,
+      view: (): UiMove | null => {
+        const spot = this.spots.get(key);
+        if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
+        const { scale } = gameLayers;
+        return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
+      },
+      element: {
+        tag: "div",
+        attributes: {
+          "data-map-label": key,
+          "data-relation": plate.relation,
+          "data-selected": String(entry.entityId === this.selected),
+          ...(watched && { "data-seat": String(watched.seat ?? "none") }),
+        },
+      },
+    });
+  }
+
+  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
+    const placed: { entry: PlateEntry; x: number; y: number }[] = [];
+    for (const entry of this.entries.values()) {
+      this.point.copy(entry.position).project(this.drawn);
+      const x = ((this.point.x + 1) / 2) * width;
+      const y = ((1 - this.point.y) / 2) * height;
+      if (this.point.z < 1 && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
+    }
+    return placed;
+  }
+
+  private layout(width: number, height: number): void {
+    if (this.contentDirty) {
+      this.contentDirty = false;
+      this.show();
+    }
+    this.layoutDirty = false;
+    if (this.arrange(width, height)) this.show();
+  }
+
+  private arrange(width: number, height: number): boolean {
+    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
+      const asked = this.askedViewOf(entry);
+      return {
+        id: entry.key,
+        at: { x, y },
+        token: this.faceOf(entry, "token").size,
+        opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
+        priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
+        // In view however crowded (the owner, 2026-10-20): the selected thing, the player's own armies, what is in battle.
+        keep:
+          entry.entityId === this.selected ||
+          (entry.plate.kind === "army" && entry.plate.relation === "own") ||
+          entry.plate.inBattle === true,
+        openRank: asked === "open" ? 1 : 0,
+      };
+    });
+    const { spots, orderLine, closed } = placePlates(
+      things,
+      { width, height, columns: hudColumnRects(), top: SCREEN_TOP },
+      this.orderLineAsk,
+    );
+    this.orderLineAt = orderLine;
+    this.spots = spots;
+    this.shown.view.invalidate();
+    if (sameKeys(closed, this.closed)) return false;
+    this.closed = closed;
+    return true;
+  }
+}
+
+/**
+ * How far along the ray it meets a thing's outline, or null where it passes by. A model seen from the camera covers the
+ * upright panel through its tile's middle that faces the camera, as wide as the model and from the ground up to its
+ * top: the ray crosses that panel within its breadth of the label point's vertical, and between the ground and the top.
+ * A column round the vertical would also claim the ground seen over the model's head, behind it.
+ */
+const outlineHit = (ray: Ray, labelPoint: Vector3, outline: Outline): number | null => {
+  const { origin, direction } = ray;
+  const across = Math.hypot(direction.x, direction.z);
+  if (across === 0) return null;
+  // The panel faces the ray: its normal is the ray's way across the ground.
+  const facing = ((labelPoint.x - origin.x) * direction.x + (labelPoint.z - origin.z) * direction.z) / across;
+  const distance = facing / across;
+  if (distance < 0) return null;
+  const height = origin.y + direction.y * distance;
+  const aside = Math.hypot(
+    origin.x + direction.x * distance - labelPoint.x,
+    origin.z + direction.z * distance - labelPoint.z,
+  );
+  const top = labelPoint.y - outline.overTop;
+  return height >= -ROUNDING && height <= top + ROUNDING && aside <= outline.halfWidth + ROUNDING ? distance : null;
+};
+
+const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
+  a.size === b.size && [...a].every((key) => b.has(key));

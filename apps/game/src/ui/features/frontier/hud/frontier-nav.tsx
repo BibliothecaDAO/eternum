@@ -69,7 +69,7 @@ export const PhoneTabBar = (state: PlacesState) => {
   const tabs = places.filter((place) => showFeed || place.key !== "feed");
   const toggle = (target: HudSurface) => onSurface(surface === target ? null : target);
   return (
-    <nav aria-label="Places" className="ui-popover frontier-tab-bar pointer-events-auto">
+    <nav aria-label={words.hud.places} className="ui-popover frontier-tab-bar pointer-events-auto">
       {placeTabs}
       {tabs.map((place) => (
         <PlaceTab

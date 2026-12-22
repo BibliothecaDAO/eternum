@@ -147,7 +147,7 @@ export const screenPoint = ([dx, dy]) => [Math.round(VIEWPORT.width / 2 + dx), M
  * button's name, so the name alone does not find it.
  */
 const placeSlotExpression = (word) => `JSON.stringify((() => {
-  const slot = [...document.querySelectorAll('nav[aria-label="Places"] button, [data-hud-menu]')].find(
+  const slot = [...document.querySelectorAll('[aria-label="Places"] button, [data-hud-menu]')].find(
     (button) =>
       button.getAttribute("aria-label") === ${JSON.stringify(word)} ||
       button.lastElementChild?.textContent.trim() === ${JSON.stringify(word)},
@@ -186,16 +186,16 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
   selection: window.__eternumMapSelection ?? null,
   place:
     document.querySelector('[data-place-switch]')?.dataset.place ??
-    document.querySelector('nav[aria-label="Places"] [aria-current="page"]')?.textContent.trim() ??
+    document.querySelector('[aria-label="Places"] [aria-current="page"]')?.textContent.trim() ??
     document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ??
     document.querySelector('[aria-label="Map view"] [role="tab"][aria-selected="true"]')?.textContent.trim() ??
-    ({ world: "Realm", realm: "Map" })[document.querySelector('nav[aria-label="Places"] [data-switch]')?.dataset.switch] ??
+    ({ world: "Realm", realm: "Map" })[document.querySelector('[aria-label="Places"] [data-switch]')?.dataset.switch] ??
     null,
   dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("aria-label")),
   panels: [...document.querySelectorAll("section.ui-panel[aria-label]")]
     .filter((panel) => panel.checkVisibility({ visibilityProperty: true }))
     .map((panel) => panel.getAttribute("aria-label")),
-  pressed: [...document.querySelectorAll('button[aria-pressed="true"], nav[aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
+  pressed: [...document.querySelectorAll('button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
   worldmapDistance: JSON.parse(localStorage.getItem("eternum-camera-zoom") ?? "null")?.state?.worldmapDistance ?? null,
   playable: (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive"),
   timeOrigin: performance.timeOrigin,
@@ -206,7 +206,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
 // an earlier slot) is drawn as a row like an army's, its meter the stamina its army would start on: it is no army.
 const ARMIES_EXPRESSION = `JSON.stringify((() => {
   const stamina = (element) => Number(element.querySelector('[role="meter"]')?.getAttribute("aria-valuenow") ?? NaN);
-  const docked = [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')]
+  const docked = [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')]
     .filter((button) => button.checkVisibility() && !button.disabled && button.getAttribute("aria-label") !== "Deploy")
     .map((button) => ({ label: button.getAttribute("aria-label"), stamina: stamina(button) }));
   const tray = document.querySelector("[data-picked-army]");

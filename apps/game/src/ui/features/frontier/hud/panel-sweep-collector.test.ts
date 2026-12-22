@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { TYPE, VIEW_STYLE } from "@/three/ui/ui-kit";
+import { column, text } from "@/three/ui/ui-node";
+import { UiView } from "@/three/ui/ui-view";
+
 import {
   buildPanelAuditExpression,
   judgePanelGeometry,
@@ -114,6 +119,35 @@ describe("panel sweep in-browser collector", () => {
 
     const verdict = judgePanelGeometry(collect("[data-kit-sheet]"));
     expect(verdict.failures.map((f: { kind: string }) => f.kind)).toEqual(kinds);
+  });
+
+  it("fails a word a page drawn as one scene shortens, though its unseen element holds all of it", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    giveTestPageAnInterfaceSurface();
+    const page = document.createElement("section");
+    page.dataset.kitSheet = "";
+    document.body.append(page);
+    setRect(page, 0, 0, 390, 300);
+    const view = new UiView(page, VIEW_STYLE);
+    const words = (word: string, options = {}) => text(word, TYPE.label, [1, 1, 1, 1], { lines: 1, ...options });
+    view.show(() =>
+      column(
+        [
+          column([words("Gems"), words("Gather gems"), words("Ada Lovelace", { writtenByPlayer: true })], {
+            width: 60,
+          }),
+        ],
+        {
+          align: "start",
+        },
+      ),
+    );
+    const { failures } = judgePanelGeometry(collect("[data-kit-sheet]"));
+    view.dispose();
+    expect(failures.map(({ kind, label }: { kind: string; label: string }) => [kind, label])).toEqual([
+      ["cut-words", "Gather gems"],
+    ]);
   });
 
   it("collects clipped buttons and container spillover while allowing intentional ellipsis", () => {
@@ -258,18 +292,18 @@ describe("panel sweep in-browser collector", () => {
       <div data-hud-form="tablet">
         <section class="ui-frame" aria-label="Menu">
           <div class="ui-frame__body">
-            <button type="button" class="menu-tile">1</button>
-            <button type="button" class="menu-tile">2</button>
-            <button type="button" class="menu-tile">3</button>
-            <button type="button" class="menu-tile">4</button>
-            <button type="button" class="menu-tile">5</button>
+            <button type="button" data-menu-tile>1</button>
+            <button type="button" data-menu-tile>2</button>
+            <button type="button" data-menu-tile>3</button>
+            <button type="button" data-menu-tile>4</button>
+            <button type="button" data-menu-tile>5</button>
           </div>
         </section>
       </div>
     `;
     const menu = document.querySelector("section[aria-label='Menu']")!;
     const menuBody = document.querySelector(".ui-frame__body")!;
-    const tiles = [...document.querySelectorAll(".menu-tile")];
+    const tiles = [...document.querySelectorAll("[data-menu-tile]")];
     setRect(menu, 8, 860, 804, 240);
     setRect(menuBody, 8, 910, 804, 180);
     setMetrics(menuBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 180, scrollHeight: 180 });

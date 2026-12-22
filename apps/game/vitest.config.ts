@@ -66,7 +66,11 @@ export default defineConfig({
     environment: "jsdom",
     environmentMatchGlobs: [
       ["src/three/map-finish.test.ts", "jsdom"],
-      ["src/three/ui/ui-view.test.ts", "jsdom"],
+      ["src/three/ui/**/*.test.ts", "jsdom"],
+      ["src/three/game-ui/*.test.ts", "jsdom"],
+      ["src/three/world-words.test.ts", "jsdom"],
+      ["src/three/managers/hover-label-manager.test.ts", "jsdom"],
+      ["src/three/map-plates/map-plate-layer.test.ts", "jsdom"],
       ["src/three/scenes/hexception-nature-places.test.ts", "jsdom"],
       ["src/three/managers/army-manager.defeated.test.ts", "jsdom"],
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],

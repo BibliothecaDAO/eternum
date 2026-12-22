@@ -19,6 +19,7 @@ import {
   type RendererBackend,
   type RendererDeviceLostEvent,
   type RendererFramePipeline,
+  type RendererPresentation,
   type RendererFallbackReason,
   type RendererView,
 } from "./renderer-backend";
@@ -384,10 +385,19 @@ function renderClearedMainScene(
   finish: SceneFinish,
   pipeline: RendererFramePipeline,
 ): void {
+  renderCleared(renderer, () => finish.render(pipeline.mainScene, pipeline.mainCamera));
+}
+
+function presentPicture(renderer: RendererSurfaceLike, { scene, camera }: RendererPresentation): void {
+  renderer.setRenderTarget?.(null);
+  renderCleared(renderer, () => renderer.render(scene, camera));
+}
+
+function renderCleared(renderer: RendererSurfaceLike, render: () => void): void {
   const previousAutoClear = renderer.autoClear;
   renderer.autoClear = true;
   try {
-    finish.render(pipeline.mainScene, pipeline.mainCamera);
+    render();
   } finally {
     renderer.autoClear = previousAutoClear;
   }
@@ -603,11 +613,12 @@ export function createWebGPURendererBackend(
       if (!renderer || !finish) return;
       const previousTarget = renderer.getRenderTarget?.();
       const previousMRT = renderer.getMRT?.();
-      renderer.setRenderTarget?.(null);
+      renderer.setRenderTarget?.(pipeline.presents?.picture ?? null);
       renderer.setMRT?.(null);
       try {
         renderMainFrameWithRecovery(renderer, finish, pipeline, sizeToView);
         renderRendererOverlayPasses(renderer, pipeline);
+        if (pipeline.presents) presentPicture(renderer, pipeline.presents);
       } finally {
         renderer.setRenderTarget?.(previousTarget ?? null);
         renderer.setMRT?.(previousMRT ?? null);

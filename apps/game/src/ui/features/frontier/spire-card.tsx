@@ -69,12 +69,6 @@ const SELECTED_SPIRE_MODELS = [
 
 type Spire = ExpeditionSpireView;
 
-/**
- * The lit spire on the tile the selection names, with its realm; null otherwise. An army selected on or beside its
- * spire is the army's panel, like an army on any site (owner, 28 October 2026: tapping a tile with his army on it selects
- * the army, whatever site is under it): its spire's card opens from Spire on that panel (SpireButton), or a tap on the
- * spire's tile. The shared Spire reader resolves both the selected card and the map marker.
- */
 export const useSelectedSpire = (): Spire | null => {
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
@@ -89,7 +83,7 @@ export const useSelectedSpire = (): Spire | null => {
   return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
 
-export const useArmySpireStatus = (explorerId: number) => {
+export const useArmySpire = (explorerId: number): (() => void) | null => {
   const { isMapView } = useQuery();
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
@@ -97,26 +91,10 @@ export const useArmySpireStatus = (explorerId: number) => {
     [isMapView, explorerId],
   );
   const spire = useTickSelection(SPIRE_MODELS, select);
-  return spire ? <SpireButton explorerId={explorerId} spire={spire} /> : null;
+  if (!spire) return null;
+  return () =>
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } });
 };
-
-/**
- * The way from an army's panel to its spire's card, while the army stands on or beside the spire: the army stays
- * selected and the card acts for it, as a tap on the spire's tile does.
- */
-const SpireButton = ({ explorerId, spire }: { explorerId: number; spire: Spire }) => (
-  <HudButton
-    kind="primary"
-    icon="spire"
-    onClick={() =>
-      useUIStore
-        .getState()
-        .selectOnMap({ kind: "army", entityId: explorerId, tile: { col: spire.col, row: spire.row } })
-    }
-  >
-    {words.spire.title}
-  </HudButton>
-);
 
 export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const own = isViewerOwner(spire.realm.owner, useAccountAddress());

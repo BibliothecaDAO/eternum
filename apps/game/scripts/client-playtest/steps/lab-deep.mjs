@@ -4,6 +4,7 @@ import { sharedWords, formatExact, formatShort, ResourcesIds, RESOURCE_PRECISION
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces } from "../map-labels.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
@@ -381,9 +382,8 @@ const siteState = ({ key }) => `JSON.stringify((() => {
   const guard = document.querySelector('[data-kit-sheet] [data-deep-guard="beast"]');
   const found = guard?.querySelector("[data-deep-beast] .deep-tile__owner, [data-fight-side='theirs']");
   const beast = found ? found.getAttribute("aria-label") ?? found.textContent : null;
-  const slot = ${sitePlateSlot(JSON.stringify(key))};
-  if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return { sheet, beast, token: null, inView: false };
-  const box = slot.firstElementChild.getBoundingClientRect();
+  const box = ${sitePlateBox(JSON.stringify(key))};
+  if (!box) return { sheet, beast, token: null, inView: false };
   return {
     sheet,
     beast,
@@ -393,8 +393,10 @@ const siteState = ({ key }) => `JSON.stringify((() => {
   };
 })())`;
 
-const sitePlateSlot = (key) =>
-  `document.querySelector('.mp-at[data-key="deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '"]')`;
+const sitePlateBox = (key) =>
+  boxOfFace(
+    `document.querySelector('${labelFace(`deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '`)}')`,
+  );
 
 const namesItsBeast = (line, beast) =>
   beast === null ? line === null : typeof line === "string" && line.startsWith(beast);
@@ -402,9 +404,8 @@ const namesItsBeast = (line, beast) =>
 const DEEP_HELD_SITE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   site: (() => {
-    const slot = ${sitePlateSlot(JSON.stringify(HELD_SITE.key))};
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
-    const token = slot.firstElementChild.getBoundingClientRect();
+    const token = ${sitePlateBox(JSON.stringify(HELD_SITE.key))};
+    if (!token) return null;
     return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)];
   })(),
 })`;
@@ -412,9 +413,9 @@ const DEEP_HELD_SITE_STATE = `JSON.stringify({
 const OPENING_STATE = `JSON.stringify({
   moment: document.querySelector("[data-tutorial-dock]")?.getAttribute("data-tutorial-dock") ?? null,
   lines: [...document.querySelectorAll("[data-tutorial-dock]")].map((node) => node.textContent),
-  places: [...(document.querySelector('nav[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
+  places: [...(document.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map((node) => node.getAttribute("aria-label") ?? node.textContent),
   banner: document.querySelector("[data-daily-quest]")?.textContent ?? "",
-  stores: [...document.querySelectorAll("[data-store-kind], [data-kind]")].map((node) => node.getAttribute("data-store-kind") ?? node.getAttribute("data-kind")),
+  stores: [...document.querySelectorAll("[data-store]")].map((node) => node.getAttribute("data-store")),
 })`;
 
 const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\\/leaderboard|\\/days\\/\\d+\\/ranks/.test(name)))`;
@@ -431,7 +432,7 @@ const RACE_END_STATE = `JSON.stringify((() => {
 const SEASON_ENDING_STATE = `JSON.stringify({
   line: document.querySelector("[data-season-ending]")?.textContent ?? null,
   covered: document.querySelector("[data-cover]") !== null,
-  markers: getComputedStyle(document.getElementById("labelrenderer")).opacity,
+  markers: [...document.querySelectorAll("[data-label-face]")].filter((face) => face.getClientRects().length > 0).length,
 })`;
 
 const RACE_FINISH_WAIT_MS = 60_000;
@@ -448,7 +449,7 @@ const mistBreaksStep = (ending) => ({
     return opening;
   },
   verify: ({ played }) =>
-    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered && played.markers === "0"
+    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered && played.markers === 0
       ? completed(played)
       : failed(
           "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the cards",
@@ -629,18 +630,17 @@ const DEEP_DRAIN_STATE = `JSON.stringify({
   })),
 })`;
 
-const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.mp-at[data-key^="army:"]')].map((slot) => [
-  slot.getAttribute("data-key"),
-  getComputedStyle(slot.querySelector("[style*='--mp-side']") ?? slot.firstElementChild ?? slot).getPropertyValue("--mp-side").trim(),
+const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces("army")}')].map((face) => [
+  ${KEY_OF_FACE}(face),
+  face.dataset.tint,
 ])))`;
 
 const DRAWN_SITES = `JSON.stringify({
   drawn: window.__eternumMapSelection?.drawnSites ?? {},
   rings: window.__eternumMapSelection?.drawnDeepRings ?? [],
   plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.key))}.flatMap((key) => {
-    const slot = ${sitePlateSlot("key")};
-    if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
-    const box = slot.firstElementChild.getBoundingClientRect();
+    const box = ${sitePlateBox("key")};
+    if (!box) return [];
     return [{ key, inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight }];
   }),
 })`;
@@ -675,7 +675,7 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     const ours = rows.find(({ model, value }) => model === "ExplorerTroops" && Number(value.explorer_id) === ${armyId});
     const theirs = rows.find(({ model, value }) => model === "Guard" && Number(value.structure_id) === Number(answer.command.fields.defender_id));
     const count = (row) => (BigInt(row.value.troops.count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US");
-    return ours && theirs && document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-count')?.textContent === count(ours)
+    return ours && theirs && document.querySelector('${labelCount(`army:${armyId}`)}')?.textContent === count(ours)
       && [...document.querySelectorAll('[data-deep-guards] [data-guard-slot] .deep-tile__count')].some((tile) => tile.textContent === count(theirs));
   })()`,
   );

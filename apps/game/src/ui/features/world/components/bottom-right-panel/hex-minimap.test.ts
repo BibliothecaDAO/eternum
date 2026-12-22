@@ -1,7 +1,7 @@
 import { TileOccupier } from "@bibliothecadao/types";
 import type { StructureSpatialRenderable, WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { describe, expect, it } from "vitest";
-import { followMinimapTiles, type MinimapTile } from "./hex-minimap";
+import { followMinimapTiles, type MinimapTile } from "./minimap-plan";
 
 type Projection = Pick<WorldSpatialProjection, "getTiles" | "getStructures">;
 

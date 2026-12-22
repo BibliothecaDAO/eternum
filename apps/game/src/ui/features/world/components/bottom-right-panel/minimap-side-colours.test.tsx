@@ -2,9 +2,11 @@
 import { ContractAddress } from "@bibliothecadao/types";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { plateSideStyle, type PlateWatched } from "@/three/map-plates/map-plate-model";
-import { seatSide, type Side } from "@/tokens";
-import { HexMarker, type MarkerOwner } from "@/ui/design-system/hex-marker";
+import { plateTint, type PlateWatched } from "@/three/map-plates/map-plate-model";
+import { colorOf } from "@/three/ui/ui-node";
+import { HUD_SHEET, seatSide, type Side } from "@/tokens";
+import { HexMarker } from "@/ui/design-system/hex-marker";
+import type { MarkerOwner } from "@/ui/design-system/marker-owner";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { minimapMarkersView } from "./minimap-markers";
 import { GAME_FAMILIES } from "../../../../../../../../config/source/common/native-preset-modes";
@@ -19,23 +21,28 @@ const frameColour = (owner: MarkerOwner) =>
     ),
   )?.[1];
 
+const frameTint = (owner: MarkerOwner) => {
+  const colour = frameColour(owner)!;
+  const role = /^var\(--hud-(.+)\)$/.exec(colour)?.[1];
+  return colorOf(role ? HUD_SHEET[role as keyof typeof HUD_SHEET] : colour);
+};
+
 /** The colour the map's label for the same thing is drawn in. */
-const labelColour = (relation: Side, watched?: PlateWatched) =>
-  (plateSideStyle({ relation, watched }) as Record<string, string>)["--mp-side"];
+const labelColour = (relation: Side, watched?: PlateWatched) => plateTint({ relation, watched });
 
 const watchedSeat = (seat: number | null): PlateWatched => ({ seat, colour: seatSide(seat).colour, mark: null });
 
 describe("the minimap draws each thing in its map label's colour", () => {
   it.each(["own", "ally", "enemy", "neutral"] as const)("a %s thing, to a playing viewer", (side) => {
-    expect(frameColour(side)).toBe(labelColour(side));
+    expect(frameTint(side)).toEqual(labelColour(side));
   });
 
   it.each([0, 3, 30])("a player in seat %s, to a watching viewer", (seat) => {
-    expect(frameColour(`seat-${seat}`)).toBe(labelColour("enemy", watchedSeat(seat)));
+    expect(frameTint(`seat-${seat}`)).toEqual(labelColour("enemy", watchedSeat(seat)));
   });
 
   it("nobody's, to a watching viewer, in grey", () => {
-    expect(frameColour("nobody")).toBe(labelColour("neutral", watchedSeat(null)));
+    expect(frameTint("nobody")).toEqual(labelColour("neutral", watchedSeat(null)));
   });
 });
 

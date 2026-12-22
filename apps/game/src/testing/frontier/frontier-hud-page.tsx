@@ -13,6 +13,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 
+import { openMatchPage, sizeMatchPage } from "../match-page";
 import { labGameProfile } from "./fixture-game";
 import { sellingFragments } from "./fragments-fixture";
 import { LabGame } from "./lab-game";
@@ -49,6 +50,7 @@ export const viewport = (() => {
   return {
     set: (next: number) => {
       width = next;
+      sizeMatchPage(next);
       listeners.forEach((listener) => listener());
     },
   };
@@ -62,8 +64,10 @@ export const keepStore = (store: NativeFactStore) => {
   shownStore = store;
 };
 
+let matchPage: ReturnType<typeof openMatchPage>;
+
 export const remountRoot = () => {
-  root = createRoot(host);
+  root = createRoot(matchPage.web);
 };
 
 const startUrl = window.location.href;
@@ -83,14 +87,14 @@ export const playFrontierHud = () => {
     );
     viewport.set(1440);
     setBlockTimestampSource(() => 350);
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
+    matchPage = openMatchPage(1440);
+    host = matchPage.page;
+    remountRoot();
   });
 
   afterEach(async () => {
     act(() => root.unmount());
-    host.remove();
+    matchPage.close();
     setBlockTimestampSource(null);
     useBlockTimestampStore.setState(useBlockTimestampStore.getInitialState(), true);
     await historySettles();

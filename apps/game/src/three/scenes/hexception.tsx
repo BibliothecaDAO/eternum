@@ -88,7 +88,7 @@ import {
 } from "@/three/utils/navigation";
 import { SceneShortcutManager } from "@/three/utils/shortcuts";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
-import { createPausedLabel, gltfLoader } from "@/three/utils/utils";
+import { gltfLoader } from "@/three/utils/utils";
 import { LeftView } from "@/types";
 import {
   buildableRadius,
@@ -154,13 +154,13 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
 import { localCameraMaxDistance } from "./local-camera-reach";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { HexHoverLabel } from "../utils/labels/hex-hover-label";
+import { hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -262,6 +262,9 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
   }
 };
 
+const HOVERED_BUILDING = "hovered-building";
+const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
+
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
   protected override get hexSpace(): HexSpace {
@@ -310,12 +313,7 @@ export default class HexceptionScene extends HexagonScene {
    * session holds since. None until the first setup draws one.
    */
   private shownRealmId: ID = UNDEFINED_STRUCTURE_ENTITY_ID;
-  private labels: {
-    col: number;
-    row: number;
-    label: CSS2DObject;
-  }[] = [];
-  private hoverLabelManager: HexHoverLabel;
+  private readonly words = new WorldWords();
   private structureStage: RealmLevels | StructureProgress = RealmLevels.Settlement;
   private minesMaterials: Map<number, MeshStandardMaterial> = new Map();
   private structureIndex: number = 0;
@@ -373,7 +371,6 @@ export default class HexceptionScene extends HexagonScene {
     });
     this.scene.add(this.proceduralTerrain.object3d);
     this.mode = getGameModeConfig();
-    this.hoverLabelManager = new HexHoverLabel(this.scene);
 
     this.ambienceSystem = new HexceptionAmbienceSystem(this.scene);
     this.applyAmbienceAppearance();
@@ -725,18 +722,7 @@ export default class HexceptionScene extends HexagonScene {
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
     const realmChanged = !this.isInitialized || this.lastRealmKey !== realmKey;
 
-    if (realmChanged) {
-      this.labels.forEach((label) => {
-        this.scene.remove(label.label);
-      });
-      this.labels = [];
-    } else {
-      this.labels.forEach((label) => {
-        if (label.label.parent !== this.scene) {
-          this.scene.add(label.label);
-        }
-      });
-    }
+    if (realmChanged) this.words.clear();
 
     if (realmChanged) {
       const realmGeneration = this.advanceRealmGeneration();
@@ -807,11 +793,8 @@ export default class HexceptionScene extends HexagonScene {
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
     this.flushPendingLocalZoomPersist();
 
-    this.labels.forEach((label) => {
-      this.scene.remove(label.label);
-    });
-
     this.clearHoverLabel();
+    this.words.hide();
 
     // Note: Don't clean up shortcuts here - they should persist across scene switches
     // Shortcuts will be cleaned up when the scene is actually destroyed
@@ -823,8 +806,7 @@ export default class HexceptionScene extends HexagonScene {
     this.models.dispose();
     window.clearTimeout(this.newRingTimer);
     this.advanceRealmGeneration();
-    this.clearHoverLabel();
-    this.hoverLabelManager.dispose();
+    this.words.dispose();
 
     this.controls.removeEventListener("change", this.handleLocalZoomControlsChange);
     this.cancelPendingLocalZoomPersist();
@@ -991,25 +973,31 @@ export default class HexceptionScene extends HexagonScene {
       );
 
     if (production) {
-      this.hoverLabelManager.update(position, {
-        kind: "resource",
-        buildingName,
-        resourceId: producedResource as ResourcesIds,
-        resourceName: resourceName(producedResource as ResourcesIds, configManager.isFrontier()),
-        isActive: production.isProducing,
-      });
+      this.sayOverPlot(
+        HOVERED_BUILDING,
+        position,
+        hoveredBuildingFace({
+          kind: "resource",
+          buildingName,
+          resourceId: producedResource as ResourcesIds,
+          resourceName: resourceName(producedResource as ResourcesIds, configManager.isFrontier()),
+          isActive: production.isProducing,
+        }),
+      );
       return;
     }
 
-    this.hoverLabelManager.update(position, {
-      kind: "building",
-      buildingName,
-    });
+    this.sayOverPlot(HOVERED_BUILDING, position, hoveredBuildingFace({ kind: "building", buildingName }));
   }
 
   private clearHoverLabel(): void {
-    this.hoverLabelManager.clear();
+    this.words.drop(HOVERED_BUILDING);
   }
+
+  private sayOverPlot(key: string, plot: Vector3, face: WordsFace): void {
+    this.words.say(key, plot.clone().setY(plot.y + 1), face);
+  }
+
   protected onHexagonRightClick(event: MouseEvent, hexCoords: HexPosition | null): void {
     void event;
     void hexCoords;
@@ -1723,31 +1711,9 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private reconcilePausedBuildingLabel(building: HexceptionBuilding): void {
-    const hasPausedLabel = this.labels.some((label) => label.col === building.col && label.row === building.row);
-    if (building.paused && !hasPausedLabel) {
-      this.addPausedLabelToBuilding(building);
-      return;
-    }
-    if (!building.paused) {
-      this.removePausedLabelFromBuilding(building);
-    }
-  }
-
-  addPausedLabelToBuilding(building: { col: number; row: number; matrix: any }) {
-    const pausedDiv = createPausedLabel();
-    const pausedLabel = new CSS2DObject(pausedDiv);
-    pausedLabel.position.setFromMatrixPosition(building.matrix);
-    pausedLabel.position.y += 1;
-    this.scene.add(pausedLabel);
-    this.labels.push({ col: building.col, row: building.row, label: pausedLabel });
-  }
-
-  removePausedLabelFromBuilding(building: { col: number; row: number }) {
-    const index = this.labels.findIndex((label) => label.col === building.col && label.row === building.row);
-    if (index >= 0) {
-      this.scene.remove(this.labels[index].label);
-      this.labels.splice(index, 1);
-    }
+    if (!building.paused) return this.words.drop(pausedKey(building));
+    if (this.words.has(pausedKey(building))) return;
+    this.sayOverPlot(pausedKey(building), new Vector3().setFromMatrixPosition(building.matrix), pausedFace);
   }
 
   removeCastleFromScene() {
@@ -1948,7 +1914,7 @@ export default class HexceptionScene extends HexagonScene {
 
   removeBuilding(innerCol: number, innerRow: number) {
     const key = `${innerCol},${innerRow}`;
-    this.removePausedLabelFromBuilding({ col: innerCol, row: innerRow });
+    this.words.drop(pausedKey({ col: innerCol, row: innerRow }));
     const instance = this.buildingInstances.get(key);
     if (instance) {
       this.scene.remove(instance);
@@ -2045,6 +2011,7 @@ export default class HexceptionScene extends HexagonScene {
 
   update(deltaTime: number) {
     super.update(deltaTime);
+    this.words.follow(this.camera);
     if (this.animationsPaused) return;
     this.updateSettlementPresentations(deltaTime);
     this.buildingMixers.forEach((mixer) => {
@@ -2056,10 +2023,6 @@ export default class HexceptionScene extends HexagonScene {
     const cycleProgress = this.state.cycleProgress || 0;
     this.ambienceSystem?.setTimeProgress(cycleProgress);
     this.ambienceSystem?.update(deltaTime);
-  }
-
-  public hasActiveLabelAnimations(): boolean {
-    return this.hoverLabelManager.hasActiveLabel();
   }
 }
 

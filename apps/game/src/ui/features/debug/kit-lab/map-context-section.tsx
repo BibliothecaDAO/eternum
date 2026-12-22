@@ -1,7 +1,4 @@
-import { siteName, troopName } from "@bibliothecadao/types";
-import { Token } from "@/three/map-plates/map-plate-token";
-import { Plate } from "@/three/map-plates/map-plates";
-import { plateSideStyle, type ArmyPlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
+import { troopName } from "@bibliothecadao/types";
 import { Icon, SvgIcon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { HudBubble, HudMenu, HudMinimapFrame, HudTierChip } from "@/ui/design-system/kit/hud-elements";
@@ -19,40 +16,6 @@ import { Element } from "./sheet-element";
  * elements as the rest of the sheet. world's map overlay study (hex highlights, paths, ownership colours) joins here.
  */
 
-const REALM: StructurePlate = {
-  kind: "structure",
-  relation: "own",
-  owner: "djizus",
-  name: "Sangsang",
-  named: true,
-  guards: [
-    { type: "knight", tier: 1, count: 800 },
-    { type: "paladin", tier: 3, count: 120 },
-  ],
-  arrivals: [{ troops: { type: "paladin", tier: 2, count: 300 }, secondsLeft: 780 }],
-  icon: "realm",
-};
-const ENEMY_ARMY: ArmyPlate = {
-  kind: "army",
-  relation: "enemy",
-  owner: "Moonhand",
-  homeName: "Xeswet",
-  troops: { type: "paladin", tier: 3, count: 300 },
-  stamina: { current: 84, max: 150, perExplore: 20 },
-};
-const CAMP: StructurePlate = {
-  kind: "structure",
-  relation: "neutral",
-  owner: "The Vanguard",
-  name: "Camp",
-  named: false,
-  place: siteName(7 * 2 ** 32 + 41),
-  reward: "640 Labor",
-  guards: [{ type: "archer", tier: 1, count: 250 }],
-  arrivals: [],
-  icon: "camp",
-};
-
 const step = (actionType: ActionType, staminaCost?: number) => ({ hex: { col: 0, row: 0 }, actionType, staminaCost });
 /** The order line as the game writes it (orderTip), for an order or a refusal. */
 const line = (order: Partial<Parameters<typeof orderTip>[0]>) => {
@@ -68,28 +31,6 @@ const line = (order: Partial<Parameters<typeof orderTip>[0]>) => {
   });
   return tip ? <LabTip line={tip.line} cost={tip.cost ?? undefined} /> : null;
 };
-
-/** A thing as the plate layer draws it, standing in the page: its token, or its plate opened. */
-const PlateAt = ({
-  plate,
-  open = false,
-  selected = false,
-}: {
-  plate: StructurePlate | ArmyPlate;
-  open?: boolean;
-  selected?: boolean;
-}) => (
-  <div className="mp !static !overflow-visible">
-    <div
-      className="mp-at !static"
-      data-relation={plate.relation}
-      data-selected={selected}
-      style={plateSideStyle(plate)}
-    >
-      {open ? <Plate plate={plate} /> : <Token plate={plate} />}
-    </div>
-  </div>
-);
 
 /** A stand-in for the map under one element: the lore's mist, darkened as the world map is under the HUD. */
 const OnMap = ({ name, when, children }: { name: string; when: string; children: ReactNode }) => (
@@ -249,24 +190,10 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
             name="Action bubbles"
             when="Around the selected realm or army: its orders as bubbles, a count to act on as a badge."
           >
-            <PlateAt plate={REALM} selected />
             <div className="flex gap-3">
               <HudBubble icon="military" word="Military" count={2} />
               <HudBubble icon="transfer" word="Transfer" />
               <HudBubble icon="build" word="Build" />
-            </div>
-          </OnMap>
-          <OnMap
-            name="Plates"
-            when="Over every realm, army, camp and rift: its token at rest, its plate in the token's place on hover."
-          >
-            <div className="flex items-end gap-3">
-              <PlateAt plate={CAMP} />
-              <PlateAt plate={CAMP} open />
-            </div>
-            <div className="flex items-end gap-3">
-              <PlateAt plate={ENEMY_ARMY} />
-              <PlateAt plate={ENEMY_ARMY} open />
             </div>
           </OnMap>
           <OnMap
@@ -306,7 +233,6 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
             when="On the tile troops are marching to: what arrives and when; the realm's plate says it on hover too."
           >
             <ArrivalMarker />
-            <PlateAt plate={REALM} open />
           </OnMap>
         </div>
         <Minimap />
@@ -315,10 +241,10 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
     }
     today={
       <span className="text-sm text-white/70">
-        Today: bubbles (world/hud/action-bubbles.tsx, HudBubble), plates (three/map-plates), the order line
-        (three/scenes/worldmap-order-tip.tsx), the structure menu (three/scenes/context-menu, its own look), the deploy
-        picker (military/components/army-deployment-picker.tsx), arrivals only inside panels (incoming-caravans.tsx).
-        The minimap (world/components/bottom-right-panel/hex-minimap.tsx) draws biome colours, cyan and orange dots,
+        Today: bubbles (world/hud/action-bubbles.tsx, HudBubble), the order line (three/scenes/worldmap-order-tip.tsx),
+        the structure menu (three/scenes/context-menu, its own look), the deploy picker
+        (military/components/army-deployment-picker.tsx), arrivals only inside panels (incoming-caravans.tsx). The
+        minimap (world/components/bottom-right-panel/hex-minimap.tsx) draws biome colours, cyan and orange dots,
         HexMarker's own side colours (yours green, an ally blue). Each is styled on its own; here they share the sheet.
       </span>
     }

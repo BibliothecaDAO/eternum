@@ -376,7 +376,7 @@
   const watchRestyles = () => {
     restyleWatch ??= new MutationObserver((records) => {
       for (const record of records) {
-        if (record.target.closest?.("#labelrenderer")) continue;
+        if (record.target.closest?.('[data-game-layer="labels"]')) continue;
         tally(restyled, describeElement(record.target));
       }
     });
@@ -453,12 +453,13 @@
   };
   raw.requestAnimationFrame(onFrame);
 
-  // Every map label is drawn inside #labelrenderer, whichever renderer draws it; its element count is what they cost the
-  // page's layout and style work.
-  const labelNodes = () => document.getElementById("labelrenderer")?.getElementsByTagName("*").length ?? null;
+  const labelNodes = () =>
+    document.querySelector('[data-game-layer="labels"]')?.getElementsByTagName("*").length ?? null;
   // The selected army's stamina as its plate reads it ("Stamina 84 of 150"), or null while no army plate is selected.
   const selectedPlateStamina = () => {
-    const label = document.querySelector('[data-selected="true"] .mp-stamina')?.getAttribute("aria-label");
+    const label = document
+      .querySelector('[data-map-label][data-selected="true"] [data-label-stamina]')
+      ?.getAttribute("aria-label");
     const reading = label ? /^Stamina ([\d,]+) of/.exec(label) : null;
     return reading ? Number(reading[1].replaceAll(",", "")) : null;
   };

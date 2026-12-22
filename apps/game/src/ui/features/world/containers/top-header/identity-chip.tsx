@@ -29,7 +29,7 @@ import { LEADERBOARD_POPOVER_ID, LeaderboardSurface } from "@/ui/features/social
 import { useSocialStore } from "@/ui/features/social/components/use-social-store";
 import { words } from "@/ui/design-system/kit/words";
 
-const useIdentityChipState = (): IdentityChipState => {
+export const useIdentityChipState = (): IdentityChipState => {
   const identity = useIdentitySession();
   const gameplayAddress = useAccountStore((state) => state.account?.address ?? null);
   const provisioningError = useAccountStore((state) => state.provisioningError);
@@ -248,7 +248,7 @@ export const playerReadings = (name: string) => [
   </span>,
 ];
 
-const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player" | "loading">): string => {
+export const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player" | "loading">): string => {
   switch (kind) {
     case "spectating":
       return "Spectating";
@@ -321,7 +321,7 @@ const SpectatingPanel = ({ state }: { state: Extract<IdentityChipState, { kind: 
 };
 
 /** Re-enters the active game in play intent: its entry takes the booted game over without the spectate flag. */
-const useEnterActiveGameAsPlayer = () => {
+export const useEnterActiveGameAsPlayer = () => {
   const navigate = useNavigate();
 
   return useCallback(() => {

@@ -6,6 +6,7 @@ import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { openOrderSendGate } from "../browser-session.mjs";
 import { judgeHudLayout } from "../hud-layout.mjs";
+import { labelCount } from "../map-labels.mjs";
 import {
   BURST_SELECT_WAIT_MS,
   ENTER_ON_MAP,
@@ -206,13 +207,13 @@ function seasonReadAndClosed({ played }) {
 
 const seasonBoardTitle = (desktop) => wordAt(desktop ? "seasonBoard.title" : "seasonBoard.phoneTitle");
 
-const WHEAT_STORE = '.frontier-realm-card [data-store="wheat"]';
+const WHEAT_STORE = 'section[aria-label="Realm"] [data-store="wheat"]';
 
 async function openAndCloseWheatStore({ browser }) {
   const card = () => browser.read(`Boolean(document.querySelector('[data-store-card="wheat"]'))`);
   const store = () => browser.read(`Boolean(document.querySelector(${JSON.stringify(WHEAT_STORE)}))`);
   browser.read(
-    `(() => { if (!document.querySelector('.frontier-realm-card')) document.querySelector('.frontier-bar button.frontier-stock-chips')?.click(); return true; })()`,
+    `(() => { if (!document.querySelector('section[aria-label="Realm"]')) document.querySelector('[data-frame-realm]')?.click(); return true; })()`,
   );
   await readUntil(store, Boolean, SHEET_WAIT_MS);
   browser.run(["click", WHEAT_STORE]);
@@ -345,9 +346,7 @@ function equipShown({ played }) {
 export function armyManagementSteps() {
   let armyId;
   const count = (browser) =>
-    browser.read(
-      `JSON.stringify(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-count')?.textContent ?? null)`,
-    );
+    browser.read(`JSON.stringify(document.querySelector('${labelCount(`army:${armyId}`)}')?.textContent ?? null)`);
   const press = async (browser, verb, asked = false) => {
     const within = asked ? '[data-kit-sheet] [role="alertdialog"]' : "[data-kit-sheet]";
     const button = await readUntil(() => browser.read(sheetButton(`^${verb}$`, within)), Boolean, SHEET_WAIT_MS);

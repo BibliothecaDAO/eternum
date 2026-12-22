@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
@@ -9,6 +9,8 @@ import {
   resolveWorldmapCameraPitchRadians,
   WORLDMAP_CAMERA_ZOOM,
 } from "../scenes/worldmap-camera-view-profile";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
@@ -50,16 +52,14 @@ const groundUnder = (camera: PerspectiveCamera, point: Vector3) => {
   return ray.origin.clone().addScaledVector(ray.direction, -ray.origin.y / ray.direction.y);
 };
 
-/** Every layer a test made: each owns a React root, unmounted (a microtask after dispose) before the test's page goes. */
+beforeAll(giveTestPageAnInterfaceSurface);
+
 const layers: MapPlateLayer[] = [];
-afterEach(async () => {
-  layers.splice(0).forEach((layer) => layer.dispose());
-  await Promise.resolve();
-});
+afterEach(() => layers.splice(0).forEach((layer) => layer.dispose()));
 
 /** The layer with an army whose label point stands over each tile: as the army manager sets its label. */
 const layerWith = (...tiles: Vector3[]) => {
-  const layer = new MapPlateLayer(() => null);
+  const layer = new MapPlateLayer(mapLabelDrawing("frontier"));
   layers.push(layer);
   const armies = layer.createScope("army");
   tiles.forEach((tile, index) =>
@@ -124,7 +124,7 @@ const site: StructurePlate = {
 /** A model 1.2 tall on its tile, its label point over its roof as the structure manager sets it. */
 const SITE_TOP = 1.2;
 const layerWithSite = (tile: Vector3) => {
-  const layer = new MapPlateLayer(() => null);
+  const layer = new MapPlateLayer(mapLabelDrawing("frontier"));
   layer
     .createScope("structure")
     .setLabel({ entityId: 9, position: tile.clone().setY(SITE_TOP + PLATE_CLEARANCE), plate: site });

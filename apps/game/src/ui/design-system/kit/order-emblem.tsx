@@ -21,7 +21,7 @@ export const OrderEmblem = ({
 
 type RealmAllegiance = { aspect: AspectId; order: { name: string; crest: IconMeaning } | undefined };
 
-const realmAllegiance = (orderId: number | undefined, homeAspect?: AspectId | null): RealmAllegiance | null => {
+export const realmAllegiance = (orderId: number | undefined, homeAspect?: AspectId | null): RealmAllegiance | null => {
   const aspect = realmOrderAspect(orderId, homeAspect);
   if (aspect === null) {
     if (import.meta.env.DEV) console.error("realm_without_aspect", { order: orderId ?? null });
@@ -55,21 +55,6 @@ export const RealmAspectLine = ({
     >
       <AspectMark aspect={allegiance.aspect} size={size} decorative />
       <span className="truncate">{aspectName(allegiance.aspect)}</span>
-    </span>
-  );
-};
-
-export const RealmAspectMark = ({ orderId, size = 24 }: { orderId: number | undefined; size?: number }) => {
-  const allegiance = realmAllegiance(orderId);
-  if (!allegiance) return null;
-  return (
-    <span
-      className="inline-flex shrink-0"
-      data-realm-aspect={allegiance.aspect}
-      data-tip={allegiance.order?.name}
-      data-tip-icon={allegiance.order?.crest}
-    >
-      <AspectMark aspect={allegiance.aspect} size={size} />
     </span>
   );
 };

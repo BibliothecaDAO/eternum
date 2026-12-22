@@ -4,11 +4,10 @@ import type { MapControls } from "three/addons/controls/MapControls.js";
 import { createRendererControlBridgeRuntime } from "./renderer-control-bridge-runtime";
 import { createRendererEffectsBridgeRuntime } from "./renderer-effects-bridge-runtime";
 import { createRendererEffectsRuntime } from "./renderer-effects-runtime";
-import type { RendererLabelRuntime } from "./renderer-label-runtime";
 import { createRendererMonitoringRuntime } from "./renderer-monitoring-runtime";
 import { createRendererRouteRuntime } from "./renderer-route-runtime";
 import { createRendererRuntimeAssembly } from "./renderer-runtime-assembly";
-import type { RendererBackend } from "./renderer-backend";
+import type { GameInterface } from "./game-ui/game-interface";
 import type { RendererSessionRuntime } from "./renderer-session-runtime";
 import type { RendererSupportRuntimeRegistry } from "./renderer-support-runtime-registry";
 import { getContactShadowResources } from "./utils/contact-shadow";
@@ -19,14 +18,11 @@ import type WorldmapScene from "@/three/scenes/worldmap";
 import type { TransitionManager } from "@/three/managers/transition-manager";
 import type { RendererSurfaceLike } from "./renderer-backend";
 
-type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
-
 export interface GameRendererRuntimeState {
-  backend?: RendererBackendRuntime;
+  display?: GameInterface;
   controls?: MapControls;
   hexceptionScene?: HexceptionScene;
   hudScene?: HUDScene;
-  labelRuntime?: RendererLabelRuntime;
   renderer?: RendererSurfaceLike;
   sceneManager?: SceneManager;
   transitionManager?: TransitionManager;
@@ -69,9 +65,6 @@ function createGameRendererControlBridgeRuntime(input: CreateGameRendererRuntime
   return createRendererControlBridgeRuntime({
     createFolder: input.createFolder,
     getRenderer: () => input.resolveRuntimeState().renderer,
-    markLabelsDirty: () => {
-      input.resolveRuntimeState().labelRuntime?.markDirty();
-    },
     moveCameraToColRow: (col, row, duration) => {
       // The dev tools type a scene hex: a normalized map position.
       input
@@ -96,7 +89,7 @@ function createGameRendererEffectsBridgeRuntime(input: CreateGameRendererRuntime
       const runtimeState = input.resolveRuntimeState();
 
       return createRendererEffectsRuntime({
-        backend: runtimeState.backend as RendererBackendRuntime,
+        display: runtimeState.display as GameInterface,
         scenes: {
           hexceptionScene: runtimeState.hexceptionScene as HexceptionScene,
           worldmapScene: runtimeState.worldmapScene as WorldmapScene,
@@ -126,9 +119,6 @@ function createGameRendererRouteRuntime(input: CreateGameRendererRuntimeAssembly
       input.resolveRuntimeState().transitionManager?.fadeIn();
     },
     getCurrentScene: () => input.resolveRuntimeState().sceneManager?.getCurrentScene(),
-    markLabelsDirty: () => {
-      input.resolveRuntimeState().labelRuntime?.markDirty();
-    },
     moveCameraForScene: () => {
       input.resolveRuntimeState().sceneManager?.moveCameraForScene();
     },

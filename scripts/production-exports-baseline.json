@@ -42,7 +42,6 @@
   "apps/game/src/three/managers/strategic-marker-layer.ts": 1,
   "apps/game/src/three/managers/structure-label-state.ts": 1,
   "apps/game/src/three/map-plates/map-plate-layout.ts": 1,
-  "apps/game/src/three/map-plates/map-plate-token.tsx": 1,
   "apps/game/src/three/perf/renderer-gpu-telemetry.ts": 1,
   "apps/game/src/three/render-profile.ts": 1,
   "apps/game/src/three/renderer-build-mode.ts": 1,

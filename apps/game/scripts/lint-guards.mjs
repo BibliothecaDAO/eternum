@@ -40,6 +40,7 @@ import {
   vacuousCheckGuardConfigs,
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
+import { INTERFACE_KIT_RULE, interfaceKitGuardConfigs } from "./interface-kit-guards.mjs";
 import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
@@ -159,22 +160,6 @@ const CHOSEN_IS_THE_KIT_PICK = [
       ":matches(Literal[value=/(^|\\s)(ring|outline|outline-offset)-[0-9]/], TemplateElement[value.raw=/(^|\\s)(ring|outline|outline-offset)-[0-9]/])",
     message:
       "A chosen thing wears the kit's ring: give it `ui-pick` and aria-pressed (or data-selected), not a ring or outline of its own.",
-  },
-];
-
-const QUEST_PANEL_IS_THE_KIT = [
-  {
-    selector:
-      "JSXAttribute[name.name='className'] :matches(Literal[value=/stamp|claim/i], TemplateElement[value.raw=/stamp|claim/i])",
-    message: "A claim or a stamp is the kit's: HudQuestClaim or HudQuestDone, never a class of its own.",
-  },
-  {
-    selector: ":matches(Literal[value=/(^|\\s)ui-quest/], TemplateElement[value.raw=/(^|\\s)ui-quest/])",
-    message: "A quest or lesson card is HudQuestPanel and its parts, never the kit's classes by hand.",
-  },
-  {
-    selector: "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed)$/]",
-    message: "Claim and Claimed are said by HudQuestClaim and HudQuestDone alone.",
   },
 ];
 
@@ -322,7 +307,7 @@ const ONE_ACT_ENVIRONMENT = [
 const ONE_HISTORY_PATH = ["pushState", "replaceState"].map((property) => ({
   property,
   message:
-    "The page moves through pushPage (sheet-closes), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
+    "The page moves through pushPage (page-layers), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
 }));
 
 const eslint = new ESLint({
@@ -371,7 +356,6 @@ const eslint = new ESLint({
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
-          ...QUEST_PANEL_IS_THE_KIT,
         ],
       },
     },
@@ -417,6 +401,7 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...rawButtonGuardConfigs,
+    ...interfaceKitGuardConfigs,
     ...nativeRevisionGuardConfigs,
     ...labCopyGuardConfigs,
     ...vacuousCheckGuardConfigs,
@@ -428,7 +413,7 @@ const eslint = new ESLint({
       ignores: [
         "**/*.test.{ts,tsx}",
         "apps/game/src/testing/frontier/frontier-hud-page.tsx",
-        "apps/game/src/ui/design-system/kit/sheet-closes.tsx",
+        "apps/game/src/utils/page-layers.ts",
       ],
       rules: { "no-restricted-properties": ["error", ...ONE_HISTORY_PATH] },
     },
@@ -449,6 +434,7 @@ const BASELINES = [
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: RAW_BUTTON_RULE, file: "raw-buttons-baseline.json", flag: "--write-raw-buttons-baseline" },
+  { rule: INTERFACE_KIT_RULE, file: "interface-kit-baseline.json", flag: "--write-interface-kit-baseline" },
   { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
   { rule: LAB_COPY_RULE, file: "lab-copies-baseline.json", flag: "--write-lab-copies-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },

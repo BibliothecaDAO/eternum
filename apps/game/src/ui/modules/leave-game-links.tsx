@@ -13,7 +13,7 @@ interface LeaveGameLink {
 
 export const useHowToPlay = (): string => HOW_TO_PLAY_BY_MODE[useGameModeConfig().id];
 
-const guideLink = (guide: string): LeaveGameLink => ({ icon: "guide", title: words.profile.guide, href: guide });
+export const guideLink = (guide: string): LeaveGameLink => ({ icon: "guide", title: words.profile.guide, href: guide });
 
 const leaveGameLinks = (guide: string): readonly LeaveGameLink[] => [
   guideLink(guide),

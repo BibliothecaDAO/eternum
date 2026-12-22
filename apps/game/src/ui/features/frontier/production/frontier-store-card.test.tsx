@@ -1,6 +1,6 @@
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readExpeditionRules, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -10,7 +10,12 @@ import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-pol
 import { InGame } from "@/testing/in-game";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
-import { FrontierStoreCard } from "./frontier-store-card";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { hudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { UiView } from "@/three/ui/ui-view";
+import { storeCard } from "../frame/store-card";
+import { useStoreCard } from "./frontier-store-card";
 import { words } from "@/ui/design-system/kit/words";
 
 const context = { store: null as NativeFactStore | null };
@@ -19,6 +24,21 @@ vi.mock("../frontier-home", async (original) => ({
   ...(await original<typeof import("../frontier-home")>()),
   useGoToFrontierPlace: () => vi.fn(),
 }));
+
+const LOOK = hudLook("frontier", false);
+
+const DrawnStoreCard = ({ facts }: { facts: Parameters<typeof useStoreCard> }) => {
+  const card = useStoreCard(...facts)!;
+  const surface = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const view = new UiView(surface.current!, kitOf(LOOK).viewStyle);
+    view.show((width) => storeCard(LOOK, card, width));
+    return () => view.dispose();
+  }, [card]);
+  return <div ref={surface} />;
+};
+
+beforeEach(giveTestPageAnInterfaceSurface);
 
 afterEach(() => {
   setBlockTimestampSource(null);
@@ -59,12 +79,12 @@ it("keeps an open barracks figure fixed while local time passes, and moves it at
         inGame(
           <>
             <BlockTimestampPoller />
-            <FrontierStoreCard realm={row} rules={rules} store="troops" onDone={() => {}} />
+            <DrawnStoreCard facts={[rules, row, "troops", () => {}]} />
           </>,
         ),
       ),
     );
-    const troopRow = () => host.querySelector("[data-store-card='troops']")!.closest("section")!.textContent;
+    const troopRow = () => host.querySelector("[data-store-card='troops']")!.textContent;
     expect(troopRow()).toContain("420");
     act(() => vi.advanceTimersByTime(1000));
     expect(troopRow()).toContain("420");
@@ -90,7 +110,7 @@ it("shows the level of Fields on the wheat store once the realm has researched i
   const root = createRoot(host);
   const levelShown = () => host.querySelector("[data-store-card='wheat']")!.textContent!;
   try {
-    act(() => root.render(inGame(<FrontierStoreCard realm={row} rules={rules} store="wheat" onDone={() => {}} />)));
+    act(() => root.render(inGame(<DrawnStoreCard facts={[rules, row, "wheat", () => {}]} />)));
     expect(levelShown()).not.toContain(words.researchTree.level(3));
     act(() => store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 3)] as never));
     expect(levelShown()).toContain(words.researchTree.level(3));

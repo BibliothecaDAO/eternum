@@ -28,7 +28,8 @@ import { requireActiveGameClient } from "@/sync/active-game-client";
 
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { DestroyBuildingButton } from "./destroy-building-button";
-import { followMinimapTiles, HexMinimap, type MinimapTile } from "./hex-minimap";
+import { HexMinimap } from "./hex-minimap";
+import { followMinimapTiles, type MinimapTile } from "./minimap-plan";
 import { presentedMineKind } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { toast } from "@/ui/features/event-feed/notify";

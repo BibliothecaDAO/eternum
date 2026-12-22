@@ -37,7 +37,8 @@ import { AttackStamina, FightArena } from "../sites/fight-side";
 import { BeastMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import type { DeepSiteFight } from "../sites/site-card-plan";
 import type { ArmyStaminaCosts } from "../deploy/troop-figures";
-import { UnitDetailsTrigger, type UnitRelicBoost } from "../troops/unit-details-popover";
+import type { UnitRelicBoost } from "../troops/unit-details";
+import { UnitDetailsTrigger } from "../troops/unit-details-popover";
 
 import { hasTransferLoadout, troopTransferOutcome, type TransferBody } from "@bibliothecadao/eternum";
 import {

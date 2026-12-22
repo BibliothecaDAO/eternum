@@ -9,13 +9,13 @@ import {
   formatPercent,
   formatShort,
   formatShortDuration,
-  readTypedNumber,
   typedNumberText,
   formatAmount,
   formatCharge,
   resourceName,
   type ResourcesIds,
 } from "@bibliothecadao/types";
+import { readTypedAmount } from "@/utils/typed-amount";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
@@ -262,24 +262,6 @@ export const HudField = forwardRef<
 HudField.displayName = "HudField";
 
 /**
- * Whole units typed into an amount field, read as the game has always read them: a sign, digits and thousands commas,
- * the whole part only ("1.5" is 1), held between `min` and `max` ("-500" is 0). Nothing typed yet is null.
- */
-const parseWholeAmount = (text: string, min: number, max: number): number | null =>
-  heldBetween(readTypedNumber(text, { whole: true }), min, max);
-
-/**
- * A number with its fraction typed into a decimal field (a price, a swap), read as the game has always read it: a
- * sign, digits, thousands commas and a fraction, at most `max`, and below `min` only as `min` ("-2" is 0). Nothing
- * typed yet is null; anything else that holds no number is `min`.
- */
-const parseDecimalAmount = (text: string, min: number, max: number): number | null =>
-  heldBetween(readTypedNumber(text), min, max);
-
-const heldBetween = (typed: number | null, min: number, max: number): number | null =>
-  typed === null ? null : Math.min(Math.max(Number.isNaN(typed) ? min : typed, min), max);
-
-/**
  * The one amount input every amount element types into: whole units, formatted. A decimal one keeps what is typed on
  * screen while it has focus, so a fraction can be typed one digit at a time ("0." stays "0."). A cleared field is its
  * least, `min`: it says so at once and stays blank while it has focus, so its caller never still holds the amount it
@@ -321,7 +303,7 @@ export const AmountInput = ({
         autoFocus={autoFocus}
         onChange={(event) => {
           const text = event.target.value;
-          const amount = decimals ? parseDecimalAmount(text, min, max) : parseWholeAmount(text, min, max);
+          const amount = readTypedAmount(text, { min, max, decimals });
           if (amount === null) setDraft("");
           else setDraft(decimals ? (typedNumberText(text) ?? formatTypedNumber(amount)) : null);
           onChange(amount ?? min);
@@ -1001,7 +983,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 type DialTone = ClockTone | "good";
 
-export const HudDial = ({
+const HudDial = ({
   size = "md",
   share,
   tone,
@@ -1041,7 +1023,7 @@ export const HudDial = ({
   );
 };
 
-export const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
+const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
 
 export const HudMedallion = ({
   icon,

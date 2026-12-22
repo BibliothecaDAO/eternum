@@ -3,7 +3,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
-import type { CSSProperties } from "react";
 import { realmOrderAspect } from "@bibliothecadao/eternum";
 import type { FrontierSpecies } from "../structures/frontier-beast";
 import { beastMeaning, mineMeaning, structureMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -19,7 +18,9 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { SIDE_COLOURS, type SeatSide, type Side } from "@/tokens";
+import { ownerTint } from "@/three/ui/map-tints";
+import type { UiColor } from "@/three/ui/ui-node";
+import type { SeatSide, Side } from "@/tokens";
 import { sideOf } from "@/utils/entity-ownership";
 
 import type { ArmyData, StructureInfo } from "../types";
@@ -35,12 +36,8 @@ export interface PlateWatched {
   mark: { letter: string; ink: "dark" | "light" } | null;
 }
 
-/**
- * The colour a label is drawn in, set on its element as `--mp-side` (map-plates.css): its player's seat colour to a
- * watching viewer, else its side's (SIDE_COLOURS, as on the minimap).
- */
-export const plateSideStyle = (plate: { relation: Side; watched?: PlateWatched }) =>
-  ({ "--mp-side": plate.watched?.colour ?? SIDE_COLOURS[plate.relation] }) as CSSProperties;
+export const plateTint = ({ relation, watched }: { relation: Side; watched?: PlateWatched }): UiColor =>
+  ownerTint(watched ?? relation);
 
 /** A troop stack: a guard slot, or an army's troops. Its painting is its type and tier (`knight-t2`). */
 export interface PlateTroops {
@@ -55,7 +52,6 @@ export interface PlateTroops {
 /** An army's plate: its owner over its troops and stamina; opened, the realm it comes from. */
 export interface ArmyPlate {
   kind: "army";
-  /** How the viewer stands to its owner: its colour (`plateSideStyle`), and which label yields when they crowd. */
   relation: Side;
   owner: string;
   homeName: string;
@@ -75,7 +71,6 @@ export interface ArmyPlate {
  */
 export interface StructurePlate {
   kind: "structure";
-  /** How the viewer stands to its owner: its colour (`plateSideStyle`), and which label yields when they crowd. */
   relation: Side;
   /** Whose it is; empty while its owner's name is unknown. */
   owner: string;
