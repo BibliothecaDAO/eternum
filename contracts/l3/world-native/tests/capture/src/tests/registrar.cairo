@@ -318,13 +318,15 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
         ),
     );
     assert_eq!(beaten.troops.count, 0);
-    assert_eq!(
-        beaten.troops.category, if band {
-            crate::troops::TroopType::Archer
-        } else {
-            crate::troops::TroopType::Knight
-        },
-    );
+    let side = if layer == crate::expeditions::VEIL {
+        let boss = snforge_std::interact_with_state(d.games, || crate::logic::veil_boss::kind_at(game_id, coord));
+        crate::veil_boss::troop_of(boss)
+    } else if band {
+        crate::troops::TroopType::Archer
+    } else {
+        crate::troops::TroopType::Knight
+    };
+    assert_eq!(beaten.troops.category, side);
     assert!(beaten.destroyed_tick != 0);
     assert!(next.is_none());
     assert!(
