@@ -102,7 +102,6 @@
   "apps/game/src/ui/features/frontier/army/army-refill.tsx": 1,
   "apps/game/src/ui/features/frontier/army/transfer-fixture.ts": 1,
   "apps/game/src/ui/features/frontier/aspect/aspect-page.tsx": 1,
-  "apps/game/src/ui/features/frontier/aspect/race-scene.ts": 1,
   "apps/game/src/ui/features/frontier/build/build-fixture.ts": 2,
   "apps/game/src/ui/features/frontier/hud/frontier-nav.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/hud-popover.tsx": 2,

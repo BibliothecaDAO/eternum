@@ -11,7 +11,6 @@
   "apps/game/src/pwa/service-worker.test.ts": 1,
   "apps/game/src/shell/cosmetics/cosmetics-page.test.tsx": 2,
   "apps/game/src/shell/frame/page-frame.test.tsx": 1,
-  "apps/game/src/shell/frame/shell-window.test.tsx": 1,
   "apps/game/src/shell/season-tab/results-withdraw.test.tsx": 1,
   "apps/game/src/shell/season.test.ts": 1,
   "apps/game/src/three/characters/clip-troops/clip-troop-wiring.test.ts": 1,
