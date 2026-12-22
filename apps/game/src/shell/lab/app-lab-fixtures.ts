@@ -695,7 +695,7 @@ export const LAB_MOMENTS: MomentRows = {
   endsAt: NOW + 20 * DAY,
   dayUnit: DAY,
   bossBeaten: true,
-  boonDays: [10, 11, 12],
+  boonDays: [1, 2, 3],
 };
 export const LAB_SHARD_MANIFEST = {
   version: 1,
