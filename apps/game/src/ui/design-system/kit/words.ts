@@ -2071,6 +2071,7 @@ const ACCOUNT_DELETION_WORDS = {
   staysTitle: "What stays",
   stays: [WALLET_AFTER_DELETION, ...STAYS_AFTER_DELETION],
   staysWithBackup: [WALLET_WITH_BACKUP_AFTER_DELETION, ...STAYS_AFTER_DELETION],
+  walletStays: [WALLET_AFTER_DELETION, WALLET_RECORD_KEPT],
   walletHolds: "Your Realms wallet still holds",
   confirm: "We email you a code. Enter it to delete your account.",
   sendCode: "Email me a code",
