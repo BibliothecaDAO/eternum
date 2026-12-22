@@ -57,7 +57,6 @@
   "apps/game/src/ui/features/frontier/army/reinforce.test.tsx": 5,
   "apps/game/src/ui/features/frontier/army/transfer-troops.test.tsx": 3,
   "apps/game/src/ui/features/frontier/aspect/aspect-page.test.tsx": 2,
-  "apps/game/src/ui/features/frontier/aspect/aspect-race-canvas.test.tsx": 1,
   "apps/game/src/ui/features/frontier/aspect/season-leaderboard.test.tsx": 14,
   "apps/game/src/ui/features/frontier/board/realm-marks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/board/realm-visit.test.tsx": 3,
