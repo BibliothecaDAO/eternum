@@ -106,16 +106,32 @@ test("an ended Frontier phase, including the exact end boundary, is replaced wit
   ]);
   expect((await step.inspect()).done).toBe(true);
 });
-test("a published phase remains authoritative when the private directory has earlier dates", async () => {
-  const { step, writes } = setup([
-    { phase: "frontier", season: FRONTIER_SEASON, startsAt: "2026-12-01T00:00:00Z", endsAt: "2027-04-01T00:00:00Z" },
-  ]);
-  const observation = await step.inspect();
-  expect(observation.done).toBe(true);
-  expect(observation.detail).toContain("2026-12-01T00:00:00Z");
-  await step.apply();
-  expect(writes).toEqual([]);
+const enteredFrom = (startsAt: string): Phase => ({
+  phase: "frontier",
+  season: FRONTIER_SEASON,
+  startsAt,
+  endsAt: "2027-02-10T04:00:00Z",
 });
+
+test("saved dates that differ move the season while it has not opened, and a second run changes nothing", async () => {
+  const { step, writes } = setup([enteredFrom("2027-01-07T20:00:00Z")]);
+  expect(await step.inspect()).toMatchObject({ done: false, detail: expect.stringContaining("2027-01-07T20:00:00Z") });
+  await step.apply();
+  await step.apply();
+  expect(writes.map(({ body }) => body)).toEqual([
+    { startsAt: "2027-02-01T00:00:00.000Z", endsAt: "2027-02-21T00:00:00.000Z" },
+  ]);
+  expect((await step.inspect()).done).toBe(true);
+});
+
+test.each(["2026-12-31T23:59:00Z", "2027-01-01T00:00:00Z"])(
+  "a season opened at %s keeps its dates: others are refused before writing",
+  async (startsAt) => {
+    const { step, writes } = setup([enteredFrom(startsAt)]);
+    await expect(step.apply()).rejects.toThrow(`Season ${FRONTIER_SEASON} has opened: its dates are fixed`);
+    expect(writes).toEqual([]);
+  },
+);
 
 test("another season's row, its planned end still ahead, does not stand for this one", async () => {
   const { step, writes } = setup([

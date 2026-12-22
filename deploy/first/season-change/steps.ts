@@ -413,7 +413,7 @@ export function changeSteps(change: Change): ChangeStep[] {
     {
       id: "calendar",
       does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
-      wayBack: "the dates can move until the opening",
+      wayBack: `until the opening, new dates in inputs.json, then pnpm run season ${environment}`,
       look: ({ calendarSeason }) =>
         look(
           calendarSeason === NEXT_SEASON,
