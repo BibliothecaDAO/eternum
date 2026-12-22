@@ -4660,8 +4660,7 @@ describe("shared links", () => {
     });
   });
 
-  const joinBy = async (code: string, name: string) => {
-    const browser = createBrowser();
+  const joinBy = async (code: string, name: string, browser = createBrowser()) => {
     await visit(browser, code);
     return player(name, browser);
   };
@@ -4669,6 +4668,7 @@ describe("shared links", () => {
     relay.mock.calls
       .filter(([operation]) => operation === "creditFragments")
       .map(([, credit]) => credit as Record<string, unknown>);
+  const inviterCredits = () => fragmentCredits().filter(({ id }) => String(id).startsWith("friend:"));
 
   it("names the Aspect a sharer picked before the season while they have not founded in it yet", async () => {
     const sharer = await player("pledged-unfounded");
@@ -4780,7 +4780,11 @@ describe("shared links", () => {
       gameId,
       amount: FRIEND_FRAGMENTS,
     };
-    expect(fragmentCredits()).toEqual([paid, paid]);
+    expect(fragmentCredits()).toEqual([
+      paid,
+      { ...paid, id: `invited:${friend.realmsId}`, realmsId: friend.realmsId },
+      paid,
+    ]);
   });
 
   it("stops retrying a permanently refused invite payout without counting it as paid, while retrying 409 shard_chain_differs", async () => {
@@ -4795,7 +4799,7 @@ describe("shared links", () => {
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
-    expect(fragmentCredits()).toHaveLength(1);
+    expect(inviterCredits()).toHaveLength(1);
 
     transientChain.beatBoss();
     relay.mockClear();
@@ -4805,7 +4809,7 @@ describe("shared links", () => {
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 2, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toHaveLength(2);
+    expect(inviterCredits()).toHaveLength(2);
   });
 
   it("keeps the pre-season invite while only a testnet game runs, and a boss beaten there neither pays the sharer nor uses up the friend", async () => {
@@ -4826,7 +4830,7 @@ describe("shared links", () => {
     publishGames();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toEqual([
+    expect(inviterCredits()).toEqual([
       {
         id: `friend:${friend.realmsId}`,
         realmsId: sharer.realmsId,
@@ -4872,7 +4876,7 @@ describe("shared links", () => {
     expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 2, fragmentsEarned: 2 * FRIEND_FRAGMENTS });
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 3, fragmentsEarned: 3 * FRIEND_FRAGMENTS });
-    expect(fragmentCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([
+    expect(inviterCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([
       [`friend:${second.realmsId}`, otherGame],
       [`friend:${second.realmsId}`, otherGame],
     ]);
@@ -4885,26 +4889,44 @@ describe("shared links", () => {
     friend.beatBoss();
     for (const _ of [1, 2, 3]) await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: FRIEND_FRAGMENTS });
-    expect(fragmentCredits()).toEqual([
+    expect(inviterCredits()).toEqual([
       { id: `friend:${friend.realmsId}`, realmsId: sharer.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
     ]);
   });
 
-  it("pays nothing to a sharer who deleted their account, however late their friend beats a Veil boss", async () => {
-    const sharer = await player("deleted-sharer");
-    publishAspects(sharer.account, 4);
-    const friend = await joinBy(await inviteCode(sharer), "deleted-sharer-friend");
-    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(sharer.realmsId).first<User>();
-    await env.DB.batch(accountDeletion(env.DB, user!, sharer.realmsId, Date.now()));
+  const deleteAccount = async ({ realmsId }: { realmsId: string }) => {
+    const user = await env.DB.prepare('SELECT * FROM "user" WHERE "realmsId" = ?').bind(realmsId).first<User>();
+    await env.DB.batch(accountDeletion(env.DB, user!, realmsId, Date.now()));
+  };
+
+  it("pays nobody when the sharer deleted their account before the Veil boss, whoever comes by its code and whenever", async () => {
+    const sharer = await player("deleted-early-sharer");
+    const code = await inviteCode(sharer);
+    const friend = await joinBy(code, "deleted-early-friend");
+    const ownEarlier = await joinBy(code, "deleted-early-sharer+earlier");
+    await deleteAccount(sharer);
+    const ownLater = await joinBy(code, "deleted-early-sharer+later", sharer.browser);
     relay.mockClear();
-    friend.beatBoss();
+    for (const joined of [friend, ownEarlier, ownLater]) joined.beatBoss();
+    await minuteCron();
     await minuteCron();
     expect(fragmentCredits()).toEqual([]);
-    expect(
-      await env.DB.prepare('SELECT COUNT(*) AS "rows" FROM "share_payouts" WHERE "sharer" = ?')
-        .bind(sharer.realmsId)
-        .first<{ rows: number }>(),
-    ).toEqual({ rows: 0 });
+  });
+
+  it("still pays the friend, and only them, when the sharer deletes their account while the credits wait", async () => {
+    const sharer = await player("deleted-late-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "deleted-late-friend");
+    friend.beatBoss();
+    relay.mockRejectedValueOnce(new Error("the relay is down"));
+    relay.mockRejectedValueOnce(new Error("the relay is down"));
+    await minuteCron();
+    await deleteAccount(sharer);
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([
+      { id: `invited:${friend.realmsId}`, realmsId: friend.realmsId, chainId, gameId, amount: FRIEND_FRAGMENTS },
+    ]);
   });
 
   it("tells a new account the invite it came by, and nothing to an account no link brought", async () => {
@@ -5169,6 +5191,10 @@ describe("shared links", () => {
     return friend;
   };
   const paidFor = () => fragmentCredits().map(({ id, amount }) => [id, amount]);
+  const bothSides = (friend: string, inviterAmount = 100): [string, number][] => [
+    [`friend:${friend}`, inviterAmount],
+    [`invited:${friend}`, 100],
+  ];
 
   it("counts two friends on one browser as one, whether they earn it in the same minute or later", async () => {
     const sharer = await player("one-browser-sharer");
@@ -5189,7 +5215,7 @@ describe("shared links", () => {
     elsewhere.beatBoss();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 4, friendsPaid: 2, fragmentsEarned: 200 });
-    expect(paidFor()[1]).toEqual([`friend:${elsewhere.realmsId}`, 100]);
+    expect(paidFor().slice(2)).toEqual(bothSides(elsewhere.realmsId));
   });
 
   it("counts one person once whoever invited their accounts, by browser or by mailbox", async () => {
@@ -5206,7 +5232,7 @@ describe("shared links", () => {
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
     expect(await other.tally()).toMatchObject({ joined: 2, activated: 2, friendsPaid: 0, fragmentsEarned: 0 });
-    expect(paidFor()).toEqual([[`friend:${first.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(bothSides(first.realmsId));
   });
 
   it("pays nothing for a friend whose browser the sharer signed in on after they joined", async () => {
@@ -5256,6 +5282,62 @@ describe("shared links", () => {
       .map(({ id, amount }) => [id, amount])
       .sort();
 
+  it("pays the inviter and the friend 100 Fragments each, once, and tries again only the side whose credit failed", async () => {
+    const sharer = await player("both-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "both-friend");
+    const credit = (id: string, realmsId: string) => ({ id, realmsId, chainId, gameId, amount: 100 });
+    const inviterSide = credit(`friend:${friend.realmsId}`, sharer.realmsId);
+    const friendSide = credit(`invited:${friend.realmsId}`, friend.realmsId);
+    friend.beatBoss();
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({}));
+    relay.mockRejectedValueOnce(new Error("the answer was lost"));
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([inviterSide, friendSide]);
+    await minuteCron();
+    await minuteCron();
+    expect(fragmentCredits()).toEqual([inviterSide, friendSide, friendSide]);
+    expect(await sharer.tally()).toMatchObject({ activated: 1, friendsPaid: 1, fragmentsEarned: 100 });
+    expect(await friend.tally()).toMatchObject({ friendsPaid: 0, fragmentsEarned: 0 });
+    const giftsOf = async (who: Awaited<ReturnType<typeof player>>) =>
+      ((await (await who.browser.request("/api/account/history")).json()) as { gifts: unknown[] }).gifts;
+    expect(await giftsOf(sharer)).toMatchObject([{ gameId, reason: { kind: "friend" } }]);
+    expect(await giftsOf(friend)).toMatchObject([{ gameId, reason: null }]);
+  });
+
+  it("moves only the refused side of a friend's reward to the next season", async () => {
+    const sharer = await player("one-side-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "one-side-friend");
+    friend.beatBoss();
+    relay.mockResolvedValueOnce(Response.json({}));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    await minuteCron();
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[friend.account, true]]));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual([[`invited:${friend.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(askedIn(nextGame));
+  });
+
+  it("moves a refused friend's side to the next season though the sharer deleted their account meanwhile", async () => {
+    const sharer = await player("refused-deleted-sharer");
+    const friend = await joinBy(await inviteCode(sharer), "refused-deleted-friend");
+    friend.beatBoss();
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    relay.mockResolvedValueOnce(Response.json({ error: "game_ended" }, { status: 409 }));
+    await minuteCron();
+    await deleteAccount(sharer);
+    const nextGame = openSecondSeason();
+    publishBosses(nextGame, new Map([[friend.account, true]]));
+    relay.mockClear();
+    await minuteCron();
+    await minuteCron();
+    expect(askedIn(nextGame)).toEqual([[`invited:${friend.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(askedIn(nextGame));
+  });
+
   it("pays for a friend's first Veil boss once ever: a second season pays nothing", async () => {
     const sharer = await player("once-ever-sharer");
     const friend = await joinBy(await inviteCode(sharer), "once-ever-friend");
@@ -5267,7 +5349,7 @@ describe("shared links", () => {
     publishBosses(nextGame, new Map([[friend.account, true]]));
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 1, fragmentsEarned: 100 });
-    expect(paidFor()).toEqual([[`friend:${friend.realmsId}`, 100]]);
+    expect(paidFor()).toEqual(bothSides(friend.realmsId));
   });
 
   const earlierPayout = (
@@ -5298,7 +5380,7 @@ describe("shared links", () => {
     relay.mockClear();
     await minuteCron();
     await minuteCron();
-    expect(askedIn(nextGame)).toHaveLength(2);
+    expect(askedIn(nextGame)).toHaveLength(4);
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
   });
 
@@ -5319,7 +5401,7 @@ describe("shared links", () => {
     publishBosses(nextGame, seasonBosses(false));
     relay.mockClear();
     await minuteCron();
-    const paid = [playing, playingMailbox].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort();
+    const paid = [playing, playingMailbox].flatMap(({ realmsId }) => bothSides(realmsId)).sort();
     expect(askedIn(nextGame)).toEqual(paid);
     const { friends } = (await (await sharer.browser.request("/api/shares/friends")).json()) as {
       friends: { state: string }[];
@@ -5353,7 +5435,7 @@ describe("shared links", () => {
     await minuteCron();
     await minuteCron();
     expect(askedIn(gameId)).toHaveLength(1);
-    expect(askedIn(nextGame)).toEqual([left, refused, idle].map(({ realmsId }) => [`friend:${realmsId}`, 100]).sort());
+    expect(askedIn(nextGame)).toEqual([left, refused, idle].flatMap(({ realmsId }) => bothSides(realmsId)).sort());
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 4, fragmentsEarned: 400 });
   });
 
@@ -5392,17 +5474,18 @@ describe("shared links", () => {
     relay.mockClear();
     brought.beatBosses(1);
     await minuteCron();
-    expect(paidFor()).toEqual([[`friend:${brought.realmsIds[0]}`, FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS]]);
+    expect(paidFor()).toEqual(bothSides(brought.realmsIds[0]!, FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS));
     brought.beatBosses(200);
     await minuteCron();
     const paid = new Map(paidFor() as [string, number][]);
-    expect(paid.size).toBe(200);
+    expect(paid.size).toBe(400);
     expect(paid.get(`friend:${brought.realmsIds[199]}`)).toBe(200);
+    expect(paid.get(`invited:${brought.realmsIds[199]}`)).toBe(100);
     expect(await leader.tally()).toMatchObject({ friendsPaid: 200, fragmentsEarned: 40_000 });
     const nextGame = openSecondSeason();
     publishBosses(nextGame, new Map([[brought.accounts[200]!, true]]));
     await minuteCron();
-    expect(fragmentCredits().at(-1)).toMatchObject({
+    expect(inviterCredits().at(-1)).toMatchObject({
       id: `friend:${brought.realmsIds[200]}`,
       gameId: nextGame,
       amount: 200,
@@ -5420,11 +5503,11 @@ describe("shared links", () => {
     await leaders("DELETE", leader.realmsId);
     await minuteCron();
     await minuteCron();
-    const first = [`friend:${brought.realmsIds[0]}`, 200];
-    expect(paidFor()).toEqual([first, first]);
+    const [first, firstFriend] = bothSides(brought.realmsIds[0]!, 200);
+    expect(paidFor()).toEqual([first, firstFriend, first]);
     brought.beatBosses(2);
     await minuteCron();
-    expect(paidFor()).toEqual([first, first, [`friend:${brought.realmsIds[1]}`, 100]]);
+    expect(paidFor()).toEqual([first, firstFriend, first, ...bothSides(brought.realmsIds[1]!)]);
     expect(await leader.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 300 });
   });
 
@@ -5491,6 +5574,7 @@ describe("shared links", () => {
       "share_joins.friend",
       "share_links.sharer",
       "share_payouts.friend",
+      "share_payouts.sharer",
       "store_receipts.owner",
       "stripe_payment_intents.owner",
       "user.realmsId",

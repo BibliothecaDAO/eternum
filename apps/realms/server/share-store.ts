@@ -34,6 +34,8 @@ const openGameCheck = (games: readonly ShareGame[]) => {
   return ({ chainId, gameId }: ShareGame) => open.has(`${chainId}:${gameId}`);
 };
 
+export const PAYOUT_RECEIVER = `CASE "receiver" WHEN 'friend' THEN "friend" ELSE "sharer" END`;
+
 export interface SharePayout extends ShareGame {
   id: string;
   realmsId: string;
@@ -292,10 +294,13 @@ export function createShareStore(db: D1Database) {
         `SELECT j."friend", l."sharer", p."chain_id" AS "chainId", p."game_id" AS "gameId",
                 (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
          FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
-         LEFT JOIN "share_payouts" p
-           ON p."id" = 'friend:' || j."friend" AND p."refused_at" IS NOT NULL
-         WHERE (j."activated_at" IS NULL OR p."id" IS NOT NULL)
-           AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
+         LEFT JOIN "share_payouts" p ON p."id" = (
+           SELECT r."id" FROM "share_payouts" r
+           WHERE r."id" IN ('friend:' || j."friend", 'invited:' || j."friend") AND r."refused_at" IS NOT NULL
+           ORDER BY r."id" LIMIT 1)
+         WHERE p."id" IS NOT NULL
+            OR (j."activated_at" IS NULL
+                AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer"))`,
       )
       .all<{ friend: string; sharer: string; accounts: string | null } & (ShareGame | RefusedNowhere)>();
     return joins.results
@@ -308,17 +313,21 @@ export function createShareStore(db: D1Database) {
       .prepare(`UPDATE "share_joins" SET "activated_at" = ? WHERE "friend" = ? AND "activated_at" IS NULL`)
       .bind(now, join.friend);
     const counted = await isMailboxCounted(join.sharer, join.friend);
-    await db.batch(counted ? [activated] : [friendPayout(join, game, now), activated]);
+    await db.batch(counted ? [activated] : [friendPayouts(join, game, now), activated]);
   };
 
-  const friendPayout = ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) =>
+  const friendPayouts = ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) =>
     db
       .prepare(
-        `INSERT INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
-         SELECT ?1, ?2, ?3, ?4, ?5,
-                ?6 + ?7 * EXISTS (SELECT 1 FROM "referral_leaders" WHERE "realms_id" = ?2 AND "removed_at" IS NULL),
-                ?8
-         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3 AND "id" <> ?1)
+        `INSERT INTO "share_payouts"
+           ("id", "receiver", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
+         SELECT side."id", side."receiver", ?2, ?3, ?4, ?5, side."amount", ?8
+         FROM (SELECT ?1 AS "id", 'sharer' AS "receiver", ?2 AS "account",
+                      ?6 + ?7 * EXISTS (SELECT 1 FROM "referral_leaders"
+                                        WHERE "realms_id" = ?2 AND "removed_at" IS NULL) AS "amount"
+               UNION ALL SELECT ?9, 'friend', ?3, ?6) side
+         WHERE NOT EXISTS (SELECT 1 FROM "account_deletions" WHERE "realms_id" = side."account")
+           AND NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3 AND "id" NOT IN (?1, ?9))
            AND NOT EXISTS (SELECT 1 FROM "account_browsers" f
                            JOIN "account_browsers" o ON o."browser" = f."browser" AND o."realmsId" <> f."realmsId"
                            WHERE f."realmsId" = ?3
@@ -339,6 +348,7 @@ export function createShareStore(db: D1Database) {
         FRIEND_FRAGMENTS,
         LEADER_EXTRA_FRAGMENTS,
         now,
+        `invited:${friend}`,
       );
 
   const isMailboxCounted = async (sharer: string, friend: string) => {
@@ -361,7 +371,7 @@ export function createShareStore(db: D1Database) {
   const unpaidPayouts = async (): Promise<SharePayout[]> => {
     const unpaid = await db
       .prepare(
-        `SELECT "id", "sharer" AS "realmsId", "chain_id" AS "chainId", "game_id" AS "gameId", "amount"
+        `SELECT "id", ${PAYOUT_RECEIVER} AS "realmsId", "chain_id" AS "chainId", "game_id" AS "gameId", "amount"
          FROM "share_payouts" WHERE "paid_at" IS NULL AND "refused_at" IS NULL ORDER BY "created_at", "id"`,
       )
       .all<SharePayout>();
@@ -392,7 +402,8 @@ export function createShareStore(db: D1Database) {
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            JOIN "user" u ON u."realmsId" = j."friend"
            LEFT JOIN "share_payouts" p
-             ON p."sharer" = l."sharer" AND p."friend" = j."friend" AND p."refused_at" IS NULL
+             ON p."sharer" = l."sharer" AND p."friend" = j."friend" AND p."receiver" = 'sharer'
+                AND p."refused_at" IS NULL
            WHERE l."sharer" = ?1
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = j."friend")
            ORDER BY j."joined_at" DESC, j."rowid" DESC`,
@@ -428,7 +439,7 @@ export function createShareStore(db: D1Database) {
     const paid = await db
       .prepare(
         `SELECT COUNT("friend") AS "friendsPaid", COALESCE(SUM("amount"), 0) AS "fragmentsEarned"
-         FROM "share_payouts" WHERE "sharer" = ?1 AND "paid_at" IS NOT NULL`,
+         FROM "share_payouts" WHERE "sharer" = ?1 AND "receiver" = 'sharer' AND "paid_at" IS NOT NULL`,
       )
       .bind(sharer)
       .first<{ friendsPaid: number; fragmentsEarned: number }>();
