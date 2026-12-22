@@ -9,7 +9,7 @@ export const deepRingRows = (game_id: number) =>
 
 export const deepRingRates = (size: number, ring: number) => {
   const rates = deep_rings[size - 1]?.[ring];
-  if (!rates) throw new Error(`Deep size ${size} has no ring ${ring}`);
+  if (!rates) throw new Error(`No ring ${ring} at size ${size} of the shared board`);
   return rates;
 };
 

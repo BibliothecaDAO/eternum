@@ -74,13 +74,13 @@ function flatRates(rules: NativeRows["DeepRules"], kind: number): DeepRates {
 function deepRing(store: Pick<NativeFactStore, "get">, game_id: number, day: bigint, ring: number) {
   const size = deepSizeOn(store, game_id, day);
   const row = store.get("DeepRing", { game_id, size, ring });
-  if (!row) throw new Error(`Deep size ${size} has no ring ${ring}`);
+  if (!row) throw new Error(`No ring ${ring} at size ${size} of the shared board`);
   return row;
 }
 
 function deepSizeOn(store: Pick<NativeFactStore, "get">, game_id: number, day: bigint): number {
   const record = store.get("DeepDay", { game_id, day });
-  if (!record) throw new Error(`Deep day ${day} has no size`);
+  if (!record) throw new Error(`Day ${day} has no shared board`);
   return record.size;
 }
 

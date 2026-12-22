@@ -267,9 +267,9 @@ describe("the ring table of a sized Deep", () => {
     const { rows, store } = ringed(1);
     const site = { game_id: 7, kind: nativeRuleConstants.DEEP_CORE, ring: 2, day: 0n };
     rows.DeepRing = [];
-    expect(() => deepSiteRates(store, site)).toThrow("has no ring 2");
+    expect(() => deepSiteRates(store, site)).toThrow("No ring 2");
     rows.DeepDay = [];
-    expect(() => deepSiteRates(store, site)).toThrow("has no size");
+    expect(() => deepSiteRates(store, site)).toThrow("has no shared board");
   });
 });
 
