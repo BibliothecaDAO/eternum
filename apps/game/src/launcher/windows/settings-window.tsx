@@ -33,6 +33,12 @@ export const SettingsWindow = ({
 }) => {
   const [part, setPart] = useState(opensAt);
   const identity = useIdentitySession();
+  const player = identity.status === "signed-in" ? identity.session.user.id : null;
+  const [openedFor, setOpenedFor] = useState(player);
+  if (player !== openedFor) {
+    setOpenedFor(player);
+    if (openedFor !== null) setPart("menu");
+  }
   if (part === "news") return <NewsWindow onClose={() => setPart("menu")} />;
   if (identity.status !== "signed-in") return <SettingsMenu player={null} open={setPart} onClose={onClose} />;
   return <PlayerSettings session={identity.session} part={part} open={setPart} onClose={onClose} />;
