@@ -108,7 +108,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
         column(body, { pad: [top, right, hasFoot ? bottom : bottom - EDGE, left], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
-          row([row([note], { grow: 1, align: "center" }), ...(actions ?? [])], {
+          row([note && row([note], { grow: 1, align: "center" }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
             pad: [12, CARVED, 24 + footInset, CARVED],
@@ -128,6 +128,17 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     ...type.title,
     size: TITLE_SIZES.find(({ from }) => width > from)!.size,
   });
+
+  const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;
+
+  const actionRow = (actions: UiChildren, wholeFoot: boolean): UiBox =>
+    row(wholeFoot && isAlone(actions) ? [column(actions, { grow: 1 })] : actions, {
+      gap: 8,
+      align: "center",
+      justify: "end",
+      wrap: wholeFoot,
+      grow: wholeFoot ? 1 : undefined,
+    });
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
 

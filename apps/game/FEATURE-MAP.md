@@ -407,29 +407,26 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ### Play
 
-- **Now** leads with the one gold step, first match wins: **Resume** the Frontier day, **Play** (signed out **Play
-  free**, which opens sign-in and then the season), **Results** of a game of yours not yet opened on this device (any
-  mode, looked up in your last 8 finished games), and between seasons the last season's **Results** for everyone, signed
-  out too, naming the season, the day it ended and the Aspect that won. Everything else under way follows, each with its
-  own verb.
-- **Next and done** shows one mode at a time behind its switch, opening on the first with something to do; a dot marks a
-  mode holding something of yours. Blitz: **Results**. Eternum: when it opens.
-- A read that fails (the season's calendar, your results) says so with **Try again**; the games that answered stay
-  usable.
-- Before the season (`/next-season`, from home's gold button, **Pre-register** or, once registered, the season's name,
-  and from the islands' **Enter**, while the calendar's Frontier phase has not started): the sealed gate, with the
-  opening date, a live countdown, the players pre-registered, the four Aspects with their members, **Pre-register**,
-  **Win a Realms NFT** (every prize level, then **Rules**) and **Have a code?**. Pre-register or an Aspect asks a
-  signed-out visitor to sign in, else opens **Choose your Order**; the pick can change until the season opens
-  (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its gold button is **Invite friends**.
-  A listed rehearsal has its own button. On the islands the next season comes first for everyone; a Season 1 player's
-  unopened results stand beside it as **Season 1 · Results** (`/lab/app/preseason-returning/islands`). Operator codes:
-  `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out),
-  `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
-  redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
-  `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
-  with Aspect kept and live Final testnet); proof: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each,
-  desktop and phone).
+- Home (`/`) has one gold button. Before a season it is **Pre-register**, or the season's name once registered, and
+  opens `/next-season`; else **Play**, which opens the islands (`/islands`); under it, the season's day. A visitor on an
+  invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news at most: a guard under
+  attack, a prize won, or today's quest. The doors lead to Games, Season, Chat, Skins, Shop and Settings.
+- The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
+  out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
+- A read that fails (the season's calendar, your games) says so with **Try again**.
+- Before the season (`/next-season`, from home's gold button and the islands' **Enter**, while the calendar's Frontier
+  phase has not started): the sealed gate, with the opening date, a live countdown, the players pre-registered, the four
+  Aspects with their members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a
+  code?**. Pre-register or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick
+  can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
+  gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
+  for everyone; a Season 1 player's unopened results stand beside it as **Season 1 · Results**
+  (`/lab/app/preseason-returning/islands`). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
+  `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet),
+  `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held),
+  `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final
+  testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
+  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
   Realm holder gets **Choose your home**, **You play as <name>** (changed on You), then **Create your realm**, pinned in
@@ -450,7 +447,7 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   code's wait included): the realm under its Order's emblem, one bar with what runs (**Signing in**, **Preparing your
   realm**, **Loading the map**, **Entering the world**), its percent (the steps' spans, the map's following the opening
   view's model loads), and **About N s left** once the rate is known. Lab: `/lab/app/home/doorway/map`.
-- Returning to a Frontier home (Play → **Resume**) goes straight on: a Realm is chosen only when the home is founded,
+- Returning to a Frontier home (Play, then **Enter**) goes straight on: a Realm is chosen only when the home is founded,
   and founding free is final.
 - Sign-in is a window over the place, or the match, it was asked from, which is still there once it closes.
 - Play's former addresses, shared publicly (`/blitz`, `/frontier`, `/eternum`, `/dominion`), lead to Play: a permanent
@@ -612,7 +609,7 @@ has none, so it has no row until the contracts write one. Whole-screen proofs fo
 (`/lab/game?scenario=panels`). A desktop has no Menu: **Settings** in the toolbar holds Alerts, Leave game and How to
 play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next
 up switch there. Leaving by a phone's Menu, Exit or by Back keeps the game booted: Back from the map goes to the page it
-was entered from, and the home card's Resume returns to the map with its labels and plates as they were
+was entered from, and the islands' Enter returns to the map with its labels and plates as they were
 (`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`); Leave game loads the page afresh. Orders go from the
 map as in Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its own bands
 (`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left resource stock
@@ -1237,7 +1234,7 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - A Frontier player whose realm has no Barracks yet enters from Play into their Realm view, where the Barracks plot is
   lit for the first line; once the realm has a Barracks, entering opens the map at the realm. The Deploy line follows as
   soon as the Barracks has trained its first troops. Lab: `/lab/game?scenario=settle` (Play founds a realm with none)
-  and `/lab/game?scenario=from-home` (a realm with its Barracks, Resume opens the map).
+  and `/lab/game?scenario=from-home` (a realm with its Barracks, Play then Enter opens the map).
 - The first Deep line carries the offer **Alert me when a Deep site can be taken**; Turn on raises the notification
   level to Important and turns this device on.
 - The day banner heads with the player's active Triumph and shows the Aspect's bane bar.
