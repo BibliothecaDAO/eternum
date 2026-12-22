@@ -50,37 +50,32 @@ pub fn safe(d: super::Deployment, caller: starknet::ContractAddress) -> IRegistr
 pub fn bag_seconds() -> u64 {
     crate::days::UNITS_PER_BAG * crate::balance::rules::SWITCHES.day_unit_seconds.into()
 }
-pub fn lore(tier: u8) -> u64 {
-    let mut learned = 0;
-    for _ in 0..tier {
-        learned = crate::research::learn(learned, crate::research::ROW_LORE);
-    }
-    learned
-}
-
+#[cfg(not(feature: "blitz"))]
 pub fn learn_spire_lore(d: super::Deployment, home: crate::resources::ResourceKey, timestamp: u64) {
-    let learned = snforge_std::interact_with_state(
-        d.games, || crate::research::tier(crate::logic::research::learned(home), crate::research::ROW_LORE),
-    );
+    let lore = crate::research::LORE_RESEARCH;
+    let learned = super::building_commands::research_level(d, home, lore);
+    let spires: u16 = crate::research::LORE_SPIRES.into();
     let budget = snforge_std::interact_with_state(
         d.games,
         || {
+            let row = crate::logic::research::row(lore);
+            let increase = crate::balance::rules::BUILDING_CONFIG.base_cost_percent_increase;
             let mut cost = 0;
-            for tier in learned + 1..crate::research::LORE_SPIRES + 1 {
-                cost += crate::logic::research::price(crate::research::ROW_LORE, tier).essence;
+            for level in learned + 1..spires + 1 {
+                cost += crate::logic::research::essence_price(row, level, increase);
             }
             cost
         },
     );
     super::resource_commands::grant(d, home, crate::resources::ESSENCE, budget);
-    let kingdom = crate::research::SPIRE_LORE_LEVEL;
+    let kingdom = snforge_std::interact_with_state(
+        d.games, || crate::research::opens_at(crate::logic::research::row(lore), spires),
+    );
     while super::building_commands::realm_level(d, home) < kingdom {
         super::building_commands::level_up(d, home, timestamp);
     }
-    for _ in learned..crate::research::LORE_SPIRES {
-        let buy = Command::Research(
-            crate::research::Research { structure_id: home.entity_id, row: crate::research::ROW_LORE },
-        );
+    for _ in learned..spires {
+        let buy = Command::Research(crate::research::Research { structure_id: home.entity_id, row: lore });
         assert!(execute_in_game(d, home.game_id, buy, timestamp), "Spire lore purchase refused");
     }
 }
@@ -583,7 +578,10 @@ pub fn home_discovery(
     d: super::Deployment, home: ResourceKey, depth: u8,
 ) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
+        d.games,
+        || crate::logic::discovery::lore_rules(
+            depth, crate::logic::research::level(home, crate::research::LORE_RESEARCH),
+        ),
     )
 }
 pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guard: u128) {

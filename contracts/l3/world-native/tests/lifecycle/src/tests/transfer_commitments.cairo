@@ -25,9 +25,9 @@ struct Loadouts {
     guard_blade: GuardRelicVector,
     guard_ward: GuardRelicVector,
     guard_antidote: GuardRelicVector,
-    source_logistics: u8,
+    source_stamina: u16,
     source_oath_slots: u8,
-    target_logistics: u8,
+    target_stamina: u16,
     target_oath_slots: u8,
 }
 
@@ -35,18 +35,15 @@ fn seed_armies(loadouts: @Loadouts, source: ExplorerKey, target: ExplorerKey) {
     crate::logic::progression::write(
         source,
         crate::progression::ArmyProgress {
-            oaths: *loadouts.army_oaths,
-            logistics: *loadouts.source_logistics,
-            oath_slots: *loadouts.source_oath_slots,
-            ..Default::default(),
+            oaths: *loadouts.army_oaths, oath_slots: *loadouts.source_oath_slots, ..Default::default(),
         },
     );
     crate::logic::progression::write(
-        target,
-        crate::progression::ArmyProgress {
-            logistics: *loadouts.target_logistics, oath_slots: *loadouts.target_oath_slots, ..Default::default(),
-        },
+        target, crate::progression::ArmyProgress { oath_slots: *loadouts.target_oath_slots, ..Default::default() },
     );
+    for (key, level) in array![(source, *loadouts.source_stamina), (target, *loadouts.target_stamina)] {
+        crate::state::write().troops.stamina_levels.write((key.game_id, key.explorer_id), level);
+    }
     let mut relics: ArmyRelics = Default::default();
     for (kind, (carried, rank, expiry)) in array![
         (RelicKind::Blade, *loadouts.blade), (RelicKind::Ward, *loadouts.ward), (RelicKind::Plunder, *loadouts.plunder),

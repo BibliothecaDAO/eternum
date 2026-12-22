@@ -12,7 +12,8 @@ fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, 
         d.games,
         || {
             let mut rules = crate::logic::discovery::lore_rules(
-                crate::logic::expeditions::depth_at(key.game_id, tile), crate::logic::research::require(home).learned,
+                crate::logic::expeditions::depth_at(key.game_id, tile),
+                crate::logic::research::level(home, crate::research::LORE_RESEARCH),
             );
             if crate::logic::expedition_rules::is_dark(tile) {
                 rules.shrine_bps = 0;

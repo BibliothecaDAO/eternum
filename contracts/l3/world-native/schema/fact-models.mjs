@@ -195,6 +195,11 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::research::RealmKnowledge",
+    members: [{ name: "learned", type: "core::integer::u64" }],
+  },
+  {
+    type: "struct",
     name: "world_native::research::ResearchPrice",
     members: [
       { name: "essence", type: "core::integer::u128" },
@@ -1648,6 +1653,7 @@ export function defineFactModels({ struct, model: declare }) {
     model("RuinCache", "game", struct("resources::ResourceKey"), [{ name: "fragments", type: "core::integer::u128" }]),
     model("ArmyCombat", "game", struct("troops::ExplorerKey"), struct("combat::ArmyCombat")),
     model("ArmyProgress", "game", struct("troops::ExplorerKey"), struct("progression::ArmyProgress")),
+    model("ArmyStamina", "game", struct("troops::ExplorerKey"), [{ name: "level", type: "core::integer::u16" }]),
     model("ArmyDiscovery", "game", struct("troops::ExplorerKey"), [
       { name: "empty_reveals", type: "core::integer::u8" },
     ]),
@@ -1697,6 +1703,16 @@ export function defineFactModels({ struct, model: declare }) {
       "game",
       [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
       struct("research::RealmKnowledge"),
+    ),
+    model(
+      "RealmResearch",
+      "game",
+      [
+        struct("resources::ResourceKey")[0],
+        { name: "structure_id", type: "core::integer::u64" },
+        { name: "row", type: "core::integer::u8" },
+      ],
+      [{ name: "level", type: "core::integer::u16" }],
     ),
     model(
       "ResearchPrice",
@@ -2015,9 +2031,11 @@ export const syncScopes = {
   TileOccupancy: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   Building: { realms: ["structure_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
+  RealmResearch: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },
+  ArmyStamina: { entities: ["explorer_id"] },
   ArmyRelics: { entities: ["explorer_id"] },
   ArmyRelicEffect: { entities: ["explorer_id"] },
   RuinRelic: { entities: ["entity_id"] },

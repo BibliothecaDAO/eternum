@@ -644,6 +644,7 @@ fn spoils_keeps_a_ruin_relic() {
 
 fn home_discovery(d: Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
     interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(0, crate::logic::research::require(home).learned),
+        d.games,
+        || crate::logic::discovery::lore_rules(0, crate::logic::research::level(home, crate::research::LORE_RESEARCH)),
     )
 }

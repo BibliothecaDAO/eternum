@@ -11,6 +11,8 @@ export const nativeRuleConstants = {
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 80,
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
   "LOGISTICS_STEP_STAMINA": 30,
+  "RESEARCH_STEP_STAMINA": 10,
+  "CATCH_UP_LIMIT": 3,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
   "ENTRY_ROSTER": 2,
@@ -119,6 +121,14 @@ export const nativeResearchConstants = {
   "LORE_SPIRES": 3,
   "SHRINE_LORE_LEVEL": 1,
   "SPIRE_LORE_LEVEL": 2,
+  "FIELDS_RESEARCH": 0,
+  "TOOLS_RESEARCH": 1,
+  "CONSCRIPTION_RESEARCH": 2,
+  "LORE_RESEARCH": 3,
+  "OATH_SLOTS_RESEARCH": 4,
+  "STAMINA_RESEARCH": 5,
+  "RATIONS_RESEARCH": 6,
+  "OATH_SLOTS_FIRST": 1,
   "STOREROOM": 2,
   "WORKSHOP": 25,
   "BARRACKS": 28,
@@ -432,4 +442,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "0a7aa9994576b30ce3dc87904dd6c5513aa81e2ef7bf8a9d8c477c2ec81b5d43";
+export const nativeBalanceIdentity = "a8593359ef8b3e4cc62f2d0b29da1f2e07d4205d424a5790b6d7e7ba5d8f65b4";

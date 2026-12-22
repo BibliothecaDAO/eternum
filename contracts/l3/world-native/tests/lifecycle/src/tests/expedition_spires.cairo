@@ -227,8 +227,7 @@ fn every_spire_reveal_increases_the_chance_by_250_basis_points() {
 fn lore_below_three_does_not_start_the_spire_counter() {
     let key = ExpeditionSpireKey { game_id: 1, structure_id: 2, epoch: 0, depth: 0 };
     let coord = Coord { alt: false, x: 2, y: 2 };
-    for tier in 0_u8..3 {
-        let lore = world_test_support::tests::registrar::lore(tier);
+    for lore in 0_u16..3 {
         for seed in 0_u8..40 {
             assert!(!crate::logic::spires::discover_on_reveal(key, coord, lore, seed.into()));
         }

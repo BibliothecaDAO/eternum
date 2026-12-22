@@ -121,11 +121,8 @@ fn set_stamina_at(d: super::Deployment, key: crate::troops::ExplorerKey, deficit
             let original = crate::logic::troops::explorer(key).unwrap();
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, at).rules.unbox();
-            let maximum = crate::progression::stamina_max(
-                crate::logic::progression::require(key),
-                army.troops.category,
-                army.troops.tier,
-                rules.troop_stamina_config,
+            let maximum = crate::logic::progression::stamina_max(
+                key, army.troops.category, army.troops.tier, rules.troop_stamina_config,
             );
             let mut bar = army.troops.stamina.inline();
             bar.amount = maximum - deficit;

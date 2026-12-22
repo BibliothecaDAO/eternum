@@ -170,6 +170,21 @@ function buildTroops(config: Config) {
   };
 }
 
+function buildResearchRules(
+  rules: NonNullable<ReturnType<typeof nativePresetForId>["researchRules"]>,
+  precision: Config["resources"]["resourcePrecision"],
+) {
+  return {
+    first_essence: rules.firstEssence.map((essence) => scaled(essence, precision)),
+    rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
+      row,
+      opens_at: opensAt,
+      last_level: lastLevel,
+      ladder,
+    })),
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -189,11 +204,10 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
             kingdom_resource_cap: board.resourceStoreCaps[2],
             empire_resource_cap: board.resourceStoreCaps[3],
           }),
-    research: preset.research.map(({ row, tier, essenceCost, laborCost }) => ({
-      row,
-      tier,
-      price: { essence: scaled(essenceCost, precision), labor: scaled(laborCost, precision) },
-    })),
+    research_rules: new CairoOption<ReturnType<typeof buildResearchRules>>(
+      preset.researchRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.researchRules === null ? undefined : buildResearchRules(preset.researchRules, precision),
+    ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.
       const isNotBuilt = category === 39 || (category > 40 && board === null);

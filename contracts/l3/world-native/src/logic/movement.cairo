@@ -161,9 +161,8 @@ pub mod MovementLogic {
             let home_key = crate::resources::ResourceKey { game_id, entity_id: explorer.owner };
             assert!(command.depth > 0 && command.depth < 4, "invalid expedition depth");
             assert!(
-                crate::research::tier(
-                    crate::logic::research::require(home_key).learned, crate::research::ROW_LORE,
-                ) >= crate::research::LORE_SPIRES,
+                crate::logic::research::level(home_key, crate::research::LORE_RESEARCH) >= crate::research::LORE_SPIRES
+                    .into(),
                 "Spire lore is not learned",
             );
             let today = crate::days::day_of(

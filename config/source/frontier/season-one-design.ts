@@ -1,22 +1,5 @@
 import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
 
-const price = (essence: number, labor: number) => ({ essence, labor });
-const fieldsAndTools = [price(1000, 500), price(2000, 1000), price(5000, 2500), price(10000, 5000), price(17000, 8500)];
-const conscription = [
-  price(2500, 1000),
-  price(5000, 2000),
-  price(12500, 5000),
-  price(25000, 10000),
-  price(42500, 17000),
-];
-const kingdomRow = [
-  price(5000, 2500),
-  price(10000, 5000),
-  price(25000, 12500),
-  price(50000, 25000),
-  price(85000, 42500),
-];
-const oathSlots = [price(10000, 5000), price(20000, 10000), price(50000, 25000)];
 const { Settlement, City, Kingdom, Empire } = RealmLevels;
 const opensAt = {
   [BuildingType.WorkersHut]: null,
@@ -105,28 +88,28 @@ export const seasonOneDesign = {
     barracksKnights: 120,
     rangeArchers: 120,
     lodgeScouts: 120,
-    researchStepPercent: 50,
-    rationStepWheat: 0.2,
+    researchStepPercent: 10,
+    rationStepWheat: 0.1,
     wheatPerTroopMade: 2,
   },
   research: {
-    fields: fieldsAndTools,
-    tools: fieldsAndTools,
-    conscription,
-    rations: kingdomRow,
-    logistics: kingdomRow,
-    knightOaths: oathSlots,
-    scoutOaths: oathSlots,
-    archerOaths: oathSlots,
-    lore: [price(2500, 0), price(5000, 0), price(10000, 0)],
+    firstEssence: [1000, 2000, 4000, 8000],
+    rows: {
+      fields: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
+      tools: { opensAt: RealmLevels.Settlement, lastLevel: 0, ladder: true },
+      conscription: { opensAt: RealmLevels.City, lastLevel: 0, ladder: true },
+      lore: { opensAt: RealmLevels.Settlement, lastLevel: 3, ladder: false },
+      oathSlots: { opensAt: RealmLevels.City, lastLevel: 2, ladder: false },
+      stamina: { opensAt: RealmLevels.Empire, lastLevel: 0, ladder: true },
+      rations: { opensAt: RealmLevels.Empire, lastLevel: 19, ladder: true },
+    },
   },
   armies: {
     armiesByLevel: [2, 3, 4, 5],
     largestByLevel: [3000, 9000, 25000, 60000],
     wheatPerTroopPerTile: 0.02,
     wheatPerTroopPerReveal: 0.02,
-    oathSlotsAtStart: 2,
-    oathSlotsToBuy: 3,
+    oathSlotsAtStart: 1,
   },
   troops: {
     knightDamage: 100,
@@ -136,7 +119,7 @@ export const seasonOneDesign = {
     scoutDamagePercent: 80,
     scoutRevealStamina: 10,
   },
-  stamina: { reveal: 20, move: 10, attack: 30, defence: 0, wellPercent: 40, logisticsStepStamina: 30 },
+  stamina: { reveal: 20, move: 10, attack: 30, defence: 0, wellPercent: 40, researchStepStamina: 10 },
   oaths: {
     count: 16,
     powerDamagePercent: 20,

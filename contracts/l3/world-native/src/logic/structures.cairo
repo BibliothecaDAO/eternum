@@ -805,7 +805,6 @@ pub mod StructuresLogic {
             activate_economy: bool,
             context: crate::commands::ExecutionContext,
         ) {
-            crate::logic::research::write(key, crate::research::RealmKnowledge { learned: 0 });
             crate::logic::structures::auto_equip_season_one_skin(key.game_id, key.entity_id, actor);
             if crate::rules::DAYS_IN_PLAY {
                 self.raise_realm_home(key.game_id, crate::entity_ids::namespace(key.entity_id), context);

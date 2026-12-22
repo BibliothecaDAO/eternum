@@ -179,17 +179,21 @@ function resourcesModule(resources: PresetDefinition["resources"]): string {
   ].join("\n\n");
 }
 
+type ResearchRules = { first_essence: CairoScalar[]; rows: CairoRow[] };
+
 function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
+  const research = present<ResearchRules>(structures.research_rules, "research");
   return [
     "use crate::buildings::{BoardRules, BuildingRow};",
-    "use crate::research::ResearchPrice;",
+    "use crate::research::ResearchRow;",
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
     record("BOARD", "BoardRules", board),
     ...buildingTables(structures),
     opensAtLevels(structures),
-    table("RESEARCH_PRICES", "ResearchPrice", researchPrices(structures.research)),
+    numbers("RESEARCH_FIRST_ESSENCE", "u128", research.first_essence),
+    table("RESEARCH_ROWS", "ResearchRow", research.rows),
     ...growthTables(structures),
   ].join("\n\n");
 }
@@ -298,7 +302,7 @@ const stepsFromCenter = ([east, northEast]: BlitzPlace): number =>
   Math.max(Math.abs(east), Math.abs(northEast), Math.abs(east + northEast));
 
 function blitzStructuresModule(structures: PresetDefinition["structures"]): string {
-  if (structures.board.isSome() || structures.research.length !== 0)
+  if (structures.board.isSome() || structures.research_rules.isSome())
     throw new Error("Blitz has no realm board and no research");
   return [
     "use crate::buildings::BuildingRow;",
@@ -359,16 +363,6 @@ function growthTables(structures: PresetDefinition["structures"]): string[] {
     table("UPGRADES", "UpgradeRow", upgrades),
     table("UPGRADE_COSTS", "ResourceAmount", upgradeCosts),
   ];
-}
-
-function researchPrices(research: PresetDefinition["structures"]["research"]): CairoRow[] {
-  const sorted = research.toSorted((left, right) => left.row - right.row || left.tier - right.tier);
-  sorted.forEach(({ row, tier }, index) => {
-    const previous = sorted[index - 1];
-    const expected = previous?.row === row ? previous.tier + 1 : 1;
-    if (tier !== expected) throw new Error(`Research row ${row} must price tiers from 1 in turn, found tier ${tier}`);
-  });
-  return sorted.map(({ price }) => price);
 }
 
 function record(name: string, type: string, row: CairoRow, nested: Record<string, string> = {}): string {

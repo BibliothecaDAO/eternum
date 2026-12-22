@@ -61,7 +61,6 @@ const PLAYGROUND_ESSENCE = 5_000_000;
 const frontierPlaygroundPreset: NativePreset = {
   ...frontierSeasonOnePreset,
   id: FRONTIER_PLAYGROUND_PRESET_ID,
-  research: frontierSeasonOnePreset.research.map((tier) => ({ ...tier, laborCost: 0 })),
   balance: {
     ...frontierSeasonOnePreset.balance,
     startingResources: [

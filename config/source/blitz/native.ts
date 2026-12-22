@@ -28,5 +28,6 @@ export const blitzPreset: NativePreset = {
   chests: null,
   board: null,
   research: [],
+  researchRules: null,
   depths: [],
 };

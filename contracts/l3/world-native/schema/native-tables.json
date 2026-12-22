@@ -213,6 +213,11 @@
         "structure_id"
       ]
     },
+    "RealmResearch": {
+      "realms": [
+        "structure_id"
+      ]
+    },
     "ExpeditionSite": {
       "regions": [
         {
@@ -231,6 +236,11 @@
       ]
     },
     "ArmyProgress": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyStamina": {
       "entities": [
         "explorer_id"
       ]

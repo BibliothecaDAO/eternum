@@ -41,13 +41,12 @@ pub fn reveal(
     result
 }
 
-pub fn lore_rules(depth: u8, learned: u64) -> crate::expeditions::FrontierDiscoveryRules {
+pub fn lore_rules(depth: u8, lore: u16) -> crate::expeditions::FrontierDiscoveryRules {
     let mut rules = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(depth.into());
-    let lore = crate::research::tier(learned, crate::research::ROW_LORE);
-    if lore < crate::research::LORE_SHRINES {
+    if lore < crate::research::LORE_SHRINES.into() {
         rules.shrine_bps = 0;
     }
-    if lore < crate::research::LORE_WELLS {
+    if lore < crate::research::LORE_WELLS.into() {
         rules.well_bps = 0;
     }
     rules
@@ -111,7 +110,7 @@ fn roll(
     let home = crate::state::read().troops.explorers.entry((key.game_id, explorer_id)).owner.read();
     assert!(home != 0, "missing exploring army");
     let home_key = crate::resources::ResourceKey { game_id: key.game_id, entity_id: home };
-    let learned = crate::logic::research::require(home_key).learned;
+    let lore = crate::logic::research::level(home_key, crate::research::LORE_RESEARCH);
     let coord = Coord { alt: key.alt, x: key.col, y: key.row };
     let realm_day = crate::expeditions::ExpeditionDiscoveryKey {
         game_id: key.game_id,
@@ -119,7 +118,7 @@ fn roll(
         epoch: crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
     };
     let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
-    let mut rules = lore_rules(depth, learned);
+    let mut rules = lore_rules(depth, lore);
     if crate::logic::expedition_rules::is_dark(coord) {
         rules.shrine_bps = 0;
         rules.well_bps = 0;
@@ -137,7 +136,7 @@ fn roll(
                 game_id: key.game_id, structure_id: home, epoch: realm_day.epoch, depth,
             },
             coord,
-            learned,
+            lore,
             seed,
         ) {
         crate::discovery::Discovery::Spire

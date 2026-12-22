@@ -213,105 +213,67 @@ fn castle_ring_limit_accepts_four_and_rejects_five() {
 }
 
 #[test]
-fn realm_knowledge_packs_each_row_tier_where_the_client_reads_them() {
-    let mut learned = 0;
-    learned = crate::research::learn(learned, crate::research::ROW_FARM);
-    learned = crate::research::learn(learned, crate::research::ROW_WORKSHOP);
-    learned = crate::research::learn(learned, crate::research::ROW_LORE);
-    learned = crate::research::learn(learned, crate::research::ROW_LORE);
-    assert_eq!(learned, 562949953421441);
-    let mut full = 0;
-    for row_ref in crate::research::ROWS.span() {
-        let row = *row_ref;
-        for _ in 0..crate::research::max_tier(row) {
-            full = crate::research::learn(full, row);
-        }
-    }
-    for row_ref in crate::research::ROWS.span() {
-        let row = *row_ref;
-        assert_eq!(crate::research::tier(full, row), crate::research::max_tier(row));
-    }
-}
-
-#[test]
-fn a_row_opens_with_its_first_building_and_sells_each_tier_once_in_order_at_its_price() {
-    let (d, home) = research_world();
-    let resources = IResourceOperationsDispatcher { contract_address: d.games };
-    let essence = ResourceSlot {
-        game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::ESSENCE,
-    };
-    let labor = ResourceSlot { resource_type: crate::resources::LABOR, ..essence };
-    // No farm stands, and the castle's own labor building is not a workshop.
-    assert_terminal_rejection(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40);
-    assert_terminal_rejection(d, research(home, crate::research::ROW_WORKSHOP), FIXTURE_START + 40);
-    assert!(execute(d, build_toward(home, crate::research::FARM, 0), FIXTURE_START + 40));
-    {
-        for tier in 1_u8..6 {
-            let price = crate::logic::research::price(crate::research::ROW_FARM, tier);
-            assert!(price.essence > 0 && price.labor > 0);
-            let (essence_before, labor_before) = (
-                resources.resource_balance(essence), resources.resource_balance(labor),
-            );
-            assert!(execute(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40));
-            assert_eq!(essence_before - resources.resource_balance(essence), price.essence);
-            assert_eq!(labor_before - resources.resource_balance(labor), price.labor);
-            assert_eq!(crate::research::tier(learned(d, home), crate::research::ROW_FARM), tier);
-        }
-        assert_terminal_rejection(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40);
-    }
-    // The castle rows need no building and charge Essence alone.
-    let before = resources.resource_balance(labor);
-    for _ in 0..crate::research::LORE_SPIRES {
-        assert!(execute(d, research(home, crate::research::ROW_LORE), FIXTURE_START + 40));
-    }
-    assert_eq!(resources.resource_balance(labor), before);
-    assert_terminal_rejection(d, research(home, crate::research::ROW_LORE), FIXTURE_START + 40);
-}
-
-#[test]
-fn well_lore_opens_at_settlement_shrine_lore_at_city_and_spire_lore_at_kingdom() {
+fn a_settlement_learns_fields_with_no_farm_on_the_copy_ladder_in_essence_alone() {
     let (d, home) = building_world();
-    super::resource_commands::grant(d, home, crate::resources::ESSENCE, 10000000 * crate::rules::RESOURCE_PRECISION);
-    assert!(execute(d, research(home, crate::research::ROW_LORE), FIXTURE_START + 40));
-    assert_eq!(crate::research::tier(learned(d, home), crate::research::ROW_LORE), crate::research::LORE_WELLS);
-    for (level, tier) in array![
+    super::resource_commands::grant(d, home, crate::resources::ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let fields = crate::research::FIELDS_RESEARCH;
+    assert_eq!(realm_level(d, home), 0);
+    let first = first_essence(realm_level(d, home));
+    for level in 1_u16..8 {
+        let step: u128 = (level - 1).into();
+        assert_eq!(learn(d, home, fields), first * (1 + step * step));
+        assert_eq!(research_level(d, home, fields), level);
+    }
+    assert_eq!(research_price(fields, 6), 26 * first);
+}
+
+#[test]
+fn well_lore_opens_at_settlement_shrine_lore_after_it_at_city_and_spire_lore_at_kingdom() {
+    let (d, home) = building_world();
+    super::resource_commands::grant(d, home, crate::resources::ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let lore = crate::research::LORE_RESEARCH;
+    assert_eq!(learn(d, home, lore), first_essence(realm_level(d, home)));
+    assert_eq!(research_level(d, home, lore), crate::research::LORE_WELLS.into());
+    for (castle, opened) in array![
         (crate::research::SHRINE_LORE_LEVEL, crate::research::LORE_SHRINES),
         (crate::research::SPIRE_LORE_LEVEL, crate::research::LORE_SPIRES),
     ] {
-        let mut refused = snforge_std::spy_events();
-        assert!(!execute(d, research(home, crate::research::ROW_LORE), FIXTURE_START + 40));
-        assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, "lore tier needs a higher realm level");
-        assert_eq!(crate::research::tier(learned(d, home), crate::research::ROW_LORE), tier - 1);
-        while realm_level(d, home) < level {
+        assert_refused(d, home, lore, "research needs a higher realm level");
+        assert_eq!(research_level(d, home, lore), (opened - 1).into());
+        while realm_level(d, home) < castle {
             level_up(d, home, FIXTURE_START + 40);
         }
-        assert!(execute(d, research(home, crate::research::ROW_LORE), FIXTURE_START + 40));
-        assert_eq!(crate::research::tier(learned(d, home), crate::research::ROW_LORE), tier);
+        assert_eq!(learn(d, home, lore), first_essence(castle));
+        assert_eq!(research_level(d, home, lore), opened.into());
     }
+    assert_refused(d, home, lore, "research row is complete");
 }
 
 #[test]
-fn a_make_pick_adds_a_fifth_of_the_base_to_every_building_of_the_type_standing_or_future() {
+fn fields_add_their_step_to_every_farm_standing_or_future_and_tools_raise_workshops_alone() {
     let (d, home) = research_world();
     let wheat = 35_u8;
     assert!(execute(d, build_toward(home, crate::research::FARM, 0), FIXTURE_START + 40));
     assert!(execute(d, build_toward(home, crate::research::FARM, 1), FIXTURE_START + 40));
     let base = rate(d, home, wheat) / 2;
-    let fields = stepped(base, 1);
-    assert!(execute(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40));
+    for _ in 0_u8..3 {
+        learn(d, home, crate::research::FIELDS_RESEARCH);
+    }
+    let fields = stepped(base, 3);
+    assert_eq!(fields - base, 3 * base / 10);
     assert_eq!(rate(d, home, wheat), 2 * fields);
     assert!(execute(d, build_toward(home, crate::research::FARM, 2), FIXTURE_START + 40));
     assert_eq!(rate(d, home, wheat), 3 * fields);
     assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));
     assert_eq!(rate(d, home, wheat), 2 * fields);
-    // Tools raise workshops and leave the castle's own labor alone.
     let labor = crate::resources::LABOR;
     let castle = rate(d, home, labor);
     let workshop = crate::balance::structures::BOARD.workshop_rate;
     assert!(execute(d, build_toward(home, crate::research::WORKSHOP, 3), FIXTURE_START + 40));
     assert_eq!(rate(d, home, labor), castle + workshop);
-    assert!(execute(d, research(home, crate::research::ROW_WORKSHOP), FIXTURE_START + 40));
+    learn(d, home, crate::research::TOOLS_RESEARCH);
     assert_eq!(rate(d, home, labor), castle + stepped(workshop, 1));
+    assert_eq!(rate(d, home, wheat), 2 * fields);
 }
 
 #[test]
@@ -333,24 +295,19 @@ fn a_barracks_produces_only_knights_at_the_ruled_rate() {
 }
 
 #[test]
-fn a_tier_the_realm_cannot_pay_in_labor_is_refused_and_changes_nothing() {
-    let (d, home) = research_world();
-    assert!(execute(d, build_toward(home, crate::research::FARM, 0), FIXTURE_START + 40));
-    for _ in 0..3_u8 {
-        assert!(execute(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40));
-    }
-    let resources = IResourceOperationsDispatcher { contract_address: d.games };
-    let labor = ResourceSlot {
-        game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::LABOR,
-    };
-    let legendary = crate::logic::research::price(crate::research::ROW_FARM, 4).labor;
-    let held = resources.resource_balance(labor);
+fn a_level_the_realm_cannot_pay_in_essence_is_refused_and_changes_nothing() {
+    let (d, home) = building_world();
+    let fields = crate::research::FIELDS_RESEARCH;
+    let price = research_price(fields, 2);
+    super::resource_commands::grant(d, home, crate::resources::ESSENCE, research_price(fields, 1) + price);
+    learn(d, home, fields);
+    let held = balance(d, home, crate::resources::ESSENCE);
     start_cheat_caller_address(d.games, d.games);
     crate::resources::IResourceOperationsDispatcherTrait::spend_resource(
-        resources,
+        IResourceOperationsDispatcher { contract_address: d.games },
         home,
-        crate::resources::LABOR,
-        held - (legendary - 1),
+        crate::resources::ESSENCE,
+        held - (price - 1),
         FIXTURE_START + 40,
         crate::commands::resource_context(
             crate::commands::ExecutionContext {
@@ -359,11 +316,11 @@ fn a_tier_the_realm_cannot_pay_in_labor_is_refused_and_changes_nothing() {
         ),
     );
     stop_cheat_caller_address(d.games);
+    assert_eq!(balance(d, home, crate::resources::ESSENCE), price - 1);
     let before = resource_facts(d, home);
-    let knowledge = learned(d, home);
-    assert_terminal_rejection(d, research(home, crate::research::ROW_FARM), FIXTURE_START + 40);
+    assert_terminal_rejection(d, research(home, fields), FIXTURE_START + 40);
     assert_eq!(resource_facts(d, home), before);
-    assert_eq!(learned(d, home), knowledge);
+    assert_eq!(research_level(d, home, fields), 1);
 }
 
 #[test]
@@ -383,39 +340,17 @@ fn a_copy_costs_its_base_times_one_plus_the_square_of_the_copies_before_it() {
 }
 
 #[test]
-fn workshop_tiers_follow_their_exact_ladder() {
-    let ladders = array![(crate::research::ROW_WORKSHOP, crate::research::WORKSHOP)];
-    for (row, category) in ladders {
+fn every_ladder_row_charges_its_castle_price_times_one_plus_the_square_of_the_levels_before() {
+    for row in array![
+        crate::research::FIELDS_RESEARCH, crate::research::TOOLS_RESEARCH, crate::research::CONSCRIPTION_RESEARCH,
+        crate::research::STAMINA_RESEARCH, crate::research::RATIONS_RESEARCH,
+    ] {
         let (d, home) = research_world();
-        let resources = IResourceOperationsDispatcher { contract_address: d.games };
-        let essence = ResourceSlot {
-            game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::ESSENCE,
-        };
-        let labor = ResourceSlot { resource_type: crate::resources::LABOR, ..essence };
-        assert!(execute(d, build_toward(home, category, 0), FIXTURE_START + 40));
-        {
-            for at in 0_u32..5 {
-                let tier: u8 = at.try_into().unwrap() + 1_u8;
-                let price = crate::logic::research::price(row, tier);
-                assert!(price.essence > 0 && price.labor > 0);
-                start_cheat_caller_address(d.games, d.games);
-                crate::resources::IResourceOperationsDispatcherTrait::grant_resource(
-                    resources,
-                    home,
-                    crate::resources::LABOR,
-                    10000000 * crate::rules::RESOURCE_PRECISION,
-                    FIXTURE_START + 40,
-                    crate::commands::resource_context(super::context(d.games, home.game_id)),
-                );
-                stop_cheat_caller_address(d.games);
-                let before_e = resources.resource_balance(essence);
-                let before_l = resources.resource_balance(labor);
-                assert!(execute(d, research(home, row), FIXTURE_START + 40));
-                assert_eq!(before_e - resources.resource_balance(essence), price.essence);
-                assert_eq!(before_l - resources.resource_balance(labor), price.labor);
-                assert_eq!(crate::research::tier(learned(d, home), row), tier);
-            }
-            assert_terminal_rejection(d, research(home, row), FIXTURE_START + 40);
+        let castle = crate::logic::research::row(row).opens_at;
+        for level in 1_u16..6 {
+            let step: u128 = (level - 1).into();
+            assert_eq!(learn(d, home, row), first_essence(castle) * (1 + step * step));
+            assert_eq!(research_level(d, home, row), level);
         }
     }
 }
@@ -423,12 +358,53 @@ fn workshop_tiers_follow_their_exact_ladder() {
 #[test]
 fn lodges_produce_scouts_without_a_training_gate_and_each_copy_adds_its_rate() {
     let (d, home) = research_world();
-    assert_eq!(learned(d, home), 0);
     assert!(execute(d, build_toward(home, crate::research::SCOUTS_LODGE, 0), FIXTURE_START + 40));
     let expected = crate::logic::resources::rule(32).realm_rate;
     assert_eq!(rate(d, home, 32), expected);
     assert!(execute(d, build_toward(home, crate::research::SCOUTS_LODGE, 1), FIXTURE_START + 40));
     assert_eq!(rate(d, home, 32), 2 * expected);
+}
+
+#[test]
+fn conscription_settles_and_adds_its_step_to_every_troop_building_standing_or_future() {
+    let (d, home) = research_world();
+    for (category, direction) in array![
+        (crate::research::BARRACKS, 0_u8), (crate::research::RANGE, 1), (crate::research::SCOUTS_LODGE, 2),
+    ] {
+        assert!(execute(d, build_toward(home, category, direction), FIXTURE_START + 40));
+    }
+    let conscription = crate::research::CONSCRIPTION_RESEARCH;
+    assert!(execute(d, research(home, conscription), FIXTURE_START + 100));
+    for resource_type in array![26_u8, 29, 32] {
+        let base = crate::logic::resources::rule(resource_type).realm_rate;
+        assert_eq!(rate(d, home, resource_type), stepped(base, 1));
+        assert_eq!(balance(d, home, resource_type), base.into() * 60);
+    }
+    assert!(execute(d, research(home, conscription), FIXTURE_START + 160));
+    for resource_type in array![26_u8, 29, 32] {
+        let base = crate::logic::resources::rule(resource_type).realm_rate;
+        assert_eq!(stepped(base, 2) - base, 2 * base / 10);
+        assert_eq!(rate(d, home, resource_type), stepped(base, 2));
+        assert_eq!(balance(d, home, resource_type), base.into() * 60 + stepped(base, 1).into() * 60);
+    }
+    let archers = crate::logic::resources::rule(29).realm_rate;
+    let held = balance(d, home, 29);
+    assert!(execute(d, build_toward(home, crate::research::RANGE, 5), FIXTURE_START + 160));
+    assert_eq!(rate(d, home, 29), 2 * stepped(archers, 2));
+    assert!(
+        execute(
+            d,
+            Command::DestroyBuilding(
+                ChangeBuilding {
+                    structure_id: home.entity_id,
+                    coord: crate::geometry::neighbor(Coord { alt: false, x: 10, y: 10 }, 5),
+                },
+            ),
+            FIXTURE_START + 190,
+        ),
+    );
+    assert_eq!(rate(d, home, 29), stepped(archers, 2));
+    assert_eq!(balance(d, home, 29), held + 2 * stepped(archers, 2).into() * 30);
 }
 
 #[test]
@@ -543,56 +519,42 @@ fn assert_refused_below_its_castle(d: super::Deployment, home: ResourceKey, cate
 }
 
 #[test]
-fn knights_buy_three_oath_slots_at_the_barracks_for_the_exact_price() {
-    buys_three_oath_slots(
-        crate::research::ROW_KNIGHT_OATHS, crate::research::BARRACKS, crate::troops::TroopType::Knight,
-    );
+fn oath_slot_two_opens_at_a_city_and_slot_three_at_a_kingdom_only_after_slot_two() {
+    let (d, home) = building_world();
+    super::resource_commands::grant(d, home, crate::resources::ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let slots = crate::research::OATH_SLOTS_RESEARCH;
+    assert_refused(d, home, slots, "research needs a higher realm level");
+    level_up(d, home, FIXTURE_START + 40);
+    assert_eq!(learn(d, home, slots), first_essence(realm_level(d, home)));
+    assert_eq!(crate::research::oath_slots(research_level(d, home, slots)), 2);
+    assert_refused(d, home, slots, "research needs a higher realm level");
+    level_up(d, home, FIXTURE_START + 40);
+    assert_eq!(learn(d, home, slots), first_essence(realm_level(d, home)));
+    assert_eq!(crate::research::oath_slots(research_level(d, home, slots)), 3);
+    level_up(d, home, FIXTURE_START + 40);
+    assert_refused(d, home, slots, "research row is complete");
 }
 
-#[test]
-fn paladins_buy_three_oath_slots_at_the_scouts_lodge_for_the_exact_price() {
-    buys_three_oath_slots(
-        crate::research::ROW_SCOUT_OATHS, crate::research::SCOUTS_LODGE, crate::troops::TroopType::Paladin,
-    );
+fn first_essence(castle: u8) -> u128 {
+    *crate::balance::structures::RESEARCH_FIRST_ESSENCE.span().at(castle.into())
 }
 
-#[test]
-fn archers_buy_three_oath_slots_at_the_range_for_the_exact_price() {
-    buys_three_oath_slots(crate::research::ROW_ARCHER_OATHS, crate::research::RANGE, crate::troops::TroopType::Archer);
+fn research_price(row: u8, level: u16) -> u128 {
+    crate::logic::research::essence_price(
+        crate::logic::research::row(row), level, crate::balance::rules::BUILDING_CONFIG.base_cost_percent_increase,
+    )
 }
 
-fn buys_three_oath_slots(row: u8, category: u8, troop: crate::troops::TroopType) {
-    let (d, home) = research_world();
-    let resources = IResourceOperationsDispatcher { contract_address: d.games };
-    let essence = ResourceSlot {
-        game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::ESSENCE,
-    };
-    let labor = ResourceSlot { resource_type: crate::resources::LABOR, ..essence };
-    assert_eq!(crate::research::oath_slots(learned(d, home), troop), 2);
-    assert_terminal_rejection(d, research(home, row), FIXTURE_START + 40);
-    assert!(execute(d, build_toward(home, category, 0), FIXTURE_START + 40));
-    assert_eq!(crate::research::oath_slots(learned(d, home), troop), 2);
-    for at in 0_u32..3 {
-        let tier: u8 = at.try_into().unwrap() + 1_u8;
-        let price = crate::logic::research::price(row, tier);
-        assert!(price.essence > 0 && price.labor > 0);
-        let before_e = resources.resource_balance(essence);
-        let before_l = resources.resource_balance(labor);
-        assert!(execute(d, research(home, row), FIXTURE_START + 40));
-        assert_eq!(before_e - resources.resource_balance(essence), price.essence);
-        assert_eq!(before_l - resources.resource_balance(labor), price.labor);
-        assert_eq!(crate::research::oath_slots(learned(d, home), troop), tier + 2_u8);
-        for other in array![
-            crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Archer,
-        ] {
-            if other != troop {
-                assert_eq!(crate::research::oath_slots(learned(d, home), other), 2);
-            }
-        }
-    }
-    assert_terminal_rejection(d, research(home, row), FIXTURE_START + 40);
-    assert!(execute(d, Command::DestroyBuilding(change(home)), FIXTURE_START + 40));
-    assert!(execute(d, build_toward(home, category, 0), FIXTURE_START + 40));
-    assert_eq!(crate::research::oath_slots(learned(d, home), troop), 5);
+fn learn(d: super::Deployment, home: ResourceKey, row: u8) -> u128 {
+    let essence = balance(d, home, crate::resources::ESSENCE);
+    let labor = balance(d, home, crate::resources::LABOR);
+    assert!(execute(d, research(home, row), FIXTURE_START + 40));
+    assert_eq!(balance(d, home, crate::resources::LABOR), labor);
+    essence - balance(d, home, crate::resources::ESSENCE)
 }
 
+fn assert_refused(d: super::Deployment, home: ResourceKey, row: u8, reason: ByteArray) {
+    let mut refused = snforge_std::spy_events();
+    assert!(!execute(d, research(home, row), FIXTURE_START + 40));
+    assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, reason);
+}

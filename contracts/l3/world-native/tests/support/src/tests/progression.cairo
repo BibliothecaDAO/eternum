@@ -11,6 +11,14 @@ pub fn read_progress(d: super::Deployment, key: crate::troops::ExplorerKey) -> A
 pub fn write_progress(d: super::Deployment, key: crate::troops::ExplorerKey, progress: ArmyProgress) {
     snforge_std::interact_with_state(d.games, || crate::logic::progression::write(key, progress));
 }
+pub fn stamina_level(d: super::Deployment, key: crate::troops::ExplorerKey) -> u16 {
+    snforge_std::interact_with_state(d.games, || crate::logic::progression::stamina_level(key))
+}
+pub fn write_stamina_level(d: super::Deployment, key: crate::troops::ExplorerKey, level: u16) {
+    snforge_std::interact_with_state(
+        d.games, || crate::state::write().troops.stamina_levels.write((key.game_id, key.explorer_id), level),
+    );
+}
 
 pub fn bar(d: super::Deployment, key: crate::troops::ExplorerKey, game_id: u32) -> u64 {
     snforge_std::interact_with_state(
