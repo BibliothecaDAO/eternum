@@ -37,7 +37,7 @@ pub struct SentBane {
     pub sender: u8,
 }
 
-#[derive(Copy, Drop)]
+#[derive(Copy, Drop, Serde)]
 pub struct BoonRules {
     pub traveller_percent: u8,
     pub hunter_percent: u8,

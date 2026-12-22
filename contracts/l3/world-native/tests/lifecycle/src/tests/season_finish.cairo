@@ -1,5 +1,5 @@
 use snforge_std::{EventSpyTrait, EventsFilterTrait, interact_with_state, spy_events};
-use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
+use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{create_game, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, IRegistrarSafeDispatcherTrait, safe};
 use world_test_support::tests::resource_commands::execute_in_game;

@@ -642,7 +642,7 @@ fn frontier_discovery_reads_home_knowledge_and_leaves_each_found_shrine_or_well_
         let mut chosen = None;
         for sample in 0_u64..10000 {
             let seed: u256 = sample.into();
-            if crate::logic::discovery::frontier(enabled, 100, 0, seed) == expected {
+            if crate::logic::discovery::frontier(enabled, 0, seed) == expected {
                 chosen = Some(seed);
                 break;
             }
