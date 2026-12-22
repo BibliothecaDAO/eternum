@@ -54,6 +54,10 @@ class GameLayers {
     return this.open.map(({ layer }) => layer);
   }
 
+  get pageSize(): Readonly<Size> {
+    return this.size;
+  }
+
   get scale(): number {
     return scaleOf(this.size);
   }

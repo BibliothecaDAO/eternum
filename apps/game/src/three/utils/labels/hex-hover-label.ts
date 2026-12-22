@@ -1,9 +1,11 @@
-import { resourceMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import { ResourcesIds } from "@bibliothecadao/types";
-import { Scene, Vector3 } from "three";
-import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import type { WordsFace } from "@/three/world-words";
+import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import type { ResourcesIds } from "@bibliothecadao/types";
 
-type HexHoverLabelContent =
+type HoveredBuilding =
   | {
       kind: "resource";
       buildingName: string;
@@ -16,132 +18,61 @@ type HexHoverLabelContent =
       buildingName: string;
     };
 
-export class HexHoverLabel {
-  private label: CSS2DObject | null = null;
-  private element: HTMLElement | null = null;
+const ICON = 20;
 
-  constructor(private readonly scene: Scene) {}
+const productionRow = (
+  { type, tone }: HudLook,
+  { resourceName, isActive }: Extract<HoveredBuilding, { kind: "resource" }>,
+): UiBox =>
+  row(
+    [
+      text(`Producing ${resourceName}`, type.label, tone.ink),
+      text("·", type.label, tone.ink),
+      text(isActive ? "Active" : "Paused", type.labelStrong, isActive ? tone.good : tone.warn),
+    ],
+    { gap: 4 },
+  );
 
-  update(position: Vector3, content: HexHoverLabelContent): void {
-    const labelPosition = position.clone();
-    labelPosition.y += 1;
+const attributesOf = (building: HoveredBuilding): Record<string, string> => ({
+  "data-label-type": "hex-hover",
+  "data-kind": building.kind,
+  "data-building-name": building.buildingName,
+  ...(building.kind === "resource" && {
+    "data-resource-id": String(building.resourceId),
+    "data-status": building.isActive ? "active" : "paused",
+  }),
+});
 
-    if (!this.label || !this.element) {
-      const element = this.createElement(content);
-      this.label = new CSS2DObject(element);
-      this.label.name = "hex-hover-label";
-      this.element = element;
-      this.scene.add(this.label);
-    } else {
-      this.populateElement(this.element, content);
-    }
-
-    this.label.position.copy(labelPosition);
-  }
-
-  clear(): void {
-    if (!this.label) {
-      return;
-    }
-
-    this.scene.remove(this.label);
-
-    const element = this.label.element as HTMLElement | undefined;
-    if (element?.parentElement) {
-      element.parentElement.removeChild(element);
-    }
-
-    this.label = null;
-    this.element = null;
-  }
-
-  dispose(): void {
-    this.clear();
-  }
-
-  public hasActiveLabel(): boolean {
-    return this.label !== null;
-  }
-
-  private createElement(content: HexHoverLabelContent): HTMLElement {
-    const container = document.createElement("div");
-    container.classList.add(
-      "inline-flex",
-      "items-start",
-      "gap-2",
-      "max-w-[calc(100vw-16px)]",
-      "px-2",
-      "py-1",
-      "rounded-md",
-      "bg-brown/80",
-      "border",
-      "border-gold/40",
-      "text-gold",
-      "text-xs",
-      "shadow-md",
-      "backdrop-blur-sm",
+export const hoveredBuildingFace =
+  (building: HoveredBuilding): WordsFace =>
+  (look) =>
+    kitOf(look).plate(
+      row(
+        [
+          building.kind === "resource" && image(iconUrl(resourceMeaning(building.resourceId)), ICON),
+          column(
+            [
+              text(building.buildingName, look.type.strong, look.tone.ink),
+              building.kind === "resource" && productionRow(look, building),
+            ],
+            { gap: 2 },
+          ),
+        ],
+        {
+          gap: 8,
+          pad: [6, 10, 6, 10],
+          align: "center",
+          element: { tag: "div", attributes: attributesOf(building) },
+        },
+      ),
+      { face: "quiet" },
     );
-    container.style.pointerEvents = "none";
-    container.setAttribute("data-label-type", "hex-hover");
 
-    this.populateElement(container, content);
-
-    return container;
-  }
-
-  private populateElement(container: HTMLElement, content: HexHoverLabelContent): void {
-    container.dataset.kind = content.kind;
-    container.dataset.buildingName = content.buildingName;
-
-    if (content.kind === "resource") {
-      container.dataset.resourceId = content.resourceId.toString();
-      container.dataset.status = content.isActive ? "active" : "paused";
-    } else {
-      delete container.dataset.resourceId;
-      delete container.dataset.status;
-    }
-
-    while (container.firstChild) {
-      container.removeChild(container.firstChild);
-    }
-
-    if (content.kind === "resource") {
-      const icon = document.createElement("img");
-      icon.src = iconUrl(resourceMeaning(content.resourceId));
-      icon.alt = content.resourceName || "Resource";
-      icon.classList.add("w-5", "h-5", "object-contain");
-      container.appendChild(icon);
-    }
-
-    const textWrapper = document.createElement("div");
-    textWrapper.classList.add("flex", "flex-col", "gap-0.5", "whitespace-nowrap");
-
-    const title = document.createElement("span");
-    title.textContent = content.buildingName;
-    title.classList.add("font-semibold", "text-sm");
-    textWrapper.appendChild(title);
-
-    if (content.kind === "resource") {
-      const statusRow = document.createElement("div");
-      statusRow.classList.add("flex", "items-center", "gap-1");
-
-      const productionText = document.createElement("span");
-      productionText.textContent = content.resourceName ? `Producing ${content.resourceName}` : "Producing";
-      statusRow.appendChild(productionText);
-
-      const separator = document.createElement("span");
-      separator.textContent = "·";
-      statusRow.appendChild(separator);
-
-      const status = document.createElement("span");
-      status.textContent = content.isActive ? "Active" : "Paused";
-      status.classList.add("font-semibold");
-      status.classList.add(content.isActive ? "text-order-brilliance" : "text-order-giants");
-      statusRow.appendChild(status);
-
-      textWrapper.appendChild(statusRow);
-    }
-
-    container.appendChild(textWrapper);
-  }
-}
+export const pausedFace: WordsFace = (look) =>
+  kitOf(look).plate(
+    row([text("Production paused", look.type.label, look.tone.warn)], {
+      pad: [4, 8, 4, 8],
+      element: { tag: "div", attributes: { "data-label-type": "paused" } },
+    }),
+    { face: "quiet" },
+  );

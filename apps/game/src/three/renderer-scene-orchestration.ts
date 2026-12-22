@@ -23,7 +23,6 @@ interface PrepareGameRendererScenesInput {
   effectsBridgeRuntime: Pick<RendererEffectsBridgeRuntime, "applyRenderVisualProfile">;
   inputSurface: HTMLElement;
   compilePipelines?: PipelineCompiler;
-  markLabelsDirty?: () => void;
   mouse: Vector2;
   renderVisuals: RenderVisualProfile;
   raycaster: Raycaster;
@@ -35,7 +34,6 @@ export function prepareGameRendererScenes(input: PrepareGameRendererScenesInput)
     controls: input.controls,
     game: input.game,
     inputSurface: input.inputSurface,
-    markLabelsDirty: input.markLabelsDirty,
     mouse: input.mouse,
     raycaster: input.raycaster,
   });

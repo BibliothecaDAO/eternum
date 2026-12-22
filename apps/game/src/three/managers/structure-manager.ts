@@ -85,8 +85,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import { FXManager } from "./fx-manager";
-import type { HoverLabelShowResult } from "./hover-label-show-result";
+import type { FXManager } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -245,7 +244,6 @@ export class StructureManager {
   private renderChunkSize: RenderChunkSize;
   private currentCameraView: CameraView;
   private hexagonScene?: HexagonScene;
-  private fxManager: FXManager;
   private store?: NativeFactStore;
   private mode: GameModeConfig;
   private chunkSwitchPromise: Promise<void> | null = null; // Track ongoing chunk switches
@@ -296,7 +294,7 @@ export class StructureManager {
     worldSpatialProjection: WorldSpatialProjection,
     plates: MapPlateScope,
     hexagonScene: HexagonScene,
-    fxManager?: FXManager,
+    private readonly fxManager: FXManager,
     gameContext?: SetupResult,
     visibilityManager?: CentralizedVisibilityManager,
     chunkStride?: number,
@@ -313,7 +311,6 @@ export class StructureManager {
     this.renderChunkSize = renderChunkSize;
     this.hexagonScene = hexagonScene;
     this.currentCameraView = hexagonScene.getCurrentCameraView();
-    this.fxManager = fxManager || new FXManager(scene);
     this.riggedBeasts = new RiggedBeastLayer(scene, {
       camera: hexagonScene.getCamera(),
       compilePipelines,
@@ -2047,13 +2044,13 @@ export class StructureManager {
   }
 
   /** Opens the structure's plate: the pointer is on its tile. */
-  public showLabel(entityId: ID): HoverLabelShowResult {
+  public showLabel(entityId: ID): boolean {
     const normalizedEntityId = normalizeEntityId(entityId);
     if (normalizedEntityId === undefined || !this.resolveStructureInfoByEntityId(normalizedEntityId)) {
-      return { status: "missing" };
+      return false;
     }
     this.plates.setHover(normalizedEntityId);
-    return { status: "shown" };
+    return true;
   }
 
   public hideLabel(_entityId: ID): void {

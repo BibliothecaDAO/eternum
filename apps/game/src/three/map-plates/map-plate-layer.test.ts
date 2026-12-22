@@ -3,10 +3,10 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { screen } from "@/testing/screen";
 import { gameLayers } from "@/three/game-ui/game-layers";
-import type { UiPainter } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
@@ -36,14 +36,6 @@ const realm: StructurePlate = {
   icon: "realm",
 };
 
-const PAINTER: UiPainter = {
-  moved: (_by, draw) => draw(),
-  plate: () => {},
-  ring: () => {},
-  line: () => {},
-  image: () => {},
-};
-
 type Box = { x: number; y: number; width: number; height: number };
 
 describe("the map's plate layer, as the world map's managers drive it", () => {
@@ -57,7 +49,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
 
   const frame = (seen = camera) => {
     layer.update(seen, 800, 600);
-    for (const shown of gameLayers.shown) shown.draw(PAINTER);
+    drawInterfaceFrame();
   };
   const labels = () => [...page.querySelectorAll<HTMLElement>("[data-map-label]")];
   const label = (key: string) => labels().find((each) => each.dataset.mapLabel === key)!;

@@ -1,0 +1,120 @@
+import { getGameModeId } from "@/config/game-modes";
+import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
+import { HUD_QUERIES } from "@/tokens";
+import { type Camera, Vector3 } from "three";
+
+import { type HudLook, hudLook } from "./ui/hud-look";
+import { kitOf } from "./ui/ui-kit";
+import { sizeWithin } from "./ui/ui-layout";
+import { stack, type UiBox, type UiMove } from "./ui/ui-node";
+import { centreBesideHud, hudColumnRects } from "./utils/labels/hud-clearance";
+
+export type WordsFace = (look: HudLook) => UiBox;
+
+interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+interface WorldWord {
+  at: Vector3;
+  face: WordsFace;
+  anchor: ScreenPoint | null;
+}
+
+const lookNow = (): HudLook => hudLook(getGameModeId(), !window.matchMedia(HUD_QUERIES.desktop).matches);
+
+const isSamePoint = (one: ScreenPoint | null, other: ScreenPoint | null): boolean =>
+  one?.x === other?.x && one?.y === other?.y;
+
+export class WorldWords {
+  private readonly shown = openGameView("labels", kitOf(lookNow()).viewStyle);
+  private readonly words = new Map<string, WorldWord>();
+  private readonly projected = new Vector3();
+  private columns: readonly DOMRect[] = [];
+  private changed = false;
+
+  has(key: string): boolean {
+    return this.words.has(key);
+  }
+
+  say(key: string, at: Vector3, face: WordsFace): void {
+    this.words.set(key, { at: at.clone(), face, anchor: this.words.get(key)?.anchor ?? null });
+    this.changed = true;
+  }
+
+  drop(key: string): void {
+    if (this.words.delete(key)) this.changed = true;
+  }
+
+  clear(): void {
+    this.words.clear();
+    this.show();
+  }
+
+  hide(): void {
+    for (const word of this.words.values()) word.anchor = null;
+    this.shown.view.invalidate();
+  }
+
+  follow(camera: Camera): void {
+    if (this.changed) this.show();
+    if (this.words.size === 0) return;
+    camera.updateMatrixWorld();
+    if (!this.moveAnchors(camera)) return;
+    this.columns = hudColumnRects();
+    this.shown.view.invalidate();
+  }
+
+  dispose(): void {
+    this.words.clear();
+    this.shown.close();
+  }
+
+  private moveAnchors(camera: Camera): boolean {
+    let moved = false;
+    for (const word of this.words.values()) {
+      const anchor = this.anchorOf(word.at, camera);
+      if (isSamePoint(anchor, word.anchor)) continue;
+      word.anchor = anchor;
+      moved = true;
+    }
+    return moved;
+  }
+
+  private anchorOf(at: Vector3, camera: Camera): ScreenPoint | null {
+    const { x, y, z } = this.projected.copy(at).project(camera);
+    if (z < -1 || z > 1) return null;
+    const { width, height } = gameLayers.pageSize;
+    return { x: Math.round(((x + 1) / 2) * width), y: Math.round(((1 - y) / 2) * height) };
+  }
+
+  private show(): void {
+    this.changed = false;
+    this.shown.view.show((width, height) => {
+      const look = lookNow();
+      return stack(
+        [...this.words].map(([key, word]) => this.placed(key, word, word.face(look), { width, height })),
+        { width, height, untouched: true },
+      );
+    });
+  }
+
+  private placed(key: string, word: WorldWord, face: UiBox, page: { width: number; height: number }): UiBox {
+    const size = sizeWithin(face, Infinity);
+    return stack([{ ...face, width: size.width }], {
+      key,
+      ...page,
+      view: (): UiMove | null => {
+        if (!word.anchor) return null;
+        const { scale } = gameLayers;
+        const centre = centreBesideHud(word.anchor, size.width, gameLayers.pageSize.width, this.columns);
+        return {
+          x: Math.round(centre - size.width / 2) / scale,
+          y: Math.round(word.anchor.y - size.height / 2) / scale,
+          scale: 1 / scale,
+        };
+      },
+    });
+  }
+}

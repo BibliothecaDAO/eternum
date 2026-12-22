@@ -63,7 +63,6 @@ const realmView = () => {
   const route = createRendererRouteRuntime({
     fadeIn: () => {},
     getCurrentScene: () => SceneName.Hexception,
-    markLabelsDirty: () => {},
     moveCameraForScene: () => {},
     ownPage: () => {},
     switchScene: () => {

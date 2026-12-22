@@ -11,7 +11,6 @@ export interface RendererRouteRuntime {
 interface CreateRendererRouteRuntimeInput {
   fadeIn: () => void;
   getCurrentScene: () => SceneName | undefined;
-  markLabelsDirty: () => void;
   moveCameraForScene: () => void;
   /**
    * Gives the page to the renderer or takes it back: its canvas in the document and its loop running, or neither. The
@@ -86,8 +85,6 @@ class GameRendererRouteRuntime implements RendererRouteRuntime {
     } else {
       this.input.switchScene(targetScene);
     }
-
-    this.input.markLabelsDirty();
   }
 
   public dispose(): void {

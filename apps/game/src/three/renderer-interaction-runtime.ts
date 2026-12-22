@@ -11,14 +11,8 @@ export interface RendererInteractionRuntime {
   dispose(): void;
 }
 
-interface CreateRendererInteractionRuntimeInput {
-  onControlsChange: () => void;
-}
-
-export function createRendererInteractionRuntime(
-  input: CreateRendererInteractionRuntimeInput,
-): RendererInteractionRuntime {
-  return new GameRendererInteractionRuntime(input);
+export function createRendererInteractionRuntime(): RendererInteractionRuntime {
+  return new GameRendererInteractionRuntime();
 }
 
 class GameRendererInteractionRuntime implements RendererInteractionRuntime {
@@ -47,15 +41,12 @@ class GameRendererInteractionRuntime implements RendererInteractionRuntime {
     }
   };
 
-  constructor(private readonly input: CreateRendererInteractionRuntimeInput) {}
-
   public attachSurface(surface: HTMLElement): void {
     this.disposeControls();
     this.surface = surface;
     surface.addEventListener("pointerdown", this.blockNativeTouchNavigation, { passive: false });
     this.controls = createConfiguredMapControls({
       camera: this.camera,
-      onControlsChange: this.input.onControlsChange,
       surface,
     });
     this.registerDocumentKeyboardLifecycle();
@@ -106,11 +97,7 @@ function createRendererCamera(): PerspectiveCamera {
   return camera;
 }
 
-function createConfiguredMapControls(input: {
-  camera: PerspectiveCamera;
-  onControlsChange: () => void;
-  surface: HTMLElement;
-}): MapControls {
+function createConfiguredMapControls(input: { camera: PerspectiveCamera; surface: HTMLElement }): MapControls {
   const controls = new MapControls(input.camera, input.surface);
 
   controls.enableRotate = CONTROL_CONFIG.enableRotate;
@@ -123,7 +110,6 @@ function createConfiguredMapControls(input: {
   controls.enableDamping = CONTROL_CONFIG.enableDamping;
   controls.dampingFactor = CONTROL_CONFIG.dampingFactor;
   controls.target.set(0, 0, 0);
-  controls.addEventListener("change", input.onControlsChange);
   controls.keys = {
     LEFT: "KeyA",
     UP: "KeyW",

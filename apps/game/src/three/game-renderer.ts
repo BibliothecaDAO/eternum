@@ -24,7 +24,6 @@ import { createRendererFoundationRuntime } from "./renderer-foundation-runtime";
 import { runRendererFrame } from "./renderer-frame-runtime";
 import { discardGpuBackendFrame, startGpuBackendFrame } from "./gpu-backend-hot-path-instrumentation";
 import type { RendererInteractionRuntime } from "./renderer-interaction-runtime";
-import type { RendererLabelRuntime } from "./renderer-label-runtime";
 import { settleGraphics, settledRenderProfile } from "./render-profile";
 import { prepareGameRendererScenes } from "./renderer-scene-orchestration";
 import { destroyRendererRuntime } from "./renderer-destroy-runtime";
@@ -52,7 +51,6 @@ const GRAPHICS_DEV_ENABLED = DEV_MODE_ENABLED;
 
 type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
 export default class GameRenderer {
-  private labelRuntime!: RendererLabelRuntime;
   private readonly sessionRuntime: RendererSessionRuntime<HUDScene>;
   private readonly supportRuntimeRegistry: RendererSupportRuntimeRegistry;
   private backend!: RendererBackendRuntime;
@@ -121,7 +119,6 @@ export default class GameRenderer {
       controls: this.controls,
       hexceptionScene: this.hexceptionScene,
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
       renderer: this.renderer,
       sceneManager: this.sceneManager,
       transitionManager: this.transitionManager,
@@ -130,15 +127,9 @@ export default class GameRenderer {
   }
 
   private initializeFoundationRuntime() {
-    const foundationRuntime = createRendererFoundationRuntime({
-      isMobileDevice: this.isMobileDevice,
-      onControlsChange: () => {
-        this.supportRuntimeRegistry.getControlBridge().handleInteractionChange();
-      },
-    });
+    const foundationRuntime = createRendererFoundationRuntime();
 
     this.interactionRuntime = foundationRuntime.interactionRuntime;
-    this.labelRuntime = foundationRuntime.labelRuntime;
     this.camera = foundationRuntime.camera;
     this.raycaster = foundationRuntime.raycaster;
     this.mouse = foundationRuntime.pointer;
@@ -282,7 +273,6 @@ export default class GameRenderer {
       effectsBridgeRuntime: this.supportRuntimeRegistry.ensureEffectsBridge(),
       inputSurface: this.renderer.domElement,
       compilePipelines: this.pipelineCompiler,
-      markLabelsDirty: () => this.labelRuntime?.markDirty(),
       mouse: this.mouse,
       renderVisuals: settledRenderProfile().visuals,
       raycaster: this.raycaster,
@@ -307,8 +297,6 @@ export default class GameRenderer {
       camera: this.camera,
       getContainer: () => document.getElementById("three-container"),
       hudScene: this.hudScene,
-      labelRuntime: this.labelRuntime,
-      markLabelsDirty: () => this.supportRuntimeRegistry.getControlBridge().markLabelsDirty(),
       windowHeight: window.innerHeight,
       windowWidth: window.innerWidth,
     });
@@ -335,7 +323,6 @@ export default class GameRenderer {
       getCurrentTime: () => performance.now(),
       getCycleProgress: () => useUIStore.getState().cycleProgress || 0,
       isDestroyed: shouldStopAnimationLoop,
-      isLabelRuntimeReady: this.labelRuntime?.isReady() ?? false,
       lastTime: this.lastTime,
       lastFrameTime: this.lastFrameTime,
       logDestroyed: (message) => {
@@ -364,7 +351,6 @@ export default class GameRenderer {
           deltaTime,
           hexceptionScene: this.hexceptionScene,
           hudScene: this.hudScene,
-          labelRuntime: this.labelRuntime,
           worldmapScene: this.worldmapScene,
         });
 
@@ -467,7 +453,6 @@ export default class GameRenderer {
       guiFolders: this.guiFolders ?? [],
       handleWindowResize: this.handleWindowResize,
       interactionRuntime: this.interactionRuntime,
-      labelRuntime: this.labelRuntime,
       monitoringRuntime: this.supportRuntimeRegistry.getMonitoring(),
       removeWindowListener: (type, listener) => window.removeEventListener(type, listener),
       renderer: this.renderer,

@@ -49,7 +49,6 @@ interface CreateRendererSceneRegistryInput<
     compilePipelines: PipelineCompiler;
     controls: TControls;
     game: TGame;
-    markLabelsDirty: () => void;
     mouse: TMouse;
     raycaster: TRaycaster;
     sceneManager: TSceneManager;
@@ -57,7 +56,6 @@ interface CreateRendererSceneRegistryInput<
   game: TGame;
   compilePipelines?: PipelineCompiler;
   inputSurface: HTMLElement;
-  markLabelsDirty?: () => void;
   mouse: TMouse;
   raycaster: TRaycaster;
 }
@@ -110,7 +108,6 @@ function createRendererSceneRegistry<
     compilePipelines,
     controls: input.controls,
     game: input.game,
-    markLabelsDirty: input.markLabelsDirty ?? (() => {}),
     mouse: input.mouse,
     raycaster: input.raycaster,
     sceneManager,
@@ -134,7 +131,6 @@ export function createGameRendererSceneRegistry(input: {
   controls: MapControls;
   game: SetupResult;
   inputSurface: HTMLElement;
-  markLabelsDirty?: () => void;
   mouse: Vector2;
   raycaster: Raycaster;
 }): RendererSceneRegistry<TransitionManager, SceneManager, HexceptionScene, WorldmapScene> {
@@ -145,11 +141,10 @@ export function createGameRendererSceneRegistry(input: {
       new HexceptionScene(controls, game, mouse, raycaster, sceneManager, compilePipelines),
     createSceneManager: (transitionManager) => new SceneManager(transitionManager),
     createTransitionManager: () => new TransitionManager(),
-    createWorldmapScene: ({ compilePipelines, controls, game, markLabelsDirty, mouse, raycaster, sceneManager }) =>
-      new WorldmapScene(game, raycaster, controls, mouse, sceneManager, markLabelsDirty, compilePipelines),
+    createWorldmapScene: ({ compilePipelines, controls, game, mouse, raycaster, sceneManager }) =>
+      new WorldmapScene(game, raycaster, controls, mouse, sceneManager, compilePipelines),
     game: input.game,
     inputSurface: input.inputSurface,
-    markLabelsDirty: input.markLabelsDirty,
     mouse: input.mouse,
     raycaster: input.raycaster,
   });
