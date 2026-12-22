@@ -70,7 +70,7 @@ for (const failure of [null, "old artwork", "missing digest"]) {
         records,
         "https://fixture.invalid",
         "desktop",
-        ["play"],
+        ["legal"],
       );
       assert.equal(records.length, 1);
       const problems = problemsOf(records, (record) => ({ name: record.name }));
