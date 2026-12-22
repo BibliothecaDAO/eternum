@@ -93,7 +93,7 @@ export {
   isDeepTile,
   type DeepZone,
 } from "../utils/deep-geometry";
-export { questWeek } from "../utils/daily-quest";
+export { dailyQuest, questWeek } from "../utils/daily-quest";
 export {
   readActiveTriumphs,
   TRIUMPH_MODELS,

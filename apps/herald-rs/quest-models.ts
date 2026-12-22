@@ -10,6 +10,7 @@ export const QUEST_MODEL_SELECTOR = {
   QuestRules: "game",
   Structure: "entity",
   QuestProgress: "home",
+  QuestUpgrade: "home",
   LaborGrant: "home",
   BaneGrant: "home",
   Seal: "account",
