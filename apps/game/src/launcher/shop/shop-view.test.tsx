@@ -157,8 +157,12 @@ vi.mock("@/shell/frame/environment", async (original) => ({
 }));
 
 import { splitLordsPayment } from "@realms-world/chain";
-import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
-import type { ShopPaymentMethods } from "@realms-world/identity";
+import {
+  createIdentityClient,
+  IdentityRequestError,
+  type DefaultWallet,
+  type ShopPaymentMethods,
+} from "@realms-world/identity";
 import { bundleForFragments, formatDollars, RealmLevels, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,

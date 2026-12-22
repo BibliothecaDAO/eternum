@@ -76,7 +76,7 @@ const PayStep = ({ checkout, order, game, questBonusPercent, payer }: PayStepPro
         onClose={close}
       />
     );
-  const step = firstStepOf(paying, methods, payer);
+  const step = firstStepOf(checkout, payer);
   const choose = () => startPaying({ rail: "choose" });
   const waiting = (
     <WaitingWindow title={purchaseSummary(order).label} line={words.fragmentsPage.walletPending} onClose={close} />

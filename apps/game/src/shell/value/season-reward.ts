@@ -37,7 +37,8 @@ import {
 } from "../herald";
 import { gameKey } from "../play/play-board";
 import { readSeenResults } from "../play/seen-results";
-import { isWalletTabLocation } from "../profile/settings-route";
+import { hallTabAt } from "@/launcher/hall/hall-tabs";
+import { PROFILE_PATH } from "../profile/settings-route";
 import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
 import { seasonRealm } from "../season-pick";
 import { isSeasonOne } from "../season-tab/archive/season-one";
@@ -328,11 +329,13 @@ const useTellsSeasonEnd = (end: SeasonEnd): boolean => {
 };
 
 export const useSeasonEndPopup = (end: SeasonEnd): { open: boolean; dismiss: () => void } => {
-  const { pathname, hash, search } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [closed, setClosed] = useState<RewardPopupDismissal | null>(null);
   const telling = useTellsSeasonEnd(end);
   const dismissal = closed ?? readRewardPopupDismissal(gameKey(end.game));
-  const onItsPage = isWalletTabLocation(pathname, hash, search) || pathname === resultsHref(gameRefOf(end.game));
+  const onWallet = pathname.endsWith(PROFILE_PATH) && hallTabAt(location) === "wallet";
+  const onItsPage = onWallet || pathname === resultsHref(gameRefOf(end.game));
   const due = (telling && dismissal === null) || shouldShowRewardPopup(end.reward, dismissal);
   return {
     open: due && !onItsPage,
