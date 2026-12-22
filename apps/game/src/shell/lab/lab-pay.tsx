@@ -28,10 +28,10 @@ const LAB_SOLANA_WALLET = { name: "Solflare", address: "9JKLWyKA3FrTae4wRcaSK6TD
 
 const LAB_EVM_OPTIONS: readonly WalletPayOption[] = [
   { key: "BASE_MAINNET:USDC", network: "BASE_MAINNET", token: "USDC", held: "12.40", gasless: true },
-  { key: "ARBITRUM_MAINNET:USDC", network: "ARBITRUM_MAINNET", token: "USDC", held: "3.15", gasless: true },
+  { key: "ARBITRUM_MAINNET:USDC", network: "ARBITRUM_MAINNET", token: "USDC", held: "31.50", gasless: true },
   { key: "BSC_MAINNET:USDT", network: "BSC_MAINNET", token: "USDT", held: "25.00", gasless: false },
   { key: "ETHEREUM_MAINNET:ETH", network: "ETHEREUM_MAINNET", token: "ETH", held: "0.0123", gasless: false },
-  { key: "ETHEREUM_MAINNET:LORDS", network: "ETHEREUM_MAINNET", token: "LORDS", held: "40", gasless: false },
+  { key: "ETHEREUM_MAINNET:LORDS", network: "ETHEREUM_MAINNET", token: "LORDS", held: "1,200", gasless: false },
 ];
 const LAB_SOLANA_OPTIONS: readonly WalletPayOption[] = [
   { key: "SOLANA_MAINNET:USDC", network: "SOLANA_MAINNET", token: "USDC", held: "8.00", gasless: false },
