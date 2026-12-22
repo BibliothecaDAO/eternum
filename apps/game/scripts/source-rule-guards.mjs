@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const SOURCE_SCAN_RULE = "source-rule/no-source-scan-test";
 export const UNSWEPT_NOISE_RULE = "source-rule/noise-in-the-heavy-call-sweep";
-export const POINT_LIGHT_RULE = "source-rule/no-point-light";
+const POINT_LIGHT_RULE = "source-rule/no-point-light";
 
 const THREE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/three");
 const SWEEP = resolve(THREE_DIR, "heavy-shader-calls.test.ts");
@@ -123,7 +123,7 @@ const RULES = {
   },
   "no-point-light": selectorRule(
     "NewExpression:matches([callee.name=/^(PointLight|SpotLight)$/], [callee.property.name=/^(PointLight|SpotLight)$/])",
-    "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
+    "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: a scene has one at most, claimed through sceneLightOf (src/three/scene-light.ts) where the backend affords it; else light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
   ),
   "one-renderer-start": selectorRule(
     ":matches(ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ObjectPattern > Property[key.name='WebGPURenderer'], MemberExpression[property.name='WebGPURenderer'])",
@@ -208,7 +208,7 @@ export const sourceRuleGuardConfigs = [
   },
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/three/scene-light.ts"],
     plugins,
     rules: { [POINT_LIGHT_RULE]: "error" },
   },

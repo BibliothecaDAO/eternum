@@ -1,20 +1,23 @@
 import { expect, it } from "vitest";
 
+import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { GRAPHICS_QUALITIES } from "./graphics-preferences";
 import { createRenderProfile, settledRenderProfile, settleGraphics } from "./render-profile";
 import { runRendererAnimationTick } from "./renderer-animation-runtime";
 
 it("settles a first visit at High where the chosen renderer is WebGPU, and at Balanced on WebGL2", () => {
-  expect(settleGraphics({ drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true }).profile).toEqual(
-    createRenderProfile("balanced", true),
-  );
+  expect(
+    settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true })
+      .profile,
+  ).toEqual(createRenderProfile("balanced", true));
   expect(settledRenderProfile()).toEqual(createRenderProfile("balanced", true));
   expect(
-    settleGraphics({ drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: false }).profile,
+    settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false })
+      .profile,
   ).toEqual(createRenderProfile("balanced", true));
-  expect(settleGraphics({ drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true }).profile).toEqual(
-    createRenderProfile("high", true),
-  );
+  expect(
+    settleGraphics({ look: BACKEND_LOOKS.webgpu, compilesShadersSynchronously: false, isPhone: true }).profile,
+  ).toEqual(createRenderProfile("high", true));
 });
 
 it("draws High as today's picture at 60 fps, Balanced as the old Balanced (ratio 1, 512 shadows), and Low as Balanced at 30 fps", () => {
