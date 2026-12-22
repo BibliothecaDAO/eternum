@@ -6,7 +6,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { bigButton, button, card, tabs } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
-import { AGE_LOCKUP, iconUrl } from "@/ui/design-system/icon-meaning";
+import { AGE_EMBLEM, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { failurePlate, type PlaceFailure } from "../place-failure";
@@ -55,7 +55,7 @@ const islandSign = (
   const sign = card({
     key: island,
     pictureAt: "plaque",
-    pictureUrl: AGE_LOCKUP[island],
+    pictureUrl: AGE_EMBLEM[island],
     title: name,
     line,
     label: open ? `${name}, ${line}` : undefined,

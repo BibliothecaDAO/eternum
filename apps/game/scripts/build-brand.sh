@@ -80,6 +80,9 @@ for age in blitz eternum; do
 done
 magick "$KIT/01-Logos/Frontier/Transparent/frontier-lockup.png" -trim +repage -resize 640x \
   -crop 640x432+0+0 +repage -trim +repage -strip -quality 90 -define webp:method=6 "$LOGOS/frontier-lockup.webp"
+for age in blitz frontier eternum; do
+  web "$KIT/01-Logos/${age^}/Emblems/$age-medium.png" "$LOGOS/$age-emblem.webp" 160
+done
 # The status page's header mark (40 px); that site shares no file with the app.
 web "$SMALL" "$STATUS/realms-small.webp" 160
 

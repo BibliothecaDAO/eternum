@@ -6,6 +6,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import type { DirectoryGame } from "@/shell/herald";
+import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
 import { PROFILE_PATH, PROFILE_TAB_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
@@ -27,6 +28,7 @@ import { useRaceRank } from "../race-rank";
 import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
 import { homeNewsOf, prizeLineOf } from "./home-news";
+import { preregistrationPlay } from "./home-play";
 import type { Door, HomeFacts } from "./home-screen";
 import { useTodayQuest } from "./today-quest";
 
@@ -63,7 +65,7 @@ export const useHomeFacts = (): HomeFacts => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const facts = usePlayFacts();
-  const { games, signedIn, sessionStatus, now } = facts;
+  const { games, signedIn, sessionStatus, now, opening } = facts;
   const season = chooseSeason(games, signedIn) ?? null;
   const own = signedIn ? season : null;
   const unread = useRealtimeChatSelector(chatUnread);
@@ -76,6 +78,11 @@ export const useHomeFacts = (): HomeFacts => {
   const link = useOpenedLink();
   const follow = (href: string) => navigate(href);
   const isInvited = sessionStatus === "anonymous" && (link.status === "loading" || link.status === "open");
+  const isRegistered = useOrderIntent().intent.data?.order != null;
+  const ahead =
+    opening && season?.status !== "Live"
+      ? preregistrationPlay({ season: opening.season, secondsLeft: opening.startsAt - now, isRegistered })
+      : null;
   const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
   return {
     player,
@@ -102,9 +109,16 @@ export const useHomeFacts = (): HomeFacts => {
     invite: link.status === "open" ? inviteFactsOf(link.shared) : null,
     isLinkUnknown: link.status === "unknown",
     failure: link.status === "failed" ? { line: failureLine("identity"), retry: link.retry } : failure,
-    play: isInvited
-      ? { note: words.countdown.free, press: joinSeason }
-      : { note: dayLine(season, now), href: ISLANDS_PATH, press: () => follow(ISLANDS_PATH) },
+    play: ahead
+      ? { ...ahead, press: () => follow(ahead.href) }
+      : isInvited
+        ? { word: words.app.play, note: words.countdown.free, press: joinSeason }
+        : {
+            word: words.app.play,
+            note: dayLine(season, now),
+            href: ISLANDS_PATH,
+            press: () => follow(ISLANDS_PATH),
+          },
     doors: isInvited
       ? []
       : [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],

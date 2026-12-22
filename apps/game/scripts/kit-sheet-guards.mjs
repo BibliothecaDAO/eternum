@@ -22,18 +22,7 @@ const PREEXISTING_UNOWNED = {
     "ui-contours__vignette",
     "ui-contours__grid",
   ]),
-  "app-sheet.css": new Set([
-    "app-frame",
-    "app-frame__painting",
-    "app-frame__page",
-    "app-mark",
-    "app-well",
-    "app-window",
-    "app-window__head",
-    "app-window__painting",
-    "app-window__close",
-    "app-window__body",
-  ]),
+  "app-sheet.css": new Set(["app-frame", "app-frame__painting", "app-frame__page", "app-mark", "app-well"]),
 };
 
 export const findUnownedKitSheetClasses = ({

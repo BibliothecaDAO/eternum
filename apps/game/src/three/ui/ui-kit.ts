@@ -34,7 +34,6 @@ import {
   text,
   type UiBox,
   type UiChildren,
-  type UiColor,
   type UiElement,
   type UiNode,
   type UiText,

@@ -1,23 +1,3 @@
-/**
- * The app sheet's captures: the app's real pages over the app lab's fixtures (/lab/app/<screen>/<page>), each element of
- * the app sheet (/lab/kit/app, by its `data-sheet-element`). The pages the sheet has moved (Play, with a Blitz on, the
- * next one scheduled, none left in the season, and only Eternum before and after it opens, each mode's card, the lead
- * and every age's column, checked live or idle and shot on its own; the Blitz
- * lobby, Season, Results sealed and opened, What's new) are shot at 1920×1080 and on a phone at 390×844, and checked; so are
- * the account's pages (`account`: Connect's steps, You, Settings and what its rows open, each window closed from its
- * cross) and the doorway into a game at
- * each of its holds (`doorway`).
- *
- * `own-row` presses every board's own row as a player does, desktop and phone: waiting at the foot at rest, at the top
- * once scrolled past, its place brought to the middle when pressed there, its row's own action pressed in place
- * (OWN_ROW_BOARDS).
- *
- * `phone` plays every surface that had a Back link or a row arrow, Frontier's Season board and its Chat while typing as a
- * phone: touch, a safe area, drags, the system back and the on-screen keyboard (prove-app-phone.mjs).
- *
- * `qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone (QA1_CASES).
- *
- */
 import { mkdtempSync, readFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";

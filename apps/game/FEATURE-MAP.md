@@ -358,25 +358,27 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 ### Play
 
-- Home (`/`) has one gold button, **Play**, which opens the islands (`/islands`); under it, the season's day. A visitor
-  on an invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news at most: a guard
-  under attack, a prize won, or today's quest. The doors lead to Games, Season, Chat, Skins and Shop.
+- Home (`/`) has one gold button. Before a season it is **Pre-register**, or the season's name once registered, and
+  opens `/next-season`; else **Play**, which opens the islands (`/islands`); under it, the season's day. A visitor on an
+  invite link gets **Play** straight to sign-in and the season. Above it stands one piece of news at most: a guard under
+  attack, a prize won, or today's quest. The doors lead to Games, Season, Chat, Skins and Shop; Settings stands at the
+  top right on a phone, last in the bar on a desktop.
 - The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
   out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
 - A read that fails (the season's calendar, your games) says so with **Try again**.
-- Before the season (`/next-season`, from the islands' **Enter** while the calendar's Frontier phase has not started):
-  the sealed gate, with the opening date, a live countdown, the players pre-registered, the four Aspects with their
-  members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a code?**. Pre-register
-  or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick can change until the
-  season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its gold button is
-  **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first for everyone; a
-  Season 1 player's unopened results stand beside it as **Season 1 · Results** (`/lab/app/preseason-returning/islands`).
-  Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out),
-  `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
-  redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
-  `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
-  with Aspect kept and live Final testnet); proof: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each,
-  desktop and phone).
+- Before the season (`/next-season`, from home's gold button and the islands' **Enter**, while the calendar's Frontier
+  phase has not started): the sealed gate, with the opening date, a live countdown, the players pre-registered, the four
+  Aspects with their members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a
+  code?**. Pre-register or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick
+  can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
+  gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
+  for everyone; a Season 1 player's unopened results stand beside it as **Season 1 · Results**
+  (`/lab/app/preseason-returning/islands`). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
+  `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet),
+  `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held),
+  `/lab/app/preseason-invited-pick` (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final
+  testnet) and `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
+  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
   Realm holder gets **Choose your home**, **You play as <name>** (changed on You), then **Create your realm**, pinned in

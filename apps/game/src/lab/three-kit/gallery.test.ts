@@ -5,9 +5,9 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
-import type { UiNode } from "@/three/ui/ui-node";
+import type { UiBox, UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
-import { GALLERY, type GalleryStand, galleryScreen, type PartSamples } from "./gallery";
+import { type GalleryStand, galleryScreen } from "./gallery";
 
 let view: UiView;
 let surface: HTMLElement;
@@ -46,7 +46,6 @@ it.each([
   expect(shown.toSorted()).toEqual(Object.keys(parts).toSorted());
 });
 
-/** Pairs the check reads as one because their sample is a bare box or a bare line of text, each with what sets it apart. */
 const NOT_DOUBLES = {
   "shade is rule": "A shade darkens the scene behind words; a rule is a line between them",
   "bigTitle is read": "A big title sizes itself to its place and is traced over the scene",
@@ -63,9 +62,10 @@ const shapeOf = (node: UiNode | false | null | undefined): string => {
 
 it("has no element that is another one in other sizes, colours or gaps", () => {
   const stand = { kit: kitOf(APP_LOOK), look: APP_LOOK, phone: false, hold, iconUrl: "/i.webp", pictureUrl: "/p.webp" };
-  const drawn = Object.entries<PartSamples>(GALLERY).map(([name, samplesOf]) => ({
-    name,
-    shapes: new Set(samplesOf({ ...stand, width: 420 }).map(shapeOf)),
+  const sections = galleryScreen(stand, { width: 1280, height: 800 }).children as readonly UiBox[];
+  const drawn = sections.map(({ element, children }) => ({
+    name: element!.label!,
+    shapes: new Set((children.at(-1) as UiBox).children.map(shapeOf)),
   }));
   const doubles = drawn.flatMap(({ name, shapes }) =>
     drawn

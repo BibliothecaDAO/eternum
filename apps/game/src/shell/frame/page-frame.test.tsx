@@ -39,7 +39,6 @@ const SIZES = [
 const PLACES = new Set(TABS.map((tab) => tab.to));
 const CONTROLS = "a[href], button, input, select, textarea";
 
-/** The pages still drawn by the old frame: every other address of the shell is a place or a window of the launcher. */
 const framedPaths = (): string[] => {
   const shell = createRoutesFromChildren(appRoutes).find((route) => route.path === undefined) as RouteObject;
   const byLauncher: readonly unknown[] = [
