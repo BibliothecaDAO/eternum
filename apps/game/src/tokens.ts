@@ -19,8 +19,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { AspectId } from "@bibliothecadao/types";
-import type { ArmyRelicKind } from "@bibliothecadao/eternum";
+import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */

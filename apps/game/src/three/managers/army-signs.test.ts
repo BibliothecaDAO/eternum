@@ -53,7 +53,7 @@ describe("an army's running relics", () => {
     }
   });
 
-  it("shows all five kinds when all five run on one army", () => {
+  it("shows every kind when they all run on one army", () => {
     const { model, glows } = armyOnTheMap();
 
     model.setEntityRelics(ARMY, [...RELIC_KINDS].reverse());

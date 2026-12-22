@@ -1914,6 +1914,21 @@
           "troops_per_point": 1000,
           "first_ring_percent": 50
         },
+        "boss_powers": {
+          "venom_troops": 1,
+          "drain_stamina": 1,
+          "charm_bps": 50,
+          "execution_bps": 100,
+          "inferno_bps": 50,
+          "inferno_steps": 3,
+          "thick_hide_bps": 100
+        },
+        "deep_shadow": {
+          "guards_percent": 100,
+          "dead_percent": 100,
+          "straggler_percent": 50
+        },
+        "stragglers_per_relic": 20,
         "rules": [
           [
             {
@@ -2063,10 +2078,10 @@
               "pay_percent": 0,
               "reveal_percent": 0,
               "discovery": {
-                "herd_bps": 300,
-                "band_bps": 700,
-                "camp_bps": 300,
-                "rift_bps": 300,
+                "herd_bps": 1500,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
                 "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
@@ -2080,10 +2095,10 @@
               "pay_percent": 0,
               "reveal_percent": 0,
               "discovery": {
-                "herd_bps": 300,
-                "band_bps": 700,
-                "camp_bps": 300,
-                "rift_bps": 300,
+                "herd_bps": 2000,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
                 "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
@@ -2097,10 +2112,10 @@
               "pay_percent": 0,
               "reveal_percent": 0,
               "discovery": {
-                "herd_bps": 300,
-                "band_bps": 700,
-                "camp_bps": 300,
-                "rift_bps": 300,
+                "herd_bps": 2500,
+                "band_bps": 0,
+                "camp_bps": 0,
+                "rift_bps": 0,
                 "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
@@ -2114,10 +2129,10 @@
               "pay_percent": 0,
               "reveal_percent": 0,
               "discovery": {
-                "herd_bps": 300,
+                "herd_bps": 3000,
                 "band_bps": 0,
-                "camp_bps": 300,
-                "rift_bps": 300,
+                "camp_bps": 0,
+                "rift_bps": 0,
                 "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,

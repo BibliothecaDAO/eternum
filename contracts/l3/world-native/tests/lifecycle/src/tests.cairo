@@ -7,8 +7,10 @@ mod army_places;
 mod aspects;
 
 mod banes;
+mod boss_powers;
 mod cart;
 mod deep_catch_up;
+mod deep_shadow;
 mod deep_sites;
 mod deep_ticks;
 mod entry;

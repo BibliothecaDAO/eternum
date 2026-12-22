@@ -60,7 +60,6 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonOverRecap } from "@/shell/season-tab/season-over";
 import { SeasonRecap } from "@/shell/season-tab/season-recap";
-import { SITE_KINDS } from "@/ui/features/frontier/board/season-detail";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import { setViewportWidth } from "../frame/test-viewport";
 import { ARCHIVED_SEASONS, archivedSeason } from "./archive/archive";
@@ -202,11 +201,13 @@ it("tells the season and its ending, then the player's four cards: their place, 
   // No pool that season: no prize on the card.
   expect(place.querySelector(".season-card__prize")).toBeNull();
   expect(text(card(host, "podium")!.querySelector("h2"))).toBe(`Volcanic ${wordTable.recap.tookTheSeason}`);
-  // Camps, rifts, ruins and beasts, as Herald counts them; no Depth for a realm that never went through.
   const sites = card(host, "sites")!;
   expect(text(sites.querySelector(".season-card__big"))).toBe("114");
   expect(tiles(sites)).toEqual(
-    SITE_KINDS.map((kind, index) => [["19", "32", "3", "60"][index], TARGET_MARKS[kind].word]),
+    (["Camp", "Rift", "Ruin", "Beasts"] as const).map((kind, index) => [
+      ["19", "32", "3", "60"][index],
+      TARGET_MARKS[kind].word,
+    ]),
   );
   expect(sites.querySelector(".season-card__depth")).toBeNull();
   expect(tiles(card(host, "haul")!)).toEqual([

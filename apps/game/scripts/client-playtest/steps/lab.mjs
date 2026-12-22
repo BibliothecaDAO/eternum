@@ -10,6 +10,7 @@ import {
   RESOURCE_PRECISION,
   resourceName,
   questLine,
+  VEIL_BOSSES,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -57,6 +58,7 @@ import {
   armyDeployed,
   armyOnScreen,
   armySelected,
+  armyEntered,
   arrives,
   attackFromTheSiteCard,
   battleTargetSteps,
@@ -82,6 +84,7 @@ import {
   offersItsKnightsOut,
   onADesktop,
   onTheOpenMap,
+  onTheRealmsOwnMap,
   openDailyQuestIfChip,
   openPlace,
   openTheArmyPanel,
@@ -93,10 +96,13 @@ import {
   pickTheSpireArmy,
   playFromTheHomeCard,
   pressSpire,
+  readTheSpireCard,
+  regionOf,
   reloadOn,
   sameHex,
   selectTheReadiestArmy,
   spireArmyPicked,
+  spireCardOffers,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -599,21 +605,7 @@ export const DISCOVERED_SPIRE_STEPS = [
     name: "enter-next-layer",
     play: enterLayer(HOLLOW),
     watchMs: 0,
-    verify: ({ played }) => {
-      const { before, after, camera } = played;
-      const command = after.sent.at(-1);
-      return after.sent.length === before.sent.length + 1 &&
-        command?.kind === "EnterDepth" &&
-        Number(command.fields.explorer_id) === before.army.id &&
-        command.fields.depth === "2" &&
-        after.army?.id === before.army.id &&
-        after.army.hex.row - before.army.hex.row === 100 &&
-        after.army.hex.col === before.army.hex.col - 1 &&
-        camera &&
-        hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES
-        ? completed(played)
-        : failed("Discovered Spire did not enter the adjacent layer and follow the army", played);
-    },
+    verify: armyEntered(2),
   },
 ];
 
@@ -853,6 +845,55 @@ export const LAB_VEIL_STEPS = [
   },
 ];
 
+const tabTo = (layer, name = `tab-to-${layerName(layer).toLowerCase()}`) => ({
+  name,
+  play: chooseLayer(layerName(layer)),
+  watchMs: 1_500,
+  verify: cameraInLayer(layer),
+});
+
+async function walkToTheHollowsCentre({ browser }) {
+  browser.tap([0, 0]);
+  const card = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (sheet) => sheet === "Spire",
+    SHEET_WAIT_MS,
+  );
+  const from = browser.observe().selection?.army ?? null;
+  if (card !== "Spire" || !from) return { card, from, to: null };
+  browser.click(wordAt("move"));
+  const to = await readUntil(
+    () => browser.observe().selection?.army ?? null,
+    (army) => army !== null && !sameHex(army.hex, from.hex),
+    SPIRE_WAIT_MS,
+  );
+  return { card, from, to };
+}
+
+export const LAB_WAY_DOWN_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  { name: "veil-spire", play: pressSpire, watchMs: 0, verify: spireCardOffers(HOLLOW) },
+  { name: "enter-hollow", play: enterLayer(HOLLOW), watchMs: 1_500, verify: armyEntered(2) },
+  tabTo(0),
+  tabTo(1),
+  tabTo(2),
+  {
+    name: "walk-to-the-centre",
+    play: walkToTheHollowsCentre,
+    watchMs: 1_500,
+    verify: ({ played }) =>
+      played.to && !sameHex(played.to.hex, played.from.hex)
+        ? completed(played)
+        : failed("the army did not walk to the Hollow's centre", played),
+  },
+  { name: "hollow-spire", play: readTheSpireCard, watchMs: 0, verify: spireCardOffers(layerName(3)) },
+  { name: "enter-deep", play: enterLayer(layerName(3)), watchMs: 1_500, verify: armyEntered(3) },
+  tabTo(2, "back-to-hollow"),
+  tabTo(3),
+  tabTo(1, "back-to-veil"),
+  tabTo(0, "back-to-surface"),
+];
+
 export const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
@@ -863,8 +904,6 @@ export const LAB_LAYERS_STEPS = [
 ];
 
 const LAB_LAYERS = sharedWords.layerNames.slice(1);
-
-const REGION_ROWS = 100;
 
 export const VEIL_WATER_STEPS = [
   ...LAB_SPIRE_STEPS,
@@ -908,14 +947,13 @@ function cameraInLayer(layer) {
       const words = played.choices.map((choice) => choice.word);
       if (JSON.stringify(words) !== JSON.stringify(LAB_LAYERS))
         return failed(`the views listed are ${JSON.stringify(words)}, not ${JSON.stringify(LAB_LAYERS)}`, played);
-      const expectedChecked = Math.floor(before.row / REGION_ROWS) % 4 === 0 ? 0 : 1;
+      const expectedChecked = regionOf(before).layer === 0 ? 0 : 1;
       if (played.choices.filter((choice) => choice.shown).length !== expectedChecked)
         return failed("the list did not check the active depth", played);
     }
-    const rows = after.row - before.row;
-    if (after.col !== before.col || rows % REGION_ROWS !== 0 || Math.floor(after.row / REGION_ROWS) % 4 !== layer)
+    if (!onTheRealmsOwnMap(after, layer))
       return failed(
-        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not ${played.word}'s same spot`,
+        `the camera went ${JSON.stringify(before)} to ${JSON.stringify(after)}, not to the realm's own ${played.word}`,
         played,
       );
     if (played.switchWord !== played.word)
@@ -1741,21 +1779,49 @@ function supplyPostSteps() {
   ];
 }
 
-async function openTheSupplyPost({ browser, extraScreenshot }, post = { offset: null }) {
+const VEIL_BOSS_NAMES = Object.values(VEIL_BOSSES).map(({ name }) => name);
+const BOSS_TROOPS_LEFT = 5_000;
+
+export const LAB_VEIL_BOSS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-boss", play: openTheVeilBoss, watchMs: 0, verify: veilBossShown },
+  { name: "pick-army", play: pickTheSpireArmyFromTheDock, watchMs: 0, verify: spireArmyPicked },
+  clickToResultStep("beat-boss", "BattleGuard", attackFromTheSiteCard, ({ played, actionLatency }) => {
+    const rows = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1)?.answered ?? [];
+    const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
+    const left = army && (BigInt(army.troops.count) / 1_000_000_000n).toLocaleString("en-US");
+    return left && played.forecast?.[0]?.includes(`→ ${left},`) ? { watch: "fought" } : undefined;
+  }),
+  { name: "open-outpost", play: (context) => openTheSupplyPost(context), watchMs: 0, verify: supplyPostOpen },
+];
+
+function openTheVeilBoss(context) {
+  return openBesideTheArmy(context, ({ text }) => VEIL_BOSS_NAMES.some((name) => text?.includes(name)), "veil-boss");
+}
+
+function veilBossShown({ played }) {
+  if (!played.found) return failed("No tile beside the army opens the Veil boss", played);
+  return played.state.text.includes(BOSS_TROOPS_LEFT.toLocaleString("en-US"))
+    ? completed(played)
+    : failed("The Veil boss must show its troops", played);
+}
+
+async function openTheSupplyPost(context, post = { offset: null }) {
+  const opened = await openBesideTheArmy(context, ({ sheet }) => SUPPLY_POST_SHEET.test(sheet ?? ""), "supply-post");
+  if (opened.found) post.offset = opened.offset;
+  return opened;
+}
+
+async function openBesideTheArmy({ browser, extraScreenshot }, isTheSheet, shot) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
   browser.press("Escape");
   if (!armyAt) return { found: false };
   for (const [dx, dy] of NEIGHBOUR_RING) {
     browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
-    const state = await readUntil(
-      () => browser.read(REINFORCE_STATE),
-      (shown) => SUPPLY_POST_SHEET.test(shown.sheet ?? ""),
-      SHEET_WAIT_MS,
-    );
-    if (SUPPLY_POST_SHEET.test(state.sheet ?? "")) {
-      extraScreenshot("supply-post");
-      post.offset = [dx, dy];
-      return { found: true, state };
+    const state = await readUntil(() => browser.read(REINFORCE_STATE), isTheSheet, SHEET_WAIT_MS);
+    if (isTheSheet(state)) {
+      extraScreenshot(shot);
+      return { found: true, offset: [dx, dy], state };
     }
     browser.press("Escape");
   }

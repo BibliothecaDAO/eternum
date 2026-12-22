@@ -30,8 +30,7 @@ vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { error: calls.toastE
 vi.mock("./use-blitz-realm-provision", () => ({ useBlitzRealmProvision: () => facts.provision }));
 vi.mock("@/utils/can-issue-orders", () => ({ useActNowRefusal: () => facts.closed }));
 // The real hook's readiness, as the game's facts give it, and its lock, read from the shared in-flight store.
-vi.mock("./use-structure-upgrade", async () => {
-  const { useInFlight } = await import("@/hooks/store/use-actions-in-flight");
+vi.mock("./use-structure-upgrade", () => {
   return {
     useStructureUpgrade: (id: number) => ({
       ...facts.upgrade,
@@ -40,6 +39,7 @@ vi.mock("./use-structure-upgrade", async () => {
   };
 });
 
+import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { type RealmLevelUp, useRealmLevelUp } from "./use-realm-level-up";
 
 const LABOR = 23;

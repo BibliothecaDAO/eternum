@@ -3,7 +3,7 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::commands::ExecutionContext;
 use crate::deep::{self, DeepRingRules, DeepSite, DeepSlot};
 use crate::guards::{Guard, GuardKey};
-use crate::logic::deep_rules::{is_ranged, ring_rules, ring_sites, rules};
+use crate::logic::deep_rules::{is_ranged, ring_rules, ring_sites, rules, size_entered_by};
 use crate::resources::ResourceKey;
 
 #[cfg(not(feature: "blitz"))]
@@ -37,6 +37,22 @@ pub fn size_on(game_id: u32, day: u64) -> u8 {
 
 pub fn size_today(game_id: u32) -> u8 {
     size_on(game_id, crate::state::read().deep.latest_day.read(game_id).expect('missing Deep day'))
+}
+
+pub fn size_at_dawn(game_id: u32, day: u64) -> u8 {
+    match day_record(game_id, day) {
+        Some(record) => record.size,
+        None => next_size(game_id),
+    }
+}
+
+fn next_size(game_id: u32) -> u8 {
+    let state = crate::state::read();
+    let Some(previous) = state.deep.latest_day.read(game_id) else {
+        return 1;
+    };
+    let entries = state.deep.realms_entered.read((game_id, previous));
+    core::cmp::max(size_on(game_id, previous), size_entered_by(entries))
 }
 
 pub fn is_ready(game_id: u32, day: u64) -> bool {

@@ -157,10 +157,7 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         }
         for home in self.homes.span() {
             crate::logic::glory::credit(
-                ResourceKey { game_id, entity_id: *home },
-                0,
-                0,
-                self.contribution.get((*home).into()),
+                ResourceKey { game_id, entity_id: *home }, 0, 0, self.contribution.get((*home).into()),
             );
         }
     }
@@ -296,6 +293,16 @@ pub mod RaceState {
         }
         fn race_result(self: @ComponentState<TContractState>, game_id: u32) -> Option<crate::race::RaceResult> {
             super::result(game_id)
+        }
+    }
+    #[embeddable_as(DeepCapturesImpl)]
+    pub impl DeepCaptures<
+        TContractState, +HasComponent<TContractState>, +Drop<TContractState>,
+    > of crate::deep::IDeepCaptures<ComponentState<TContractState>> {
+        fn capture_deep_guard(
+            ref self: ComponentState<TContractState>, taken: crate::deep::DeepCapture, timestamp: u64,
+        ) {
+            crate::logic::deep_garrisons::capture(taken, timestamp);
         }
     }
     #[embeddable_as(DeepTicksImpl)]

@@ -39,6 +39,7 @@ import {
   deployFromTheDock,
   elementAt,
   exploreBesideArmy,
+  focusTheArmyFromItsDock,
   findOrderTile,
   goTo,
   hexesApart,
@@ -62,7 +63,7 @@ import {
   sheetButton,
   sheetRegion,
   spireArmyPicked,
-  spireCardOffersDepths,
+  spireCardOffers,
   tileRegion,
   tokensShowTheChainsCounts,
   zoomOutAndIn,
@@ -109,7 +110,7 @@ export const ACTION_STEPS = [
 export const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
-  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffersDepths },
+  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
   clickToResultStep(
     "enter-depth",
     "EnterDepth",
@@ -384,24 +385,44 @@ async function spendTheRefilledBar(browser) {
   );
 }
 
+const TRAY_REFILL_GAIN = `(() => {
+  const gain = document.querySelector("[data-refill-gain]");
+  const button = gain?.closest("button");
+  if (!button) return 0;
+  const words = document.createRange();
+  words.selectNodeContents(button);
+  const [inside, around] = [words.getBoundingClientRect(), button.getBoundingClientRect()];
+  return inside.left >= around.left && inside.right <= around.right ? Number(gain.dataset.refillGain) : 0;
+})()`;
+
+async function gainOnThePhoneTray(browser, extraScreenshot) {
+  await focusTheArmyFromItsDock(browser);
+  const gain = await readUntil(() => browser.read(TRAY_REFILL_GAIN), Boolean, SHEET_WAIT_MS);
+  extraScreenshot("refill-on-the-tray");
+  return gain;
+}
+
 const refillTheArmy =
   (prepare) =>
   async ({ browser, extraScreenshot }) => {
     if (prepare) await prepare(browser);
+    const onTheTray =
+      !onADesktop() && browser.read(SHEET_NAME) === null ? await gainOnThePhoneTray(browser, extraScreenshot) : null;
     const panel = await openTheArmyPanel(browser);
     if (!panel.region) return { panel };
     const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
     if (!refill) return { panel, refill };
     extraScreenshot("refill-offered");
-    const offered = browser.read(`JSON.stringify({
+    const shown = browser.read(`JSON.stringify({
     gives: Number(document.querySelector("[data-next-refill]")?.dataset.nextRefill),
     says: document.querySelector("[data-next-refill]")?.innerText,
     held: Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow")),
   })`);
-    if (!(offered.gives > 0)) return { panel, refill, offered };
-    reportTheFirstFrame(browser, "refilled", staminaRefilled(offered.held + offered.gives));
+    if (!(shown.gives > 0) || (onTheTray !== null && onTheTray !== shown.gives))
+      return { panel, refill, shown, onTheTray };
+    reportTheFirstFrame(browser, "refilled", staminaRefilled(shown.held + shown.gives));
     browser.tap(refill.offset);
-    return { bought: refill.name, offered, watching: true, region: panel.region };
+    return { bought: refill.name, shown, onTheTray, watching: true, region: panel.region };
   };
 
 const refillStep = (name, prepare) =>

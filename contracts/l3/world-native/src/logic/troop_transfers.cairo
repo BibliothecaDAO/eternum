@@ -31,8 +31,8 @@ fn read_managed_army(
         crate::troop_management::Army::Guard(slot) => {
             let home = crate::logic::troops::guarded_structure(game_id, slot.structure_id, actor);
             assert!(slot.slot < home.base.troop_max_guard_count, "invalid guard slot");
-            let guard = crate::logic::guards::guard(
-                crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
+            let guard = crate::logic::boss_powers::settled_guard(
+                crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot }, game_context,
             );
             ManagedArmy {
                 troops: guard.troops,
@@ -115,6 +115,7 @@ pub fn transfer_troops(
     } else {
         Default::default()
     };
+    let ailments = crate::logic::boss_powers::ailments(game_id, command.source);
     source.troops.count -= command.amount;
     crate::troop_management::merge_timers(ref source.troops, ref target.troops, rules, timestamp);
     apply_transfer_source(game_id, command.source, source.troops, command.amount, target_is_explorer, game_context);
@@ -157,6 +158,7 @@ pub fn transfer_troops(
             }
         },
     }
+    crate::logic::boss_powers::share_ailments(game_id, ailments, command.target, game_context);
     if let crate::troop_management::Army::Guard(slot) = command.source {
         if crate::logic::deep_garrisons::is_site(game_id, slot.structure_id) {
             crate::logic::deep_garrisons::record(

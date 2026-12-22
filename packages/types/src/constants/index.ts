@@ -1,5 +1,6 @@
 export { ResourcesIds } from "./resource-ids";
 
+export * from "./army-relics";
 export * from "./aspects";
 export * from "./buildings";
 export * from "./contract-constants";

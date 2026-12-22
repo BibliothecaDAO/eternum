@@ -350,13 +350,14 @@ dev overlays on, as the plate lists do), `--steps lab-spire` (no live game: the 
 signed commands are recorded in `window.__labChain` and answered as the contract applies them; the spire's army picked
 from the dock, which must show its own panel, not the spire's card, and offer **Spire**; Spire pressed for the spire's
 card, which offers the Veil alone (a spire leads one layer down), and its commitment read, then Enter on the Veil: the
-EnterDepth command signed for that army, and the army one region below, shown in the Veil; play it at
-`--viewport 390x844` too; every landing plays it), `--steps lab-layers` (the same game: the depth tab's menu lists each
-unlocked Ethereal depth while Surface is the tab beside it; Ethereal II and Surface each at the camera's same spot, then
-the realm from Ethereal II and back), `--steps lab-layer-looks` (the same game with land explored at every depth: each
-layer's ground and mist at the play camera and four notches closer, entered through the list of views; the evidence for
-a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and
-its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
+EnterDepth command signed for that army, and the army on its realm's Veil, shown there; play it at `--viewport 390x844`
+too; every landing plays it), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists
+each unlocked Ethereal depth while Surface is the tab beside it; the Hollow and Surface each at the realm's own map,
+then the realm from the Hollow and back), `--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its
+centre, the Deep, and the tabs between), `--steps lab-layer-looks` (the same game with land explored at every depth:
+each layer's ground and mist at the play camera and four notches closer, entered through the list of views; the evidence
+for a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends
+and its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
 `--steps lab-after-battle` (the same game with two of the realm's armies merged through **Transfer troops**, under with
 and without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with
 the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
@@ -686,6 +687,11 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
+
+The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
+army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
+troops against the forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its
+points, its payout and nightfall.
 
 Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
 or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside

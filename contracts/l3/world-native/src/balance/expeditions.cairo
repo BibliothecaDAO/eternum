@@ -66,6 +66,28 @@ pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = 1000;
 
 pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = 50;
 
+pub const VENOM_TROOPS_PER_POINT: u32 = 1;
+
+pub const DRAIN_STAMINA_PER_POINT: u32 = 1;
+
+pub const CHARM_BPS_PER_POINT: u32 = 50;
+
+pub const EXECUTION_BPS_PER_POINT: u32 = 100;
+
+pub const INFERNO_BPS_PER_POINT: u32 = 50;
+
+pub const INFERNO_STEPS: u8 = 3;
+
+pub const THICK_HIDE_BPS_PER_POINT: u32 = 100;
+
+pub const DEEP_SHADOW_GUARDS_PERCENT: u8 = 100;
+
+pub const DEEP_SHADOW_DEAD_PERCENT: u8 = 100;
+
+pub const DEEP_SHADOW_STRAGGLER_PERCENT: u8 = 50;
+
+pub const STRAGGLERS_PER_RELIC: u8 = 20;
+
 pub const RING_RULES: [RingRules; 12] = [
     RingRules {
         troops: 1000,
@@ -210,10 +232,10 @@ pub const RING_RULES: [RingRules; 12] = [
         pay_percent: 0,
         reveal_percent: 0,
         discovery: FrontierDiscoveryRules {
-            herd_bps: 300,
-            band_bps: 700,
-            camp_bps: 300,
-            rift_bps: 300,
+            herd_bps: 1500,
+            band_bps: 0,
+            camp_bps: 0,
+            rift_bps: 0,
             ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
@@ -227,10 +249,10 @@ pub const RING_RULES: [RingRules; 12] = [
         pay_percent: 0,
         reveal_percent: 0,
         discovery: FrontierDiscoveryRules {
-            herd_bps: 300,
-            band_bps: 700,
-            camp_bps: 300,
-            rift_bps: 300,
+            herd_bps: 2000,
+            band_bps: 0,
+            camp_bps: 0,
+            rift_bps: 0,
             ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
@@ -244,10 +266,10 @@ pub const RING_RULES: [RingRules; 12] = [
         pay_percent: 0,
         reveal_percent: 0,
         discovery: FrontierDiscoveryRules {
-            herd_bps: 300,
-            band_bps: 700,
-            camp_bps: 300,
-            rift_bps: 300,
+            herd_bps: 2500,
+            band_bps: 0,
+            camp_bps: 0,
+            rift_bps: 0,
             ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,
@@ -261,10 +283,10 @@ pub const RING_RULES: [RingRules; 12] = [
         pay_percent: 0,
         reveal_percent: 0,
         discovery: FrontierDiscoveryRules {
-            herd_bps: 300,
+            herd_bps: 3000,
             band_bps: 0,
-            camp_bps: 300,
-            rift_bps: 300,
+            camp_bps: 0,
+            rift_bps: 0,
             ruin_bps: 0,
             shrine_bps: 0,
             well_bps: 0,

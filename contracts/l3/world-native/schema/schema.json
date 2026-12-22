@@ -29,6 +29,7 @@
     "ring": {
       "SURFACE": 0,
       "VEIL": 1,
+      "HOLLOW": 2,
       "DEEP": 3,
       "RING_COUNT": 3,
       "DARK": 4
@@ -2601,6 +2602,120 @@
         "value": "unused",
         "meaning": "No army of this home has landed in the Veil on this day."
       }
+    },
+    {
+      "name": "PowerEffects",
+      "identity": "0x506f77657245666665637473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8",
+          "id": "0x76656e6f6d",
+          "feltLength": 1
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64",
+          "id": "0x76656e6f6d5f7469636b",
+          "feltLength": 1
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8",
+          "id": "0x636861726d",
+          "feltLength": 1
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128",
+          "id": "0x736869656c64",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64",
+          "id": "0x696e6665726e6f5f666f65",
+          "feltLength": 1
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8",
+          "id": "0x696e6665726e6f5f68697473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 6,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This army or guard carries no effect of a Veil boss's power.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "DeepShadow",
+      "identity": "0x44656570536861646f77",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64",
+          "id": "0x736974655f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool",
+          "id": "0x62656174656e",
+          "feltLength": 1
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128",
+          "id": "0x6a6f696e696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 3
     },
     {
       "name": "ExpeditionDark",
@@ -8354,6 +8469,54 @@
         }
       ]
     },
+    "world_native::boss_powers::PowerEffects": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffects",
+      "members": [
+        {
+          "name": "venom",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "venom_tick",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "charm",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "shield",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "inferno_foe",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "inferno_hits",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boss_powers::PowerEffectsKey": {
+      "type": "struct",
+      "name": "world_native::boss_powers::PowerEffectsKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::buildings::BoardRules": {
       "type": "struct",
       "name": "world_native::buildings::BoardRules",
@@ -9132,6 +9295,42 @@
         {
           "name": "altar_threshold",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadow": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadow",
+      "members": [
+        {
+          "name": "site_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "beaten",
+          "type": "core::bool"
+        },
+        {
+          "name": "joining",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
+    "world_native::deep::DeepShadowKey": {
+      "type": "struct",
+      "name": "world_native::deep::DeepShadowKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
         }
       ]
     },
@@ -12729,5 +12928,5 @@
       ]
     }
   },
-  "identity": "65371e9a9050168060c013ebcbd044d001296dbc195fd299c5f95479cb7047ee"
+  "identity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4"
 }

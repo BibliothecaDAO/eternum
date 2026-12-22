@@ -7,6 +7,7 @@ pub mod banes;
 pub mod biome;
 #[cfg(feature: "blitz")]
 pub mod blitz_command_routes;
+pub mod boss_powers;
 pub mod buildings;
 pub mod clock;
 pub mod combat;

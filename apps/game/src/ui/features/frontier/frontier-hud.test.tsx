@@ -71,8 +71,8 @@ vi.mock("@/sync/active-game-client", async (original) => ({
   ...(await original<typeof import("@/sync/active-game-client")>()),
   useRealmVisit: () => visiting.visit,
 }));
-vi.mock("@/ui/features/social", async () => ({
-  ...(await import("@/ui/features/social/realtime-chat/hooks/use-realtime-chat")),
+vi.mock("@/ui/features/social", async (original) => ({
+  ...(await original<typeof import("@/ui/features/social")>()),
   RealtimeChatShell: () => <input aria-label="Message" />,
   RealtimeChatTabs: () => <div role="tablist" aria-label="Chat rooms" />,
   RealtimeChatBody: () => <input aria-label="Message" />,

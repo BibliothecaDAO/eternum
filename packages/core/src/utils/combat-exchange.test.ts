@@ -12,10 +12,12 @@ import {
   resolveExchange,
   isCombatGuard,
 } from "./combat-exchange";
+import type { Stance } from "./boss-powers";
+import { VEIL_BOSS_KINDS } from "./veil-boss";
 
-const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v3.txt", import.meta.url);
+const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v4.txt", import.meta.url);
 const HEADER_FELTS = 24;
-const RECORD_FELTS = 24;
+const RECORD_FELTS = 42;
 const CATEGORIES = ["Knight", "Paladin", "Archer"] as const;
 const TIERS = ["T1", "T2", "T3"] as const;
 const BIOMES = new Map(Object.entries(BiomeTypeToId).map(([biome, id]) => [id, biome as BiomeType]));
@@ -30,7 +32,7 @@ const readFixture = () => {
   };
   const header = Array.from({ length: HEADER_FELTS }, next);
   const [version, caseCount] = header;
-  if (version !== 3n) throw new Error(`Combat fixture version ${version}`);
+  if (version !== 4n) throw new Error(`Combat fixture version ${version}`);
   if (felts.length !== HEADER_FELTS + Number(caseCount) * RECORD_FELTS) throw new Error("Combat fixture length");
   const rules = readRules(header.slice(2));
   const cases = Array.from({ length: Number(caseCount) }, () => readCase(next, rules.tickSeconds));
@@ -99,6 +101,18 @@ const readSide = (next: () => bigint, currentTick: bigint, tickSeconds: number):
   };
 };
 
+const readStance = (next: () => bigint): Stance => {
+  const kind = VEIL_BOSS_KINDS[Number(next()) - 1];
+  const points = Number(next());
+  return {
+    ...(kind ? { power: { kind, points } } : {}),
+    charm: Number(next()),
+    shield: next(),
+    hitsInARow: Number(next()),
+    army: next() === 1n,
+  };
+};
+
 const readCase = (next: () => bigint, tickSeconds: number) => {
   const id = Number(next());
   const alt = next() === 1n;
@@ -110,12 +124,20 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
   const defenderIsStructureGuard = next() === 1n;
   const ambush = next() === 1n;
   const attacker = readSide(next, currentTick, tickSeconds);
+  const attackerStance = readStance(next);
   const defender = readSide(next, currentTick, tickSeconds);
+  const defenderStance = readStance(next);
   const expected = {
     attackerLoss: next(),
     defenderLoss: next(),
     attackerStamina: next(),
     defenderStamina: next(),
+    attackerShield: next(),
+    defenderShield: next(),
+    attackerCharm: Number(next()),
+    defenderCharm: Number(next()),
+    attackerHits: Number(next()),
+    defenderHits: Number(next()),
   };
   const context = {
     timestamp,
@@ -126,6 +148,8 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
     attackerOaths: 0,
     defenderOaths: 0,
     attackerTwin: null,
+    attackerStance,
+    defenderStance,
     ambush,
   };
   return { id, alt, attacker, defender, context, expected };
@@ -134,8 +158,8 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
 describe("an exchange resolves as the contract resolves it", () => {
   const { rules, cases } = readFixture();
 
-  it("reproduces all 220 recorded exchanges to the troop and the stamina point", () => {
-    expect(cases).toHaveLength(220);
+  it("reproduces all 318 recorded exchanges to the troop and the stamina point", () => {
+    expect(cases).toHaveLength(318);
     for (const recorded of cases) {
       const result = resolveExchange(recorded.attacker, recorded.defender, recorded.context, rules);
       if (!result.ok) throw new Error(`Case ${recorded.id} refused: ${result.refusal}`);
@@ -145,6 +169,12 @@ describe("an exchange resolves as the contract resolves it", () => {
         defenderLoss: result.defenderLoss,
         attackerStamina: result.attacker.stamina.amount,
         defenderStamina: result.defender.stamina.amount,
+        attackerShield: result.attackerStance.shield,
+        defenderShield: result.defenderStance.shield,
+        attackerCharm: result.attackerStance.charm,
+        defenderCharm: result.defenderStance.charm,
+        attackerHits: result.attackerStance.hitsInARow,
+        defenderHits: result.defenderStance.hitsInARow,
       }).toEqual({ id: recorded.id, ...recorded.expected });
     }
   });

@@ -80,11 +80,11 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
-    impl VeilBosses of crate::veil_boss::IVeilBoss<ContractState> {
-        fn raise_veil_boss(
+    impl LayerGuardians of crate::discovery::ILayerGuardians<ContractState> {
+        fn raise_guardian(
             ref self: ContractState, home: ResourceKey, center: Coord, context: crate::commands::ActionContext,
         ) {
-            crate::logic::discovery::raise_veil_boss(home, center, context);
+            crate::logic::discovery::raise_guardian(home, center, context);
         }
     }
     #[abi(embed_v0)]

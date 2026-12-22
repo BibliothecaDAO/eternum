@@ -78,7 +78,7 @@ fn write(key: ExpeditionSpireKey, next: ExpeditionSpire) {
 
 pub fn descent_origin(key: ExpeditionSpireKey, army: Coord, target_depth: u8) -> Coord {
     assert!(key.depth < 3 && target_depth == key.depth + 1, "spire leads one layer down");
-    let spire = if key.depth == 2 {
+    let spire = if key.depth == crate::expeditions::HOLLOW {
         crate::expeditions::region_center(army, crate::logic::settlement::spacing())
     } else {
         read(key).and_then(|row| row.location).expect('spire has not been found')
@@ -102,12 +102,15 @@ pub fn land(
     if depth == crate::expeditions::VEIL {
         place(ExpeditionSpireKey { game_id, structure_id: home, epoch: day, depth }, corner);
         raise(game_id, corner, home, biome);
-        crate::logic::veil_boss::raise_on_first_landing(
-            crate::resources::ResourceKey { game_id, entity_id: home }, center, context,
-        );
-    } else {
-        raise(game_id, center, home, biome);
     }
+    crate::discovery::ILayerGuardiansDispatcherTrait::raise_guardian(
+        crate::discovery::ILayerGuardiansLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(game_id, crate::slots::CONSTRUCTION),
+        },
+        crate::resources::ResourceKey { game_id, entity_id: home },
+        center,
+        crate::commands::action_context(context),
+    );
     nearest_free_arrival(game_id, corner)
 }
 

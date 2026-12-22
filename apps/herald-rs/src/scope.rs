@@ -420,22 +420,30 @@ impl ExpeditionRules {
         day_of(&self.calendar, timestamp.min(self.calendar.end_at - 1))
     }
 
-    fn depth(&self, row: i64) -> i64 {
-        row.div_euclid(self.spacing) % TABLES.expedition_layers.len() as i64
+    pub fn realm_site(&self, region_id: i64, timestamp: i64) -> Result<Option<(i64, i64)>, String> {
+        self.realm_site_in_layer(region_id, None, 0, timestamp)
     }
 
-    pub fn realm_site(&self, region_id: i64, timestamp: i64) -> Result<Option<(i64, i64)>, String> {
-        Ok(self.map_day(timestamp)?.map(|day| {
+    pub fn realm_site_in_layer(
+        &self,
+        region_id: i64,
+        aspect: Option<i64>,
+        layer: i64,
+        timestamp: i64,
+    ) -> Result<Option<(i64, i64)>, String> {
+        let layers = TABLES.expedition_layers.len() as i64;
+        let column = if layer == TABLES.hollow_depth {
+            aspect
+        } else {
+            Some(region_id)
+        };
+        Ok(self.map_day(timestamp)?.zip(column).map(|(day, column)| {
             let half = self.spacing.div_euclid(2);
             (
-                (region_id - 1) * self.spacing + half,
-                day.index * 4 * self.spacing + half,
+                (column - 1) * self.spacing + half,
+                (day.index * layers + layer) * self.spacing + half,
             )
         }))
-    }
-
-    pub fn view_in_layer(&self, (col, row): (i64, i64), layer: i64) -> (i64, i64) {
-        (col, row + (layer - self.depth(row)) * self.spacing)
     }
 }
 
@@ -588,14 +596,22 @@ pub fn derive_scope(
             armies.push(army);
         }
     }
-    if today >= 0 {
-        for home in &viewing_homes {
-            let namespace = entity_home_namespace(&home.get("entity_id"))?;
-            let Some(site) = rules.realm_site(namespace, timestamp)? else {
-                continue;
-            };
-            for &layer in &TABLES.expedition_layers {
-                let (col, row) = rules.view_in_layer(site, layer);
+    let realm_aspect_keys: Vec<String> = realms
+        .iter()
+        .map(|realm| format!("HomeAspect.home:{realm}"))
+        .collect();
+    let memberships = read.read("HomeAspect", &realm_aspect_keys)?;
+    let aspect_of: HashMap<String, i64> = memberships
+        .iter()
+        .map(|row| Ok((scalar(&row.get("home"))?, number(&row.get("aspect")))))
+        .collect::<Result<_, String>>()?;
+    for home in &viewing_homes {
+        let entity = home.get("entity_id");
+        let namespace = entity_home_namespace(&entity)?;
+        let aspect = aspect_of.get(&scalar(&entity)?).copied();
+        for &layer in &TABLES.expedition_layers {
+            let site = rules.realm_site_in_layer(namespace, aspect, layer, timestamp)?;
+            if let Some((col, row)) = site {
                 regions.insert(format!(
                     "{}:{}",
                     col.div_euclid(spacing),
@@ -616,11 +632,6 @@ pub fn derive_scope(
     for army in &armies {
         entities.insert(scalar(&army.get("explorer_id"))?);
     }
-    let realm_aspect_keys: Vec<String> = realms
-        .iter()
-        .map(|realm| format!("HomeAspect.home:{realm}"))
-        .collect();
-    let memberships = read.read("HomeAspect", &realm_aspect_keys)?;
     let aspect_keys: Vec<String> = memberships
         .iter()
         .map(|row| lookup::aspect_homes(&row.get("aspect")))
@@ -675,4 +686,86 @@ pub fn derive_scope(
         regions,
     });
     Ok(scope)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const VECTORS: &str = include_str!("../../../packages/core/src/data/realm-layer-vectors.json");
+
+    struct Rows(Vec<(&'static str, Fact)>);
+
+    impl ScopeReader for Rows {
+        fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
+            let mut found = Vec::new();
+            for (held, row) in &self.0 {
+                if *held == model
+                    && scope_input_keys(model, row, None)?.iter().any(|key| keys.contains(key))
+                {
+                    found.push(ScopeRow::Fact(row.clone()));
+                }
+            }
+            Ok(found)
+        }
+    }
+
+    fn fact(value: Value) -> Fact {
+        serde_json::from_value(value).unwrap()
+    }
+
+    fn regions(rules: ExpeditionRules, timestamp: i64, rows: Vec<(&'static str, Fact)>) -> BTreeSet<String> {
+        derive_scope(Some("0xa"), timestamp, Some(rules), &Rows(rows), None)
+            .unwrap()
+            .expedition
+            .unwrap()
+            .regions
+    }
+
+    #[test]
+    fn a_realms_scope_holds_the_regions_the_contract_places_its_layers_in() {
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let season = &vectors["season"];
+        let release: Value = serde_json::from_str(crate::rules::CURRENT_JSON[0]).unwrap();
+        let rules = ExpeditionRules::read(
+            Some(&fact(json!({ "day_unit_seconds": season["day_unit_seconds"] }))),
+            Some(&fact(season.clone())),
+            Some(&fact(json!({ "spacing": release["definition"]["settlement"]["spacing"] }))),
+        )
+        .unwrap()
+        .unwrap();
+        let places = vectors["places"].as_array().unwrap();
+        assert_eq!(places.len(), 16);
+        for place in places {
+            let region_id = place["region"].to_string();
+            let timestamp = place["timestamp"].as_i64().unwrap();
+            let home = fact(json!({
+                "entity_id": region_id,
+                "owner": "10",
+                "base": { "category": SCOPE.realm_category },
+                "metadata": { "realm_id": place["region"] },
+            }));
+            let membership = fact(json!({ "home": region_id, "aspect": place["aspect"] }));
+            let held: Vec<String> = place["regions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|at| format!("{}:{}", at[0], at[1]))
+                .collect();
+            assert_eq!(
+                regions(
+                    rules,
+                    timestamp,
+                    vec![("Structure", home.clone()), ("HomeAspect", membership)]
+                ),
+                held.iter().cloned().collect()
+            );
+            let hollow = &held[TABLES.hollow_depth as usize];
+            assert_eq!(
+                regions(rules, timestamp, vec![("Structure", home)]),
+                held.iter().filter(|region| *region != hollow).cloned().collect()
+            );
+        }
+    }
 }

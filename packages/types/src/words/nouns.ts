@@ -142,10 +142,11 @@ export type BeastModel =
   | "lich"
   | "ettin"
   | "kitsune"
-  | "minotaur";
+  | "minotaur"
+  | StragglerModel;
 export type BeastFamily = "herd" | "band" | "camp" | "rift" | "ruin";
 type BeastLook = { model: BeastModel };
-export type BeastRow = {
+type BeastRow = {
   name: string;
   family: BeastFamily;
   layer: MapLayer;
@@ -178,7 +179,7 @@ export const VEIL_BOSSES = {
   Ammit: { name: sharedWords.beastNames.ammit, scale: 1.35, model: "ammit" },
   Kappa: { name: sharedWords.beastNames.kappa, scale: 1.35, model: "kappa" },
   Kitsune: { name: sharedWords.beastNames.kitsune, scale: 1.35, model: "kitsune" },
-  Basilisk: { name: sharedWords.deepBeastNames.altar, scale: 1.35, model: "basilisk" },
+  Basilisk: { name: sharedWords.beastNames.basilisk, scale: 1.35, model: "basilisk" },
 } as const satisfies Record<VeilBossKind, DeepBeastRow>;
 
 export const DEEP_BEASTS = {
@@ -194,14 +195,18 @@ const BASILISK = {
   model: "basilisk",
 } as const satisfies DeepBeastRow;
 
-const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
+export const DEEP_SHADOW = {
+  name: sharedWords.structureNames[StructureType.DeepShadow].one,
+  scale: 2,
+  model: "lich",
+} as const satisfies DeepBeastRow;
 
-type StragglerModel = "scout" | "knight" | "archer";
+export type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
-  [TroopType.Paladin]: { model: "scout" },
-  [TroopType.Knight]: { model: "knight" },
-  [TroopType.Archer]: { model: "archer" },
-} as const satisfies Record<TroopType, { model: StragglerModel }>;
+  [TroopType.Paladin]: { name: sharedWords.stragglerNames[TroopType.Paladin].one, scale: 1, model: "scout" },
+  [TroopType.Knight]: { name: sharedWords.stragglerNames[TroopType.Knight].one, scale: 1, model: "knight" },
+  [TroopType.Archer]: { name: sharedWords.stragglerNames[TroopType.Archer].one, scale: 1, model: "archer" },
+} as const satisfies Record<TroopType, DeepBeastRow & { model: StragglerModel }>;
 
 const DEEPLESS_FOURTH_LAYER = 3;
 export const DEEPLESS_FOURTH_LAYER_BEASTS = {
@@ -214,7 +219,12 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
 
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
-const NAMED_BEASTS: readonly DeepBeastRow[] = [...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), BASILISK];
+const NAMED_BEASTS: readonly DeepBeastRow[] = [
+  ...Object.values(BEASTS),
+  ...Object.values(DEEP_BEASTS),
+  BASILISK,
+  ...Object.values(STRAGGLERS),
+];
 export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
   ...NAMED_BEASTS,
   ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
@@ -239,7 +249,11 @@ export const beastsOfFamily = (family: BeastFamily): BeastRow[] =>
 
 /** Frontier creatures are the encounter itself; a rift or ruin retains its landmark name. */
 export const frontierSiteName = (type: StructureType, beast?: { name: string }): string =>
-  (type === StructureType.Camp || type === StructureType.Beasts || type === StructureType.VeilBoss) && beast
+  (type === StructureType.Camp ||
+    type === StructureType.Beasts ||
+    type === StructureType.VeilBoss ||
+    type === StructureType.DeepShadow) &&
+  beast
     ? beast.name
     : structureName(type);
 

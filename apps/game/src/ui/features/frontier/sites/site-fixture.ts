@@ -48,14 +48,16 @@ const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   Ruin: StructureType.Ruin,
   Beasts: StructureType.Beasts,
   VeilBoss: StructureType.VeilBoss,
+  DeepShadow: StructureType.DeepShadow,
 };
 
-const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
+export const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
   Camp: TileOccupier.Camp,
   Rift: TileOccupier.Rift,
   Ruin: TileOccupier.Ruin,
   Beasts: TileOccupier.Beasts,
   VeilBoss: TileOccupier.VeilBoss,
+  DeepShadow: TileOccupier.DeepShadow,
 };
 
 export const campBeside = (

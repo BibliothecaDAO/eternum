@@ -41,6 +41,7 @@ export const nativeRuleConstants = {
 export const nativeRingConstants = {
   "SURFACE": 0,
   "VEIL": 1,
+  "HOLLOW": 2,
   "DEEP": 3,
   "RING_COUNT": 3,
   "DARK": 4,
@@ -48,7 +49,18 @@ export const nativeRingConstants = {
   "VEIL_BOSS_POINTS_BASE": 10,
   "VEIL_BOSS_POINTS_LIMIT": 30,
   "VEIL_BOSS_TROOPS_PER_POINT": 1000,
-  "VEIL_BOSS_FIRST_RING_PERCENT": 50
+  "VEIL_BOSS_FIRST_RING_PERCENT": 50,
+  "VENOM_TROOPS_PER_POINT": 1,
+  "DRAIN_STAMINA_PER_POINT": 1,
+  "CHARM_BPS_PER_POINT": 50,
+  "EXECUTION_BPS_PER_POINT": 100,
+  "INFERNO_BPS_PER_POINT": 50,
+  "INFERNO_STEPS": 3,
+  "THICK_HIDE_BPS_PER_POINT": 100,
+  "DEEP_SHADOW_GUARDS_PERCENT": 100,
+  "DEEP_SHADOW_DEAD_PERCENT": 100,
+  "DEEP_SHADOW_STRAGGLER_PERCENT": 50,
+  "STRAGGLERS_PER_RELIC": 20
 } as const;
 export const nativeQuestConstants = {
   "DEPLOY": 0,
@@ -600,4 +612,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "fbbe5c1b6dff70bdd5229055caab585682e168759727f0fe2d77f1c9da620b1f";
+export const nativeBalanceIdentity = "f937bcebd89d15f2b1be0e8d1e9183e5ea13d83d2ef417dfa08d2f069d605054";

@@ -59,7 +59,7 @@ import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
 import { groundLightStrength } from "@/utils/cycle-progress";
 import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
-import { bindMapSelection } from "./worldmap-map-selection";
+import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
 import { ORDER_PREVIEW_SURFACE, OrderPreview, type RefusedOrder } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
@@ -1147,8 +1147,8 @@ export default class WorldmapScene extends WarpTravel {
       getCombatPresentation: () => this.combatPresentation,
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
-      structureFighter: (entityId, foe, fallsInFight) =>
-        this.structureManager?.combatFighter(entityId, foe, fallsInFight),
+      structureFighter: (entityId, foe, fallsInFight, troops) =>
+        this.structureManager?.combatFighter(entityId, foe, fallsInFight, troops),
     });
 
     installWorldmapDebugHooks(window, {
@@ -1463,6 +1463,7 @@ export default class WorldmapScene extends WarpTravel {
     void followArmyCrossing({
       changes,
       getSelectedId: () => getLiveWorldmapEntityActions().selectedEntityId,
+      getTargetTile: selectedArmyTarget,
       getLayer: activeMapLayer,
       isSceneActive: () => !this.isSwitchedOff,
       isCrossing: (from, to) => isArmyCrossing(this.game.store, configManager.getActiveGameId(), from, to),
@@ -2361,7 +2362,7 @@ export default class WorldmapScene extends WarpTravel {
     if (!readExpeditionRules(this.game.store, gameId)) return undefined;
     const { x, y } = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
     const now = getBlockTimestamp().currentBlockTimestamp;
-    return expeditionSpireAt(this.game.store, gameId, { col: x, row: y }, now);
+    return expeditionSpireAt(this.game.store, gameId, { col: x, row: y }, now, accountAddress());
   }
 
   /** Whether a spire between Eternum's two layers stands on a hex (normalized). */
@@ -2381,7 +2382,8 @@ export default class WorldmapScene extends WarpTravel {
       useUIStore.getState().setMapLayer(!activeMapLayer());
       return;
     }
-    void this.viewThroughSpire(spire, spireEtherealView(this.game.store, spire));
+    const below = spireEtherealView(this.game.store, spire);
+    if (below) void this.viewThroughSpire(spire, below);
   }
 
   /**
@@ -3198,9 +3200,7 @@ export default class WorldmapScene extends WarpTravel {
    * so a new order pinned elsewhere is the one answer on screen (audit 10-27, phone: "shows two answers at once").
    */
   private putAwayTheActedOnTile(armyId: ID): void {
-    const tile = useUIStore.getState().mapSelection;
-    if (tile?.kind === "army" && tile.tile !== "own" && tile.tile !== null)
-      this.state.selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
+    if (selectedArmyTarget()) this.state.selectOnMap({ kind: "army", entityId: armyId, tile: "own" });
   }
 
   /** The target's tile card with the selected army kept as its actor: the forecast and Attack, or what the army lacks. */

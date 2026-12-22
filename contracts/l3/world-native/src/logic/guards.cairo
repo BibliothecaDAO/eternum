@@ -64,6 +64,7 @@ pub mod GuardState {
     pub fn save(key: GuardKey, mut guard: Guard) {
         if guard.troops.count == 0 {
             guard.antidote = Default::default();
+            crate::logic::boss_powers::remove_guard(key);
         }
         let state = crate::state::write();
         if crate::logic::guards::guard(key) == guard {

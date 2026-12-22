@@ -1,11 +1,13 @@
 import { gameRegistryRow } from "../test-support/game-registry";
 import {
+  ARMY_RELIC_KINDS,
   BiomeType,
   BiomeTypeToId,
   getNeighborHexes,
   StructureType,
   TileOccupier,
   RESOURCE_PRECISION_BIGINT,
+  type VeilBossKind,
 } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -22,8 +24,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
-import { realmSlotKey, staminaRefillGain } from "../managers/troop-stamina";
-import { ARMY_RELIC_KINDS } from "./army-relics";
+import { nextStaminaRefill, realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
@@ -60,6 +61,8 @@ const FRONTIER_ONLY_MODELS: ReadonlySet<NativeModelName> = new Set([
   "DeepTick",
   "ExpeditionSite",
   "HomeAspect",
+  "PowerEffects",
+  "VeilBoss",
 ]);
 
 const frontier = () => match(nativeFamilyConstants.FRONTIER);
@@ -636,14 +639,89 @@ describe("one attack forecast for every combat surface", () => {
     const fifthRefill = campWorld();
     fifthRefill.army(10, 1, beside(site), { ...slotted, stamina: 2n, refills: 4 });
     const partlyFull = campWorld();
-    partlyFull.army(10, 1, beside(site), { ...slotted, stamina: BigInt(2 + staminaRefillGain(maxKnight, 4)) });
+    partlyFull.army(10, 1, beside(site), {
+      ...slotted,
+      stamina: BigInt(2 + nextStaminaRefill({ current: 0, max: maxKnight }, 4)),
+    });
     const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
     expect(fromPartBar?.outcome).toBe("fights");
-    if (fromPartBar?.outcome === "fights")
-      expect(projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd))?.fight).toEqual(fromPartBar.fight);
+    const afterFifth = projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd));
+    if (fromPartBar?.outcome === "fights") {
+      expect(afterFifth?.exchange.attackerLoss).toBe(fromPartBar.exchange.attackerLoss);
+      expect(afterFifth?.exchange.defenderLoss).toBe(fromPartBar.exchange.defenderLoss);
+      expect(afterFifth?.exchange.attacker.stamina).toEqual(fromPartBar.exchange.attacker.stamina);
+    }
 
     const distantGame = campWorld();
     distantGame.army(10, 1, beside(site, 3), { stamina: 2n });
     expect(projectedFightOf(distantGame.forecast(10, 40))).toBeUndefined();
+  });
+});
+
+describe("the powers of the Veil bosses in the forecast", () => {
+  const SITE = { col: 10, row: 10 };
+  const [BESIDE] = getNeighborHexes(SITE.col, SITE.row);
+  const HOME = 1;
+  const ARMY = 100;
+  const GUARD = 200;
+  const TICK = BigInt(Math.floor(NOW / Number(release.definition.rules.tick_config.armies_tick_in_seconds)));
+  const NONE = { venom: 0, venom_tick: 0n, charm: 0, shield: 0n, inferno_foe: 0n, inferno_hits: 0 };
+
+  const facing = (count: number, guards: number, category: Category = "Knight") => {
+    const world = frontier();
+    world.home(HOME, PLAYER, 1);
+    world.army(ARMY, HOME, BESIDE!, { count });
+    world.camp(GUARD, SITE, [[guards, category]]);
+    world.terrain(SITE, BiomeType.Underground);
+    const boss = ({ kind, points, beaten }: { kind: VeilBossKind; points: number; beaten: boolean }) =>
+      world.write("VeilBoss", {
+        game_id: GAME_ID,
+        structure_id: HOME,
+        epoch: 0n,
+        kind,
+        points,
+        troops_counted: 0n,
+        site_id: beaten ? 999 : GUARD,
+        beaten,
+      });
+    const carries = (entity_id: number, effects: Partial<typeof NONE>) =>
+      world.write("PowerEffects", { game_id: GAME_ID, entity_id, slot: 0, ...NONE, ...effects });
+    const losses = (at = NOW) => {
+      const forecast = world.forecast(ARMY, GUARD, at);
+      if (forecast?.outcome !== "fights") throw new Error(`No fight: ${refusalOf(forecast)}`);
+      return [forecast.exchange.attackerLoss, forecast.exchange.defenderLoss];
+    };
+    return { boss, carries, losses };
+  };
+
+  it("gives an army the power its Realm won today and nothing while the boss stands", () => {
+    const { boss, carries, losses } = facing(30_000, 30_000);
+    carries(ARMY, { inferno_foe: BigInt(GUARD), inferno_hits: 2 });
+    expect(losses()).toEqual([troops(10_000), troops(10_000)]);
+    boss({ kind: "Wyvern", points: 30, beaten: true });
+    expect(losses()).toEqual([troops(10_000), troops(13_000)]);
+  });
+
+  it("gives the living boss its power against the army that attacks it", () => {
+    const { boss, losses } = facing(8_000, 27_000, "Archer");
+    expect(losses()[0]).toBe(troops(7_200));
+    boss({ kind: "Basilisk", points: 10, beaten: false });
+    expect(losses()[0]).toBe(troops(8_000));
+  });
+
+  it("takes the losses from the shield first and lets a charmed foe deal less", () => {
+    const { carries, losses } = facing(30_000, 30_000);
+    carries(ARMY, { shield: troops(3_000) });
+    carries(GUARD, { charm: 10 });
+    expect(losses()).toEqual([troops(6_500), troops(10_000)]);
+  });
+
+  it("fights with the troops Venom has left, and leaves a guard its last one", () => {
+    const { carries, losses } = facing(30_000, 30_000);
+    carries(GUARD, { venom: 30, venom_tick: TICK - 100n });
+    carries(ARMY, { venom: 30, venom_tick: TICK - 200n });
+    expect(losses()).toEqual([troops(9_000), troops(8_000)]);
+    carries(GUARD, { venom: 30, venom_tick: TICK - 5_000n });
+    expect(losses()).toEqual([0n, troops(1)]);
   });
 });

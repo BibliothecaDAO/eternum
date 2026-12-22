@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "65371e9a9050168060c013ebcbd044d001296dbc195fd299c5f95479cb7047ee",
+  "schemaIdentity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4",
   "commandAbi": [
     {
       "type": "interface",
@@ -1158,6 +1158,14 @@
     },
     {
       "name": "VeilBoss",
+      "scope": "game"
+    },
+    {
+      "name": "PowerEffects",
+      "scope": "game"
+    },
+    {
+      "name": "DeepShadow",
       "scope": "game"
     },
     {

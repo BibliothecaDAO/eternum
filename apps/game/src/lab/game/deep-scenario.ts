@@ -4,6 +4,7 @@ import {
   deepRingRates,
   deepRingRows,
 } from "../../../../../packages/core/src/test-support/deep-rules";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
@@ -20,11 +21,12 @@ import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
+const SHADOW_SITE = 380n;
 const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["key"];
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
 export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
-  const scenario = spireScenario(undefined, DEEP_LAB_SPACING);
+  const scenario = spireScenario();
   const { store } = scenario;
   const grown = variant === "grown" || variant === "settling";
   const day = grown || variant === "unopened" ? 1 : 0;
@@ -32,7 +34,7 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
   const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
-  const spacing = DEEP_LAB_SPACING;
+  const { spacing } = release.definition.settlement;
   const center = deepCenter(spacing);
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
   const home = store.require("Structure", { game_id: 1, entity_id: army.owner });
@@ -71,6 +73,11 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
     ...deepRingRows(1).map((row, index) => ({ model: "DeepRing", key: `0xdeef${index}`, value: row })),
     { model: "DeepDay", key: "0xdee10", value: wire({ game_id: 1, day: 0n, size: 1, points: [0, 1, 2, 3] }) },
     ...(grown ? [{ model: "DeepDay", key: "0xdee11", value: wire({ game_id: 1, day: 1n, size, points }) }] : []),
+    {
+      model: "DeepShadow",
+      key: "0xdee12",
+      value: wire({ game_id: 1, aspect: 1, day: BigInt(day), site_id: SHADOW_SITE, beaten: true, joining: 0n }),
+    },
     { model: "HomeAspect", key: "0xdee1", value: { game_id: 1, home: String(home.entity_id), aspect: 1 } },
     { model: "HomeAspect", key: "0xdee2", value: { game_id: 1, home: String(allyHome), aspect: 1 } },
     { model: "Structure", key: "0xdee3", value: wire({ ...home, entity_id: allyHome, owner: "0x222" }) },
@@ -225,11 +232,10 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
 };
 
 const FIRST_SITE = 800;
-const DEEP_LAB_SPACING = 200;
 
 export const siteId = (key: (typeof deepSites)[number]["key"], size = 1): bigint => {
   const kind = deepSites.find((site) => site.key === key)!.id;
-  const place = deepBoardKinds(size, deepLayout(DEEP_LAB_SPACING, DEEP_RULES, size)).indexOf(kind);
+  const place = deepBoardKinds(size, deepLayout(release.definition.settlement.spacing, DEEP_RULES, size)).indexOf(kind);
   if (place < 0) throw new Error(`The Deep of size ${size} has no ${key}`);
   return BigInt(FIRST_SITE + place);
 };

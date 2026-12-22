@@ -1,7 +1,7 @@
 import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { nonEmpty } from "@/testing/non-empty";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
-import { configManager, type SiteKind } from "@bibliothecadao/eternum";
+import { configManager, VEIL_DEPTH, type SiteKind } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT, resourceName, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -64,7 +64,10 @@ it.each(RINGS)("says on the card and the plate the $share% the contract pays in 
   }
   const { store, site, structure } = siteInRing("Beasts", place);
   guardSiteWith(store, { category: TroopType.Archer });
-  expect(readSiteCard(store, site, structure, null)).toMatchObject({ payout: null, holdsOath: true });
+  expect(readSiteCard(store, site, structure, null)).toMatchObject({
+    payout: null,
+    holdsOath: place.layer !== VEIL_DEPTH,
+  });
 });
 
 it("pays half, three quarters, all and a quarter more of the Surface's guards", () => {

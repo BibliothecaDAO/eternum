@@ -46,6 +46,7 @@ import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
 import { SeasonPage } from "../season-tab/season-page";
+import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
   LAB_FINISHED_BLITZ,
@@ -267,6 +268,7 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, own));
   }
   seedLabSeasonReward(client, screen);
+  seedLabRaceRecap(client, screen);
   return client;
 };
 
@@ -312,6 +314,32 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);
   client.setQueryData(heldGloryKey(LAB_CHAIN, ended.game_id, realm.entity_id), 5_000n * RESOURCE_PRECISION_BIGINT);
+};
+
+const LAB_RACE_RECAP_SCREENS: ReadonlySet<LabScreen> = new Set(["season-over", "season-over-one", "season-over-two"]);
+
+const LAB_RACE_DEEDS: Omit<RaceDeeds, "home"> = {
+  height: 640,
+  level: 3,
+  deepest: 2,
+  quests: 9,
+  sites: { total: 114, Camp: 60, Rift: 32, Ruin: 0, Beasts: 19, VeilBoss: 2, DeepShadow: 1 },
+  battles: { count: 142, more: false },
+  tiles: { count: 500, more: true },
+};
+
+const seedLabRaceRecap = (client: QueryClient, screen: LabScreen) => {
+  if (!LAB_RACE_RECAP_SCREENS.has(screen)) return;
+  const ended = LAB_SCREENS[screen].games.find((game) => game.status === "Ended");
+  const realm = ended ? seasonRealm(ended) : null;
+  const aspect = ended ? seasonPlayerAspect(ended) : null;
+  if (!ended || !realm || aspect === null) throw new Error(`${screen} holds no Realm in an ended season`);
+  const home = realm.entity_id;
+  const members = ended.aspect_members?.[aspect] ?? 1;
+  const roster = labAspectRoster(aspect, members, aspect, realm).members;
+  client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
+  client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, home), null);
+  client.setQueryData(raceDeedsKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, home), { home, ...LAB_RACE_DEEDS });
 };
 
 function installLabFixtures(screen: LabScreen, field: number | null): () => void {

@@ -26,6 +26,7 @@ export const STAMINA_MODELS = [
   "ExplorerTroops",
   "TileOccupancy",
   "DeepArmy",
+  "PowerEffects",
   "DeepRules",
   "DeepRing",
   "DeepDay",

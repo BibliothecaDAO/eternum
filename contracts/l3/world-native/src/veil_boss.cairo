@@ -34,16 +34,6 @@ pub struct VeilBossRules {
     pub first_ring_percent: u8,
 }
 
-#[starknet::interface]
-pub trait IVeilBoss<T> {
-    fn raise_veil_boss(
-        ref self: T,
-        home: crate::resources::ResourceKey,
-        center: crate::troops::Coord,
-        context: crate::commands::ActionContext,
-    );
-}
-
 pub fn kind_of_day(seed: felt252, region_id: u32, day: u64) -> VeilBossKind {
     let draw: u256 = poseidon_hash_span(array![seed, 'veil boss', region_id.into()].span()).into();
     let order = order_kinds((draw % KIND_ORDERS).try_into().unwrap());

@@ -255,14 +255,7 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
 fn a_stage_on_the_last_tick_does_not_schedule_a_triumph_outside_the_season() {
     let (d, game_id) = setup();
     let home = found(d, game_id, 1);
-    build(
-        d,
-        game_id,
-        1,
-        array![DeepShare { home, troops: 1 }].span(),
-        stage(),
-        FIXTURE_START + FIXTURE_SEASON_SECONDS,
-    );
+    build(d, game_id, 1, array![DeepShare { home, troops: 1 }].span(), stage(), FIXTURE_START + FIXTURE_SEASON_SECONDS);
     assert_eq!(height(d, game_id, 1), stage());
     interact_with_state(
         d.games, || {
@@ -281,12 +274,7 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
             world_test_support::tests::registrar::learn_spire_lore(d, home, FIXTURE_START);
         }
         build(
-            d,
-            game_id,
-            1,
-            array![DeepShare { home: home.entity_id, troops: 1 }].span(),
-            stage(),
-            FIXTURE_START + 120,
+            d, game_id, 1, array![DeepShare { home: home.entity_id, troops: 1 }].span(), stage(), FIXTURE_START + 120,
         );
         let (root, misted_site) = clear_mist_root(game_id, home_discovery(d, home), spires);
         for day in 0_u64..3 {

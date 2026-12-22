@@ -15,11 +15,13 @@ import { verifyPwaBuild } from "./verify-pwa-build.mjs";
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
   "lab-supply-post",
+  "lab-veil-boss",
   "lab-scouts",
   "lab-town",
   "lab-oath-slots",
   "lab-actions-oath-pick",
   "lab-actions-oath-replace",
+  "lab-actions-refills",
   "lab-oath-decline",
   "lab-oath-battle-target",
   "lab-deep-grown",
@@ -34,6 +36,7 @@ export const LANDING_SCENARIOS = [
   "lab-nature-places",
   "lab-spire",
   "lab-ethereal-1",
+  "lab-way-down",
   "lab-share-cards",
   "lab-translated",
 ];
@@ -42,6 +45,7 @@ const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
   "lab-beasts": ["1440x900", "390x844"],
   "lab-actions-oath-pick": ["1440x900", "390x844"],
+  "lab-actions-refills": ["1440x900", "390x844"],
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-deep-take": ["1440x900", "384x832"],
   "lab-region-edge": ["1440x900", "384x832"],
@@ -49,6 +53,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
   "lab-share-cards": ["1920x1080"],
   "lab-translated": ["1440x900"],
+  "lab-way-down": ["1440x900", "390x844"],
 };
 const WEBGL = "webgpu-force-webgl";
 const WEBGPU = "webgpu-auto";

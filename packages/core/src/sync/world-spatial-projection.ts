@@ -1,4 +1,5 @@
 import { dayAtIndex } from "../utils/days";
+import { isPoisoned } from "../utils/boss-powers";
 import { currentArmy, deepTiles, deepTerrain } from "../utils/deep";
 import { realmShowsWonder } from "../utils/realm-skin";
 import { getBlockTimestamp } from "../utils/timestamp";
@@ -272,7 +273,7 @@ const resolveArmyRenderable = (
   if (calendar) {
     const now = getBlockTimestamp().currentDefaultTick;
     if (!isArmyCurrent(store, key.game_id, key.explorer_id, now)) return undefined;
-    if (store.get("DeepArmy", key) && currentArmy(store, explorerTroops, now).troops.count <= 0n) return undefined;
+    if (isPoisoned(store, key) && currentArmy(store, explorerTroops, now).troops.count <= 0n) return undefined;
   }
 
   const position = entityMapPosition(store, explorerTroops.game_id, explorerTroops.explorer_id);
@@ -560,6 +561,12 @@ export class WorldSpatialProjection {
         }
       }
       if (change.model === "ExplorerTroops") this.applyExplorerTroopsUpdate([change.current, change.previous]);
+      if (change.model === "PowerEffects") {
+        const effects = change.current ?? change.previous;
+        const army =
+          effects && this.store.get("ExplorerTroops", { game_id: effects.game_id, explorer_id: effects.entity_id });
+        if (army) this.armyIndex.update(safeInteger(army.explorer_id), resolveArmyRenderable(this.store, army));
+      }
       if (change.model === "DeepArmy" || change.model === "ArmyDay" || change.model === "ArmyProgress") {
         const key = change.current ?? change.previous;
         if (key) {
@@ -573,6 +580,7 @@ export class WorldSpatialProjection {
         (change) =>
           change.model === "ExplorerTroops" ||
           change.model === "DeepArmy" ||
+          change.model === "PowerEffects" ||
           change.model === "ArmyDay" ||
           change.model === "ArmyProgress",
       )
@@ -617,7 +625,7 @@ export class WorldSpatialProjection {
       const now = getBlockTimestamp().currentDefaultTick;
       if (!isCurrentExpeditionArmy(calendar, birth.day, now)) continue;
       if (now < calendar.endAt) boundary = Math.min(boundary, dayAtIndex(calendar, Number(birth.day)).end);
-      if (!this.store.get("DeepArmy", key)) continue;
+      if (!isPoisoned(this.store, key)) continue;
       if (currentArmy(this.store, army, now).troops.count === 0n) continue;
       const interval = Number(
         this.store.require("SliceRules", { game_id: birth.game_id }).tick_config.armies_tick_in_seconds,

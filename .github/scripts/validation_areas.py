@@ -42,6 +42,7 @@ NATIVE_FACT_SCHEMA = [
     "contracts/l3/world-native/src/combat.cairo",
     "contracts/l3/world-native/src/logic/quests.cairo",
     "contracts/l3/world-native/src/research.cairo",
+    "contracts/l3/world-native/src/veil_boss.cairo",
 ]
 AREAS = {
     "client": [

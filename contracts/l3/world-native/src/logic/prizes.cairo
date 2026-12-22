@@ -19,6 +19,8 @@ pub mod PrizesLogic {
     component!(path: RaceState, storage: race, event: RaceEvent);
     #[abi(embed_v0)]
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl DeepCaptures = RaceState::DeepCapturesImpl<ContractState>;
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     struct Storage {

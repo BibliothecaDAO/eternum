@@ -1,5 +1,5 @@
 import { nativeFactModels } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { ARMY_RELIC_KINDS, type ArmyRelicKind } from "./army-relics";
+import { ARMY_RELIC_KINDS, type ArmyRelicKind } from "@bibliothecadao/types";
 import { poseidonOf } from "./hashing";
 
 type Relic = { kind: ArmyRelicKind; rank: number };

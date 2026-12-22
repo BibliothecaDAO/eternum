@@ -5,8 +5,8 @@ use crate::fragments::{
     BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
     FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
     PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, SWORDS_SHIELDS_PACK_QTY, SealCredit, ShopItemKind,
-    ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS,
-    WELCOME_PACK_REROLLS, pack_id_index,
+    ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
+    pack_id_index,
 };
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{ExplorerRecordTrait, StaminaSource};
@@ -552,7 +552,7 @@ fn stamina_refill_item_is_refused_in_the_deep() {
     earn(d, game_id, ITEM_PRICE_STAMINA_REFILL.into());
     buy_item(d, game_id, ShopItemKind::StaminaRefill, 1);
     set_stamina(d, key, 20);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::StaminaRefill);
 }
 
@@ -767,7 +767,7 @@ fn fill_relics_item_is_refused_in_the_deep() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     earn(d, game_id, ITEM_PRICE_FILL_RELICS.into());
     buy_item(d, game_id, ShopItemKind::FillRelics, 1);
-    super::progression::place_army_at_depth(d, key, 3);
+    super::progression::place_army_in_deep(d, key);
     use_item(d, key, ShopItemKind::FillRelics);
 }
 

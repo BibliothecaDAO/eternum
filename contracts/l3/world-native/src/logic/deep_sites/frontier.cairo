@@ -3,7 +3,8 @@ use crate::commands::ExecutionContext;
 use crate::deep::{self, DeepDay, DeepSite};
 use crate::resources::ResourceKey;
 use super::{
-    DayKindsTrait, DeepDayRecord, create_site, day_record, is_ready, reset_beast, site, site_coord, site_count, site_id,
+    DayKindsTrait, DeepDayRecord, create_site, day_record, is_ready, next_size, reset_beast, site, site_coord,
+    site_count, site_id,
 };
 
 pub fn roll_sites(game_id: u32, context: ExecutionContext, budget: u64) -> bool {
@@ -95,23 +96,6 @@ pub fn prepare_day(game_id: u32, day: u64, incoming_root: u256) -> DeepDayRecord
     state.deep.latest_day.write(game_id, Some(day));
     emit_day(game_id, day, record);
     record
-}
-
-fn next_size(game_id: u32) -> u8 {
-    let state = crate::state::read();
-    let Some(previous) = state.deep.latest_day.read(game_id) else {
-        return 1;
-    };
-    let old_size = day_record(game_id, previous).expect('missing Deep day record').size;
-    let entries = state.deep.realms_entered.read((game_id, previous));
-    let mut size = 1_u8;
-    for threshold in crate::balance::deep::DEEP_GROWTH.span() {
-        if entries < *threshold {
-            break;
-        }
-        size += 1;
-    }
-    core::cmp::max(old_size, size)
 }
 
 fn emit_day(game_id: u32, day: u64, record: DeepDayRecord) {

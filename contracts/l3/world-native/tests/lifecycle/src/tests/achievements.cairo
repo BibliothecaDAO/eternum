@@ -179,13 +179,11 @@ fn a_claimed_quest_counts_once() {
 fn the_51st_quest_adds_no_glory() {
     let (d, home, _) = realm();
     record(d, home, OATHKEEPER, target(OATHKEEPER, 1));
-    interact_with_state(
-        d.games, || {
-            for _ in 0..RENOWN_QUEST_LIMIT {
-                recorder::quest_done(home);
-            }
-        },
-    );
+    interact_with_state(d.games, || {
+        for _ in 0..RENOWN_QUEST_LIMIT {
+            recorder::quest_done(home);
+        }
+    });
     assert_eq!(RENOWN_QUEST_LIMIT, 50);
     assert_eq!(glory(d, home), whole(150));
     interact_with_state(d.games, || recorder::quest_done(home));
@@ -239,9 +237,7 @@ fn place(d: Deployment, home: ResourceKey, category: u8, path: Span<u8>) {
 }
 
 fn remove(d: Deployment, home: ResourceKey, direction: u8) {
-    applied(
-        d, home.game_id, world_test_support::tests::frontier_economy::demolish(home, direction), FIXTURE_START,
-    );
+    applied(d, home.game_id, world_test_support::tests::frontier_economy::demolish(home, direction), FIXTURE_START);
 }
 
 #[test]

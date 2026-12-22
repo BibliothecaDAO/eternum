@@ -8,6 +8,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sharedWords, formatCount } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { DockArmy } from "../hud/dock-armies";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
+
+const sliceRules = { ...release.definition.rules, game_id: 1 };
 
 const game = vi.hoisted(() => ({
   spendPoint: vi.fn(() => Promise.resolve({ transaction_hash: "0x7" })),
@@ -52,6 +55,7 @@ const army = {
   troops: 1_500,
   troopsFact,
   stamina: { current: 4, max: 120 },
+  nextRefill: 116,
   secondsToFull: 232,
 };
 
@@ -82,13 +86,13 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () => {
-  const { default: release } =
-    await import("../../../../../../../contracts/l3/world-native/schema/release-definition.json");
+vi.mock("@/hooks/helpers/use-native-facts", () => {
   const held: Record<string, unknown> = {
     ArmyProgress: game.progress,
     ResearchRules: game.researchRules,
-    SliceRules: { ...release.definition.rules, game_id: 1 },
+    get SliceRules() {
+      return sliceRules;
+    },
   };
   const store = {
     get: (model: string) => held[model],
@@ -113,7 +117,9 @@ vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../deploy/use-deploy-plan", () => ({ useDeployPlan: () => ({ open: [] }), useOpenSlots: () => [] }));
 vi.mock("../sites/well-refill", () => ({ useWellRefill: (_id: number, ratio: number) => ({ shown: ratio }) }));
 vi.mock("../hud/dock-armies", () => ({
-  useDockArmies: () => [{ ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined }) }],
+  useDockArmies: () => [
+    { ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined, nextRefill: undefined }) },
+  ],
 }));
 vi.mock("../value/fragments", () => ({
   useFragmentsHeld: () => game.fragments,
@@ -232,6 +238,9 @@ it("keeps Oath sockets on their own body row above the footer, Refill in the sta
     host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
       ?.textContent,
   ).toBe(words.shop.itemShort("StaminaRefill", 0));
+  expect(host.querySelector('[data-army-step="stats"] [data-next-refill]')?.textContent).toBe(
+    words.shop.nextRefill(army.nextRefill, army.stamina.max),
+  );
   expect(host.querySelector("footer [data-held-item=FillRelics]")).not.toBeNull();
   expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
 

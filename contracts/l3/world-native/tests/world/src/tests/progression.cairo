@@ -126,7 +126,6 @@ fn a_scout_reveals_for_ten_stamina() {
     let mut army = super::state::GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     army.troops.category = crate::troops::TroopType::Paladin;
     super::resource_commands::set_explorer_fixture(d.games, key, army);
-    place_army_at_depth(d, key, 0);
     set_bar(d, key, 10, FIXTURE_START + 10);
     let target = exploration_destination(d, key);
     let root = super::registrar::discovery_root(game_id, discovery, 100, 0, crate::discovery::Discovery::Camp);

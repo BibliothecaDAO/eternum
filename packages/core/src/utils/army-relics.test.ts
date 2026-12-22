@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { ARMY_RELIC_KINDS, armyRelicsEnabled, staminaRegenBoost } from "./army-relics";
+import { ARMY_RELIC_KINDS } from "@bibliothecadao/types";
+import { armyRelicsEnabled, staminaRegenBoost } from "./army-relics";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const sliceRules = (day_unit_seconds: number) => ({

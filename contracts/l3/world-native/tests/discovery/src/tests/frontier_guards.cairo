@@ -56,6 +56,9 @@ fn every_found_guard_holds_its_rings_troops_ten_percent_more_or_less_two_times_b
                 assert_guards_within(rules, coord, BEASTS_CATEGORY, false, boss, lower * times, upper * times);
                 continue;
             }
+            if layer == crate::expeditions::HOLLOW {
+                continue;
+            }
             for (category, band, troop) in array![
                 (crate::taxonomy::CAMP_CATEGORY, false, TroopType::Knight), (RIFT_CATEGORY, false, TroopType::Archer),
                 (BEASTS_CATEGORY, false, TroopType::Knight), (BEASTS_CATEGORY, true, TroopType::Archer),
@@ -70,7 +73,7 @@ fn every_found_guard_holds_its_rings_troops_ten_percent_more_or_less_two_times_b
 fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts_again() {
     let rules = release_rules();
     let camp = crate::taxonomy::CAMP_CATEGORY;
-    for (layer, base, growth) in array![(0_u8, 8_000_u128, 5_u128), (1, 16_000, 10), (2, 16_000, 10)] {
+    for (layer, base, growth) in array![(0_u8, 8_000_u128, 5_u128), (1, 16_000, 10)] {
         let dark = ring_tile(layer, crate::expeditions::DARK, 0);
         let elsewhere = crate::geometry::neighbor_at_distance(dark, 3, 40);
         assert!(crate::logic::expedition_rules::is_dark(elsewhere));
@@ -121,4 +124,31 @@ fn every_beast_of_the_veil_is_of_the_days_boss_side_and_other_layers_keep_their_
         assert_eq!(surface.category, TroopType::Knight);
     }
     assert_eq!(melee, 3);
+}
+
+#[test]
+fn the_hollow_holds_scouts_then_knights_then_archers_and_its_dark_holds_all_three() {
+    let rules = release_rules();
+    for (ring, troop, troops) in array![
+        (1_u8, TroopType::Paladin, 2_000_u128), (2, TroopType::Knight, 4_000), (3, TroopType::Archer, 8_000),
+    ] {
+        let coord = ring_tile(crate::expeditions::HOLLOW, ring, 0);
+        assert_guards_within(rules, coord, BEASTS_CATEGORY, false, troop, troops * 9 / 10, troops * 11 / 10);
+    }
+    let dark = ring_tile(crate::expeditions::HOLLOW, crate::expeditions::DARK, 0);
+    let (mut scouts, mut knights, mut archers) = (0_u32, 0_u32, 0_u32);
+    for seed in 0_u32..300 {
+        let guard = crate::logic::expeditions::site_guard(1, dark, BEASTS_CATEGORY, false, seed.into(), rules, 360);
+        let count = guard.count / RESOURCE_PRECISION;
+        assert!(count >= 14_400 && count <= 17_600);
+        match guard.category {
+            TroopType::Paladin => scouts += 1,
+            TroopType::Knight => knights += 1,
+            TroopType::Archer => archers += 1,
+        }
+    }
+    println!("300 stragglers of the Dark: {} Scouts, {} Knights, {} Archers", scouts, knights, archers);
+    for kind in array![scouts, knights, archers] {
+        assert!(kind >= 75 && kind <= 125, "the three kinds are not alike in the Dark");
+    }
 }

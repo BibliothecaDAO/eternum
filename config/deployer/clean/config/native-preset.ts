@@ -258,6 +258,21 @@ function buildRings(rings: NonNullable<ReturnType<typeof nativePresetForId>["rin
       troops_per_point: rings.veilBoss.troopsPerPoint,
       first_ring_percent: rings.veilBoss.firstRingCountPercent,
     },
+    boss_powers: {
+      venom_troops: rings.bossPowers.venomTroopsPerPoint,
+      drain_stamina: rings.bossPowers.drainStaminaPerPoint,
+      charm_bps: rings.bossPowers.charmPercentPerPoint * 100,
+      execution_bps: rings.bossPowers.executionPercentPerPoint * 100,
+      inferno_bps: rings.bossPowers.infernoPercentPerPoint * 100,
+      inferno_steps: rings.bossPowers.infernoSteps,
+      thick_hide_bps: rings.bossPowers.thickHidePercentPerPoint * 100,
+    },
+    deep_shadow: {
+      guards_percent: rings.deepShadow.deepGuardsPercent,
+      dead_percent: rings.deepShadow.deadPercent,
+      straggler_percent: rings.deepShadow.stragglerPercent,
+    },
+    stragglers_per_relic: rings.stragglersPerRelic,
     rules: rings.layers.map((layer) =>
       layer.guards.map((troops, ring) => ({
         troops,
@@ -515,7 +530,7 @@ type DeepPreset = NonNullable<ReturnType<typeof nativePresetForId>["deep"]>;
 const deepKinds = [...deepSites].sort((left, right) => left.id - right.id);
 
 function buildDeepRings(deep: DeepPreset) {
-  const emptyRing = (poison: number) => ({ guard: 0, poison, pay: 0, sites: {} });
+  const emptyRing = (poison: number): DeepPreset["sizes"][number][number] => ({ guard: 0, poison, pay: 0, sites: {} });
   return deep.sizes.map((rings) =>
     [...rings, emptyRing(deep.gatePoison), emptyRing(deep.darkPoison)].map(({ guard, poison, pay, sites }) => ({
       guard: scaled(guard),
