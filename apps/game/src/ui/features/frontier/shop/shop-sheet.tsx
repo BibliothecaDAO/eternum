@@ -687,7 +687,7 @@ function useShopReading(
     bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
     items,
-    packs: shopPacksOffered(currentSeasonIn(setup.store)),
+    packs: shopPacksOffered(currentSeasonIn(setup.store), gameId),
     welcomeClaimed,
     buyingItem,
     boughtItem,

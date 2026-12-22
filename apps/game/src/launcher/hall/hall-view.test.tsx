@@ -1,7 +1,7 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatOrdinal, rankName, StructureType } from "@bibliothecadao/types";
+import { formatDollars, formatOrdinal, rankName, sharedWords, StructureType } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -49,6 +49,7 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { nonEmpty } from "@/testing/non-empty";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -333,6 +334,33 @@ const LIVE_SEASON = {
   clock: { start_main_at: 100, end_at: 9_999_999_999 },
   quest_bonus_percent: 50,
 };
+const PAST_BLITZ = {
+  ...LIVE_SEASON,
+  game_id: 5,
+  name: "blitz-1795248000",
+  mode: "blitz",
+  status: "Ended",
+  clock: { start_main_at: 1_795_248_000, end_at: 1_795_255_200 },
+};
+
+it("names no Blitz on any tab of a player who never played one", async () => {
+  reads.games = [LIVE_SEASON];
+  const { page } = await openHall();
+  for (const tab of nonEmpty([...page.querySelectorAll('[role="tab"]')])) {
+    await press(page, tab.textContent!);
+    expect(shownTab(page)).toBe(tab.textContent);
+    expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
+  }
+});
+
+it("keeps a past Blitz game among the wins, and opens its result", async () => {
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  const { page } = await openHall(`${PROFILE_PATH}#wins`);
+  const row = buttonSaying(page, sharedWords.gameModeNames.blitz)!;
+  await act(async () => row.click());
+  expect(whereIs(page)).toBe(resultsHref({ chainId: PAST_BLITZ.chainId, gameId: PAST_BLITZ.game_id }));
+});
+
 const FRIENDS: InvitedFriends["friends"] = [
   { id: 3, realmsId: "0x33", name: null, joinedAt: 3, glory: 120, state: "reached" },
   { id: 2, realmsId: "0x22", name: "Rowan", joinedAt: 2, glory: 100, state: "paid" },

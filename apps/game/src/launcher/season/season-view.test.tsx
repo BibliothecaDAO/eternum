@@ -141,7 +141,7 @@ import { launcherLayers } from "@/three/game-ui/game-layers";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { aspectName, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
 
 beforeAll(giveTestPageAnInterfaceSurface);
 
@@ -323,6 +323,21 @@ it("holds every link of the other pages' footer, another site's in a new tab", a
         to.startsWith("/") ? "" : "_blank",
       ]),
     );
+  } finally {
+    await unmount();
+  }
+});
+
+it.each([
+  ["a season is live", [FRONTIER]],
+  ["none is", []],
+])("names no Blitz while %s", async (_, games) => {
+  openShard();
+  reads.directory = answered({ games });
+  const { container, unmount } = await mount(390);
+  try {
+    await vi.waitFor(() => expect(pastRows(container)).not.toEqual([]));
+    expect(container.textContent).not.toContain(sharedWords.gameModeNames.blitz);
   } finally {
     await unmount();
   }
