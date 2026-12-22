@@ -70,11 +70,25 @@ it("adds how full an amber store is, and never rounds a filling one to 100%", ()
   expect(draw({ held: 17_950, tone: "amber", fullIn: 300 }).said()).toContain(`${words.fullIn} 5m · 99%`);
 });
 
+const CUT: BaneCut = { kind: "Worker", mark: "▾", line: "Production 50%", icon: "bane-world" };
+const cutsOf = (surface: HTMLElement) =>
+  [...surface.querySelectorAll("[data-bane-figure]")].map((figure) => figure.getAttribute("aria-label"));
+
 it("marks the rate and every maker on a bane day that cuts production", () => {
-  const cut: BaneCut = { kind: "Worker", mark: "▾", line: "Production 50%", icon: "bane-world" };
-  const { surface } = draw({ makers: ["2 Farms +5/min"] }, cut);
-  expect(
-    [...surface.querySelectorAll('[data-bane-figure="Worker"]')].map((figure) => figure.getAttribute("aria-label")),
-  ).toEqual([`+8.3/min, ${cut.line}`, `2 Farms +5/min, ${cut.line}`]);
-  expect(surface.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(cut.line);
+  const { surface } = draw({ makers: [{ line: "2 Farms +5/min" }] }, CUT);
+  expect(cutsOf(surface)).toEqual([`+8.3/min, ${CUT.line}`, `2 Farms +5/min, ${CUT.line}`]);
+  expect(surface.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(CUT.line);
+});
+
+it("leaves the castle's own labor uncut on a bane day, and a store the castle alone fills", () => {
+  const castle = { line: "Castle +3.4/min", castle: true };
+  const mixed = draw({ kind: "labor", makers: [{ line: "3 Workshops" }, castle] }, CUT);
+  expect(cutsOf(mixed.surface)).toEqual([`+8.3/min, ${CUT.line}`, `3 Workshops, ${CUT.line}`]);
+  expect(mixed.said()).toContain(castle.line);
+
+  const alone = draw({ kind: "labor", castleOnly: true, makers: [castle] }, CUT);
+  expect(alone.said()).toContain("+8.3/min");
+  expect(alone.said()).toContain(castle.line);
+  expect(alone.said()).not.toContain(CUT.line);
+  expect(cutsOf(alone.surface)).toEqual([]);
 });

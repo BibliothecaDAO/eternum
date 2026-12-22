@@ -57,6 +57,7 @@ const readStoreLine = (
   return {
     kind: store,
     perHour: reading?.perHour,
+    castleOnly: reading?.castleOnly,
     level: buildingOutputLevel(facts, realm.game_id, realm.entity_id, category),
     held: reading?.amount,
     limit: reading?.limit,

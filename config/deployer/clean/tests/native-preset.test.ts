@@ -1172,6 +1172,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "land",
     "rating",
     "map",
+    "offers",
   ]);
   const { t2_max_bonus, t3_max_bonus } = blitzReleaseDefinition().troops.stamina_tiers;
   expect(modules.troops).toContain(`t2_max_bonus: ${t2_max_bonus}, t3_max_bonus: ${t3_max_bonus}`);

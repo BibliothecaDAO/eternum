@@ -27,8 +27,7 @@ export function balanceIdentity(balance, ringRules, offers = {}) {
       throw new Error("Each ring's rules must be whole numbers");
     numbers.push(...ringNumbers);
   }
-  for (const { cents, fragments, items, questBoostDays, repeat } of Object.values(offers))
-    numbers.push(cents, fragments, ...items.flatMap(({ kind, count }) => [kind, count]), questBoostDays, repeat);
+  for (const { moment: _shopMoment, ...sold } of Object.values(offers)) numbers.push(sold);
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
 }
 

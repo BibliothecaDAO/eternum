@@ -171,11 +171,14 @@ test("an offer's price, contents and repeat are part of the balance identity", (
     { fragments: 501 },
     { items: [] },
     { questBoostDays: 6 },
+    { archerSkin: true },
     { repeat: "always" },
   ]) {
     const changed = { ...shopOffers, Welcome: { ...shopOffers.Welcome, ...change } };
     assert.notEqual(balanceIdentity({}, undefined, changed), identity, JSON.stringify(change));
   }
+  const shownLater = { ...shopOffers, Welcome: { ...shopOffers.Welcome, moment: "cityCastle" } };
+  assert.equal(balanceIdentity({}, undefined, shownLater), identity);
 });
 
 test("the balance module publishes the identity of the numbers it carries", async () => {

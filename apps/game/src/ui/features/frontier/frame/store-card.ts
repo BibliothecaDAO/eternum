@@ -11,9 +11,15 @@ import type { Tone } from "@/ui/design-system/kit/tone";
 import { type BaneCut, cutFigure, cutLine } from "./bane-cut";
 import { art, toneColor } from "./frame-marks";
 
+export interface StoreMaker {
+  line: string;
+  castle?: boolean;
+}
+
 export interface StoreLine {
   kind: MadeStore;
   perHour: number | undefined;
+  castleOnly?: boolean;
   level?: number;
   held: number | undefined;
   limit: number | undefined;
@@ -21,7 +27,7 @@ export interface StoreLine {
   tone: Tone;
   fullIn: number | undefined;
   noBuilding: boolean;
-  makers?: readonly string[];
+  makers?: readonly StoreMaker[];
 }
 
 export interface StoreCardView {
@@ -36,6 +42,7 @@ export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardV
   const { icon, word } = FRONTIER_STORES[line.kind];
   const filled = line.filled ?? line.held;
   const full = line.limit !== undefined && filled !== undefined && filled >= line.limit;
+  const rateCut = full || line.castleOnly ? undefined : cut;
   const rate = full ? 0 : line.perHour === undefined ? undefined : line.perHour / 3600;
   return column(
     [
@@ -54,8 +61,8 @@ export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardV
               ),
               row(
                 [
-                  cut && !full
-                    ? cutFigure(look, formatRate(rate), type.body, cut)
+                  rateCut
+                    ? cutFigure(look, formatRate(rate), type.body, rateCut)
                     : text(formatRate(rate), type.body, full ? tone.bad : tone.ink),
                   line.level !== undefined &&
                     line.level > 0 &&
@@ -70,9 +77,11 @@ export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardV
         { gap: 8, align: "center" },
       ),
       ...(line.makers ?? []).map((maker) =>
-        cut ? cutFigure(look, maker, type.label, cut) : text(maker, type.label, tone.muted, { lines: 1 }),
+        cut && !maker.castle
+          ? cutFigure(look, maker.line, type.label, cut)
+          : text(maker.line, type.label, tone.muted, { lines: 1 }),
       ),
-      cut && !full && cutLine(look, cut),
+      rateCut && cutLine(look, rateCut),
       line.limit !== undefined && storeMeter(look, { ...line, limit: line.limit }, filled, word, width),
     ],
     { width, gap: 6, element: { tag: "section", label: word, attributes: { "data-store-card": line.kind } } },

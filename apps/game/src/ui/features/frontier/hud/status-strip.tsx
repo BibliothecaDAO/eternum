@@ -19,6 +19,7 @@ export type StoreReading = {
   limit: number | undefined;
   filled?: number;
   perHour?: number;
+  castleOnly?: boolean;
   fullIn?: number;
   tone: Tone;
   flyTarget: string;
