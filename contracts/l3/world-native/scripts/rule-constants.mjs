@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|PER_RELIC|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|KINDS|TICKS_MIN|PER_REALM)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -75,9 +75,15 @@ export async function readRuleConstants(root) {
 function unsignedConstants(source, widths = "8|32") {
   return Object.fromEntries(
     [...source.matchAll(new RegExp(`^pub const ([A-Z][A-Z0-9_]*): u(?:${widths}) = ([0-9]+);$`, "gm"))].map(
-      ([, name, value]) => [name, Number(value)],
+      ([, name, value]) => [name, wholeNumber(name, value)],
     ),
   );
+}
+
+function wholeNumber(name, value) {
+  const number = Number(value);
+  if (!Number.isSafeInteger(number)) throw new Error(`${name} is too wide for the generated balance: ${value}`);
+  return number;
 }
 
 export async function readBlitzMapConstants(root) {
@@ -205,7 +211,7 @@ async function readAchievementConstants(root) {
   );
   return {
     ...unsignedConstants(names, "8"),
-    ...unsignedConstants(balance, "8|16"),
+    ...unsignedConstants(balance, "8|16|32|64|128"),
     ...unsignedLists(balance, "32|128"),
   };
 }
