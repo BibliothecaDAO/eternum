@@ -1,7 +1,9 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use starknet::storage_access::StorePacking;
 use crate::achievements::{ALLY, DUELIST, RAIDER, TACTICIAN, WARLORD};
-use crate::balance::glory::{RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM};
+use crate::balance::glory::{
+    RAIDER_HELD_TICKS_MIN, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
+};
 use crate::guards::GuardKey;
 use crate::logic::achievements::add;
 use crate::resources::ResourceKey;
@@ -92,7 +94,7 @@ pub fn site_taken(home: ResourceKey, site: ResourceKey, held_by: u8, timestamp: 
     let tick = timestamp / crate::clock::armies_tick_seconds(crate::logic::game::game(site.game_id));
     let held_since = state.season.site_held_at.read((site.game_id, site.entity_id));
     state.season.site_held_at.write((site.game_id, site.entity_id), tick);
-    if held_by == 0 || tick < held_since + RAIDER_HELD_TICKS {
+    if held_by == 0 || tick < held_since + RAIDER_HELD_TICKS_MIN {
         return;
     }
     let today = crate::logic::glory::day(site.game_id, timestamp);

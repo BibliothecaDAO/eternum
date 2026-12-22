@@ -771,7 +771,7 @@ function gloryModule(glory: GloryRules, names: string[]): string {
     number("GARDEN_PLACE_KINDS", "u8", glory.garden_place_kinds),
     number("TACTICIAN_FOE_PERCENT", "u8", glory.tactician_foe_percent),
     number("TACTICIAN_LOSS_PERCENT", "u8", glory.tactician_loss_percent),
-    number("RAIDER_HELD_TICKS", "u64", glory.raider_held_ticks),
+    number("RAIDER_HELD_TICKS_MIN", "u64", glory.raider_held_ticks),
     number("WARLORD_TROOPS_PER_REALM", "u128", glory.warlord_troops_per_realm),
     numbers("ACHIEVEMENT_STEPS", "u128", glory.achievement_steps),
   ].join("\n\n");

@@ -4,7 +4,9 @@ use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::registrar::raise_guardian;
 use crate::achievements::{ALLY, AchievementKey, DUELIST, RAIDER, TACTICIAN, WARLORD};
-use crate::balance::glory::{RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM};
+use crate::balance::glory::{
+    RAIDER_HELD_TICKS_MIN, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
+};
 use crate::boss_powers::{PowerEffects, PowerEffectsKey};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
@@ -72,7 +74,7 @@ fn assert_fallen(d: Deployment, key: ExplorerKey) {
 #[test]
 fn the_figures_are_the_owners() {
     assert_eq!((TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT), (50, 15));
-    assert_eq!((RAIDER_HELD_TICKS, WARLORD_TROOPS_PER_REALM), (60, whole(10_000)));
+    assert_eq!((RAIDER_HELD_TICKS_MIN, WARLORD_TROOPS_PER_REALM), (60, whole(10_000)));
 }
 
 #[test]
