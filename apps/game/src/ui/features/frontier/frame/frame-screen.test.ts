@@ -5,7 +5,7 @@ import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
-import { slotsCard, tokenRow } from "./army-slots";
+import { armyTray, slotsCard, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { frameScreen, type FrameView } from "./frame-screen";
 
@@ -209,5 +209,17 @@ describe("the phone's armies", () => {
     expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
       words.deep.poisonToken(300),
     );
+  });
+
+  it("names the whole tray after the picked army, its details and its Close inside", () => {
+    const phoneLook = hudLook("frontier", true);
+    let closed = 0;
+    const view = { army: army(1), verbs: [], details: () => {}, close: () => (closed += 1) };
+    const drawn = drawPart(phoneLook, armyTray(phoneLook, view, 374, 400));
+    clear = drawn.clear;
+    const tray = drawn.surface.querySelector<HTMLElement>(`[data-picked-army="${army(1).label}"]`);
+    expect(tray?.querySelector(`button[aria-label="${words.pickedArmy.details(army(1).label)}"]`)).not.toBeNull();
+    tray?.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)?.click();
+    expect(closed).toBe(1);
   });
 });

@@ -365,7 +365,6 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
         tag: "button",
         label: words.pickedArmy.details(army.label),
         press: details,
-        attributes: { "data-picked-army": army.label },
       },
     },
   );
@@ -382,7 +381,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
         gap: 10,
         pad: [TRAY_PAD, TRAY_PAD, TRAY_PAD, TRAY_PAD],
         scroll: { maxHeight },
-        element: part({ tag: "section", label: army.label }),
+        element: part({ tag: "section", label: army.label, attributes: { "data-picked-army": army.label } }),
       },
     ),
   );
