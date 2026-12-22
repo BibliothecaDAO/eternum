@@ -1161,6 +1161,11 @@ lore learned, the Hollow's landing and centre explored, every layer at the place
 used. `pnpm --dir apps/game playtest:landing lab-way-down` walks one army from the Surface to the Deep and takes every
 tab between, on desktop and phone.
 
+The Hollow holds stragglers, and the Deep Shadow stands on its centre until the Aspect beats it. While it stands, a tap
+on the centre opens the Deep Shadow's site card; once it falls, the same tap opens the Spire's card, whose **Enter**
+leads to the Deep. `/lab/game?scenario=layer-sites` opens the client on every layer with its sites, the three stragglers
+and the wounded Deep Shadow included.
+
 A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
 phone sizes:
 
