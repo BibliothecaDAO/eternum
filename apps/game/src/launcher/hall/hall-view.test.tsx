@@ -30,6 +30,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
+import { appQueryClient } from "@/runtime/query-client";
 import { LAB_REALMS_WALLET } from "@/shell/lab/app-lab-fixtures";
 import { LAB_BACKUP_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
@@ -94,6 +95,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  appQueryClient.clear();
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   reads.games = [];
@@ -466,6 +468,14 @@ it("lets a player with a linked wallet replace it, unlink it or recover it", asy
   await signedIn(playerNamed("Maelis", LAB_REALMS_WALLET.address));
   const { page } = await openHall(WALLET_PATH);
   await press(page, words.wallet.realmsWallet);
-  for (const change of [words.wallet.replace, words.wallet.unlink, words.wallet.lostPasskey])
-    await settled(() => expect(buttonSaying(document.body, change)).toBeDefined());
+  const changes = [words.wallet.replace, words.wallet.unlink, words.wallet.lostPasskey];
+  await settled(() =>
+    expect(changes.filter((change) => buttonSaying(document.body, change)?.disabled === false)).toEqual(changes),
+  );
+  await press(document.body, words.wallet.unlink);
+  await settled(() =>
+    expect([...document.querySelectorAll('[role="dialog"]')].at(-1)?.getAttribute("aria-label")).toBe(
+      words.wallet.unlinkTitle,
+    ),
+  );
 });
