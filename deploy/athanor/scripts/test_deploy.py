@@ -157,7 +157,7 @@ class ActivationTest(unittest.TestCase):
 
 
 STORAGE_CHECK = ["--entrypoint", "bun", "sha256:1", "contracts/l3/world-native/scripts/stored-layouts.ts", "--recorded",
-                 "REALMS_DEV"]
+                 deploy.environment_target("dev")["chainName"]]
 
 
 class ReleasePreflightTest(unittest.TestCase):
@@ -207,7 +207,7 @@ class ReleasePreflightTest(unittest.TestCase):
     def test_storage_the_chain_has_no_record_of_is_refused_before_anything_changes(self):
         code, commands, refusal = self.deploy_with_preflight(0, storage_code=1)
         self.assertIsNone(code)
-        self.assertIn("contracts/l3/stored-layouts/REALMS_DEV.json does not record the storage this commit ships", str(refusal))
+        self.assertIn("contracts/l3/stored-layouts/REALMS_DEV_2.json does not record the storage this commit ships", str(refusal))
         self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
         self.restart.assert_not_called()
 
@@ -217,7 +217,7 @@ class ReleasePreflightTest(unittest.TestCase):
                 code, commands, refusal = self.deploy_with_preflight(0, recorded=recorded)
                 self.assertIsNone(code)
                 self.assertIn("has registered releases up to 1 and this deploy leaves it at 1, but "
-                              f"contracts/l3/stored-layouts/REALMS_DEV.json records {recorded}", str(refusal))
+                              f"contracts/l3/stored-layouts/REALMS_DEV_2.json records {recorded}", str(refusal))
                 self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
                 self.restart.assert_not_called()
 
@@ -664,14 +664,14 @@ class ChainIdentityTest(unittest.TestCase):
             root = Path(directory)
             names = {environment: deploy.chain_identity(root, deploy.environment_target(environment))
                      for environment in ("dev", "production")}
-            self.assertEqual(names, {"dev": "REALMS_DEV", "production": "REALMS"})
+            self.assertEqual(names, {"dev": "REALMS_DEV_2", "production": "REALMS"})
             (root / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_OTHER\n")
             self.assertEqual(deploy.chain_identity(root, deploy.environment_target("dev")), "REALMS_OTHER")
 
     def test_a_chain_open_to_players_is_never_made_again(self):
         inputs = {"guardian_url": "https://id.test/api/guardian"}
         for listed, made in ((None, True), ({"chainId": "0x4445565f31"}, True),
-                             ({"chainId": "0x05245414c4d535f444556"}, False)):
+                             ({"chainId": "0x0" + b"REALMS_DEV_2".hex()}, False)):
             with self.subTest(listed=listed), tempfile.TemporaryDirectory() as directory, \
                     patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
                     patch.object(deploy, "load_inputs", return_value=dict(inputs)), \
@@ -680,7 +680,7 @@ class ChainIdentityTest(unittest.TestCase):
                     patch.object(deploy, "service_json", return_value={"shard": listed}) as read, \
                     patch.object(deploy.shard, "build_images", side_effect=InterruptedError) as build:
                 with self.assertRaisesRegex(*((InterruptedError, "") if made else
-                                              (deploy.DeploymentRefused, "REALMS_DEV is open to players"))):
+                                              (deploy.DeploymentRefused, "REALMS_DEV_2 is open to players"))):
                     deploy.main("dev", Path(directory))
                 read.assert_called_once_with("https://id.test/api/directory")
                 self.assertEqual(build.called, made)
@@ -710,7 +710,7 @@ class ChainIdentityTest(unittest.TestCase):
             root = Path(directory)
             (root / "data").mkdir()
             (root / "data/native-world.json").write_text(json.dumps(
-                {"native": {}, "shard": {"chainId": "0x5245414c4d535f444556"}}))
+                {"native": {}, "shard": {"chainId": "0x" + b"REALMS_DEV_2".hex()}}))
             with patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
                     patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}), \
                     patch.object(deploy, "deployment_revision"), \

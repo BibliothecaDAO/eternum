@@ -2,14 +2,21 @@
 
     python3 - RUN_DIRECTORY BACKUP < box-facts.py
 """
+import hashlib
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
+from urllib.request import Request, urlopen
 
 LOGS = Path("/opt/athanor/logs")
 COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
+OPERATOR_TOKEN = "/opt/athanor/operator-token"
+BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
+BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded"
+BACKUPS = Path("/opt/athanor/backups")
 
 
 def facts(directory, backup):
@@ -19,13 +26,21 @@ def facts(directory, backup):
         "chain": settings.get("CHAIN_ID"),
         "initialized": (directory / "data/initialized.json").exists(),
         "writesClosed": bool(settings) and exists(volume_file(settings["SHARD_NAME"], "public-config", "writes-closed")),
-        "copyPassed": (as_root_json(backup / "restore-test/result.json") or {}).get("passed") is True,
+        "head": latest_block(settings),
+        "osCopyHead": captured_head(BACKUPS / f"os-check-{settings.get('CHAIN_ID')}"),
+        "copyTaken": (read_json(directory.with_name(f"taken-{backup.name}") / "taken.json") or {}).get("backup") == str(backup),
         "copyChain": env(beside).get("CHAIN_ID"),
-        "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]),
+        "copyRuns": "SHARD_NAME" in env(beside) and running(env(beside)["SHARD_NAME"]) and makes_blocks(env(beside)["RPC_PORT"]),
         "copyEquals": (read_json(beside / "compared.json") or {}).get("backup") == str(backup),
         "removedAfter": sorted(path.stem.removeprefix("teardown-") for path in LOGS.glob("teardown-*.json")
                                if path.stem != f"teardown-{directory.name}" and (read_json(path) or {}).get("backup") == str(backup)),
+        "originalKept": directory.with_name(f"{directory.name}-kept").exists(),
         "cosignerChains": [shard["chainId"] for shard in (as_root_json(COSIGNER_CONFIG) or {}).get("shards", [])],
+        "missing": [path for path in (OPERATOR_TOKEN, COSIGNER_CONFIG) if not exists(path)],
+        "backupUnits": backup_units_hash(),
+        "backupTimerActive": as_root("systemctl", "is-active", "--quiet", "shard-backup.timer").returncode == 0,
+        "backedUpSinceInstalled": as_root("test", BACKUP_SUCCEEDED, "-nt", BACKUP_UNITS[0]).returncode == 0,
+        "operatorTokenHash": operator_token_hash(),
         "freeGigabytes": shutil.disk_usage("/opt/athanor").free // 10**9,
         "availableMemoryGigabytes": available_memory() // 10**9,
     }
@@ -36,6 +51,21 @@ def env(directory):
     if not path.exists():
         return {}
     return dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
+
+
+def latest_block(settings):
+    if not settings:
+        return None
+    question = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
+    answer = as_root("docker", "exec", f"{settings['SHARD_NAME']}-madara-1", "curl", "-s", "-m", "10", "-H",
+                     "content-type: application/json", "-d", question, "http://127.0.0.1:9944/rpc/v0_10_2")
+    return json.loads(answer.stdout)["result"] if answer.returncode == 0 else None
+
+
+def captured_head(folder):
+    if (as_root_json(folder / "restore-test/result.json") or {}).get("passed") is not True:
+        return None
+    return as_root_json(folder / "capture.json")["chain"]["head"]["block_number"]
 
 
 def read_json(path):
@@ -54,6 +84,17 @@ def as_root_json(path):
     return json.loads(as_root("cat", str(path)).stdout) if exists(str(path)) else None
 
 
+def backup_units_hash():
+    units = as_root("cat", *BACKUP_UNITS)
+    return hashlib.sha256(units.stdout.encode()).hexdigest() if units.returncode == 0 else None
+
+
+def operator_token_hash():
+    if not exists(OPERATOR_TOKEN):
+        return None
+    return hashlib.sha256(as_root("cat", OPERATOR_TOKEN).stdout.rstrip("\n").encode()).hexdigest()
+
+
 def volume_file(project, volume, name):
     return f"/var/lib/docker/volumes/{project}_{volume}/_data/{name}"
 
@@ -62,6 +103,26 @@ def running(project):
     listed = as_root("docker", "ps", "--quiet", "--filter", f"name={project}-madara-1")
     listed.check_returncode()
     return bool(listed.stdout.strip())
+
+
+def makes_blocks(port, seconds=60):
+    heads = set()
+    for _ in range(seconds):
+        try:
+            heads.add(block_number(port))
+        except (OSError, KeyError, ValueError):
+            pass
+        if len(heads) > 1:
+            return True
+        time.sleep(1)
+    return False
+
+
+def block_number(port):
+    question = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []}).encode()
+    request = Request(f"http://127.0.0.1:{port}/rpc/v0_10_2", question, {"Content-Type": "application/json"})
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)["result"]
 
 
 def available_memory():

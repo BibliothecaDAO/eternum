@@ -35,7 +35,7 @@ export async function runPrivateSteps(
   }
 }
 
-function setUpInputs(store: PrivateStore, environment: Environment): Inputs {
+export function setUpInputs(store: PrivateStore, environment: Environment): Inputs {
   if (store.read<{ environment: string }>("deployment.json")?.environment !== environment)
     throw new PublicError("The private directory belongs to another environment, or setup has not run");
   const inputs = store.read<Inputs>("inputs.json");

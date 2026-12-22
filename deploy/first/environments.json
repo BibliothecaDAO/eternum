@@ -17,7 +17,7 @@
     "collectionDescription": "Dev test collection (no value)",
     "picture": "Qmb7Zr5bJaSzrARdXVYzc5PMp3bbnydJu4reKBXGF8Aiz4",
     "runDirectory": "/opt/athanor/runs/dev",
-    "chainName": "REALMS_DEV",
+    "chainName": "REALMS_DEV_2",
     "environment": "dev"
   },
   "production": {

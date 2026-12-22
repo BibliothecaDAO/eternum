@@ -10,6 +10,8 @@ export interface Chosen {
 export interface Runner {
   execute: (command: Command) => Promise<void>;
   read: () => Promise<ChangeFacts>;
+  start: (step: string) => void;
+  finish: () => void;
   record: (what: NonNullable<ChangeStep["record"]>) => void;
   output: (line: string) => void;
 }
@@ -18,11 +20,11 @@ export async function showSteps(steps: ChangeStep[], { read, output }: Pick<Runn
   const facts = await read();
   let blocked = false;
   for (const [index, step] of steps.entries()) {
-    const seen = blocked ? null : await step.look(facts);
+    const seen: Observation | null = blocked ? null : await step.look(facts);
     output(`${String(index + 1).padStart(2)} ${step.id}: ${step.does}`);
-    output(`   ${stateOf(step, seen)}`);
+    output(`   ${stateOf(step, seen, facts)}`);
     output(`   way back: ${step.wayBack}`);
-    blocked ||= !seen?.done;
+    blocked ||= !seen || isNext(step, seen, facts);
   }
 }
 
@@ -33,8 +35,11 @@ export async function runStep(steps: ChangeStep[], { step: id, go }: Chosen, run
   const before = await step.look(await runner.read());
   if (before.waiting) throw new PublicError(`${id} waits: ${before.waiting}`);
   if (step.approve && !(await isApproved(step, go, runner))) return false;
-  for (const command of step.commands) await runner.execute(command);
+  const commands = typeof step.commands === "function" ? step.commands(await runner.read()) : step.commands;
+  runner.start(id);
+  for (const command of commands) await runner.execute(command);
   if (step.record) runner.record(step.record);
+  runner.finish();
   const after = await step.look(await runner.read());
   runner.output(`${id}: ${after.done ? "done" : "not done"}; ${after.detail}`);
   if (!after.done) throw new PublicError(`${id} ran but its check does not pass`);
@@ -42,9 +47,12 @@ export async function runStep(steps: ChangeStep[], { step: id, go }: Chosen, run
 }
 
 async function nextStep(steps: ChangeStep[], facts: ChangeFacts) {
-  for (const step of steps) if (!(await step.look(facts)).done) return step;
+  for (const step of steps) if (isNext(step, await step.look(facts), facts)) return step;
   return undefined;
 }
+
+const wasCutShort = (step: ChangeStep, { started }: ChangeFacts) => started === step.id;
+const isNext = (step: ChangeStep, seen: Observation, facts: ChangeFacts) => !seen.done || wasCutShort(step, facts);
 
 async function isApproved(step: ChangeStep, go: string | undefined, { execute, output }: Runner) {
   if (go === undefined) {
@@ -58,8 +66,9 @@ async function isApproved(step: ChangeStep, go: string | undefined, { execute, o
   return true;
 }
 
-const stateOf = (step: ChangeStep, seen: Observation | null) => {
+const stateOf = (step: ChangeStep, seen: Observation | null, facts: ChangeFacts) => {
   if (!seen) return "after the steps above";
+  if (wasCutShort(step, facts)) return `next, again: it stopped before its end; ${seen.detail}`;
   if (seen.done) return `done; ${seen.detail}`;
   return `${seen.waiting ? "waiting" : step.approve ? "next, on the owner's go" : "next"}; ${seen.detail}`;
 };

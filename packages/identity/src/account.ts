@@ -29,6 +29,7 @@ export const SEASON_ONE_ACCOUNT_CLASS_HASH = "0x1ffd39db9ba75ad861fbf5bdaaabdf5b
 const FIRST_CLASS_OF_PERMANENT_CHAINS = {
   REALMS: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
   REALMS_DEV: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+  REALMS_DEV_2: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
 };
 const PERMANENT_CHAINS = new Map(
   Object.entries(FIRST_CLASS_OF_PERMANENT_CHAINS).map(([name, accountClass]) => [shortString(name), accountClass]),

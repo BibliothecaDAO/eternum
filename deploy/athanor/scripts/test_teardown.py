@@ -63,43 +63,43 @@ class TeardownBoundaryTest(unittest.TestCase):
         (root / "logs").mkdir()
         return run
 
-    def boundaries(self, root, commands, copy=None):
+    def boundaries(self, root, commands):
         return [patch.object(teardown.shard, "ROOT", root), patch.object(teardown, "LOGS", root / "logs"),
-                listed("PRODUCTION_1"),
+                listed("ANOTHER_CHAIN"),
                 patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()),
-                patch.object(teardown.subprocess, "run", side_effect=commands),
-                patch.object(teardown.shutil, "copyfile", side_effect=copy or shutil.copyfile)]
+                patch.object(teardown.subprocess, "run", side_effect=commands)]
 
-    def run_teardown(self, root, commands, copy=None):
+    def run_teardown(self, root, commands):
         with ExitStack() as stack:
-            for boundary in self.boundaries(root, commands, copy):
+            for boundary in self.boundaries(root, commands):
                 stack.enter_context(boundary)
             teardown.teardown(["production", BACKUP], lambda stage: None)
 
     def stack(self, verifies=True, down_fails=False):
-        """The shard's box as teardown's commands see it: its chain volume exists until compose down removes it, and
-        Docker lists volumes unless its daemon is unreachable."""
-        state = {"volume": True, "verifies": verifies, "down_fails": down_fails, "daemon": True, "calls": []}
+        """The shard's box as teardown's commands see it: its node runs until compose down stops it, and can be asked
+        unless Docker's daemon is unreachable."""
+        state = {"runs": True, "verifies": verifies, "down_fails": down_fails, "daemon": True, "calls": []}
         def run(command, **kwargs):
             if "verify" in command:
                 state["calls"].append("verify")
                 code = 0 if state["verifies"] else 1
                 return subprocess.CompletedProcess(command, code, '{"problems": ["the shard still accepts writes"]}', "")
-            if "volume" in command:
-                self.assertEqual(command[-4:], ["ls", "--quiet", "--filter", "name=realms-production_chain"])
-                if not state["daemon"]:
-                    return subprocess.CompletedProcess(command, 1, "", "Cannot connect to the Docker daemon")
-                # The filter matches by substring: another shard's volume is listed too, and must not count.
-                listed = ["realms-production_chain_old"] + (["realms-production_chain"] if state["volume"] else [])
-                return subprocess.CompletedProcess(command, 0, "\n".join(listed) + "\n", "")
-            state["calls"].append("down")
+            state["calls"].append(" ".join(command[command.index("down"):]))
             if state["down_fails"]:
                 raise subprocess.CalledProcessError(1, command)
-            state["volume"] = False
+            state["runs"] = False
             return subprocess.CompletedProcess(command, 0, "", "")
+        def running(*_):
+            if not state["daemon"]:
+                raise subprocess.CalledProcessError(1, "docker")
+            return ["node"] if state["runs"] else []
+        self.enterContext(patch.object(teardown.deploy, "running", side_effect=running))
+        self.enterContext(patch.object(teardown.kept_shard, "volumes", return_value=[]))
         return state, run
 
-    def test_production_is_removed_only_after_its_backup_verifies(self):
+    STOPPED = "down --remove-orphans --timeout 300"
+
+    def test_production_is_stopped_only_after_its_backup_verifies_and_is_kept_whole(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = self.production(root)
@@ -112,73 +112,74 @@ class TeardownBoundaryTest(unittest.TestCase):
             original = commands
             def verified(command, **kwargs):
                 if "down" in command:
-                    # Compose down runs only once the verification is recorded.
                     self.assertEqual(json.loads((root / "logs/teardown-production.json").read_text()),
                                      {"project": "realms-production", "chain_id": "PRODUCTION_1", "backup": BACKUP})
                 return original(command, **kwargs)
             state["calls"].clear()
             self.run_teardown(root, verified)
             self.assertFalse(run.exists())
-            self.assertEqual(state["calls"], ["verify", "down"])
+            self.assertEqual(state["calls"], ["verify", self.STOPPED])
+            self.assertEqual((root / "run-kept/deploy-1.log").read_text(), "deployed\n")
+            self.assertEqual((root / "run-kept/.env").read_text(), "SHARD_NAME=realms-production-kept\nCHAIN_ID=PRODUCTION_1\n")
             self.assertFalse((root / "logs/teardown-production.json").exists())
             self.assertEqual(json.loads((root / "logs/teardown-PRODUCTION_1.json").read_text())["backup"], BACKUP)
 
-    def test_a_teardown_stopped_right_after_its_volumes_are_removed_finishes_on_a_rerun(self):
+    def test_a_teardown_stopped_after_its_node_finishes_on_a_rerun(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = self.production(root)
             state, commands = self.stack()
-            def disk_full(*args):
-                raise OSError("no space left on device")
-            # Verified, volumes removed, then the run stops copying its logs.
-            with self.assertRaisesRegex(OSError, "no space left"):
-                self.run_teardown(root, commands, copy=disk_full)
-            self.assertEqual(state["calls"], ["verify", "down"])
-            self.assertFalse(state["volume"])
-            self.assertTrue(run.exists())
-            # The node is gone now: verification would refuse, and the rerun finishes from the record without it.
-            state["verifies"] = False
+            for moved in (False, True):
+                def stopped(directory, new_directory):
+                    raise OSError("the box went down")
+                if moved:
+                    state["verifies"] = False
+                state["calls"].clear()
+                with patch.object(Path, "rename", stopped), self.assertRaisesRegex(OSError, "the box went down"):
+                    self.run_teardown(root, commands)
+                self.assertEqual(state["calls"], ([] if moved else ["verify"]) + [self.STOPPED])
+                self.assertTrue(run.exists())
+            self.run_teardown(root, commands)
+            self.assertFalse(run.exists())
+            self.assertTrue((root / "run-kept").exists())
+            self.assertTrue((root / "logs/teardown-PRODUCTION_1.json").exists())
+
+    def test_the_chain_in_a_kept_shard_s_place_is_deleted_after_its_own_backup_and_the_kept_one_stays(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            run = self.production(root)
+            kept = root / "run-kept"
+            kept.mkdir()
+            (kept / ".env").write_text("SHARD_NAME=realms-production-kept\nCHAIN_ID=SEASON_1\n")
+            state, commands = self.stack(verifies=False)
+            with self.assertRaisesRegex(ValueError, "does not verify; nothing was removed"):
+                self.run_teardown(root, commands)
+            self.assertTrue((run / ".env").exists())
+            state["verifies"] = True
             state["calls"].clear()
             self.run_teardown(root, commands)
-            self.assertEqual(state["calls"], ["down"])
-            self.assertFalse(run.exists())
-            self.assertTrue((root / "logs/teardown-PRODUCTION_1.json").exists())
+            self.assertEqual(state["calls"], ["verify", "down --remove-orphans --volumes"])
+            self.assertEqual(sorted(path.name for path in root.iterdir() if path.name.startswith("run")), ["run-kept"])
+            self.assertIn("SEASON_1", (kept / ".env").read_text())
 
     def test_a_verified_shard_that_reopens_its_writes_is_never_removed_on_the_old_record(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = self.production(root)
-            # Verified and recorded, then compose down fails: nothing was removed, the chain is intact.
             state, commands = self.stack(down_fails=True)
             with self.assertRaises(subprocess.CalledProcessError):
                 self.run_teardown(root, commands)
-            self.assertTrue(state["volume"])
             self.assertTrue((root / "logs/teardown-production.json").exists())
-            # The operator reopens writes (backup.py reopen) and S0 takes them; the backup no longer verifies.
             state.update(verifies=False, down_fails=False)
             state["calls"].clear()
             with self.assertRaisesRegex(ValueError, "does not verify; nothing was removed"):
                 self.run_teardown(root, commands)
             self.assertEqual(state["calls"], ["verify"])
-            self.assertTrue(state["volume"])
-            self.assertTrue((run / ".env").exists())
-
-    def test_a_failed_volume_listing_never_counts_as_the_chain_being_gone(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            run = self.production(root)
-            # An earlier run verified and recorded, then stopped before removing anything.
-            state, commands = self.stack(down_fails=True)
+            state.update(daemon=False)
+            state["calls"].clear()
             with self.assertRaises(subprocess.CalledProcessError):
                 self.run_teardown(root, commands)
-            self.assertTrue((root / "logs/teardown-production.json").exists())
-            # Writes reopened; now Docker can't be asked whether the chain still exists.
-            state.update(verifies=False, down_fails=False, daemon=False)
-            state["calls"].clear()
-            with self.assertRaisesRegex(RuntimeError, "could not list volumes.*nothing was removed"):
-                self.run_teardown(root, commands)
             self.assertEqual(state["calls"], [])
-            self.assertTrue(state["volume"])
             self.assertTrue((run / ".env").exists())
 
     def test_a_record_never_stands_for_another_chain_or_another_backup(self):
@@ -187,20 +188,15 @@ class TeardownBoundaryTest(unittest.TestCase):
             run = self.production(root)
             record = root / "logs/teardown-production.json"
             state, commands = self.stack(verifies=False)
-            state["volume"] = False
-            # The chain is gone, and the record is an older world's: nothing stands for this chain.
-            record.write_text(json.dumps({"project": "realms-production", "chain_id": "PRODUCTION_0", "backup": BACKUP}))
-            with self.assertRaisesRegex(ValueError, "chain is gone and no teardown of it verified this backup"):
-                self.run_teardown(root, commands)
+            state["runs"] = False
+            ours = {"project": "realms-production", "chain_id": "PRODUCTION_1", "backup": BACKUP}
+            for other in ({**ours, "chain_id": "PRODUCTION_0"}, {**ours, "backup": "/opt/athanor/backups/other"}):
+                record.write_text(json.dumps(other))
+                with self.assertRaisesRegex(ValueError, "does not run and no teardown of it verified this backup"):
+                    self.run_teardown(root, commands)
             self.assertEqual(state["calls"], [])
-            # A removal stopped part way, its .env gone: only a record of this very backup lets it finish.
-            (run / ".env").unlink()
-            record.write_text(json.dumps({"project": "realms-production", "chain_id": "PRODUCTION_1",
-                                          "backup": "/opt/athanor/backups/other"}))
-            with self.assertRaisesRegex(ValueError, "can no longer be identified"):
-                self.run_teardown(root, commands)
             self.assertTrue(run.exists())
-            record.write_text(json.dumps({"project": "realms-production", "chain_id": "PRODUCTION_1", "backup": BACKUP}))
+            record.write_text(json.dumps(ours))
             self.run_teardown(root, commands)
             self.assertFalse(run.exists())
 
@@ -213,22 +209,24 @@ class TeardownBoundaryTest(unittest.TestCase):
             self.run_teardown(root, lambda command, **kwargs: calls.append(command))
             self.assertEqual(calls, [])
 
-    def test_dev_teardown_refuses_the_chain_players_use_and_run_twice_removes_any_other(self):
+    def test_dev_teardown_refuses_the_chain_its_box_runs_while_it_is_listed_whatever_the_next_one_is_named(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = root / "run"
             run.mkdir()
             (run / "state").write_text("disposable")
+            (run / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_BEFORE\n")
             settings = root / "deploy/first"
             settings.mkdir(parents=True)
             (settings / "environments.json").write_text(json.dumps({"dev": target("dev", run)}))
             with patch.object(teardown.shard, "ROOT", root), \
                     patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()), \
                     patch.object(teardown, "LOGS", root / "logs"):
-                with listed("REALMS"), self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "REALMS is open to players"):
+                with listed("REALMS_BEFORE"), \
+                        self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "REALMS_BEFORE is open to players"):
                     teardown.teardown(["dev"], lambda stage: None)
                 self.assertEqual((run / "state").read_text(), "disposable")
-                with listed("DEV_1"):
+                with listed("REALMS"):
                     for _ in range(2):
                         teardown.teardown(["dev"], lambda stage: None)
             self.assertFalse(run.exists())

@@ -2,26 +2,38 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CarryPart } from "../../../apps/realms/scripts/season-one-carry";
+import { isSeasonGame } from "../../../packages/types/src/constants/seasons";
+import { boxSsh } from "../box";
 import { PublicError } from "../errors";
 import type { Observation } from "../run";
 import { root, type Environment, type Target } from "../settings";
+import provable from "./provable.json";
 
 export interface ChangeSettings {
   backup: string;
   replacedGuardianKey: string;
   archives: { seasonOne: string; seasonZero: string; devconHolders: string };
+  blitz?: boolean;
 }
 
 export interface BoxFacts {
   chain: string | null;
   initialized: boolean;
   writesClosed: boolean;
-  copyPassed: boolean;
+  head: number | null;
+  osCopyHead: number | null;
+  copyTaken: boolean;
   copyChain: string | null;
   copyRuns: boolean;
   copyEquals: boolean;
   removedAfter: string[];
+  originalKept: boolean;
   cosignerChains: string[];
+  missing: string[];
+  backupUnits: string | null;
+  backupTimerActive: boolean;
+  backedUpSinceInstalled: boolean;
+  operatorTokenHash: string | null;
   freeGigabytes: number;
   availableMemoryGigabytes: number;
 }
@@ -34,16 +46,23 @@ export interface RelayHealth {
 
 export interface ChangeFacts {
   box: BoxFacts;
-  nodeFlushes: boolean;
+  missing: () => Promise<string[]>;
+  operatorTokenHash: string;
+  nodeFaults: string[];
   boardSaved: boolean;
   boardShown: () => Promise<boolean>;
   relay: () => Promise<RelayHealth>;
-  listed: { chainId: string; games: string[] } | null;
+  listed: { chainId: string; games: { game_id: number; name: string }[] } | null;
+  blitzSeason: () => Promise<number | null>;
+  hourlyCopiesExpire: () => Promise<boolean>;
   guardianKey: string | null;
   guardianServes: () => Promise<boolean>;
   calendarSeason: number | null;
   proofPassed: boolean;
+  osCopyRan: boolean;
+  started: string | null;
   copyRemoved: boolean;
+  sitePublished: boolean;
   playersNamed: boolean;
   carried: (part: CarryPart) => Promise<boolean>;
 }
@@ -59,10 +78,10 @@ export interface ChangeStep {
   does: string;
   wayBack: string;
   look: (facts: ChangeFacts) => Observation | Promise<Observation>;
-  commands: Command[];
+  commands: Command[] | ((facts: ChangeFacts) => Command[]);
   dryRun?: Command[];
   approve?: () => Approval;
-  record?: "proof" | "copy-removed" | "players";
+  record?: "proof" | "os-copy" | "copy-removed" | "players" | "site";
 }
 
 export interface Approval {
@@ -76,22 +95,67 @@ export interface Change {
   directory: string;
   settings: ChangeSettings;
   revision: string;
+  today: string;
 }
 
 const NEXT_SEASON = 2;
 const NO_WAY_BACK = "none";
+export const BLITZ_UNDECIDED = "season-change.json does not say whether Blitz opens this season: blitz, true or false";
 export const BOARD_FILE = join(root, "packages/core/src/sync/season-archives/season-one.json");
 
-const NODE_FLUSH = "--flush-every-n-blocks=1000";
+const BACKUP_BUCKET = "eternum-backups";
+const HOURLY_EXPIRY = "hourly-expire";
+const HOURLY_COPIES = "hourly-";
+const BACKUP_UNITS = ["shard-backup.service", "shard-backup.timer"].map((unit) => `deploy/athanor/host/${unit}`);
 
-export function nodeFlushes(compose = readFileSync(join(root, "deploy/shard/compose.yml"), "utf8")) {
+const fromRoot = (path: string) => readFileSync(join(root, path), "utf8");
+
+export function nodeFaults(
+  compose = fromRoot("deploy/shard/compose.yml"),
+  chainConfig = fromRoot("deploy/athanor/chain-config.yaml"),
+): string[] {
   const { services } = Bun.YAML.parse(compose) as { services: { madara: { command: string[] } } };
-  return services.madara.command.includes(NODE_FLUSH);
+  const config = Bun.YAML.parse(chainConfig) as Record<string, unknown>;
+  return [
+    ...provable.flags
+      .filter((flag) => !services.madara.command.includes(flag))
+      .map((flag) => `deploy/shard/compose.yml starts the node without ${flag}`),
+    ...Object.entries(provable.config)
+      .filter(([key, value]) => config[key] !== value)
+      .map(([key, value]) => `deploy/athanor/chain-config.yaml gives ${key} another value than ${value}`),
+  ];
 }
 
 export const boardIsSaved = () => existsSync(BOARD_FILE);
 export const chainIdOf = (name: string) => `0x${Buffer.from(name, "ascii").toString("hex")}`;
 export const planFile = (directory: string, part: CarryPart) => join(directory, `carry-${part}.json`);
+
+const lifecycle = (action: "add" | "list", ...rest: string[]): Command => ({
+  argv: [
+    "pnpm",
+    "--dir",
+    "apps/realms",
+    "exec",
+    "wrangler",
+    "r2",
+    "bucket",
+    "lifecycle",
+    action,
+    BACKUP_BUCKET,
+    ...rest,
+  ],
+});
+export const listExpiries = lifecycle("list");
+
+export const expiresHourlyCopies = (listed: string) =>
+  listed.split(/\n\s*\n/).some((rule) => {
+    const says = (label: string, value: RegExp) => new RegExp(`^${label}:\\s+${value.source}$`, "m").test(rule);
+    return says("enabled", /Yes/) && says("prefix", /hourly-/) && says("action", /Expire objects after 1 days?/);
+  });
+
+export const backupUnits = () => createHash("sha256").update(BACKUP_UNITS.map(fromRoot).join("")).digest("hex");
+
+const seasonGame = (listed: ChangeFacts["listed"]) => listed?.games.find(({ name }) => isSeasonGame(name));
 
 const pnpm = (...argv: string[]): Command => ({ argv: ["pnpm", "run", ...argv] });
 
@@ -129,14 +193,16 @@ const emptied = async (relay: ChangeFacts["relay"]) => {
 };
 
 export function changeSteps(change: Change): ChangeStep[] {
-  const { environment, target, directory, settings, revision } = change;
+  const { environment, target, directory, settings, revision, today } = change;
   const { backup } = settings;
   const nextChain = chainIdOf(target.chainName);
   const originalGone = ({ box }: ChangeFacts) => box.removedAfter.length > 0;
+  const originalStopped = (facts: ChangeFacts) =>
+    originalGone(facts) || (facts.started === "remove" && facts.box.head === null);
   const beforeRemoval =
     (observe: ChangeStep["look"]): ChangeStep["look"] =>
     (facts) =>
-      originalGone(facts) ? done("Season 1's own shard is removed") : observe(facts);
+      originalStopped(facts) ? done("Season 1's own shard is stopped") : observe(facts);
 
   const carry = (part: CarryPart, does: string, wayBack: string): ChangeStep => ({
     id: `carry-${part}`,
@@ -159,11 +225,22 @@ export function changeSteps(change: Change): ChangeStep[] {
 
   return [
     {
-      id: "node",
-      does: "This commit starts the next chain's node so that it reopens after a crash",
+      id: "ready",
+      does: "Everything a later step needs is in place, before anything is closed or stopped",
       wayBack: "not needed",
-      look: ({ nodeFlushes }) =>
-        nodeFlushes ? done(NODE_FLUSH) : waiting(`deploy/shard/compose.yml starts the node without ${NODE_FLUSH}`),
+      look: async (facts) => {
+        const { missing, box, operatorTokenHash, nodeFaults } = facts;
+        if (nodeFaults.length) return waiting(nodeFaults.join("; "));
+        if (originalStopped(facts)) return done("Season 1's own shard is stopped");
+        const lacking = [
+          ...(await missing()),
+          ...box.missing.map((path) => `the box lacks ${path}`),
+          ...(box.operatorTokenHash === operatorTokenHash
+            ? []
+            : ["the box's operator token is not the one in secrets.json"]),
+        ];
+        return lacking.length ? waiting(lacking.join("; ")) : done("nothing is missing");
+      },
       commands: [],
     },
     {
@@ -194,15 +271,15 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "copy",
       does: "A final copy is taken, proven to restore and kept off the box",
       wayBack: `pnpm run final-copy reopen ${environment}; the copy stays, unused`,
-      look: ({ box }) => look(box.copyPassed, `${backup} restores`, `${box.freeGigabytes} GB free on the box`),
+      look: ({ box }) => look(box.copyTaken, `${backup} is taken whole`, `${box.freeGigabytes} GB free on the box`),
       commands: [pnpm("final-copy", "take", environment, backup)],
     },
     {
       id: "beside",
       does: "The copy runs beside the original",
       wayBack: `pnpm run final-copy remove ${environment}`,
-      look: ({ box, copyRemoved }) =>
-        copyRemoved
+      look: ({ box, copyRemoved, started }) =>
+        copyRemoved || started === "remove-copy"
           ? done("removed after the carry")
           : look(
               box.copyRuns,
@@ -228,11 +305,19 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "remove",
-      does: "Season 1's own shard is removed; the site has no game until the chain step",
-      wayBack: `${NO_WAY_BACK}: the copy beside keeps answering, on the box only`,
-      look: (facts) => look(originalGone(facts), "removed after its copy verified", "still on the box"),
+      does: "Season 1's own shard stops and its data is kept aside; the site has no game until the chain step",
+      wayBack: `until the chain step: pnpm run final-copy put-back ${environment}`,
+      look: (facts) =>
+        look(
+          originalGone(facts),
+          "stopped after its copy verified",
+          `still runs, ${facts.box.freeGigabytes} GB free on the box`,
+        ),
       commands: [pnpm("teardown", environment, backup)],
-      approve: () => ({ of: `removing Season 1's own shard after ${backup}`, token: backup.split("/").at(-1)! }),
+      approve: () => ({
+        of: `stopping Season 1's own shard today, ${today} UTC, after ${backup}`,
+        token: `${backup.split("/").at(-1)!}-${today}`,
+      }),
     },
     {
       id: "guardian",
@@ -250,13 +335,14 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "site",
       does: "The site and its services know the new chain",
       wayBack: "publish the earlier commit",
-      look: async ({ guardianServes }) =>
+      look: async ({ sitePublished, guardianServes }) =>
         look(
-          await guardianServes(),
-          `the guardian answers for ${target.chainName}`,
-          `no guardian for ${target.chainName}`,
+          sitePublished && (await guardianServes()),
+          `published whole, and the guardian answers for ${target.chainName}`,
+          "not published whole",
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+      record: "site",
     },
     {
       id: "players",
@@ -281,7 +367,7 @@ export function changeSteps(change: Change): ChangeStep[] {
     {
       id: "chain",
       does: `${target.chainName} is made`,
-      wayBack: `until the directory lists it: pnpm run teardown ${environment} BACKUP, then this step again`,
+      wayBack: `until the directory lists it: close it, take a backup of its own, pnpm run teardown ${environment} BACKUP; then this step again, or pnpm run final-copy put-back ${environment}`,
       look: ({ box }) =>
         look(
           box.chain === target.chainName && box.initialized,
@@ -304,9 +390,9 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "proof",
-      does: "The box refuses to make the chain a second time",
+      does: "The chain can take proofs later, and the box refuses to make it a second time",
       wayBack: "not needed: nothing changes",
-      look: ({ proofPassed }) => look(proofPassed, "refused, every volume the same", "not tried"),
+      look: ({ proofPassed }) => look(proofPassed, "provable, and refused with every volume the same", "not tried"),
       commands: [{ argv: ["bash", join(root, "deploy/first/season-change/genesis-proof.sh"), environment] }],
       record: "proof",
     },
@@ -322,6 +408,7 @@ export function changeSteps(change: Change): ChangeStep[] {
         ),
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
+    ...(environment === "production" ? [osCopy(target), ...hourlyBackups(target)] : []),
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
     {
       id: "calendar",
@@ -340,10 +427,37 @@ export function changeSteps(change: Change): ChangeStep[] {
       does: `Season ${NEXT_SEASON}'s game opens by itself at its start`,
       wayBack: "not needed",
       look: ({ listed }) => {
-        const season = listed?.games.filter((name) => name.startsWith("frontier-")) ?? [];
-        return season.length ? done(season.join(", ")) : waiting("the game is not open yet");
+        const season = seasonGame(listed);
+        return season ? done(`${season.name}, game ${season.game_id}`) : waiting("the game is not open yet");
       },
       commands: [],
+    },
+    ...(environment === "dev" ? [osCopy(target)] : []),
+    {
+      id: "blitz",
+      does: "Blitz's season is the game just opened, or Blitz stays closed: its swords and shields are sold with it",
+      wayBack: `${NO_WAY_BACK}: only another game can take its place`,
+      look: async ({ listed, blitzSeason }) => {
+        if (settings.blitz === undefined) return waiting(BLITZ_UNDECIDED);
+        if (!settings.blitz) return done("Blitz stays closed, as season-change.json says");
+        const named = await blitzSeason();
+        return look(
+          named === seasonGame(listed)!.game_id,
+          `game ${named}`,
+          `Blitz's season is ${named ?? "not named"}`,
+        );
+      },
+      commands: ({ listed }) => [
+        {
+          argv: [
+            "bun",
+            "--no-env-file",
+            join(root, "deploy/first/season-change/blitz-season.ts"),
+            environment,
+            String(seasonGame(listed)!.game_id),
+          ],
+        },
+      ],
     },
     carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
     {
@@ -358,18 +472,80 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     {
       id: "remove-copy",
-      does: "Season 1's running copy is removed; its backups stay",
+      does: "Season 1's running copy and the data kept aside are deleted; the backups stay",
       wayBack: `pnpm run final-copy start ${environment} ${backup}`,
-      look: ({ copyRemoved }) => look(copyRemoved, "removed", "still beside"),
-      commands: [pnpm("final-copy", "remove", environment)],
+      look: ({ box, copyRemoved }) => look(copyRemoved && !box.originalKept, "deleted", "still on the box"),
+      commands: [pnpm("final-copy", "remove", environment), pnpm("final-copy", "delete-kept", environment)],
       approve: () => ({
-        of: "removing Season 1's running copy after the carry",
+        of: "deleting Season 1's running copy and kept data after the carry",
         token: `${backup.split("/").at(-1)!}-carried`,
       }),
       record: "copy-removed",
     },
   ];
 }
+
+const UNDO_BLOCKS = 9_000;
+const isTooLate = (head: number) => head - 1 >= UNDO_BLOCKS;
+const TOO_LATE = `TOO LATE for the first blocks: block 1 is more than ${UNDO_BLOCKS} blocks old, so they can never be proven`;
+
+const osCopy = (target: Target): ChangeStep => {
+  const folder = `/opt/athanor/backups/os-check-${target.chainName}`;
+  return {
+    id: "os-copy",
+    does: "A copy of the first blocks is kept for the Starknet OS check, while the node can still undo them",
+    wayBack: `delete ${folder} on the box: it holds the chain's VRF key`,
+    look: ({ box, osCopyRan }) => {
+      if (box.osCopyHead !== null && !isTooLate(box.osCopyHead)) return done(`blocks 0 to ${box.osCopyHead}`);
+      if (osCopyRan) return done("no copy of the first blocks on the box: deleted since, or it was too late");
+      if (box.head === null) return waiting("the node does not answer");
+      return needed(isTooLate(box.head) ? TOO_LATE : `block ${box.head}, at the latest ${UNDO_BLOCKS}`);
+    },
+    commands: ({ box }) => [
+      isTooLate(box.head!)
+        ? { argv: ["echo", `${TOO_LATE}. No copy is taken; the change goes on.`] }
+        : {
+            argv: boxSsh(
+              target,
+              `sudo -n python3 /opt/eternum/deploy/shard/backup.py keep ${target.box} ${target.runDirectory}/data ${folder}`,
+            ),
+          },
+    ],
+    record: "os-copy",
+  };
+};
+
+const hourlyBackups = (target: Target): ChangeStep[] => [
+  {
+    id: "expiry",
+    does: "The bucket deletes hourly copies after a day, before the first one is sent",
+    wayBack: `wrangler r2 bucket lifecycle remove ${BACKUP_BUCKET} --name ${HOURLY_EXPIRY}`,
+    look: async ({ hourlyCopiesExpire }) => look(await hourlyCopiesExpire(), "after a day", "no such rule"),
+    commands: [lifecycle("add", HOURLY_EXPIRY, HOURLY_COPIES, "--expire-days", "1", "--force")],
+  },
+  {
+    id: "backups",
+    does: "The box backs the new chain up with this commit's own service and timer, and its first copy is made, tested and sent",
+    wayBack: "the earlier commit's two files, installed the same way",
+    look: ({ box }) => {
+      if (box.backupUnits !== backupUnits()) return needed("other files than this commit's");
+      if (!box.backupTimerActive) return needed("the timer is not active");
+      return look(box.backedUpSinceInstalled, "a copy passed since its files were installed", "no copy has passed yet");
+    },
+    commands: [
+      {
+        argv: boxSsh(target, "bash", "-s"),
+        input: `set -euo pipefail
+sudo -n install -m 0644 ${BACKUP_UNITS.map((unit) => `/opt/eternum/${unit}`).join(" ")} /etc/systemd/system/
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable shard-backup.timer
+sudo -n systemctl restart shard-backup.timer
+sudo -n systemctl start shard-backup.service
+`,
+      },
+    ],
+  },
+];
 
 const unlistCommand = ({ origin }: Target): Command => ({
   argv: ["bun", "--no-env-file", join(root, "deploy/first/season-change/unlist.ts"), origin],

@@ -202,12 +202,12 @@ until its `/manifest` maps every release. The schema stays the same or grows: a 
 enum variants to a schema a permanent chain runs, which the native check proves against history for every schema the
 chain files below list under "Schemas run". Any other release change is refused, and a rerun registers nothing.
 
-A permanent chain (`REALMS`, `REALMS_DEV`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
+A permanent chain (`REALMS`, `REALMS_DEV_2`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
 records what its Games and player accounts may hold. Write the file in the commit that changes that storage, and before
 the chain's first deploy:
 
 ```sh
-bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV
+bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV_2
 ```
 
 The command refuses code that no longer reads something the file records. The native check refuses to land a commit
@@ -218,7 +218,7 @@ The file also records what the chain registered. Before a deploy, land the recor
 chain at, which also adds the schema it brings to the chain's "Schemas run":
 
 ```sh
-bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV 51
+bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV_2 53
 ```
 
 Both commands rewrite `contracts/l3/world-native/schema/grown-from.json`, the list of those schemas for the readers that
@@ -354,6 +354,9 @@ its name, so a named chain is made once and upgraded after that: once the direct
 again and teardown refuses to remove it. Until then both still work, to rehearse. Both only read the directory, and stop
 when they cannot. A run directory that holds a chain's restored `data/` is continued, not made: that reads no directory.
 
+A shard removed after a backup is stopped and kept as `SHARD-kept`, on dev as on production. Dev's without one is
+deleted, and so is, after its own backup, the shard that stands in a kept one's place.
+
 ## Restore
 
 ```sh
@@ -385,18 +388,52 @@ pnpm run season-change production "$HOME/.realms-production" --step NAME --go AP
 Moves an environment from a season's own chain to its permanent one. The first form changes nothing: it reads the box,
 the site, the calendar and the carry, and lists every step in order with its state and its way back. The second runs the
 next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
-is refused, and a step stopped halfway is asked again.
+is refused, and a step stopped halfway is the next one again until its commands end, whatever already shows.
 
-Step `node` stops the whole change before it starts while `deploy/shard/compose.yml` starts the node without
-`--flush-every-n-blocks=1000`: the pinned node can fail to reopen after a crash without it.
+Step `ready` comes first and lists everything a later step would refuse without: the services' public keys in
+`deploy/release/production.json`, the chain's storage and release records, the pinned classes, the address book, the
+private directory with its credentials and season dates, Cloudflare's resources, each Worker's secrets, the archives'
+checksums, the box's operator token and co-signer settings, and whether Blitz opens. It is asked again before every step
+until the season's own shard stops. The release record is written on the commit production deploys, with N that commit's
+last release:
+
+```sh
+bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N
+```
+
+`ready` also refuses while the commit's node settings differ from `season-change/provable.json`, and that part is asked
+again until the end: the chain has to be able to take proofs later, and the node to reopen after a crash. Step `proof`
+reads the same values from the running node, then every block: protocol 0.14.2, an empty block 0, and no transaction
+that signs a gas price or a tip. One that does can never be proven, nor can any block after it.
+
+Step `os-copy` keeps a copy of the chain's first blocks for the check by the Starknet OS, which runs later and
+elsewhere. The node can undo about 10,000 blocks, so the copy has to be taken within 9,000 blocks of block 1, 2 h 30.
+After that the step says so, takes none and lets the change go on: later blocks can still be proven, the first ones
+never. On production it follows `co-signer`; on dev it follows `opening`, to be run once somebody has played. It holds
+the chain's VRF key: delete it after the check. It counts once it passed its restore test; asked again, the step takes
+an unfinished copy anew.
+
+Step `blitz` names the game the calendar just opened as Blitz's season, or does nothing when `blitz` is `false`. Its
+game id comes from the directory. Swords and shields are sold only in that game, so `season-change.json` has to say
+which it is: without `blitz`, step `ready` refuses.
+
+On production, steps `expiry` and `backups` set up the hourly backup once `/opt/eternum` is at this commit: first the
+bucket's rule that deletes hourly copies after a day, then the box's service and timer. Step `backups` ends once a first
+copy is made, tested and sent; that copy removes the finished season's `nightly-` folders from `/backup`, so the way
+back is the final copy. The rule needs wrangler's own login (`wrangler login`), not the private directory's token.
 
 Step `results` holds back the removal of the running copy until the site players open carries the season's saved board.
 It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
 whose client carries the board leaves players without those results only from `unlist` to `site`.
 
-Four steps need the owner's go: the removal of the season's own shard, Glory and skins, Fragments, and the removal of
-the running copy. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval names
-the exact plan that was checked, so a plan made again after the owner read it is not sent.
+Step `remove` stops the season's own shard and keeps its data on the box under the name `SHARD-kept`: nothing is copied,
+so it takes no more space. It waits until the copy beside makes blocks and equals the shard row by row. Its approval
+holds for the UTC day it was printed. Until step `chain`, `pnpm run final-copy put-back production` starts it again;
+step `remove-copy` deletes the kept data with the running copy.
+
+Four steps need the owner's go: stopping the season's own shard, Glory and skins, Fragments, and deleting the running
+copy with the kept data. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval
+names the exact plan that was checked, so a plan made again after the owner read it is not sent.
 
 `season-change.json` in the private directory names what the change uses:
 
@@ -404,12 +441,13 @@ the exact plan that was checked, so a plan made again after the owner read it is
 {
   "backup": "/opt/athanor/backups/season-1-final",
   "replacedGuardianKey": "0xPUBLIC_KEY",
-  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" }
+  "archives": { "seasonOne": "DIRECTORY", "seasonZero": "DIRECTORY", "devconHolders": "FILE" },
+  "blitz": true
 }
 ```
 
 `pnpm run device-guardian production PRIVATE_DIRECTORY` prints the public key in use. The new season's dates come from
-`inputs.json`. On production no step runs between 08:00 and 10:00 UTC, when the nightly backup holds the box.
+`inputs.json`. A step that needs the box while a backup holds its lock is refused: ask it again.
 
 ## A final copy
 
@@ -419,15 +457,21 @@ pnpm run final-copy take production /opt/athanor/backups/NAME
 pnpm run final-copy start production /opt/athanor/backups/NAME
 pnpm run final-copy compare production /opt/athanor/backups/NAME
 pnpm run final-copy remove production
+pnpm run final-copy put-back production
+pnpm run final-copy delete-kept production
 ```
 
 `close` refuses every write and keeps the reads; `reopen` lifts it. `take` captures the closed shard, proves that the
-copy restores and verifies, and on production sends it to the bucket. `start` then runs that copy on the same box as a
-second shard, `PROJECT-beside`, so its rows can still be read once the environment's own shard is gone. It answers on
-loopback only, Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and
-the first still at the copy's head: it counts every row their databases hold and every row their Heralds serve, names
-what either lacks, and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its
-run directory. `remove` deletes the running copy and its volumes, never the backup. Each is safe to run again.
+copy restores and verifies, and on production sends it to the bucket. Only then it keeps the shard's own settings in
+`taken-NAME`, beside the run directory, with `taken.json`: without that file the copy is not taken, and `take` goes on
+where it stopped. `start` runs that copy from those settings on the same box as a second shard, `PROJECT-beside`, so its
+rows can still be read once the environment's own shard is gone, and again after `remove`. It answers on loopback only,
+Herald on 18081 and the node's RPC on 18080, and takes no writes. `compare` needs both shards closed and the first still
+at the copy's head: it counts every row their databases hold and every row their Heralds serve, names what either lacks,
+and names each table Herald refuses to serve whole. Only an equal copy leaves `compared.json` in its run directory.
+`remove` deletes the running copy and its volumes, never the backup. `put-back` starts the shard a teardown kept, and is
+refused once another chain stands in its place; `delete-kept` deletes it, and only once such a chain runs. Each is safe
+to run again.
 
 ## Private state and recovery
 

@@ -63,7 +63,7 @@ const noDeeds = (): Deeds => ({
 const felt = (value: unknown): bigint => BigInt(String(value));
 
 const inBoardOrder = (realms: readonly KeptRealm[]): KeptRealm[] =>
-  realms.toSorted((a, b) =>
+  [...realms].sort((a, b) =>
     compareAspectMembers(
       { glory: BigInt(a.glory_raw), home: BigInt(a.home) },
       { glory: BigInt(b.glory_raw), home: BigInt(b.home) },

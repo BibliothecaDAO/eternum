@@ -2,7 +2,9 @@ from contextlib import nullcontext, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -51,8 +53,13 @@ class FinalCopyTest(unittest.TestCase):
             code = final_copy.run(list(arguments))
         return code, json.loads(output.getvalue())
 
+    def start_taken(self):
+        self.run_copy("take", "production", COPY)
+        self.commands.clear()
+        return self.run_copy("start", "production", COPY)
+
     def test_the_copy_starts_under_its_own_name_and_ports_and_closed_to_writes(self):
-        code, answer = self.run_copy("start", "production", COPY)
+        code, answer = self.start_taken()
         self.assertEqual((code, answer), (0, {"running": "realms-production-beside", "HERALD_PORT": 18081, "RPC_PORT": 18080}))
         self.assertEqual(self.commands, [
             f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}",
@@ -78,8 +85,29 @@ class FinalCopyTest(unittest.TestCase):
         self.assertIn("2 transactions were accepted after the capture", answer["message"])
         self.assertNotIn("send", [command.split(" ")[0] for command in self.commands])
 
+    def test_a_copy_whose_sending_failed_is_not_taken_until_a_second_take_sends_it(self):
+        self.answers["send"] = (1, {"problem": "The bucket answered 500"})
+        self.assertEqual(self.run_copy("take", "production", COPY)[0], 1)
+        code, answer = self.run_copy("start", "production", COPY)
+        self.assertEqual(code, 1)
+        self.assertIn("run final-copy take again", answer["message"])
+        self.answers.clear()
+        self.assertEqual(self.run_copy("take", "production", COPY)[0], 0)
+        self.assertEqual(json.loads((self.root / "taken-season-1-final/taken.json").read_text()), {"backup": COPY})
+        self.assertEqual(self.run_copy("start", "production", COPY)[0], 0)
+
+    def test_a_copy_no_longer_there_starts_again_once_another_chain_runs_in_the_shard_s_place(self):
+        self.start_taken()
+        self.copy.rename(self.root / "gone")
+        (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
+        (self.original / "compose.yml").write_text("services: {next: {}}\n")
+        self.commands.clear()
+        self.assertEqual(self.run_copy("start", "production", COPY)[0], 0)
+        self.assertEqual(self.commands[0], f"restore realms-production-beside SEASON_1 {self.copy}/data {COPY}")
+        self.assertEqual((self.copy / "compose.yml").read_text(), "services: {}\n")
+
     def test_a_second_start_keeps_the_running_chain_and_needs_nothing_of_the_original(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
         self.commands.clear()
         self.node_runs = True
@@ -88,7 +116,7 @@ class FinalCopyTest(unittest.TestCase):
         self.assertIn("CHAIN_ID=SEASON_1", (self.copy / ".env").read_text())
 
     def test_a_copy_that_equals_the_shard_is_recorded_and_one_that_differs_is_not(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         self.answers["compare"] = (1, {"problems": ["public.herald_history_events: 1 rows missing in the copy, 0 only there"]})
         code, answer = self.run_copy("compare", "production", COPY)
         self.assertEqual(code, 1)
@@ -100,10 +128,76 @@ class FinalCopyTest(unittest.TestCase):
                          {"backup": COPY, "block": HEAD, "stored_rows": 5, "problems": []})
 
     def test_remove_takes_the_copy_alone_and_runs_again_on_nothing(self):
-        self.run_copy("start", "production", COPY)
+        self.start_taken()
         self.commands.clear()
         self.assertEqual(self.run_copy("remove", "production")[0], 0)
         self.assertEqual(self.commands, ["down --volumes --remove-orphans", f"delete {self.copy}"])
+
+    def kept(self):
+        kept = self.root / "production-kept"
+        self.original.rename(kept)
+        (kept / ".env").write_text("SHARD_NAME=realms-production-kept\nCHAIN_ID=SEASON_1\n")
+        return kept
+
+    def test_a_kept_shard_is_put_back_until_another_chain_stands_in_its_place(self):
+        kept = self.kept()
+        record = self.root / "teardown-SEASON_1.json"
+        record.write_text("{}")
+        with patch.object(final_copy, "LOGS", self.root), patch.object(final_copy.kept_shard, "volumes", return_value=[]):
+            for _ in range(2):
+                self.assertEqual(self.run_copy("put-back", "production"), (0, {"running": "realms-production", "chain": "SEASON_1"}))
+            self.assertFalse(kept.exists() or record.exists())
+            self.assertEqual(self.commands, ["run --rm --no-deps prepare", "up -d"] * 2)
+            self.kept()
+            self.original.mkdir()
+            self.commands.clear()
+            code, answer = self.run_copy("put-back", "production")
+        self.assertEqual((code, self.commands), (1, []))
+        self.assertIn("already holds a shard", answer["message"])
+
+    def test_a_kept_shard_is_deleted_only_once_a_chain_runs_in_its_place(self):
+        kept = self.kept()
+        with patch.object(final_copy.kept_shard, "docker", side_effect=self.docker):
+            self.assertIn("it was not deleted", self.run_copy("delete-kept", "production")[1]["message"])
+            self.original.mkdir()
+            (self.original / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
+            self.assertEqual(self.run_copy("delete-kept", "production")[0], 1)
+            self.assertEqual(self.commands, [])
+            self.node_runs = True
+            self.assertEqual(self.run_copy("delete-kept", "production")[0], 0)
+        self.assertEqual(self.commands, ["volume rm realms-production-kept_chain", f"delete {kept}"])
+
+    def test_a_kept_shard_keeps_what_a_repair_set_aside_through_both_moves(self):
+        volumes = self.root / "volumes"
+        old, new = volumes / "realms-dev_chain", volumes / "realms-dev-kept_chain"
+        (old / "_data").mkdir(parents=True)
+        (old / "_data" / "repaired").touch()
+        (old / "_data.set-aside-1").mkdir()
+        (old / "_data.set-aside-1" / "original").touch()
+
+        def docker(*arguments):
+            folder = volumes / arguments[-1]
+            if arguments[1] == "create":
+                (folder / "_data").mkdir(parents=True, exist_ok=True)
+            elif arguments[1] == "rm":
+                shutil.rmtree(folder)
+            return f"{folder / '_data'}\n"
+
+        with (patch.object(final_copy.kept_shard, "docker", side_effect=docker),
+              patch.object(final_copy.kept_shard, "exists", side_effect=os.path.exists),
+              patch.object(final_copy.kept_shard, "as_root", side_effect=lambda *command: subprocess.check_call(command))):
+            for volume, project, moved, target in ((old, "realms-dev", "realms-dev-kept", new), (new, "realms-dev-kept", "realms-dev", old)):
+                final_copy.kept_shard.move_volume(volume.name, project, moved)
+                self.assertFalse(volume.exists())
+                self.assertEqual(sorted(str(path.relative_to(target)) for path in target.rglob("*") if path.is_file()),
+                                 ["_data.set-aside-1/original", "_data/repaired"])
+
+    def docker(self, *arguments):
+        if arguments[:2] == ("volume", "ls"):
+            self.assertEqual(arguments[-1], "label=com.docker.compose.project=realms-production-kept")
+            return "realms-production-kept_chain\n"
+        self.commands.append(" ".join(arguments))
+        return ""
 
     def test_other_arguments_are_refused(self):
         for arguments in ([], ["start", "production"], ["start", "staging", COPY], ["compare", "dev", "/tmp/copy"],

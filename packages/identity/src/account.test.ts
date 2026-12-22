@@ -14,7 +14,7 @@ const placedBy = (approver: string) => hash.calculateContractAddressFromHash(PLA
 
 describe("a player's account", () => {
   it("is placed by Games on a permanent chain, so a new guardian key never moves it", () => {
-    for (const name of ["REALMS", "REALMS_DEV"]) {
+    for (const name of ["REALMS", "REALMS_DEV", "REALMS_DEV_2"]) {
       const chain = chainNamed(name, { games: "0x6a3e5" });
       expect(playerAccountOn(chain, PLAYER)).toBe(placedBy("0x6a3e5"));
       expect(playerAccountOn({ ...chain, guardianPublicKey: "0x1" }, PLAYER)).toBe(placedBy("0x6a3e5"));

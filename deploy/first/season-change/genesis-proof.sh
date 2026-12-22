@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-case "${1:-}" in
-  dev) NAME=REALMS_DEV CHAIN=0x5245414c4d535f444556 ORIGIN=https://play.dev-realms.party ;;
-  production) NAME=REALMS CHAIN=0x5245414c4d53 ORIGIN=https://play.realms.party ;;
-  *) echo "usage: realms-chain-genesis-proof.sh dev|production" >&2; exit 1 ;;
-esac
-BOX=realms-$1
-RUN=/opt/athanor/runs/$1
+here=$(cd "$(dirname "$0")" && pwd)
+settings=$(python3 - "$here/../environments.json" "${1:-}" <<'EOF'
+import json, sys
+target = json.load(open(sys.argv[1])).get(sys.argv[2]) or sys.exit("usage: genesis-proof.sh dev|production")
+name = target["chainName"]
+print(name, "0x" + name.encode().hex(), target["origin"], target["box"], target["runDirectory"])
+EOF
+)
+read -r NAME CHAIN ORIGIN BOX RUN <<< "$settings"
 box() { ssh -o BatchMode=yes $BOX bash -s; }
 state() {
   box <<EOF
@@ -17,22 +19,26 @@ EOF
 }
 show() { box <<EOF
 set -e
-if [ -f $RUN/data/harness.env.hidden ]; then mv $RUN/data/harness.env.hidden $RUN/data/harness.env; fi
-test -f $RUN/data/harness.env && echo "harness.env is in place"
+if [ -f $RUN/data/init-configuration.json.hidden ]; then mv $RUN/data/init-configuration.json.hidden $RUN/data/init-configuration.json; fi
+test -f $RUN/data/init-configuration.json && echo "init-configuration.json is in place"
 EOF
 }
 
 read_listed='import json,sys; print(hex(int((json.load(sys.stdin)["shard"] or {"chainId":"0x0"})["chainId"],16)))'
 listed=$(echo "curl -fsS $ORIGIN/api/directory" | box | python3 -c "$read_listed")
 [ "$listed" = "$CHAIN" ] || { echo "STOP: seen from the box, the directory lists $listed, not $NAME. Nothing was touched."; exit 1; }
+show || { echo "STOP: the box does not run a finished $NAME."; exit 1; }
 box <<EOF || { echo "STOP: the box does not run a finished $NAME. Nothing was touched."; exit 1; }
-grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json && test -f $RUN/data/harness.env
+grep -qx CHAIN_ID=$NAME $RUN/.env && test -f $RUN/data/initialized.json
 EOF
+
+ssh -o BatchMode=yes $BOX "python3 - $RUN $CHAIN $(printf %q "$(cat "$here/provable.json")")" < "$here/provable-chain.py" ||
+  { echo "STOP: $NAME could not take proofs later. Nothing was touched."; exit 1; }
 
 before=$(state)
 [ -n "$before" ] || { echo "STOP: no volume or container found. Nothing was touched."; exit 1; }
 trap show EXIT
-echo "mv $RUN/data/harness.env $RUN/data/harness.env.hidden" | box
+echo "mv $RUN/data/init-configuration.json $RUN/data/init-configuration.json.hidden" | box
 
 code=0
 output=$(pnpm run deploy $1 2>&1) || code=$?

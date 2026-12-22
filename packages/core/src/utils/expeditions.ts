@@ -14,8 +14,11 @@ import { dayOf, mapDay } from "./days";
 import { nativeRingConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
+import type { SiteKind } from "./site-kind";
 import { entityMapPosition } from "./tile";
 import { isViewerOwner } from "./viewer";
+
+export type { SiteKind };
 
 export * from "./days";
 
@@ -56,7 +59,6 @@ export const readExpeditionRules = (
 };
 
 /** A guarded Frontier site's kind is its structure category. */
-export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts" | "VeilBoss" | "DeepShadow";
 const SITE_KINDS = new Map<number, SiteKind>([
   [StructureType.Camp, "Camp"],
   [StructureType.Rift, "Rift"],

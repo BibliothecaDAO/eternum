@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CarryPart } from "../../../apps/realms/scripts/season-one-carry";
+import { readHerald } from "../../../packages/core/src/sync/herald-routes";
+import { GAME_FAMILIES } from "../../../config/source/common/native-preset-modes";
 import { boxSsh } from "../box";
 import { accountIdentity } from "../chain";
 import { deploymentEnvironment } from "../deploy";
@@ -13,6 +15,7 @@ import { deploymentRevision } from "../revision";
 import { environments, root, type Target } from "../settings";
 import { isBackup } from "../teardown";
 import { boardMarks, clientCarries } from "./live-client";
+import { missing, needsOf, operatorTokenHash } from "./ready";
 import { runStep, showSteps, type Chosen, type Runner } from "./run";
 import {
   BOARD_FILE,
@@ -20,7 +23,9 @@ import {
   carryCommand,
   chainIdOf,
   changeSteps,
-  nodeFlushes,
+  expiresHourlyCopies,
+  listExpiries,
+  nodeFaults,
   type BoxFacts,
   type Change,
   type ChangeFacts,
@@ -34,9 +39,9 @@ const USAGE = "Usage: pnpm run season-change dev|production /absolute/private-di
 const SETTINGS_FILE = "season-change.json";
 const PROGRESS_FILE = "season-change-progress.json";
 const READ_ONLY = "not read";
-const NIGHTLY_BACKUP_HOURS_UTC = [8, 9];
 
-type Progress = Partial<Record<NonNullable<ChangeStep["record"]>, string>>;
+type ListedShard = NonNullable<ChangeFacts["listed"]> & { url: string };
+type Progress = Partial<Record<NonNullable<ChangeStep["record"]> | "started", string>>;
 
 export function changeArguments(args: string[]) {
   const [environment, directory, ...rest] = args;
@@ -51,11 +56,6 @@ export function changeArguments(args: string[]) {
   return { environment: deploymentEnvironment(environment), directory, chosen };
 }
 
-export function refuseBackupHours(now: Date) {
-  if (NIGHTLY_BACKUP_HOURS_UTC.includes(now.getUTCHours()))
-    throw new PublicError("No step runs between 08:00 and 10:00 UTC: the nightly backup holds the box");
-}
-
 function readSettings(store: PrivateStore): ChangeSettings {
   const settings = store.read<ChangeSettings>(SETTINGS_FILE);
   const paths = settings && Object.values(settings.archives ?? {});
@@ -66,32 +66,47 @@ function readSettings(store: PrivateStore): ChangeSettings {
   return settings!;
 }
 
-async function readFacts({ target, ...change }: Change, store: PrivateStore): Promise<ChangeFacts> {
+async function readFacts(
+  { target, ...change }: Change,
+  store: PrivateStore,
+  missingNow: ChangeFacts["missing"],
+): Promise<ChangeFacts> {
   const progress = store.read<Progress>(PROGRESS_FILE) ?? {};
   const deviceGuardian = store.read<Secrets>("secrets.json")?.deviceGuardian;
   const [box, directory, calendar] = await Promise.all([
     readBox(target, change.settings.backup),
-    siteJson<{ shard: { chainId: string; games: { name: string }[] } | null }>(target, "/api/directory"),
+    siteJson<{ shard: ListedShard | null }>(target, "/api/directory"),
     siteJson<{ phases: { phase: string; season?: number }[] }>(target, "/api/factory/calendar"),
   ]);
   return {
     box,
-    nodeFlushes: nodeFlushes(),
+    missing: missingNow,
+    operatorTokenHash: operatorTokenHash(store),
+    nodeFaults: nodeFaults(),
     boardSaved: boardIsSaved(),
     boardShown: () => clientCarries(boardMarks(BOARD_FILE), (path) => siteText(target, path)),
     relay: () => siteJson<RelayHealth>(target, "/api/value/health", [503]),
-    listed: directory.shard && {
-      chainId: directory.shard.chainId,
-      games: directory.shard.games.map(({ name }) => name),
-    },
+    listed: directory.shard,
+    blitzSeason: () => readBlitzSeason(directory.shard!),
+    hourlyCopiesExpire: async () => expiresHourlyCopies(await command(listExpiries)),
     guardianKey: deviceGuardian ? accountIdentity(deviceGuardian).publicKey : null,
     guardianServes: async () => (await site(target, `/api/guardian/${chainIdOf(target.chainName)}`)).ok,
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
+    started: progress.started ?? null,
     proofPassed: progress.proof !== undefined,
+    osCopyRan: progress["os-copy"] !== undefined,
     copyRemoved: progress["copy-removed"] !== undefined,
+    sitePublished: progress.site !== undefined,
     playersNamed: progress.players !== undefined,
     carried: (part) => isCarried(change, store, part),
   };
+}
+
+async function readBlitzSeason({ url, games }: ListedShard): Promise<number | null> {
+  const { models } = await readHerald(url, "snapshot", { id: games[0]!.game_id, models: ["CurrentSeason"] });
+  const seasons = models.find(({ model }) => model === "CurrentSeason")?.rows ?? [];
+  const blitz = seasons.find(({ value }) => Number(value.family) === GAME_FAMILIES.blitz);
+  return blitz ? Number(blitz.value.season_game_id) : null;
 }
 
 async function readBox(target: Target, backup: string): Promise<BoxFacts> {
@@ -163,18 +178,22 @@ async function main() {
     directory: store.directory,
     settings: readSettings(store),
     revision: chosen ? await deploymentRevision(environment) : READ_ONLY,
+    today: new Date().toISOString().slice(0, 10),
   };
   const steps = changeSteps(change);
+  let checked: Promise<string[]> | undefined;
+  const missingNow = () => (checked ??= missing(needsOf(change, store)));
+  const note = (noted: Progress) => store.write(PROGRESS_FILE, { ...store.read<Progress>(PROGRESS_FILE), ...noted });
   const runner: Runner = {
     execute: executeWith(store),
-    read: () => readFacts(change, store),
-    record: (what) =>
-      store.write(PROGRESS_FILE, { ...store.read<Progress>(PROGRESS_FILE), [what]: new Date().toISOString() }),
+    read: () => readFacts(change, store, missingNow),
+    start: (step) => note({ started: step }),
+    finish: () => note({ started: undefined }),
+    record: (what) => note({ [what]: new Date().toISOString() }),
     output: console.log,
   };
   if (!chosen) return showSteps(steps, runner);
   deploymentStage(chosen.step);
-  if (environment === "production") refuseBackupHours(new Date());
   await runStep(steps, chosen, runner);
 }
 
