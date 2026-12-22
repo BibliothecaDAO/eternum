@@ -29,7 +29,7 @@ type DoorwayBlocker =
   | { kind: "removed" };
 
 export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
-const REFUSAL_LINES: Record<GameRefusal, string> = {
+export const REFUSAL_LINES: Record<GameRefusal, string> = {
   release: words.doorway.gameRefused,
   "older-numbers": words.doorway.gameOnOlderNumbers,
   "graphics-blocked": words.doorway.graphicsBlocked,

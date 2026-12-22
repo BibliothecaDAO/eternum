@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   /** What each founding asked the chain for: settle_season's props, the signer left out. */
   founded: [] as { order?: number; selectedRealm?: number }[],
   refused: false,
+  olderNumbers: false,
   closed: false,
   navigate: vi.fn(),
   milestone: vi.fn(),
@@ -60,6 +61,7 @@ vi.mock("@/init/bootstrap", () => ({
       network: { provider: { provider: {} } },
       systemCalls: {
         settle_season: async ({ order, selectedRealm }: { order?: number; selectedRealm?: number }) => {
+          if (state.olderNumbers) throw new GameOnOlderNumbersError("https://herald.test", "50");
           state.founded.push({ order, selectedRealm });
           return { transaction_hash: "0xf" };
         },
@@ -77,6 +79,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 }));
 vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: state.milestone }));
 
+import { GameOnOlderNumbersError } from "@bibliothecadao/eternum/game-client";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
@@ -87,6 +90,7 @@ import { words } from "@/ui/design-system/kit/words";
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   state.refused = false;
+  state.olderNumbers = false;
   state.closed = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -155,6 +159,21 @@ it("shows a founding the game refused as failed and stays off the map", async ()
   const { host, close } = await openEntry("settle");
   try {
     expect(host.textContent).toContain(new ActionNotAppliedError("realm already settled").message);
+    expect(state.navigate).not.toHaveBeenCalled();
+  } finally {
+    await close();
+    errors.mockRestore();
+  }
+});
+
+it("says in plain words that a game on older rules cannot be entered, and names no server", async () => {
+  state.settled = false;
+  state.olderNumbers = true;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(host.textContent).toContain(words.doorway.gameOnOlderNumbers);
+    expect(host.textContent).not.toContain("herald.test");
     expect(state.navigate).not.toHaveBeenCalled();
   } finally {
     await close();
