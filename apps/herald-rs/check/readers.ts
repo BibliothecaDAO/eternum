@@ -12,9 +12,11 @@ import {
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import { RELEASE_DEFINITIONS } from "../../../contracts/l3/world-native/codec/release-definition";
 import { nativeRowKey } from "../../../contracts/l3/world-native/codec/row-key";
+import { nativeAchievementConstants } from "../../../contracts/l3/world-native/schema/balance.gen";
 import { NATIVE_RELEASES } from "../../../deploy/release/native-release";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { aspects } from "../../../packages/types/src/constants/aspects";
+import { FIRST_THREE_POOL_RELEASE, RACE_POOL_LORDS } from "../../../packages/types/src/constants/race-rewards";
 import { seasonGameName } from "../../../packages/types/src/constants/seasons";
 import { PUBLIC_ROUTES } from "../../game-docs/docs/utils/public-data";
 import { readDeepAlerts } from "../../realms/server/deep-site-watch";
@@ -29,6 +31,7 @@ import {
 } from "../../realms/server/fixtures/shard-world";
 import { memoryFinalFacts } from "../../value-relay/src/final-facts";
 import { settleEndedGames } from "../../value-relay/src/game-end";
+import { owedRace, readRaceHoldings } from "../../value-relay/src/race-facts";
 import { settleFinishedRaces, type RaceSettlement } from "../../value-relay/src/race-rewards";
 import { runShardJobs } from "../../value-relay/src/shard-jobs";
 import { startFakeMadara } from "./fake-madara";
@@ -41,7 +44,7 @@ const racer = { home: 7, owner: 0x77n, glory: 500n * GLORY, spent: 499n * GLORY 
 const world = { structures: 127_065, aspectHomes: 3_108, racers: 303 };
 const release = NATIVE_RELEASES.frontier.release;
 
-function seasonOneLaunch(settled: boolean) {
+function seasonLaunch(settled: boolean, createdRelease: number) {
   const { rules } = RELEASE_DEFINITIONS.get(release)! as { rules: { biome_climate_config: unknown } };
   return [
     gameRegistryEvent({
@@ -58,7 +61,7 @@ function seasonOneLaunch(settled: boolean) {
       map: new CairoOption(CairoOptionVariant.None),
       map_center_offset: 0,
     }),
-    rowEvent("GameRelease", ["1"], { release_id: release, created_release_id: release }),
+    rowEvent("GameRelease", ["1"], { release_id: release, created_release_id: createdRelease }),
   ];
 }
 
@@ -98,17 +101,19 @@ function finishedRace() {
 const FIRST = 11;
 const REVIEW_WAIT_MS = 60_000;
 
-function seasonOneBlocks() {
+function seasonBlocks(createdRelease: number, race: () => ReturnType<typeof rowEvent>[]) {
   const timeline: [number, ReturnType<typeof rowEvent>[]][] = [
     ...Array.from({ length: FIRST }, (_, number): [number, []] => [season.start - 100 + number, []]),
-    [season.start, seasonOneLaunch(false)],
+    [season.start, seasonLaunch(false, createdRelease)],
     [season.start + 3_600, []],
     [season.end, []],
-    [season.end + 1, [...seasonOneLaunch(true), ...finishedRace()]],
+    [season.end + 1, [...seasonLaunch(true, createdRelease), ...race()]],
     [season.end + 2, []],
   ];
   return new Map(timeline.map(([timestamp, events], number) => [number, chainBlock(number, timestamp, events)]));
 }
+
+const seasonOneBlocks = () => seasonBlocks(FIRST_THREE_POOL_RELEASE - 1, finishedRace);
 
 async function servedCounts(base: string, query: string): Promise<Record<string, number>> {
   const response = await fetch(`${base}/games/1/snapshot?${query}`);
@@ -227,11 +232,62 @@ async function valueRelayReads(postgres: Postgres) {
 
 function assertPaidRacers({ chainId, gameId, holdings }: RaceSettlement) {
   deepStrictEqual({ chainId, gameId }, { chainId: CHAIN_ID, gameId: 1 });
-  const holding = holdings.members.filter(({ held }) => held > 0n);
+  const [{ lords, holdings: holding }] = holdings.pools as [RaceSettlement["holdings"]["pools"][number]];
+  strictEqual(lords, "funded");
   strictEqual(holding.length, world.racers);
   strictEqual(holding.find(({ home }) => home === BigInt(racer.home))?.held, racer.glory - racer.spent);
   strictEqual(holdings.owners.get(BigInt(racer.home)), racer.owner);
   for (const { home } of holding) if (home !== BigInt(racer.home)) strictEqual(holdings.owners.get(home), home);
+}
+
+function threePoolRace(winner: CairoOption<number>) {
+  const { SLAYER, CHAMPION } = nativeAchievementConstants;
+  const home = (id: number, aspect: number, glory: bigint, progress: bigint, achievement: number) => [
+    ...homeOf(id, BigInt(id), aspect),
+    rowEvent("RaceMember", ["1", String(id)], { glory: glory * GLORY, contribution: progress * GLORY }),
+    rowEvent("Achievement", ["1", String(id), String(achievement)], { count: 1n }),
+  ];
+  return [
+    rowEvent("RaceResult", ["1"], {
+      winner,
+      ended_at: BigInt(season.end),
+      scheduled_end_at: BigInt(season.end),
+    }),
+    ...home(7, 1, 300n, 60n, SLAYER),
+    ...home(8, 2, 100n, 40n, SLAYER),
+    ...home(9, 2, 10_000n, 0n, CHAMPION),
+  ];
+}
+
+async function threePoolReads(postgres: Postgres) {
+  const { glory, progress, winnersBonus } = RACE_POOL_LORDS;
+  const played = { 7: (glory * 3n) / 4n + (progress * 6n) / 10n, 8: glory / 4n + (progress * 4n) / 10n };
+  const races = [
+    {
+      name: "won",
+      winner: new CairoOption(CairoOptionVariant.Some, 2),
+      owed: { ...played, 8: played[8] + winnersBonus },
+    },
+    { name: "mist", winner: new CairoOption<number>(CairoOptionVariant.None), owed: played },
+  ];
+  for (const { name, winner, owed } of races) {
+    const manifestPath = join(out, `three-pools-${name}.json`);
+    writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+    const blocks = seasonBlocks(FIRST_THREE_POOL_RELEASE, () => threePoolRace(winner));
+    const fake = startFakeMadara({ blocks, chainId: CHAIN_ID, head: FIRST + 3 });
+    own(() => fake.stop());
+    const databaseUrl = await postgres.database(`herald_three_pools_${name}`);
+    const herald = startHerald(`three-pools-${name}`, { rpcUrl: fake.url, manifestPath, databaseUrl });
+    await herald.untilConfirmed(FIRST + 3);
+    await untilReviewed(herald.base);
+    fake.setHead(FIRST + 4);
+    await herald.untilConfirmed(FIRST + 4);
+    const shard = { chainId: CHAIN_ID, rpcUrl: fake.url, gamesAddress: CHAIN_WORLD, firstRelease: 1 };
+    const { rewards } = owedRace((await readRaceHoldings(shard, herald.base, 1))!, 0n);
+    deepStrictEqual(Object.fromEntries(rewards.map(({ home, amount }) => [String(home), amount])), owed);
+    await herald.stop("SIGTERM");
+  }
+  console.log("readers: a settled Season 2 race owes its three pools, and no winners' bonus when the Mist wins");
 }
 
 const UNDOCUMENTED_ROUTES = [
@@ -349,6 +405,7 @@ try {
   const postgres = await startPostgres();
   await deployerReads(postgres);
   await valueRelayReads(postgres);
+  await threePoolReads(postgres);
   await deepAlertReads(postgres);
 } finally {
   await releaseOwned();
