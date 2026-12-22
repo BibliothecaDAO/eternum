@@ -54,7 +54,7 @@ const ledger = {
 const GLORY = 10n ** 9n;
 const reward = (home: bigint, amount: bigint, owner: string) => ({ home, amount, owner });
 const holdingsOf = (rewards: readonly ReturnType<typeof reward>[]) => ({
-  pools: [{ lords: "funded" as const, holdings: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })) }],
+  pools: [{ name: "funded" as const, holdings: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })) }],
   owners: new Map(rewards.map(({ home, owner }) => [home, BigInt(owner)])),
 });
 const settlement: RaceSettlement = {
@@ -143,17 +143,29 @@ it("pays every owed home in one transaction, then closes with an empty receipt",
 
 it("pays a home of several pools once, with their sum", async () => {
   const pools = [
-    { lords: 100n, holdings: [{ home: 5n, held: 1n }] },
-    { lords: 90n, holdings: settlement.holdings.pools[0]!.holdings },
+    { name: "glory" as const, holdings: [{ home: 5n, held: 1n }] },
+    {
+      name: "progress" as const,
+      holdings: [
+        { home: 5n, held: 1n },
+        { home: 9n, held: 3n },
+      ],
+    },
+  ];
+  const LORDS = 10n ** 18n;
+  const [five, nine, total] = [125_000n * LORDS, 75_000n * LORDS, 200_000n * LORDS].map(String) as [
+    string,
+    string,
+    string,
   ];
   const owed = { ...settlement, holdings: { ...settlement.holdings, pools } };
-  rpc.read.mockResolvedValue(season({ pool: "250" }));
+  rpc.read.mockResolvedValue(season({ pool: total }));
   await run({}, owed);
-  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total: "190" });
+  expect(cosigner.postRace).toHaveBeenCalledWith({ shard: "0x2", season: 7, total });
   rpc.execute.mockClear();
-  rpc.read.mockResolvedValue(posted({ total: "190", pool: "250" }));
+  rpc.read.mockResolvedValue(posted({ total }));
   await run({}, owed);
-  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "130"), payOf("9", "0xb9", "60")]], [[close]]]);
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", five), payOf("9", "0xb9", nine)]], [[close]]]);
 });
 
 it("resumes from the rewards the class already holds and pays only the rest", async () => {

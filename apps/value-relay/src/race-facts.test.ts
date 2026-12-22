@@ -66,7 +66,7 @@ it("shares a Season 1 race's whole funding by the Glory each home still holds, w
   const holdings = await read();
   expect(holdings!.pools).toEqual([
     {
-      lords: "funded",
+      name: "funded",
       holdings: [
         { home: 5n, held: 100n * GLORY },
         { home: 9n, held: 100n * GLORY },
