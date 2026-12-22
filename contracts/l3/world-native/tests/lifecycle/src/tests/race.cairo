@@ -92,11 +92,7 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     let discovery = crate::logic::discovery::lore_rules(0, 1, 0);
     for step in 0_u64..3 {
         let root = world_test_support::tests::registrar::discovery_root(
-            game_id,
-            discovery,
-            200,
-            step.try_into().unwrap(),
-            crate::discovery::Discovery::None,
+            game_id, discovery, 200, step.try_into().unwrap(), crate::discovery::Discovery::None,
         );
         assert!(
             world_test_support::tests::registrar::explore_with_root(
@@ -429,15 +425,11 @@ fn moons_project_each_battle_and_preserve_base_losses(blood: bool, pale: bool) {
     let discovery = home_discovery(d, home);
     let destination = crate::geometry::neighbor(super::army_activity::army(d, key).coord, 0);
     let root = world_test_support::tests::registrar::discovery_root(
-        game_id,
-        discovery,
-        if pale {
+        game_id, discovery, if pale {
             200
         } else {
             100
-        },
-        0,
-        crate::discovery::Discovery::Beasts,
+        }, 0, crate::discovery::Discovery::Beasts,
     );
     assert!(world_test_support::tests::registrar::explore_with_root(d, game_id, key.explorer_id, root, now));
     let site = interact_with_state(

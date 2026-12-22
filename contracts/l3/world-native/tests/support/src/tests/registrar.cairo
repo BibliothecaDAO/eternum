@@ -257,9 +257,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
         super::frontier_economy::settle(d, home, resource_type, reveal_at);
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
-    let root = discovery_root(
-        game_id, next_finds(d, army_key), 100, 0, crate::discovery::Discovery::Camp,
-    );
+    let root = discovery_root(game_id, next_finds(d, army_key), 100, 0, crate::discovery::Discovery::Camp);
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
     let coord = crate::geometry::neighbor(army.coord, 0);
@@ -585,11 +583,7 @@ pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guar
     );
 }
 pub fn place_camp(
-    d: super::Deployment,
-    home: ResourceKey,
-    coord: crate::troops::Coord,
-    seed: u256,
-    timestamp: u64,
+    d: super::Deployment, home: ResourceKey, coord: crate::troops::Coord, seed: u256, timestamp: u64,
 ) -> ResourceKey {
     let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, home.game_id) };
     start_cheat_caller_address(d.games, d.games);

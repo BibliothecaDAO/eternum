@@ -62,9 +62,7 @@ fn switching_on_plunder_is_refused_even_with_a_rank_stored() {
     assert!(!execute_in_game(d, game_id, activate, START + 450));
     snforge_std::interact_with_state(
         d.games,
-        || crate::logic::army_relics::write(
-            key, crate::army_relics::ArmyRelics { plunder: 1, ..Default::default() },
-        ),
+        || crate::logic::army_relics::write(key, crate::army_relics::ArmyRelics { plunder: 1, ..Default::default() }),
     );
     assert!(!execute_in_game(d, game_id, activate, START + 450));
     assert_eq!(read_loadout(d, key).plunder, 1);

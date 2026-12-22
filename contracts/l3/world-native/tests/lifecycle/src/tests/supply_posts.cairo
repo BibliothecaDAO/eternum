@@ -39,13 +39,7 @@ fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_the_surface_and_in_t
         let find_percent = interact_with_state(
             d.games, || crate::logic::triumphs::effects(home, FIXTURE_START).find_percent,
         );
-        let root = discovery_root(
-            game_id,
-            discovery,
-            find_percent,
-            0,
-            crate::discovery::Discovery::Camp,
-        );
+        let root = discovery_root(game_id, discovery, find_percent, 0, crate::discovery::Discovery::Camp);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, FIXTURE_START));
         let site_key = interact_with_state(
             d.games,

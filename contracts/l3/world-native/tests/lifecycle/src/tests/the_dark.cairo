@@ -23,9 +23,7 @@ pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discove
             )
         },
     );
-    let root = world_test_support::tests::registrar::discovery_root(
-        key.game_id, rules, find_percent, empty, expected,
-    );
+    let root = world_test_support::tests::registrar::discovery_root(key.game_id, rules, find_percent, empty, expected);
     let mut events = spy_events();
     if !world_test_support::tests::play_fixture::play(
         d.games,

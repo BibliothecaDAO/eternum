@@ -16,8 +16,8 @@ pub fn reveal(
     let home = crate::state::read().troops.explorers.entry((key.game_id, explorer_id)).owner.read();
     let result = roll(key, explorer_id, seed, context);
     let guarded = match result {
-        crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift |
-        crate::discovery::Discovery::Beasts | crate::discovery::Discovery::BeastBand => true,
+        crate::discovery::Discovery::Camp | crate::discovery::Discovery::Rift | crate::discovery::Discovery::Beasts |
+        crate::discovery::Discovery::BeastBand => true,
         _ => false,
     };
     if guarded {
@@ -53,10 +53,7 @@ pub fn lore_rules(layer: u8, ring: u8, lore: u16) -> crate::expeditions::Frontie
 }
 
 pub fn frontier(
-    rules: crate::expeditions::FrontierDiscoveryRules,
-    find_percent: u16,
-    empty_reveals: u8,
-    seed: u256,
+    rules: crate::expeditions::FrontierDiscoveryRules, find_percent: u16, empty_reveals: u8, seed: u256,
 ) -> Discovery {
     let kinds = frontier_weights(rules);
     let mut total: u128 = 0;

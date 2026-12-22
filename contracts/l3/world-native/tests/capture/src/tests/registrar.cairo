@@ -185,9 +185,7 @@ fn an_empty_surface_tile_pays_one_percent_of_the_army_in_labor_and_the_veil_and_
         let resources = IResourceOperationsDispatcher { contract_address: d.games };
         let essence = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::ESSENCE };
         let essence_before = resources.resource_balance(essence);
-        let root = discovery_root(
-            game_id, next_finds(d, key), 100, 0, crate::discovery::Discovery::None,
-        );
+        let root = discovery_root(game_id, next_finds(d, key), 100, 0, crate::discovery::Discovery::None);
         assert!(explore_with_root(d, game_id, key.explorer_id, root, NOW + 1));
         assert_eq!(
             resources.resource_balance(ResourceSlot { resource_type: crate::resources::LABOR, ..essence }),

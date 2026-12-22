@@ -480,14 +480,10 @@ fn field_transfers_keep_the_receivers_loadout_and_end_only_the_whole_source() {
     );
 }
 
-pub fn gift_relic(
-    d: Deployment, army: ExplorerKey, kind: crate::army_relics::RelicKind, rank: u8, activate: bool,
-) {
+pub fn gift_relic(d: Deployment, army: ExplorerKey, kind: crate::army_relics::RelicKind, rank: u8, activate: bool) {
     world_test_support::tests::registrar::carry_relic(d, army, kind, rank);
     if activate {
-        interact_with_state(
-            d.games, || crate::logic::army_relics::activate(army, kind, rank, FIXTURE_START, 1800),
-        );
+        interact_with_state(d.games, || crate::logic::army_relics::activate(army, kind, rank, FIXTURE_START, 1800));
     }
 }
 
@@ -665,9 +661,7 @@ fn an_army_in_the_deep_switches_on_a_rank_five_antidote_and_loses_a_hundred_less
         d,
         game_id,
         Command::ApplyRelic(
-            crate::relics::ApplyRelic {
-                entity_id: key.explorer_id, kind: RelicKind::Antidote, expected_rank: 5,
-            },
+            crate::relics::ApplyRelic { entity_id: key.explorer_id, kind: RelicKind::Antidote, expected_rank: 5 },
         ),
         start,
     );
