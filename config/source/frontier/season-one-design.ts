@@ -190,8 +190,6 @@ export const seasonOneDesign = {
     darkGrowthPercentByLayer: [5, 10, 10],
   },
   fragments: {
-    troopsPerCacheGlory: 100,
-    cachePercentByLayer: [19, 10, 5],
     sealDailyQuest: 20,
     welcomeDailyQuest: 20,
     oathReroll: 25,

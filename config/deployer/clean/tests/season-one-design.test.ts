@@ -208,12 +208,6 @@ function generatedSeasonOne(): Design {
       darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
     },
     fragments: {
-      troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
-      cachePercentByLayer: [
-        fragments.SURFACE_CACHE_PERCENT,
-        fragments.VEIL_CACHE_PERCENT,
-        fragments.HOLLOW_CACHE_PERCENT,
-      ],
       sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
       welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
       oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
