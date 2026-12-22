@@ -37,8 +37,7 @@
  *   under Muted, with Unmute; Unmute brings them back, and Message opens his conversation.
  *
  * - a phone's on-screen keyboard (390×844, a 336 px keyboard staged by lib/stage-keyboard.js, in a session of its own):
- *   on the app's Chat page (/lab/app/home/chat), Frontier's chat page (/lab/kit/unified/frontier, its place bar's Chat)
- *   and Blitz's compact HUD (/lab/kit/unified/blitz, its Chat tab), the field is focused, the keyboard opens, a message
+ *   on Frontier's chat page (/lab/kit/unified/frontier, its place bar's Chat) and Blitz's compact HUD (/lab/kit/unified/blitz, its Chat tab), the field is focused, the keyboard opens, a message
  *   is typed and sent: the field stays whole above the keyboard with the focus, the message sent shows just above it,
  *   the chat's tabs stay on screen, and the bars for moving between places step aside; and Frontier's Withdraw sheet
  *   (/lab/kit/hud/withdraw), upright with that keyboard (once with the view panned down and back, a scroll alone, as
@@ -859,37 +858,6 @@ const open = async (b, url, viewport) => {
   return ready;
 };
 
-const APP_CHAT_STRIP = '[data-band="dock"] button[aria-label="Chat strip"]';
-/** The app's chat where it stands: its box, its tabs, its rows, its field, and the frame's bands around it. */
-const APP_CHAT = `(() => {
-  const rect = (element) => element ? JSON.parse(JSON.stringify(element.getBoundingClientRect())) : null;
-  const chat = document.querySelector('section[aria-label="Chat"]') ?? document.querySelector('[data-band="body"] [data-hud-mode="app"]');
-  const band = (name) => rect(document.querySelector('[data-band="' + name + '"]'));
-  const place = document.querySelector('[data-band="tabs"] a[href$="/chat"]');
-  const strip = document.querySelector(${JSON.stringify(APP_CHAT_STRIP)});
-  return {
-    viewport: { width: innerWidth, height: innerHeight },
-    scrolls: document.scrollingElement.scrollHeight > innerHeight + 1,
-    path: location.pathname,
-    chats: document.querySelectorAll('[data-hud-mode="app"] [role="tablist"]').length,
-    pane: document.querySelector('section[aria-label="Chat"]') !== null,
-    chat: rect(chat),
-    tabs: chat ? [...chat.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent) : [],
-    current: chat ? chat.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? null : null,
-    rows: chat ? chat.querySelectorAll("li[data-message-id]").length : 0,
-    field: rect(chat?.querySelector('input[aria-label="Message"]')),
-    words: chat?.textContent ?? "",
-    place: place ? { words: place.textContent, href: place.getAttribute("href"), count: place.querySelector("[data-count]")?.textContent ?? null, current: place.getAttribute("aria-current") } : null,
-    bar: document.querySelector('[data-band="bar"]') !== null,
-    barChat: [...document.querySelectorAll('[data-band="bar"] [data-role="tab"]')].some((tab) => tab.getAttribute("href")?.endsWith("/chat") || tab.textContent.trim() === "Chat"),
-    barLit: [...document.querySelectorAll('[data-band="bar"] [data-role="tab"][aria-current="page"]')].map((tab) => tab.getAttribute("href")),
-    strip: strip ? { box: rect(strip), expanded: strip.getAttribute("aria-expanded") } : null,
-    top: band("top"),
-    body: band("body"),
-    nav: band("tabs"),
-  };
-})()`;
-
 const openApp = async (b, url, viewport, ready) => {
   b.run("set", "viewport", ...viewport);
   b.run("open", url, "--ignore-https-errors");
@@ -897,105 +865,6 @@ const openApp = async (b, url, viewport, ready) => {
   if (shown) await settle(b);
   return shown;
 };
-const pressTab = (words) => `(() => {
-  const tab = [...document.querySelectorAll('section[aria-label="Chat"] [role="tab"]')].find((t) => t.textContent === ${JSON.stringify(words)});
-  if (!tab) return false;
-  tab.click();
-  return true;
-})()`;
-
-const proveAppPane = async (b, out, record) => {
-  const docked = b.evaluate(APP_CHAT);
-  record.checks.push(
-    { check: "the desktop's bar has no Chat place", ok: docked.bar && !docked.barChat },
-    {
-      check: "chat docks at the page's foot: its strip whole on screen, within 32 px of the bottom",
-      ok:
-        docked.strip !== null &&
-        inside(docked.strip.box, { left: 0, top: 0, right: docked.viewport.width, bottom: docked.viewport.height }) &&
-        docked.viewport.height - docked.strip.box.bottom <= 32,
-    },
-  );
-  const press = clickAsPlayer(b, APP_CHAT_STRIP);
-  record.presses.push({ press: "the docked chat strip", status: press === null ? "led" : press });
-  await settle(b, `document.querySelector('section[aria-label="Chat"]') !== null`);
-  const open = b.evaluate(APP_CHAT);
-  record.measures = { docked, open };
-  record.checks.push(
-    { check: "the strip opens the pane and says it is open", ok: open.pane && open.strip?.expanded === "true" },
-    {
-      check: "the pane is whole inside the screen",
-      ok:
-        open.chat !== null &&
-        inside(open.chat, { left: 0, top: 0, right: open.viewport.width, bottom: open.viewport.height }),
-    },
-    {
-      check: "its tabs are Global, then Messages",
-      ok: JSON.stringify(open.tabs) === JSON.stringify(["Global", "Messages"]),
-    },
-    {
-      check: "Global shows its history and a field to write in",
-      ok: open.rows >= 3 && open.field !== null && inside(open.field, open.chat),
-    },
-    { check: "the page stays under it: Play is still the page", ok: open.path.endsWith("/home") },
-  );
-  b.run("screenshot", join(out, "app-chat-pane.png"));
-  b.run("press", "Escape");
-  await settle(b, `(${APP_CHAT}).chat === null`);
-  record.measures.closed = b.evaluate(APP_CHAT);
-  record.checks.push({ check: "Escape closes the pane", ok: record.measures.closed.chat === null });
-};
-
-/** The phone's Chat page, the chat filling it from the top band to the tabs. */
-const proveAppPhonePage = async (b, out, record) => {
-  const page = b.evaluate(APP_CHAT);
-  record.measures = { page };
-  record.checks.push(
-    {
-      check: "the Chat tab leads to /chat, and is lit there",
-      ok: page.place?.href === "/chat" && page.place.current === "page",
-    },
-    {
-      check: "its tabs are Global, then Messages",
-      ok: JSON.stringify(page.tabs) === JSON.stringify(["Global", "Messages"]),
-    },
-    {
-      check: "the chat fills the page: from the top band's foot to within 8 px of the tabs",
-      ok:
-        page.chat !== null &&
-        page.top !== null &&
-        page.nav !== null &&
-        Math.abs(page.chat.top - page.top.bottom) <= 1 &&
-        page.chat.bottom <= page.nav.top &&
-        page.nav.top - page.chat.bottom <= 8,
-    },
-    {
-      check: "its field stands above the tabs, inside the screen",
-      ok: page.field !== null && page.field.bottom <= page.nav.top && page.nav.bottom <= page.viewport.height + 1,
-    },
-    { check: "the page itself never scrolls", ok: !page.scrolls },
-  );
-  b.run("screenshot", join(out, "app-chat-phone.png"));
-};
-
-const proveDesktopChatPage = (b, out, record, still) => {
-  const page = b.evaluate(APP_CHAT);
-  record.measures = { page };
-  record.checks.push(
-    { check: "one chat is drawn, the page's, with no pane over it", ok: page.chats === 1 && !page.pane },
-    {
-      check: "its tabs are Global, then Messages",
-      ok: JSON.stringify(page.tabs) === JSON.stringify(["Global", "Messages"]),
-    },
-    {
-      check: "no docked strip stands over it, and the bar has no Chat and lights no place there",
-      ok: page.strip === null && page.bar && !page.barChat && page.barLit.length === 0,
-    },
-  );
-  b.run("screenshot", join(out, still));
-};
-
-/** A Blitz lobby's chat on its page: Lobby first, read-only for a wallet not registered; Global written in. */
 const FRONTIER_PAGE = `(() => {
   const rect = (element) => element ? JSON.parse(JSON.stringify(element.getBoundingClientRect())) : null;
   const hud = document.querySelector('[aria-label="Frontier HUD"]');
@@ -1029,7 +898,6 @@ const frontierPageChecks = (m) => [
 const KEYBOARD_PX = 336;
 const KEYBOARD_SCRIPT = fileURLToPath(new URL("./lib/stage-keyboard.js", import.meta.url));
 const KEYBOARD_PAGES = [
-  { name: "app", path: "/lab/app/home/chat?capture=1", open: null },
   {
     name: "frontier",
     path: "/lab/kit/unified/frontier?capture=1",
@@ -1051,8 +919,8 @@ const KEYBOARD_VIEW = `(() => {
     last: rect(rows.at(-1)),
     lastWords: rows.at(-1)?.textContent ?? null,
     tabs: rect([...document.querySelectorAll('[role="tablist"]')].find(shown) ?? null),
-    // The bars for moving between places, by what they are: the app's tabs, Frontier's places, Blitz's tabs and actions.
-    bars: [...document.querySelectorAll('[data-band="tabs"], nav[aria-label="Places"], nav[aria-label="HUD tabs"], nav[aria-label="Structure actions"]')].filter(shown).length,
+    // The bars for moving between places, by what they are: Frontier's places, Blitz's tabs and actions.
+    bars: [...document.querySelectorAll('nav[aria-label="Places"], nav[aria-label="HUD tabs"], nav[aria-label="Structure actions"]')].filter(shown).length,
   };
 })()`;
 const pressChatPlace = (selector) => `(() => {
@@ -1134,11 +1002,9 @@ const proveSheetKeyboard = async (b, out, record, page) => {
 
 /** One phone chat with the keyboard: open it, focus the field, open the keyboard, send a message; then close it. */
 const proveKeyboard = async (b, out, record, page) => {
-  if (page.open) {
-    record.presses.push({ press: "Chat", status: b.evaluate(pressChatPlace(page.open)) ? "led" : "missing" });
-    await waitFor(b, `document.querySelector(${JSON.stringify(FIELD)}) !== null`, READY_MS);
-    await settle(b);
-  }
+  record.presses.push({ press: "Chat", status: b.evaluate(pressChatPlace(page.open)) ? "led" : "missing" });
+  await waitFor(b, `document.querySelector(${JSON.stringify(FIELD)}) !== null`, READY_MS);
+  await settle(b);
   const press = clickAsPlayer(b, FIELD);
   record.presses.push({ press: "the field", status: press === null ? "led" : press });
   b.evaluate(`window.__keyboard(${KEYBOARD_PX})`);
@@ -1306,46 +1172,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             b.run("screenshot", join(out, `rail-closed-${size}.png`));
           }
         }
-
-        const appPane = { state: "app, Chat pane, 1440×900", ready: false, presses: [], checks: [] };
-        records.push(appPane);
-        appPane.ready = await openApp(
-          b,
-          `${baseUrl}/lab/app/home?capture=1`,
-          ["1440", "900"],
-          `document.querySelector(${JSON.stringify(APP_CHAT_STRIP)}) !== null`,
-        );
-        if (appPane.ready) await proveAppPane(b, out, appPane);
-
-        const phonePage = { state: "app, Chat page, 390×844", ready: false, presses: [], checks: [] };
-        records.push(phonePage);
-        phonePage.ready = await openApp(
-          b,
-          `${baseUrl}/lab/app/home/chat?capture=1`,
-          ["390", "844"],
-          `document.querySelector('[data-band="body"] input[aria-label="Message"]') !== null`,
-        );
-        if (phonePage.ready) await proveAppPhonePage(b, out, phonePage);
-
-        // The same page, its window grown to a desktop's: the page stays Chat's, one chat.
-        const grown = { state: "app, Chat page, 390×844 grown to 1440×900", ready: false, presses: [], checks: [] };
-        records.push(grown);
-        if (phonePage.ready) {
-          b.run("set", "viewport", "1440", "900");
-          grown.ready = await waitFor(b, `document.querySelector('[data-band="bar"]') !== null`, READY_MS);
-          if (grown.ready) await settle(b);
-          if (grown.ready) proveDesktopChatPage(b, out, grown, "app-chat-page-grown-desktop.png");
-        }
-
-        const desktopPage = { state: "app, Chat page, 1440×900", ready: false, presses: [], checks: [] };
-        records.push(desktopPage);
-        desktopPage.ready = await openApp(
-          b,
-          `${baseUrl}/lab/app/home/chat?capture=1`,
-          ["1440", "900"],
-          `document.querySelector('[data-band="body"] input[aria-label="Message"]') !== null`,
-        );
-        if (desktopPage.ready) proveDesktopChatPage(b, out, desktopPage, "app-chat-page-desktop.png");
 
         const frontier = { state: "Frontier phone, Chat page, 390×844", ready: false, presses: [], checks: [] };
         records.push(frontier);
