@@ -4,6 +4,7 @@ import type { NativeRows } from "../../../../../contracts/l3/world-native/schema
 import { entityHomeNamespace } from "../../utils/entity-home";
 import { expeditionDepth, mapDayIndexOf, siteReward, readExpeditionRules } from "../../utils/expeditions";
 import { BOON_MODELS, readBoonPercent } from "./boons";
+import { readOptionalSeasonRow } from "./season-rows";
 
 export const SITE_EFFECT_MODELS = [
   ...BOON_MODELS,
@@ -26,6 +27,9 @@ function readPayPercent(
   const calendar = readExpeditionRules(store, site.game_id);
   if (!calendar) return { unknown: "MISSING_EXPEDITION_RULES" };
   if (expeditionDepth(calendar, { y: site.row }) !== SURFACE_DEPTH) return { known: { percent: 100 } };
+  const rules = readOptionalSeasonRow(store, "BoonRules", { game_id: site.game_id });
+  if (!rules.known) return rules;
+  if (!rules.known.row) return { known: { percent: 100 } };
   const namespace = entityHomeNamespace(site.entity_id);
   const home = [...store.inGame("Structure", site.game_id)].find(
     (row) => row.base.category === StructureType.Realm && entityHomeNamespace(row.entity_id) === namespace,

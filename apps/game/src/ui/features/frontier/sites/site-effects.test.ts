@@ -15,7 +15,7 @@ import { readSiteCard } from "./site-card-plan";
 import { readClearedSite } from "./site-receipt";
 
 const ENTITY = (7n << 32n) + 710n;
-const BOON_DAY = 3;
+const BOON_DAY = 0;
 afterEach(() => setBlockTimestampSource(null));
 
 function effectSite(today: LabBoonDay) {

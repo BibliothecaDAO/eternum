@@ -59,7 +59,7 @@ describe("the race board from native facts", () => {
     const threshold = store.require("DeepRules", { game_id: 1 }).altar_threshold;
     expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.altar])).toEqual([
       [2, 1, 64_000, false, { charge: 0, threshold }],
-      [1, 2, 52_000, true, { charge: 300, threshold }],
+      [1, 2, 52_000, true, { charge: 900, threshold }],
       [3, 3, 28_000, false, { charge: 0, threshold }],
       [4, 4, 9_000, false, { charge: 0, threshold }],
     ]);

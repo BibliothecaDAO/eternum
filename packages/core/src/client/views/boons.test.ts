@@ -100,7 +100,7 @@ it("takes a Farm from 348 to 435 under the Worker's Boon and to 261 under its Ba
 it("adds the Worker's percent to the Doctrine's, 30% to 55%, on a game clock of any speed", () => {
   for (const clock_scale of [1, 12]) {
     const store = realm({ boon: "Worker" }, clock_scale);
-    const rules = release.definition.economy.research.Some;
+    const rules = release.definition.structures.research_rules.Some;
     const level = 3_000 / rules.doctrine_step_bps;
     store.applyFacts([
       { model: "ResearchRules", key: "1", value: { ...rules, game_id: 1 } },
@@ -123,7 +123,7 @@ it("leaves the castle's own labor out of the Worker's percent", () => {
   store.applyFacts([
     {
       model: "ResourceRule",
-      key: "labor",
+      key: `1:${ResourcesIds.Labor}`,
       value: { game_id: 1, resource_type: ResourcesIds.Labor, weight: 0, realm_rate: castle, village_rate: 0 },
     },
   ] as never);
@@ -137,17 +137,17 @@ it("settles each side of dawn at its own rate, days later as at once, and shows 
   store.applyFacts([
     {
       model: "ResourceWeight",
-      key: "weight",
+      key: "1:7",
       value: { game_id: 1, entity_id: 7, capacity: (1n << 128n) - 1n, weight: 0 },
     },
     {
       model: "ResourceBalance",
-      key: "wood",
+      key: `1:7:${ResourcesIds.Wood}`,
       value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wood, balance: 0 },
     },
     {
       model: "ResourceProduction",
-      key: "wood",
+      key: `1:7:${ResourcesIds.Wood}`,
       value: {
         game_id: 1,
         entity_id: 7,

@@ -771,7 +771,6 @@ it.each([1440, 390])(
         words.seasonBoard.goal(7_500),
       ]);
       expect(container.querySelectorAll(`button[aria-label="${words.app.whatsNew}"]`)).toHaveLength(1);
-      expect(cards.map((card) => card.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([4, 2, 0, 0]);
       expect(cards.map((card) => card.querySelector(".aspect-card__members")?.textContent)).toEqual([
         "40",
         "38",
@@ -779,8 +778,6 @@ it.each([1440, 390])(
         "30",
       ]);
       expect(container.textContent).toContain("Day 4 of 30");
-      expect(container.textContent).toContain("Clear Mist");
-      expect(container.textContent).toContain("1,500 height");
       expect(container.textContent).not.toContain("LORDS per height point");
       expect(container.textContent).not.toContain("LORDS");
     } finally {

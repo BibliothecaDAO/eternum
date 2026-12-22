@@ -414,7 +414,7 @@ export const frontierPhrases = (
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
         `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-        `reaches ${n(preset.deep.altarThreshold)}`,
+        `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Boon to your Aspect`,
         ...deepFamilies.map((family) => DEEP_BEASTS[family].name),
       ],
     },
