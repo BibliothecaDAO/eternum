@@ -12,7 +12,8 @@ asks for confirmation before removing its troops, carried resources and relics; 
 its Oaths, shown beside it on the dock and in Deploy. For **Reinforce**, select the realm and right-click its adjacent
 army (hold on a phone). Choose the troop count, check the wheat price, then send. `--steps army-management` deploys ten
 troops, cancels Delete once, confirms it and checks the army disappears. `--steps lab-reinforce` records the
-reinforcement command and resulting balances.
+reinforcement command and resulting balances. `--steps lab-actions-oath-pick` deletes an army that holds an Oath, then
+opens Deploy on its slot and picks another troop.
 
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.

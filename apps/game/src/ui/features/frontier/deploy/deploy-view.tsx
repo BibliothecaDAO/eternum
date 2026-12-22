@@ -173,6 +173,7 @@ const TroopChoices = ({
           type="button"
           className="ui-pick deploy-troop-card"
           aria-label={choice.name}
+          data-deploy-troop=""
           aria-pressed={selected === choice.category}
           onClick={() => onPick(choice.category)}
         >

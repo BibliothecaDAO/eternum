@@ -635,6 +635,62 @@ export function oathPickSteps(full, layer = "Map") {
   ];
 }
 
+const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
+  const sheet = document.querySelector('[data-kit-sheet]');
+  const start = sheet?.querySelector('[data-deploy-start] [role="meter"]');
+  return {
+    place: sheet?.querySelector('[aria-label="Army slots"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
+    troop: sheet?.querySelector('[data-deploy-troop][aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
+    oaths: Number(sheet?.querySelector("[data-deploy-kept-oaths] [data-kept-oaths]")?.dataset.keptOaths ?? 0),
+    stamina: start?.hasAttribute("aria-valuenow") ? Number(start.getAttribute("aria-valuenow")) : null,
+    most: start?.hasAttribute("aria-valuemax") ? Number(start.getAttribute("aria-valuemax")) : null,
+  };
+})())`;
+
+export const deployOnTheKeptPlaceStep = {
+  name: "deploy-on-kept-place",
+  play: async ({ browser, extraScreenshot }) => {
+    const kept = browser.read("Number(document.querySelector('nav [data-kept-oaths]')?.dataset.keptOaths ?? 0)");
+    extraScreenshot("dock-kept-place");
+    browser.read(`(() => {
+      const oaths = document.querySelector('nav [data-kept-oaths]');
+      const deploy = oaths?.closest("button") ?? oaths?.closest('[data-slot-state="open"]')?.querySelector("button");
+      deploy?.setAttribute("data-playtest-kept-place", "");
+      return Boolean(deploy);
+    })()`);
+    const deploy = browser.read(elementAt("[data-playtest-kept-place]"));
+    if (!deploy) return { kept, missing: "the kept place's Deploy" };
+    browser.tap(deploy.offset);
+    const opened = await readUntil(
+      () => browser.read(KEPT_PLACE_ON_DEPLOY),
+      ({ place, stamina }) => place !== null && stamina !== null,
+      SHEET_WAIT_MS,
+    );
+    extraScreenshot("deploy-kept-place");
+    const other = browser.read(elementAt('[data-deploy-troop][aria-pressed="false"]'));
+    if (!other) return { kept, opened, missing: "another troop" };
+    browser.tap(other.offset);
+    const changed = await readUntil(
+      () => browser.read(KEPT_PLACE_ON_DEPLOY),
+      ({ troop }) => troop !== null && troop !== opened.troop,
+      SHEET_WAIT_MS,
+    );
+    return { kept, opened, changed };
+  },
+  verify: ({ played }) =>
+    played.kept > 0 &&
+    played.opened?.oaths === played.kept &&
+    played.opened.stamina < played.opened.most &&
+    played.changed?.troop !== played.opened.troop &&
+    played.changed?.place === played.opened.place &&
+    played.changed.oaths === played.kept
+      ? completed(played)
+      : failed(
+          "An emptied place must keep its bar, its Oaths and the player's choice whatever troop is picked",
+          played,
+        ),
+};
+
 export const elementAt = (selector) => `JSON.stringify((() => {
   const element = document.querySelector(${JSON.stringify(selector)});
   if (!element) return null;
