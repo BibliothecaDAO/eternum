@@ -188,7 +188,14 @@ const COUNTDOWN_WORDS = {
   create: "Create your Realm",
   free: "Free to play",
 } as const;
+const untilOpening = (seconds: number): string => {
+  const days = Math.floor(seconds / 86_400);
+  return days > 0 ? formatCount(days, { one: "day", other: "days" }) : formatDuration(seconds);
+};
 const PRESEASON_WORDS = {
+  opensIn: (seconds: number) => `Opens in ${untilOpening(seconds)}`,
+  seasonOpensIn: (season: number, seconds: number) =>
+    `${sharedWords.seasonName(season)} opens in ${untilOpening(seconds)}`,
   title: (season: number) => `Pre-register for ${sharedWords.seasonName(season)}`,
   line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
   registered: "You are pre-registered",

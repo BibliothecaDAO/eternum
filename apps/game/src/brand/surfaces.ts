@@ -16,7 +16,7 @@ type Surface =
   | { kind: "json"; path: string };
 
 export const BRAND_SURFACES: readonly Surface[] = [
-  { kind: "css", path: "apps/game/index.html", faces: [] },
+  { kind: "css", path: "apps/game/index.html", faces: ["display", "body"] },
   { kind: "css", path: "apps/game/public/404.html", faces: ["display", "body"] },
   // Only precached files load offline, and the faces are not precached.
   { kind: "css", path: "apps/game/public/offline.html", faces: [] },

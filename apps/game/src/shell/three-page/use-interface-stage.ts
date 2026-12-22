@@ -4,7 +4,6 @@ import { canDraw3d, type RendererDeviceLostEvent } from "@/three/renderer-backen
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView, type UiScreen, type UiViewStyle } from "@/three/ui/ui-view";
 import { IS_MOBILE } from "@/ui/config";
-import { releaseRaceScene } from "@/ui/features/frontier/aspect/race-scene";
 
 import { useGraphicsDevice } from "./use-graphics-device";
 
@@ -54,7 +53,6 @@ export const useInterfaceStage = <Stage extends InterfaceStage>(
       setState("blocked");
       return;
     }
-    releaseRaceScene();
     let left = false;
     let mounted: Stage | null = null;
     const failed = (cause: unknown) => {

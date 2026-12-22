@@ -6,7 +6,9 @@ import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
+import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf, prizeLineOf } from "./home-news";
+import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
@@ -33,6 +35,7 @@ const FACTS: HomeFacts = {
   isLinkUnknown: false,
   failure: null,
   play: {
+    word: words.app.play,
     note: home.gameDay(sharedWords.gameModeNames.frontier, 12),
     href: "/islands",
     press: () => follow("/islands"),
@@ -99,7 +102,7 @@ it("gives the whole line of the race where it fits, and less of it where it does
 it("opens the wallet from the LORDS a phone shows, and Settings from its own door", () => {
   stand({});
   expect(links()).toEqual(expect.arrayContaining(["/profile#wallet", "/islands"]));
-  surface.querySelector<HTMLElement>(`button[aria-label="${words.profile.settings}"]`)!.click();
+  surface.querySelector<HTMLElement>(`a[aria-label="${words.profile.settings}"]`)!.click();
   expect(follow).toHaveBeenLastCalledWith("/profile#settings");
 });
 
@@ -151,4 +154,22 @@ it("names a prize's amount once paid, and says it is ready only when the player 
     home.prizeReady,
   );
   expect(prizeLineOf({ ...season, status: "unposted", wallet: null })).toBe(home.prizeOnTheWay);
+});
+
+it("sends a player to pre-register before the season, then to the season they are pre-registered for", () => {
+  const ahead = { season: 2, secondsLeft: 9.5 * 86_400 };
+  const asked = preregistrationPlay({ ...ahead, isRegistered: false });
+  stand({ play: { ...asked, press: () => follow(asked.href) } }, SIZES[0]);
+  expect(asked).toEqual({
+    word: words.preseason.register,
+    note: words.preseason.seasonOpensIn(2, 9 * 86_400),
+    href: NEXT_SEASON_PATH,
+  });
+  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  surface.querySelector<HTMLElement>(`a[href="${NEXT_SEASON_PATH}"]`)!.click();
+  expect(follow).toHaveBeenLastCalledWith(NEXT_SEASON_PATH);
+  expect(preregistrationPlay({ ...ahead, isRegistered: true })).toMatchObject({
+    word: words.seasonNamed(2),
+    href: NEXT_SEASON_PATH,
+  });
 });

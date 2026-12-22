@@ -84,7 +84,6 @@ it("prompts the wallet that holds the linked address, with one transaction and n
 });
 
 it("refuses a wallet that answers with another account, naming the linked address, and signs nothing", async () => {
-  // This browser last opened the linked wallet in Ready's extension, which has since changed account.
   rememberOpened(LINKED, "argentX");
   const ready = installWallet("argentX", { account: OTHER });
   const { container, landed, leave } = await openSend();
@@ -94,7 +93,6 @@ it("refuses a wallet that answers with another account, naming the linked addres
   expect(landed).not.toHaveBeenCalled();
   expect(buttonsOf(container)).toEqual([words.wallet.tryAgain, words.fragmentsPage.walletPay.pick]);
 
-  // The other account's visit does not unseat the linked wallet: the next send refuses it again, and offers no wallets.
   await leave();
   const next = await openSend();
   await payOnceReady(next.container);

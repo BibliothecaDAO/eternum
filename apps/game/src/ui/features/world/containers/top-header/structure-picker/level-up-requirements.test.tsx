@@ -25,8 +25,10 @@ const step = (overrides: Partial<RealmLevelUp>): RealmLevelUp => ({
 });
 
 it("says why a level cannot be taken, that a free one costs nothing, and what the level gives", () => {
-  const html = renderToStaticMarkup(<LevelUpRequirements step={step({ refusal: "Play opens in 3m" })} />);
-  expect(html).toContain("Play opens in 3m");
+  const html = renderToStaticMarkup(
+    <LevelUpRequirements step={step({ refusal: words.preseason.seasonOpensIn(2, 180) })} />,
+  );
+  expect(html).toContain(words.preseason.seasonOpensIn(2, 180));
   expect(html).toContain(words.topBar.nothingToPay);
   expect(html).toContain("City gives 6 buildable plots.");
   expect(html).not.toContain("No upgrade requirements found");

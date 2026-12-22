@@ -2,13 +2,17 @@ import type { BlitzPlace } from "@bibliothecadao/eternum";
 import { formatExact, formatOrdinal } from "@bibliothecadao/types";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
+import { faceOf } from "../season/player-face";
 import { usePlayerLink } from "@/shell/profile/player-route";
-import { button, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { listRow, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
+
+const PLACE_WIDTH = 34;
+const FACE = 36;
 
 interface StandingsWindowProps {
   places: readonly BlitzPlace[];
@@ -26,16 +30,19 @@ export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) 
       body: () =>
         places.map(({ player, points, place }) => {
           const account = `0x${player.toString(16)}`;
+          const { name, portraitUrl } = faceOf(names, account);
           return listRow({
             key: account,
-            title: names.reading(account).text,
-            detail: `${formatExact(points)} ${words.result.points}`,
-            end: [text(formatOrdinal(place), TYPE.strong, TONE.gold)],
+            lead: [
+              text(formatOrdinal(place), TYPE.strong, TONE.gold, { width: PLACE_WIDTH, lines: 1 }),
+              portrait(portraitUrl, player === own, FACE),
+            ],
+            title: name,
+            end: [text(`${formatExact(points)} ${words.result.points}`, TYPE.strong, TONE.ink, { lines: 1 })],
             chosen: player === own,
             press: playerLink(account),
           });
         }),
-      actions: [button(words.close, onClose)],
     }),
   );
   return null;

@@ -2,11 +2,6 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { wordAt } from "../words-table.mjs";
 import { readUntil } from "./wait.mjs";
 
-/**
- * How a player gets into the steps' game: signed in from home as a player is (Sign in, their email, Send code, the
- * code from the mail), then through home's Play and the islands' Enter, with the browser's own clicks.
- */
-
 const POLL_MS = 500;
 const PAGE_WAIT_MS = 30_000;
 const DAY_SUMMARY = "[data-day-end]";
@@ -18,12 +13,6 @@ const EMAIL_FIELD = 'input[autocomplete="email"]';
 const CODE_FIELD = 'input[autocomplete="one-time-code"]';
 export const ENTRY_BUTTON = "[data-playtest-entry]";
 
-/**
- * Signs the profile in from the home page: it shows a signed-in player their nameplate, a signed-out one Sign in,
- * which opens the sign-in window and its email field. The runner reads no mail: it
- * asks for the code on stderr and waits for whoever runs it to write the code to `codeFile`. Returns "kept" or
- * "signed in"; the home page is to be opened again after.
- */
 export async function signInIfSignedOut({ browser, owner, email, baseUrl, codeFile, requireExisting = false }) {
   browser.run(["open", new URL("/", baseUrl).href]);
   const before = await signInState(browser, owner, email, ["signed-in", "signed-out"]);
@@ -39,10 +28,6 @@ export async function signInIfSignedOut({ browser, owner, email, baseUrl, codeFi
   return "signed in";
 }
 
-/**
- * Waits for the home page to answer with one of `awaited`: the signed-in player's nameplate, or Sign in. A test
- * account is never set up by a run: one the window asks to claim a name is refused.
- */
 async function signInState(browser, owner, email, awaited) {
   let state = null;
   const answered = () => (state = browser.read(SIGN_IN_STATE)) === "claim-name" || awaited.includes(state);
@@ -91,10 +76,6 @@ async function waitForSignInCode(owner, email, codeFile) {
   return code;
 }
 
-/**
- * Enters the steps' game as a player does, closing what opens over the page first: home's Play, then the islands' Enter,
- * clicked by the browser as a player's pointer is. Boot is measured from that last click as the page received it.
- */
 export async function enterAsPlayer(browser, owner, timeoutMs, game) {
   // Orders tap tiles at the default zoom's offsets; a zoom an earlier session left in this profile is cleared first.
   const clearedZoom = browser.read(CLEAR_STORED_ZOOM_EXPRESSION);
@@ -105,11 +86,6 @@ export async function enterAsPlayer(browser, owner, timeoutMs, game) {
   return { ...entry, t: click.t, clearedZoom };
 }
 
-/**
- * The link into the steps' game, closing what opens over the page first and walking from home to the islands; a game
- * that is not the one shown is looked for among the island's games. The link is marked as ENTRY_BUTTON for the browser
- * to click.
- */
 export async function findGameEntry(browser, owner, timeoutMs, game) {
   let looked = 0;
   const readEntry = async () => {
@@ -178,7 +154,9 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const PLAY_LINK = 'html[data-screen-holder="place"] a[href="/islands"]:not([data-opening])';
+export const inThePlace = (link) => `html[data-screen-holder="place"] ${link}:not([data-opening])`;
+
+export const PLAY_LINK = inThePlace('a[href="/islands"]');
 
 const showNextGame = (looked) => `JSON.stringify((() => {
   const games = [...document.querySelectorAll('[role="tablist"] [role="tab"]')];
@@ -186,10 +164,6 @@ const showNextGame = (looked) => `JSON.stringify((() => {
   return games.length > 0;
 })())`;
 
-/**
- * Marks the enter step and tags the link into the game for the browser's click: the one whose address names its chain
- * and game (`/g/<chain>/<game>`). Returns the mark with the link's words, or null while no such link is shown.
- */
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {
   const namesGame = (link) => {
     const [, page, chainId, gameId] = link.pathname.split("/");

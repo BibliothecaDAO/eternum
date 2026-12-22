@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { aspects } from "@bibliothecadao/types";
 import { ASPECT_HEX, FONT_FACES, HUD_COLORS, SHELL_COLORS } from "@/tokens";
-import { AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+import { AGE_EMBLEM, AGE_LOCKUP, LINK_PREVIEW, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EMAIL_ART_INPUTS } from "../../../../packages/notifications/src/email-art.gen";
 import { headingFontFile, inputsDigest } from "../../../../packages/notifications/scripts/email-art-inputs.mjs";
 import DISPLAY_FONT from "./display-font.gen.json";
@@ -149,7 +149,12 @@ describe("the brand comes from the Realms Brand Kit v3", () => {
   });
 
   it("serves every face and mark it names", () => {
-    const files = [...fontFiles(), ...Object.values(REALMS_MARK), ...Object.values(AGE_LOCKUP)];
+    const files = [
+      ...fontFiles(),
+      ...Object.values(REALMS_MARK),
+      ...Object.values(AGE_LOCKUP),
+      ...Object.values(AGE_EMBLEM),
+    ];
     expect(files.filter((file) => !existsSync(publicFile(file)))).toEqual([]);
   });
 
