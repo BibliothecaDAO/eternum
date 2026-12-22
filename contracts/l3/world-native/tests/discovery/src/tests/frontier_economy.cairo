@@ -231,7 +231,7 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
             d,
             Command::CreateExplorer(
                 CreateExplorer {
-                    slot: 0,
+                    slot: 2,
                     structure_id: home.entity_id,
                     category: 1,
                     tier: 0,
@@ -282,7 +282,7 @@ fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforceme
                     d,
                     Command::CreateExplorer(
                         CreateExplorer {
-                            slot: 0,
+                            slot: 2,
                             structure_id: home.entity_id,
                             category: 2,
                             tier: 0,
