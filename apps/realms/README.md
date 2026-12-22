@@ -182,6 +182,18 @@ game is no longer open, a redeployed chain's game included, without reading that
 whose every answer was lost until its game closed leaves its code free to grant in the next season. `GET /api/seal-code`
 and each redeem answer say whether the account holds a code and, once granted in an open season, which one.
 
+## Offers that wait for their moment, and the first purchase gift
+
+Every offer, its price and its moment is a row of `config/source/frontier/offers.ts`. Before any price or payment, every
+rail asks `server/shop-admission.ts`, which refuses an offer whose moment has not come (`offer_not_open`) or that is
+already taken (`pack_already_claimed`), read from the game's rows on the shard. A Boon pack is recorded with the game
+day it was bought on (`Boon:12`), so one paid after that day is still delivered for it. A pack whose game ended before
+it arrived is kept for a refund like any other.
+
+An account's first payment, on any rail and for anything, queues a row of `first_purchase_gifts` beside its receipt. The
+minute cron sends the gift once that purchase is delivered, under one id for each account, and the chain gives it once.
+A refunded payment brings none, nor does a redeemed code or an operator's credit.
+
 ## Fragments paid in LORDS
 
 `GET /api/shop/fragments?chain&game&fragments=N` quotes N Fragments (a cent each, priced in LORDS by AVNU, rounded up to
