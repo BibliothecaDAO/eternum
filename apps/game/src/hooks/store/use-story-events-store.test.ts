@@ -78,6 +78,26 @@ describe("story event stream", () => {
     expect(confirmed?.event_id).toBe(overlay?.event_id);
   });
 
+  it.each([
+    ["an attack", "0x111", "0x0", "0x111"],
+    ["an ambush", "0x0", "0x111", "0x111"],
+  ])("gives %s to the player whose army fought", (_, attacker, defender, owner) => {
+    const battle = {
+      model: "BattleEvent",
+      key: "0x1",
+      value: {
+        game_id: 54,
+        attacker_id: 9,
+        defender_id: 7,
+        attacker: { player: attacker, before: "10", after: "0" },
+        defender: { player: defender, before: "10", after: "5" },
+        timestamp: 100,
+        event_position: { block_number: 12, transaction_hash: "0xfeed", transaction_index: 0, event_index: 2 },
+      },
+    };
+    expect(toStreamStoryEvent(battle, scope)!.owner).toBe(owner);
+  });
+
   it("rejects a combat event without its place on the chain", () => {
     expect(() => toStreamStoryEvent({ model: "BattleEvent", key: "0x1", value: { game_id: 54 } }, scope)).toThrow(
       "no event position",

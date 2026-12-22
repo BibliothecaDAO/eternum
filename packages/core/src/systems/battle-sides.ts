@@ -12,7 +12,7 @@ interface FightSides {
 }
 
 export const isAmbush = (battle: Record<string, unknown>): boolean => {
-  const { player } = battleSidesOf(battle).attacker;
+  const player = (battle.attacker as Record<string, unknown> | undefined)?.player;
   return player !== undefined && player !== null && BigInt(String(player)) === 0n;
 };
 

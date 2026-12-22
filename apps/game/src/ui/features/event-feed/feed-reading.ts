@@ -83,11 +83,7 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       };
     }
     case "BattleEvent": {
-      if (isAmbush(payload))
-        return {
-          actor: playerOwner((payload.defender as Record<string, unknown>).player),
-          words: story.presentation.title,
-        };
+      if (isAmbush(payload)) return ownWords(story);
       const attacker = payload.attacker as Record<string, unknown>;
       const defender = payload.defender as Record<string, unknown>;
       const verdict = fightVerdict({ army: BigInt(String(attacker.after)), guard: BigInt(String(defender.after)) });
@@ -127,11 +123,14 @@ export const readFeedStory = (story: ProcessedStoryEvent, store: NativeFactStore
       return { actor, verb, object: { name: buildingName(Number(payload.category), true) } };
     }
     default:
-      return story.presentation.ranked
-        ? { actor: playerOwner(story.owner), words: story.presentation.ranked.title }
-        : { actor: playerOwner(story.owner), words: story.presentation.title, named: ownerNamed(story.presentation) };
+      return ownWords(story);
   }
 };
+
+const ownWords = ({ owner, presentation }: ProcessedStoryEvent): OwnWords =>
+  presentation.ranked
+    ? { actor: playerOwner(owner), words: presentation.ranked.title }
+    : { actor: playerOwner(owner), words: presentation.title, named: ownerNamed(presentation) };
 
 /** A fight is its attacker's act; any other story its owner's. */
 const actorOf = (story: ProcessedStoryEvent): string =>
