@@ -1,7 +1,7 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatOrdinal, FRIEND_GLORY } from "@bibliothecadao/types";
+import { formatDollars, formatOrdinal, FRIEND_GLORY, rankName, StructureType } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ const reads = vi.hoisted(() => ({
   games: [] as Record<string, unknown>[],
   results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
   guardian: null as Error | null,
+  rosters: [] as { data?: { members: Record<string, unknown>[] } }[],
   refetch: vi.fn(),
 }));
 vi.mock("@/shell/herald", async (importOriginal) => ({
@@ -24,7 +25,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
   useDirectory: () => ({ isError: false, isPending: false, data: { games: reads.games } }),
   useRecentResults: () => ({ ...reads.results, refetch: reads.refetch }),
   useLeaderboard: () => ({ data: undefined }),
-  useAllAspectRosters: () => [],
+  useAllAspectRosters: () => reads.rosters,
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -95,6 +96,7 @@ afterEach(async () => {
   reads.games = [];
   reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
   reads.guardian = null;
+  reads.rosters = [];
   reads.refetch.mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -396,4 +398,50 @@ it("says the player could not be read, and reads again", async () => {
   expect(page.textContent).toContain(failureLine("identity"));
   await press(page, words.tryAgain);
   expect(reads.refetch).toHaveBeenCalledTimes(1);
+});
+
+const HAVOC_REALM = {
+  entity_id: 1001,
+  name: "Tultikum",
+  category: StructureType.Realm,
+  level: 1,
+  realm_id: 1,
+  coord_x: 0,
+  coord_y: 0,
+  resources_packed: "0",
+  aspect: 1,
+  has_wonder: false,
+  realm_skin: 0,
+};
+
+it("names the season's Realm before the board has a rank for it, and asks for no other", async () => {
+  reads.games = [{ ...LIVE_SEASON, player_state: { structures: [HAVOC_REALM] } }];
+  const { page } = await openHall();
+  await settled(() => expect(page.textContent).toContain("Tultikum"));
+  expect(page.textContent).toContain(rankName(1));
+  expect(page.textContent).not.toContain(words.season.noRealmYet);
+  expect(buttonSaying(page, words.homeStep.found)).toBeUndefined();
+});
+
+it("asks a player with no Realm this season to create one", async () => {
+  reads.games = [{ ...LIVE_SEASON, player_state: null }];
+  const { page } = await openHall();
+  await settled(() => expect(page.textContent).toContain(words.season.noRealmYet));
+  expect(buttonSaying(page, words.homeStep.found)).toBeDefined();
+});
+
+it("names another player's Realm from its Aspect's roster, and says they have none only once every roster is read", async () => {
+  reads.games = [LIVE_SEASON];
+  reads.rosters = [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0" }] } }, {}];
+  const found = await openHall("/p/qc7af5");
+  await settled(() => expect(found.page.textContent).toContain(canonicalRealm(1).name));
+  await found.leave();
+  reads.rosters = [{ data: { members: [] } }, {}];
+  const waiting = await openHall("/p/qc7af5");
+  await settled(() => expect(waiting.page.textContent).toContain("Rowan"));
+  expect(waiting.page.textContent).not.toContain(words.hall.noRealm);
+  await waiting.leave();
+  reads.rosters = [{ data: { members: [] } }];
+  const none = await openHall("/p/qc7af5");
+  await settled(() => expect(none.page.textContent).toContain(words.hall.noRealm));
 });
