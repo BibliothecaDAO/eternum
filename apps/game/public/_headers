@@ -58,6 +58,8 @@
   Cache-Control: no-cache
 /chat
   Cache-Control: no-cache
+/pre-registration
+  Cache-Control: no-cache
 /terms
   Cache-Control: no-cache
 /privacy

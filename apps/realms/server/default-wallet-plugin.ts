@@ -1,7 +1,13 @@
 import { CONVERT_CALLS_PER_SELL, CONVERT_MAX_SELLS } from "@realms-world/chain";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { Effect } from "effect";
-import { defaultWalletDeployment, defaultWalletSignature, passkeyPublicKeyX } from "@realms-world/identity/wallet";
+import {
+  callsMatch,
+  coSignerReplacement,
+  defaultWalletDeployment,
+  defaultWalletSignature,
+  passkeyPublicKeyX,
+} from "@realms-world/identity/wallet";
 import type { AuthContext, BetterAuthPlugin, Session, User } from "better-auth";
 import { APIError, createAuthEndpoint, getSessionFromCtx, sessionMiddleware } from "better-auth/api";
 import { hash } from "starknet";
@@ -9,12 +15,12 @@ import { z } from "zod";
 
 import { readDefaultWallet, walletDeploymentOf } from "./default-wallets";
 import type { DefaultWalletRow } from "./default-wallets";
-import type { IdentityEnv } from "./env";
 import { PaymasterRefusedError, SponsoredFeeTooHighError, walletExecutionOf } from "./paymaster";
 import { isWalletConvert, type WalletCall } from "./wallet-convert";
 import type { BuiltExecution, GasPayer, Paymaster } from "./paymaster";
 import type { WalletExecution } from "@realms-world/guardian";
 import { claimCancel, isCancel, isSignedByOwner, recordCancel, recoveringWallet, releaseCancel } from "./wallet-cancel";
+import { coSignerOf, pendingReplacement, withCurrentCoSigner, type CoSignerServices } from "./wallet-co-signer";
 import { changeWallet, deliverWalletNotices, linkFirstWallet, spendSignInCode } from "./wallet-changes";
 import type { SendWalletNotice } from "./wallet-changes";
 import {
@@ -34,7 +40,8 @@ interface DefaultWalletOptions {
   /** The environment chain's id, as a hex felt. */
   chainId: string;
   db: D1Database;
-  guardian: Pick<IdentityEnv["GUARDIAN"], "publicKey" | "signWalletExecution">;
+  guardian: CoSignerServices["guardian"];
+  isCoSigner: CoSignerServices["isCoSigner"];
   /** Sends pay their own fee through it; recovery steps need its sponsor key, refused loudly without one. */
   paymaster: Paymaster;
   sponsoredTokens: readonly string[];
@@ -95,7 +102,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
   const requireWallet = async (ctx: SignedInContext) => {
     const row = await readDefaultWallet(options.db, realmsIdOf(ctx));
     if (!row) throw new APIError("NOT_FOUND", { message: "NO_DEFAULT_WALLET" });
-    return row;
+    return withCurrentCoSigner(options, row);
   };
   /** A sponsored step needs our key; without it the step is refused, loudly, before anything is spent. */
   const requireSponsor = (step: SponsoredKind | null) => {
@@ -116,7 +123,8 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     if (existing) return { row: existing, record: [] };
     if (!passkey) throw new APIError("BAD_REQUEST", { message: "PASSKEY_REQUIRED" });
     const owner = { origin, rpId, publicKeyX: publicKeyXOf(passkey.publicKey) };
-    const { address } = defaultWalletDeployment(owner, await options.guardian.publicKey(), realmsId);
+    const replacement = await options.guardian.replacementKey();
+    const { address } = defaultWalletDeployment(owner, replacement ?? (await options.guardian.publicKey()), realmsId);
     const row: DefaultWalletRow = {
       realms_id: realmsId,
       address,
@@ -125,6 +133,8 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
       public_key_x: owner.publicKeyX,
       origin,
       rp_id: rpId,
+      deploy_guardian_key: replacement,
+      guardian_key: replacement,
     };
     return { row, record: [recordWallet(row)] };
   };
@@ -132,8 +142,8 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
   const recordWallet = (row: DefaultWalletRow) =>
     options.db
       .prepare(
-        `INSERT INTO default_wallets (realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id, created_at)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM "user" WHERE "realmsId" = ?1 AND address = ?2)`,
+        `INSERT INTO default_wallets (realms_id, address, deploy_key_x, credential_id, public_key_x, origin, rp_id, created_at, deploy_guardian_key, guardian_key)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE EXISTS (SELECT 1 FROM "user" WHERE "realmsId" = ?1 AND address = ?2)`,
       )
       .bind(
         row.realms_id,
@@ -144,6 +154,8 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         row.origin,
         row.rp_id,
         Date.now(),
+        row.deploy_guardian_key,
+        row.guardian_key,
       );
 
   /**
@@ -165,7 +177,11 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
   };
 
   const sponsoredTokens = new Set(options.sponsoredTokens.map(BigInt));
-  const sponsoredStepOf = (row: DefaultWalletRow, calls: WalletCall[]): SponsoredKind | null => {
+  const isReplacement = async (row: DefaultWalletRow, calls: WalletCall[]) => {
+    const pending = await pendingReplacement(options, row);
+    return pending !== null && callsMatch(calls, [coSignerReplacement(row.address, pending.from, pending.to)], null);
+  };
+  const sponsoredStepOf = async (row: DefaultWalletRow, calls: WalletCall[]): Promise<SponsoredKind | null> => {
     const [only, ...others] = calls;
     const single = only !== undefined && others.length === 0;
     if (!calls.some((call) => BigInt(call.to) === BigInt(row.address)))
@@ -173,6 +189,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         isWalletConvert(calls, sponsoredTokens)
         ? "send"
         : null;
+    if (await isReplacement(row, calls)) return "replacement";
     throw new APIError("FORBIDDEN", { message: "WALLET_SELF_CALL" });
   };
 
@@ -181,11 +198,13 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     row: DefaultWalletRow,
     execution: NonNullable<ReturnType<typeof walletExecutionOf>>,
     ownerSignature: string[],
-  ) =>
-    defaultWalletSignature(ownerSignature, {
-      publicKey: await options.guardian.publicKey(),
-      ...(await options.guardian.signWalletExecution(options.chainId, row.address, execution)),
+  ) => {
+    const publicKey = await coSignerOf(options, row);
+    return defaultWalletSignature(ownerSignature, {
+      publicKey,
+      ...(await options.guardian.signWalletExecution(options.chainId, row.address, execution, publicKey)),
     });
+  };
 
   const submit = async (
     row: DefaultWalletRow,
@@ -208,7 +227,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
 
   const buildSend = async (ctx: SignedInContext, asked: AskedCalls, calls: WalletCall[]) => {
     const row = await requireWallet(ctx);
-    const step = sponsoredStepOf(row, calls);
+    const step = await sponsoredStepOf(row, calls);
     requireSponsor(step);
     if (step && (await freeSponsoredSteps(options.db, row.realms_id, step)) < 1) throw stepsSpent(step);
     return options.paymaster.build(row.address, asked, await pendingDeployment(row), payerOf(step));
@@ -220,7 +239,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     });
     if (!row) throw new APIError("FORBIDDEN", { message: "CANCEL_REFUSED" });
     requireSponsor("recovery");
-    return row;
+    return withCurrentCoSigner(options, row);
   };
 
   const buildCancel = async (calls: AskedCalls) => {
@@ -253,7 +272,11 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         { method: "GET", use: [sessionMiddleware] },
         async (ctx) => {
           const row = await readDefaultWallet(options.db, realmsIdOf(ctx));
-          return ctx.json({ wallet: row ? viewOf(row) : null });
+          if (!row) return ctx.json({ wallet: null });
+          const current = await withCurrentCoSigner(options, row);
+          return ctx.json({
+            wallet: { ...viewOf(current), coSignerReplacement: await pendingReplacement(options, current) },
+          });
         },
       ),
       createDefaultWallet: createAuthEndpoint(
@@ -298,7 +321,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
           if (isCancel(execution.calls))
             return ctx.json({ transactionHash: await sendCancel(typedData, execution, ctx.body.ownerSignature) });
           const row = await requireWallet(await signedIn(ctx));
-          const step = sponsoredStepOf(row, execution.calls);
+          const step = await sponsoredStepOf(row, execution.calls);
           requireSponsor(step);
           if (step && !(await countSponsoredStep(options.db, row.realms_id, execution.nonce, step)))
             throw stepsSpent(step);
@@ -356,6 +379,7 @@ const publicKeyXOf = (spki: string): string => {
 const SPONSOR_REFUSALS = {
   recovery: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
   send: { unavailable: "SEND_UNAVAILABLE", spent: "SEND_CAP_REACHED" },
+  replacement: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
 } satisfies Record<SponsoredKind, { unavailable: string; spent: string }>;
 
 const stepsSpent = (step: SponsoredKind) =>

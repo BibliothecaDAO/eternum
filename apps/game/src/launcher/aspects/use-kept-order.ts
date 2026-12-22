@@ -1,10 +1,10 @@
-import { type AspectId, catalogOrder, ordersOfAspect } from "@bibliothecadao/types";
+import { type AspectId, ordersOfAspect } from "@bibliothecadao/types";
 import { IdentityRequestError, type OrderIntent } from "@realms-world/identity";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { orderIntentKey, useOrderIntent } from "@/shell/play/order-intent";
+import { orderIntentKey, registeredPlayers, useOrderIntent } from "@/shell/play/order-intent";
 import { useJoinedShare } from "@/shell/share/own-shares";
 import { aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
 
@@ -43,13 +43,16 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
     setAsked({ aspect, picked: own === aspect ? kept : null });
   };
   const send = () => asked?.picked != null && keep.mutate(asked.picked);
+  const chosen =
+    owner === null || joined.status === "loading"
+      ? own
+      : preselectedAspect(own, offered, members && membersOfAspect(members));
   const choice: AspectChoice = {
-    chosen:
-      owner === null || joined.status === "loading"
-        ? own
-        : preselectedAspect(own, offered, members && membersOfAspect(members)),
+    chosen,
     offered: own === null ? offered : null,
     choose: signIn ?? (members === null ? null : open),
+    order: kept,
+    members: members && membersOfAspect(members),
   };
   const window: OrderWindowFacts | null = asked && {
     ...asked,
@@ -62,7 +65,9 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
   return {
     choice,
     window,
-    keptName: kept === null ? null : catalogOrder(kept).fullOrderName,
+    registered: members && registeredPlayers(members),
+    ask: signIn ?? (() => chosen !== null && members !== null && open(chosen)),
+    isKept: kept !== null,
     failure: failed && { error: failed.error, retry: () => void failed.refetch() },
     inviteRetry: joined.status === "failed" ? joined.retry : null,
   };

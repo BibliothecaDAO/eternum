@@ -32,6 +32,7 @@ import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
 const LabApp = lazyComponent(() => import("./lab/lab-app"), "LabApp");
 const LabGameRoute = lazyComponent(() => import("./lab/game/lab-game-route"), "LabGameRoute");
 // Reading matter loads on demand, so the cold path carries no post or legal text.
+const PreregistrationRulesPage = lazyComponent(() => import("./shell/legal"), "PreregistrationRulesPage");
 const TermsPage = lazyComponent(() => import("./shell/legal"), "TermsPage");
 const PrivacyPage = lazyComponent(() => import("./shell/legal"), "PrivacyPage");
 const AccountDeletionPage = lazyComponent(() => import("./shell/legal"), "AccountDeletionPage");
@@ -75,6 +76,14 @@ export const appRoutes = (
       <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
       <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
       <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
+      <Route
+        path={SHELL_ROUTE_PATHS["preregistration-rules"].slice(1)}
+        element={
+          <LazyRoute>
+            <PreregistrationRulesPage />
+          </LazyRoute>
+        }
+      />
       <Route
         path={SHELL_ROUTE_PATHS.terms.slice(1)}
         element={
