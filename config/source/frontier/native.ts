@@ -54,10 +54,12 @@ export const researchRowIds = {
   oathSlots: research.OATH_SLOTS_RESEARCH,
   stamina: research.STAMINA_RESEARCH,
   rations: research.RATIONS_RESEARCH,
+  homecoming: research.HOMECOMING_RESEARCH,
 } satisfies Record<keyof typeof seasonOneDesign.research.rows, number>;
 
 const researchRules = {
   firstEssence: seasonOneDesign.research.firstEssence,
+  homecomingStepBps: seasonOneDesign.research.homecomingStepPercent * 100,
   rows: (Object.keys(researchRowIds) as (keyof typeof researchRowIds)[]).map((name) => ({
     row: researchRowIds[name],
     ...seasonOneDesign.research.rows[name],

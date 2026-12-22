@@ -13,6 +13,9 @@ pub fn bring_home(_home: ResourceKey, _haul: ResourceAmount, stored: u128, _time
 }
 
 #[inline(always)]
+pub fn send_troops_home(_home: ResourceKey, _day: u64, _survivors: Span<ResourceAmount>) {}
+
+#[inline(always)]
 pub fn unload_cart(
     _key: ResourceKey, _resource_type: u8, ref store: SettledResource, _unit_weight: u128, _timestamp: u64,
 ) {}

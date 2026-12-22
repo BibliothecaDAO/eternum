@@ -66,6 +66,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::resources::RealmHomecoming",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "knights", type: "core::integer::u128" },
+      { name: "archers", type: "core::integer::u128" },
+      { name: "scouts", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::production::ProductionRecipe",
     members: [
       { name: "simple_output", type: "core::integer::u64" },
@@ -230,6 +240,7 @@ export const factWireTypes = [
     name: "world_native::research::ResearchRules",
     members: [
       { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
+      { name: "homecoming_step_bps", type: "core::integer::u16" },
       { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
     ],
   },
@@ -1315,6 +1326,13 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "No haul waits at this realm's gate.",
       };
+    if (row.name === "RealmHomecoming")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No troops ever came home to this realm at nightfall.",
+      };
     if (row.name === "ArmyStamina")
       row.absence = {
         parent: "ExplorerTroops",
@@ -1815,6 +1833,12 @@ export function defineFactModels({ struct, model: declare }) {
       "game",
       [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
       struct("resources::RealmCart"),
+    ),
+    model(
+      "RealmHomecoming",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmHomecoming"),
     ),
     model(
       "ResearchPrice",

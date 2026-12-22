@@ -120,6 +120,7 @@ export const nativeResearchConstants = {
   "OATH_SLOTS_RESEARCH": 4,
   "STAMINA_RESEARCH": 5,
   "RATIONS_RESEARCH": 6,
+  "HOMECOMING_RESEARCH": 9,
   "OATH_SLOTS_FIRST": 1,
   "STOREROOM": 2,
   "WORKSHOP": 25,

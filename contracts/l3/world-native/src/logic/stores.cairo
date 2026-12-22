@@ -1,6 +1,7 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::{
-    CART_RESOURCES, RealmCart, RealmCartTrait, ResourceAmount, ResourceKey, SettledResource, has_castle_limit,
+    CART_RESOURCES, RealmCart, RealmCartTrait, RealmHomecoming, ResourceAmount, ResourceKey, SettledResource,
+    has_castle_limit,
 };
 
 #[inline(always)]
@@ -119,4 +120,47 @@ fn write_cart(key: ResourceKey, cart: RealmCart) {
         )
     };
     crate::logic::structures::StructureState::emit(event);
+}
+
+pub fn send_troops_home(home: ResourceKey, day: u64, survivors: Span<ResourceAmount>) {
+    if survivors.is_empty() {
+        return;
+    }
+    crate::resources::IRealmStoresDispatcherTrait::bring_troops_home(
+        crate::resources::IRealmStoresLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(home.game_id, crate::slots::RESOURCES),
+        },
+        home,
+        day,
+        survivors,
+    );
+}
+
+pub fn homecoming(home: ResourceKey, day: u64) -> RealmHomecoming {
+    let (stored_day, knights, archers, scouts) = crate::state::read()
+        .resources
+        .homecomings
+        .read((home.game_id, home.entity_id));
+    if stored_day == day {
+        RealmHomecoming { day, knights, archers, scouts }
+    } else {
+        RealmHomecoming { day, knights: 0, archers: 0, scouts: 0 }
+    }
+}
+
+pub fn write_homecoming(home: ResourceKey, returned: RealmHomecoming) {
+    let RealmHomecoming { day, knights, archers, scouts } = returned;
+    crate::state::write().resources.homecomings.write((home.game_id, home.entity_id), (day, knights, archers, scouts));
+    let mut values = array![];
+    returned.serialize(ref values);
+    crate::logic::structures::StructureState::emit(
+        crate::logic::structures::StructureState::Event::RowSet(
+            crate::events::RowSet {
+                version: 1,
+                model: 'RealmHomecoming',
+                keys: array![home.game_id.into(), home.entity_id.into()].span(),
+                values: values.span(),
+            },
+        ),
+    );
 }

@@ -11,6 +11,7 @@ pub const LORE_RESEARCH: u8 = 3;
 pub const OATH_SLOTS_RESEARCH: u8 = 4;
 pub const STAMINA_RESEARCH: u8 = 5;
 pub const RATIONS_RESEARCH: u8 = 6;
+pub const HOMECOMING_RESEARCH: u8 = 9;
 pub const OATH_SLOTS_FIRST: u8 = 1;
 
 // Building categories used by construction and research.

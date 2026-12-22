@@ -177,6 +177,7 @@ function buildResearchRules(
 ) {
   return {
     first_essence: rules.firstEssence.map((essence) => scaled(essence, precision)),
+    homecoming_step_bps: rules.homecomingStepBps,
     rows: rules.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
       row,
       opens_at: opensAt,

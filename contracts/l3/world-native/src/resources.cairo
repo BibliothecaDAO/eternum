@@ -138,9 +138,37 @@ pub impl RealmCartImpl of RealmCartTrait {
     }
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct RealmHomecoming {
+    pub day: u64,
+    pub knights: u128,
+    pub archers: u128,
+    pub scouts: u128,
+}
+
+#[generate_trait]
+pub impl RealmHomecomingImpl of RealmHomecomingTrait {
+    fn joined_by(self: RealmHomecoming, troop: u8, count: u128) -> RealmHomecoming {
+        let [knights, archers, _] = TROOP_STORE_KINDS;
+        if troop == knights {
+            RealmHomecoming { knights: self.knights + count, ..self }
+        } else if troop == archers {
+            RealmHomecoming { archers: self.archers + count, ..self }
+        } else {
+            RealmHomecoming { scouts: self.scouts + count, ..self }
+        }
+    }
+}
+
+pub fn troops_coming_home(survivors: u128, level: u16, step_bps: u16) -> u128 {
+    let share = core::cmp::min(Into::<u16, u128>::into(level) * step_bps.into(), 10000);
+    survivors / RESOURCE_PRECISION * share / 10000 * RESOURCE_PRECISION
+}
+
 #[starknet::interface]
-pub trait ICartUnloading<T> {
+pub trait IRealmStores<T> {
     fn unload_cart(ref self: T, key: ResourceKey, timestamp: u64);
+    fn bring_troops_home(ref self: T, home: ResourceKey, day: u64, survivors: Span<ResourceAmount>);
 }
 
 #[derive(Copy, Drop)]

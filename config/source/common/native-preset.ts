@@ -54,6 +54,7 @@ export interface NativePreset {
   };
   researchRules: null | {
     firstEssence: readonly number[];
+    homecomingStepBps: number;
     rows: readonly { row: number; opensAt: number; lastLevel: number; ladder: boolean }[];
   };
   natureGains: null | readonly { place: number; building: number; gainBps: number }[];
