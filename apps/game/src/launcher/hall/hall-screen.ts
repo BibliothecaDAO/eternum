@@ -33,7 +33,7 @@ import { serviceFailure } from "../windows/service-failure";
 import type { HallTab } from "./hall-tabs";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
 import type { HallVisitor } from "./use-hall-visitor";
-import type { HallWalletView, WalletLine } from "./use-hall-wallet";
+import type { BackupRow, BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
@@ -50,6 +50,7 @@ export interface HallLinks {
   showRealms: () => void;
   linkWallet: (() => void) | null;
   sendLords: (() => void) | null;
+  changeBackup: () => void;
   invite: () => void;
   askCode: () => void;
   createRealm: () => void;
@@ -323,7 +324,7 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   );
 };
 
-const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren => [
+const walletBody = (view: HallWalletView, { linkWallet, changeBackup }: HallLinks): UiChildren => [
   row(
     [
       figure({
@@ -349,6 +350,7 @@ const walletBody = (view: HallWalletView, { linkWallet }: HallLinks): UiChildren
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
+  view.backup && backupRow(view.backup, changeBackup),
   ...view.gifts.map((gift) => giftRow(gift, view.copying)),
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
   view.linesUnread && serviceFailure("purchases", view.linesUnread),
@@ -384,6 +386,15 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
         : button(words.transaction, () => void window.open(transactionUrl, "_blank", "noopener,noreferrer")),
   });
 };
+
+const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
+  listRow({
+    key: "backup-wallet",
+    lead: [icon(iconUrl("lock"), ROW_ICON)],
+    title: words.wallet.backup.title,
+    detail: wallet === null ? undefined : shortAddress(wallet),
+    controls: [button(wallet === null ? words.wallet.backup.add : words.wallet.backup.remove, change)],
+  });
 
 const walletLine = (line: WalletLine): UiBox =>
   listRow({

@@ -961,7 +961,7 @@ export const LAB_DOORWAYS = {
   ended: doorwayView({ source: "boot", phase: "ready", audience: "player", ended: true }),
 } satisfies Record<string, DoorwayView>;
 
-const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
+export const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 
 export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   starknet: true,

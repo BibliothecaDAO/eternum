@@ -138,6 +138,7 @@ const LAB_WINDOW_SWEEP = {
   send: "window-send",
   prizes: "window-prizes",
   recovery: "window-recovery",
+  backup: "window-backup",
   code: "window-code",
   invite: "window-invite",
 } as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["opens"]>, PanelSweepId>;

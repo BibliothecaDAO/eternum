@@ -165,12 +165,17 @@ const feeTokenSpentBy = (calls: AskedCall[]) =>
 /** ERC-20 entrypoints whose second and third arguments are LORDS leaving the wallet: sent, or approved for a pull. */
 const SPENDING = new Set(["transfer", "approve"]);
 
+export interface WalletChangeProof {
+  backupProof?: string;
+}
+
 export const sendFromDefaultWallet = async (
   wallet: DefaultWallet,
   prepared: TypedData,
   provider: ProviderInterface,
   onSigned: (hash: string) => void,
   closed: AbortSignal,
+  change?: WalletChangeProof,
 ): Promise<WalletSendOutcome> => {
   // Its panel closed while the send was prepared again: no passkey opens for a payment no one is looking at.
   if (closed.aborted) return { kind: "abandoned" };
@@ -182,6 +187,7 @@ export const sendFromDefaultWallet = async (
     ownerSignature: null,
     hash: null,
     at: Date.now(),
+    ...(change && { once: true }),
   } as const;
   rememberUncertain(asked);
   let ownerSignature: string[];
@@ -192,7 +198,7 @@ export const sendFromDefaultWallet = async (
     forgetUncertain(wallet.address);
     throw error;
   }
-  return submitSigned({ ...asked, ownerSignature }, provider, onSigned, "first");
+  return submitSigned({ ...asked, ownerSignature }, provider, onSigned, "first", change?.backupProof);
 };
 
 /**
@@ -206,6 +212,7 @@ export const submitSigned = async (
   provider: ProviderInterface,
   onSigned: (hash: string) => void,
   submission: "first" | "again",
+  backupProof?: string,
 ): Promise<WalletSendOutcome> => {
   rememberUncertain(send);
   let sent: string;
@@ -213,6 +220,7 @@ export const submitSigned = async (
     sent = await identityClient.executeDefaultWalletCall(
       send.execution as unknown as Record<string, unknown>,
       send.ownerSignature,
+      backupProof,
     );
   } catch (error) {
     if (!isProvenNotSent(error)) return { kind: "unconfirmed" };

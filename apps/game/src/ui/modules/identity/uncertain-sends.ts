@@ -15,6 +15,7 @@ export interface UncertainSend {
   ownerSignature: string[] | null;
   hash: string | null;
   at: number;
+  once?: boolean;
 }
 
 /** A default wallet's send its passkey has signed: the one that can be submitted, again if its answer was lost. */

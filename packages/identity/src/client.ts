@@ -151,6 +151,18 @@ const preparedWalletCallSchema = Schema.Struct({
   fee: Schema.NullOr(Schema.Struct({ estimated: Schema.String, max: Schema.String })),
 });
 export type PreparedWalletCall = typeof preparedWalletCallSchema.Type;
+const walletStandingSchema = Schema.Struct({
+  backup: Schema.NullOr(Schema.String),
+  backupPage: Schema.NullOr(Schema.String),
+  escape: Schema.Struct({
+    status: Schema.Literals(["none", "waiting", "ready", "expired"]),
+    kind: Schema.NullOr(Schema.Literals(["recovery", "backup"])),
+    readyAt: Schema.NullOr(Schema.Number),
+  }),
+  coSignerReplacement: Schema.NullOr(Schema.Struct({ from: Schema.String, to: Schema.String })),
+  takenOver: Schema.Boolean,
+});
+export type WalletStanding = typeof walletStandingSchema.Type;
 export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
@@ -163,6 +175,7 @@ export const STANDING_PROMPTS = [
   "starknet-bunker-ask",
   "whats-new",
   "partner-check",
+  "backup-offer",
 ] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
@@ -822,6 +835,11 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
         decode(Schema.Struct({ wallet: defaultWalletSchema })),
       )
     ).wallet;
+  const readWalletStanding = async (): Promise<WalletStanding> =>
+    readJson(
+      await request("/auth/wallet/default/standing", { method: "GET", cache: "no-store" }),
+      decode(walletStandingSchema),
+    );
   /** The outside execution of these calls as the paymaster built it, with the fee it pays (PreparedWalletCall). */
   const buildDefaultWalletCall = async (calls: WalletCallRequest[]): Promise<PreparedWalletCall> =>
     readJson(
@@ -829,12 +847,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
       decode(preparedWalletCallSchema),
     );
   /** Sends the signed execution through the paymaster; its transaction hash. */
-  const executeDefaultWalletCall = async (typedData: Record<string, unknown>, ownerSignature: string[]) =>
+  const executeDefaultWalletCall = async (
+    typedData: Record<string, unknown>,
+    ownerSignature: string[],
+    backupProof?: string,
+  ) =>
     (
       await readJson(
         await request("/auth/wallet/default/execute", {
           method: "POST",
-          body: JSON.stringify({ typedData, ownerSignature }),
+          body: JSON.stringify({ typedData, ownerSignature, ...(backupProof ? { backupProof } : {}) }),
         }),
         decode(Schema.Struct({ transactionHash: Schema.String })),
       )
@@ -1163,6 +1185,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     socialSignInUrl,
     approveDeviceChange,
     readDefaultWallet,
+    readWalletStanding,
     createDefaultWallet,
     buildDefaultWalletCall,
     executeDefaultWalletCall,

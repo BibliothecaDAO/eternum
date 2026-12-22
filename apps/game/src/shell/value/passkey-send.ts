@@ -17,6 +17,7 @@ import {
   sendFromDefaultWallet,
   submitSigned,
   type PreparedSend,
+  type WalletChangeProof,
   type WalletFee,
 } from "@/ui/modules/identity/wallet-send";
 
@@ -57,7 +58,7 @@ export const useSendAgain = (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const send = uncertain.state.kind === "pending" ? uncertain.state.send : null;
-  const ownerSignature = send?.ownerSignature ?? null;
+  const ownerSignature = send && !send.once ? send.ownerSignature : null;
   const submit = async () => {
     if (!send || !ownerSignature) return;
     setBusy(true);
@@ -90,6 +91,7 @@ export interface PasskeySendAsk {
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
   lordsBought?: bigint;
+  change?: WalletChangeProof;
 }
 
 export const usePasskeySend = ({
@@ -99,6 +101,7 @@ export const usePasskeySend = ({
   onSent,
   onUnconfirmed,
   lordsBought = 0n,
+  change,
 }: PasskeySendAsk) => {
   const prepared = useRef<{ send: Promise<PreparedSend>; at: number } | null>(null);
   const panelClosed = usePanelClosed();
@@ -140,6 +143,7 @@ export const usePasskeySend = ({
           onSent?.(hash);
         },
         closed,
+        change,
       );
       if (sent.kind === "abandoned") return;
       if (sent.kind === "landed") return onLanded();
@@ -149,7 +153,7 @@ export const usePasskeySend = ({
       setState(
         cause instanceof FeeRoomShortError
           ? { kind: "ready" }
-          : { kind: "failed", line: failureSentence("send", cause) },
+          : { kind: "failed", line: failureSentence(change ? "wallet-change" : "send", cause) },
       );
     }
     prepared.current = null;

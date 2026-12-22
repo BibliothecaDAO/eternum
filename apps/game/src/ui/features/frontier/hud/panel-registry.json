@@ -806,6 +806,19 @@
       "action": "lab-only"
     }
   },
+  "window-backup": {
+    "label": "Backup wallet",
+    "category": "shell-modal",
+    "viewports": ["desktop", "phone"],
+    "selector": "[role='dialog']",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/wallet-ready/window/backup"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
   "window-code": {
     "label": "Have a code",
     "category": "shell-modal",

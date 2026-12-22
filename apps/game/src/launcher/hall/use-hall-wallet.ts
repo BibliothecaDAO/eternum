@@ -1,7 +1,10 @@
 import { formatShort } from "@bibliothecadao/types";
+import type { WalletStanding } from "@realms-world/identity";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useWalletStanding } from "@/hooks/context/wallet-standing";
 import { useCopy } from "@/hooks/use-copy";
+import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
 import { useDirectory } from "@/shell/herald";
 import { type GiftedSealCode, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { useAccountHistory } from "@/shell/profile/account-history";
@@ -21,10 +24,15 @@ import { useReportedFailure } from "../windows/service-failure";
 
 export type WalletLine = (AccountHistoryRow & { kind: "credit" }) | (PurchaseRow & { kind: "purchase" });
 
+export interface BackupRow {
+  wallet: string | null;
+}
+
 export interface HallWalletView {
   lords: string | null;
   fragments: string | null;
   hasWallet: boolean;
+  backup: BackupRow | null;
   unread: (() => void) | null;
   reward: SeasonRewardState | null;
   lines: readonly WalletLine[] | null;
@@ -36,6 +44,7 @@ export interface HallWalletView {
 export const useHallWallet = (owner: string): HallWalletView => {
   const identity = useIdentitySession();
   const { payer, failed, retry } = usePayer();
+  const { standing } = useWalletStanding();
   const { lords } = useLordsBalance(payer ?? null);
   const games = useDirectory().data?.games ?? [];
   const history = useAccountHistory(identity.status === "signed-in" ? owner : null);
@@ -48,6 +57,7 @@ export const useHallWallet = (owner: string): HallWalletView => {
     lords: lords === null ? null : lordsShortTextOf(lords),
     fragments: fragments === null ? null : formatShort(fragments),
     hasWallet: Boolean(payer),
+    backup: backupRowOf(standing),
     unread: failed ? retry : null,
     reward,
     lines: history.data
@@ -60,4 +70,10 @@ export const useHallWallet = (owner: string): HallWalletView => {
     gifts,
     copying,
   };
+};
+
+const backupRowOf = (standing: WalletStanding | undefined): BackupRow | null => {
+  if (!standing || standing.takenOver) return null;
+  if (standing.backup !== null) return { wallet: standing.backup };
+  return standing.backupPage !== null && opensThirdPartySignIn() ? { wallet: null } : null;
 };
