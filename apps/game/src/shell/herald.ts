@@ -18,10 +18,7 @@ import { fetchDirectory, fetchDirectoryHistory, type DirectoryEntry } from "@/ru
 import { requireOpenShard } from "@/runtime/world/shards";
 import { fetchApi } from "@/runtime/app-api";
 
-import { seasonOnePlayersQuery } from "@/services/identity/season-one-players";
-
 import { archivedSeason } from "./season-tab/archive/archive";
-import { isSeasonOne, seasonOneOf, seasonOneRoster } from "./season-tab/archive/season-one";
 import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 
 /** A directory entry with the shard it came from, so the shell can address the game as (chain id, game id). */
@@ -215,26 +212,6 @@ export const useRecentResults = (
     staleTime: 30_000,
   });
 
-const isOnChain = (game: DirectoryGame): boolean => !isSeasonOne(gameRefOf(game));
-
-const useSeasonOneRow = () => {
-  const identity = useIdentitySession();
-  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
-  const players = useQuery({ ...seasonOnePlayersQuery(realmsId), enabled: realmsId !== null });
-  const reading = identity.status === "loading" || (realmsId !== null && players.isPending);
-  return { row: players.data?.own ?? null, reading };
-};
-
-export const useSeasonOne = (): DirectoryGame => {
-  const { row } = useSeasonOneRow();
-  return useMemo(() => seasonOneOf(row), [row]);
-};
-
-export const useOwnSeasonOne = (): DirectoryGame | undefined => {
-  const { row, reading } = useSeasonOneRow();
-  return useMemo(() => (reading ? undefined : seasonOneOf(row)), [row, reading]);
-};
-
 /** Every settled game on the shards we list, newest first, followed to its last page: where a season that ended lives. */
 export const useSettledGames = () => {
   const identity = useIdentitySession();
@@ -247,11 +224,7 @@ export const useSettledGames = () => {
     enabled: realmsId !== null,
     staleTime: 60_000,
   });
-  const seasonOne = useSeasonOne();
-  const data = useMemo(
-    () => everyone.data && [seasonOne, ...withOwnEntries(everyone.data, own.data ?? []).filter(isOnChain)],
-    [everyone.data, own.data, seasonOne],
-  );
+  const data = useMemo(() => everyone.data && withOwnEntries(everyone.data, own.data ?? []), [everyone.data, own.data]);
   return { ...everyone, data };
 };
 
@@ -330,13 +303,7 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => useQuery
 export const useLeaderboards = (games: readonly DirectoryGame[]) =>
   useQueries({ queries: games.map(leaderboardQueryOptions) });
 
-const savedAspectRoster = (ref: GameRef, aspect: AspectId): HeraldAspectRoster => {
-  const members = seasonOneRoster(aspect);
-  return { game_id: String(ref.gameId), aspect, total: members.length, offset: 0, limit: members.length, members };
-};
-
 export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
-  if (isSeasonOne(ref)) return savedAspectRoster(ref, aspect);
   const shard = await requireOpenShard(ref.chainId);
   const pageFrom = (offset: number) =>
     readHerald(shard.url, "aspectMembers", { id: ref.gameId, aspect_id: aspect, offset, limit: ROSTER_PAGE_LIMIT });

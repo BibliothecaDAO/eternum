@@ -14,7 +14,6 @@ import { type AspectSeasonGame, gameRefOf } from "../herald";
 import { Loading } from "../loading";
 import { aspectRaceStandings, seasonDaysOf, seasonEnded, seasonPlayerAspect, seasonTitle } from "../season";
 import { CardTile } from "../share/card-tile";
-import { isSeasonOne } from "./archive/season-one";
 import { AspectBurst } from "./aspect-burst";
 import {
   hasDeeds,
@@ -57,7 +56,6 @@ export const SeasonRaceRecap = ({
         )
       }
       ended={seasonEnded(game)}
-      note={isSeasonOne(gameRefOf(game)) ? words.recap.seasonOneScale : undefined}
       title={title}
       gameRef={gameRefOf(game)}
       actions={actions(home !== null)}

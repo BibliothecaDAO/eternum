@@ -155,7 +155,6 @@ export const RecapStage = ({
   label,
   heading,
   ended,
-  note,
   title,
   gameRef,
   deck,
@@ -165,7 +164,6 @@ export const RecapStage = ({
   children,
 }: {
   label: string;
-  note?: string;
   heading: ReactNode;
   ended: string | null;
   title: string;
@@ -195,7 +193,6 @@ export const RecapStage = ({
           <h1 className={cut === "tall" ? "text-app-title text-app-ink" : "text-app-display text-app-ink"}>
             {heading}
           </h1>
-          {note && <p className="text-app-body text-app-ink">{note}</p>}
           {/* A desktop's LORDS to withdraw stand beside the season, so the cards keep the height a row of them takes. */}
           {cut === "wide" && withdraw && <div className="season-recap__withdraw">{withdraw}</div>}
         </header>

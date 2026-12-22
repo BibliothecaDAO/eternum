@@ -15,17 +15,10 @@ import { useMemo } from "react";
 
 import { requireOpenShard } from "@/runtime/world/shards";
 
-import { type AspectSeasonGame, fetchWholeAspectRoster, gameRefOf, useRealmsPlayer } from "../herald";
+import { type AspectSeasonGame, gameRefOf, useRealmsPlayer } from "../herald";
 import { seasonPlayerAspect } from "../season";
 import { seasonRealm } from "../season-pick";
 import { wholeLordsOf } from "../value/ledger";
-import {
-  isSeasonOne,
-  SEASON_ONE_TOTALS,
-  seasonOneDeeds,
-  seasonOneLords,
-  seasonOnePlayerOf,
-} from "./archive/season-one";
 import { useSeasonRewardLedger, useSeasonRewardRoster } from "../value/season-reward";
 
 const HOME_MODELS = ["Structure", "RaceMember", "QuestProgress"] as const;
@@ -81,9 +74,7 @@ const siteTotals = (payouts: readonly HeraldHistoryEvent[]): RaceDeeds["sites"] 
   return sites;
 };
 
-const readRaceDeeds = async (ref: GameRef, owner: string, home: number): Promise<RaceDeeds> => {
-  if (isSeasonOne(ref)) return seasonOneDeeds(home);
-  const { chainId, gameId } = ref;
+const readRaceDeeds = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<RaceDeeds> => {
   const { url } = await requireOpenShard(chainId);
   const told = (read: { model?: string; story?: string; before?: string }) =>
     readHerald(url, "history", { id: gameId, owner, limit: HISTORY_PAGE_LIMIT, ...read });
@@ -119,16 +110,13 @@ export const raceDeedsKey = ({ chainId, gameId }: GameRef, home: number | undefi
   ["shell", "race-deeds", chainId, gameId, home] as const;
 
 export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
-  const onChain = useRealmsPlayer();
+  const { data: player, isPending: namingPlayer } = useRealmsPlayer();
   const ref = gameRefOf(game);
   const realm = seasonRealm(game);
-  const saved = realm && isSeasonOne(ref) ? seasonOnePlayerOf(realm.entity_id) : null;
-  const player = saved ?? onChain.data;
   const aspect = seasonPlayerAspect(game);
   const held = player && realm && aspect !== null ? { player, home: realm.entity_id, aspect } : null;
   const roster = useSeasonRewardRoster(ref, held?.aspect ?? null);
-  const onLedger = useSeasonRewardLedger(isSeasonOne(ref) ? null : ref, held?.home ?? null).data?.paid?.amount ?? 0n;
-  const lords = held && isSeasonOne(ref) ? seasonOneLords(held.home) : wholeLordsOf(onLedger);
+  const paid = useSeasonRewardLedger(ref, held?.home ?? null).data?.paid?.amount ?? 0n;
   const deeds = useQuery({
     queryKey: raceDeedsKey(ref, held?.home),
     queryFn: held ? () => readRaceDeeds(ref, held.player, held.home) : skipToken,
@@ -137,11 +125,11 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
   const home = useMemo(
     () =>
       player && aspect !== null && roster.data && deeds.data
-        ? raceHomeOf({ player, aspect, lords }, roster.data, deeds.data)
+        ? raceHomeOf({ player, aspect, paid }, roster.data, deeds.data)
         : null,
-    [player, aspect, lords, roster.data, deeds.data],
+    [player, aspect, paid, roster.data, deeds.data],
   );
-  if (!held) return { state: realm && onChain.isPending ? "reading" : "none" };
+  if (!held) return { state: realm && namingPlayer ? "reading" : "none" };
   const failed = [roster, deeds].filter((read) => read.isError && read.data === undefined);
   if (failed[0])
     return { state: "failed", error: failed[0].error, retry: () => failed.forEach((read) => void read.refetch()) };
@@ -150,7 +138,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
 };
 
 const raceHomeOf = (
-  { player, aspect, lords }: { player: string; aspect: AspectId; lords: number },
+  { player, aspect, paid }: { player: string; aspect: AspectId; paid: bigint },
   roster: readonly HeraldAspectRosterMember[],
   deeds: RaceDeeds,
 ): RaceHome | null => {
@@ -163,7 +151,7 @@ const raceHomeOf = (
     rank: member.rank,
     members: roster.length,
     glory: gloryOf(member),
-    lords,
+    lords: wholeLordsOf(paid),
   };
 };
 
@@ -175,32 +163,21 @@ export const gloryOf = ({ glory }: Pick<HeraldAspectRosterMember, "glory">): num
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
 
-export const useSeasonTotals = (ref: GameRef) =>
+export const useSeasonTotals = ({ chainId, gameId }: GameRef) =>
   useQuery({
-    queryKey: ["shell", "season-totals", ref.chainId, ref.gameId],
-    queryFn: async () =>
-      isSeasonOne(ref)
-        ? SEASON_ONE_TOTALS
-        : readHerald((await requireOpenShard(ref.chainId)).url, "stats", { id: ref.gameId }),
+    queryKey: ["shell", "season-totals", chainId, gameId],
+    queryFn: async () => readHerald((await requireOpenShard(chainId)).url, "stats", { id: gameId }),
     staleTime: Infinity,
   }).data;
 
 export type RaceChampion = { aspect: AspectId; owner: string; glory: number };
 
-const readChampion = async (ref: GameRef, aspect: AspectId) =>
-  isSeasonOne(ref)
-    ? fetchWholeAspectRoster(ref, aspect)
-    : readHerald((await requireOpenShard(ref.chainId)).url, "aspectMembers", {
-        id: ref.gameId,
-        aspect_id: aspect,
-        limit: 1,
-      });
-
-export const useRaceChampions = (ref: GameRef): RaceChampion[] =>
+export const useRaceChampions = ({ chainId, gameId }: GameRef): RaceChampion[] =>
   useQueries({
     queries: aspects.map(({ id }) => ({
-      queryKey: ["shell", "race-champion", ref.chainId, ref.gameId, id],
-      queryFn: () => readChampion(ref, id),
+      queryKey: ["shell", "race-champion", chainId, gameId, id],
+      queryFn: async () =>
+        readHerald((await requireOpenShard(chainId)).url, "aspectMembers", { id: gameId, aspect_id: id, limit: 1 }),
       staleTime: Infinity,
     })),
   }).flatMap(({ data }, index) => {

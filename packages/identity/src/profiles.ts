@@ -1,4 +1,4 @@
-import type { IdentityProfile, SeasonOnePlayers } from "./types";
+import type { IdentityProfile } from "./types";
 
 /** A user's name is "chosen" once it differs from the address it defaulted to at sign-in. */
 export const hasChosenIdentityName = (user: { id: string; name: string }): boolean =>
@@ -32,9 +32,3 @@ export async function fetchIdentityProfiles(
 }
 
 export const SEASON_ONE_PLAYERS_PATH = "/api/seasons/1/players";
-
-export async function fetchSeasonOnePlayers(origin: string): Promise<SeasonOnePlayers> {
-  const response = await fetch(`${origin}${SEASON_ONE_PLAYERS_PATH}`);
-  if (!response.ok) throw new Error(`Season 1's players request failed with status ${response.status}`);
-  return (await response.json()) as SeasonOnePlayers;
-}

@@ -1,4 +1,3 @@
-import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { firstAccountClassOn } from "@realms-world/identity/account";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
@@ -113,20 +112,14 @@ const answerHerald = (url: URL): unknown => {
 const refusesSettled = (url: URL): boolean =>
   herald.settled && url.pathname === "/games/3/snapshot" && !!url.searchParams.get("models")?.includes("QuestProgress");
 
-const seasonOne: { own: number | null; heraldReads: string[] } = { own: null, heraldReads: [] };
-
 vi.stubGlobal("fetch", async (input: string | URL | Request) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-  if (url.host === "herald.test") seasonOne.heraldReads.push(url.pathname);
-  if (url.pathname === SEASON_ONE_PLAYERS_PATH)
-    return Response.json({ profiles: { 2: { name: "Ser Galen", portrait: null } }, own: seasonOne.own });
   if (url.host === "herald.test") {
     if (herald.fails) return new Response("", { status: 404 });
     if (refusesSettled(url)) return Response.json({ error: "game_finalized" }, { status: 409 });
     return Response.json(answerHerald(url));
   }
-  if (url.pathname === "/api/guardian")
-    return seasonOne.own === null ? Response.json(GUARDIAN) : new Response(null, { status: 503 });
+  if (url.pathname === "/api/guardian") return Response.json(GUARDIAN);
   if (url.pathname === "/api/profiles") return Response.json({ profiles: {} });
   return new Response(null, { status: 401 });
 });
@@ -138,7 +131,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { setViewportWidth } from "../frame/test-viewport";
 import { type AspectSeasonGame, gameRefOf } from "../herald";
 import { seasonRewardLedgerKey } from "../value/season-reward";
-import { SEASON_ONE, seasonOneRealmName } from "./archive/season-one";
 import { useRaceHome } from "./race-home";
 import { resultsHref } from "./results-link";
 import { ResultsPage } from "./results-page";
@@ -195,7 +187,6 @@ beforeEach(() => {
     fails: false,
     settled: false,
   });
-  Object.assign(seasonOne, { own: null, heraldReads: [] });
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
 });
 afterEach(() => unmount());
@@ -425,26 +416,4 @@ it("says the player's results could not be read, with a retry, never the visitor
   const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === words.tryAgain)!;
   await act(async () => retry.click());
   await vi.waitFor(() => expect(host.querySelector('[data-card="place"]')).not.toBeNull());
-});
-
-it("shows Season 1's results from the saved board, with no chain read, and says once that its Glory is at the new scale", async () => {
-  signIn();
-  seasonOne.own = 2;
-  const host = await mount(SEASON_ONE as AspectSeasonGame, <ResultsPage />);
-  await vi.waitFor(() => expect(card(host, "place")).not.toBeNull());
-  expect(card(host, "place").textContent).toContain("#2");
-  expect(tiles(host)[0]).toContain(words.aspectPage.glory);
-  expect(host.textContent!.split(words.recap.seasonOneScale)).toHaveLength(2);
-  expect(seasonOne.heraldReads).toEqual([]);
-});
-
-it("shows Season 1 to a visitor from the saved board, and never says another season was rescaled", async () => {
-  const visitor = await mount(SEASON_ONE as AspectSeasonGame, <ResultsPage />);
-  expect([...visitor.querySelectorAll("h1")].map((heading) => heading.textContent)).toContain(
-    words.aspectPage.won(aspectName(3)),
-  );
-  expect(visitor.textContent).toContain(seasonOneRealmName(1));
-  expect(seasonOne.heraldReads).toEqual([]);
-  await unmount();
-  expect((await mount(RACE)).textContent).not.toContain(words.recap.seasonOneScale);
 });
