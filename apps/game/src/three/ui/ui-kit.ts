@@ -4,8 +4,6 @@ import { badgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
-import { medallionOf } from "./parts/medallion";
-import { signpostOf } from "./parts/signpost";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
 import { artOf } from "./parts/art";
@@ -331,8 +329,6 @@ export const kitOf = (look: UiLook) => {
     chip: chipOf(look),
     badge: badgeOf(look),
     mark: markOf(look),
-    medallion: medallionOf(look),
-    signpost: signpostOf(look),
     button,
     textLink,
     iconButton,
@@ -382,8 +378,6 @@ export const {
   card,
   cardGrid,
   mark,
-  medallion,
-  signpost,
   button,
   textLink,
   iconButton,

@@ -1,12 +1,12 @@
 import { type AspectId, catalogOrder, formatAmount } from "@bibliothecadao/types";
 
-import { medallion, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
+import { mark, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
-const SIZE = { phone: { disc: 62, step: 88 }, desktop: { disc: 76, step: 132 } };
+const SIZE = { phone: { disc: 62, step: 88 }, desktop: { disc: 76, step: 132 } } as const;
 
 export interface AspectChoice {
   chosen: AspectId | null;
@@ -21,18 +21,20 @@ export const aspectRow = ({ chosen, offered, choose, order = null, members }: As
   const aspect = (id: AspectId, name: string): UiBox => {
     const isChosen = chosen === id;
     const kept = isChosen && order !== null ? order : null;
-    return medallion({
-      key: `aspect-${id}`,
+    const button = mark({
       iconUrl: iconUrl(aspectMeaning(id)),
-      name,
       size: disc,
-      width: step,
       chosen: isChosen,
       label: kept === null ? name : `${name}, ${catalogOrder(kept).fullOrderName}`,
-      badgeUrl: kept === null ? undefined : iconUrl(orderMeaning(kept)),
-      count: members ? { iconUrl: iconUrl("person"), word: formatAmount(members(id)) } : undefined,
+      badge: kept === null ? undefined : { iconUrl: iconUrl(orderMeaning(kept)), size: "large", face: "outlined" },
+      named: {
+        word: name,
+        width: step,
+        count: members ? { iconUrl: iconUrl("person"), word: formatAmount(members(id)) } : undefined,
+      },
       press: choose ? () => choose(id) : undefined,
     });
+    return { ...button, key: `aspect-${id}` };
   };
   return column(
     [

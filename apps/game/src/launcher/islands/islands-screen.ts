@@ -2,7 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { type Island, islandSignAt } from "@/three/launcher/island-ports";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, button, plate, signpost, tabs } from "@/three/ui/ui-kit";
+import { bigButton, button, card, plate, tabs } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { AGE_LOCKUP, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -42,12 +42,16 @@ const HEAD = 64;
 
 const islandSign = (island: Island, { signs, chosen, choose }: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { line, open } = signs[island];
-  const sign = signpost({
+  const name = sharedWords.gameModeNames[island];
+  const sign = card({
     key: island,
-    crestUrl: AGE_LOCKUP[island],
-    name: sharedWords.gameModeNames[island],
+    pictureAt: "plaque",
+    pictureUrl: AGE_LOCKUP[island],
+    title: name,
     line,
-    chosen: chosen === island,
+    label: open ? `${name}, ${line}` : undefined,
+    state: open ? "plain" : "locked",
+    chosen: open && chosen === island,
     press: open ? () => choose(island) : undefined,
   });
   const size = sizeWithin(sign, screen.width);
