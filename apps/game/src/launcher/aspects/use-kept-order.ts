@@ -6,7 +6,7 @@ import { useState } from "react";
 import { identityClient } from "@/hooks/context/identity-session";
 import { orderIntentKey, registeredPlayers, useOrderIntent } from "@/shell/play/order-intent";
 import { useJoinedShare } from "@/shell/share/own-shares";
-import { aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
+import { type AspectOffer, aspectOffer, aspectOfOrder, preselectedAspect } from "@/ui/features/game-entry/aspect-offer";
 
 import type { AspectChoice } from "./aspect-row";
 import type { OrderWindowFacts } from "./order-window";
@@ -17,7 +17,7 @@ const isAspectAlreadyChosen = (error: unknown) =>
 const membersOfAspect = (members: OrderIntent["members"]) => (aspect: AspectId) =>
   ordersOfAspect(aspect).reduce((sum, { orderId }) => sum + (members[orderId] ?? 0), 0);
 
-export const useKeptOrder = (signIn: (() => void) | null) => {
+export const useKeptOrder = (signIn: (() => void) | null, linked: AspectOffer | null) => {
   const { owner, intent } = useOrderIntent();
   const joined = useJoinedShare();
   const client = useQueryClient();
@@ -36,7 +36,8 @@ export const useKeptOrder = (signIn: (() => void) | null) => {
   });
   const kept = intent.data?.order ?? null;
   const members = intent.data?.members ?? null;
-  const offered = owner !== null && joined.status === "ready" ? aspectOffer(joined.joined, null) : null;
+  const offered =
+    owner !== null && joined.status === "ready" ? aspectOffer(joined.joined, null) : owner === null ? linked : null;
   const own = kept === null ? null : aspectOfOrder(kept);
   const open = (aspect: AspectId) => {
     keep.reset();

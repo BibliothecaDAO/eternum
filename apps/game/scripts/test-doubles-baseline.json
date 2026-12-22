@@ -47,7 +47,6 @@
   "apps/game/src/shell/season-tab/results-withdraw.test.tsx": 3,
   "apps/game/src/shell/season-tab/season-over.test.tsx": 9,
   "apps/game/src/shell/season-tab/season-recap.test.tsx": 2,
-  "apps/game/src/shell/share/shared-link-page.test.tsx": 2,
   "apps/game/src/shell/shop/pay-tokens.test.ts": 1,
   "apps/game/src/shell/sign-in/connect-flow.test.tsx": 1,
   "apps/game/src/shell/unavailable-games.test.tsx": 1,

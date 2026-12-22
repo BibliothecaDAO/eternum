@@ -6,6 +6,8 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
+import { friendRewardPlate, unknownLinkNotice } from "../invite/invite-card";
+import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
 export interface BeforeFacts {
@@ -13,6 +15,8 @@ export interface BeforeFacts {
   opens: string;
   registered: string | null;
   isRegistered: boolean;
+  invite: GateInvite | null;
+  isLinkUnknown: boolean;
   left: CountdownParts;
   clock: string;
   aspects: AspectChoice;
@@ -31,6 +35,7 @@ const EDGE = { phone: 12, desktop: 16 };
 const CASTLE = { phone: 40, desktop: 52 };
 const NARROW = 380;
 const LINES = 720;
+const REWARD = 400;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
 
@@ -108,6 +113,9 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               countdown(facts, phone),
               facts.registered !== null && overScene(facts.registered, TONE.ink),
               facts.isRegistered && chip(words.preseason.registered, { iconUrl: iconUrl("check"), tint: "good" }),
+              facts.isLinkUnknown && unknownLinkNotice(),
+              facts.invite && chip(facts.invite.line, { iconUrl: iconUrl("people"), tint: "gold" }),
+              facts.invite?.reward && friendRewardPlate(facts.invite.reward, Math.min(REWARD, within)),
             ],
             { gap: 6, align: "center" },
           ),

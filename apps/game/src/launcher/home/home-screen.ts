@@ -7,6 +7,8 @@ import { column, image, row, stack, text, type UiBox, type UiElement, type UiNod
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
+import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { pursePlate } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -24,8 +26,10 @@ export interface HomeFacts {
   purse: Purse | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
+  invite: InviteFacts | null;
+  isLinkUnknown: boolean;
   failure: PlaceFailure | null;
-  play: { note: string | null; href: string };
+  play: { note: string | null; href?: string; press: () => void };
   doors: readonly Door[];
   settings: Door;
   profileHref: string;
@@ -37,6 +41,8 @@ const DOOR = { width: 116, height: 66 };
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const NEWS_LINES = 3;
+const INVITE_WIDTH = 380;
+const FOOT = 24;
 
 const linkTo = (href: string, follow: HomeFacts["follow"], label?: string): UiElement => ({
   tag: "a",
@@ -169,12 +175,15 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const visitorSettings = !facts.player && settings;
   const head = headRow(facts, visitorSettings, inside);
   const news = facts.news && row([newsPlate(facts.news)], phone ? { grow: 1, shrink: true } : { width: 340 });
+  const link = facts.isLinkUnknown
+    ? unknownLinkNotice()
+    : facts.invite && row([inviteCard(facts.invite, phone ? inside : INVITE_WIDTH)]);
   const under = row([news ?? column([], { grow: 1 }), facts.player && settings], { width: inside, gap: 8 });
   return stack(
     [
       shade(width, 120, "top", 0.45),
       stack([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, align: "end", silent: true }),
-      column([head, under, facts.failure && failurePlate(facts.failure)], {
+      column([head, link, under, facts.failure && failurePlate(facts.failure)], {
         width,
         gap: 14,
         pad: [edge, edge, 0, edge],
@@ -183,11 +192,8 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
         [
           column(
             [
-              bigButton(
-                { word: words.app.play, note: play.note, href: play.href, press: () => facts.follow(play.href) },
-                screen,
-              ),
-              doorBar(facts, screen),
+              bigButton({ word: words.app.play, note: play.note, href: play.href, press: play.press }, screen),
+              facts.doors.length > 0 && doorBar(facts, screen),
             ],
             { gap: 16, align: "center" },
           ),
@@ -195,7 +201,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
         {
           width,
           height,
-          pad: [0, 0, BAR_MARGIN, 0],
+          pad: [0, 0, facts.doors.length > 0 ? BAR_MARGIN : FOOT, 0],
           align: "end",
           justify: "center",
         },
