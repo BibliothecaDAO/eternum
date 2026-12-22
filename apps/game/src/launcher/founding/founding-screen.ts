@@ -110,7 +110,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   return placeFrame(
     {
       title: words.homeStep.title,
-      purse: phone ? null : facts.purse,
+      purse: facts.purse,
       open: facts.open,
       body: stack(
         [

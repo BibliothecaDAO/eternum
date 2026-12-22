@@ -17,15 +17,17 @@ const SIDE_SHARE = 0.36;
 interface PlaceFrame {
   title: string;
   purse: Purse | null;
+  buysHere?: boolean;
   open: (path: string) => void;
   body: UiNode;
 }
 
-export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
+export function placeFrame({ title, purse, buysHere = false, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const side = phone ? undefined : inside * SIDE_SHARE;
+  const isPurseShown = !phone || buysHere;
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
@@ -34,7 +36,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
         shrink: true,
         justify: phone ? "start" : "center",
       }),
-      row([purse && pursePlate(purse, open)], { width: side, justify: "end" }),
+      row([isPurseShown && purse && pursePlate(purse, open)], { width: side, justify: "end" }),
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
