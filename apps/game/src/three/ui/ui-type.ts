@@ -81,7 +81,9 @@ export function textLines(value: string, style: UiTextStyle, width: number, most
 function breakLines(value: string, style: UiTextStyle, width: number, most: number): string[] {
   const lines: string[] = [];
   let line = "";
-  const words = partsOf(wordBreaks, value);
+  const words = flowingWords(value).flatMap((word) =>
+    textWidth(word.trimEnd(), style) > width ? partsOf(wordBreaks, word) : [word],
+  );
   for (let index = 0; index < words.length; index += 1) {
     const longer = line + words[index]!;
     if (line.trim() === "" || textWidth(longer.trimEnd(), style) <= width) {

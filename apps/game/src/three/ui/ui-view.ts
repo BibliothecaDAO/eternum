@@ -793,7 +793,8 @@ export class UiView {
       event.preventDefault();
       return;
     }
-    this.setTip(pressed?.tip && this.tipped !== pressed.id ? pressed.id : null);
+    const opensTip = pressed?.tip && !pressed.node.element?.press && this.tipped !== pressed.id;
+    this.setTip(opensTip ? pressed.id : null);
   }
 
   private goToOwnPlace(id: string): boolean {

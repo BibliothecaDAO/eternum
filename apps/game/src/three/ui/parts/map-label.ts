@@ -10,7 +10,7 @@ const WASH = { top: 0.42, foot: 0.32 } as const;
 
 type MapSide = "own" | "ally" | "foe";
 
-export interface MapDiscOptions {
+interface MapDiscOptions {
   iconUrl: string;
   side?: MapSide;
   tint: UiTint;
@@ -19,7 +19,7 @@ export interface MapDiscOptions {
   corners?: readonly (UiNode | false | null)[];
 }
 
-export interface MapTagOptions {
+interface MapTagOptions {
   side?: MapSide;
   tint: UiTint;
   height: number;
@@ -27,7 +27,7 @@ export interface MapTagOptions {
   sidePad?: number;
 }
 
-export interface MapPlateOptions {
+interface MapPlateOptions {
   tint: UiTint;
   height: number;
   selected?: boolean;
