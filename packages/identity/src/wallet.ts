@@ -1,7 +1,7 @@
 import { p256 } from "@noble/curves/nist";
 import { sha256 } from "@noble/hashes/sha2";
 import { ChainId, LORDS } from "@realms-world/chain";
-import { keccak, poseidonHashMany } from "@scure/starknet";
+import { keccak, poseidonHash, poseidonHashMany } from "@scure/starknet";
 import { counterfactualAddress } from "./account";
 
 /**
@@ -107,7 +107,7 @@ export const WALLET_RECOVERY = {
 } as const;
 
 export const starknetSignerGuid = (publicKey: string): string =>
-  toHex(poseidonHashMany([STARKNET_SIGNER_TYPE, BigInt(publicKey)]));
+  toHex(poseidonHash(STARKNET_SIGNER_TYPE, BigInt(publicKey)));
 
 export const coSignerReplacement = (wallet: string, from: string, to: string): AskedCall => ({
   contractAddress: wallet,
