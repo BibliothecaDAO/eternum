@@ -120,17 +120,18 @@ pub fn capture(
 pub fn clear_with_the_last_army(
     explorer_key: ExplorerKey, fallen: ExplorerTroops, key: ResourceKey, target: Structure, context: ExecutionContext,
 ) {
-    if target.base.category != crate::taxonomy::VEIL_BOSS_CATEGORY {
-        crate::logic::combat::clear_for_nobody(key, crate::logic::boss_powers::tick_of(context));
-        return;
-    }
+    let home = if target.base.category == crate::taxonomy::VEIL_BOSS_CATEGORY {
+        fallen.owner
+    } else {
+        0
+    };
     crate::expeditions::ISiteRewardsDispatcherTrait::pay_expedition_site(
         crate::expeditions::ISiteRewardsLibraryDispatcher {
             class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
         },
         key,
         explorer_key,
-        fallen.owner,
+        home,
         false,
         crate::commands::action_context(context),
     );
