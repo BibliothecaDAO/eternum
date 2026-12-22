@@ -1,5 +1,5 @@
 use snforge_std::{interact_with_state, spy_events};
-use starknet::storage::StorageMapReadAccess;
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::registrar::{
@@ -242,20 +242,19 @@ fn act(d: Deployment, key: ExplorerKey, home: ResourceKey, site: ResourceKey, ki
 
 fn assert_only_its_own_action_fills(kind: u8) {
     for castle in 1_u8..5 {
-        let (d, key) = setup_on(kind, 1);
-        let home = home(d, key);
+        let (d, yesterday) = setup_on(kind, 1);
+        let home = home(d, yesterday);
         raise_castle(d, home, castle);
         let today = calm_until(d, home.game_id, 1);
+        let key = deploy(d, home, 0, today);
+        deploy(d, home, 1, today);
         strong_frontier_army(d, home.game_id, key);
         let site = discover(d, key, Discovery::Beasts, today);
         let last = target(kind, castle) - 1;
         interact_with_state(
             d.games,
             || {
-                if kind != crate::quests::UPGRADE {
-                    let counted = crate::logic::quests::read(home, 1).progress;
-                    crate::logic::quest_progress::record(home, kind, last - counted, today);
-                }
+                crate::state::write().quests.progress.write((home.game_id, home.entity_id, 1), (last, 0));
             },
         );
         for other in 0..crate::quests::QUEST_COUNT {
@@ -299,10 +298,10 @@ fn a_realm_full_of_armies_yesterday_deploys_today_and_a_fallen_army_still_counts
     let home = home(d, key);
     raise_castle(d, home, 2);
     deploy(d, home, 2, FIXTURE_START);
+    assert!(!execute_in_game(d, home.game_id, muster(home.entity_id, 3, 3, 1), FIXTURE_START));
     let today = calm_until(d, home.game_id, 1);
-    assert!(!execute_in_game(d, home.game_id, muster(home.entity_id, 3, 3, 1), today));
     assert_eq!(quest(d, home, 1).progress, 0);
-    let fresh = redeploy(d, home, 0, today);
+    let fresh = deploy(d, home, 0, today);
     assert_eq!(quest(d, home, 1).progress, 1);
     let knights = crate::troops::troop_resource(crate::troops::TroopType::Knight, 0);
     fund_troops(d, home, knights, crate::rules::RESOURCE_PRECISION);
