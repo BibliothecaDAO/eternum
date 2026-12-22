@@ -245,6 +245,7 @@
       "entry": [
         "deployer/clean/cli/deploy-world.ts!",
         "deployer/clean/world/native/check-release-line.ts",
+        "source/frontier/season.ts!",
         "utils/utils.ts"
       ]
     },

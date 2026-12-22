@@ -102,7 +102,7 @@ export const useOathsWaiting = (): ((explorerId: number) => boolean) => {
     (store.get("ArmyProgress", { game_id: gameId, explorer_id: explorerId })?.oath_pick ?? 0) !== 0;
 };
 
-export interface ArmySlots {
+interface ArmySlots {
   count?: string;
   slots: (roll: FigureRoll) => readonly SlotView[];
 }

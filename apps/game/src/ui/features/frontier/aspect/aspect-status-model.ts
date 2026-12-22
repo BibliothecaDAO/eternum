@@ -21,7 +21,7 @@ export interface StageTriumphSpec {
   rule: string | null;
 }
 
-export type TriumphStatus = "active" | "scheduled" | "past" | "locked" | "unknown";
+type TriumphStatus = "active" | "scheduled" | "past" | "locked" | "unknown";
 
 export interface AspectTriumphChip extends StageTriumphSpec {
   status: TriumphStatus;
