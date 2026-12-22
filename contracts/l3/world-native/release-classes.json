@@ -14,10 +14,10 @@
       "economy": "0x7bd91377f74d704e84881951714448dd9592d4c758e087471598f72572ae094",
       "prizes": "0x6100d0c70f8f6b6822c2218c2c326e6684ce34fcd8bba6e35ea0ee7738f86e1",
       "registry": "0x722fec47c8b57ab59f1ff5db5ab462bac598743e68ee579e1fbfc8c9b1a8b42",
-      "combat": "0x7427c4c5feb4379f7d342cd8719a38501dd5d1878d1cb10ea9756fdbf93b32e",
+      "combat": "0x3f1099a42abf0868cb817efb6353fb2865be2b98690f1fe13b9e4ff63cea87e",
       "bridge": "0x5cfa3ebe7cbb7a54a88810f82cbc25e3db1398fd7cf303c4798a0f8c9ffecd5",
       "relics": "0x4a10a7f5e328b04b835bb9328c567224f3f44a67d016ac4e4f5ccbe437b3a37",
-      "movement": "0x683b8cdd13300ac02d6078711517a378bd20d9db24918df32f8f53391f0b3cc"
+      "movement": "0x4bd9fb0bf2f54493c467d9c29759028710aac2aeec00c621934f023c935119a"
     }
   },
   "blitz": {
@@ -35,10 +35,10 @@
       "economy": "0x5f992e5062c21374e102adbe66a578b6a25be9300b57e848ec2e45d88a7ab7d",
       "prizes": "0x4f65a2c5d5879fbea521c8a603457c5a8c5b4fc4353c11db3ff73875c657adb",
       "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
-      "combat": "0x6175bdbf2d77a4fbacd30e2ee4b09ec07ec7775fa7fd00711ac417dce2e6155",
+      "combat": "0x5b3ed114e36bc95e9585618259e116136e62348d754c88dcb27132612c2deb",
       "bridge": "0x245dbd29f764257bc8107fb9953dde79e2e527dde2108ea0409d51c59d3cec7",
       "relics": "0x293c40363404baf1db23fd11e04e834a484492cbe8eec99a229b1df9ef7e259",
-      "movement": "0x24143d8652262a593f79d802f58965569ce6e2c06fa318eb2cc0dbdfb94d7ab"
+      "movement": "0x12702dae123893a35eaab5c82729eab608e4e55cb54e21fb5c1e8f284625c84"
     }
   }
 }
