@@ -41,6 +41,7 @@ const IdentityVars = Schema.Struct({
   APNS_PRIVATE_KEY: Schema.optional(Schema.String),
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
+  ALERT_EMAIL: Schema.optional(Schema.NonEmptyString),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),

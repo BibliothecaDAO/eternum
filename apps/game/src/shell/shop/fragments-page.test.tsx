@@ -68,7 +68,10 @@ const directoryGames = vi.hoisted(() => ({
   error: null as unknown,
   refetch: () => {},
 }));
-vi.mock("@/hooks/context/default-wallet", () => ({ useDefaultWallet: () => defaultWallet.read }));
+vi.mock("@/hooks/context/default-wallet", () => ({
+  useDefaultWallet: () => defaultWallet.read,
+  useOwnWallet: () => defaultWallet.read,
+}));
 const sounds = vi.hoisted(() => ({ play: vi.fn() }));
 vi.mock("@/audio/sound-cues", async (original) => ({
   ...(await original<typeof import("@/audio/sound-cues")>()),

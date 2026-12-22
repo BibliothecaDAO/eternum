@@ -24,6 +24,8 @@ import type { NamedGame } from "./shop-game";
 import { deliverWalletNotices } from "./wallet-changes";
 import { resendWalletNotices } from "./wallet-notices";
 import { finishRecoveries } from "./wallet-recovery";
+import { checkRecoveriesWhenDue, recoveryCheckWorldOf } from "./wallet-recovery-check";
+import { deliverRecoveryPushes } from "./wallet-recovery-push";
 
 type CronSteps = Readonly<Record<string, () => Promise<unknown>>>;
 
@@ -33,6 +35,8 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
     Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL))),
   "supervise shard notifiers": () => superviseNotifiers(env.DB, env.SHARD_NOTIFIER),
   "finish wallet recoveries": () => finishWalletRecoveries(env),
+  "deliver recovery pushes": () => deliverRecoveryPushes(env),
+  "check wallet recoveries": () => checkRecoveriesWhenDue(recoveryCheckWorldOf(env)),
   "finish account deletions": () => finishAccountDeletions(env),
   "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),
   "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),

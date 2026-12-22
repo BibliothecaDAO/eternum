@@ -6,6 +6,7 @@ import {
   passkeySignerGuid,
   WALLET_RECOVERY,
   walletEscapeOf,
+  isRecoveryStanding,
 } from "@realms-world/identity/wallet";
 import type { AskedCall, WalletEscape } from "@realms-world/identity/wallet";
 import { RpcError } from "starknet";
@@ -15,6 +16,7 @@ import { ownerOf, walletDeploymentOf } from "./default-wallets";
 import type { DefaultWalletRow } from "./default-wallets";
 import { PaymasterRefusedError, walletExecutionOf } from "./paymaster";
 import type { Paymaster } from "./paymaster";
+import { queueRecoveryPushes } from "./wallet-recovery-push";
 
 /**
  * A lost passkey's recovery of a default wallet, on the Ready 0.5 account's own owner escape: the guardian starts it,
@@ -147,10 +149,8 @@ export const startRecovery = async (
   spendCode: () => Promise<void>,
 ): Promise<string> => {
   const escape = await services.readEscape(row.address);
-  if (escape.status === "waiting" || escape.status === "ready") throw new RecoveryUnderWayError();
-  // A start needs its own step and room for the cancel that may answer it.
-  if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1 + ROOM_FOR_A_CANCEL)
-    throw new SponsoredStepsSpentError();
+  if (isRecoveryStanding(escape)) throw new RecoveryUnderWayError();
+  if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1) throw new SponsoredStepsSpentError();
   await spendCode();
   const attempt = crypto.randomUUID();
   if (!(await reserveAttempt(services.db, row.realms_id, attempt, passkey))) throw new RecoveryUnderWayError();
@@ -164,7 +164,7 @@ export const startRecovery = async (
       throw await notSent(error);
     },
   );
-  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, ROOM_FOR_A_CANCEL, "recovery"))) {
+  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, "recovery"))) {
     await releaseAttempt(services.db, row.realms_id, attempt);
     throw new SponsoredStepsSpentError();
   }
@@ -230,7 +230,7 @@ const settleAttempt = async (services: RecoveryServices, attempt: RecoveryAttemp
   const newOwner = { ...ownerOf(attempt), publicKeyX: attempt.new_public_key_x };
   const adopt = { credentialId: attempt.new_credential_id, publicKeyX: attempt.new_public_key_x };
   const state = await services.readAttemptState(attempt.address, newOwner, attempt.nonce);
-  if (state.escape.status === "waiting" || state.escape.status === "ready") {
+  if (isRecoveryStanding(state.escape)) {
     if (state.escape.newOwner !== passkeySignerGuid(newOwner)) {
       console.error("wallet_recovery_target_mismatch", {
         realmsId: attempt.realms_id,
@@ -261,7 +261,7 @@ const isProvenOver = (state: AttemptState, executeBefore: number | null) =>
 const finishEscape = async (services: RecoveryServices, row: DefaultWalletRow) => {
   const finish: AskedCall = { contractAddress: row.address, entrypoint: WALLET_RECOVERY.finish, calldata: [] };
   const built = await buildExactly(services, row, finish, null);
-  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, 0, "recovery")))
+  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, "recovery")))
     throw new SponsoredStepsSpentError();
   const signature = await services.guardian.signWalletExecution(services.chainId, row.address, built.execution);
   return services.paymaster.execute(row.address, built.typedData, guardianAloneSignature(signature), null, "sponsor");
@@ -303,9 +303,7 @@ const buildExactly = async (
 
 export type SponsoredKind = "recovery" | "send";
 
-const SPONSORED_PER_DAY = { recovery: 3, send: 5 } satisfies Record<SponsoredKind, number>;
-/** A start keeps one of the day's steps free for the cancel that may answer it, so a start never leaves the owner unable to cancel. */
-const ROOM_FOR_A_CANCEL = 1;
+const SPONSORED_PER_DAY = { recovery: 2, send: 5 } satisfies Record<SponsoredKind, number>;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -318,19 +316,7 @@ export const freeSponsoredSteps = async (db: D1Database, realmsId: string, kind:
   return SPONSORED_PER_DAY[kind] - (taken?.steps ?? 0);
 };
 
-/**
- * Counts this execution (by its nonce) as one of today's sponsored steps, leaving `keepFree` of them for later steps:
- * true when it is counted, now or by an earlier submission of the same execution; false when none was left. A counted
- * step is never given back, whatever the paymaster answers: a refusal proves only that this submission was refused,
- * never that another submission of the same execution was not sent. One batch, so two requests cannot both take the last.
- */
-export const countSponsoredStep = async (
-  db: D1Database,
-  realmsId: string,
-  nonce: string,
-  keepFree: number,
-  kind: SponsoredKind,
-) => {
+export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce: string, kind: SponsoredKind) => {
   const [, counted] = await db.batch([
     db
       .prepare(
@@ -338,7 +324,7 @@ export const countSponsoredStep = async (
          SELECT ?1, ?2, ?3, ?5
          WHERE (SELECT COUNT(*) FROM sponsored_executions WHERE realms_id = ?1 AND day = ?3 AND kind = ?5) < ?4`,
       )
-      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind] - keepFree, kind),
+      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind], kind),
     db.prepare(`SELECT 1 AS held FROM sponsored_executions WHERE realms_id = ? AND nonce = ?`).bind(realmsId, nonce),
   ]);
   return counted?.results.length === 1;
@@ -379,6 +365,7 @@ const recordExecution = (
     db
       .prepare(`INSERT OR IGNORE INTO wallet_change_notices (id, email, address, kind) VALUES (?, ?, ?, 'recovery')`)
       .bind(attempt, email, row.address),
+    queueRecoveryPushes(db, row.realms_id, attempt),
   ]);
 
 /** This attempt, proven unsent: it and its notice go; any other attempt is untouched. */
@@ -386,6 +373,7 @@ const releaseAttempt = (db: D1Database, realmsId: string, attempt: string) =>
   db.batch([
     db.prepare(`DELETE FROM wallet_recoveries WHERE realms_id = ? AND attempt = ?`).bind(realmsId, attempt),
     db.prepare(`DELETE FROM wallet_change_notices WHERE id = ?`).bind(attempt),
+    db.prepare(`DELETE FROM wallet_recovery_pushes WHERE attempt = ?`).bind(attempt),
   ]);
 
 /** The attempt ended: the wallet's owner becomes the new passkey when it won, and the attempt is forgotten. */

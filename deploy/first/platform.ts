@@ -152,6 +152,7 @@ export const identityInputSecrets = (inputs: Inputs, secrets: Secrets): Record<s
   ...signInClientSecrets(inputs, secrets),
   ...apnsSecrets(inputs),
   ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
+  ...(inputs.alertEmail ? { ALERT_EMAIL: inputs.alertEmail } : {}),
   ...secrets.layerswap,
 });
 

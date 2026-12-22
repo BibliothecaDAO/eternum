@@ -79,6 +79,8 @@ import {
   shareWorldOf,
 } from "./shares";
 import { signedInRealmsId } from "./session";
+import { identityProvider } from "./l2";
+import { readWalletEscape } from "./wallet-recovery";
 import { handleSlowTap } from "./slow-taps";
 import {
   handleAccountPartners,
@@ -132,6 +134,8 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "sign-in-code", request))) return json({ error: "too_many_attempts" }, 429);
     return claimSocialHandoff(request, env);
   }
+  if (WALLET_CALL_PATHS.has(pathname) && !(await withinPublicBudget(env, pathname, request)))
+    return json({ error: "too_many_requests" }, 429);
   if (pathname.startsWith("/api/auth/")) return auth.handler(request);
   // A news email's stop link: its signature is its authority, and a mail client's one-click POST carries no Origin.
   if (pathname === NEWS_EMAIL_OPT_OUT_PATH && (request.method === "GET" || request.method === "POST"))
@@ -141,7 +145,8 @@ export const routeIdentityRequest = async (
   }
   if (isOperatorRoute(pathname) && !(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
     return json({ error: "unauthorized" }, 401);
-  if (pathname === "/api/account" && request.method === "DELETE") return handleAccountDeletion(request, auth, env);
+  if (pathname === "/api/account" && request.method === "DELETE")
+    return handleAccountDeletion(request, auth, env, (address) => readWalletEscape(identityProvider(env), address));
   if (pathname === "/api/devices" && request.method === "POST") {
     return handleDeviceChange(request, {
       auth,
@@ -346,6 +351,8 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+const WALLET_CALL_PATHS = new Set(["/api/auth/wallet/default/build", "/api/auth/wallet/default/execute"]);
 
 const isOperatorRoute = (pathname: string) =>
   pathname.startsWith("/api/operator/") || ["/api/devices/bots", "/api/directory/shard"].includes(pathname);
