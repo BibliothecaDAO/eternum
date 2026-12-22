@@ -3,7 +3,9 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
-import type { Side } from "@/tokens";
+import type { PlayerNameReading } from "@/hooks/use-player-profile";
+import { colorOf } from "@/three/ui/ui-node";
+import type { SeatSide, Side } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, type AspectId, formatDuration, layerName } from "@bibliothecadao/types";
@@ -12,7 +14,7 @@ import type { ArmyView } from "./army-detail";
 import { reachMark } from "../depth-art";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
-import { unitDetailsCard } from "../troops/unit-details-screen";
+import { unitDetailsTrigger } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
 
@@ -24,12 +26,20 @@ interface HeldOath {
   unit: string;
 }
 
+interface ArmyOwner {
+  reading: PlayerNameReading;
+  nameAspect: AspectId | null;
+  aspect: AspectId | null;
+  sealed: boolean;
+  seat: SeatSide | null;
+}
+
 export interface ArmyPanelView {
   label: string;
   side: Side | null;
   army: ArmyView;
   unit?: UnitDetailsSubject;
-  owner?: { name: string; aspect: AspectId | null };
+  owner?: ArmyOwner;
   bane?: { line: string; icon: IconMeaning; mark: string };
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
   refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
@@ -37,6 +47,7 @@ export interface ArmyPanelView {
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
+  note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
   close: () => void;
 }
@@ -56,6 +67,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     width,
     maxHeight: height,
     body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
+    note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
   });
 };
@@ -82,17 +94,28 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   );
 };
 
-const ownerLine = ({ name, aspect }: NonNullable<ArmyPanelView["owner"]>, look: HudLook): UiBox => {
+const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const color = aspect === null ? tone.ink : look.aspect[aspect];
   return row(
     [
-      text(name, type.labelStrong, color, { lines: 1, shrink: true }),
+      seat && seatMark(seat, reading.text, look),
+      kitOf(look).name({
+        ...writtenPlayerName(reading),
+        tint: nameAspect === null ? tone.ink : look.aspect[nameAspect],
+        seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+      }),
       aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
     ],
     { gap: 6, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
   );
+};
+
+const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null => {
+  const letter = name.trim().charAt(0).toUpperCase();
+  return seat.seat === null || !letter
+    ? null
+    : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: colorOf(seat.colour) });
 };
 
 const baneLine = ({ line, icon }: NonNullable<ArmyPanelView["bane"]>, look: HudLook): UiBox =>
@@ -184,17 +207,10 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
   );
 };
 
-const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: HudLook): UiNode =>
-  unit
-    ? row([portraitOf(army, size, look)], {
-        element: {
-          tag: "button",
-          label: words.unitDetails.inspectLabel(unit.name),
-          tip: unitDetailsCard(unit, look),
-          attributes: { "data-unit-details-trigger": unit.name },
-        },
-      })
-    : portraitOf(army, size, look);
+const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: HudLook): UiNode => {
+  const portrait = portraitOf(army, size, look);
+  return unit ? unitDetailsTrigger(unit, portrait, look) : portrait;
+};
 
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {
   const { type, tone } = look;

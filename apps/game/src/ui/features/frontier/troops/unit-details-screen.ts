@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import { type UnitDetails, type UnitDetailsSubject, unitDetailsOf } from "./unit-details";
@@ -51,6 +51,17 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
     ),
   );
 };
+
+export const unitDetailsTrigger = (unit: UnitDetailsSubject, portrait: UiNode, look: HudLook): UiBox =>
+  row([portrait], {
+    element: {
+      tag: "button",
+      label: words.unitDetails.inspectLabel(unit.name),
+      tip: unitDetailsCard(unit, look),
+      press: () => {},
+      attributes: { "data-unit-details-trigger": unit.name },
+    },
+  });
 
 const VALUE_TONE = { good: "good", warn: "gold", bad: "bad" } as const;
 

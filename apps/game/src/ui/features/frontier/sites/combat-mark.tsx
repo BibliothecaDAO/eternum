@@ -6,6 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 export interface CombatMarkLook {
   label: (typeof words.combatMark)[keyof typeof words.combatMark];
   icon: IconMeaning;
+  tip?: string;
 }
 
 const MARK_LOOKS = {
@@ -14,6 +15,11 @@ const MARK_LOOKS = {
 } satisfies Record<CombatMark, CombatMarkLook>;
 
 export const combatMarkOf = (category: TroopType): CombatMarkLook => MARK_LOOKS[troopMark(category)];
+
+export const beastMarkOf = (category: TroopType): CombatMarkLook => ({
+  ...combatMarkOf(category),
+  tip: words.beastMarkTips[troopMark(category)],
+});
 
 export const CombatMarkBadge = ({ category, tip }: { category: TroopType; tip?: string }) => {
   const { label, icon } = combatMarkOf(category);
@@ -30,5 +36,5 @@ export const CombatMarkBadge = ({ category, tip }: { category: TroopType; tip?: 
 };
 
 export const BeastMarkBadge = ({ category }: { category: TroopType }) => (
-  <CombatMarkBadge category={category} tip={words.beastMarkTips[troopMark(category)]} />
+  <CombatMarkBadge category={category} tip={beastMarkOf(category).tip} />
 );
