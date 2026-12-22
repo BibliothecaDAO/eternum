@@ -1997,7 +1997,7 @@ const SEASON_WORDS = {
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   share: "Share",
   of: "of",
-  boardEmpty: "No Realm yet. Create one on Play.",
+  boardEmpty: "No Realm yet. Create your Realm to join.",
   notOnBoard: "Not on the board yet",
   pastSeasons: "Past seasons",
   playtest: "Playtest",
@@ -2005,7 +2005,7 @@ const SEASON_WORDS = {
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
-  noRealmYet: "Create a Realm on Play to join an Aspect.",
+  noRealmYet: "Create a Realm to join an Aspect.",
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
@@ -2026,6 +2026,7 @@ const HALL_WORDS = {
   tabsLabel: "Great Hall sections",
   inTheRace: "in the race",
   thisSeason: `Your ${REALM} this season`,
+  theirSeason: `${REALM} this season`,
   online: "Online",
   sendLords: `Send ${sharedWords.lords}`,
   noRealm: `No ${REALM} this season`,

@@ -54,6 +54,8 @@ export interface HallLinks {
   linkWallet: (() => void) | null;
   sendLords: (() => void) | null;
   invite: () => void;
+  askCode: () => void;
+  createRealm: () => void;
   check: (partner: Partner) => void;
 }
 
@@ -81,6 +83,39 @@ export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, s
       pageAction(page, links),
     ],
     page.tab,
+    size,
+  );
+
+interface GuestLinks {
+  message: () => void;
+  mute: () => void;
+  muted: boolean;
+}
+
+export const guestHall = (
+  player: HallPlayer,
+  wins: HallWinsView,
+  links: HallLinks,
+  guest: GuestLinks | null,
+  size: UiPageSize,
+): UiBox =>
+  hallPanel(
+    [
+      column([...youBody(player, null, links), ...winsBody(wins, false, links)], {
+        gap: GAP,
+        scroll: { maxHeight: Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2) },
+      }),
+      guest &&
+        row(
+          [
+            !guest.muted &&
+              button(words.chat.message, guest.message, { kind: "primary", iconUrl: iconUrl("chat"), grow: 1 }),
+            button(guest.muted ? words.chat.unmute : words.chat.mute, guest.mute, { grow: 1 }),
+          ],
+          { gap: GAP },
+        ),
+    ],
+    "guest",
     size,
   );
 
@@ -149,9 +184,15 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
   }
 }
 
-function pageAction(page: HallPage, { invite, sendLords }: HallLinks): UiNode | null {
+function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): UiNode | null {
   if (page.tab === "friends")
-    return button(words.referrals.invite, invite, { kind: "primary", size: "large", iconUrl: iconUrl("share") });
+    return row(
+      [
+        button(words.sealCode.haveCode, askCode, { grow: 1 }),
+        button(words.referrals.invite, invite, { kind: "primary", iconUrl: iconUrl("share"), grow: 1 }),
+      ],
+      { gap: GAP },
+    );
   if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
@@ -174,10 +215,11 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
-        detail: player.own ? words.hall.thisSeason : undefined,
+        detail: player.own ? words.hall.thisSeason : words.hall.theirSeason,
         end: [text(player.realm.rank, TYPE.strong, TONE.ink)],
       })
-    : text(words.hall.noRealm, TYPE.label, TONE.muted),
+    : text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" }),
+  player.own && !player.realm && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
   ...player.partners.map(({ partner, tag }) =>
     listRow({

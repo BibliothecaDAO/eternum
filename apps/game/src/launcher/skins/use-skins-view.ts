@@ -1,5 +1,5 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
-import { aspects, RealmLevels, rankName, type AspectId } from "@bibliothecadao/types";
+import { RealmLevels, rankName, type AspectId } from "@bibliothecadao/types";
 import { useState } from "react";
 
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
@@ -19,7 +19,7 @@ import {
   wearsDefaultSkin,
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
-import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/account-state";
@@ -47,7 +47,7 @@ interface EquipButton {
 export type SkinAction =
   | { kind: "loading" }
   | { kind: "note"; line: string }
-  | { kind: "locked"; label: string }
+  | { kind: "locked" }
   | { kind: "wallet" }
   | { kind: "sign-in"; press: () => void }
   | { kind: "account"; prompt: AccountStatePromptView }
@@ -64,7 +64,6 @@ export interface SkinShown {
 export interface SkinChoice {
   key: number;
   name: string;
-  icon: IconMeaning;
   picked: boolean;
   pick: () => void;
 }
@@ -73,9 +72,10 @@ export type SkinsView =
   | { state: "loading" }
   | {
       state: "ready";
+      name: string;
+      line: string;
       cards: readonly SkinCard[];
       shown: SkinShown;
-      aspects: readonly SkinChoice[];
       ranks: readonly SkinChoice[];
       action: SkinAction;
     };
@@ -87,10 +87,16 @@ const NO_FACTS: CosmeticStanding = {
   realm: null,
 };
 
-const LOCKED_LINES: Record<Exclude<RealmSkinStanding, "owned" | "wallet">, string> = {
+const LOCKED_LINES: Record<Exclude<RealmSkinStanding, "owned">, string> = {
+  wallet: words.cosmetics.connectStarknetWallet,
   season: words.cosmetics.seasonOneHolders,
   event: words.cosmetics.eventExclusive,
   wonder: words.cosmetics.wonderOnly,
+};
+
+const lockLineOf = (family: WardrobeSkinFamily, facts: RealmSkinFacts): string | null => {
+  const standing = wardrobeFamilyStanding(family, facts);
+  return standing === "owned" ? null : LOCKED_LINES[standing];
 };
 
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);
@@ -100,12 +106,11 @@ export const useSkinsView = (): SkinsView => {
   const { facts, rank, game, realm } = standing ?? NO_FACTS;
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
   const [chosenRank, chooseRank] = useState<RealmLevels | null>(null);
-  const [chosenAspect, chooseAspect] = useState<AspectId | null>(null);
   const worn = realm ? wornWardrobeFamily(facts) : undefined;
   const picked = chosenFamily ?? worn ?? BASE_WARDROBE_FAMILY;
   const ownRank = isRank(rank) ? rank : RealmLevels.Kingdom;
   const shownRank = chosenRank ?? ownRank;
-  const shownAspect = picked.aspectMatched ? (chosenAspect ?? facts.aspect ?? DEFAULT_PREVIEW_ASPECT) : null;
+  const shownAspect = picked.aspectMatched ? (facts.aspect ?? DEFAULT_PREVIEW_ASPECT) : null;
   const action = useSkinAction({
     family: picked,
     facts,
@@ -118,42 +123,26 @@ export const useSkinsView = (): SkinsView => {
   const skin = wardrobeFamilySkin(picked, shownAspect);
   return {
     state: "ready",
-    cards: heldFirst(facts).map((family) => ({
+    name: picked.name,
+    line: lockLineOf(picked, facts) ?? picked.subtitle,
+    cards: WARDROBE_SKIN_FAMILIES.map((family) => ({
       id: family.id,
       name: family.name,
-      icon: realmSkinIcon(wardrobeFamilySkin(family, facts.aspect), ownRank),
+      icon: realmSkinIcon(wardrobeFamilySkin(family, facts.aspect), shownRank),
       standing: wardrobeFamilyStanding(family, facts),
       worn: family.code === worn?.code,
       picked: family.code === picked.code,
-      pick: () => {
-        chooseFamily(family);
-        chooseAspect(null);
-      },
+      pick: () => chooseFamily(family),
     })),
     shown: { code: picked.code, id: skin.id, aspect: shownAspect, rank: shownRank },
-    aspects: picked.aspectMatched
-      ? aspects.map(({ id, name }) => ({
-          key: id,
-          name,
-          icon: aspectMeaning(id),
-          picked: id === shownAspect,
-          pick: () => chooseAspect(id),
-        }))
-      : [],
     ranks: REALM_RANKS.map((each) => ({
       key: each,
       name: rankName(each),
-      icon: realmSkinIcon(skin, each),
       picked: each === shownRank,
       pick: () => chooseRank(each),
     })),
     action,
   };
-};
-
-const heldFirst = (facts: RealmSkinFacts): readonly WardrobeSkinFamily[] => {
-  const isHeld = (family: WardrobeSkinFamily) => wardrobeFamilyStanding(family, facts) === "owned";
-  return [...WARDROBE_SKIN_FAMILIES.filter(isHeld), ...WARDROBE_SKIN_FAMILIES.filter((family) => !isHeld(family))];
 };
 
 function useSkinAction({
@@ -181,7 +170,7 @@ function useSkinAction({
 
   const standing = wardrobeFamilyStanding(family, facts);
   if (standing === "wallet") return { kind: "wallet" };
-  if (standing !== "owned") return { kind: "locked", label: LOCKED_LINES[standing] };
+  if (standing !== "owned") return { kind: "locked" };
   if (identity.status === "loading") return { kind: "loading" };
   if (identity.status !== "signed-in") return { kind: "sign-in", press: () => requestSignIn() };
   if (prompt) return { kind: "account", prompt };
