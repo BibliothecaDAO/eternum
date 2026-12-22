@@ -8,21 +8,14 @@ import {
   continuePastTheDaySummary,
   continueWithoutWallet,
   ENTRY_DAY_SUMMARY_WAIT_MS,
-  findHomeCardEntry,
-  CONNECT_PLACE,
-  markHomeCardEntryExpression,
+  findGameEntry,
+  markGameEntryExpression,
   SIGN_IN_STATE,
   signInIfSignedOut,
 } from "./player-entry.mjs";
+import { wordAt } from "../words-table.mjs";
 import { readOf } from "./browser-session.mjs";
-import { STEP_SETS } from "./steps.mjs";
 
-/**
- * The runner's sign-in and entry find the app's controls by what they do, as the app marks them: Connect by
- * `data-action="connect"` (src/shell/frame/tabs.tsx), a game's step by its card (`data-play-item`) and its verb's name
- * (`data-play-verb`, src/shell/play/play-item.tsx), whatever their words or positions (playtest 29 October 2026, B1 and
- * B2: the first header tab became Chat, and the card's heading became its lockup's image).
- */
 const page = (html) => {
   const dom = new JSDOM(`<!doctype html><body>${html}</body>`, { runScripts: "outside-only" });
   dom.window.__playtest = { step: (name) => JSON.stringify({ step: name, t: 7 }) };
@@ -32,49 +25,53 @@ const page = (html) => {
 const readsLikeTheBrowser = (dom) => (expression) => readOf(JSON.stringify(dom.window.eval(expression)));
 
 const FRONTIER_GAME = { chainId: "0x1ab9", gameId: 1 };
-const frontierCard = STEP_SETS.actions.game.card;
-const blitzCard = STEP_SETS["blitz-orders"].game.card;
+const PLAY = `<a href="/islands">Play</a>`;
+const ENTER = `<a href="/g/0x1ab9/1" aria-label="Enter, Frontier">Enter</a>`;
 
-describe("the runner's Connect", () => {
-  it("is the bar's Connect, not the first place in it", () => {
-    const dom = page(`<header>
-      <button data-role="tab">Chat</button>
-      <button data-role="tab" data-action="connect">Connect</button>
-    </header>`);
-    expect(dom.window.document.querySelector(CONNECT_PLACE).textContent).toBe("Connect");
+const playsOn = (dom, answers = {}) =>
+  vi.fn(([action, selector]) => {
+    expect(action).toBe("click");
+    const pressed = dom.window.document.querySelector(selector);
+    const next = answers[pressed.getAttribute("href")];
+    if (next) dom.window.document.body.innerHTML = next;
+    else pressed.closest("section")?.remove();
   });
-});
 
 describe("the runner's entry", () => {
-  const home = (verb, { disabled = false } = {}) =>
-    page(`<div data-play-item="0x1ab9:2"><button data-play-verb="resume">Resume</button></div>
-      <div data-play-item="0x1ab9:1"><h3><img alt="Frontier"></h3>
-        <button data-play-verb="${verb}"${disabled ? " disabled" : ""}>${verb === "resume" ? "Resume" : "Watch"}</button>
-      </div>`);
-
-  it("presses the game's own card's verb by its name, and marks it for the browser's click", () => {
-    const dom = home("resume");
-    const entry = JSON.parse(dom.window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)));
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Resume" });
-    const marked = [...dom.window.document.querySelectorAll("[data-playtest-entry]")];
-    expect(marked.map((button) => button.closest("[data-play-item]").dataset.playItem)).toEqual(["0x1ab9:1"]);
-  });
-
-  it("waits while the verb is disabled, or is not one the steps take", () => {
-    expect(
-      JSON.parse(
-        home("resume", { disabled: true }).window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)),
-      ),
-    ).toBeNull();
-    expect(JSON.parse(home("watch").window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)))).toBeNull();
-  });
-
-  it("enters a seated Blitz by its Enter, which Frontier's steps never press", () => {
-    const seated = () => page(`<div data-play-item="0x1ab9:1"><button data-play-verb="enter">Enter</button></div>`);
-    expect(JSON.parse(seated().window.eval(markHomeCardEntryExpression(blitzCard, FRONTIER_GAME)))).toMatchObject({
-      entry: "Enter",
+  it("marks the link whose address is the game's, and no other game's", () => {
+    const dom = page(`<a href="/g/0x1ab9/2">Enter</a>${ENTER}`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toEqual({
+      step: "enter",
+      t: 7,
+      entry: "Enter, Frontier",
     });
-    expect(JSON.parse(seated().window.eval(markHomeCardEntryExpression(frontierCard, FRONTIER_GAME)))).toBeNull();
+    const marked = [...dom.window.document.querySelectorAll("[data-playtest-entry]")];
+    expect(marked.map((link) => link.getAttribute("href"))).toEqual(["/g/0x1ab9/1"]);
+  });
+
+  it("waits while no link leads into the game", () => {
+    const dom = page(`${PLAY}<a href="/g/0x1ab9/2">Enter</a>`);
+    expect(JSON.parse(dom.window.eval(markGameEntryExpression(FRONTIER_GAME)))).toBeNull();
+  });
+
+  it("walks from home to the islands, and leaves the last press to the caller", async () => {
+    const dom = page(PLAY);
+    const run = playsOn(dom, { "/islands": ENTER });
+    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn() };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(run.mock.calls).toEqual([[["click", 'a[href="/islands"]']]]);
+  });
+
+  it("looks for the game among the island's games", async () => {
+    const dom = page(`<div role="tablist"><button role="tab">Season</button><button role="tab">Rehearsal</button></div>
+      <a href="/g/0x1ab9/2">Enter</a>`);
+    dom.window.document.querySelectorAll("[role=tab]")[1].addEventListener("click", () => {
+      dom.window.document.body.innerHTML = ENTER;
+    });
+    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn(), press: vi.fn() };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 5_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
   });
 });
 
@@ -85,18 +82,18 @@ describe("the home page's answer to who is signed in", () => {
     dom.window.performance.now = () => 5_000;
     return JSON.parse(dom.window.eval(SIGN_IN_STATE));
   };
-  const CONNECT = `<button data-role="tab" data-action="connect">Connect</button>`;
+  const SIGN_IN = `<button>${wordAt("app.signIn")}</button>`;
   const sessionRead = (responseEnd) => ({ name: "https://dev.test/api/auth/get-session", responseEnd });
 
-  it("does not read the bar's Connect as signed out before the page has its session", () => {
-    expect(answer(CONNECT, [])).toBeNull();
-    expect(answer(CONNECT, [sessionRead(4_800)])).toBeNull();
-    expect(answer(CONNECT, [{ name: "https://dev.test/api/chat", responseEnd: 100 }])).toBeNull();
+  it("does not read Sign in as signed out before the page has its session", () => {
+    expect(answer(SIGN_IN, [])).toBeNull();
+    expect(answer(SIGN_IN, [sessionRead(4_800)])).toBeNull();
+    expect(answer(SIGN_IN, [{ name: "https://dev.test/api/chat", responseEnd: 100 }])).toBeNull();
   });
 
-  it("reads signed out once the session answered and Connect stayed, and signed in from the player's place", () => {
-    expect(answer(CONNECT, [sessionRead(1_000)])).toBe("signed-out");
-    expect(answer(`<a data-role="tab" data-player="true">You</a>`, [])).toBe("signed-in");
+  it("reads signed out once the session answered and Sign in stayed, and signed in from the player's nameplate", () => {
+    expect(answer(SIGN_IN, [sessionRead(1_000)])).toBe("signed-out");
+    expect(answer(`<a href="/profile">Maelis</a>`, [])).toBe("signed-in");
   });
 });
 
@@ -116,22 +113,13 @@ it("refuses an expired saved state without sending another email code", async ()
 });
 
 describe("the optional wallet invitation", () => {
-  it("closes the invitation before returning an already enabled home-card entry", async () => {
-    const dom = page(`<div data-play-item="0x1ab9:1"><button data-play-verb="resume">Resume</button></div>
+  it("closes the invitation before returning the way in", async () => {
+    const dom = page(`${ENTER}
       <section role="dialog" aria-label="Your wallet"><button aria-label="Close">Close</button></section>`);
-    const run = vi.fn(([action, selector]) => {
-      expect(action).toBe("click");
-      dom.window.document.querySelector(selector).closest("section").remove();
-    });
-    const browser = {
-      read: readsLikeTheBrowser(dom),
-      run,
-    };
-    const entry = await findHomeCardEntry(browser, { sleep: vi.fn() }, 1_000, {
-      card: frontierCard,
-      game: FRONTIER_GAME,
-    });
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Resume" });
+    const run = playsOn(dom);
+    const browser = { read: readsLikeTheBrowser(dom), run };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
     expect(run).toHaveBeenCalledOnce();
     expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
   });

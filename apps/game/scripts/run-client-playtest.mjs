@@ -478,8 +478,7 @@ async function playRun(context) {
     if (profileBoot) await startCpuProfile(devTools);
     if (!player) browser.run(["open", record.url]);
     if (game.page) browser.run(["eval", LAB_PAGE_READY_WATCH]);
-    const entered =
-      player && !game.home ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
+    const entered = player && !game.home ? await enterAsPlayer(browser, owner, timeoutMs, game) : null;
     // A game entered from the home page is entered by the first step, which times that entry; the boot runs to after it.
     const entering = game.home ? steps : stepsGame.entersFromHome ? steps.slice(0, 1) : [];
     await playSteps(entering, 0);

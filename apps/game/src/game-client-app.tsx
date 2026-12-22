@@ -44,7 +44,7 @@ const GameEntryRoute = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0c0a08]">
+    <div className="min-h-screen">
       <GameEntryModal
         isOpen
         game={{ chainId: entryContext.chainId, gameId: entryContext.gameId }}

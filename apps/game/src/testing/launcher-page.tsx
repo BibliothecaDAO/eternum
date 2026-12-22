@@ -33,7 +33,7 @@ const standWithNoLand = () => {
   const stand = () => {
     const { wanted, standing } = useStandingPlace.getState();
     if (wanted === null || standing?.name === wanted) return;
-    const place = {} as NonNullable<typeof standing>["place"];
+    const place = { signAt: () => [180, 300] } as unknown as NonNullable<typeof standing>["place"];
     useStandingPlace.setState({ standing: { name: wanted, place }, drawn: true });
   };
   leavings.push(async () => unfollow());

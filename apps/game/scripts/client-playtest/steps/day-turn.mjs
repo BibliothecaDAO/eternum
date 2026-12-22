@@ -3,14 +3,13 @@ import { completed, failed, contextLossErrors } from "../evidence.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { DAY_SUMMARY_GO_ON } from "../player-entry.mjs";
-import { FRONTIER, POLL_MS, cameraAtRest, inScene, readInPage, setWindowState, tabShown } from "./shared.mjs";
+import { POLL_MS, cameraAtRest, inScene, readInPage, setWindowState, tabShown } from "./shared.mjs";
 
 export const labDayTurn = (scenario) => ({
   mode: "frontier",
   lab: scenario,
   chainId: "0x1ab9",
   gameId: 1,
-  card: FRONTIER.card,
 });
 
 export const labDayTurnSteps = (expected) => [

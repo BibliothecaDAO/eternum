@@ -10,12 +10,12 @@ const BASELINE = JSON.parse(readFileSync(new URL("./scene-reach-baseline.json", 
 function graphOf(edges) {
   const modules = new Map();
   const moduleOf = (id) => {
-    if (!modules.has(id)) modules.set(id, { id, url: id, importedModules: new Set(), staticImportedUrls: new Set() });
+    if (!modules.has(id)) modules.set(id, { id, url: id, importedModules: new Set(), transformResult: { code: "" } });
     return modules.get(id);
   };
   for (const [from, to, when] of edges) {
     moduleOf(at(from)).importedModules.add(moduleOf(at(to)));
-    if (when !== "late") moduleOf(at(from)).staticImportedUrls.add(at(to));
+    moduleOf(at(from)).transformResult.code += when === "late" ? `import("${at(to)}");` : `import "${at(to)}";`;
   }
   return { getModuleById: (id) => modules.get(id) };
 }
