@@ -1,4 +1,4 @@
-import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
+import { BuildingType } from "../../../packages/types/src/constants";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
