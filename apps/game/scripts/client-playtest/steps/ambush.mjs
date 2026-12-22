@@ -6,7 +6,7 @@ import { readTheDaySummary } from "./day-turn.mjs";
 
 const ENDS = ["survived", "won", "lost"];
 
-const REPLAY_FRAMES = 8;
+const REPLAY_FRAMES = 18;
 
 const ANSWER_WAIT_MS = 20_000;
 
@@ -20,6 +20,11 @@ const RECORD_THE_REPLAYS = `(() => {
   if (!replay) return JSON.stringify(false);
   if (window.__fightReplays) return JSON.stringify(true);
   window.__fightReplays = [];
+  document.head.append(
+    Object.assign(document.createElement("style"), {
+      textContent: '.lil-gui, [data-testid="dev-sync-overlay"] { display: none !important; }',
+    }),
+  );
   const drawn = new Map();
   const noteFighter = (owner, name) => {
     const original = owner[name].bind(owner);
@@ -31,23 +36,35 @@ const RECORD_THE_REPLAYS = `(() => {
   };
   noteFighter(scene.armyManager, "combatFighter");
   noteFighter(replay.deps, "structureFighter");
-  const original = replay.replayIndexed.bind(replay);
+  const arrive = replay.replayIndexed.bind(replay);
   replay.replayIndexed = (update) => {
     const { attackerId, defenderId } = update.battleData;
     const held = (id) => Boolean(scene.getArmyDisplayPosition(id) ?? scene.getStructureHexPosition(id));
-    const seen = { attackerId, defenderId, attackerHeld: held(attackerId), defenderHeld: held(defenderId) };
-    const before = new Set(replay.fights);
     drawn.clear();
-    original(update);
-    const fight = [...replay.fights].find((playing) => !before.has(playing));
-    const plan = fight?.player.plan;
     window.__fightReplays.push({
-      ...seen,
-      played: Boolean(fight),
-      attackerDrawn: drawn.get(attackerId) ?? false,
-      defenderDrawn: drawn.get(defenderId) ?? false,
-      attackerBlowAt: plan?.attacker.strike?.blowLandsAt ?? null,
-      defenderBlowAt: plan?.defender.strike?.blowLandsAt ?? null,
+      attackerId,
+      defenderId,
+      attackerHeld: held(attackerId),
+      defenderHeld: held(defenderId),
+      arrivedAt: performance.now(),
+      played: false,
+    });
+    arrive(update);
+  };
+  const begin = replay.play.bind(replay);
+  replay.play = (...fight) => {
+    begin(...fight);
+    const { plan } = [...replay.fights].at(-1).player;
+    const seen = window.__fightReplays.find(({ played }) => !played);
+    Object.assign(seen, {
+      played: true,
+      waitedMs: Math.round(performance.now() - seen.arrivedAt),
+      attackerDrawn: drawn.get(seen.attackerId) ?? false,
+      defenderDrawn: drawn.get(seen.defenderId) ?? false,
+      attackerBlowAt: plan.attacker.strike?.blowLandsAt ?? null,
+      defenderBlowAt: plan.defender.strike?.blowLandsAt ?? null,
+      attackerFallsAt: plan.attacker.fall?.at ?? null,
+      defenderFallsAt: plan.defender.fall?.at ?? null,
     });
   };
   return JSON.stringify(true);
@@ -71,7 +88,7 @@ async function exploreIntoTheAmbush(context, nth) {
   const explored = await exploreBesideArmy(context);
   const answered = await readUntil(
     () => browser.read(AMBUSH_STATE),
-    (shown) => shown.replays.length >= nth,
+    (shown) => shown.replays.filter(({ played }) => played).length >= nth,
     ANSWER_WAIT_MS,
     { everyMs: 50 },
   );
@@ -83,7 +100,11 @@ function ambushTold(nth) {
   return ({ played }) => {
     if (!played.recording) return failed("the map offers no fight replay to record", played);
     if (played.answered.explored < nth) return failed(`Explore ${nth} was not sent`, played);
-    return played.answered.replays.length >= nth ? completed(played) : failed("no battle reached the map", played);
+    const fight = played.answered.replays[nth - 1];
+    if (!fight?.played) return failed("the map played no fight", played);
+    if (!fight.attackerDrawn || !fight.defenderDrawn) return failed("a side of the fight is not drawn", played);
+    const foeOpens = fight.attackerBlowAt < (fight.defenderBlowAt ?? Infinity);
+    return foeOpens ? completed(played) : failed("the army struck before the foe that ambushed it", played);
   };
 }
 

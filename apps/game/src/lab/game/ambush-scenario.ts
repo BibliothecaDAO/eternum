@@ -13,6 +13,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { actionsScenario, exploreTile } from "./actions-scenario";
 import { siteAt } from "./after-battle-scenario";
+import { troopStock } from "./troop-stock";
 
 type Hex = { col: number; row: number };
 type Army = NativeRows["ExplorerTroops"];
@@ -54,7 +55,8 @@ export const ambushScenario = (armyCategory: TroopType, foeCategory: TroopType):
 
 const armTheArmy = (store: NativeFactStore, category: TroopType) => {
   const army = armyOn(store);
-  store.applyFacts([armyFact(store, { ...army, troops: { ...army.troops, category } })] as never);
+  const recipe = category === TroopType.Archer ? troopStock(store, army.owner, ResourcesIds.Archer, 0n) : [];
+  store.applyFacts([armyFact(store, { ...army, troops: { ...army.troops, category } }), ...recipe] as never);
 };
 
 const exploreIntoAnAmbush = (
