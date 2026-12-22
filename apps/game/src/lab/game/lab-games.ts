@@ -53,8 +53,12 @@ import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
-import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
-import { starknetSkinScenario } from "./starknet-skin-scenario";
+import {
+  devconSkinScenario,
+  goldenDevconSkinScenario,
+  neighbourSkinScenario,
+  starknetSkinScenario,
+} from "./held-skin-scenario";
 
 const BANE_LIFTS_AFTER_SECONDS = 45;
 const OATH_REROLLS_HELD = 3;
@@ -132,6 +136,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
+  "neighbour-skin": neighbourSkinScenario,
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,

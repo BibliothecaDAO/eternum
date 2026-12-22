@@ -241,7 +241,8 @@ export const nativeRealmSkinConstants = {
   "SEASON_ONE_REALM_SKIN": 2,
   "WONDER_REALM_SKIN": 3,
   "DEVCON_REALM_SKIN": 4,
-  "GOLDEN_DEVCON_REALM_SKIN": 5
+  "GOLDEN_DEVCON_REALM_SKIN": 5,
+  "STARKNET_REALM_SKIN": 6
 } as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,

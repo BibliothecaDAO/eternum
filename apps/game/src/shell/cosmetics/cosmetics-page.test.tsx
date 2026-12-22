@@ -12,7 +12,6 @@ import { aspectName, aspects, seasonGameName, StructureType } from "@bibliotheca
 const directory = vi.hoisted(() => ({ games: [] as unknown[] | null, confirmedBlock: 10 }));
 const player = vi.hoisted(() => ({
   signedIn: false,
-  account: null as string | null,
   refused: false,
   outcomeMissing: false,
   beforeOutcome: async () => {},
@@ -29,7 +28,6 @@ vi.mock("../herald", async (original) => ({
     isError: false,
     refetch: async () => {},
   }),
-  useRealmsPlayer: () => ({ data: player.account }),
 }));
 vi.mock("@/hooks/context/identity-session", async (original) => {
   const actual = await original<typeof import("@/hooks/context/identity-session")>();
@@ -92,10 +90,6 @@ vi.mock("@/init/bootstrap", () => ({
 }));
 
 import {
-  GOLDEN_DEVCON_HOLDERS,
-  REGULAR_DEVCON_HOLDERS,
-} from "../../../../../contracts/l3/world-native/schema/devcon-holders.gen";
-import {
   devCosmeticsUnlocked,
   DeviceLimitError,
   DeviceRemovedError,
@@ -129,7 +123,9 @@ const realm = (over: Partial<HeraldPlayerStructure>): HeraldPlayerStructure => (
   ...over,
 });
 
-const season = (structures: HeraldPlayerStructure[], ancient_seal: boolean, dev_mode_on = false) => ({
+const { SEASON_ONE_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, STARKNET_REALM_SKIN } = REALM_SKIN_FAMILIES;
+
+const season = (structures: HeraldPlayerStructure[], skins: readonly number[], dev_mode_on = false) => ({
   chainId: "0x52",
   game_id: 1,
   name: seasonGameName(NOW - 1_000),
@@ -138,7 +134,7 @@ const season = (structures: HeraldPlayerStructure[], ancient_seal: boolean, dev_
   dev_mode_on,
   realm_skin_enabled: true,
   clock: { start_main_at: NOW - 1_000, end_at: NOW + 100_000 },
-  player_state: { registered: true, settled: true, structures, fragments: null, ancient_seal },
+  player_state: { registered: true, settled: true, structures, fragments: null, skins },
 });
 
 const Where = () => {
@@ -155,7 +151,6 @@ afterEach(async () => {
   await act(async () => root?.unmount());
   root = null;
   player.signedIn = false;
-  player.account = null;
   player.refused = false;
   player.outcomeMissing = false;
   player.beforeOutcome = async () => {};
@@ -219,8 +214,12 @@ const pickAspect = async (container: HTMLElement, aspectId: number) =>
 describe("the Cosmetics wardrobe page", () => {
   it("shows all six skin families split into Your skins and Locked with zero Owned spam and zero Default order text", async () => {
     player.signedIn = true;
-    player.account = GOLDEN_DEVCON_HOLDERS[0]!;
-    directory.games = [season([realm({ entity_id: 7, aspect: 1 })], true)];
+    directory.games = [
+      season(
+        [realm({ entity_id: 7, aspect: 1 })],
+        [SEASON_ONE_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN],
+      ),
+    ];
     const container = await open();
 
     expect(Object.keys(standings(container)).sort()).toEqual(WARDROBE_SKIN_FAMILIES.map((family) => family.id).sort());
@@ -245,7 +244,7 @@ describe("the Cosmetics wardrobe page", () => {
     expect(container.querySelector('[data-standing="equipped"]')).toBeNull();
     expect(standings(container)).toEqual({
       base: "owned",
-      "season-1": "pass",
+      "season-1": "season",
       "devcon-golden": "event",
       devcon: "event",
       starknet: "wallet",
@@ -259,14 +258,14 @@ describe("the Cosmetics wardrobe page", () => {
     expect(container.querySelector('[data-state="unknown"]')).not.toBeNull();
     expect(container.querySelector("[data-skin]")).toBeNull();
     expect(container.textContent).not.toContain(words.cosmetics.locked);
-    directory.games = [season([realm({ aspect: 3 })], true)];
+    directory.games = [season([realm({ aspect: 3 })], [SEASON_ONE_REALM_SKIN])];
     await drawAgain();
     expect(standings(container)["season-1"]).toBe("owned");
     expect(container.querySelector('[data-state="unknown"]')).toBeNull();
   });
 
   it("owns Season 1 once the Seal is held and Wonder on a Wonder realm", async () => {
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], true)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [SEASON_ONE_REALM_SKIN])];
     const container = await open();
     const owned = Object.entries(standings(container))
       .filter(([, standing]) => standing === "owned")
@@ -276,7 +275,7 @@ describe("the Cosmetics wardrobe page", () => {
   });
 
   it("lets the player browse all four Aspects and all four Ranks on Aspect-matched families", async () => {
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], true)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [SEASON_ONE_REALM_SKIN])];
     const container = await open();
     for (const familyId of ["season-1", "wonder"] as const) {
       await pick(container, familyId);
@@ -302,7 +301,7 @@ describe("the Cosmetics wardrobe page", () => {
   });
 
   it("marks only the player's own Aspect with the Yours badge across selection states and omits the old dot", async () => {
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], true)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [SEASON_ONE_REALM_SKIN])];
     const container = await open();
     await pick(container, "season-1");
 
@@ -324,7 +323,7 @@ describe("the Cosmetics wardrobe page", () => {
     expect(ownButton().querySelector(".cosmetics__yours-badge")?.textContent).toBe(words.cosmetics.yours);
     expect(container.querySelectorAll(".cosmetics__yours-badge")).toHaveLength(1);
 
-    directory.games = [season([realm({ entity_id: 7, aspect: null })], true)];
+    directory.games = [season([realm({ entity_id: 7, aspect: null })], [SEASON_ONE_REALM_SKIN])];
     await drawAgain();
     expect(container.querySelectorAll(".cosmetics__yours-badge")).toHaveLength(0);
     expect(container.querySelector(".cosmetics__yours-dot")).toBeNull();
@@ -332,14 +331,14 @@ describe("the Cosmetics wardrobe page", () => {
 
   it("distinguishes no settled realm from a realm without an Aspect when equipping Season 1", async () => {
     player.signedIn = true;
-    directory.games = [season([], true)];
+    directory.games = [season([], [SEASON_ONE_REALM_SKIN])];
     const container = await open();
     expect(standings(container)["season-1"]).toBe("owned");
     await pick(container, "season-1");
     expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
     expect(container.querySelector("[data-not-wearable]")?.textContent).toBe(words.cosmetics.settleToEquip);
 
-    directory.games = [season([realm({ entity_id: 7, aspect: null })], true)];
+    directory.games = [season([realm({ entity_id: 7, aspect: null })], [SEASON_ONE_REALM_SKIN])];
     await drawAgain();
     expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
     expect(container.querySelector("[data-not-wearable]")?.textContent).toBe(words.cosmetics.needsRealmAspect);
@@ -351,25 +350,29 @@ describe("the Cosmetics wardrobe page", () => {
     const stage = () => container.querySelector<HTMLElement>("[data-preview]")!;
     expect(container.querySelector("[data-preview]")).toBeNull();
 
-    directory.games = [season([realm({ aspect: 4, has_wonder: true, level: 1 })], false)];
+    directory.games = [season([realm({ aspect: 4, has_wonder: true, level: 1 })], [])];
     await drawAgain();
     expect([stage().dataset.preview, stage().dataset.rank]).toEqual(["wonder-insight", "1"]);
 
     await pick(container, "devcon");
-    directory.games = [season([realm({ aspect: 4, has_wonder: true, level: 2 })], false)];
+    directory.games = [season([realm({ aspect: 4, has_wonder: true, level: 2 })], [])];
     await drawAgain();
     expect([stage().dataset.preview, stage().dataset.rank]).toEqual(["devcon", "2"]);
   });
 
-  it("sends a locked Season 1 family to the Shop and disables event-exclusive families", async () => {
-    directory.games = [];
+  it("says who holds a locked Season 1 family, with no way to buy it, and disables event-exclusive families", async () => {
+    player.signedIn = true;
+    const sealed = season([realm({ entity_id: 7, aspect: 2 })], []);
+    directory.games = [{ ...sealed, player_state: { ...sealed.player_state, ancient_seal: true } }];
     const container = await open();
     await pick(container, "devcon-golden");
     expect(buttonNamed(container, words.cosmetics.eventExclusive)!.disabled).toBe(true);
 
+    expect(standings(container)["season-1"]).toBe("season");
     await pick(container, "season-1");
-    await press(container, words.cosmetics.unlockInPass);
-    expect(container.querySelector("[data-where]")!.textContent).toBe(FRAGMENTS_PATH);
+    expect(container.textContent).toContain(words.cosmetics.seasonOneHolders);
+    expect(container.querySelector(`a[href="${FRAGMENTS_PATH}"]:not([data-role="tab"])`)).toBeNull();
+    expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
   });
 
   it("asks a signed-out player to connect before equipping an owned family", async () => {
@@ -381,7 +384,7 @@ describe("the Cosmetics wardrobe page", () => {
 
   it("joins the season shard from a fresh tab and equips a family through SetRealmSkin", async () => {
     player.signedIn = true;
-    directory.games = [season([realm({ entity_id: 7, aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 3, has_wonder: true })], [])];
     const container = await open();
     expect(container.querySelector('[data-skin="wonder"] [data-standing="equipped"]')).not.toBeNull();
     await pick(container, "base");
@@ -398,8 +401,8 @@ describe("the Cosmetics wardrobe page", () => {
   it("equips the player's live rehearsal realm when the official season has no realm for them", async () => {
     player.signedIn = true;
     directory.games = [
-      season([], false),
-      { ...season([realm({ entity_id: 8, aspect: 3, has_wonder: true })], false), game_id: 2, name: "rehearsal" },
+      season([], []),
+      { ...season([realm({ entity_id: 8, aspect: 3, has_wonder: true })], []), game_id: 2, name: "rehearsal" },
     ];
     const container = await open();
     await pick(container, "base");
@@ -416,8 +419,8 @@ describe("the Cosmetics wardrobe page", () => {
     player.signedIn = true;
     player.activeGame = { chainId: "0x52", gameId: 2 };
     directory.games = [
-      season([realm({ entity_id: 7, aspect: 3, has_wonder: true })], false),
-      { ...season([realm({ entity_id: 8, aspect: 3, has_wonder: true })], false), game_id: 2, name: "rehearsal" },
+      season([realm({ entity_id: 7, aspect: 3, has_wonder: true })], []),
+      { ...season([realm({ entity_id: 8, aspect: 3, has_wonder: true })], []), game_id: 2, name: "rehearsal" },
     ];
     const container = await open();
     await pick(container, "base");
@@ -430,7 +433,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("offers sign-in recovery when the gameplay device has been revoked", async () => {
     player.signedIn = true;
     joinGameplayAccount.mockRejectedValueOnce(new DeviceRemovedError("0x1"));
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -441,7 +444,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("links to device management when the gameplay device limit is reached", async () => {
     player.signedIn = true;
     joinGameplayAccount.mockRejectedValueOnce(new DeviceLimitError());
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -454,7 +457,7 @@ describe("the Cosmetics wardrobe page", () => {
     player.refused = true;
     useAccountStore.getState().setGameplayAccount(testSigner as unknown as AccountInterface, "0x123");
     joinGameplayAccount.mockRejectedValueOnce(new DeviceRemovedError("0x1"));
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -467,7 +470,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("shows Equipping pending feedback and keeps actions locked until the directory reaches the receipt block", async () => {
     player.signedIn = true;
     const home = realm({ aspect: 3, has_wonder: true, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN });
-    directory.games = [season([home], false)];
+    directory.games = [season([home], [])];
     const container = await open();
     await pick(container, "wonder");
     await press(container, words.cosmetics.equip);
@@ -484,7 +487,7 @@ describe("the Cosmetics wardrobe page", () => {
     player.beforeAttach = () => {
       player.signedIn = false;
     };
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -495,7 +498,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("waits for the transaction's block when the first status has no block", async () => {
     player.signedIn = true;
     player.reportedBlock = null;
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -513,13 +516,13 @@ describe("the Cosmetics wardrobe page", () => {
     player.reportedBlock = null;
     testSigner.getTransactionReceipt.mockRejectedValue(new Error("receipt unavailable"));
     const home = realm({ aspect: 3, has_wonder: true });
-    directory.games = [season([home], false)];
+    directory.games = [season([home], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
     expect(buttonNamed(container, words.cosmetics.equipping)?.disabled).toBe(true);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], false)];
+    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
     await drawAgain();
     expect(container.querySelector('[data-wearing="base"]')).not.toBeNull();
     expect(container.querySelector('[data-skin="base"] [data-standing="equipped"]')).not.toBeNull();
@@ -532,7 +535,7 @@ describe("the Cosmetics wardrobe page", () => {
     player.beforeAttach = attach;
     let finishJoin!: (signer: typeof testSigner) => void;
     joinGameplayAccount.mockImplementationOnce(() => new Promise((resolve) => (finishJoin = resolve)));
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -564,7 +567,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("never shows an equip the chain confirmed as failed when the game client closes before its answer", async () => {
     player.signedIn = true;
     player.beforeOutcome = () => Promise.reject(new Error("Game client disposed"));
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -584,7 +587,7 @@ describe("the Cosmetics wardrobe page", () => {
       execution_status: "REVERTED",
       revert_reason: "game is over",
     });
-    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], [])];
     const container = await open();
     await pick(container, "base");
     await press(container, words.cosmetics.equip);
@@ -594,7 +597,7 @@ describe("the Cosmetics wardrobe page", () => {
   it("falls back to Base for a Wonder realm without an Aspect and offers no reset action when Base matches automatic selection", async () => {
     player.signedIn = true;
     const home = realm({ has_wonder: true, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN });
-    directory.games = [season([home], false)];
+    directory.games = [season([home], [])];
     const container = await open();
     expect(standings(container).wonder).toBe("wonder");
     expect(container.querySelector('[data-preview="base"]')).not.toBeNull();
@@ -607,7 +610,7 @@ describe("the Cosmetics wardrobe page", () => {
     player.signedIn = true;
     useAccountStore.setState({ account: { address: "0x1" } } as never);
     const home = realm({ entity_id: 7, aspect: 3, has_wonder: true });
-    directory.games = [season([home], false)];
+    directory.games = [season([home], [])];
     const container = await open();
     expect(container.querySelector('[data-wearing="wonder"]')).not.toBeNull();
     expect(buttonNamed(container, words.cosmetics.useAuto)).toBeUndefined();
@@ -616,7 +619,7 @@ describe("the Cosmetics wardrobe page", () => {
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN },
     ]);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], false)];
+    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
     directory.confirmedBlock = 15;
     await drawAgain();
     await pick(container, "base");
@@ -626,7 +629,7 @@ describe("the Cosmetics wardrobe page", () => {
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN },
     ]);
 
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN }], false)];
+    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN }], [])];
     directory.confirmedBlock = 20;
     await drawAgain();
     await pick(container, "wonder");
@@ -634,7 +637,7 @@ describe("the Cosmetics wardrobe page", () => {
     expect(buttonNamed(container, words.cosmetics.useBase)).toBeDefined();
 
     player.refused = true;
-    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], false)];
+    directory.games = [season([{ ...home, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }], [])];
     directory.confirmedBlock = 25;
     await drawAgain();
     await pick(container, "wonder");
@@ -646,7 +649,7 @@ describe("the Cosmetics wardrobe page", () => {
 
   it("leaves Equip unavailable when the live game does not enable realm skins", async () => {
     player.signedIn = true;
-    const game = season([realm({ aspect: 3, has_wonder: true })], false);
+    const game = season([realm({ aspect: 3, has_wonder: true })], []);
     directory.games = [{ ...game, realm_skin_enabled: false }];
     const container = await open();
     await pick(container, "base");
@@ -656,14 +659,13 @@ describe("the Cosmetics wardrobe page", () => {
 
   it("treats Devcon and Golden Devcon as separate freely equippable families when both are held", async () => {
     player.signedIn = true;
-    player.account = REGULAR_DEVCON_HOLDERS[0]!;
-    directory.games = [];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [DEVCON_REALM_SKIN])];
     const container = await open();
     expect(standings(container).devcon).toBe("owned");
     expect(standings(container)["devcon-golden"]).toBe("event");
 
-    player.account = GOLDEN_DEVCON_HOLDERS[0]!;
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false)];
+    const both = [DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], both)];
     await drawAgain();
     expect(standings(container).devcon).toBe("owned");
     expect(standings(container)["devcon-golden"]).toBe("owned");
@@ -676,9 +678,7 @@ describe("the Cosmetics wardrobe page", () => {
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN },
     ]);
 
-    directory.games = [
-      season([realm({ entity_id: 7, aspect: 2, realm_skin: REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN })], false),
-    ];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2, realm_skin: DEVCON_REALM_SKIN })], both)];
     directory.confirmedBlock = 15;
     await drawAgain();
     expect(container.querySelector('[data-wearing="devcon"]')).not.toBeNull();
@@ -698,15 +698,15 @@ describe("the Cosmetics wardrobe page", () => {
 
     player.signedIn = true;
     useAccountStore.setState({ account: { address: "0x1" } } as never);
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false, false)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [], false)];
     const container = await open();
     expect(standings(container).devcon).toBe("event");
     expect(standings(container)["devcon-golden"]).toBe("event");
-    expect(standings(container)["season-1"]).toBe("pass");
+    expect(standings(container)["season-1"]).toBe("season");
     expect(standings(container).wonder).toBe("wonder");
     expect(standings(container).starknet).toBe("wallet");
 
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false, true)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [], true)];
     await drawAgain();
     expect(container.querySelector('[data-shelf="locked"]')).toBeNull();
     expect(container.querySelectorAll('[data-shelf="owned"] [data-skin]')).toHaveLength(6);
@@ -723,10 +723,10 @@ describe("the Cosmetics wardrobe page", () => {
     ]);
   });
 
-  it("locks the Starknet Bunker until the account holds the Starknet wallet credit, then wears it unless a higher skin is worn, and equips it over one", async () => {
+  it("locks the Starknet Bunker until the account holds it, then wears it unless a higher skin is worn, and equips it over one", async () => {
     player.signedIn = true;
     useAccountStore.setState({ account: { address: "0x1" } } as never);
-    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false)];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [])];
     const container = await open();
     expect(standings(container).starknet).toBe("wallet");
     await pick(container, "starknet");
@@ -735,15 +735,13 @@ describe("the Cosmetics wardrobe page", () => {
     expect(container.querySelector("[data-where]")!.textContent).toBe(WALLET_PATH);
 
     await act(async () => root?.unmount());
-    const credited = season([realm({ entity_id: 7, aspect: 2 })], false);
-    directory.games = [{ ...credited, player_state: { ...credited.player_state, starknet_skin: true } }];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [STARKNET_REALM_SKIN])];
     const wearing = await open();
     expect(standings(wearing).starknet).toBe("owned");
     expect(wearing.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("starknet");
 
     await act(async () => root?.unmount());
-    const sealed = season([realm({ entity_id: 7, aspect: 2 })], true);
-    directory.games = [{ ...sealed, player_state: { ...sealed.player_state, starknet_skin: true } }];
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], [SEASON_ONE_REALM_SKIN, STARKNET_REALM_SKIN])];
     const owned = await open();
     expect(owned.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("season-1");
     await pick(owned, "starknet");

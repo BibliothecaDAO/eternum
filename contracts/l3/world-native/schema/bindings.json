@@ -1208,6 +1208,10 @@
       "scope": "deployment"
     },
     {
+      "name": "AccountSkin",
+      "scope": "deployment"
+    },
+    {
       "name": "CurrentSeason",
       "scope": "deployment"
     },

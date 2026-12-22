@@ -72,6 +72,7 @@ export const nativeGamesWrites = [
   "credit_pack",
   "credit_seal",
   "carry_glory",
+  "grant_skin",
   "register_entitlement",
   "register_release",
   "open_release",

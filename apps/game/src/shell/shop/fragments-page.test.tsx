@@ -142,7 +142,7 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
-import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
+import { sharedWords, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
@@ -751,7 +751,7 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
   expect(page.textContent).toContain(words.sealCode.held);
   expect(sounds.play).toHaveBeenCalledWith("shop.reward");
   const reveal = document.querySelector(`[role="dialog"][aria-label="${words.shop.sealYours}"]`);
-  expect(reveal?.textContent).toContain(words.shop.aspectSkins);
+  expect(reveal?.textContent).toContain(words.shop.questFragments(null));
   await press(document.body, words.shop.collect);
   expect(document.querySelector(`[aria-label="${words.shop.sealYours}"]`)).toBeNull();
   expect(price).not.toHaveBeenCalled();
@@ -1117,7 +1117,6 @@ it("shows the Seal's +50% for the season and a skin for every Aspect in the app 
     const page = await mount("/shop");
     const seal = page.querySelector('[data-shop-offer="seal"]')?.textContent;
     expect(seal).toContain(words.shop.benefit("+50%", words.shop.questBonus(null)));
-    expect(seal).toContain(words.shop.skinsIncluded(aspects.length));
   }
 });
 
