@@ -1,4 +1,4 @@
-import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 export const natureRulesFact = () => ({
   model: "NatureRules",

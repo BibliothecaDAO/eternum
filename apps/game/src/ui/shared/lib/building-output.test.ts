@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { getProducedResource, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
+import vectors from "../../../../../../contracts/l3/world-native/tests/fixtures/building-output.txt?raw";
+import { nonEmpty } from "@/testing/non-empty";
 import { buildingOutput } from "./building-output";
 
 const { structures, resources } = release.definition;
@@ -18,13 +19,7 @@ const store = {
 } as unknown as Pick<NativeFactStore, "require">;
 
 const readCases = () => {
-  const values = readFileSync(
-    new URL("../../../../../../contracts/l3/world-native/tests/fixtures/building-output.txt", import.meta.url),
-    "utf8",
-  )
-    .trim()
-    .split("\n")
-    .map(Number);
+  const values = vectors.trim().split("\n").map(Number);
   let at = 0;
   const next = () => values[at++]!;
   const cases = Array.from({ length: next() }, () => {
@@ -36,9 +31,7 @@ const readCases = () => {
 };
 
 it("gives each building the output the contract gives it, on the vectors both read", () => {
-  const cases = readCases();
-  expect(cases.length).toBeGreaterThan(0);
-  for (const { building, level, places, rate } of cases) {
+  for (const { building, level, places, rate } of nonEmpty(readCases())) {
     expect(getProducedResource(building)).toBeDefined();
     expect(buildingOutput(store, realm, building, { level, touching: places }).total).toBe(rate / RESOURCE_PRECISION);
   }

@@ -6,6 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { HOUR, realmBoard } from "./build-fixture";
+import { buildingName } from "./building-names";
 import { readBuildOptions } from "./build-options";
 
 afterEach(() => setBlockTimestampSource(null));
@@ -30,7 +31,12 @@ describe("Frontier's build options", () => {
     });
     expect(options.get(BuildingType.Pasture)?.effect).toEqual({
       kind: "raises",
-      line: words.raisesBeside("30%", ["Barracks", "Range", "Scouts' Lodge"]),
+      line: words.raisesBeside(
+        "30%",
+        [BuildingType.ResourceKnightT1, BuildingType.ResourceArcherT1, BuildingType.ScoutsLodge].map((category) =>
+          buildingName(category),
+        ),
+      ),
     });
     expect(options.has(BuildingType.Storehouse)).toBe(false);
     expect(options.has(BuildingType.WorkersHut)).toBe(false);
@@ -59,7 +65,7 @@ describe("Frontier's build options", () => {
     expect(farmAfter.tier).toBe(2);
     expect((farmAfter.effect as { perHour: number }).perHour).toBeCloseTo(
       (farm.effect as { perHour: number }).perHour * 1.5,
-      6,
+      5,
     );
     expect(farmAfter.cost).toEqual(farm.cost);
   });

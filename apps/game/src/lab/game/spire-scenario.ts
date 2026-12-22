@@ -1,4 +1,4 @@
-import { natureRulesFact } from "@/testing/frontier/nature-rules-fact";
+import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { installLabGame } from "@/testing/frontier/fixture-game";
 import {
   SPIRE_ARMY,

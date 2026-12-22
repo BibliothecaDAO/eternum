@@ -11,9 +11,9 @@ export function natureScenario(): LabScenario {
   store.applyFacts([
     ...[...store.entries("Building")]
       .filter(([, { inner_col, inner_row }]) => ring.some(({ col, row }) => col === inner_col && row === inner_row))
-      .map(([key, building]) => ({
+      .map(([, building]) => ({
         model: "Building",
-        key,
+        key: store.wireKeyOf("Building", building)!,
         value: wire({ ...building, category: BuildingType.ResourceWheat }),
       })),
     {

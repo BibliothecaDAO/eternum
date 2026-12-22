@@ -1,4 +1,4 @@
-import { natureRulesFact } from "@/testing/frontier/nature-rules-fact";
+import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
