@@ -6,7 +6,10 @@ import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import {
+  nativeResearchConstants as researchRules,
+  nativeRuleConstants as rules,
+} from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import {
   ACROSS_THE_PHONE_PX,
   ARMY_BAR,

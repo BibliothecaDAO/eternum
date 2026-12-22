@@ -503,9 +503,7 @@ pub fn assert_an_army_loses_each_rings_poison(d: Deployment, game_id: u32, key: 
             continue;
         }
         resize(d, key, *row.troops / crate::rules::RESOURCE_PRECISION);
-        let coord = interact_with_state(
-            d.games, || crate::deep::to_coord(q, r, crate::logic::settlement::spacing()),
-        );
+        let coord = interact_with_state(d.games, || crate::deep::to_coord(q, r, crate::logic::settlement::spacing()));
         set_explorer_fixture(d.games, key, ExplorerTroops { coord, ..army(d, key) });
         let left = interact_with_state(
             d.games,

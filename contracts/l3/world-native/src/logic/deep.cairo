@@ -11,8 +11,7 @@ pub fn contains(_game_id: u32, _coord: Coord) -> bool {
 
 #[cfg(not(feature: "blitz"))]
 pub fn contains(game_id: u32, coord: Coord) -> bool {
-    crate::logic::game::game_exists(game_id)
-        && deep::contains(coord, crate::logic::settlement::spacing())
+    crate::logic::game::game_exists(game_id) && deep::contains(coord, crate::logic::settlement::spacing())
 }
 
 #[cfg(feature: "blitz")]

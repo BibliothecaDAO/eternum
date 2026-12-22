@@ -969,14 +969,15 @@ fn one_tick_with_every_site_full_at_size_two_fits_one_play() {
             for key in board.guards {
                 assert_eq!(
                     crate::logic::guards::guard(*key).troops.count,
-                    empire_cap() * crate::rules::RESOURCE_PRECISION - crate::logic::deep_sites::site_rules(
-                        board.game_id,
-                        crate::logic::deep_sites::site(
-                            ResourceKey { game_id: board.game_id, entity_id: *key.structure_id },
+                    empire_cap() * crate::rules::RESOURCE_PRECISION
+                        - crate::logic::deep_sites::site_rules(
+                            board.game_id,
+                            crate::logic::deep_sites::site(
+                                ResourceKey { game_id: board.game_id, entity_id: *key.structure_id },
+                            )
+                                .unwrap(),
                         )
-                            .unwrap(),
-                    )
-                        .poison,
+                            .poison,
                 );
             }
         },
@@ -1231,9 +1232,7 @@ fn assert_first_root_draw(d: Deployment, game_id: u32, day: u64, root: u256) {
                 let entity_id = crate::logic::deep_sites::site_id(game_id, index);
                 let slot = crate::deep::site_slot(index);
                 let draw = crate::deep::ring_draw(root, game_id, slot.ring, day);
-                let kinds = crate::deep::ring_kinds(
-                    draw, crate::logic::deep_rules::ring_sites(record.size, slot.ring),
-                );
+                let kinds = crate::deep::ring_kinds(draw, crate::logic::deep_rules::ring_sites(record.size, slot.ring));
                 let row = crate::logic::deep_sites::site(ResourceKey { game_id, entity_id }).unwrap();
                 assert_eq!(row.day, day);
                 assert_eq!(row.kind, *kinds.at(crate::deep::ring_position(record.size, slot).into()));
@@ -1848,8 +1847,7 @@ fn every_core_and_mine_of_the_grown_deep_pays_its_rings_minute_shared_by_its_gua
                 }
                 let pay = crate::logic::deep_rules::ring_rules(2, site.ring).pay;
                 assert_eq!(
-                    crate::logic::resources::balance(home, resource),
-                    pay / crate::rules::DEEP_GUARD_SLOTS.into(),
+                    crate::logic::resources::balance(home, resource), pay / crate::rules::DEEP_GUARD_SLOTS.into(),
                 );
             }
             (rich, plain)

@@ -327,9 +327,7 @@ pub fn assert_sizes_fit() {
         for point in 0_u8..4 {
             let entrance = gate(size, point, spacing, settings);
             assert!(contains(entrance, spacing), "Deep gate outside its region");
-            assert!(
-                from_heart(entrance, spacing) == gate_radius(settings, size).into(), "Deep gate off its distance",
-            );
+            assert!(from_heart(entrance, spacing) == gate_radius(settings, size).into(), "Deep gate off its distance");
             gates.append(entrance);
         }
         let mut sites = array![];
@@ -337,9 +335,7 @@ pub fn assert_sizes_fit() {
             let slot = site_slot(index);
             let coord = site_place(slot, spacing, settings);
             assert!(contains(coord, spacing), "Deep site outside its region");
-            assert!(
-                ring_at(from_heart(coord, spacing), settings, size) == slot.ring, "Deep site outside its ring",
-            );
+            assert!(ring_at(from_heart(coord, spacing), settings, size) == slot.ring, "Deep site outside its ring");
             for entrance in gates.span() {
                 assert!(coord != *entrance, "Deep site blocks a gate");
             }

@@ -214,10 +214,7 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
             interact_with_state(d.games, || crate::logic::race::member(*homes.at(index)).glory),
             (Into::<u32, u128>::into(index) + 1) * pay / 10,
         );
-        assert_eq!(
-            garrisoned(d, *guards.at(index)),
-            (Into::<u32, u128>::into(index) + 1) * 200 * RESOURCE_PRECISION,
-        );
+        assert_eq!(garrisoned(d, *guards.at(index)), (Into::<u32, u128>::into(index) + 1) * 200 * RESOURCE_PRECISION);
     }
     assert_eq!(
         interact_with_state(d.games, || crate::state::read().deep.paid_tick.read(game_id)), Some(boundary / interval),
