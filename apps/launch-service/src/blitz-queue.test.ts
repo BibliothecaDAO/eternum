@@ -51,18 +51,20 @@ const setup = (environment: "staging" | "production" = "staging", ratings: Recor
 
 const iso = (time: number) => new Date(time).toISOString();
 
-test("a closed window refuses a join and names the next daily opening on dev, none on production", async () => {
-  const dev = setup();
-  vi.setSystemTime(Date.UTC(2026, 11, 20, 12));
-  expect(await dev.read("1", "POST")).toEqual({ status: 409, body: { error: "window_closed" } });
-  expect((await dev.read("1")).body).toEqual({
-    window: { open: false, opensAt: iso(Date.UTC(2026, 11, 20, 18)), closesAt: null },
-    place: null,
-    match: null,
-  });
-  const production = setup("production");
-  expect((await production.read("1")).body.window).toEqual({ open: false, opensAt: null, closesAt: null });
-});
+test.each(["staging", "production"] as const)(
+  "on %s the queue is closed until an operator opens it",
+  async (environment) => {
+    const { read, openWindow } = setup(environment);
+    expect(await read("1", "POST")).toEqual({ status: 409, body: { error: "window_closed" } });
+    expect((await read("1")).body).toEqual({
+      window: { open: false, opensAt: null, closesAt: null },
+      place: null,
+      match: null,
+    });
+    await openWindow(START + 10 * MINUTE);
+    expect((await read("1")).body.window).toEqual({ open: true, opensAt: null, closesAt: iso(START + 10 * MINUTE) });
+  },
+);
 
 test("a player signed out, or posting from another site, is refused", async () => {
   const { app, openWindow } = setup();
@@ -140,7 +142,7 @@ test("at window close everyone still waiting is told no match was found", async 
   expect(await pass(START + 10 * MINUTE)).toBeNull();
   expect(await rosters()).toEqual([]);
   expect((await read("5")).body).toEqual({
-    window: { open: false, opensAt: iso(Date.UTC(2026, 11, 21, 18)), closesAt: null },
+    window: { open: false, opensAt: null, closesAt: null },
     place: { joinedAt: iso(START), found: 0, noMatch: true },
     match: null,
   });
@@ -176,27 +178,4 @@ test("on dev the operator queues five test accounts, so one player alone makes a
   const production = setup("production");
   const refused = await production.app.request("/test-accounts", { method: "POST", headers: OPERATOR });
   expect([refused.status, await refused.json()]).toEqual([404, { error: "dev_only" }]);
-});
-
-test("dev opens its window every day from 18:00 to 22:00 UTC, once, so an operator's early close holds", async () => {
-  const dev = setup();
-  await dev.queue.openDevWindow(Date.UTC(2026, 11, 20, 17, 59));
-  expect((await dev.read("1")).body.window.open).toBe(false);
-  await dev.queue.openDevWindow(START);
-  expect((await dev.read("1")).body.window).toEqual({
-    open: true,
-    opensAt: null,
-    closesAt: iso(Date.UTC(2026, 11, 20, 22)),
-  });
-  await dev.app.request("/window", { method: "DELETE", headers: OPERATOR });
-  await dev.queue.openDevWindow(START + MINUTE);
-  expect((await dev.read("1")).body.window.open).toBe(false);
-  vi.setSystemTime(Date.UTC(2026, 11, 21, 18, 1));
-  await dev.queue.openDevWindow(Date.now());
-  expect((await dev.read("1")).body.window.open).toBe(true);
-
-  const production = setup("production");
-  await database.prepare("DELETE FROM blitz_window").run();
-  await production.queue.openDevWindow(START);
-  expect((await production.read("1")).body.window.open).toBe(false);
 });
