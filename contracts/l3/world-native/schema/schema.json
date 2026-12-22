@@ -2480,6 +2480,43 @@
       }
     },
     {
+      "name": "ExpeditionDark",
+      "identity": "0x45787065646974696f6e4461726b",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "alt",
+          "type": "core::bool",
+          "feltLength": 1
+        },
+        {
+          "name": "col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32",
+          "id": "0x6f70656e6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1
+    },
+    {
       "name": "ExpeditionDiscovery",
       "identity": "0x45787065646974696f6e446973636f76657279",
       "scope": "game",
@@ -6518,6 +6555,51 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "RingGuard",
+      "identity": "0x52696e674775617264",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "layer",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32",
+          "id": "0x74726f6f7073",
+          "feltLength": 1
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8",
+          "id": "0x7370726561645f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8",
+          "id": "0x67726f7774685f70657263656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 3,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "GameRelease",
       "identity": "0x47616d6552656c65617365",
       "scope": "game",
@@ -8651,6 +8733,16 @@
         }
       ]
     },
+    "world_native::expeditions::ExpeditionDark": {
+      "type": "struct",
+      "name": "world_native::expeditions::ExpeditionDark",
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
     "world_native::expeditions::ExpeditionDiscovery": {
       "type": "struct",
       "name": "world_native::expeditions::ExpeditionDiscovery",
@@ -8706,6 +8798,24 @@
         {
           "name": "clear",
           "type": "core::option::Option::<world_native::expeditions::SiteClear>"
+        }
+      ]
+    },
+    "world_native::expeditions::RingGuard": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingGuard",
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -11713,5 +11823,5 @@
       ]
     }
   },
-  "identity": "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8"
+  "identity": "28c11f8ff22e5fe8632d8cad151a7169fb3b003bf53d7aae20887b3bb2bdd3af"
 }

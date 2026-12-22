@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8",
+  "schemaIdentity": "28c11f8ff22e5fe8632d8cad151a7169fb3b003bf53d7aae20887b3bb2bdd3af",
   "commandAbi": [
     {
       "type": "interface",
@@ -1172,6 +1172,10 @@
       "scope": "game"
     },
     {
+      "name": "ExpeditionDark",
+      "scope": "game"
+    },
+    {
       "name": "ExpeditionDiscovery",
       "scope": "game"
     },
@@ -1565,6 +1569,10 @@
     },
     {
       "name": "DepthRules",
+      "scope": "game"
+    },
+    {
+      "name": "RingGuard",
       "scope": "game"
     },
     {
