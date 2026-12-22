@@ -1,6 +1,13 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const chain = vi.hoisted(() => ({ callContract: vi.fn<(call: { contractAddress: string }) => Promise<string[]>>() }));
+const balanceAt = vi.hoisted(() => vi.fn<(token: string) => Promise<bigint>>());
+const chain = vi.hoisted(() => ({
+  callContract: async ({ contractAddress }: { contractAddress: string }) => [
+    String(await balanceAt(contractAddress)),
+    "0",
+  ],
+  waitForTransaction: async () => ({ isReverted: () => false }),
+}));
 vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
   l2Provider: () => chain,
@@ -30,16 +37,15 @@ const visitor = () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
 };
 const holdsLords = (held: bigint) =>
-  chain.callContract.mockImplementation(async ({ contractAddress }) => [
-    String(BigInt(contractAddress) === BigInt(LORDS.address) ? held : 0n),
-    "0",
-  ]);
+  balanceAt.mockImplementation(async (token) => (BigInt(token) === BigInt(LORDS.address) ? held : 0n));
+
+beforeEach(() => holdsLords(0n));
 
 afterEach(async () => {
   await page.close();
   player.leave();
   onClose.mockClear();
-  chain.callContract.mockReset();
+  balanceAt.mockReset();
 });
 
 it("offers a visitor sign-in, and nothing of an account", async () => {
@@ -85,7 +91,7 @@ it("shows what the wallet still holds before an account goes, and deletes it wit
 it("says the wallet could not be read before an account goes, never that it is empty", async () => {
   player = signInTestPlayer();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  chain.callContract.mockRejectedValue(new Error("rpc_429"));
+  balanceAt.mockRejectedValue(new Error("rpc_429"));
   await openSettings("deletion");
   await settled(() => expect(page.text()).toContain(words.wallet.walletUnread));
   expect(page.button(words.wallet.tryAgain)?.disabled).toBe(false);
