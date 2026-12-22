@@ -15,7 +15,7 @@ import { isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { readJsonBody, recordOperatorCredit, type AwardCode } from "./operator-credits";
 import { awardGiftEventId } from "./seal-codes";
-import { mailboxOf } from "./share-store";
+import { mailboxOf } from "./mailbox";
 import { gloryOf, type ShareWorld } from "./shares";
 import type { NamedGame } from "./shop-game";
 

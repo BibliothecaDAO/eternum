@@ -64,6 +64,9 @@ export class PrivateStore {
     }
   }
   write(name: string, value: unknown) {
+    this.writeText(name, JSON.stringify(value, null, 2) + "\n");
+  }
+  writeText(name: string, text: string) {
     if (!this.writable) throw new PublicError("Dry run cannot write private storage");
     const path = this.path(name);
     if (existsSync(path)) this.check(path, 0o600);
@@ -74,7 +77,7 @@ export class PrivateStore {
       0o600,
     );
     try {
-      writeFileSync(fd, JSON.stringify(value, null, 2) + "\n");
+      writeFileSync(fd, text);
       fsyncSync(fd);
     } finally {
       closeSync(fd);
