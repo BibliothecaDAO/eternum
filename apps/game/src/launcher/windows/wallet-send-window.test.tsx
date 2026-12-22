@@ -132,6 +132,27 @@ it("offers only held tokens to send, each with what the wallet holds, a speck sh
   expect(page.title()).toBe(words.wallet.sendTitle("USDC"));
 });
 
+it("keeps the token an amount was typed for when LORDS are read late, in the form and in what is signed", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  holding([
+    [lords.address, 100n * WEI],
+    [usdc.address, 40_000_000n],
+  ]);
+  ledger.failing.add(BigInt(lords.address));
+  await open();
+  await settled(() => expect(page.title()).toBe(words.wallet.sendTitle("USDC")));
+  await settled(() => expect(page.text()).toContain(words.wallet.walletUnread));
+  await page.type(words.wallet.sendTo, FRIEND);
+  await page.type(words.wallet.sendAmount, "20");
+  ledger.failing.clear();
+  await page.press(words.tryAgain);
+  await settled(() => expect(page.text()).not.toContain(words.wallet.walletUnread));
+  expect(page.title()).toBe(words.wallet.sendTitle("USDC"));
+  await page.press(words.wallet.review);
+  expect(page.text()).toContain(words.wallet.sendLine("20", "USDC", shortAddress(FRIEND)));
+  expect(asked()).toMatchObject([{ contractAddress: usdc.address, calldata: [expect.anything(), "0x1312d00", "0x0"] }]);
+});
+
 it("says a token could not be read instead of showing it empty, and reads it again", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   holding([[usdc.address, 40_000_000n]]);

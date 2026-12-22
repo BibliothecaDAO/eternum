@@ -13,11 +13,6 @@ it("names a panel by its title, or by a label it does not draw, and lights the c
   );
 });
 
-it("stands a panel in another as an inset box, its edge in the colour of whose it is", () => {
-  const { paint } = panel({ label: "Attacker", face: "well", tint: "good", body: [] });
-  expect(paint).toEqual({ ...APP_LOOK.surface.well.rest, border: APP_LOOK.tone.good, borderWidth: 1 });
-});
-
 it("says more on a button than it draws", () => {
   const { element, children } = button("$9.99", () => {}, { spoken: "Buy the Seal, $9.99" });
   expect(element!.label).toBe("Buy the Seal, $9.99");

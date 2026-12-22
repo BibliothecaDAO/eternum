@@ -15,10 +15,14 @@ export const useSendForm = (self: string, holdings: readonly Holding[]) => {
   const [amount, setAmount] = useState("");
   const held = holdings.filter(({ balance }) => balance > 0n);
   const first = held.find(({ key }) => key === FIRST_TOKEN) ?? held[0];
-  const holding = held.find(({ key }) => key === chosen) ?? first;
+  const holding = chosen === null ? first : held.find(({ key }) => key === chosen);
   const units = holding && tokenUnitsOf(amount, decimalsOf(holding));
   const amountFits = holding !== undefined && units != null && units > 0n && units <= holding.balance;
   const refusal = recipientRefusalOf(to, self);
+  const setAmountIn = (token: Holding | undefined, typed: string) => {
+    if (token) setChosen(token.key);
+    setAmount(typed);
+  };
   return {
     held,
     holding,
@@ -26,18 +30,24 @@ export const useSendForm = (self: string, holdings: readonly Holding[]) => {
     amount,
     toError: to === "" ? undefined : (refusal ?? undefined),
     amountError: amount === "" || amountFits ? null : words.wallet.notAnAmount,
-    ready: refusal === null && amountFits,
+    review: refusal === null && amountFits ? sendReviewOf(holding, to.trim(), amount.trim(), units) : null,
     typeTo: setTo,
-    typeAmount: setAmount,
-    most: holding ? () => setAmount(tokenTextOf(holding.balance, decimalsOf(holding))) : null,
+    typeAmount: (typed: string) => setAmountIn(holding, typed),
+    most: holding ? () => setAmountIn(holding, tokenTextOf(holding.balance, decimalsOf(holding))) : null,
     choose: (key: MainnetToken) => {
       setChosen(key);
       setAmount("");
     },
-    line: () => words.wallet.sendLine(amount.trim(), symbolOf(holding!), shortAddress(to.trim())),
-    call: () => transferCall(holding!.address, to.trim(), units!),
   };
 };
+
+export type SendReview = ReturnType<typeof sendReviewOf>;
+
+const sendReviewOf = (holding: Holding, to: string, amount: string, units: bigint) => ({
+  title: words.wallet.sendTitle(symbolOf(holding)),
+  line: words.wallet.sendLine(amount, symbolOf(holding), shortAddress(to)),
+  calls: [transferCall(holding.address, to, units)],
+});
 
 const recipientRefusalOf = (to: string, self: string): string | null => {
   if (!isStarknetAddress(to)) return words.wallet.notAnAddress;

@@ -1385,7 +1385,7 @@ const REFERRALS_WORDS = {
   states: {
     joined: "Joined",
     reached: `Beat a ${VEIL_BOSS}`,
-    paid: `Paid ${FRIEND_REWARD} each`,
+    paid: "Paid",
   } satisfies Record<InvitedFriendState, string>,
   leaderReward: `${formatExact(FRIEND_FRAGMENTS + LEADER_EXTRA_FRAGMENTS)} ${sharedWords.fragments.other} per friend who beats their first ${VEIL_BOSS} (no limit).`,
 } as const;

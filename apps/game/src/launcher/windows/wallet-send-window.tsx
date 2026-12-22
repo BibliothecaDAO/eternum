@@ -14,7 +14,7 @@ import { failureText } from "./failure-text";
 import { holdingRow } from "./holding-row";
 import { PasskeyWindow, walletUnread } from "./passkey-window";
 import { smallWindow } from "./small-window";
-import { useSendForm } from "./use-send-form";
+import { type SendReview, useSendForm } from "./use-send-form";
 import { type ConvertReview, isConvertible } from "./use-wallet-convert";
 import { ConvertWindow } from "./wallet-convert-window";
 import { TokensWindow } from "./wallet-tokens-window";
@@ -23,7 +23,7 @@ import { useSmallWindow } from "./window-slot";
 type Stage =
   | { kind: "form" }
   | { kind: "tokens" }
-  | { kind: "review" }
+  | { kind: "review"; review: SendReview }
   | { kind: "convert" }
   | { kind: "convert-review"; review: ConvertReview }
   | { kind: "done" };
@@ -81,9 +81,9 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
     case "review":
       return (
         <PasskeyWindow
-          title={words.wallet.sendTitle(symbolOf(form.holding!))}
-          body={[read(form.line())]}
-          calls={[form.call()]}
+          title={stage.review.title}
+          body={[read(stage.review.line)]}
+          calls={stage.review.calls}
           onLanded={landed}
           onCancel={toForm}
           onClose={onClose}
@@ -108,7 +108,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
           form={form}
           reading={reading}
           openTokens={() => setStage({ kind: "tokens" })}
-          review={() => setStage({ kind: "review" })}
+          onReview={(review) => setStage({ kind: "review", review })}
           onClose={onClose}
         />
       );
@@ -133,11 +133,11 @@ interface SendFormProps {
   form: ReturnType<typeof useSendForm>;
   reading: ReturnType<typeof useHoldings>;
   openTokens: () => void;
-  review: () => void;
+  onReview: (review: SendReview) => void;
   onClose: () => void;
 }
 
-const SendForm = ({ form, reading, openTokens, review, onClose }: SendFormProps) => {
+const SendForm = ({ form, reading, openTokens, onReview, onClose }: SendFormProps) => {
   const waiting = form.holding === undefined && reading.pending.length > 0;
   useSmallWindow(
     smallWindow({
@@ -147,17 +147,22 @@ const SendForm = ({ form, reading, openTokens, review, onClose }: SendFormProps)
       body: () => [
         reading.unread && walletUnread(reading.retry),
         waiting ? loadingRows(words.wallet.holdings, 3) : null,
-        ...(waiting ? [] : sendFields(form, openTokens, review)),
+        ...(waiting ? [] : sendFields(form, openTokens, onReview)),
       ],
     }),
   );
   return null;
 };
 
-const sendFields = (form: SendFormProps["form"], openTokens: () => void, review: () => void): UiChildren => {
+const sendFields = (
+  form: SendFormProps["form"],
+  openTokens: () => void,
+  onReview: SendFormProps["onReview"],
+): UiChildren => {
+  const { review } = form;
   const onKey = (key: string) => {
-    if (key !== "Enter" || !form.ready) return false;
-    review();
+    if (key !== "Enter" || !review) return false;
+    onReview(review);
     return true;
   };
   return [
@@ -190,6 +195,10 @@ const sendFields = (form: SendFormProps["form"], openTokens: () => void, review:
       { gap: 8, align: "end" },
     ),
     failureText(form.amountError),
-    button(words.wallet.review, review, { kind: "primary", size: "large", disabled: !form.ready }),
+    button(words.wallet.review, review && (() => onReview(review)), {
+      kind: "primary",
+      size: "large",
+      disabled: !review,
+    }),
   ];
 };

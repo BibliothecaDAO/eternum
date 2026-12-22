@@ -45,7 +45,6 @@ import type { UiViewStyle } from "./ui-view";
 import { windowsOf } from "./ui-window";
 
 const FRAME = 6;
-const INSET_PAD = [10, 12, 10, 12] as const;
 const PAINTED_HEAD_HEIGHT = 104;
 const TIP_LINES_WIDTH = 264;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
@@ -105,8 +104,6 @@ export const kitOf = (look: UiLook) => {
     title,
     label = title,
     chosen = false,
-    face,
-    tint,
     iconUrl,
     cue,
     paintingUrl,
@@ -117,8 +114,6 @@ export const kitOf = (look: UiLook) => {
     title?: string;
     label?: string;
     chosen?: boolean;
-    face?: "well" | "quiet";
-    tint?: UiTint;
     iconUrl?: string;
     cue?: UiNode;
     paintingUrl?: string;
@@ -131,18 +126,11 @@ export const kitOf = (look: UiLook) => {
         title !== undefined && panelHead(title, { iconUrl, cue, paintingUrl }),
         title !== undefined && rule(),
         column(body, {
-          pad: face
-            ? INSET_PAD
-            : flush
-              ? [4, FRAME, FRAME, FRAME]
-              : [title === undefined ? bottom : top, right, bottom, left],
+          pad: flush ? [4, FRAME, FRAME, FRAME] : [title === undefined ? bottom : top, right, bottom, left],
         }),
       ],
       {
-        paint: {
-          ...look.surface[face ?? "card"][chosen ? "chosen" : "rest"],
-          ...(tint && { border: tintOf(look, tint), borderWidth: 1 }),
-        },
+        paint: look.surface.card[chosen ? "chosen" : "rest"],
         element: { tag: "section", label, attributes: { ...HUD_PART_MARK, ...attributes } },
       },
     );
