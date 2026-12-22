@@ -25,14 +25,12 @@
       "DARK": 4
     },
     "quest": {
-      "HUNT": 0,
-      "CAMPS": 1,
-      "RIFTS": 2,
-      "RELICS": 3,
-      "VETERANS": 4,
-      "FINDS": 5,
-      "REVEALS": 6,
-      "QUEST_COUNT": 7,
+      "DEPLOY": 0,
+      "MAP": 1,
+      "HUNT": 2,
+      "UPGRADE": 3,
+      "QUEST_COUNT": 4,
+      "UPGRADE_DAYS_BEFORE": 3,
       "STAND": 7,
       "LIGHTS": 8,
       "CULL": 9
@@ -3517,6 +3515,33 @@
         "value": "zero",
         "meaning": "This home has made no daily quest progress on this day."
       }
+    },
+    {
+      "name": "QuestUpgrade",
+      "identity": "0x517565737455706772616465",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "home",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
     },
     {
       "name": "WorldBane",
@@ -12154,5 +12179,5 @@
       ]
     }
   },
-  "identity": "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd"
+  "identity": "4376e412e4dd5af0c050dd4b9e8f64ba1f4e6aa3805e4dc7163bfa5c6759c69e"
 }

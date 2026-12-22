@@ -84,6 +84,11 @@
         "home"
       ]
     },
+    "QuestUpgrade": {
+      "entities": [
+        "home"
+      ]
+    },
     "HomeAspect": "shared",
     "AspectMembers": "shared",
     "VillagePass": {
