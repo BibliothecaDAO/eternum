@@ -28,7 +28,7 @@ import { useReportedFailure } from "../windows/service-failure";
 
 export type WalletLine = (AccountHistoryRow & { kind: "credit" }) | (PurchaseRow & { kind: "purchase" });
 
-export interface LinkedWallet {
+export interface PrizeWallet {
   name: string;
   address: string;
 }
@@ -40,7 +40,8 @@ export interface BackupRow {
 export interface HallWalletView {
   lords: string | null;
   fragments: string | null;
-  wallet: LinkedWallet | null;
+  hasWallet: boolean;
+  prizesGoTo: PrizeWallet | null;
   backup: BackupRow | null;
   unread: (() => void) | null;
   reward: SeasonRewardState | null;
@@ -55,7 +56,6 @@ export const useHallWallet = (owner: string): HallWalletView => {
   const { payer, failed, retry } = usePayer();
   const { wallet: own } = useDefaultWallet();
   const linked = identity.status === "signed-in" ? payoutAddressOf(identity.session.user) : null;
-  const paidTo = linked ?? payer ?? null;
   const { standing } = useWalletStanding();
   const { lords } = useLordsBalance(payer ?? null);
   const games = useDirectory().data?.games ?? [];
@@ -68,7 +68,8 @@ export const useHallWallet = (owner: string): HallWalletView => {
   return {
     lords: lords === null ? null : lordsShortTextOf(lords),
     fragments: fragments === null ? null : formatShort(fragments),
-    wallet: paidTo ? { name: walletNameOf(paidTo, own?.address), address: paidTo } : null,
+    hasWallet: Boolean(linked ?? payer),
+    prizesGoTo: linked ? { name: walletNameOf(linked, own?.address), address: linked } : null,
     backup: backupRowOf(standing),
     unread: failed ? retry : null,
     reward,

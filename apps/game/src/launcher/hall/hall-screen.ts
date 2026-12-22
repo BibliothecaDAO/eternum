@@ -180,7 +180,7 @@ function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): 
       ],
       { gap: GAP },
     );
-  if (page.tab === "wallet" && page.wallet.wallet && sendLords)
+  if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
 }
@@ -346,12 +346,12 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
     { gap: GAP, align: "stretch" },
   ),
   view.unread && serviceFailure("ledger", view.unread),
-  !view.wallet &&
+  !view.hasWallet &&
     !view.unread &&
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
-  view.wallet &&
+  view.hasWallet &&
     listRow({
       key: "spend-lords",
       lead: [icon(iconUrl("shop"), ROW_ICON)],
@@ -361,13 +361,14 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
       end: [icon(iconUrl("arrow-right"), ARROW)],
       press: () => open(FRAGMENTS_PATH),
     }),
-  view.wallet &&
+  view.hasWallet &&
     linkWallet &&
     listRow({
       key: "linked-wallet",
       lead: [icon(iconUrl("lock"), ROW_ICON)],
-      title: view.wallet.name,
-      detail: shortAddress(view.wallet.address),
+      title: view.prizesGoTo?.name ?? words.wallet.prizesQuestion,
+      detail: view.prizesGoTo ? shortAddress(view.prizesGoTo.address) : words.wallet.nothingPaysOut,
+      wraps: true,
       end: [icon(iconUrl("arrow-right"), ARROW)],
       press: linkWallet,
     }),

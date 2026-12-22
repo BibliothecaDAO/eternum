@@ -490,11 +490,22 @@ it("shows no way to a backup in the Wallet while no backup page is published", a
   const readStanding = vi
     .spyOn(identityClient, "readWalletStanding")
     .mockResolvedValue({ ...LAB_WALLET_STANDINGS.open, backupPage: null });
+  await signedIn(playerNamed("Maelis", LAB_REALMS_WALLET.address));
   const { page } = await openHall(WALLET_PATH);
   await settled(() => expect(page.textContent).toContain(shortAddress(LAB_REALMS_WALLET.address)));
   await settled(() => expect(readStanding).toHaveBeenCalledOnce());
   await act(async () => {});
   expect(page.textContent).not.toMatch(/backup/i);
+});
+
+it("asks where prizes go once the wallet is unlinked, though it still holds the player's LORDS", async () => {
+  noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
+  const { page } = await openHall(WALLET_PATH);
+  await settled(() => expect(page.textContent).toContain(words.wallet.nothingPaysOut));
+  expect(page.textContent).not.toContain(shortAddress(LAB_REALMS_WALLET.address));
+  expect(buttonSaying(page, words.hall.sendLords)?.disabled).toBe(false);
+  await press(page, words.wallet.prizesQuestion);
+  await settled(() => expect(buttonSaying(document.body, words.wallet.createWallet)?.disabled).toBe(false));
 });
 
 it("lets a player with a linked wallet replace it, unlink it or recover it", async () => {
