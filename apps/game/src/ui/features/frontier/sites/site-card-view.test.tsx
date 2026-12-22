@@ -598,7 +598,9 @@ it("heads the card with the site's kind, and offers the supply post its clear op
   );
   const head = document.querySelector("section[data-kit-sheet] .ui-frame__head")!;
   expect(head.querySelector(".ui-chip")?.textContent).toBe("Camp");
-  expect(document.querySelector("[data-fight-reward]")?.textContent).toBe("+675OathPost");
+  expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(
+    `+675${wordTable.siteOath.label}${wordTable.supplyPost.chip}`,
+  );
   expect([...document.querySelectorAll(".fight-side__taken")].map((line) => line.textContent)).toEqual([
     "−325",
     "Defeated",

@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { readReinforcePlan, reinforceRange } from "@/ui/features/frontier/army/reinforce-plan";
+import { reinforcementSource, readReinforcePlan, reinforceRange } from "@/ui/features/frontier/army/reinforce-plan";
 import { marchOn } from "@/ui/features/frontier/deploy/deploy-plan";
 import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
-import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, TileOccupier } from "@bibliothecadao/types";
+import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 
 import { chainOf } from "@/testing/frontier/facts";
-import { SUPPLY_POST, supplyPostScenario } from "./supply-post-scenario";
+import { SUPPLY_POST, supplyPostScenario, veilBossScenario } from "./supply-post-scenario";
 import { reinforceScenario } from "./reinforce-scenario";
 
 const ARMY = { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) };
@@ -63,4 +64,24 @@ it("opens the supply-post game and charges reinforcement to the clearing home's 
   expect(after.stock).toBe(before.stock - 100);
   expect(after.raise.wheat).toBe(before.raise.wheat - before.raise.wheatFor(100));
   expect(chain.require("ExpeditionSite", { game_id: 1, entity_id: SUPPLY_POST }).clear?.home_id).toBe(7n);
+});
+
+it("turns the beaten Veil boss's tile into the Outpost the army reinforces from, for the troops the forecast names", () => {
+  const game = veilBossScenario();
+  const chain = chainOf(game);
+  const boss = chain.entityOccupancy(1, SITE)!;
+  expect(boss.category).toBe(TileOccupier.VeilBoss);
+  const attack = {
+    kind: "BattleGuard",
+    fields: { attacker_id: String(SPIRE_ARMY), defender_id: String(SITE) },
+    span: [],
+  };
+  const answered = game.answer(attack, chain, game.startsAt);
+  chain.applyFacts(answered.filter(({ model }) => model !== "StoryEvent" && model !== "BattleEvent") as never);
+  expect(chain.entityOccupancy(1, SITE)).toEqual({ ...boss, category: TileOccupier.SupplyPost });
+  const left = chain.require("ExplorerTroops", ARMY).troops.count;
+  expect(left).toBeGreaterThan(0n);
+  expect(left).toBeLessThan(20_000n * RESOURCE_PRECISION_BIGINT);
+  const realm = chain.require("Structure", { game_id: 1, entity_id: 7 });
+  expect(reinforcementSource(chain, realm, SPIRE_ARMY, game.startsAt, SITE)).toBeTruthy();
 });

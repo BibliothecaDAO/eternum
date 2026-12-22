@@ -243,6 +243,11 @@ fn fragment_drip_any(store: &FactStore, game: u32, account: Felt, timestamp: i64
     Ok(seal_max || welcome_max)
 }
 
+pub fn plays_these_quests(rules: &Fact) -> bool {
+    let targets = quest_constant("QUEST_COUNT") as usize * 4;
+    rules["base_counts"].as_array().is_some_and(|counts| counts.len() == targets)
+}
+
 fn quest_target(store: &FactStore, game: u32, rules: &Fact, kind: i64, level: i64) -> Read<u128> {
     if kind < quest_constant("QUEST_COUNT") {
         let slot = (kind * 4 + level - 1) as usize;

@@ -484,6 +484,7 @@ export class StudioStage {
         defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
+        ambush: false,
         ...result,
         maxReward: [],
         timestamp: 0,

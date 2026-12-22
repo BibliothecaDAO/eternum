@@ -4,15 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 
-import { SeasonDetailSheet } from "./season-detail";
+import { SeasonDetailSheet, SITE_KINDS } from "./season-detail";
 import { SeasonList, type SeasonListRow } from "./season-list";
 import { seasonPodium } from "./season-pool";
 import { TARGET_MARKS } from "../sites/site-marks";
 import { sharedWords, aspectName, catalogOrder, orderAspect } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
-const namesALayerBelow = (host: HTMLElement) =>
-  sharedWords.layerNames.slice(1).some((name) => host.textContent?.includes(name));
+const namesALayerBelow = (host: HTMLElement) => host.querySelector(`[aria-label^="${words.layer} "]`) !== null;
 
 const render = (node: ReactNode) => {
   const host = document.createElement("div");
@@ -47,9 +46,7 @@ describe("the season list", () => {
       unmount();
       return line;
     };
-    const said = `Clear sites with your armies to climb${["Camp", "Rift", "Ruin", "Beasts"]
-      .map((kind) => TARGET_MARKS[kind as keyof typeof TARGET_MARKS].word)
-      .join("")}`;
+    const said = `Clear sites with your armies to climb${SITE_KINDS.map((kind) => TARGET_MARKS[kind].word).join("")}`;
     expect(climb([row(1), row(2), row(12, true)])).toBe(said);
     // On the podium with sites cleared: nothing to explain. Nothing cleared yet, even first: the line.
     expect(climb([row(1, true), row(2)])).toBeNull();
@@ -221,6 +218,7 @@ describe("the season list", () => {
     expect(onVisit).toHaveBeenCalled();
     other.unmount();
     const own = render(<SeasonDetailSheet detail={{ ...detail, depth: 2 }} label="You" onClose={vi.fn()} />);
+    expect(namesALayerBelow(own.host)).toBe(true);
     expect(own.host.textContent).toContain(sharedWords.layerNames[2]);
     expect(button(own.host, "Visit")).toBeUndefined();
     own.unmount();

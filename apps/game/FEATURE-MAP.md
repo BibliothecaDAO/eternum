@@ -1149,13 +1149,17 @@ same home badge.
 
 ## Ethereal depths
 
-Frontier: select an army beside its realm’s Spire → **Spire** → **Enter Ethereal I, II or III**. The army and camera
-move into the chosen band. `src/three/terrain/ethereal-depths.json` owns Violet descent’s material and mineral values;
-the renderer selects them from each tile’s contract depth. Eternum’s alternate layer retains its original basalt.
+Frontier: select an army beside a Spire → **Spire** → **Enter** the layer below: the Surface's Spire leads to the
+realm's own Veil, the Veil's to the Hollow its Aspect shares, and the Hollow's centre to the Deep. The army and camera
+move into that layer, and the tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.json` owns
+Violet descent’s material and mineral values; the renderer selects them from each tile’s contract depth. Eternum’s
+alternate layer retains its original basalt.
 
 Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approved depths and the original material through
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire
-lore learned, explored landing areas, and a Spire beside each arrival for scale. No live game is used.
+lore learned, the Hollow's landing and centre explored, every layer at the place the contract gives it. No live game is
+used. `pnpm --dir apps/game playtest:landing lab-way-down` walks one army from the Surface to the Deep and takes every
+tab between, on desktop and phone.
 
 A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
 phone sizes:
@@ -1171,7 +1175,7 @@ Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/
 camp card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
 also cover Ward, expiry and incomplete snapshots in the site-card regressions.
 
-Map signs: an army's running relics ring it in each kind's colour (all five at once), and a Team Bane puts a crimson
+Map signs: an army's running relics ring it in each kind's colour (all kinds at once), and a Team Bane puts a crimson
 barbed ring under each of its armies and around its realm. While the viewer's own team is under a Team Bane the mist
 turns red and the day's own light is filtered red; when the bane lifts, a burst of light clears it.
 `pnpm playtest --steps lab-map-signs` (`/lab/game?scenario=map-signs`: six armies with relics around a baned realm at

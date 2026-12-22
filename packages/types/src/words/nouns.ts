@@ -145,7 +145,7 @@ export type BeastModel =
   | "minotaur";
 export type BeastFamily = "herd" | "band" | "camp" | "rift" | "ruin";
 type BeastLook = { model: BeastModel };
-export type BeastRow = {
+type BeastRow = {
   name: string;
   family: BeastFamily;
   layer: MapLayer;
@@ -178,7 +178,7 @@ export const VEIL_BOSSES = {
   Ammit: { name: sharedWords.beastNames.ammit, scale: 1.35, model: "ammit" },
   Kappa: { name: sharedWords.beastNames.kappa, scale: 1.35, model: "kappa" },
   Kitsune: { name: sharedWords.beastNames.kitsune, scale: 1.35, model: "kitsune" },
-  Basilisk: { name: sharedWords.deepBeastNames.altar, scale: 1.35, model: "basilisk" },
+  Basilisk: { name: sharedWords.beastNames.basilisk, scale: 1.35, model: "basilisk" },
 } as const satisfies Record<VeilBossKind, DeepBeastRow>;
 
 export const DEEP_BEASTS = {

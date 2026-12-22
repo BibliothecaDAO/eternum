@@ -15,7 +15,7 @@ import { FIRST_RELEASE_NAMING_UNHELD_HOMES } from "../../packages/core/src/utils
 import { REALM_SKIN_FAMILIES } from "../../packages/core/src/utils/realm-skin";
 import { BAG_ORDERS, DAY_BAG, DAY_UNITS_PER_BAG, DAYS_PER_BAG } from "../../packages/core/src/utils/days";
 import { DAILY_QUEST_SALT } from "../../packages/core/src/utils/daily-quest";
-import { EXPEDITION_LAYERS, isGuardedSite, siteKindOf } from "../../packages/core/src/utils/expeditions";
+import { EXPEDITION_LAYERS, HOLLOW_DEPTH, isGuardedSite, siteKindOf } from "../../packages/core/src/utils/expeditions";
 import { StructureType } from "../../packages/types/src/constants/structures";
 import { STORY_PARTICIPANT_MEMBERS } from "../../packages/core/src/client/story-participants";
 import { SCOPE_INPUT_MODELS, SCOPE_RULE_MODELS } from "../../packages/core/src/sync/model-manifest";
@@ -66,6 +66,7 @@ const tables = {
     bagSalt: `0x${DAY_BAG.toString(16)}`,
   },
   expeditionLayers: EXPEDITION_LAYERS,
+  hollowDepth: HOLLOW_DEPTH,
   limits: {
     rosterDefault: ROSTER_PAGE_DEFAULT,
     roster: ROSTER_PAGE_LIMIT,

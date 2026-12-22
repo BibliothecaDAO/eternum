@@ -9,12 +9,12 @@ import { trianglesOf } from "../test-utils/triangles";
 import { ORDER_STANDARD_NAME, OrderStandard } from "./order-standard";
 import { SettlementModel } from "./settlement-model";
 
-vi.mock("../utils/contact-shadow", async () => {
-  const { PlaneGeometry, MeshStandardMaterial } = await import("three");
-  return {
-    getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshStandardMaterial() }),
-  };
-});
+vi.mock("../utils/contact-shadow", () => ({
+  getContactShadowResources: () => ({
+    geometry: new three.PlaneGeometry(1, 1),
+    material: new three.MeshStandardMaterial(),
+  }),
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();

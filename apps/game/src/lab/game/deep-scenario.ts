@@ -4,6 +4,7 @@ import {
   deepRingRates,
   deepRingRows,
 } from "../../../../../packages/core/src/test-support/deep-rules";
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
@@ -24,7 +25,7 @@ const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[number]["
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
 export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
-  const scenario = spireScenario(undefined, DEEP_LAB_SPACING);
+  const scenario = spireScenario();
   const { store } = scenario;
   const grown = variant === "grown" || variant === "settling";
   const day = grown || variant === "unopened" ? 1 : 0;
@@ -32,7 +33,7 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
   const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
-  const spacing = DEEP_LAB_SPACING;
+  const { spacing } = release.definition.settlement;
   const center = deepCenter(spacing);
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
   const home = store.require("Structure", { game_id: 1, entity_id: army.owner });
@@ -225,11 +226,10 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
 };
 
 const FIRST_SITE = 800;
-const DEEP_LAB_SPACING = 200;
 
 export const siteId = (key: (typeof deepSites)[number]["key"], size = 1): bigint => {
   const kind = deepSites.find((site) => site.key === key)!.id;
-  const place = deepBoardKinds(size, deepLayout(DEEP_LAB_SPACING, DEEP_RULES, size)).indexOf(kind);
+  const place = deepBoardKinds(size, deepLayout(release.definition.settlement.spacing, DEEP_RULES, size)).indexOf(kind);
   if (place < 0) throw new Error(`The Deep of size ${size} has no ${key}`);
   return BigInt(FIRST_SITE + place);
 };

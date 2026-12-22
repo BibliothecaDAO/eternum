@@ -81,7 +81,7 @@ export function seasonCalendar(store: NativeFactStore, gameId: number): SeasonCa
 function questCalendar(store: NativeFactStore, gameId: number, home: number, timestamp: number) {
   const game_id = gameId;
   const rules = store.get("QuestRules", { game_id });
-  if (!rules) return undefined;
+  if (!rules || !playsTheseQuests(rules)) return undefined;
   const calendar = seasonCalendar(store, game_id);
   const day = dayOf(calendar, timestamp);
   if (!day) return undefined;
@@ -89,6 +89,9 @@ function questCalendar(store: NativeFactStore, gameId: number, home: number, tim
   if (structure.base.category !== StructureType.Realm) throw new Error("A daily quest belongs to a Realm");
   return { game_id, home, seed: calendar.seed, rules, structure, day, timestamp };
 }
+
+const playsTheseQuests = (rules: NativeRows["QuestRules"]) =>
+  rules.base_counts.length === nativeQuestConstants.QUEST_COUNT * 4;
 
 type QuestAt = NonNullable<ReturnType<typeof questCalendar>>;
 export interface QuestFragmentDrip {

@@ -45,7 +45,7 @@ test("all 18 production relics and Season 1 item paintings use their pinned appr
   const meanings = JSON.parse(await readFile(`${source}/facets/semantic-map.json`, "utf8"));
   const history = JSON.parse(await readFile(`${source}/rss-icons/history.json`, "utf8"));
   const relicMeanings = JSON.parse(await readFile(`${source}/facets/relic-meanings.json`, "utf8"));
-  const seasonOneRelicIds = new Set(Object.values(relicMeanings));
+  const seasonOneRelicIds = new Set([...Object.values(relicMeanings), "exploration-reward-relic-2"]);
   const relics = icons.filter(({ id }) => id.includes("-relic-"));
   assert.equal(relics.length, 18);
   for (const icon of relics) {

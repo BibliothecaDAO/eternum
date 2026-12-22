@@ -515,7 +515,7 @@ type DeepPreset = NonNullable<ReturnType<typeof nativePresetForId>["deep"]>;
 const deepKinds = [...deepSites].sort((left, right) => left.id - right.id);
 
 function buildDeepRings(deep: DeepPreset) {
-  const emptyRing = (poison: number) => ({ guard: 0, poison, pay: 0, sites: {} });
+  const emptyRing = (poison: number): DeepPreset["sizes"][number][number] => ({ guard: 0, poison, pay: 0, sites: {} });
   return deep.sizes.map((rings) =>
     [...rings, emptyRing(deep.gatePoison), emptyRing(deep.darkPoison)].map(({ guard, poison, pay, sites }) => ({
       guard: scaled(guard),

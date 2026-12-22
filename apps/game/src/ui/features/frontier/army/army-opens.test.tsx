@@ -176,7 +176,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       ] as never),
     );
     const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-    expect(refill?.textContent).toBe(words.shop.itemShort("StaminaRefill", 2));
+    const room =
+      Number(staminaMeter().getAttribute("aria-valuemax")) - Number(staminaMeter().getAttribute("aria-valuenow"));
+    expect(refill?.textContent).toBe(words.shop.itemShort("StaminaRefill", 2) + words.shop.refillGives(room));
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });

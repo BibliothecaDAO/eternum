@@ -1,13 +1,8 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { SITE } from "@/ui/features/frontier/sites/site-fixture";
+import { SITE, SITE_OCCUPIER } from "@/ui/features/frontier/sites/site-fixture";
+import type { SiteKind } from "@bibliothecadao/eternum";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import {
-  ResourcesIds,
-  StructureType,
-  TileOccupier,
-  type TroopType,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, type TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -250,6 +245,8 @@ export const siteAt = (
   store: ReturnType<typeof spireScenario>["store"],
   tile: { col: number; row: number },
   guard: object,
+  kind: SiteKind = "Camp",
+  found: bigint = 3_000n * RESOURCE_PRECISION_BIGINT,
 ): LabFact[] => [
   {
     model: "Structure",
@@ -259,7 +256,7 @@ export const siteAt = (
       entity_id: SITE,
       owner: 0,
       base: {
-        category: StructureType.Camp,
+        category: StructureType[kind],
         level: 0,
         created_at: 1,
         troop_max_guard_count: 1,
@@ -274,8 +271,8 @@ export const siteAt = (
     value: wire({
       game_id: 1,
       entity_id: SITE,
-      category: StructureType.Camp,
-      initial_guard_count: 3_000n * RESOURCE_PRECISION_BIGINT,
+      category: StructureType[kind],
+      initial_guard_count: found,
       alt: false,
       ...tile,
       clear: null,
@@ -294,7 +291,7 @@ export const siteAt = (
       alt: false,
       ...tile,
       entity_id: SITE,
-      category: TileOccupier.Camp,
+      category: SITE_OCCUPIER[kind],
       is_structure: true,
     },
   },

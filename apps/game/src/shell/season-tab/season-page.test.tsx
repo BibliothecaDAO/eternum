@@ -97,7 +97,6 @@ const rosterAnswer = (url: URL) => {
 // Each shard game's board is the test's; an archived season's is the real read, from its file and never a shard.
 vi.mock("../herald", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../herald")>();
-  const { archivedSeason } = await import("./archive/archive");
   return {
     ...actual,
     useDirectory: () => reads.directory,
@@ -131,6 +130,7 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { setViewportWidth } from "../frame/test-viewport";
+import { archivedSeason } from "./archive/archive";
 import { mergeAspectRosters } from "./glory-rows";
 import { SeasonPage } from "./season-page";
 import { words } from "@/ui/design-system/kit/words";

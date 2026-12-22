@@ -19,7 +19,7 @@ import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
 import { FRONTIER_BEASTS, frontierBeast, frontierSiteComposition } from "./frontier-beast";
 import { RING_GUARDS } from "@/testing/frontier/site-guards";
-import { readFrontierBeast, readStandingFrontierBeast } from "@bibliothecadao/eternum";
+import { readFrontierBeast, readStandingFrontierBeast, VEIL_DEPTH } from "@bibliothecadao/eternum";
 
 const scaled = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
 const facts = (
@@ -186,11 +186,11 @@ describe("Frontier guard identity", () => {
     },
   );
   it.each(RING_GUARDS)(
-    "tells a herd from a band of the same $troops troops at layer $depth, ring $ring, through casualties",
+    "tells a herd from a band, which the Veil has none of, by the same $troops troops at layer $depth, ring $ring, through casualties",
     ({ depth, troops }) => {
       for (const [guard, family] of [
         [TroopType.Knight, "herd"],
-        [TroopType.Archer, "band"],
+        [TroopType.Archer, depth === VEIL_DEPTH ? "herd" : "band"],
       ] as const) {
         const { name, scale, ...row } = beastsOfFamily(family)[depth];
         const beast = beastModel(row);

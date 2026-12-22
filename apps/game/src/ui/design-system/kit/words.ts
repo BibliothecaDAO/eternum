@@ -18,7 +18,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import { ARMY_RELIC_KINDS, type AttackRefusal, type CombatMark, type Land } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   type QuestBonusSource,
@@ -26,6 +26,7 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
+  ARMY_RELIC_KINDS,
   sharedWords,
   aspectName,
   type AspectId,
@@ -672,7 +673,6 @@ const SPIRE_WORDS = {
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} is in ${depth} today`,
-  landingTaken: "Entry tile is blocked",
   enterFailed: "The army could not enter the Spire.",
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;
@@ -943,7 +943,7 @@ const OPENING_WORDS = {
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
     spire: (rules: OpeningRules) =>
-      `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger and camps refill your armies.`,
+      `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger. Beating the boss opens an Outpost.`,
     quest: () => "Each day brings one quest. Finish it for Labor and Essence.",
     "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
@@ -967,7 +967,7 @@ const OPENING_WORDS = {
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
-    spire: "Clear camps to reinforce armies.",
+    spire: "Beat the boss to reinforce here.",
     quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
     "daily-quest": "Press the quest chip to claim.",
     essence: "Open Research to learn a node.",

@@ -44,6 +44,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
+import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
   ASPECT_SETTLE_STEPS,
@@ -66,8 +67,10 @@ import {
   LAB_CAMP_FAR_STEPS,
   LAB_CAMP_FIGHT_STEPS,
   LAB_SUPPLY_POST_STEPS,
+  LAB_VEIL_BOSS_STEPS,
   LAB_VEIL_STEPS,
   LAB_VISIT_STEPS,
+  LAB_WAY_DOWN_STEPS,
   LAB_WHEAT_SHORT_STEPS,
   LAYER_LOOK_STEPS,
   PLAYER_PAGE_STEPS,
@@ -270,7 +273,8 @@ export const STEP_SETS = {
   "lab-site-effects": { game: labSpireGame("site-effects"), steps: SITE_EFFECT_STEPS },
   "lab-stamina-mist": { game: { ...LAB_SPIRE, lab: "stamina-mist" }, steps: staminaEffectSteps(false) },
   "lab-stamina-wind": { game: { ...LAB_SPIRE, lab: "stamina-wind" }, steps: staminaEffectSteps(true) },
-  "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
+  "lab-layers": { game: labSpireGame("ethereal-depths"), steps: LAB_LAYERS_STEPS },
+  "lab-way-down": { game: labSpireGame("ethereal-depths"), steps: LAB_WAY_DOWN_STEPS },
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
   "lab-region-edge": { game: labSpireGame("region-edge"), steps: REGION_EDGE_STEPS },
@@ -282,6 +286,7 @@ export const STEP_SETS = {
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
+  "lab-veil-boss": { game: labSpireGame("veil-boss"), steps: LAB_VEIL_BOSS_STEPS },
   "lab-whats-new": { game: labSpireGame("whats-new"), steps: WHATS_NEW_STEPS },
   "lab-wheat-short": { game: labSpireGame("wheat-short"), steps: LAB_WHEAT_SHORT_STEPS },
   "lab-beasts": { game: labSpireGame("beasts"), steps: LAB_BEASTS_STEPS },
@@ -806,6 +811,9 @@ export const STEP_SETS = {
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
   "lab-cosmetics": { game: { ...labSpireGame("wonder-skin"), entersFromHome: true }, steps: labCosmeticsSteps() },
   "lab-camp-fight": { game: labSpireGame("camp-fight"), steps: LAB_CAMP_FIGHT_STEPS },
+  "lab-ambush": { game: labSpireGame("ambush"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambush-archers": { game: labSpireGame("ambush-archers"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambushed-day": { game: labDayTurn("day-later-ambushed"), steps: LAB_AMBUSHED_DAY_STEPS },
   "lab-camp-far": { game: labSpireGame("camp-far"), steps: LAB_CAMP_FAR_STEPS },
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-hover-zoom-pair": { game: labSpireGame("merge-loses-training"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },

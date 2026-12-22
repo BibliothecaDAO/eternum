@@ -12,9 +12,10 @@ import {
   Position,
   expeditionDepth,
   hasSharedDeep,
+  getBlockTimestamp,
   reachableDepth,
+  realmPlaceInLayer,
   structureMapPosition,
-  viewInLayer,
 } from "@bibliothecadao/eternum";
 import { deepViewFor, isDeepTile, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
@@ -78,14 +79,11 @@ export const useMapLayers = (
           : (expeditionDepth(rules, { y: from.row }) as MapLayer)
         : 0,
     go: (layer) => {
-      if (!from) return;
-      const fromDeep = isMapView && deep && isDeepTile(rules.spacing, deep, { ...from, alt: false });
-      const origin = fromDeep ? site : from;
-      if (!origin) return;
       const to =
         layer === "deep"
           ? deepViewFor(facts.store, realm.game_id, player?.entity_id ?? null, rules.spacing)
-          : viewInLayer(rules, origin, layer);
+          : realmPlaceInLayer(facts.store, realm, layer, getBlockTimestamp().currentBlockTimestamp);
+      if (!to) return;
       if (isMapView) requestLayerView(to);
       else openPlace("map", Position.fromContract({ x: to.col, y: to.row }));
     },

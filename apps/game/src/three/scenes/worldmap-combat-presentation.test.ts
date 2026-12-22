@@ -1,6 +1,6 @@
-import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
+import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Fighter, FighterTiming } from "@/three/combat/fight-choreography";
@@ -132,7 +132,7 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_ANSWERED));
     h.runtime.update(2);
 
-    expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true);
+    expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true, undefined);
     expect(played).toEqual(["army attack", "beast attack", "army hit", "beast death"]);
   });
 
@@ -173,5 +173,89 @@ describe("WorldmapCombatPresentation", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(told).toBe(true);
     vi.useRealTimers();
+  });
+
+  describe("when the event comes before the rows that uncover its site", () => {
+    const FOE = 710;
+    beforeEach(() => void vi.spyOn(configManager, "getMapCenter").mockReturnValue(10));
+    afterEach(() => vi.restoreAllMocks());
+    const ARMY = 1;
+    const ambush = (siteAfter: number, armyAfter: number) => {
+      const { battleData } = battle(FOE, ARMY, siteAfter, armyAfter);
+      const placed = { entityId: FOE, coord: { x: 12, y: 34 }, troops: TroopType.Knight };
+      return { battleData: { ...battleData, ambush: true, placed } } as unknown as BattleEventSystemUpdate;
+    };
+    const archersAmbushed = () => {
+      const played: string[] = [];
+      const drawn = { foe: false };
+      const structureFighter = vi.fn((..._: unknown[]) => (drawn.foe ? recordingFighter("foe", played) : undefined));
+      const h = createHarness({
+        getArmyDisplayPosition: vi.fn((id: number) => (id === ARMY ? { col: 1, row: 1 } : undefined)),
+        structureFighter,
+      });
+      h.armyManager.getArmy.mockImplementation((id: number) =>
+        id === ARMY ? { tier: TroopTier.T1, category: TroopType.Archer } : undefined,
+      );
+      h.armyManager.combatFighter.mockImplementation(() =>
+        recordingFighter("army", played, { ...KNIGHT_TIMING, reach: "ranged" }),
+      );
+      return { ...h, played, drawn, structureFighter };
+    };
+
+    it("holds the fight until the site is drawn, then has the foe strike first", () => {
+      const h = archersAmbushed();
+      h.runtime.replayIndexed(ambush(30, 90));
+      h.runtime.update(0.5);
+      expect(h.played).toEqual([]);
+
+      h.drawn.foe = true;
+      h.runtime.update(0);
+      h.runtime.update(2);
+      expect(h.played).toEqual(["foe attack", "army attack", "foe hit"]);
+      expect(h.structureFighter).toHaveBeenLastCalledWith(
+        FOE,
+        getWorldPositionForHex({ col: 1, row: 1 }),
+        false,
+        TroopType.Knight,
+      );
+    });
+
+    it("claims the army as the event arrives, before the rows of the fight that fells it, and drops it after the blow", () => {
+      const h = archersAmbushed();
+      h.runtime.replayIndexed(ambush(30, 0));
+      expect(h.armyManager.combatFighter.mock.calls).toEqual([
+        [ARMY, getWorldPositionForHex({ col: 2, row: 24 }), true],
+      ]);
+
+      h.armyManager.getArmy.mockReturnValue(undefined);
+      h.drawn.foe = true;
+      h.runtime.update(0);
+      h.runtime.update(2);
+      expect(h.played).toEqual(["foe attack", "army attack", "foe hit", "army death"]);
+    });
+
+    it("tells of a foe felled by the army it ambushed only once it has fallen", async () => {
+      const h = archersAmbushed();
+      h.runtime.replayIndexed(ambush(0, 90));
+      let told = false;
+      const defeat = h.runtime.defeatOn(FOE).then(() => (told = true));
+      h.drawn.foe = true;
+      h.runtime.update(0);
+      await Promise.resolve();
+      expect(told).toBe(false);
+      h.runtime.update(2);
+      await defeat;
+      expect(h.played).toEqual(["foe attack", "army attack", "foe death"]);
+    });
+
+    it("plays the army's side alone when the site is not drawn within a second", () => {
+      const h = archersAmbushed();
+      h.runtime.replayIndexed(ambush(30, 90));
+      h.runtime.update(0.9);
+      expect(h.played).toEqual([]);
+      h.runtime.update(0.1);
+      h.runtime.update(2);
+      expect(h.played).toEqual(["army attack"]);
+    });
   });
 });

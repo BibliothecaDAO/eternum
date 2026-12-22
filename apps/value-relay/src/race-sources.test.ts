@@ -23,9 +23,8 @@ const gloryWriteSites = () =>
     )
     .sort();
 
-it("credits Glory through one writer, from play alone: Deep sites, altars and stages, ruins, site takes, beast bands, Bane days; an account's lifetime Glory grows only there and by the Season 1 carry", () => {
+it("credits Glory through one writer, from play alone: Deep sites, altars and stages, site takes, beast bands, Bane days; an account's lifetime Glory grows only there and by the Season 1 carry", () => {
   expect(gloryWriteSites()).toEqual([
-    "logic/army_relics.cairo glory::win(",
     "logic/combat.cairo glory::win(",
     "logic/deep_ticks.cairo race.credit(",
     "logic/entry.cairo glory::carry(",

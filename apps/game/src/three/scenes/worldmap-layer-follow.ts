@@ -1,9 +1,10 @@
 import type { ArmySpatialProjectionChange, WorldSpatialHex } from "@bibliothecadao/eternum/game-sync";
-import type { ID } from "@bibliothecadao/types";
+import type { HexPosition, ID } from "@bibliothecadao/types";
 
 interface FollowArmyCrossingInput {
   changes: readonly ArmySpatialProjectionChange[];
   getSelectedId(): ID | null | undefined;
+  getTargetTile(): HexPosition | null;
   getLayer(): boolean;
   isSceneActive(): boolean;
   /** Whether the army passed through a spire between the two places (isArmyCrossing). */
@@ -32,10 +33,15 @@ export async function followArmyCrossing(input: FollowArmyCrossingInput): Promis
   );
   if (!crossing?.current || !crossing.previous) return;
   const { entityId, hexCoords } = crossing.current;
+  const targetBefore = input.getTargetTile();
   input.finishMovement(entityId);
   input.setLayer(hexCoords.alt);
   const landed = await input.lookThrough(crossing.previous.hexCoords, hexCoords);
   if (!landed || !input.isSceneActive() || input.getLayer() !== hexCoords.alt || input.getSelectedId() !== entityId)
     return;
+  if (isNewerTarget(input.getTargetTile(), targetBefore)) return;
   input.select(entityId);
 }
+
+const isNewerTarget = (tile: HexPosition | null, before: HexPosition | null): boolean =>
+  tile !== null && (tile.col !== before?.col || tile.row !== before.row);

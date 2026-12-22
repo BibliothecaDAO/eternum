@@ -26,10 +26,9 @@ const history = vi.hoisted(
 );
 const world = vi.hoisted(() => ({ filter: "all" as "important" | "all" }));
 
-vi.mock("@/hooks/helpers/use-block-timestamp", async () => {
-  const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
-  return { useNowMs: () => useChainTimeStore((state) => state.nowMs) };
-});
+vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
+  useNowMs: () => useChainTimeStore((state) => state.nowMs),
+}));
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (select: (state: unknown) => unknown) => select({ account: { address: PLAYER } }),
 }));

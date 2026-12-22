@@ -337,7 +337,7 @@ export function resolveExplorerTroops(
   };
 }
 
-export function staminaRefillGain(maximum: number, usedToday: number): number {
+function staminaRefillGain(maximum: number, usedToday: number): number {
   const used = BigInt(usedToday);
   const kept = BigInt(100 - nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT);
   return Number((BigInt(maximum) * kept ** used) / 100n ** used);
