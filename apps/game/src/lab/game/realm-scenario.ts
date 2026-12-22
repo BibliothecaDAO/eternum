@@ -12,7 +12,6 @@ import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { wire } from "@/testing/frontier/facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { raceScenario } from "./race-scenario";
-import { seasonOneResearchPrices } from "@/testing/frontier/season-one-research";
 import { balancesPaid, spireScenario } from "./spire-scenario";
 
 /**
@@ -225,7 +224,6 @@ export const realmWorldScenario = (): LabScenario => {
       },
     })),
     ...castleRecipes(),
-    ...seasonOneResearchPrices(race.store),
     troopRecipeFact(ResourcesIds.Archer, "0x1ac95"),
     troopRecipeFact(ResourcesIds.Paladin, "0x1ac96"),
     {

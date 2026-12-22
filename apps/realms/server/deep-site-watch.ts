@@ -134,7 +134,7 @@ export async function readDeepAlerts(
     [
       ...STAMINA_MODELS,
       "PlayerEntry",
-      "RealmKnowledge",
+      "RealmResearch",
       "ArmyRelicEffect",
       "DeepSite",
       "DeepDay",

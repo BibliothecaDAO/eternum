@@ -2,12 +2,13 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readExpeditionRules, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
 import { InGame } from "@/testing/in-game";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { FrontierStoreCard } from "./frontier-store-card";
 import { words } from "@/ui/design-system/kit/words";
@@ -80,30 +81,19 @@ it("keeps an open barracks figure fixed while local time passes, and moves it at
   }
 });
 
-it("shows the Farm row's research tier as its rank gem, as the realm's knowledge holds it", () => {
+it("shows the level of Fields on the wheat store once the realm has researched it", () => {
   const { store, row } = frontierDay();
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  const gems = () =>
-    [...host.querySelector("[data-store-card='wheat']")!.querySelectorAll(".ui-tier")].map((gem) =>
-      gem.getAttribute("aria-label"),
-    );
-  const learn = (learned: bigint) =>
-    store.applyFacts([
-      {
-        model: "RealmKnowledge",
-        key: "0xd",
-        value: { game_id: 1, structure_id: 7, learned: learned.toString() },
-      },
-    ]);
+  const levelShown = () => host.querySelector("[data-store-card='wheat']")!.textContent!;
   try {
     act(() => root.render(inGame(<FrontierStoreCard realm={row} rules={rules} store="wheat" onDone={() => {}} />)));
-    expect(gems()).toEqual([words.untrained]);
-    act(() => learn(3n));
-    expect(gems()).toEqual(["III"]);
+    expect(levelShown()).not.toContain(words.researchTree.level(3));
+    act(() => store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 3)] as never));
+    expect(levelShown()).toContain(words.researchTree.level(3));
   } finally {
     act(() => root.unmount());
     host.remove();

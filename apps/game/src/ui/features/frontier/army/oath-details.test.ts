@@ -25,7 +25,7 @@ store.applyFacts([
 ] as never);
 
 const baseOf = (category: TroopType, held = 0) =>
-  readPickEffectBase(store, 1, { category, tier: TroopTier.T1, logistics: 0, oaths: held });
+  readPickEffectBase(store, 1, { category, tier: TroopTier.T1, staminaLevel: 0, oaths: held });
 const card = (oath: number, category: TroopType, held = 0) => oathStatBadge(oath, baseOf(category, held));
 
 const knightMax = RULES.troop_stamina_config.stamina_knight_max;

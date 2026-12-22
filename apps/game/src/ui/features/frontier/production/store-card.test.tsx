@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
+import { words } from "@/ui/design-system/kit/words";
 import { StoreCard, type StoreLine } from "./store-card";
 
 const line = (overrides: Partial<StoreLine> & Pick<StoreLine, "kind">): StoreLine => ({
@@ -21,11 +22,6 @@ const renderCard = (card: StoreLine, onSpend = vi.fn(), onBuild = vi.fn()) => {
   act(() => root.render(<StoreCard line={card} onSpend={onSpend} onBuild={onBuild} />));
   return {
     text: () => host.querySelector(`section[aria-label='${card.kind}']`)!.textContent,
-    gems: () =>
-      [...host.querySelector(`[data-store-card='${card.kind}']`)!.querySelectorAll(".ui-tier")].map((gem) => [
-        gem.getAttribute("aria-label"),
-        gem.parentElement!.firstChild!.textContent,
-      ]),
     press: (word: string) =>
       act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === word)!.click()),
     done: () => {
@@ -44,13 +40,13 @@ describe("a store's card", () => {
     card.done();
   });
 
-  it("shows its row's research tier inline after the rate as its rank gem", () => {
-    const card = renderCard(line({ kind: "wheat", tier: 5 }));
-    expect(card.gems()).toEqual([["V", "+8.3/min"]]);
+  it("shows its row's research level after the rate, and nothing before the first", () => {
+    const card = renderCard(line({ kind: "wheat", level: 6 }));
+    expect(card.text()).toContain(`+8.3/min${words.researchTree.level(6)}`);
     card.done();
-    const unknown = renderCard(line({ kind: "wheat", tier: undefined }));
-    expect(unknown.gems()).toEqual([]);
-    unknown.done();
+    const fresh = renderCard(line({ kind: "wheat", level: 0 }));
+    expect(fresh.text()).not.toContain(words.researchTree.level(0));
+    fresh.done();
   });
 
   it("says a full store is full and sends the player where it is spent", () => {

@@ -18,7 +18,6 @@ const game = vi.hoisted(() => ({
   ethereal: undefined as number | undefined,
   staminaKnown: true,
   select: vi.fn(),
-  learned: 0n,
   signer: { address: "0x111" },
   progress: {
     game_id: 1,
@@ -37,6 +36,11 @@ const game = vi.hoisted(() => ({
     rare_xp: 400,
     epic_xp: 800,
     legendary_xp: 1500,
+    building_config: { base_cost_percent_increase: 10_000 },
+  },
+  researchRules: {
+    first_essence: [1n, 2n, 4n, 8n],
+    rows: [{ row: 4, opens_at: 1, last_level: 2, ladder: false }],
   },
 }));
 const troopsFact: Pick<DockArmy["troopsFact"], "category"> = { category: "Knight" };
@@ -58,11 +62,12 @@ vi.mock("@/hooks/context/game-context", () => ({
         get: (model: string) =>
           model === "ArmyProgress"
             ? game.progress
-            : model === "RealmKnowledge"
-              ? { learned: game.learned }
+            : model === "ResearchRules"
+              ? game.researchRules
               : model === "ExplorerTroops"
                 ? undefined
                 : game.rules,
+        requireOrAbsent: () => ({ known: { level: 0 } }),
         require: (model: string) =>
           model === "SliceRules"
             ? { troop_stamina_config: { stamina_explore_stamina_cost: 20, stamina_attack_req: 30 } }
@@ -77,8 +82,18 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", () => {
-  const store = { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) };
+vi.mock("@/hooks/helpers/use-native-facts", async () => {
+  const { default: release } =
+    await import("../../../../../../../contracts/l3/world-native/schema/release-definition.json");
+  const held: Record<string, unknown> = {
+    ArmyProgress: game.progress,
+    ResearchRules: game.researchRules,
+    SliceRules: { ...release.definition.rules, game_id: 1 },
+  };
+  const store = {
+    get: (model: string) => held[model],
+    requireOrAbsent: () => ({ known: { level: 0 } }),
+  };
   return {
     useNativeRevision: () => 0,
     useOptionalNativeSelection: (_models: unknown, _read: unknown, fallback: unknown) => fallback,
@@ -128,7 +143,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   game.fragments = null;
   game.refillsHeld = 0;
-  game.learned = 0n;
   game.staminaKnown = true;
   game.ethereal = undefined;
   Object.assign(game.progress, { oath_slots: 1, oaths: 0, oath_pick: 0 });
@@ -185,17 +199,17 @@ it("spells what each sworn Oath grants in the panel, no hover needed", async () 
 vi.mock("../relics/army-relic-slots", () => ({ ArmyRelicSlots: () => null }));
 vi.mock("../relics/army-fill-relics", () => ({ ArmyFillRelics: () => <span data-held-item="FillRelics" /> }));
 
-it("shows the army's captured Oath capacity rather than later home research", () => {
+it("shows the army's own Oath slots, the ones no army holds yet locked", () => {
   selectArmy(12);
-  game.learned = 3n << 30n;
   game.progress.oath_slots = 2;
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
   const sockets = () => host.querySelector("[data-oath-slots]")!;
   expect(sockets().getAttribute("aria-label")).toBe("2 Oath slots");
   expect(sockets().querySelectorAll("[data-open]")).toHaveLength(2);
-  game.progress.oath_slots = 5;
+  expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(1);
+  game.progress.oath_slots = 3;
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
-  expect(sockets().getAttribute("aria-label")).toBe("5 Oath slots");
+  expect(sockets().getAttribute("aria-label")).toBe("3 Oath slots");
   expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
 });
 
@@ -203,7 +217,7 @@ it("keeps Oath sockets on their own body row above the footer, Refill in the sta
   selectArmy(12);
   game.fragments = 0;
   game.refillsHeld = 0;
-  game.progress.oath_slots = 5;
+  game.progress.oath_slots = 3;
   const panel = () => (
     <ShopOpener.Provider value={vi.fn()}>
       <FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />

@@ -21,6 +21,7 @@ import {
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import {
   ACROSS_THE_PHONE_PX,
+  ARMY_BAR,
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
@@ -40,7 +41,6 @@ import {
   armySelected,
   attackFromTheSiteCard,
   battleTargetSteps,
-  buttonLabelled,
   buttonNamed,
   cameraAtRest,
   chooseLayer,
@@ -48,10 +48,8 @@ import {
   clickToResultStep,
   closePickedArmy,
   deployFromTheDock,
-  dockArmyName,
   drawn,
   elementAt,
-  exactly,
   enterOnMap,
   inScene,
   oathPickSteps,
@@ -64,6 +62,7 @@ import {
   parkThePointer,
   pickArmy,
   pickTheSpireArmy,
+  readArmyStep,
   putAwayTheWalletStep,
   reloadOn,
   reportTheFirstFrame,
@@ -78,11 +77,8 @@ import {
   zoomedAllTheWayOut,
 } from "./shared.mjs";
 
-const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
-  ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
-)?.price;
-
-if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
+const OATH_SLOTS_NODE = `[data-node="row-${researchRules.OATH_SLOTS_RESEARCH}"]`;
+const SECOND_OATH_SLOT_ESSENCE = release.definition.structures.research_rules.Some.first_essence[1];
 
 export const mapSignsSteps = (place) => [
   enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
@@ -299,15 +295,15 @@ export const OATH_SLOTS_STEPS = [
     "Research",
     async ({ browser }) => {
       await openPlace(browser, HUD_WORDS.research);
-      await readUntil(() => browser.read(elementAt('[data-node="row-6"]')), Boolean, SHEET_WAIT_MS);
+      await readUntil(() => browser.read(elementAt(OATH_SLOTS_NODE)), Boolean, SHEET_WAIT_MS);
       browser.read(
-        `(() => { document.querySelector('[data-node="row-6"]')?.scrollIntoView({ block: "nearest" }); return true; })()`,
+        `(() => { document.querySelector('${OATH_SLOTS_NODE}')?.scrollIntoView({ block: "nearest" }); return true; })()`,
       );
-      const node = browser.read(elementAt('[data-node="row-6"]'));
+      const node = browser.read(elementAt(OATH_SLOTS_NODE));
       if (!node || node.state !== "ready") return { node };
       browser.tap(node.offset);
       const action = await readUntil(
-        () => browser.read(buttonNamed("Upgrade Barracks Oath slots")),
+        () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.oathSlots")}`)),
         Boolean,
         SHEET_WAIT_MS,
       );
@@ -317,8 +313,8 @@ export const OATH_SLOTS_STEPS = [
         "oath-researched",
         `(() => {
       const sent = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
-      return sent?.answered.some(({ model, value }) => model === "RealmKnowledge" && ((BigInt(value.learned) >> 30n) & 3n) === 1n) &&
-        document.querySelector('[data-node="row-6"] :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("3 ");
+      return sent?.answered.some(({ model, value }) => model === "RealmResearch" && value.level === 1) &&
+        document.querySelector('${OATH_SLOTS_NODE} :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("2 ");
     })()`,
       );
       browser.tap(action.offset);
@@ -331,10 +327,7 @@ export const OATH_SLOTS_STEPS = [
         essence: balanceChange(answer, ResourcesIds.Essence),
         labor: balanceChange(answer, ResourcesIds.Labor),
       };
-      if (
-        paid.essence !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.essence) ||
-        paid.labor !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.labor)
-      )
+      if (paid.essence !== -BigInt(SECOND_OATH_SLOT_ESSENCE) || paid.labor)
         return failed("Oath research charged the wrong price", {
           paid: { essence: String(paid.essence), labor: String(paid.labor) },
         });
@@ -378,7 +371,7 @@ export const OATH_SLOTS_STEPS = [
     },
     verify: ({ played }) =>
       played.footer &&
-      played.prices.length === 2 &&
+      played.prices.length === 1 &&
       played.actions.length === 1 &&
       played.blocked.length === 1 &&
       played.blocked[0] === played.actions[0] &&
@@ -409,38 +402,13 @@ export const OATH_SLOTS_STEPS = [
       const answer = (context.actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "CreateExplorer").at(-1);
       if (!answer) return undefined;
       const progress = answer.answered.find(({ model }) => model === "ArmyProgress")?.value;
-      if (Number(progress?.oath_slots) !== 3)
-        return failed("The new army did not inherit three Oath slots", { progress });
+      if (Number(progress?.oath_slots) !== 2)
+        return failed("The new army did not take the realm's two Oath slots", { progress });
       return armyDeployed(context);
     },
   ),
-  {
-    name: "read-army-oath-slots",
-    play: async ({ browser }) => {
-      const name = browser.read(dockArmyName(2));
-      const army = name && browser.read(buttonLabelled(`^${exactly(name)}$`));
-      if (!army) return { army };
-      browser.tap(army.offset);
-      const details = await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
-        Boolean,
-        SHEET_WAIT_MS,
-      );
-      if (details) browser.tap(details.offset);
-      await readUntil(() => browser.read(elementAt('[data-oath-slots="3"]')), Boolean, SHEET_WAIT_MS);
-      return browser.read(`(() => {
-        const slots = document.querySelector('[data-oath-slots="3"]');
-        const rect = slots?.getBoundingClientRect();
-        return { name: slots?.getAttribute('aria-label'), open: slots?.querySelectorAll('[data-open]').length,
-          locked: slots?.querySelectorAll('[data-locked]').length,
-          visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight) };
-      })()`);
-    },
-    verify: ({ played }) =>
-      played.visible && played.open === 3 && played.locked === 2 && played.name === "3 Oath slots"
-        ? completed(played)
-        : failed("The army's three open and two locked Oath sockets were not visible", played),
-  },
+  readArmyStep(1, { slots: 1, stamina: ARMY_BAR }),
+  readArmyStep(2, { slots: 2, stamina: ARMY_BAR + 6 * rules.RESEARCH_STEP_STAMINA }),
 ];
 
 export const DEEP_LOOK_STEPS = [

@@ -12,6 +12,7 @@ import {
   BiomeTypeToId,
   getHexesWithinRadius,
   getNeighborHexes,
+  RESOURCE_PRECISION,
   type ResourcesIds,
 } from "@bibliothecadao/types";
 
@@ -21,6 +22,7 @@ import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-na
 import { frontierSeasonOnePreset as frontierPreset } from "../../../../../config/source/frontier/season-one";
 import { LAB_GAME_ENDS_AT, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** A revealed tile's packed data: its biome alone. */
 const tileData = (biome: BiomeType) => BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE);
@@ -78,6 +80,15 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
     { model: "ExpeditionSite", key: "0x72", value: null },
     { model: "Guard", key: "0x73", value: null },
     armyProgress(store, SPIRE_ARMY),
+    researchRulesFact(),
+    {
+      model: "BoardRules",
+      key: store.wireKeyOf("BoardRules", { game_id: 1 })!,
+      value: wire({
+        ...store.require("BoardRules", { game_id: 1 }),
+        ration_step: BigInt(frontierPreset.board.rationStep * RESOURCE_PRECISION),
+      }),
+    },
     ...[site, ...getHexesWithinRadius(site.col, site.row, 4)]
       .filter((hex) => !store.get("TileOpt", { game_id: 1, alt: false, col: hex.col, row: hex.row }))
       .map((hex, index) => tile(`0x1ab7${index.toString(16)}`, hex.col, hex.row)),
@@ -176,14 +187,14 @@ export const armyDay = (store: NativeFactStore, explorerId: number, like: number
   value: wire({ ...store.require("ArmyDay", { game_id: 1, explorer_id: BigInt(like) }), explorer_id: explorerId }),
 });
 
-export const armyProgress = (store: NativeFactStore, explorerId: number, logistics = 1): LabFact => ({
+export const armyProgress = (store: NativeFactStore, explorerId: number): LabFact => ({
   model: "ArmyProgress",
   key: store.wireKeyOf("ArmyProgress", { game_id: 1, explorer_id: explorerId }) ?? `0xaf${explorerId}`,
   value: {
     game_id: 1,
     explorer_id: String(explorerId),
-    logistics,
-    oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+    logistics: 0,
+    oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
     oaths: 0,
     oath_pick: 0,
   },

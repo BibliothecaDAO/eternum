@@ -173,7 +173,7 @@ function holdDamageOaths(store: NativeFactStore, explorer_id: bigint) {
       key: store.wireKeyOf("ArmyProgress", key)!,
       value: wire({
         ...progress,
-        oath_slots: 4,
+        oath_slots: 3,
         oaths: (1 << (oaths.POWER - 1)) | (1 << (oaths.GIANTS - 1)),
       }),
     },

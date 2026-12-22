@@ -74,8 +74,6 @@ function homeRows(founded: LabFact[], realm: NativeRows["Structure"], rules: Nat
       return [
         { ...row, value: wire({ game_id: 1, entity_id: realm.entity_id, capacity: (1n << 128n) - 1n, weight: 0n }) },
       ];
-    if (row.model === "RealmKnowledge")
-      return [{ ...row, value: wire({ game_id: 1, structure_id: realm.entity_id, learned: 0 }) }];
     if (row.model === "StructureBuildings")
       return [
         {

@@ -10,7 +10,7 @@ export type TransferLoadout = {
   oaths: number;
   active: readonly TransferRelicEffect[];
   unused: readonly Relic[];
-  logistics?: number;
+  staminaLevel?: number;
   oathSlots?: number;
 };
 
@@ -23,7 +23,7 @@ export const canGuardWithRelic = ({ kind }: Pick<Relic, "kind">) =>
 
 export function hasTransferLoadout(loadout: TransferLoadout): boolean {
   return Boolean(
-    loadout.oaths || loadout.active.length || loadout.unused.length || loadout.logistics || loadout.oathSlots,
+    loadout.oaths || loadout.active.length || loadout.unused.length || loadout.staminaLevel || loadout.oathSlots,
   );
 }
 
@@ -44,7 +44,7 @@ function loadoutWords(body: TransferBody): number[] {
 function transferLoadoutCommitment(source: TransferBody, target: TransferBody): string {
   const words = loadoutWords(source);
   if (source.kind === "army" && target.kind === "army") {
-    for (const body of [source, target]) words.push(body.loadout.logistics ?? 0, body.loadout.oathSlots ?? 0);
+    for (const body of [source, target]) words.push(body.loadout.staminaLevel ?? 0, body.loadout.oathSlots ?? 0);
   } else if (target.kind === "deep-slot" && target.count > 0) {
     words.push(...loadoutWords(target));
   }
@@ -69,9 +69,9 @@ export function troopTransferOutcome(source: TransferBody, target: TransferBody,
         ...sourceLoadout,
         oaths: seatsLoadout ? 0 : sourceLoadout.oaths,
         active: seatsLoadout ? sourceLoadout.active.filter((relic) => !canGuardWithRelic(relic)) : sourceLoadout.active,
-        logistics:
-          !fieldMerge || (sourceLoadout.logistics ?? 0) > (target.loadout.logistics ?? 0)
-            ? sourceLoadout.logistics
+        staminaLevel:
+          !fieldMerge || (sourceLoadout.staminaLevel ?? 0) > (target.loadout.staminaLevel ?? 0)
+            ? sourceLoadout.staminaLevel
             : undefined,
         oathSlots:
           !fieldMerge || (sourceLoadout.oathSlots ?? 0) > (target.loadout.oathSlots ?? 0)

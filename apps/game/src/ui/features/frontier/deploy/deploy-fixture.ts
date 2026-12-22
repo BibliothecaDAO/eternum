@@ -134,8 +134,6 @@ export const frontierDay = (level = RealmLevels.Settlement, armies: readonly Tro
       kingdom_resource_cap: STORES.kingdom_resource_cap,
       empire_resource_cap: STORES.empire_resource_cap,
     }),
-    // Nothing trained yet: armies start at common.
-    set("0xd", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: "0" }),
     set("0xb", "ProductionRecipe", {
       game_id: 1,
       resource_type: 26,

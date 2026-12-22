@@ -1,4 +1,4 @@
-import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
+import { BuildingType } from "../../../packages/types/src/constants";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -41,42 +41,6 @@ function ringOneGuards(layer: number) {
     beastStrongUpper: upper,
   };
 }
-
-const RESEARCH_RANK_STARTS = [
-  { essenceCost: 1000, laborCost: 500 },
-  { essenceCost: 2500, laborCost: 1000 },
-  { essenceCost: 5000, laborCost: 2500 },
-  { essenceCost: 10000, laborCost: 5000 },
-] as const;
-
-function researchTierScaleBps(tier: number, growthBps = FRONTIER_COST_GROWTH_BPS): number {
-  return 10000 + (tier - 1) ** 2 * growthBps;
-}
-
-function buildResearchRow(row: number, rank: number, tiers: number) {
-  const start = RESEARCH_RANK_STARTS[rank]!;
-  return Array.from({ length: tiers }, (_, index) => {
-    const tier = index + 1;
-    const scaleBps = researchTierScaleBps(tier);
-    return {
-      row,
-      tier,
-      essenceCost: (start.essenceCost * scaleBps) / 10000,
-      laborCost: (start.laborCost * scaleBps) / 10000,
-    };
-  });
-}
-
-const researchRows = [
-  { row: research.ROW_FARM, rank: 0, tiers: 5 },
-  { row: research.ROW_WORKSHOP, rank: 0, tiers: 5 },
-  { row: research.ROW_CONSCRIPTION, rank: RealmLevels.City, tiers: 5 },
-  { row: research.ROW_RATIONS, rank: RealmLevels.Kingdom, tiers: 5 },
-  { row: research.ROW_SUPPLY_YARD, rank: RealmLevels.Kingdom, tiers: 5 },
-  { row: research.ROW_KNIGHT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-  { row: research.ROW_SCOUT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-  { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
-];
 
 export const researchRowIds = {
   fields: research.FIELDS_RESEARCH,
@@ -153,15 +117,6 @@ export const frontierPreset = {
     rationStep: 0.2,
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },
-  research: [
-    ...researchRows.flatMap(({ row, rank, tiers }) => buildResearchRow(row, rank, tiers)),
-    ...[2500, 5000, 10000].map((essenceCost, index) => ({
-      row: research.ROW_LORE,
-      tier: index + 1,
-      essenceCost,
-      laborCost: 0,
-    })),
-  ],
   researchRules,
   discovery: {
     layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({

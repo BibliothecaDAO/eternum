@@ -18,6 +18,7 @@ import { ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
 import {
+  ARMY_BAR,
   ACROSS_THE_PHONE_PX,
   ARMY_SHEET,
   ARMY_SHEET_NAME,
@@ -97,6 +98,7 @@ import {
   waitFor,
   zoomCloser,
   zoomTheMap,
+  readArmyStep,
 } from "./shared.mjs";
 
 const HOLLOW = layerName(2);
@@ -187,6 +189,7 @@ export const TOWN_DEPLOY_STEPS = [
     (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Archer].other),
     archersDeployed,
   ),
+  readArmyStep(2, { slots: 3, stamina: ARMY_BAR }),
 ];
 
 const DEPLOYED = 400n * BigInt(RESOURCE_PRECISION);
@@ -196,7 +199,7 @@ function scoutsDeployed(context) {
 }
 
 function archersDeployed(context) {
-  return troopDeployment(context, "Archer", ResourcesIds.Archer, 720n * BigInt(RESOURCE_PRECISION));
+  return troopDeployment(context, "Archer", ResourcesIds.Archer, 760n * BigInt(RESOURCE_PRECISION));
 }
 
 function troopDeployment(context, category, resource, wheat) {

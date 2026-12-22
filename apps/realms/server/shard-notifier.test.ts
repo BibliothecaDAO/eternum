@@ -318,7 +318,7 @@ const createHerald = (now: () => number) => {
       state.site,
       Math.floor(now() / 1000),
     );
-    const model = snap.models.find(({ model }) => model === "RealmKnowledge")!;
+    const model = snap.models.find(({ model }) => model === "RealmResearch")!;
     for (const connection of sockets) {
       if (connection.actor !== PLAYER_ACCOUNT) continue;
       connection.socket.send(

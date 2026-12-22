@@ -22,7 +22,7 @@ import {
 import { getBuildingCount } from "../utils/packed-data";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { armyRelicBonus, staminaRegenBoost } from "../utils/army-relics";
-import { logisticsStamina } from "../utils/attribute-tiers";
+import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { oathStaminaBonus } from "../utils/oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -62,11 +62,20 @@ export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopTyp
 export const armyStaminaMax = (
   rules: TroopStaminaRules,
   troop: { category: TroopType; tier: TroopTier },
-  progress: Pick<NativeRows["ArmyProgress"], "logistics" | "oaths">,
+  { staminaLevel, oaths }: { staminaLevel: number; oaths: number },
 ): number => {
   const base = troopStaminaLimits(rules, troop.category, troop.tier).staminaMax;
-  return base + logisticsStamina(progress.logistics) + oathStaminaBonus(progress.oaths);
+  return base + researchStamina(staminaLevel) + oathStaminaBonus(oaths);
 };
+
+export const researchStamina = (level: number): number => nativeRuleConstants.RESEARCH_STEP_STAMINA * level;
+
+export const armyStaminaLevel = (
+  store: Pick<NativeFactStore, "requireOrAbsent">,
+  gameId: number,
+  explorerId: number | bigint,
+): number | undefined =>
+  store.requireOrAbsent("ArmyStamina", { game_id: gameId, explorer_id: explorerId }).known?.level;
 
 export function staminaAt(troops: Troops, timestamp: number, rules: TroopStaminaRules, tickSeconds: number) {
   const staminaInitial = Number(rules.stamina_initial);
@@ -299,7 +308,8 @@ export function resolveExplorerTroops(
   if (result.known.explorer_id !== explorer.explorer_id) throw new Error("Army slot occupant mismatch");
   const progress = store.get("ArmyProgress", { game_id: explorer.game_id, explorer_id: explorer.explorer_id });
   const rules = store.get("SliceRules", { game_id: explorer.game_id });
-  if (!progress || !rules) return undefined;
+  const staminaLevel = armyStaminaLevel(store, explorer.game_id, explorer.explorer_id);
+  if (!progress || !rules || staminaLevel === undefined) return undefined;
   const calendar = readExpeditionRules(store, explorer.game_id);
   const position = entityMapOccupancy(store, explorer.game_id, explorer.explorer_id);
   if (calendar && !position) return undefined;
@@ -320,7 +330,10 @@ export function resolveExplorerTroops(
     boosts:
       regen.incr_stamina_regen_seconds_left > 0 ? { ...explorer.troops.boosts, ...regen } : explorer.troops.boosts,
     stamina: result.known.stamina,
-    staminaMax: armyStaminaMax(readTroopStaminaRules(store, explorer.game_id), explorer.troops, progress),
+    staminaMax: armyStaminaMax(readTroopStaminaRules(store, explorer.game_id), explorer.troops, {
+      staminaLevel,
+      oaths: progress.oaths,
+    }),
     staminaEffects: effects.known,
   };
 }
@@ -519,11 +532,11 @@ export function musterStamina(
   troop: { category: TroopType; tier: TroopTier },
   timestamp: number,
   rules: TroopStaminaRules,
-  trainedLogistics: number,
+  staminaLevel: number,
   tickSeconds: number,
 ): { amount: number; max: number } {
   const base = troopStaminaLimits(rules, troop.category, troop.tier);
-  const staminaMax = base.staminaMax + logisticsStamina(trainedLogistics);
+  const staminaMax = base.staminaMax + researchStamina(staminaLevel);
   if (!slot.bar) return { amount: Math.min(base.staminaInitial, staminaMax), max: staminaMax };
   const newArmy: Troops = {
     ...troop,

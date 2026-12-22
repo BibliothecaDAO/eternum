@@ -31,13 +31,13 @@ const read: ScopeRowReader = (model, spacing, keys) =>
 const visit = () => deriveGameSyncScope("0xa", 350, expedition, read, "0xbbb");
 
 describe("visited realm scope", () => {
-  it("adds the resolved owner's buildings, knowledge and armies without their map regions or nonce", () => {
+  it("adds the resolved owner's buildings, research and armies without their map regions or nonce", () => {
     const scope = visit();
     expect(scope.expedition?.owners).toEqual(new Set(["10", "11", "3003"]));
     expect(scope.expedition?.realms).toEqual(new Set(["1", "2"]));
     expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
     expect(scope.expedition?.entities).toEqual(new Set(["1", "2", "101", "102"]));
-    for (const model of ["Building", "RealmKnowledge", "TroopSlot"])
+    for (const model of ["Building", "RealmResearch", "TroopSlot"])
       expect(rowInGameSyncScope(model, { structure_id: "2", epoch: 0 }, scope)).toBe(true);
     expect(rowInGameSyncScope("TileOpt", { alt: false, col: 1600, row: 2700 }, scope)).toBe(false);
     const visitedArmyTile = rows.find((row) => row.model === "TileOccupancy" && row.value.entity_id === "102")!;
@@ -54,8 +54,8 @@ describe("visited realm scope", () => {
 
   it("drops visit-only rows on leaving and retains overlapping ownership", () => {
     const home = deriveGameSyncScope("0xa", 350, expedition, read);
-    expect(rowInGameSyncScope("RealmKnowledge", { structure_id: "2" }, home)).toBe(false);
-    expect(rowInGameSyncScope("RealmKnowledge", { structure_id: "1" }, home)).toBe(true);
+    expect(rowInGameSyncScope("RealmResearch", { structure_id: "2" }, home)).toBe(false);
+    expect(rowInGameSyncScope("RealmResearch", { structure_id: "1" }, home)).toBe(true);
     expect(deriveGameSyncScope("0xa", 350, expedition, read, "0xa").expedition).toEqual(home.expedition);
   });
 
@@ -174,7 +174,7 @@ it("includes shared Deep field armies and every garrison home with its home fact
   expect(rowInGameSyncScope("Structure", { entity_id: "9" }, scope)).toBe(true);
   expect(rowInGameSyncScope("TroopSlot", { structure_id: "9", category: 2 }, scope)).toBe(true);
   expect(rowInGameSyncScope("TroopSlot", { structure_id: "10", category: 0 }, scope)).toBe(false);
-  expect(rowInGameSyncScope("RealmKnowledge", { structure_id: "9" }, scope)).toBe(false);
+  expect(rowInGameSyncScope("RealmResearch", { structure_id: "9" }, scope)).toBe(false);
 });
 
 it("includes the own Aspect's member identities, every Aspect member's home alone, and shared race heights without adding their private map regions", () => {

@@ -327,6 +327,14 @@ fn derive_release_facts(
             json!({ "row": item["row"], "tier": item["tier"] }),
         );
     }
+    if let Some(research) = structures
+        .get("research_rules")
+        .map(some)
+        .transpose()?
+        .flatten()
+    {
+        emit("ResearchRules", research, json!({}));
+    }
     if let Some(board) = some(&structures["board"])? {
         emit("BoardRules", board, json!({}));
     }

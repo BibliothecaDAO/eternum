@@ -29,17 +29,18 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
 import { LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
-import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
 import {
   buildingCopyCost,
   buildingCopyMultiplier,
-  loreOpensAtLevel,
+  oathSlotsAt,
+  researchRow as readResearchRow,
   oathAttackStamina,
   oathDeepLossPerTick,
   oathFuryRefund,
   oathSitePay,
 } from "@bibliothecadao/eternum";
+import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { forecastFight, type CombatRules, type ExchangeTroops } from "@bibliothecadao/eternum/combat-exchange";
 import { aspectMeaning, orderMeaning } from "../../../game/src/ui/design-system/icon-meaning";
 import {
@@ -192,11 +193,42 @@ const LABOR = 23;
 const priceOf = (costs: readonly { resource: number; amount: number }[]) =>
   costs.map(({ resource, amount }) => `${n(amount)} ${resourceName(resource, true)}`).join(" + ");
 
-const researchRow = (row: number) =>
-  frontierPreset.research
-    .filter((step) => step.row === row)
-    .sort((a, b) => a.tier - b.tier)
-    .map((step) => ({ tier: step.tier, essence: n(step.essenceCost), labor: n(step.laborCost) }));
+const researchPreset = frontierPreset.researchRules!;
+const researchRules = {
+  first_essence: researchPreset.firstEssence.map(BigInt),
+  rows: researchPreset.rows.map(({ row, opensAt, lastLevel, ladder }) => ({
+    row,
+    opens_at: opensAt,
+    last_level: lastLevel,
+    ladder,
+  })),
+};
+
+const PRICED_RESEARCH_LEVELS = 7;
+
+const researchFigures = (row: number) => {
+  const rules = readResearchRow(researchRules, config.buildings.buildingFixedCostScalePercent, row);
+  const levels = Array.from({ length: rules.lastLevel ?? PRICED_RESEARCH_LEVELS }, (_, index) => ({
+    essence: n(Number(rules.essence(index + 1))),
+    opensAt: rankName(rules.opensAt(index + 1)),
+  }));
+  return { levels, first: levels[0]!, last: rules.lastLevel === undefined ? "None" : `Level ${n(rules.lastLevel)}` };
+};
+
+const fieldsFigures = researchFigures(research.FIELDS_RESEARCH);
+const rationsRule = readResearchRow(
+  researchRules,
+  config.buildings.buildingFixedCostScalePercent,
+  research.RATIONS_RESEARCH,
+);
+const deployWheat = config.resources.productionBySimpleRecipe[KNIGHT][0].amount;
+const deployWheatAt = (level: number) =>
+  String(Number((deployWheat - frontierPreset.board.rationStep * level).toFixed(2)));
+const oathSlotResearch = researchFigures(research.OATH_SLOTS_RESEARCH).levels.map((level, index) => ({
+  ...level,
+  slot: `Slot ${n(oathSlotsAt(index + 1))}`,
+}));
+const essenceLadder = listAnd(fieldsFigures.levels.map(({ essence }) => essence));
 
 const finishHeight = raceRules.STAGE_COUNT * racePreset.stageHeight;
 type TriumphStage = keyof typeof words.aspectPage.triumph;
@@ -252,9 +284,10 @@ const commandEnabled = (name: keyof typeof nativeCommandBits) =>
 
 const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandEnabled(name));
 const welcomePackDaysValue = Math.round(fragments.WELCOME_PACK_BOOST_SECONDS / 86_400);
-const logisticsStepValue = logisticsStamina(1);
-const logisticsBonusValue = logisticsStamina(rule.ATTRIBUTE_CAP);
-const logisticsMaxValue = stamina.staminaKnightMax + logisticsBonusValue;
+const STAMINA_EXAMPLE_LEVEL = 6;
+const staminaExampleMax = stamina.staminaKnightMax + researchStamina(STAMINA_EXAMPLE_LEVEL);
+const wellRefillShare = `${n(rule.WELL_REFILL_PERCENT)}% of its maximum`;
+const wellRefillOf = (bar: number) => n(Math.round((bar * rule.WELL_REFILL_PERCENT) / 100));
 
 const castleLevelLabel = (level: number) => `Level ${level + 1} (${rankName(level)})`;
 const castleLevelInline = (level: number) => `castle level ${level + 1} (${rankName(level)})`;
@@ -687,15 +720,13 @@ export const FRONTIER = {
     attack: n(stamina.staminaAttackReq),
     defenseReq: n(stamina.staminaDefenseReq),
     wheatPerTroop: n(stamina.staminaExploreWheatCost),
-    well: `${n(rule.WELL_REFILL_PERCENT)}% of its maximum`,
-    wellBase: n(Math.round((stamina.staminaKnightMax * rule.WELL_REFILL_PERCENT) / 100)),
+    well: wellRefillShare,
+    wellRefill: `${wellRefillShare} (${wellRefillOf(stamina.staminaKnightMax)} on a ${n(stamina.staminaKnightMax)} bar, or ${wellRefillOf(staminaExampleMax)} on a ${n(staminaExampleMax)} bar at Stamina level ${n(STAMINA_EXAMPLE_LEVEL)})`,
     wellReflection: n(Math.round((stamina.staminaKnightMax * oaths.REFLECTION_WELL_PERCENT) / 100)),
-    wellLogisticsBase: n(Math.round((logisticsMaxValue * rule.WELL_REFILL_PERCENT) / 100)),
-    wellLogisticsReflection: n(Math.round((logisticsMaxValue * oaths.REFLECTION_WELL_PERCENT) / 100)),
-    logisticsStep: `+${n(rule.LOGISTICS_STEP_STAMINA)}`,
-    logisticsStepAmount: `+${n(logisticsStepValue)}`,
-    logisticsBonus: `+${n(logisticsBonusValue)}`,
-    logisticsMax: n(logisticsMaxValue),
+    wellExampleReflection: n(Math.round((staminaExampleMax * oaths.REFLECTION_WELL_PERCENT) / 100)),
+    researchStep: n(rule.RESEARCH_STEP_STAMINA),
+    exampleLevel: n(STAMINA_EXAMPLE_LEVEL),
+    exampleMax: n(staminaExampleMax),
   },
   combat: {
     formula: combatFormula,
@@ -779,9 +810,6 @@ export const FRONTIER = {
   buildingIcons: {
     farm: buildingMeaning(research.FARM, true),
     workshop: buildingMeaning(research.WORKSHOP, true),
-    conscriptionCamp: buildingMeaning(research.CONSCRIPTION_CAMP, true),
-    rationsDepot: buildingMeaning(research.RATIONS_DEPOT, true),
-    supplyYard: buildingMeaning(research.SUPPLY_YARD, true),
   },
   names: {
     farm: buildingName(research.FARM, true),
@@ -797,24 +825,21 @@ export const FRONTIER = {
   rangeOpens: castleLevelInline(buildingOpensAtLevel(research.RANGE)),
   scoutsLodgeOpens: castleLevelInline(buildingOpensAtLevel(research.SCOUTS_LODGE)),
   research: {
-    farm: researchRow(research.ROW_FARM),
-    workshop: researchRow(research.ROW_WORKSHOP),
-    conscription: researchRow(research.ROW_CONSCRIPTION),
-    rations: researchRow(research.ROW_RATIONS),
-    training: researchRow(research.ROW_SUPPLY_YARD),
-    oathSlots: researchRow(research.ROW_KNIGHT_OATHS).map((step, index) => ({
-      slot: `Slot ${n(research.OATH_SLOTS_BASE + index + 1)}`,
-      essence: step.essence,
-      labor: step.labor,
-    })),
-    oathSlotsSummary: researchRow(research.ROW_KNIGHT_OATHS)
-      .map(
-        ({ essence, labor }, index) =>
-          `Slot ${n(research.OATH_SLOTS_BASE + index + 1)}: ${essence} Essence, ${labor} labor`,
-      )
-      .join("; "),
-    lore: researchRow(research.ROW_LORE).map((step) => ({ ...step, opensAt: rankName(loreOpensAtLevel(step.tier)) })),
-    buildingRanks: n(researchRow(research.ROW_FARM).length),
+    fields: fieldsFigures,
+    tools: researchFigures(research.TOOLS_RESEARCH),
+    conscription: researchFigures(research.CONSCRIPTION_RESEARCH),
+    stamina: researchFigures(research.STAMINA_RESEARCH),
+    rations: researchFigures(research.RATIONS_RESEARCH),
+    oathSlots: oathSlotResearch,
+    lore: researchFigures(research.LORE_RESEARCH).levels,
+    ladderLevels: n(PRICED_RESEARCH_LEVELS),
+    ladderFactors: listAnd(
+      Array.from({ length: PRICED_RESEARCH_LEVELS }, (_, index) =>
+        n(1 + (index ** 2 * config.buildings.buildingFixedCostScalePercent) / 10_000),
+      ),
+    ),
+    essenceLadder,
+    leastDeployWheat: deployWheatAt(rationsRule.lastLevel!),
     outputStep: pct(frontierPreset.board.outputStepBps),
   },
   attributes: {
@@ -930,9 +955,9 @@ export const FRONTIER = {
   oaths: {
     count: n(oathRows.length),
     drawCount: n(CONTRACT.oathDrawCount),
-    baseSlots: n(research.OATH_SLOTS_BASE),
-    extraSlots: n(research.OATH_SLOTS_STEPS),
-    maxSlots: n(research.OATH_SLOTS_BASE + research.OATH_SLOTS_STEPS),
+    baseSlots: n(research.OATH_SLOTS_FIRST),
+    extraSlots: n(oathSlotResearch.length),
+    maxSlots: n(oathSlotsAt(oathSlotResearch.length)),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
     vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
@@ -955,7 +980,7 @@ export const FRONTIER = {
     twinsPercent: `${n(oaths.TWINS_DAMAGE_PERCENT)}%`,
     titansBonus: `+${n(oaths.TITANS_STAMINA)}`,
     titansBaseMax: n(stamina.staminaKnightMax + oaths.TITANS_STAMINA),
-    titansLogisticsMax: n(logisticsMaxValue + oaths.TITANS_STAMINA),
+    titansExampleMax: n(staminaExampleMax + oaths.TITANS_STAMINA),
     bandSummary: `${beastOf("band", 0).name} ${range(frontierPreset.depths[0].beastStrongLower, frontierPreset.depths[0].beastStrongUpper)}, ${beastOf("band", 1).name} ${range(frontierPreset.depths[1].beastStrongLower, frontierPreset.depths[1].beastStrongUpper)}, ${beastOf("band", 2).name} ${range(frontierPreset.depths[2].beastStrongLower, frontierPreset.depths[2].beastStrongUpper)}`,
     rows: oathRows,
     pairs: [

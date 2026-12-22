@@ -89,13 +89,7 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
   );
 }
 
-const SEASON_BOARD_MODELS = [
-  "DeepRules",
-  "RealmKnowledge",
-  "SettlementRules",
-  "Seal",
-  ...ASPECT_EFFECT_MODELS,
-] as const;
+const SEASON_BOARD_MODELS = ["DeepRules", "RealmResearch", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS] as const;
 
 const identityIn = (store: NativeFactStore, gameId: number, served: ReturnType<typeof useAllAspectRosters>) => {
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));

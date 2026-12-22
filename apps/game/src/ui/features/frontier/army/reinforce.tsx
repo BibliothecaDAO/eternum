@@ -46,7 +46,7 @@ const REINFORCE_MODELS = [
   "Structure",
   "ResourceBalance",
   "ResourceProduction",
-  "RealmKnowledge",
+  "RealmResearch",
   "ExpeditionSite",
 ] as const;
 

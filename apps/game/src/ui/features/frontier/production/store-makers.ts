@@ -1,6 +1,6 @@
 import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { buildingMakePicks, getBuildingQuantity, readProductionPercent, realmLearned } from "@bibliothecadao/eternum";
+import { buildingOutputLevel, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
@@ -22,10 +22,6 @@ export const standingBuildings = (store: NativeFactStore, realmId: number, categ
   const count = getBuildingQuantity(realmId, category, store);
   return category === BuildingType.ResourceLabor ? Math.max(0, count - 1) : count;
 };
-
-/** Output research on the building that makes this resource. */
-export const madePicks = (resource: MadeResource, learned: bigint): number =>
-  buildingMakePicks(learned, storeBuilding(madeStore(resource)));
 
 /** What all of a type's standing buildings make: their product and its rate a second. */
 type BuildingsMake = { resource: MadeResource; perSecond: number };
@@ -53,11 +49,11 @@ export const buildingRate = (
   resource: MadeResource,
   now: number,
 ): number | undefined => {
-  const learned = realmLearned(store, realm.game_id, realm.entity_id);
-  const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
-  if (learned === undefined || percent === undefined) return undefined;
   const category = storeBuilding(madeStore(resource));
-  return (buildingOutput(store, realm, category, madePicks(resource, learned)).total * percent) / 100;
+  const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
+  const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
+  if (level === undefined || percent === undefined) return undefined;
+  return (buildingOutput(store, realm, category, level).total * percent) / 100;
 };
 
 /**

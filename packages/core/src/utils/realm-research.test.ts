@@ -1,73 +1,96 @@
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { buildingTypeTier, learnResearch, realmLearned, reachableDepth, researchTier } from "./realm-research";
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import { NativeFactStore } from "../client/native-fact-store";
+import { gameRegistryRow } from "../test-support/game-registry";
+import {
+  buildingTypeTier,
+  nextResearchLevel,
+  oathSlotsAt,
+  reachableDepth,
+  readResearchRow,
+  RESEARCH_ROWS,
+  researchLevel,
+} from "./realm-research";
 
-const learned = 1n + (1n << 7n) + (2n << 48n);
+const REALM = { game_id: 7, structure_id: 9 };
 
-const store = (value: bigint | undefined) =>
-  ({ get: () => (value === undefined ? undefined : { game_id: 7, structure_id: 9, learned: value }) }) as never;
+function levelStore(levels: Partial<Record<number, number>>) {
+  const known = (row: number) => ({ known: { ...REALM, row, level: levels[row] ?? 0 } });
+  return { requireOrAbsent: (_model: string, key: { row: number }) => known(key.row) } as never;
+}
+const unknownStore = { requireOrAbsent: () => ({ unknown: "the realm is not known yet" }) } as never;
 
-describe("realm research", () => {
-  it("reads each row's tier from the chain's packing", () => {
-    expect(researchTier(learned, research.ROW_FARM)).toBe(1);
-    expect(researchTier(learned, research.ROW_WORKSHOP)).toBe(1);
-    expect(researchTier(learned, research.ROW_SUPPLY_YARD)).toBe(0);
-    expect(researchTier(learned, research.ROW_LORE)).toBe(research.LORE_SHRINES);
+function rulesStore() {
+  const store = new NativeFactStore();
+  store.setSnapshot({ gameId: 7, complete: true, actor: null, timestamp: 100 });
+  store.applyFacts([
+    { model: "GameRegistry", key: "0x1", value: { ...gameRegistryRow(), game_id: 7 } },
+    { model: "SliceRules", key: "0x2", value: { ...release.definition.rules, game_id: 7, mode_rules: 0 } },
+    { model: "ResearchRules", key: "0x3", value: { ...release.definition.structures.research_rules.Some, game_id: 7 } },
+  ]);
+  return store;
+}
+
+const row = (id: number) => readResearchRow(rulesStore(), 7, id)!;
+const prices = (id: number, levels: number) =>
+  Array.from({ length: levels }, (_, index) => Number(row(id).essence(index + 1) / RESOURCE_PRECISION_BIGINT));
+
+describe("a realm's research levels", () => {
+  it("reads each row's own level and keeps an unknown realm unknown", () => {
+    const store = levelStore({ [research.FIELDS_RESEARCH]: 6 });
+    expect(researchLevel(store, 7, 9, research.FIELDS_RESEARCH)).toBe(6);
+    expect(researchLevel(store, 7, 9, research.TOOLS_RESEARCH)).toBe(0);
+    expect(researchLevel(unknownStore, 7, 9, research.FIELDS_RESEARCH)).toBeUndefined();
   });
 
-  it("shows a building at its row's tier, and never below the first model", () => {
-    for (let tier = 0; tier <= 5; tier++)
-      expect(buildingTypeTier(store(BigInt(tier)), 7, 9, research.FARM)).toBe(Math.max(1, tier));
+  it("opens the Deep at Spire lore alone", () => {
+    const depthAt = (lore: number) => reachableDepth(levelStore({ [research.LORE_RESEARCH]: lore }), 7, 9);
+    expect([0, 1, 2, 3].map(depthAt)).toEqual([0, 0, 0, 3]);
+    expect(reachableDepth(unknownStore, 7, 9)).toBeUndefined();
   });
 
-  it("keeps unknown knowledge unknown", () => {
-    expect(realmLearned(store(undefined), 7, 9)).toBeUndefined();
-    expect(reachableDepth(store(undefined), 7, 9)).toBeUndefined();
-    expect(reachableDepth(store(0n), 7, 9)).toBe(0);
-    expect(reachableDepth(store(learned), 7, 9)).toBe(0);
-    expect(reachableDepth(store(learnResearch(learned, research.ROW_LORE)), 7, 9)).toBe(3);
-  });
-
-  it("learns a row's next tier as the chain packs it", () => {
-    const farm = learnResearch(learned, research.ROW_FARM);
-    expect(researchTier(farm, research.ROW_FARM)).toBe(2);
-    expect(farm - learned).toBe(1n);
-    const spires = learnResearch(learned, research.ROW_LORE);
-    expect(researchTier(spires, research.ROW_LORE)).toBe(research.LORE_SPIRES);
-    expect(spires - learned).toBe(1n << 48n);
-    expect(() => learnResearch(spires, research.ROW_LORE)).toThrow("Research row is complete");
+  it("shows a building at its research's level, from the first model to the fifth", () => {
+    const farmAt = (level: number) =>
+      buildingTypeTier(levelStore({ [research.FIELDS_RESEARCH]: level }), 7, 9, research.FARM);
+    expect([0, 1, 2, 5, 6, 40].map(farmAt)).toEqual([1, 1, 2, 5, 5, 5]);
+    const conscription = levelStore({ [research.CONSCRIPTION_RESEARCH]: 4 });
+    for (const category of [research.BARRACKS, research.RANGE, research.SCOUTS_LODGE])
+      expect(buildingTypeTier(conscription, 7, 9, category)).toBe(4);
+    expect(buildingTypeTier(conscription, 7, 9, research.STOREROOM)).toBe(1);
   });
 });
 
-it("keeps both town rows independent of every other packed research field", () => {
-  for (let camp = 0; camp <= 5; camp++)
-    for (let depot = 0; depot <= 5; depot++) {
-      let value = learned;
-      for (let i = 0; i < camp; i++) value = learnResearch(value, research.ROW_CONSCRIPTION);
-      for (let i = 0; i < depot; i++) value = learnResearch(value, research.ROW_RATIONS);
-      expect(researchTier(value, research.ROW_CONSCRIPTION)).toBe(camp);
-      expect(researchTier(value, research.ROW_RATIONS)).toBe(depot);
-      expect(researchTier(value, research.ROW_FARM)).toBe(1);
-      expect(researchTier(value, research.ROW_WORKSHOP)).toBe(1);
-      expect(researchTier(value, research.ROW_LORE)).toBe(2);
-    }
-});
+describe("the release's research rows", () => {
+  it("raises a laddered row by the building growth rule, with no last level", () => {
+    expect(prices(research.FIELDS_RESEARCH, 7)).toEqual([1_000, 2_000, 5_000, 10_000, 17_000, 26_000, 37_000]);
+    expect(prices(research.CONSCRIPTION_RESEARCH, 3)).toEqual([2_000, 4_000, 10_000]);
+    expect(prices(research.STAMINA_RESEARCH, 2)).toEqual([8_000, 16_000]);
+    expect(row(research.FIELDS_RESEARCH).lastLevel).toBeUndefined();
+    expect(nextResearchLevel(row(research.FIELDS_RESEARCH), 40)).toBe(41);
+  });
 
-it("keeps all troop slot ladders independent with two free slots and three purchases", async () => {
-  const { oathResearchRow, oathSlotResearchTier, troopOathSlots, RESEARCH_ROWS } = await import("./realm-research");
-  const { TROOP_TYPES } = await import("@bibliothecadao/types");
-  let value = 0n;
-  for (const troop of TROOP_TYPES) {
-    expect(troopOathSlots(value, troop)).toBe(2);
-    for (let count = 3; count <= 5; count++) {
-      expect(oathSlotResearchTier(count - 1)).toBe(researchTier(value, oathResearchRow[troop]) + 1);
-      value = learnResearch(value, oathResearchRow[troop]);
-      expect(troopOathSlots(value, troop)).toBe(count);
-    }
-    expect(() => learnResearch(value, oathResearchRow[troop])).toThrow("Research row is complete");
-  }
-  expect(TROOP_TYPES.map((troop) => troopOathSlots(value, troop))).toEqual([5, 5, 5]);
-  for (const row of RESEARCH_ROWS.filter((row) => !Object.values(oathResearchRow).some((oath) => oath === row)))
-    expect(researchTier(value, row)).toBe(0);
-  expect(value).toBe((3n << 30n) + (3n << 32n) + (3n << 34n));
+  it("opens each lore and each Oath slot a castle later, at that castle's first price", () => {
+    const lore = row(research.LORE_RESEARCH);
+    expect([1, 2, 3].map(lore.opensAt)).toEqual([0, 1, 2]);
+    expect(prices(research.LORE_RESEARCH, 3)).toEqual([1_000, 2_000, 4_000]);
+    const oaths = row(research.OATH_SLOTS_RESEARCH);
+    expect([1, 2].map(oaths.opensAt)).toEqual([1, 2]);
+    expect(prices(research.OATH_SLOTS_RESEARCH, 2)).toEqual([2_000, 4_000]);
+  });
+
+  it("completes Oath slots at three slots and Rations at level 19", () => {
+    expect(nextResearchLevel(row(research.OATH_SLOTS_RESEARCH), 1)).toBe(2);
+    expect(nextResearchLevel(row(research.OATH_SLOTS_RESEARCH), 2)).toBeUndefined();
+    expect([0, 1, 2].map(oathSlotsAt)).toEqual([1, 2, 3]);
+    expect(nextResearchLevel(row(research.RATIONS_RESEARCH), 18)).toBe(19);
+    expect(nextResearchLevel(row(research.RATIONS_RESEARCH), 19)).toBeUndefined();
+  });
+
+  it("holds a rule for every row, and none before the rules arrive", () => {
+    for (const id of RESEARCH_ROWS) expect(row(id).row).toBe(id);
+    expect(RESEARCH_ROWS).toHaveLength(release.definition.structures.research_rules.Some.rows.length);
+    expect(readResearchRow(new NativeFactStore(), 7, research.FIELDS_RESEARCH)).toBeUndefined();
+  });
 });

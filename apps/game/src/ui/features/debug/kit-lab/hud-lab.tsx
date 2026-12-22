@@ -68,7 +68,12 @@ import { BuildView } from "@/ui/features/frontier/build/build-view";
 import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
 import { ArmyDetail } from "@/ui/features/frontier/army/army-panel";
-import { MID_REALM, PRESET_TROOP_FIGURES, VETERAN_ARMY } from "@/ui/features/frontier/research/progression-fixture";
+import {
+  COMPLETE_ROWS_REALM,
+  MID_REALM,
+  PRESET_TROOP_FIGURES,
+  VETERAN_ARMY,
+} from "@/ui/features/frontier/research/progression-fixture";
 import { ResearchPanel } from "@/ui/features/frontier/research/research-panel";
 import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/building/building-card";
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
@@ -436,7 +441,7 @@ type LabArmySheet = {
 const WHEAT_LINE: StoreLine = {
   kind: "wheat",
   perHour: 1_500,
-  tier: 5,
+  level: 5,
   held: 4_410,
   limit: CITY_STORE,
   tone: "calm",
@@ -739,8 +744,6 @@ const STATES = {
     building: "workshop-short",
   },
   "building-barracks": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "barracks" },
-  "building-conscription-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "conscription-camp" },
-  "building-rations-depot": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "rations-depot" },
   "building-scouts-lodge": { clock: CLOCK, stores: STORES, armies: ARMIES, building: "scouts-lodge" },
   "army-refill-ready": {
     clock: CLOCK,
@@ -776,6 +779,7 @@ const STATES = {
   stores: { clock: CLOCK, stores: STORES, armies: ARMIES, storeCard: WHEAT_LINE },
   research: { clock: CLOCK, stores: STORES, armies: ARMIES, research: MID_REALM },
   "research-short": { clock: CLOCK, stores: STORES, armies: ARMIES, research: { ...MID_REALM, essence: 717 } },
+  "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
   // A refused order's notice, through the game's own notice store: on a desktop it stands at the rail's top.
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },
   today: { clock: CLOCK, stores: STORES, armies: ARMIES, results: "today" },
@@ -1260,7 +1264,7 @@ const LabPicked = ({ lab }: { lab: LabState }) => {
   return (
     <PickedArmy
       army={army}
-      oaths={<OathSockets oaths={[]} slots={2} />}
+      oaths={<OathSockets oaths={[]} slots={2} most={3} />}
       refill={<LabRefill held={fragments > 0 ? 2 : 0} />}
       onDetails={noop}
       onClose={noop}
@@ -1320,7 +1324,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
 const LAB_BUILDINGS = {
   farm: {
     category: BuildingType.ResourceWheat,
-    row: research.ROW_FARM,
+    row: research.FIELDS_RESEARCH,
     standing: 4,
     makes: { icon: "wheat", rate: "+25/min" },
   },
@@ -1331,18 +1335,11 @@ const LAB_BUILDINGS = {
   },
   "workshop-short": {
     category: BuildingType.ResourceLabor,
-    row: research.ROW_WORKSHOP,
+    row: research.TOOLS_RESEARCH,
     standing: 3,
     makes: { icon: "labor", rate: "+15/min" },
     essence: SHORT_ESSENCE,
   },
-  "conscription-camp": {
-    category: BuildingType.ConscriptionCamp,
-    row: research.ROW_CONSCRIPTION,
-    standing: 1,
-    tier: 1,
-  },
-  "rations-depot": { category: BuildingType.RationsDepot, row: research.ROW_RATIONS, standing: 1, tier: 1 },
   "scouts-lodge": { category: BuildingType.ScoutsLodge, standing: 1, makes: undefined },
 } satisfies Record<string, LabBuilding>;
 
@@ -1352,17 +1349,12 @@ type LabBuilding = {
   standing: number;
   makes?: CardMakes;
   essence?: number;
-  tier?: number;
 };
 
 /** A building's card on the realm some days in, its Delete drawn as it rests. */
 const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS }) => {
-  const { category, row, standing, makes, essence = MID_REALM.essence, tier }: LabBuilding = LAB_BUILDINGS[building];
-  const learned =
-    row === undefined || tier === undefined ? MID_REALM.learned : { ...MID_REALM.learned, [row]: { tier } };
-  const node = readResearchTree({ ...MID_REALM, essence, learned }).find(
-    (each) => each.row === row && each.maxTier === 5,
-  );
+  const { category, row, standing, makes, essence = MID_REALM.essence }: LabBuilding = LAB_BUILDINGS[building];
+  const node = readResearchTree({ ...MID_REALM, essence }).find((each) => each.row === row);
   const troopCategory = troopForBuilding(category);
   return (
     <BuildingCardView

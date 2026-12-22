@@ -14,9 +14,15 @@ import {
   structureMapPosition,
   viewInLayer,
 } from "@bibliothecadao/eternum";
-import { deepCenter, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  deepCenter,
+  nativeResearchConstants as research,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 
+import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { campBeside } from "../sites/site-fixture";
 
@@ -99,11 +105,9 @@ describe("the map's layers", () => {
   });
 });
 
-const researchedDay = (researched = 3n) => {
+const researchedDay = (lore: number = research.LORE_SPIRES) => {
   const { store } = campBeside();
-  store.applyFacts([
-    { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: researched << 48n } },
-  ] as never);
+  store.applyFacts([researchedFact(research.LORE_RESEARCH, lore)] as never);
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -133,7 +137,7 @@ const LayerSwitch = ({ rules, realm }: { rules: ExpeditionRules; realm: NativeRo
 
 describe("the layer switch over the real layers", () => {
   it("locks all depths before Veil and selects Realm on the realm board", () => {
-    const { rules, realm } = researchedDay(0n);
+    const { rules, realm } = researchedDay(0);
     showMap(true);
     act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
     expect(
@@ -143,7 +147,7 @@ describe("the layer switch over the real layers", () => {
     ).toBe(true);
     act(() => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
 
-    const unlocked = researchedDay(3n);
+    const unlocked = researchedDay(3);
     showMap(false);
     act(() => root.render(inGame(<LayerSwitch rules={unlocked.rules} realm={unlocked.realm} />)));
     expect(host.querySelector('[data-place-switch] button[aria-label="Realm"]')!.getAttribute("aria-pressed")).toBe(
@@ -172,7 +176,7 @@ const DEEP_RULES = {
 
 describe("the shared Deep in the map layer menu", () => {
   it("shows Deep and visits its shared center", () => {
-    const { store, realm } = researchedDay(3n);
+    const { store, realm } = researchedDay(3);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -198,7 +202,7 @@ describe("the shared Deep in the map layer menu", () => {
   });
 
   it("opens the Deep at the gate of the player's own Aspect", () => {
-    const { store, realm } = researchedDay(3n);
+    const { store, realm } = researchedDay(3);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -218,7 +222,7 @@ describe("the shared Deep in the map layer menu", () => {
   });
 
   it("recognizes a Deep camera tile even when the watched realm has not reached depth 3 and returns to the realm site on Surface", () => {
-    const { store, realm } = researchedDay(1n);
+    const { store, realm } = researchedDay(1);
     store.applyFacts([
       {
         model: "SettlementRules",
@@ -253,7 +257,7 @@ describe("the shared Deep in the map layer menu", () => {
         key: "0x2",
         value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 100 },
       },
-      { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: 3n << 48n } },
+      spireLoreFact(),
     ] as never);
     context.store = store;
     const rules = readExpeditionRules(store, 1)!;

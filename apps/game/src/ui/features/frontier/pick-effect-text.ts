@@ -8,17 +8,17 @@ import {
   oathRegenBonusPerHour,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { armyStaminaMax, exploreStaminaCost } from "@bibliothecadao/eternum/troop-stamina";
+import { armyStaminaLevel, armyStaminaMax, exploreStaminaCost } from "@bibliothecadao/eternum/troop-stamina";
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 
 import type { PickEffectBase } from "./pick-effect-format";
 import { combatMarkOf } from "./sites/combat-mark";
 
-const PICK_EFFECT_MODELS = ["SliceRules", "DeepRules", "ExplorerTroops", "ArmyProgress"] as const;
+const PICK_EFFECT_MODELS = ["SliceRules", "DeepRules", "ExplorerTroops", "ArmyProgress", "ArmyStamina"] as const;
 
-type ArmyBasis = { category: TroopType; tier: TroopTier; logistics: number; oaths: number };
+type ArmyBasis = { category: TroopType; tier: TroopTier; staminaLevel: number; oaths: number };
 
-const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, tier: TroopTier.T1, logistics: 0, oaths: 0 };
+const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, tier: TroopTier.T1, staminaLevel: 0, oaths: 0 };
 
 type PickRules = { slice: NativeRows["SliceRules"] | undefined; deep: NativeRows["DeepRules"] | undefined };
 
@@ -54,16 +54,12 @@ function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_AR
   };
 }
 
-function readArmyBasis(store: Pick<NativeFactStore, "get">, gameId: number, explorerId: number): ArmyBasis | undefined {
+function readArmyBasis(store: NativeFactStore, gameId: number, explorerId: number): ArmyBasis | undefined {
   const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: explorerId });
-  if (!army) return undefined;
+  const staminaLevel = armyStaminaLevel(store, gameId, explorerId);
+  if (!army || staminaLevel === undefined) return undefined;
   const progress = store.get("ArmyProgress", { game_id: gameId, explorer_id: explorerId });
-  return {
-    category: army.troops.category,
-    tier: army.troops.tier,
-    logistics: progress?.logistics ?? 0,
-    oaths: progress?.oaths ?? 0,
-  };
+  return { category: army.troops.category, tier: army.troops.tier, staminaLevel, oaths: progress?.oaths ?? 0 };
 }
 
 export function usePickEffectBase(explorerId: number | null): (without?: number) => PickEffectBase {

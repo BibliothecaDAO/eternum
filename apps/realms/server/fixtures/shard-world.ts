@@ -1,7 +1,12 @@
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
-import { deepLayout, nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import {
+  deepLayout,
+  nativeBaneConstants,
+  nativeResearchConstants as research,
+  nativeRuleConstants,
+} from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -119,13 +124,8 @@ export const snapshot = (
         .filter((home) => owner === null || BigInt(STRUCTURE_OWNERS.get(home)!) === BigInt(owner))
         .map((home) => ({ key: `0x${home.toString(16)}`, value: realmRow(home) })),
     },
-    {
-      model: "RealmKnowledge",
-      rows: [HOME, NEIGHBOUR_HOME].map((structure_id) => ({
-        key: `0x${structure_id}`,
-        value: { game_id: GAME_ID, structure_id, learned: "0" },
-      })),
-    },
+    { model: "RealmResearch", rows: [] },
+    { model: "ArmyStamina", rows: [] },
     {
       model: "SettledRealm",
       rows: [{ key: "0x2c7", value: { game_id: GAME_ID, realm_id: 711, home: HOME } }],
@@ -315,7 +315,10 @@ export function siteSnapshot(
     row(HOME, { home: HOME, aspect: 1 }),
     row(NEIGHBOUR_HOME, { home: NEIGHBOUR_HOME, aspect: site.aspect }),
   ]);
-  put("RealmKnowledge", [row(HOME, { structure_id: HOME, learned: site.lore ? String(3n << 48n) : "0" })]);
+  put(
+    "RealmResearch",
+    site.lore ? [row(HOME, { structure_id: HOME, row: research.LORE_RESEARCH, level: research.LORE_SPIRES })] : [],
+  );
   put("DeepRules", [row(1, deep)]);
   put("DeepDay", [row(TODAY, { day: TODAY, size: 1, points: [0, 1, 2, 3] })]);
   const kinds = [

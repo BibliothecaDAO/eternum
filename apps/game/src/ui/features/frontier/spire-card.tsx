@@ -46,7 +46,7 @@ const SPIRE_MODELS = [
   "SettlementRules",
   "ExplorerTroops",
   "Structure",
-  "RealmKnowledge",
+  "RealmResearch",
   "TileOccupancy",
   "DeepRules",
   "DeepDay",
@@ -62,7 +62,7 @@ const SELECTED_SPIRE_MODELS = [
   "SliceRules",
   "SettlementRules",
   "Structure",
-  "RealmKnowledge",
+  "RealmResearch",
   "ExpeditionSpire",
 ] as const;
 

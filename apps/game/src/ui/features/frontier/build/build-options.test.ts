@@ -1,8 +1,9 @@
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { HOUR, realmBoard } from "./build-fixture";
 import { readBuildOptions } from "./build-options";
 
@@ -39,23 +40,17 @@ describe("Frontier's build options", () => {
     expect(barracks.wheat.after).toBeCloseTo(300, 3);
   });
 
-  it("gives each Farm tier a quarter more output at no extra price", () => {
+  it("gives each level of Fields a quarter more output at no extra price", () => {
     const { store, realm } = realmBoard();
     const option = (category: BuildingType) =>
       readBuildOptions(store, realm, 350)!.find((candidate) => candidate.category === category)!;
     const farm = option(BuildingType.ResourceWheat);
-    expect(farm.tier).toBe(0);
-    store.applyFacts([
-      {
-        model: "RealmKnowledge",
-        key: "0x77",
-        value: { game_id: 1, structure_id: 7, learned: 1n },
-      },
-    ] as never);
+    expect(farm.tier).toBe(1);
+    store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
     const farmAfter = option(BuildingType.ResourceWheat);
-    expect(farmAfter.tier).toBe(1);
+    expect(farmAfter.tier).toBe(2);
     expect((farmAfter.effect as { perHour: number }).perHour).toBeCloseTo(
-      (farm.effect as { perHour: number }).perHour * 1.25,
+      (farm.effect as { perHour: number }).perHour * 1.5,
       6,
     );
     expect(farmAfter.cost).toEqual(farm.cost);
@@ -68,13 +63,6 @@ describe("Frontier's build options", () => {
     );
     const offered = readBuildOptions(store, realm, 350)!.map(({ category, opensAt }) => ({ category, opensAt }));
     expect(offered.toSorted((a, b) => a.category - b.category)).toEqual(opened);
-  });
-
-  it("knows no option while the realm's research is unknown", () => {
-    const { store, realm } = realmBoard();
-    expect(readBuildOptions(store, realm, 350)!.length).toBeGreaterThan(0);
-    store.applyFacts([{ model: "RealmKnowledge", key: "0x77", value: null }] as never);
-    expect(readBuildOptions(store, realm, 350)).toBeUndefined();
   });
 });
 

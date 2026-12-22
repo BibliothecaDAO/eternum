@@ -19,6 +19,7 @@
     "ProductionRecipe": "shared",
     "BoardRules": "shared",
     "ResearchPrice": "shared",
+    "ResearchRules": "shared",
     "BuildingRule": "shared",
     "ResourceRule": "shared",
     "UpgradeLimits": "shared",

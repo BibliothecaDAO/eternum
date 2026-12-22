@@ -3,8 +3,9 @@ import { expect, it } from "vitest";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 
 const { dayAtIndex, dayOf, readExpeditionRules, ResourceManager } = await import("@bibliothecadao/eternum");
-const { nativeBaneConstants } = await import("@bibliothecadao/eternum/game-client");
+const { nativeBaneConstants, nativeResearchConstants: research } = await import("@bibliothecadao/eternum/game-client");
 const { BuildingType, ResourcesIds } = await import("@bibliothecadao/types");
+const { researchedFact } = await import("@/ui/features/frontier/research/research-fixture");
 const { dayEndScenario } = await import("@/lab/game/day-end-scenario");
 const { buildingsMake, castleLabor, storeMakerLines } = await import("./store-makers");
 const { readBuildOptions } = await import("../build/build-options");
@@ -103,39 +104,11 @@ it("gives the realm card's labor as its Workshops and its City castle at its own
   expect(formatRate(card)).toBe("+18/min");
 });
 
-it("says only what is known of a store's makers until the realm's research arrives, then their combined production", () => {
-  const { store, row, now } = realm();
-  const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
-  // The knowledge row is not in yet (the day-end fixture keeps it under 0xd).
-  store.applyFacts([{ model: "RealmKnowledge", key: "0xd", value: null }] as never);
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops", "Castle · +3.4/min"]);
-  expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual(["3 Farms"]);
-  // Once it arrives, the combined production includes the learned research.
-  store.applyFacts([
-    {
-      model: "RealmKnowledge",
-      key: "0xd",
-      value: { game_id: 1, structure_id: "7", learned: String(knowledge.learned) },
-    },
-  ] as never);
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +3.4/min"]);
-});
-
-it("says what all of a type's buildings make together for its card, and nothing until the realm's research arrives", () => {
+it("says what all of a type's buildings make together for its card, with the realm's level of its research", () => {
   const { store, row, now } = realm();
   const farms = buildingsMake(store, row, BuildingType.ResourceWheat, now)!;
-  // Three Farms at 5 wheat a minute with one Fields pick: 3 × 6.3, the one figure the card shows.
   expect(farms.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.25, 6);
   expect(buildingsMake(store, row, BuildingType.RationsDepot, now)).toBeUndefined();
-  const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
-  store.applyFacts([{ model: "RealmKnowledge", key: "0xd", value: null }] as never);
-  expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)).toBeUndefined();
-  store.applyFacts([
-    {
-      model: "RealmKnowledge",
-      key: "0xd",
-      value: { game_id: 1, structure_id: "7", learned: String(knowledge.learned) },
-    },
-  ] as never);
-  expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.25, 6);
+  store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 2)] as never);
+  expect(buildingsMake(store, row, BuildingType.ResourceWheat, now)!.perSecond * 60).toBeCloseTo(3 * 5.04 * 1.5, 6);
 });

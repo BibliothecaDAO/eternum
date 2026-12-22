@@ -1,12 +1,4 @@
-import {
-  buildingCostRise,
-  isOathResearch,
-  getBuildingCosts,
-  realmLearned,
-  researchRowOf,
-  researchTier,
-  ResourceManager,
-} from "@bibliothecadao/eternum";
+import { buildingCostRise, getBuildingCosts, buildingTypeTier, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   type BuildingType,
@@ -38,8 +30,7 @@ export interface BuildOption {
   category: BuildingType;
   group: BuildGroup;
   opensAt: number;
-  /** Its type's tier, 1 (common) to 5 (legendary): tiers apply to every building of the type. */
-  tier: 0 | 1 | 2 | 3 | 4 | 5;
+  tier: number;
   cost: { resource: number; amount: number }[];
   /** How the price has risen: the copies already standing and what they multiply the base price by (1 with none). */
   rise: { standing: number; times: number };
@@ -54,8 +45,6 @@ export const readBuildOptions = (
   realm: NativeRows["Structure"],
   tick: number,
 ): BuildOption[] | undefined => {
-  const learned = realmLearned(store, realm.game_id, realm.entity_id);
-  if (learned === undefined) return undefined;
   const wheat = new ResourceManager(store, safeInteger(realm.entity_id)).wheatPerHour(tick);
   const options: BuildOption[] = [];
   for (const category of FRONTIER_BUILDING_TYPES) {
@@ -63,14 +52,11 @@ export const readBuildOptions = (
     if (cost === undefined) return undefined;
     const effect = readBuildingEffect(store, realm, category, tick);
     const change = wheatChange(effect);
-    const row = researchRowOf(category);
     options.push({
       category,
       group: buildGroupOf(category),
       opensAt: buildingOpensAtLevel(category),
-      tier: (row === undefined
-        ? 1
-        : Math.max(isOathResearch(row) ? 1 : 0, researchTier(learned, row))) as BuildOption["tier"],
+      tier: buildingTypeTier(store, realm.game_id, realm.entity_id, category),
       cost,
       rise: buildingCostRise(safeInteger(realm.entity_id), category, store),
       effect,

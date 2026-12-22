@@ -610,11 +610,12 @@ describe("declared fact absence", () => {
       set("0x72", "ArmyProgress", {
         game_id: 1,
         explorer_id: army.explorer_id,
-        logistics: 3,
+        logistics: 0,
         oath_slots: 1,
         oaths: 0,
         oath_pick: 0,
       }),
+      set("0x75", "ArmyStamina", { game_id: 1, explorer_id: army.explorer_id, level: 6 }),
     ]);
     store.applyFacts([
       set("0x74", "TileOccupancy", {
@@ -636,7 +637,7 @@ describe("declared fact absence", () => {
     ]);
     expect(resolveExplorerTroops(store, army)?.stamina).toEqual({ amount: 7n, settled_at: 17, remainder: 0 });
     expect(resolveExplorerTroops(store, army)?.staminaMax).toBe(
-      Number(release.definition.rules.troop_stamina_config.stamina_knight_max) + 90,
+      Number(release.definition.rules.troop_stamina_config.stamina_knight_max) + 60,
     );
     expect(resolveExplorerTroops(store, army)?.boosts).toEqual(army.troops.boosts);
     store.applyFacts([set("0x70", "TroopSlot", { ...occupied, explorer_id: army.explorer_id + 1n })]);

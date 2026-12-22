@@ -1,6 +1,6 @@
 ---
 title: Realm and research
-description: Starting resources, castle levels, store caps, research ranks, Oath slots, and castle lore
+description: Starting resources, castle levels, store caps, research levels, Oath slots, and castle lore
 ---
 
 import { FRONTIER } from "@/utils/frontier";
@@ -9,9 +9,9 @@ import { Shot, Video } from "@/components/Media";
 
 # Realm and research
 
-Your realm trains troops, grows wheat, and makes labor for your armies. Research at your castle upgrades every building
-of a kind at once, unlocks extra Oath slots, and opens deeper map layers. For all {FRONTIER.buildingsCount} buildings
-and copy prices, see [Buildings](/frontier/buildings).
+Your realm trains troops, grows wheat, and makes labor for your armies. Research at your castle improves your buildings,
+raises your armies' stamina bar, lowers troop deploy wheat, unlocks extra Oath slots, and opens deeper map layers. For
+all {FRONTIER.buildingsCount} buildings and copy prices, see [Buildings](/frontier/buildings).
 
 A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting at home (no army is deployed yet),
 {FRONTIER.realm.wheat} wheat, and {FRONTIER.realm.labor} labor. That starting labor buys
@@ -41,35 +41,39 @@ store only. What does not fit is lost. To hold the labor for the next upgrade, y
 
 ## Research
 
-Research finishes immediately with no timer, and each building research row requires at least one copy of its building
-standing on your realm. Building research has {FRONTIER.research.buildingRanks} ranks, paid in Essence and labor. Farms,
-Workshops, and Conscription add {FRONTIER.research.outputStep} per rank; Rations cuts {FRONTIER.realm.rationStep} deploy
-wheat per rank; Logistics adds {FRONTIER.stamina.logisticsStep} max stamina per rank. In the **Research** tree, a check
-mark appears only once a node is maxed; nodes you cannot unlock or afford stay disabled, with any short resource shown
-in red.
+Your castle opens every research, with no building needed first. Research finishes at once with no timer and costs
+Essence only (no labor). Fields, Tools, Conscription, and Stamina have no last level; Rations stops at
+{FRONTIER.research.rations.last.toLowerCase()}. Each level costs more Essence than the one before (first price times
+{FRONTIER.research.ladderFactors} for levels 1 through {FRONTIER.research.ladderLevels}, using first price × (1 + (level
+− 1)²)). In the **Research** tree, a check mark appears once a capped node is maxed; nodes you cannot unlock or afford
+stay disabled, with any short Essence amount shown in red.
 
 <Shot
   name="frontier/research"
-  caption="Press Research at the top right on desktop or on the bottom bar on a phone. Tap any node to check its Essence and labor cost; short amounts show in red, and a check mark appears once a node is maxed."
+  caption="Press Research at the top right on desktop or on the bottom bar on a phone. Tap any node to check its Essence cost; short amounts show in red, and a check mark appears once a capped node is maxed."
 />
 
-| Row                                                                           | Rank I                                                                                               | Rank II                                                                                              | Rank III                                                                                             | Rank IV                                                                                              | Rank V                                                                                               |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| <GameIcon name={FRONTIER.buildingIcons.farm} /> {FRONTIER.names.farm}         | {FRONTIER.research.farm[0].essence} Essence, {FRONTIER.research.farm[0].labor} labor                 | {FRONTIER.research.farm[1].essence} Essence, {FRONTIER.research.farm[1].labor} labor                 | {FRONTIER.research.farm[2].essence} Essence, {FRONTIER.research.farm[2].labor} labor                 | {FRONTIER.research.farm[3].essence} Essence, {FRONTIER.research.farm[3].labor} labor                 | {FRONTIER.research.farm[4].essence} Essence, {FRONTIER.research.farm[4].labor} labor                 |
-| <GameIcon name={FRONTIER.buildingIcons.workshop} /> {FRONTIER.names.workshop} | {FRONTIER.research.workshop[0].essence} Essence, {FRONTIER.research.workshop[0].labor} labor         | {FRONTIER.research.workshop[1].essence} Essence, {FRONTIER.research.workshop[1].labor} labor         | {FRONTIER.research.workshop[2].essence} Essence, {FRONTIER.research.workshop[2].labor} labor         | {FRONTIER.research.workshop[3].essence} Essence, {FRONTIER.research.workshop[3].labor} labor         | {FRONTIER.research.workshop[4].essence} Essence, {FRONTIER.research.workshop[4].labor} labor         |
-| <GameIcon name={FRONTIER.buildingIcons.conscriptionCamp} /> Conscription      | {FRONTIER.research.conscription[0].essence} Essence, {FRONTIER.research.conscription[0].labor} labor | {FRONTIER.research.conscription[1].essence} Essence, {FRONTIER.research.conscription[1].labor} labor | {FRONTIER.research.conscription[2].essence} Essence, {FRONTIER.research.conscription[2].labor} labor | {FRONTIER.research.conscription[3].essence} Essence, {FRONTIER.research.conscription[3].labor} labor | {FRONTIER.research.conscription[4].essence} Essence, {FRONTIER.research.conscription[4].labor} labor |
-| <GameIcon name={FRONTIER.buildingIcons.rationsDepot} /> Rations               | {FRONTIER.research.rations[0].essence} Essence, {FRONTIER.research.rations[0].labor} labor           | {FRONTIER.research.rations[1].essence} Essence, {FRONTIER.research.rations[1].labor} labor           | {FRONTIER.research.rations[2].essence} Essence, {FRONTIER.research.rations[2].labor} labor           | {FRONTIER.research.rations[3].essence} Essence, {FRONTIER.research.rations[3].labor} labor           | {FRONTIER.research.rations[4].essence} Essence, {FRONTIER.research.rations[4].labor} labor           |
-| <GameIcon name={FRONTIER.buildingIcons.supplyYard} /> Logistics               | {FRONTIER.research.training[0].essence} Essence, {FRONTIER.research.training[0].labor} labor         | {FRONTIER.research.training[1].essence} Essence, {FRONTIER.research.training[1].labor} labor         | {FRONTIER.research.training[2].essence} Essence, {FRONTIER.research.training[2].labor} labor         | {FRONTIER.research.training[3].essence} Essence, {FRONTIER.research.training[3].labor} labor         | {FRONTIER.research.training[4].essence} Essence, {FRONTIER.research.training[4].labor} labor         |
+| Research                                | What a level gives                                                                                                                             | Opens at                                       | First price                                            | Last level                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------- |
+| <GameIcon name="wheat" /> Fields        | +{FRONTIER.research.outputStep} wheat from every {FRONTIER.names.farm}                                                                         | {FRONTIER.research.fields.first.opensAt}       | {FRONTIER.research.fields.first.essence} Essence       | {FRONTIER.research.fields.last}       |
+| <GameIcon name="labor" /> Tools         | +{FRONTIER.research.outputStep} labor from every {FRONTIER.names.workshop}                                                                     | {FRONTIER.research.tools.first.opensAt}        | {FRONTIER.research.tools.first.essence} Essence        | {FRONTIER.research.tools.last}        |
+| <GameIcon name="troops" /> Conscription | +{FRONTIER.research.outputStep} troops an hour from every {FRONTIER.names.barracks}, {FRONTIER.names.range}, and {FRONTIER.names.scoutsLodge}  | {FRONTIER.research.conscription.first.opensAt} | {FRONTIER.research.conscription.first.essence} Essence | {FRONTIER.research.conscription.last} |
+| <GameIcon name="stamina" /> Stamina     | +{FRONTIER.stamina.researchStep} to the stamina bar of every army                                                                              | {FRONTIER.research.stamina.first.opensAt}      | {FRONTIER.research.stamina.first.essence} Essence      | {FRONTIER.research.stamina.last}      |
+| <GameIcon name="wheat" /> Rations       | {FRONTIER.realm.rationStep} less deploy wheat per troop (from {FRONTIER.realm.deployWheat} wheat down to {FRONTIER.research.leastDeployWheat}) | {FRONTIER.research.rations.first.opensAt}      | {FRONTIER.research.rations.first.essence} Essence      | {FRONTIER.research.rations.last}      |
+
+For example, Fields costs {FRONTIER.research.essenceLadder} Essence for levels 1 through
+{FRONTIER.research.ladderLevels}.
 
 ### Oath slots
 
-Every army starts with {FRONTIER.oaths.baseSlots} Oath slots. You can research {FRONTIER.oaths.extraSlots} extra slots
-separately for {FRONTIER.troops.knight} (at your {FRONTIER.names.barracks}), {FRONTIER.troops.archer} (at your
-{FRONTIER.names.range}), and {FRONTIER.troops.scout} (at your {FRONTIER.names.scoutsLodge}), up to
-{FRONTIER.oaths.maxSlots} total. Unlocked Oath slots stay for the whole season and apply to every new army of that troop
-kind ([Oaths](/frontier/oaths)).
+Every army starts with {FRONTIER.oaths.baseSlots} Oath slot. You can research {FRONTIER.oaths.extraSlots} extra slots
+once for all troop kinds together, up to {FRONTIER.oaths.maxSlots} slots total. Unlocked Oath slots stay for the whole
+season and apply to armies deployed after the research (armies already out keep their current slots until the day ends;
+[Oaths](/frontier/oaths)).
 
-Price per troop kind: {FRONTIER.research.oathSlotsSummary}.
+Oath slot 2 opens at {FRONTIER.research.oathSlots[0].opensAt} for {FRONTIER.research.oathSlots[0].essence} Essence. Oath
+slot 3 opens at {FRONTIER.research.oathSlots[1].opensAt} for {FRONTIER.research.oathSlots[1].essence} Essence and needs
+Oath slot 2.
 
 ### Castle lore
 

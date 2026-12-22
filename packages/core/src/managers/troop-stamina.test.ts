@@ -118,20 +118,20 @@ describe("stamina under one game's rules", () => {
     ]);
   });
 
-  it("initializes an untouched bar and respects the resolved Logistics cap", () => {
+  it("initializes an untouched bar and respects the resolved maximum", () => {
     expect(staminaAt(knight(0, 0), 104, rules, 60).amount).toBe(35n);
     const troops = { ...knight(150, 101), tier: TroopTier.T3, staminaMax: 180 };
     expect(staminaAt(troops, 161, rules, 60).amount).toBe(170n);
     expect(staminaAt(troops, 191, rules, 60).amount).toBe(180n);
   });
 
-  it("musters into a never-used slot at the game's initial stamina, under its tier's maximum and trained Logistics", () => {
+  it("musters into a never-used slot at the game's initial stamina, under its tier's maximum and Stamina research", () => {
     const fresh = { slot: 0, explorerId: 0n, bar: null };
     expect(musterStamina(fresh, { category: TroopType.Knight, tier: TroopTier.T1 }, 101, rules, 0, 60)).toEqual({
       amount: 35,
       max: 120,
     });
-    expect(musterStamina(fresh, { category: TroopType.Paladin, tier: TroopTier.T3 }, 101, rules, 2, 60)).toEqual({
+    expect(musterStamina(fresh, { category: TroopType.Paladin, tier: TroopTier.T3 }, 101, rules, 6, 60)).toEqual({
       amount: 35,
       max: 240,
     });

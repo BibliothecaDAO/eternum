@@ -390,7 +390,7 @@ const AttackForecast = ({ store }: { store: NativeFactStore }) => {
 const LAB_PROGRESS = {
   game_id: 1,
   logistics: 1,
-  oath_slots: nativeResearchConstants.OATH_SLOTS_BASE,
+  oath_slots: nativeResearchConstants.OATH_SLOTS_FIRST,
   oaths: 0,
   oath_pick: 0,
 };

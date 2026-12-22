@@ -8,9 +8,11 @@ import {
   StructureType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** A built Kingdom and its nearby sites, using the game's own board, map and placement controls, on the given ground. */
 export const paintedBuildingsScenario = (): LabScenario => {
@@ -72,15 +74,9 @@ export const paintedBuildingsScenario = (): LabScenario => {
       },
     },
     { model: "Structure", key: "0x7", value: wire({ ...realm, base: { ...realm.base, level: 2 } }) },
-    {
-      model: "RealmKnowledge",
-      key: "0xd",
-      value: {
-        game_id: 1,
-        structure_id: 7,
-        learned: String((2n << 46n) | 3n | (3n << 7n) | (3n << 14n) | (3n << 21n)),
-      },
-    },
+    researchedFact(research.FIELDS_RESEARCH, 3),
+    researchedFact(research.TOOLS_RESEARCH, 3),
+    researchedFact(research.CONSCRIPTION_RESEARCH, 3),
     ...FRONTIER_BUILDING_TYPES.map((category, index) => ({
       model: "Building",
       key: `0x1abb${index}`,

@@ -25,7 +25,6 @@ import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-
 import { armySlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
-import { logisticsStamina } from "./attribute-tiers";
 import { setBlockTimestampSource } from "./timestamp";
 
 const GAME_ID = 28;
@@ -55,6 +54,7 @@ const FRONTIER_ONLY_MODELS: ReadonlySet<NativeModelName> = new Set([
   "ArmyDay",
   "ArmyProgress",
   "ArmyRelicEffect",
+  "ArmyStamina",
   "DeepRules",
   "DeepTick",
   "ExpeditionSite",
@@ -165,8 +165,8 @@ function match(family: number) {
       day = 0,
       cooldownEnd = 0,
       bladeRank = 0,
-      logistics = 0,
-      slotted = logistics > 0,
+      staminaLevel = 0,
+      slotted = staminaLevel > 0,
       stamina = 100n,
       settledAt = NOW,
       oaths = 0,
@@ -195,11 +195,12 @@ function match(family: number) {
     write("ArmyProgress", {
       game_id: GAME_ID,
       explorer_id,
-      logistics,
+      logistics: 0,
       oath_slots: 1,
       oaths,
       oath_pick: oathPick,
     });
+    if (staminaLevel > 0) write("ArmyStamina", { game_id: GAME_ID, explorer_id, level: staminaLevel });
     write("ArmyDay", { game_id: GAME_ID, explorer_id, day: BigInt(day) });
     for (const kind of ["Blade", "Ward", "Plunder", "StaminaRegen"]) {
       const rank = kind === "Blade" ? bladeRank : 0;
@@ -556,8 +557,8 @@ describe("one attack forecast for every combat surface", () => {
     game.home(1, PLAYER, 1);
     game.deepSite(50, DEEP, 300);
     const base = release.definition.rules.troop_stamina_config.stamina_knight_max;
-    const maximum = base + logisticsStamina(5);
-    game.army(10, 1, beside(DEEP), { logistics: 5, stamina: BigInt(maximum) });
+    const maximum = base + 6 * nativeRuleConstants.RESEARCH_STEP_STAMINA;
+    game.army(10, 1, beside(DEEP), { staminaLevel: 6, stamina: BigInt(maximum) });
     const forecast = game.forecast(10, 50);
     expect(forecast?.sides?.attacker.troops.staminaMax).toBe(maximum);
     expect(forecast?.outcome === "fights" && forecast.exchange.attacker.stamina.amount).toBeGreaterThan(base);

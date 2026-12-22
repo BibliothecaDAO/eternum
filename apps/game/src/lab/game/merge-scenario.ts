@@ -2,6 +2,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armyDay, armyProgress, besideOnOpenLand, spireScenario } from "./spire-scenario";
 
@@ -44,8 +45,10 @@ export const mergeScenario = (progressed: Progressed) => (): LabScenario => {
       value: wire({ ...occupancy, ...beside, entity_id: MERGE_ARMY }),
     },
     // The picked army is the spire's.
-    armyProgress(store, SPIRE_ARMY, progressed === "picked" ? 5 : 0),
-    armyProgress(store, MERGE_ARMY, progressed === "tapped" ? 5 : 0),
+    armyProgress(store, SPIRE_ARMY),
+    armyProgress(store, MERGE_ARMY),
+    armyStaminaFact(SPIRE_ARMY, progressed === "picked" ? 5 : 0),
+    armyStaminaFact(MERGE_ARMY, progressed === "tapped" ? 5 : 0),
   ] as never);
   return {
     ...spire,

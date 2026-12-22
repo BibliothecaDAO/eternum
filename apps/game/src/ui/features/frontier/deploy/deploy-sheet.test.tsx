@@ -46,8 +46,13 @@ import {
   setChainProvenTimestampSource,
   spawnRing,
 } from "@bibliothecadao/eternum";
-import { nativeRuleConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeResearchConstants as research,
+  nativeRuleConstants,
+  type GameClientSetup,
+} from "@bibliothecadao/eternum/game-client";
 import { Direction, RealmLevels, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { frontierDay } from "./deploy-fixture";
 import { DeploySheet } from "./deploy-sheet";
 import { troopFigures, troopTraits } from "./troop-figures";
@@ -528,11 +533,7 @@ describe("the Deploy sheet", () => {
   ])("prices Max on the whole batch at the recipe cost: %s", (_case, wheat, most, price) => {
     const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
-      {
-        model: "RealmKnowledge",
-        key: "0xd",
-        value: { game_id: 1, structure_id: 7, learned: String(2n << 14n) },
-      },
+      researchedFact(research.CONSCRIPTION_RESEARCH, 2),
       {
         model: "ResourceBalance",
         key: "0xc",
@@ -695,7 +696,7 @@ describe("the Deploy sheet", () => {
     host.remove();
   });
 
-  it("raises a fresh slot's maximum by the realm's trained Logistics (an uncommon Supply yard), not its start", () => {
+  it("raises a fresh slot's maximum by the realm's Stamina level, not its start", () => {
     const { store, row } = frontierDay(RealmLevels.City);
     const maximum = () => {
       const { host, root } = render(store, row);
@@ -707,10 +708,8 @@ describe("the Deploy sheet", () => {
       return read;
     };
     const [start, untrained] = maximum();
-    store.applyFacts([
-      { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(1n << 27n) } },
-    ] as never);
-    expect(maximum()).toEqual([start, untrained + 30]);
+    store.applyFacts([researchedFact(research.STAMINA_RESEARCH, 6)] as never);
+    expect(maximum()).toEqual([start, untrained + 60]);
   });
 
   it("brings the map up once as it opens off it (the Realm board's dock), where the tile is picked; not on the map", () => {

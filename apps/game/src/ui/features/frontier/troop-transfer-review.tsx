@@ -14,6 +14,7 @@ import {
   type TransferLoadout,
   type TransferRelicEffect,
 } from "@bibliothecadao/eternum";
+import { armyStaminaLevel } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeRuleConstants, type DeepGarrison, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ActionRefusedError, formatDuration, rankedText } from "@bibliothecadao/types";
 import { oathName } from "./army/oath-details";
@@ -24,14 +25,15 @@ import type { UnitRelicBoost } from "./troops/unit-details-popover";
 export function readArmyTransferLoadout(store: NativeFactStore, game_id: number, explorer_id: number, now: number) {
   const progress = store.get("ArmyProgress", { game_id, explorer_id });
   const relics = readArmyRelics(store, game_id, explorer_id, now);
-  if (!progress || !relics) return null;
+  const staminaLevel = armyStaminaLevel(store, game_id, explorer_id);
+  if (!progress || !relics || staminaLevel === undefined) return null;
   return {
     waiting: progress.oath_pick !== 0,
     loadout: {
       oaths: progress.oaths,
       active: relics.running.map((effect) => ({ ...effect, expiresAt: now + effect.secondsLeft })),
       unused: relics.byKind.flatMap(({ kind, carriedRank }) => (carriedRank > 0 ? [{ kind, rank: carriedRank }] : [])),
-      logistics: progress.logistics,
+      staminaLevel,
       oathSlots: progress.oath_slots,
     } satisfies TransferLoadout,
   };
@@ -105,11 +107,7 @@ export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout
           <HudRanked words={relicRankedName(relic)} /> · {words.relic.unused}
         </span>
       ))}
-      {Boolean(loadout.logistics) && (
-        <span>
-          <HudRanked words={[words.transferTroops.logistics, { rank: loadout.logistics! }]} />
-        </span>
-      )}
+      {Boolean(loadout.staminaLevel) && <span>{words.transferTroops.stamina(loadout.staminaLevel!)}</span>}
       {Boolean(loadout.oathSlots) && <span>{words.researchTree.oathSlots(loadout.oathSlots!)}</span>}
     </div>
   );

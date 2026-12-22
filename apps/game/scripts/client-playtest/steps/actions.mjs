@@ -1,4 +1,6 @@
-import { REALM_LEVELS } from "@bibliothecadao/types";
+import { formatCharge, REALM_LEVELS, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
@@ -236,7 +238,39 @@ const boxAround = (regions) => {
 export const DEPLOY_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep("deploy", "CreateExplorer", deployFromTheDock, armyDeployed),
+  {
+    name: "conscription-waits-for-the-city",
+    play: ({ browser }) => readResearchRow(browser, researchRules.CONSCRIPTION_RESEARCH),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.state === "locked" &&
+      played.offered === false &&
+      played.reasons?.includes(wordTemplateAt("researchTree.needsLevel", [REALM_LEVELS[1]]))
+        ? completed(played)
+        : failed("Conscription must be locked at a Settlement and name the City", played),
+  },
 ];
+
+const researchNode = (row) => `[data-node="row-${row}"]`;
+
+async function readResearchRow(browser, row) {
+  await openPlace(browser, HUD_WORDS.research);
+  const node = await readUntil(() => browser.read(elementAt(researchNode(row))), Boolean, SHEET_WAIT_MS);
+  if (!node) return { node };
+  browser.read(`Boolean(document.querySelector('${researchNode(row)}').scrollIntoView({ block: "nearest" }) ?? true)`);
+  browser.tap(browser.read(elementAt(researchNode(row))).offset);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector("[data-research-footer] [data-lock-reason]"))`),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  return browser.read(`JSON.stringify({
+    state: document.querySelector('${researchNode(row)}')?.dataset.state ?? null,
+    offered: [...document.querySelectorAll("[data-research-footer] button")].some(
+      (button) => button.textContent.trim() === ${JSON.stringify(wordAt("researchTree.upgrade"))} && !button.disabled),
+    reasons: [...document.querySelectorAll("[data-research-footer] [data-lock-reason]")].map((reason) => reason.textContent.trim()),
+  })`);
+}
 
 export const SETTLE_ACTION_STEPS = [
   clickToResultStep("settle", "SettleSeason", playFromTheHomeCard, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
@@ -252,15 +286,73 @@ function enteredOnTheRealm({ played }) {
   );
 }
 
+const RESEARCH_COMMAND = "Research";
+
 export const RESEARCH_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep(
     "research",
-    "Research",
+    RESEARCH_COMMAND,
     researchWellLore,
     ({ played }) => played.watching && { watch: "researched" },
   ),
+  clickToResultStep("raise-fields", RESEARCH_COMMAND, raiseFields, ({ played, actionLatency }) => {
+    const answer = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === RESEARCH_COMMAND).at(-1);
+    if (!answer) return undefined;
+    const essence = balanceChange(answer, ResourcesIds.Essence);
+    const labor = balanceChange(answer, ResourcesIds.Labor);
+    if (
+      !played.summary?.includes(` ${wordTemplateAt("researchTree.level", ["6"])} `) ||
+      !played.price?.startsWith(`${formatCharge(37_000)} `)
+    )
+      return failed("Fields 6 must show its level and 37,000 Essence for the next", played);
+    if (essence !== -37_000n * BigInt(RESOURCE_PRECISION) || labor !== undefined)
+      return failed("Fields 7 must cost 37,000 Essence and no labor", {
+        essence: String(essence),
+        labor: String(labor),
+      });
+    return played.watching && { watch: "fields-raised" };
+  }),
+  {
+    name: "last-levels-are-complete",
+    play: async ({ browser }) => ({
+      rations: browser.read(elementAt(researchNode(researchRules.RATIONS_RESEARCH)))?.state ?? null,
+      oathSlots: browser.read(elementAt(researchNode(researchRules.OATH_SLOTS_RESEARCH)))?.state ?? null,
+    }),
+    watchMs: 0,
+    verify: ({ played }) =>
+      played.rations === "done" && played.oathSlots === "done"
+        ? completed(played)
+        : failed("Rations 19 and Oath slots 2 must show as complete", played),
+  },
 ];
+
+const FIELDS_NODE = researchNode(researchRules.FIELDS_RESEARCH);
+
+async function raiseFields({ browser, extraScreenshot }) {
+  const node = await readUntil(() => browser.read(elementAt(FIELDS_NODE)), Boolean, SHEET_WAIT_MS);
+  if (!node) return { node };
+  browser.tap(node.offset);
+  const upgrade = await readUntil(
+    () => browser.read(buttonNamed(`${wordAt("researchTree.upgrade")} ${wordAt("researchTree.names.fields")}`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  if (!upgrade) return { node, upgrade };
+  const shown = browser.read(`JSON.stringify({
+    summary: document.querySelector("[data-choice-summary]")?.textContent ?? null,
+    price: document.querySelector('[data-research-footer] [role="img"][aria-label]')?.getAttribute("aria-label") ?? null,
+  })`);
+  extraScreenshot("fields-six");
+  const raised = JSON.stringify(` ${wordTemplateAt("researchTree.level", ["7"])} `);
+  reportTheFirstFrame(
+    browser,
+    "fields-raised",
+    `document.querySelector("[data-choice-summary]")?.textContent.includes(${raised}) === true`,
+  );
+  browser.tap(upgrade.offset);
+  return { ...shown, watching: true, region: node.region };
+}
 
 export const SHOP_ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -341,10 +433,13 @@ const passHeld = `(() => {
 
 const WELL_LORE_NODE = '[data-node="well"]';
 
+const SHRINE_LORE_NODE = '[data-node="shrine"]';
+
 async function researchWellLore({ browser }) {
   await openPlace(browser, HUD_WORDS.research);
   const node = await readUntil(() => browser.read(elementAt(WELL_LORE_NODE)), Boolean, SHEET_WAIT_MS);
-  if (!node || node.state !== "ready") return { node };
+  const shrine = browser.read(elementAt(SHRINE_LORE_NODE))?.state ?? null;
+  if (!node || node.state !== "ready" || shrine !== "locked") return { node, shrine };
   browser.tap(node.offset);
   const research = await readUntil(() => browser.read(buttonNamed("Upgrade Well lore")), Boolean, SHEET_WAIT_MS);
   if (!research) return { node, research };
@@ -355,9 +450,9 @@ async function researchWellLore({ browser }) {
 
 const wellLoreResearched = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
-  const learned = answer?.answered.find(({ model }) => model === "RealmKnowledge")?.value.learned;
-  return learned !== undefined &&
-    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done";
+  return answer?.answered.some(({ model }) => model === "RealmResearch") === true &&
+    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done" &&
+    document.querySelector(${JSON.stringify(SHRINE_LORE_NODE)})?.dataset.state === "ready";
 })()`;
 
 export const DEMOLISH_ACTION_STEPS = [

@@ -18,7 +18,6 @@ export * from "./combat-simulator";
 export * from "./entities";
 export * from "./mode-rules";
 export { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
-export * from "./attribute-tiers";
 export * from "./troop-raise-cost";
 export * from "./expeditions";
 export * from "./guild";

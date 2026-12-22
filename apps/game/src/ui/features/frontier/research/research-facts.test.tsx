@@ -7,10 +7,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { GameProvider } from "@/hooks/context/game-context";
-import { setBlockTimestampSource, RESEARCH_ROWS } from "@bibliothecadao/eternum";
+import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
+import { researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import { realmBoard } from "../build/build-fixture";
 import { FrontierResearch } from "./frontier-research";
 import { useResearchTree } from "./research-facts";
@@ -37,20 +38,7 @@ const Probe = ({ realm }: { realm: Parameters<typeof useResearchTree>[0] }) => {
   return null;
 };
 
-const price = (row: number, tier: number) => ({
-  model: "ResearchPrice",
-  key: `0x${row}${tier}`,
-  value: {
-    game_id: 1,
-    row,
-    tier,
-    essence: String((row === research.ROW_LORE ? 2_000n : 4_000n) * RESOURCE_PRECISION_BIGINT),
-    labor: String((row === research.ROW_LORE ? 0n : 3_000n) * RESOURCE_PRECISION_BIGINT),
-  },
-});
-const ALL_PRICES = RESEARCH_ROWS.map((row) => [1, 2, 3, 4].map((tier) => price(row, tier))).flat();
-
-it("keeps the tree unknown while a price it reads is missing, then reads each node's exact price once it arrives", () => {
+it("keeps the tree unknown while the game's research rules are missing, then reads the exact price once they arrive", () => {
   const { store, realm } = realmBoard();
   act(() =>
     root.render(
@@ -59,20 +47,32 @@ it("keeps the tree unknown while a price it reads is missing, then reads each no
       </GameProvider>,
     ),
   );
-
-  act(() => store.applyFacts(ALL_PRICES.filter(({ value }) => value.row !== research.ROW_LORE) as never));
   expect(tree).toBeUndefined();
 
-  act(() => store.applyFacts(ALL_PRICES.filter(({ value }) => value.row === research.ROW_LORE) as never));
+  act(() => store.applyFacts([researchRulesFact()] as never));
   const well = tree!.nodes.find(({ key }) => key === "well")!;
-  expect(well.price).toEqual({ essence: 2_000, labor: 0 });
-  expect(well.state).toBe("short");
-  expect(well.needs).toContainEqual(expect.objectContaining({ kind: "essence", met: false, have: 0, need: 2_000 }));
+  expect([well.essence, well.state, well.level]).toEqual([1_000, "short", 0]);
+  expect(well.needs).toEqual([{ kind: "essence", met: false, have: 0, need: 1_000 }]);
+});
+
+it("reads the realm's own level of a row and the price of the next", () => {
+  const { store, realm } = realmBoard();
+  store.applyFacts([researchRulesFact(), researchedFact(research.FIELDS_RESEARCH, 6)] as never);
+  act(() =>
+    root.render(
+      <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+        <Probe realm={realm} />
+      </GameProvider>,
+    ),
+  );
+  const fields = () => tree!.nodes.find(({ row }) => row === research.FIELDS_RESEARCH)!;
+  expect([fields().level, fields().essence]).toEqual([6, 37_000]);
+  act(() => store.applyFacts([researchedFact(research.FIELDS_RESEARCH, 7)] as never));
+  expect([fields().level, fields().essence]).toEqual([7, 50_000]);
 });
 
 it("says the tree is on its way while a fact it reads is missing, and draws the tree once it arrives", () => {
   const { store, realm } = realmBoard();
-  store.applyFacts([...ALL_PRICES.filter(({ value }) => value.row !== research.ROW_LORE)] as never);
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
@@ -84,14 +84,14 @@ it("says the tree is on its way while a fact it reads is missing, and draws the 
   const page = host.querySelector('section[data-kit-frame][aria-label="Research"]');
   expect(page?.querySelector('[role="status"]')?.textContent).toBe(words.researchTree.onItsWay);
 
-  act(() => store.applyFacts(ALL_PRICES.filter(({ value }) => value.row === research.ROW_LORE) as never));
+  act(() => store.applyFacts([researchRulesFact()] as never));
   expect(host.textContent).not.toContain("Loading research");
   expect(host.textContent).toContain("Shrine");
 });
 
 it("opens on the tree alone, to browse, and brings a node's choice only when its tile is tapped", () => {
   const { store, realm } = realmBoard();
-  store.applyFacts([...ALL_PRICES] as never);
+  store.applyFacts([researchRulesFact()] as never);
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
@@ -101,18 +101,17 @@ it("opens on the tree alone, to browse, and brings a node's choice only when its
   );
   // The owner, 27 October: "it shouldnt open up the one I can research I just wanna browse".
   expect(host.querySelector("[data-lab='node-choice']")).toBeNull();
-  // Nor does the panel's head repeat the Essence and labor the top bar shows.
   expect(host.querySelector(".ui-chip")).toBeNull();
 
   act(() => host.querySelector<HTMLButtonElement>("[data-node='shrine'] button")!.click());
   expect(host.querySelector("[data-lab='node-choice']")!.textContent).toContain("Shrine");
 });
 
-it("reads the Conscription Camp's troops an hour from the Barracks' own rule in the game's facts", () => {
+it("reads Conscription's troops an hour from the Barracks' own rule in the game's facts", () => {
   const { store, realm } = realmBoard();
   const knight = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Knight });
   store.applyFacts([
-    ...ALL_PRICES,
+    researchRulesFact(),
     {
       model: "ResourceRule",
       key: `0x5${ResourcesIds.Knight}`,
@@ -132,8 +131,6 @@ it("reads the Conscription Camp's troops an hour from the Barracks' own rule in 
       </GameProvider>,
     ),
   );
-  const camp = tree!.nodes.find(({ row }) => row === research.ROW_CONSCRIPTION)!;
-  expect(camp.figures).toEqual([
-    expect.objectContaining({ name: words.researchTree.troopsAnHour, line: "At each Barracks", now: "180" }),
-  ]);
+  const conscription = tree!.nodes.find(({ row }) => row === research.CONSCRIPTION_RESEARCH)!;
+  expect(conscription.figure.now).toBe("180");
 });

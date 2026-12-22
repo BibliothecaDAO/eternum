@@ -231,8 +231,6 @@ export const SURFACES = [
     "building-farm",
     "building-workshop-short",
     "building-barracks",
-    "building-conscription-camp",
-    "building-rations-depot",
     "building-scouts-lodge",
     "shop",
     "shop-ready",
@@ -459,7 +457,7 @@ const main = async () => {
           if (
             !confirmed.reachable ||
             confirmed.question !== confirmLabel ||
-            !confirmed.ends?.includes(wordAt("transferTroops.logistics").trim()) ||
+            !confirmed.ends?.includes(wordTemplateAt("transferTroops.stamina", ["2"])) ||
             confirmed.typed !== null ||
             confirmed.slid !== null
           ) {

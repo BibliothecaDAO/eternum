@@ -517,7 +517,7 @@
     inset: 0;
     z-index: 0;
     display: grid;
-    grid-template-columns: minmax(136px, 160px) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(136px, 160px) repeat(4, minmax(0, 1fr));
   }
 
   .research-tree__backdrop-rail {
@@ -546,7 +546,7 @@
     position: relative;
     z-index: 2;
     display: grid;
-    grid-template-columns: minmax(136px, 160px) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(136px, 160px) repeat(4, minmax(0, 1fr));
     border-bottom: 1px solid var(--hud-divider);
     background: color-mix(in srgb, var(--hud-surface-to) 75%, transparent);
   }
@@ -579,7 +579,7 @@
     width: 100%;
     min-width: 0;
     flex: 1 0 auto;
-    grid-template-columns: minmax(136px, 160px) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(136px, 160px) repeat(4, minmax(0, 1fr));
     gap: 0;
     align-items: center;
     border-bottom: 1px solid var(--hud-divider);

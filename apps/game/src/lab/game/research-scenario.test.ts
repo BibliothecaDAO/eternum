@@ -1,10 +1,10 @@
-import { researchTier } from "@bibliothecadao/eternum";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { expect, it } from "vitest";
 
 import { chainOf, type LabCommand, type LabFact } from "@/testing/frontier/facts";
+import { nonEmpty } from "@/testing/non-empty";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "./scouts-scenario";
 import { researchScenario } from "./research-scenario";
@@ -58,7 +58,7 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
   const tile = facts.find(({ model }) => model === "TileOccupancy")!.value as { entity_id: string };
   expect(tile.entity_id).toBe(army.explorer_id);
   expect(balance(facts, ResourcesIds.Knight)?.balance).toBe("0");
-  expect(BigInt(balance(facts, ResourcesIds.Wheat)!.balance)).toBe(wheat - BigInt(whole(840)));
+  expect(BigInt(balance(facts, ResourcesIds.Wheat)!.balance)).toBe(wheat - BigInt(whole(42)));
   chain.applyFacts(facts as never);
   const slotKey = armySlotKey(
     chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(army.explorer_id) }),
@@ -78,18 +78,41 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
   );
 });
 
-it("answers a research with the row's next tier learned and its price paid", () => {
+it("answers a research with the row's next level and its Essence alone paid", () => {
   const game = researchScenario();
   const essence = held(game, ResourcesIds.Essence);
   const facts = game.answer(
-    command("Research", { structure_id: "7", row: String(research.ROW_FARM) }),
+    command("Research", { structure_id: "7", row: String(research.FIELDS_RESEARCH) }),
     chainOf(game),
     game.startsAt,
   );
+  expect(facts.find(({ model }) => model === "RealmResearch")!.value).toMatchObject({
+    row: research.FIELDS_RESEARCH,
+    level: 7,
+  });
+  expect(BigInt(balance(facts, ResourcesIds.Essence)!.balance)).toBe(essence - BigInt(whole(37_000)));
+  expect(balance(facts, ResourcesIds.Labor)).toBeUndefined();
+});
 
-  const knowledge = facts.find(({ model }) => model === "RealmKnowledge")!.value as { learned: string };
-  expect(researchTier(BigInt(knowledge.learned), research.ROW_FARM)).toBe(1);
-  expect(BigInt(balance(facts, ResourcesIds.Essence)!.balance)).toBe(essence - BigInt(whole(2_000)));
+it("deploys an army with the realm's Stamina level and Oath slots of that moment", () => {
+  const game = researchScenario({
+    essence: 0,
+    levels: { [research.STAMINA_RESEARCH]: 6, [research.OATH_SLOTS_RESEARCH]: 2 },
+  });
+  const facts = game.answer(
+    command("CreateExplorer", {
+      structure_id: "7",
+      slot: "1",
+      category: "0",
+      tier: "0",
+      amount: whole(420),
+      direction: "0",
+    }),
+    chainOf(game),
+    game.startsAt,
+  );
+  expect(facts.find(({ model }) => model === "ArmyStamina")!.value).toMatchObject({ level: 6 });
+  expect(facts.find(({ model }) => model === "ArmyProgress")!.value).toMatchObject({ oath_slots: 3 });
 });
 
 it("answers native Paladin index 1 with Scouts and debits only their stock and wheat", () => {
@@ -112,10 +135,10 @@ it("answers native Paladin index 1 with Scouts and debits only their stock and w
   expect(balance(facts, ResourcesIds.Paladin)?.balance).toBe(whole(200));
   expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(200));
   expect(balance(facts, ResourcesIds.Knight)).toBeUndefined();
-  expect(facts.find(({ model }) => model === "ArmyProgress")!.value).toMatchObject({ logistics: 0 });
+  expect(nonEmpty(facts).find(({ model }) => model === "ArmyStamina")).toBeUndefined();
 });
 
-it("deploys Archers through the town recipe with the Depot discount", () => {
+it("deploys Archers through the town recipe with the Rations discount", () => {
   const game = townScenario();
   const facts = game.answer(
     command("CreateExplorer", {
@@ -133,6 +156,6 @@ it("deploys Archers through the town recipe with the Depot discount", () => {
     troops: { category: "Archer", tier: "T1", count: whole(400) },
   });
   expect(balance(facts, ResourcesIds.Archer)?.balance).toBe(whole(200));
-  expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(280));
+  expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(240));
   expect(balance(facts, ResourcesIds.Knight)).toBeUndefined();
 });

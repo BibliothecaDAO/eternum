@@ -1,11 +1,10 @@
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
-import { dayAtIndex, learnResearch, readExpeditionRules, researchTier } from "@bibliothecadao/eternum";
+import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
   deepGateTiles,
   deepLayout,
   nativeRuleConstants,
-  nativeResearchConstants,
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
@@ -22,6 +21,7 @@ import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing
 import { revealedTile, spireScenario } from "./spire-scenario";
 import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
 
@@ -201,15 +201,7 @@ export const deepScenario = (
       value: wire({ ...armyDay, day: BigInt(day) }),
     });
   }
-  const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: army.owner });
-  let learned = knowledge.learned;
-  while (researchTier(learned, nativeResearchConstants.ROW_LORE) < nativeResearchConstants.LORE_SPIRES)
-    learned = learnResearch(learned, nativeResearchConstants.ROW_LORE);
-  facts.push({
-    model: "RealmKnowledge",
-    key: store.wireKeyOf("RealmKnowledge", knowledge)!,
-    value: wire({ ...knowledge, learned }),
-  });
+  facts.push(spireLoreFact(army.owner));
   store.applyFacts(facts as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: scenario.player, timestamp: startsAt });
   return {

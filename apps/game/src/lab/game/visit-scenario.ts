@@ -4,6 +4,7 @@ import { BUILDINGS_CENTER, BuildingType, FRONTIER_BUILDING_TYPES, getHexesWithin
 import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
+import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 
 /** The neighbour whose realm the player visits, and the realm. */
 export const NEIGHBOUR = "0x222";
@@ -60,15 +61,7 @@ export const visitScenario = (): LabScenario => {
         value: wire({ ...row, entity_id: NEIGHBOUR_REALM }),
       })),
     ),
-    // What the realm has researched, which its strip and panel read as a visit streams them.
-    {
-      model: "RealmKnowledge",
-      key: "0x1ad4",
-      value: wire({
-        ...game.store.require("RealmKnowledge", { game_id: 1, structure_id: 7 }),
-        structure_id: NEIGHBOUR_REALM,
-      }),
-    },
+    ...ownResearch(game.store).map(({ row, level }) => researchedFact(row, level, NEIGHBOUR_REALM)),
     // The castle stands on the centre plot, as the player's does (painted-buildings-scenario).
     {
       model: "Building",
@@ -110,6 +103,9 @@ const RESOURCE_MODELS = ["ResourceBalance", "ResourceProduction", "ResourceWeigh
 /** The player's realm's rows of `model`. */
 const ownRealmRows = (store: LabScenario["store"], model: (typeof RESOURCE_MODELS)[number]) =>
   [...store.entries(model)].map(([, row]) => row).filter((row) => BigInt(row.entity_id) === 7n);
+
+const ownResearch = (store: LabScenario["store"]) =>
+  [...store.rows("RealmResearch")].filter(({ structure_id }) => structure_id === 7n);
 
 const boardEntry = (address: string, structureId: number, rank: number): HeraldFrontierLeaderboardEntry => ({
   address,
