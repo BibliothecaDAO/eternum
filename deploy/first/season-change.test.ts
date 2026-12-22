@@ -645,9 +645,8 @@ test("the live client carries the board only when a file its first page leads to
 });
 
 test("the calendar's way back prints the step's own command, private directory included", () => {
-  const { steps, facts } = new Season();
-  const calendar = steps.find(({ id }) => id === "calendar")!;
-  const [command] = typeof calendar.commands === "function" ? calendar.commands(facts) : calendar.commands;
+  const calendar = new Season().steps.find(({ id }) => id === "calendar")!;
+  const [command] = calendar.commands as Command[];
   expect(command!.argv.slice(0, 4)).toEqual(["pnpm", "run", "season", "production"]);
   expect(command!.argv).toHaveLength(5);
   expect(calendar.wayBack).toEndWith(command!.argv.join(" "));
