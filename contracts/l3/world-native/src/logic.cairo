@@ -1,3 +1,5 @@
+#[cfg(not(feature: "blitz"))]
+pub mod achievements;
 pub mod army_combat;
 pub mod army_days;
 pub mod army_discovery;
@@ -54,6 +56,7 @@ pub mod prizes;
 pub mod production;
 pub mod production_domain;
 pub mod progression;
+#[cfg(not(feature: "blitz"))]
 pub mod quest_progress;
 pub mod quests;
 pub mod race;
@@ -90,4 +93,6 @@ pub mod upgrades;
 pub mod veil_boss;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{combat as family_combat, construction, deep_rules, expedition_rules, slot_rows, stores};
+pub use blitz::{
+    achievements, combat as family_combat, construction, deep_rules, expedition_rules, quest_progress, slot_rows, stores,
+};

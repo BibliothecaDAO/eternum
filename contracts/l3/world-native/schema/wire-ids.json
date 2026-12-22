@@ -460,7 +460,7 @@
     {
       "id": 89,
       "name": "SpendGlory",
-      "retired": false,
+      "retired": true,
       "family": "frontier"
     }
   ],

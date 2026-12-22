@@ -7,6 +7,7 @@ pub mod PrizesLogic {
     use crate::logic::race::RaceState;
     use crate::logic::release::ReleaseState;
     use crate::map::{BIOME_SCALE, BYTE_RANGE};
+    use crate::resources::ResourceKey;
     use crate::troops::Coord;
 
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
@@ -18,8 +19,6 @@ pub mod PrizesLogic {
     component!(path: RaceState, storage: race, event: RaceEvent);
     #[abi(embed_v0)]
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
-    #[abi(embed_v0)]
-    impl GloryWins = RaceState::GloryWinsImpl<ContractState>;
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     struct Storage {
@@ -39,6 +38,18 @@ pub mod PrizesLogic {
         MapEvent: crate::logic::map::MapState::Event,
         StoryEvent: crate::ownership::StoryEvent,
         RowSet: RowSet,
+    }
+    #[abi(embed_v0)]
+    impl Achievements of crate::achievements::IAchievements<ContractState> {
+        fn record_achievement(ref self: ContractState, home: ResourceKey, achievement: u8, amount: u128) {
+            crate::logic::achievements::add(home, achievement, amount);
+        }
+        fn record_best_achievement(ref self: ContractState, home: ResourceKey, achievement: u8, value: u128) {
+            crate::logic::achievements::raise_to(home, achievement, value);
+        }
+        fn record_daily_quest(ref self: ContractState, home: ResourceKey) {
+            crate::logic::glory::credit(home, 0, 1, 0);
+        }
     }
     #[abi(embed_v0)]
     impl Extraction of crate::exploration_rewards::IExtraction<ContractState> {

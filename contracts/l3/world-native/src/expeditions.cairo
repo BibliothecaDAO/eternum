@@ -120,7 +120,9 @@ pub fn region_center(coord: Coord, spacing: u32) -> Coord {
     Coord { alt: false, x: coord.x / spacing * spacing + spacing / 2, y: coord.y / spacing * spacing + spacing / 2 }
 }
 
+pub const SURFACE: u8 = 0;
 pub const VEIL: u8 = 1;
+pub const DEEP: u8 = 3;
 pub const RING_COUNT: u32 = 3;
 pub const DARK: u8 = 4;
 

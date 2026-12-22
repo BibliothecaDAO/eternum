@@ -28,6 +28,9 @@ pub fn reveal(
     }
     if crate::logic::expedition_rules::is_dark(coord) {
         crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(key.game_id, coord));
+        crate::logic::achievements::record(
+            crate::resources::ResourceKey { game_id: key.game_id, entity_id: home }, crate::achievements::EXPLORER, 1,
+        );
     }
     result
 }

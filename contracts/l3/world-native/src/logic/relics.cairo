@@ -181,6 +181,13 @@ pub mod RelicState {
             if relic.kind == crate::army_relics::RelicKind::StaminaRegen {
                 crate::logic::army_relics::start_stamina_regen(key, explorer);
             }
+            if relic.rank > 1 {
+                crate::logic::achievements::record(
+                    crate::resources::ResourceKey { game_id, entity_id: explorer.owner },
+                    crate::achievements::RELIC_MASTER,
+                    1,
+                );
+            }
         }
 
         fn refund_capture_stamina(
@@ -238,6 +245,9 @@ fn use_frontier_site(
         offer_shrine_oaths(key, command.coord, context);
         crate::relics::SiteBenefit::Shrine(0)
     } else {
+        crate::logic::achievements::record(
+            crate::resources::ResourceKey { game_id, entity_id: army.owner }, crate::achievements::WELL_FINDER, 1,
+        );
         crate::relics::SiteBenefit::Well(refill_at_well(key, army, execution.rules.unbox().troop_stamina_config))
     };
     crate::logic::stories::emit_entity_story(

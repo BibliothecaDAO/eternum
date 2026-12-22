@@ -1286,6 +1286,14 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This home has earned no Glory or height contribution yet.",
       };
+    if (row.name === "Achievement")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has counted nothing for this yet." };
+    if (row.name === "Renown")
+      row.absence = {
+        parent: "Structure",
+        value: "zero",
+        meaning: "This home has earned no achievement Glory and done no daily quest yet.",
+      };
     if (row.name === "GlorySpent")
       row.absence = { parent: "Structure", value: "zero", meaning: "This home has spent no Glory yet." };
     if (row.name === "GloryDay")
@@ -1580,6 +1588,16 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "points_to_win", type: "core::integer::u128" }],
     ),
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
+    model(
+      "Achievement",
+      "game",
+      [...struct("resources::ResourceKey"), { name: "achievement", type: "core::integer::u8" }],
+      [{ name: "count", type: "core::integer::u128" }],
+    ),
+    model("Renown", "game", struct("resources::ResourceKey"), [
+      { name: "earned", type: "core::integer::u128" },
+      { name: "quests", type: "core::integer::u16" },
+    ]),
     model("GlorySpent", "game", struct("resources::ResourceKey"), [{ name: "spent", type: "core::integer::u128" }]),
     model("GloryDay", "game", struct("resources::ResourceKey"), [
       { name: "day", type: "core::integer::u64" },
@@ -2150,6 +2168,8 @@ export const syncScopes = {
   RaceRules: "shared",
   BlitzRules: "shared",
   RaceMember: "shared",
+  Achievement: byEntity,
+  Renown: byEntity,
   GlorySpent: "shared",
   GloryDay: byEntity,
   AspectHyperstructure: "shared",

@@ -63,13 +63,6 @@ pub mod ResourcesLogic {
             let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
             let pay_percent = crate::logic::expeditions::ring_rules_at(key.game_id, coord).pay_percent;
             let band = crate::logic::expeditions::is_band(key);
-            if band {
-                crate::logic::glory::win(
-                    ResourceKey { game_id: key.game_id, entity_id: home_id },
-                    crate::glory::GloryWin::Band(depth),
-                    context.timestamp,
-                );
-            }
             let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
             let spoils: u128 = if depth < 3 {
@@ -103,6 +96,9 @@ pub mod ResourcesLogic {
                 crate::logic::veil_boss::guard_beaten(home, site, coord);
             }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
+            if category != crate::taxonomy::VEIL_BOSS_CATEGORY {
+                crate::logic::achievements::guard_beaten(home, depth, site.initial_guard_count);
+            }
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;
             crate::logic::stories::emit_entity_story(
                 key,
