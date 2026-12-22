@@ -15,9 +15,11 @@ import type { SkinsView } from "@/launcher/skins/use-skins-view";
 beforeAll(giveTestPageAnInterfaceSurface);
 
 const GROUND = 0.4;
-const PHONES = [
+const SCREENS = [
   { width: 390, height: 844, phone: true },
   { width: 360, height: 740, phone: true },
+  { width: 1440, height: 900, phone: false },
+  { width: 1280, height: 720, phone: false },
 ];
 const CASTLES = [
   { height: 1.6, width: 3.4 },
@@ -48,11 +50,11 @@ const WARDROBE: SkinsView = {
   action: { kind: "note", line: words.cosmetics.connectStarknetWallet },
 };
 
-it.each(PHONES.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle }))))(
+it.each(SCREENS.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle }))))(
   "shows a castle $castle.height high whole between the head and the panel, $screen.width wide",
   ({ screen, castle }) => {
     const panel = panelHeightOf(skinsScreen(WARDROBE, { linkWallet: () => {}, open: () => {} }, screen), screen.width);
-    expect(panel).toBeGreaterThan(300);
+    expect(panel).toBeGreaterThan(200);
     const pose = poseAbovePanel(castle, GROUND, panel, screen);
     const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 200);
     setCameraToPose(camera, pose);

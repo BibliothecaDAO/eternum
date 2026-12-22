@@ -29,13 +29,19 @@ const SKINS_POSES = {
   phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: 22, fov: 50 },
 } as const satisfies Record<string, Pose>;
 
-const HEAD_ON_PHONE = 72;
+const HEAD = 72;
 const CLEAR_OF_PANEL = 14;
 const SIDE_ROOM = 0.92;
-const NEAREST = 11;
+const NEAREST = { desktop: 12.6, phone: 11 };
 const FRONT_DROP = 0.24;
 const PERSPECTIVE_ROOM = 1.14;
 const LEAST_EYE_HEIGHT = 1.8;
+const OPEN_LANE = 7;
+const PHONE_TURN = (SKINS_POSES.phone.turn * Math.PI) / 180;
+
+const isBeforeTheCastle = (x: number, z: number): boolean =>
+  x * Math.sin(PHONE_TURN) + z * Math.cos(PHONE_TURN) > 0 &&
+  Math.abs(x * Math.cos(PHONE_TURN) - z * Math.sin(PHONE_TURN)) < OPEN_LANE;
 
 interface CastleSize {
   height: number;
@@ -48,20 +54,21 @@ export function poseAbovePanel(
   panelHeight: number,
   screen: PlaceScreen,
 ): Pose {
-  const pose = SKINS_POSES.phone;
+  const size = screen.phone ? "phone" : "desktop";
+  const pose = SKINS_POSES[size];
   const seen = 2 * Math.tan((pose.fov * Math.PI) / 360);
   const foot = (screen.height - panelHeight - CLEAR_OF_PANEL) / screen.height;
   const front = (width / 2) * FRONT_DROP;
-  const forHeight = ((height + front) * PERSPECTIVE_ROOM) / ((foot - HEAD_ON_PHONE / screen.height) * seen);
+  const forHeight = ((height + front) * PERSPECTIVE_ROOM) / ((foot - HEAD / screen.height) * seen);
   const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
-  const distance = Math.max(NEAREST, forHeight, forWidth + width / 2);
+  const distance = Math.max(NEAREST[size], forHeight, forWidth + width / 2);
   const below = front + (0.5 - foot) * seen * distance;
   const rise = Math.max(Math.cos((pose.tilt * Math.PI) / 180) * distance, below + LEAST_EYE_HEIGHT);
   return {
     ...pose,
     distance,
     tilt: (Math.acos(rise / distance) * 180) / Math.PI,
-    target: [0, ground - below, 0],
+    target: [pose.target[0], ground - below, 0],
   };
 }
 
@@ -74,6 +81,7 @@ export const skinsPlace: PlaceFiles<SkinsPlace> = (() => {
   const files = landPlace(
     {
       ...land,
+      clear: (x, z) => isBeforeTheCastle(x, z) || Boolean(land.clear?.(x, z)),
       dress: (stage) => {
         groundHeight = stage.heightAt(0, 0);
         return land.dress(stage);
@@ -116,8 +124,7 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
 
   return {
     ...land,
-    stand: (screen) =>
-      screen.phone && size ? poseAbovePanel(size, groundHeight(), panel, screen) : land.stand(screen),
+    stand: (screen) => (size ? poseAbovePanel(size, groundHeight(), panel, screen) : land.stand(screen)),
     keepClear(panelHeight) {
       panel = panelHeight;
     },
