@@ -1,7 +1,7 @@
 import { act, type ReactNode } from "react";
 
-import { standGameInterfaceInTestPage } from "@/testing/game-interface";
-import { buttonSaying, openLauncherPage, press } from "@/testing/launcher-page";
+import { standGameInterfaceInTestPage } from "./game-interface";
+import { buttonSaying, openLauncherPage, press } from "./launcher-page";
 
 export const openWindowInTestPage = async (window: ReactNode, at = "/") => {
   standGameInterfaceInTestPage();

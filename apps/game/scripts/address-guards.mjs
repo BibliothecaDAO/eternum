@@ -5,15 +5,11 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 
 const WALLET_MODULES = [
   "launcher/hall/hall-screen.ts",
-  "shell/partners/partner-profile.tsx",
-  "shell/profile/payout-wallet-panel.tsx",
-  "shell/profile/realms-wallet-funds.tsx",
-  "shell/shop/external-pay-tokens.tsx",
-  "shell/shop/fragments-page.tsx",
-  "shell/shop/pay-with.tsx",
-  "shell/shop/shop-checkout-drawer.tsx",
+  "launcher/windows/use-send-form.ts",
+  "launcher/windows/wallet-code-window.ts",
+  "launcher/windows/wallet-tokens-window.ts",
   "shell/value/season-reward-surfaces.tsx",
-  "shell/value/wallet-actions.tsx",
+  "shell/value/use-wallet-action.ts",
   "ui/features/frontier/value/withdraw-sheet.tsx",
 ];
 

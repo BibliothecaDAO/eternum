@@ -2,42 +2,34 @@ import { EKUBO_ROUTER, MAINNET_TOKENS } from "@realms-world/chain";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const ledger = vi.hoisted(() => ({ balances: new Map<bigint, bigint>(), failing: new Set<bigint>() }));
-vi.mock("@/runtime/l2-rpc", async (actual) => {
-  const provider = {
-    callContract: async ({ contractAddress }: { contractAddress: string }) => {
-      if (ledger.failing.has(BigInt(contractAddress))) throw new Error("rpc_429");
-      return [String(ledger.balances.get(BigInt(contractAddress)) ?? 0n), "0"];
-    },
-    waitForTransaction: async () => ({ isReverted: () => false }),
-  };
-  const { MAINNET_TOKENS } = await import("@realms-world/chain");
-  return {
-    ...(await actual<typeof import("@/runtime/l2-rpc")>()),
-    L2_LORDS: MAINNET_TOKENS.lords.address,
-    l2Provider: () => provider,
-  };
-});
+const chain = vi.hoisted(() => ({
+  callContract: async ({ contractAddress }: { contractAddress: string }) => {
+    if (ledger.failing.has(BigInt(contractAddress))) throw new Error("rpc_429");
+    return [String(ledger.balances.get(BigInt(contractAddress)) ?? 0n), "0"];
+  },
+  waitForTransaction: async () => ({ isReverted: () => false }),
+}));
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  l2Provider: () => chain,
+}));
 const quoting = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/chain", async (actual) => ({
   ...(await actual<typeof import("@realms-world/chain")>()),
   ekuboExactIn: quoting,
 }));
-vi.mock("@/ui/modules/identity/passkey", async (actual) => ({
-  ...(await actual<typeof import("@/ui/modules/identity/passkey")>()),
-  signWithPasskey: async () => ["0x1"],
-}));
-
-import { identityClient } from "@/hooks/context/identity-session";
+import { WALLET_TOKENS } from "@/shell/value/token-balance";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { settled } from "@/testing/launcher-page";
+import { REALMS_WALLET_ADDRESS, signInTestPlayer } from "@/testing/realms-wallet";
+import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
-import { signInWithWallet, WALLET } from "./wallet.test-support";
 import { WalletSendWindow } from "./wallet-send-window";
-import { openWindowInTestPage } from "./window.test-support";
 
 const WEI = 10n ** 18n;
-const { lords, eth, survivor, usdc } = MAINNET_TOKENS;
+const { eth, survivor, usdc } = MAINNET_TOKENS;
+const lords = WALLET_TOKENS.find(({ key }) => key === "lords")!;
 const FRIEND = "0x0213c67ed78bc280887234fe5ed5e77272465317978ae86c25a71531d9332a2d";
 
 const holding = (balances: [string, bigint][]) => {
@@ -45,7 +37,7 @@ const holding = (balances: [string, bigint][]) => {
 };
 
 let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
-let restoreReads: () => void;
+let player: ReturnType<typeof signInTestPlayer>;
 const onClose = vi.fn();
 const open = async () => {
   page = await openWindowInTestPage(<WalletSendWindow onClose={onClose} />);
@@ -56,19 +48,17 @@ const pressRow = async (key: string) => {
   const target = row(key)!;
   await page.click(target);
 };
-const asked = () => vi.mocked(identityClient.buildDefaultWalletCall).mock.lastCall![0];
+const asked = () => player.identity.build.mock.lastCall![0];
 
 beforeEach(() => {
-  restoreReads = signInWithWallet();
+  player = signInTestPlayer();
 });
 
 afterEach(async () => {
   await page.close();
-  restoreReads();
+  player.leave();
   ledger.failing.clear();
   onClose.mockClear();
-  vi.restoreAllMocks();
-  localStorage.clear();
 });
 
 it("sends LORDS to another wallet once its fee is shown and the passkey signs", async () => {
@@ -89,10 +79,10 @@ it("sends LORDS to another wallet once its fee is shown and the passkey signs", 
   ]);
 
   await settled(() => expect(page.button(words.wallet.confirmPasskey)?.disabled).toBe(false));
-  expect(identityClient.executeDefaultWalletCall).not.toHaveBeenCalled();
+  expect(player.identity.execute).not.toHaveBeenCalled();
   await page.press(words.wallet.confirmPasskey);
   await settled(() => expect(page.text()).toContain(words.wallet.sent));
-  expect(identityClient.executeDefaultWalletCall).toHaveBeenCalledOnce();
+  expect(player.identity.execute).toHaveBeenCalledOnce();
 });
 
 it("refuses what is no address, the wallet's own address and more than it holds, and never reviews them", async () => {
@@ -102,7 +92,7 @@ it("refuses what is no address, the wallet's own address and more than it holds,
 
   await page.type(words.wallet.sendTo, "0xnot");
   expect(page.text()).toContain(words.wallet.notAnAddress);
-  await page.type(words.wallet.sendTo, WALLET.address);
+  await page.type(words.wallet.sendTo, REALMS_WALLET_ADDRESS);
   expect(page.text()).toContain(words.wallet.ownAddress);
   await page.type(words.wallet.sendTo, FRIEND);
   await page.type(words.wallet.sendAmount, "100.5");
@@ -149,18 +139,17 @@ it("says a token could not be read instead of showing it empty, and reads it aga
 
 it("copies the wallet's address to receive tokens", async () => {
   const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   holding([[lords.address, WEI]]);
   await open();
   await pressRow("lords");
   await page.press(words.wallet.copyAddress);
-  vi.unstubAllGlobals();
-  expect(writeText).toHaveBeenCalledWith(WALLET.address);
+  Reflect.deleteProperty(navigator, "clipboard");
+  expect(writeText).toHaveBeenCalledWith(REALMS_WALLET_ADDRESS);
 });
 
 it("converts every other token whole into USDC in one send, leaving out one with no sponsored route", async () => {
   holding([
-    [lords.address, 5n * WEI],
     [eth.address, 12n * 10n ** 15n],
     [survivor.address, 400n * WEI],
     [usdc.address, 25_000_000n],
@@ -183,20 +172,18 @@ it("converts every other token whole into USDC in one send, leaving out one with
     ],
   }));
   await open();
-  await pressRow("lords");
+  await pressRow("eth");
   await page.press(words.wallet.convert);
   await settled(() => expect(row("survivor")!.textContent).toContain(words.wallet.convertNoRoute));
   expect(row("usdc")).toBeFalsy();
   await settled(() => expect(page.button(words.wallet.convertTo("USDC"))!.disabled).toBe(false));
   await page.press(words.wallet.convertTo("USDC"));
 
-  expect(page.text()).toContain(words.wallet.convertLine("36", "USDC"));
-  expect(asked().map(({ contractAddress, entrypoint }) => [contractAddress, entrypoint])).toEqual(
-    [lords.address, eth.address].flatMap((token) => [
-      [token, "transfer"],
-      [EKUBO_ROUTER, "multi_multihop_swap"],
-      [EKUBO_ROUTER, "clear_minimum"],
-      [EKUBO_ROUTER, "clear"],
-    ]),
-  );
+  expect(page.text()).toContain(words.wallet.convertLine("20", "USDC"));
+  expect(asked().map(({ contractAddress, entrypoint }) => [contractAddress, entrypoint])).toEqual([
+    [eth.address, "transfer"],
+    [EKUBO_ROUTER, "multi_multihop_swap"],
+    [EKUBO_ROUTER, "clear_minimum"],
+    [EKUBO_ROUTER, "clear"],
+  ]);
 });

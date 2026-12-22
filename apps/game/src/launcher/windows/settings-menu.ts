@@ -1,7 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
 
 import { badge, portrait } from "@/three/ui/ui-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { AlertSettings } from "@/shell/profile/alert-settings";
