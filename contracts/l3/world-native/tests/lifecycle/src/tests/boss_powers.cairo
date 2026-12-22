@@ -25,9 +25,6 @@ use super::veil_boss::{
     rest,
 };
 
-const MAX_STAMINA: u64 = 120;
-const ATTACK_STAMINA: u64 = 30;
-
 #[derive(Copy, Drop)]
 struct Rivals {
     d: Deployment,
@@ -35,6 +32,14 @@ struct Rivals {
     game_id: u32,
     hunter: ExplorerKey,
     prey: ExplorerKey,
+}
+
+fn full_bar() -> u64 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into()
+}
+
+fn attack_stamina() -> u64 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_attack_req.into()
 }
 
 fn whole(troops: u128) -> u128 {
@@ -156,12 +161,17 @@ fn drain_takes_ten_or_thirty_stamina_a_hit_from_a_rival_and_never_goes_under_not
         give_power(at.d, at.hunter, VeilBossKind::Kappa, points, true);
         duel(at, 30_000, 30_000);
         assert_eq!(stamina_of(at.d, at.prey), without - points.into());
-        assert_eq!(stamina_of(at.d, at.hunter), MAX_STAMINA - ATTACK_STAMINA);
+        assert_eq!(stamina_of(at.d, at.hunter), full_bar() - attack_stamina());
     }
-    for _ in 0_u8..4 {
+    let mut held = stamina_of(at.d, at.prey);
+    while held != 0 {
         fill_stamina(at.d, at.hunter, FIXTURE_START);
         attack(at.d, at.hunter, at.prey);
+        held -= core::cmp::min(held, 30);
+        assert_eq!(stamina_of(at.d, at.prey), held);
     }
+    fill_stamina(at.d, at.hunter, FIXTURE_START);
+    attack(at.d, at.hunter, at.prey);
     assert_eq!(stamina_of(at.d, at.prey), 0);
 }
 
@@ -223,8 +233,10 @@ fn a_shield_takes_a_rivals_hit_and_leaves_poison_to_the_troops() {
     let home = army(at.d, at.hunter).owner;
     interact_with_state(at.d.games, || crate::logic::boss_powers::fill_army_shield(at.hunter, home, whole(10_000)));
     assert_eq!(effects(at.d, at.hunter), PowerEffects { shield: whole(1_000), ..Default::default() });
-    let (lost, _) = duel(at, 10_000, 1_500);
-    assert_eq!((lost, effects(at.d, at.hunter).shield), (0, whole(500)));
+    ready(at.d, at.hunter, 10_000, FIXTURE_START);
+    ready(at.rival, at.prey, 1_500, FIXTURE_START);
+    attack(at.d, at.hunter, at.prey);
+    assert_eq!((left(at.d, at.hunter), effects(at.d, at.hunter).shield), (whole(10_000), whole(500)));
     let poison = poison_under(at.d, at.hunter);
     advance(at.d, at.hunter, 0, next_tick(at.d, at.game_id, FIXTURE_START));
     assert_eq!(left(at.d, at.hunter), whole(10_000) - poison);
@@ -387,8 +399,8 @@ fn the_living_kappa_drains_the_army_that_fights_it_and_never_under_nothing() {
         let key = veil.expedition.key;
         let target = boss(veil).site_id;
         face(veil, target, 30_000, 30_000);
-        assert_eq!(stamina_of(d, key), MAX_STAMINA - ATTACK_STAMINA - points.into());
-        while stamina_of(d, key) >= ATTACK_STAMINA {
+        assert_eq!(stamina_of(d, key), full_bar() - attack_stamina() - points.into());
+        while stamina_of(d, key) >= attack_stamina() {
             let before = stamina_of(d, key);
             applied(
                 d,
@@ -396,7 +408,7 @@ fn the_living_kappa_drains_the_army_that_fights_it_and_never_under_nothing() {
                 Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: target }),
                 veil.now,
             );
-            let spent = ATTACK_STAMINA + points.into();
+            let spent = attack_stamina() + points.into();
             assert_eq!(stamina_of(d, key), before - core::cmp::min(before, spent));
         }
     }
