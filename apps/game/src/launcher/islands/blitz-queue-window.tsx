@@ -37,7 +37,6 @@ const queueWindow = ({ place, match }: BlitzQueue, leave: () => void): SmallWind
   if (match)
     return smallWindow({
       title: queueWords.matchFound,
-      close: () => {},
       body: () => [seats(BLITZ_SEATS), read(queueWords.startsWhenAllIn)],
     });
   if (place?.noMatch)

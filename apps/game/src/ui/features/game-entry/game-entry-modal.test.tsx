@@ -557,6 +557,19 @@ describe("a friend's Aspect invite at a season home's founding", () => {
       await settled(() => expect(registered).toEqual([{ gameId: 8, realmId: 538 }]));
     });
 
+    it("keeps Create off while the friend's invite cannot be read, and warns once it answers", async () => {
+      const registered = realmHolder();
+      const joined = vi.mocked(identityClient.joinedShare);
+      joined.mockRejectedValueOnce(new Error("unavailable")).mockRejectedValueOnce(new Error("unavailable"));
+      const { page, says, createButton } = await openEntry();
+      await says(name(538));
+      await says(words.aspectStep.inviteUnread);
+      expect(createButton()?.disabled).toBe(true);
+      await press(page, words.tryAgain);
+      await says(warning);
+      expect(registered).toEqual([]);
+    });
+
     it("joins the friend's Aspect with a free Realm instead", async () => {
       const registered = realmHolder();
       const { page, says } = await openEntry();
