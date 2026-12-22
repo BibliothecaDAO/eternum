@@ -149,8 +149,11 @@ export class UiLayout {
   }
 
   private rowWidths(box: UiBox, most: number): number[] {
-    const grows = box.children.map((child) => (Number.isFinite(most) ? (child.grow ?? 0) : 0));
-    const natural = box.children.map((child, index) => (grows[index] ? 0 : this.measure(child, Infinity).width));
+    const own = box.children.map((child) =>
+      child.grow && !child.growsFromItself && Number.isFinite(most) ? 0 : this.measure(child, Infinity).width,
+    );
+    const grows = this.growing(box, own, most);
+    const natural = own.map((width, index) => (grows[index] ? 0 : width));
     const free = most - sum(natural) - gapsOf(box);
     if (free >= 0) {
       const shares = sum(grows);
@@ -161,6 +164,17 @@ export class UiLayout {
     return natural.map((width, index) =>
       box.children[index]!.shrink ? Math.max(0, width + (free * width) / yielding) : width,
     );
+  }
+
+  private growing(box: UiBox, own: readonly number[], most: number): number[] {
+    let grows = box.children.map((child) => (Number.isFinite(most) ? (child.grow ?? 0) : 0));
+    for (;;) {
+      const shared = most - gapsOf(box) - sum(own.filter((_, index) => !grows[index]));
+      const each = shared / sum(grows);
+      const kept = grows.map((grow, index) => (own[index]! > grow * each ? 0 : grow));
+      if (sum(kept) === sum(grows)) return grows;
+      grows = kept;
+    }
   }
 
   private wrappedLines(box: UiBox, most: number): { from: number; sizes: Size[]; width: number; height: number }[] {
@@ -233,8 +247,9 @@ export class UiLayout {
         return placed;
       });
     }
-    const beyond =
-      box.maxHeight === undefined ? 0 : Math.max(0, this.contentSize(box, area.width).height - area.height);
+    const overflow = this.contentSize(box, area.width).height - area.height;
+    const beyond = box.maxHeight === undefined ? 0 : Math.max(0, overflow);
+    const apart = box.justify === "between" ? Math.max(0, -overflow) / Math.max(1, box.children.length - 1) : 0;
     let childY = area.y;
     return box.children.map((child, index) => {
       const measured = this.measure(child, area.width);
@@ -248,7 +263,7 @@ export class UiLayout {
       const childWidth = stretched ? area.width : natural.width;
       const childX = area.x + (stretched ? 0 : slack(box.align, area.width - childWidth));
       const placed = put(index, childX, childY, childWidth, natural.height);
-      childY += natural.height + (box.gap ?? 0);
+      childY += natural.height + (box.gap ?? 0) + apart;
       return placed;
     });
   }

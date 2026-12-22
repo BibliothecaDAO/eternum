@@ -84,6 +84,7 @@ interface UiPlacement {
   width?: number;
   height?: number;
   grow?: number;
+  growsFromItself?: boolean;
   shrink?: boolean;
   offset?: readonly [x: number, y: number];
   element?: UiElement;

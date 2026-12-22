@@ -2,13 +2,12 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { type Island, islandSignAt } from "@/three/launcher/island-ports";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
@@ -75,7 +74,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox =
     [
       failure && failurePlate(failure),
       games && plate(tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" })),
-      enter && goldPlate(enter, screen),
+      enter && bigButton(enter, screen),
     ],
     { gap: 12, align: "center" },
   );

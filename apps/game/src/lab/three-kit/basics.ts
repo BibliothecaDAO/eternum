@@ -32,6 +32,7 @@ export const iconButtonSamples: PartSamples = ({ kit, iconUrl }) => [
   kit.iconButton("Regular", iconUrl, press),
   kit.iconButton("Lit", iconUrl, press, { lit: true }),
   kit.iconButton("Small", iconUrl, press, { size: "small" }),
+  kit.iconButton("Gold", iconUrl, press, { size: "small", kind: "primary" }),
   kit.iconButton("Quiet", iconUrl, press, { size: "small", kind: "quiet" }),
 ];
 
@@ -39,6 +40,7 @@ export const textLinkSamples: PartSamples = ({ kit }) => [kit.textLink("A quiet 
 
 export const ruleSamples: PartSamples = ({ kit, width }) => [
   column([kit.rule()], { width }),
+  column([kit.rule({ word: "or" })], { width }),
   kit.rule({ height: 20 }),
   kit.rule({ height: 20, width: 3, tint: "gold" }),
 ];

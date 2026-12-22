@@ -27,7 +27,7 @@ import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
-import { bigTitleSamples, placeTitleSamples, shadeSamples } from "./over-scene";
+import { bigButtonSamples, bigTitleSamples, placeTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
@@ -72,6 +72,7 @@ const GALLERY = {
   mapLabel: mapLabelSamples,
   switch: switchSamples,
   price: priceSamples,
+  bigButton: bigButtonSamples,
   shade: shadeSamples,
   placeTitle: placeTitleSamples,
   bigTitle: bigTitleSamples,

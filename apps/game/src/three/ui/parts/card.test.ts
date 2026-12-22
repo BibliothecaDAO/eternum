@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
 import { column, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
@@ -36,6 +37,21 @@ it("is picked by a press anywhere on it, and tells whether it is the chosen one"
 
   show(card({ title: "Base", state: "locked", chosen: true, press }));
   expect(surface.querySelector("button")!.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("keeps the feet of a line of cards level when one title takes two lines", () => {
+  const button = kitOf(APP_LOOK).button;
+  const cards = ["Seal", "A stamina refill for ten armies"].map((title) =>
+    card({ title, foot: button(`Buy ${title.length}`, () => {}) }),
+  );
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(cardGrid(cards, { width: 300, across: 2, gap: 8 }), 0, 0, 300, 400);
+  const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
+  const feet = everyBox(placed).filter(({ node }) => node.element?.tag === "button");
+  expect(feet.map(({ y }) => y - feet[0]!.y)).toEqual([0, 0]);
+  expect(feet[0]!.y).toBeGreaterThan(50);
 });
 
 it("is read under its title where it is not pressed", () => {

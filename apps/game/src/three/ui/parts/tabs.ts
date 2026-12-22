@@ -152,7 +152,7 @@ export const tabsOf = (look: UiLook) => {
             { ...inside, grow: 1 },
             choice.badge && row([badge(choice.badge)], { grow: 1, justify: "end", offset: [CORNER, -CORNER] }),
           ],
-          { ...outside, grow: 1 },
+          { ...outside, grow: 1, growsFromItself: true },
         );
       if (face !== "underlined") return { ...inside, ...outside };
       return column(

@@ -1,11 +1,10 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigTitle, button, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { goldPlate } from "../gold-plate";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 
 export interface BeforeFacts {
@@ -57,7 +56,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         { gap: 6, align: "center" },
       ),
-      goldPlate({ word: words.referrals.invite, wide: true, ...invite }, screen),
+      bigButton({ word: words.referrals.invite, wide: true, ...invite }, screen),
       row(
         [
           rehearsal &&

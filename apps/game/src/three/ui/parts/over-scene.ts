@@ -1,17 +1,58 @@
 import type { UiLook } from "../ui-look";
-import { colorOf, column, text, type UiBox, type UiColor, type UiText, type UiTextStyle, withAlpha } from "../ui-node";
+import { column, stack, text, type UiBox, type UiElement, type UiText, type UiTextStyle, withAlpha } from "../ui-node";
+import { plateOf } from "./plate";
 
-const SHADE = { top: colorOf("#1b1420"), foot: colorOf("#120a06") };
-const INK = colorOf("#120a06");
-const PLUM = colorOf("#1d0f3d");
-const LILAC = colorOf("#cdb4ff");
+interface BigButtonOptions {
+  word: string;
+  note?: string | null;
+  press: () => void;
+  href?: string;
+  busy?: boolean;
+  wide?: boolean;
+}
+
+type TitleTint = keyof UiLook["title"];
+
+const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72 };
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 4 };
 
-export const overSceneOf = ({ type, tone }: UiLook) => {
+const bigButtonElement = ({ word, note, press, href, busy }: BigButtonOptions): UiElement => ({
+  tag: href === undefined ? "button" : "a",
+  href,
+  label: [word, note].filter(Boolean).join(", "),
+  voice: "click",
+  ...(busy ? { attributes: { disabled: "", "aria-busy": "true" } } : { press }),
+});
+
+export const overSceneOf = (look: UiLook) => {
+  const { type, tone, title: titles } = look;
+  const plate = plateOf(look);
+
+  const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
+    const { word, note, wide } = options;
+    const said = column(
+      [
+        text(word.toUpperCase(), type.title, tone.ink, { lines: 1 }),
+        note && text(note, type.label, tone.ink, { lines: 1 }),
+      ],
+      { align: "center" },
+    );
+    return plate(
+      stack([said], {
+        width: wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop,
+        height: BIG_BUTTON.height,
+        align: "center",
+        justify: "center",
+        element: bigButtonElement(options),
+      }),
+      { face: "gold" },
+    );
+  };
+
   const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
-    const dark = withAlpha(SHADE[from], power);
-    const clear = withAlpha(SHADE[from], 0);
+    const dark = withAlpha(look.shade[from], power);
+    const clear = withAlpha(look.shade[from], 0);
     return column([], {
       width,
       height,
@@ -20,13 +61,16 @@ export const overSceneOf = ({ type, tone }: UiLook) => {
     });
   };
 
-  const outlined = <Style extends object>(style: Style, color: UiColor = INK) => ({
-    ...style,
-    glow: [
-      { color, radius: 2 },
-      { color, radius: 5, y: 2 },
-    ],
-  });
+  const outlined = (style: UiTextStyle, tint: TitleTint = "gold"): UiTextStyle => {
+    const color = titles[tint].edge;
+    return {
+      ...style,
+      glow: [
+        { color, radius: 2 },
+        { color, radius: 5, y: 2 },
+      ],
+    };
+  };
 
   const placeTitle = (line: string, width: number): UiText => {
     const style: UiTextStyle =
@@ -34,12 +78,11 @@ export const overSceneOf = ({ type, tone }: UiLook) => {
     return text(line, outlined(style), tone.gold, { lines: 1, shrink: true, element: { tag: "h1" } });
   };
 
-  const bigTitle = (line: string, { phone, tint }: { phone: boolean; tint: "gold" | "lilac" }): UiText => {
+  const bigTitle = (line: string, { phone, tint }: { phone: boolean; tint: TitleTint }): UiText => {
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
-    const [fill, edge] = tint === "gold" ? [tone.gold, INK] : [LILAC, PLUM];
-    return text(line.toUpperCase(), outlined(style, edge), fill, { lines: 1, element: { tag: "h1" } });
+    return text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, { lines: 1, element: { tag: "h1" } });
   };
 
-  return { shade, outlined, placeTitle, bigTitle };
+  return { bigButton, shade, outlined, placeTitle, bigTitle };
 };
