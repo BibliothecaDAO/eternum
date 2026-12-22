@@ -7,7 +7,6 @@ pub const SCOUT_EXPLORE_STAMINA: u8 = 10;
 pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 80;
 pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 80;
 pub const BLITZ_SCOUT_DAMAGE_PERCENT: u8 = 70;
-pub const LOGISTICS_STEP_STAMINA: u8 = 30;
 pub const RESEARCH_STEP_STAMINA: u8 = 10;
 
 pub fn research_stamina(level: u16) -> u64 {

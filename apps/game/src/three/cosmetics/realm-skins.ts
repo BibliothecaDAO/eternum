@@ -31,17 +31,14 @@ export interface WardrobeSkinFamily {
 }
 
 export interface RealmSkinFacts {
-  readonly sealHeld: boolean;
+  readonly skins: readonly number[];
   readonly aspect: AspectId | null;
   readonly hasWonder: boolean;
   readonly equipped: number;
-  readonly devconHeld?: boolean;
-  readonly goldenDevconHeld?: boolean;
-  readonly starknetHeld?: boolean;
   readonly devUnlocked?: boolean;
 }
 
-export type RealmSkinStanding = "owned" | "pass" | "event" | "wallet" | "wonder";
+export type RealmSkinStanding = "owned" | "season" | "event" | "wallet" | "wonder";
 
 export const REALM_RANKS = Object.values(RealmLevels).filter((rank): rank is RealmLevels => typeof rank === "number");
 
@@ -56,7 +53,7 @@ const BASE_REALM_SKIN: RealmSkin = {
   paintings: "realm",
 };
 
-export const REALM_SKINS: readonly RealmSkin[] = [
+const REALM_SKINS: readonly RealmSkin[] = [
   ...aspects.map(
     ({ id }): RealmSkin => ({
       id: `wonder-${slugOf(id)}`,
@@ -173,7 +170,9 @@ export const wardrobeFamilySkin = (family: WardrobeSkinFamily, aspect: AspectId 
 export const wardrobeFamilyStanding = (family: WardrobeSkinFamily, facts: RealmSkinFacts): RealmSkinStanding => {
   if (family.code === REALM_SKIN_FAMILIES.BASE_REALM_SKIN) return "owned";
   if (family.code === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN) {
-    return holdsRealmSkin({ ...facts, aspect: facts.aspect ?? DEFAULT_PREVIEW_ASPECT }, family.code) ? "owned" : "pass";
+    return holdsRealmSkin({ ...facts, aspect: facts.aspect ?? DEFAULT_PREVIEW_ASPECT }, family.code)
+      ? "owned"
+      : "season";
   }
   if (
     family.code === REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN ||

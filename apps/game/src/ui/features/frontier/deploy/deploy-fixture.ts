@@ -1,3 +1,4 @@
+import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
@@ -131,6 +132,7 @@ export const frontierDay = (level = RealmLevels.Settlement, armies: readonly Tro
       resource_type: 26,
       balance: String(420n * RESOURCE_PRECISION_BIGINT),
     }),
+    natureRulesFact(),
     set("0xa", "BoardRules", {
       game_id: 1,
       demolition_refund_bps: 5000,

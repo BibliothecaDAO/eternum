@@ -9,7 +9,7 @@ import {
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { BuildingType, RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
@@ -70,6 +70,12 @@ const generatedResearch = () => ({
     ]),
   ) as Design["research"]["rows"],
 });
+const natureGainPercent = () => {
+  const gains: Record<number, Record<number, number>> = {};
+  for (const { place, building, gain_bps } of definition.structures.nature_rules.Some.gains)
+    (gains[place] ??= {})[building] = percent(gain_bps);
+  return gains as Design["buildings"]["natureGainPercent"];
+};
 const hasPopulation = () =>
   definition.rules.building_config.base_population > 0 ||
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
@@ -109,6 +115,7 @@ function generatedSeasonOne(): Design {
       firstLaborByCastle: firstLaborByCastle(),
       copySurchargePercent: percent(definition.rules.building_config.base_cost_percent_increase),
       demolitionRefundPercent: percent(board.demolition_refund_bps),
+      natureGainPercent: natureGainPercent(),
     },
     ratesPerHour: {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
@@ -258,6 +265,19 @@ describe("the Season 1 release against the design of record", () => {
 
   test.each(systems)("%s holds the design's numbers", (system) => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
+  });
+
+  test("every place together raises a building by three quarters of its base", () => {
+    const together: Record<number, number> = {};
+    for (const { building, gain_bps } of definition.structures.nature_rules.Some.gains)
+      together[building] = (together[building] ?? 0) + percent(gain_bps);
+    expect(together).toEqual({
+      [BuildingType.ResourceWheat]: 75,
+      [BuildingType.ResourceLabor]: 75,
+      [BuildingType.ResourceKnightT1]: 75,
+      [BuildingType.ResourceArcherT1]: 75,
+      [BuildingType.ScoutsLodge]: 75,
+    });
   });
 
   test("the starting labor covers one of each building a Settlement opens", () => {

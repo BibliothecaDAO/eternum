@@ -1,6 +1,6 @@
-import { configManager, divideByPrecision, siteHoldsOath } from "@bibliothecadao/eternum";
+import { configManager, siteHoldsOath } from "@bibliothecadao/eternum";
 import { readSiteReward, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { resourceName } from "@bibliothecadao/types";
+import { resourceName, scaledToUnits } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
 
@@ -23,7 +23,7 @@ const readFrontierSiteReward = (
   const payout = readSiteReward(store, site).known?.reward;
   if (payout) {
     return {
-      amount: divideByPrecision(Number(payout.amount)),
+      amount: scaledToUnits(payout.amount),
       unit: resourceName(payout.resourceType, configManager.isFrontier()),
     };
   }

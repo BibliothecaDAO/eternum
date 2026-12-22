@@ -2003,5 +2003,50 @@
     "art": "pack-swords-shields-5",
     "label": "5x Swords and 5x Shields",
     "family": "Shop"
+  },
+  "labor-store": {
+    "art": "labor-store",
+    "label": "Labor store",
+    "family": "Structures"
+  },
+  "wheat-store": {
+    "art": "wheat-store",
+    "label": "Wheat store",
+    "family": "Structures"
+  },
+  "troop-store": {
+    "art": "troop-store",
+    "label": "Troop store",
+    "family": "Structures"
+  },
+  "pond": {
+    "art": "pond",
+    "label": "Pond",
+    "family": "Structures"
+  },
+  "garden": {
+    "art": "garden",
+    "label": "Garden",
+    "family": "Structures"
+  },
+  "meadow": {
+    "art": "meadow",
+    "label": "Meadow",
+    "family": "Structures"
+  },
+  "orchard": {
+    "art": "orchard",
+    "label": "Orchard",
+    "family": "Structures"
+  },
+  "grove": {
+    "art": "grove",
+    "label": "Grove",
+    "family": "Structures"
+  },
+  "pasture": {
+    "art": "pasture",
+    "label": "Pasture",
+    "family": "Structures"
   }
 }

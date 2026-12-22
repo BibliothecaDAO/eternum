@@ -9,6 +9,7 @@ import { presentResult } from "@/three/presented-results";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
 import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
+import { isNaturePlace, natureJoins, type StandingBuilding } from "../structures/nature-joins";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
@@ -67,10 +68,12 @@ import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { PreparedTerrainPage, TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
+  type BuildingEntrance,
   type BuildingInstanceAction,
   buildingEntrance,
   buildingKey,
   reconcileBuildingUpdate,
+  isJoinChange,
   isTierChange,
   resolveBuildingInstanceAction,
   type TargetedBuildingReconciliation,
@@ -132,6 +135,7 @@ import {
   Structure,
   StructureType,
   getHexDistance,
+  getNeighborHexes,
   getProducedResource,
   resourceName,
 } from "@bibliothecadao/types";
@@ -183,6 +187,7 @@ interface RealmModelContext {
   tiles: BuildingTiles;
   stage: RealmLevels | StructureProgress;
   mainStructureType: StructureType | undefined;
+  board: readonly BoardBuilding[];
 }
 
 const structureStage = (tiles: BuildingTiles, realmId: ID): RealmLevels | StructureProgress =>
@@ -409,7 +414,7 @@ export default class HexceptionScene extends HexagonScene {
             preview.setBuildingPlaces(
               building.plots.map((plot) => ({
                 position: this.interactiveHexManager.surfacePosition(plot),
-                turnY: buildingTurnY(plot),
+                turnY: buildingTurnY({ ...plot, category: building.type }),
               })),
             );
             this.renderBuildingPlacementHighlights();
@@ -1134,7 +1139,15 @@ export default class HexceptionScene extends HexagonScene {
       );
       // A live update that creates a building is the building completing; the grid build never passes here.
       if (action === "create") this.playBuildingCompleteBurst(reconciliation.position);
+      this.redrawNaturePlacesBeside(reconciliation.position);
     });
+  }
+
+  private redrawNaturePlacesBeside(position: HexPosition): void {
+    const beside = new Set(getNeighborHexes(position.col, position.row).map(buildingKey));
+    this.buildings
+      .filter((building) => isNaturePlace(building.category) && beside.has(buildingKey(building)))
+      .forEach((place) => this.reconcileBuildingInstance(place, place, this.tileManager.structureType()));
   }
 
   /**
@@ -1189,16 +1202,16 @@ export default class HexceptionScene extends HexagonScene {
     return {
       ...building,
       category: building.category as BUILDINGS_CATEGORIES_TYPES,
-      matrix: this.createBuildingMatrix(position),
+      matrix: this.createBuildingMatrix(building),
     };
   }
 
-  private createBuildingMatrix(position: HexPosition): Matrix4 {
+  private createBuildingMatrix(standing: StandingBuilding): Matrix4 {
     const building = new Object3D();
-    const worldPosition = localHexPosition(position);
+    const worldPosition = localHexPosition(standing);
     building.position.copy(worldPosition);
     building.scale.set(HEX_SIZE, HEX_SIZE, HEX_SIZE);
-    building.rotation.y = buildingTurnY(position);
+    building.rotation.y = buildingTurnY(standing);
     building.updateMatrix();
     return building.matrix.clone();
   }
@@ -1402,7 +1415,10 @@ export default class HexceptionScene extends HexagonScene {
     }
     if (action === "remove") presentResult(`building-gone:${key}`);
     if (building && selection && signature !== undefined && (action === "create" || action === "replace")) {
-      this.addBuildingInstance(building, selection, signature, buildingEntrance(building, this.pinnedPlots));
+      const entrance = isJoinChange(currentSignature, signature)
+        ? "stand"
+        : buildingEntrance(building, this.pinnedPlots);
+      this.addBuildingInstance(building, selection, signature, entrance);
     }
 
     if (building && currentInstance && action === "keep") {
@@ -1434,6 +1450,7 @@ export default class HexceptionScene extends HexagonScene {
       selection.group === BUILDINGS_GROUPS.REALMS ? (selection.tierPath ?? "base") : "base",
       building.resource ?? "none",
       building.pending ? "pending" : "ready",
+      `joins${selection.joins ?? 0}`,
       `tier${building.tier ?? 1}`,
     ].join(":");
   }
@@ -1442,7 +1459,7 @@ export default class HexceptionScene extends HexagonScene {
     building: HexceptionBuilding,
     selection: BuildingModelSelection,
     signature: string,
-    entrance: "grow" | "overshoot" = "grow",
+    entrance: BuildingEntrance,
   ): void {
     const key = buildingKey(building);
     if (selection.group === BUILDINGS_GROUPS.HYPERSTRUCTURE) {
@@ -1510,6 +1527,7 @@ export default class HexceptionScene extends HexagonScene {
       tiles: this.tileManager,
       stage: this.structureStage,
       mainStructureType,
+      board: this.buildings,
     });
   }
 
@@ -1527,6 +1545,7 @@ export default class HexceptionScene extends HexagonScene {
       aspect,
       frontier: this.mode.id === "frontier",
       realmSkin,
+      joins: natureJoins(building, realm.board),
     });
   }
 
@@ -1564,8 +1583,9 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
-    const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType() };
-    for (const building of this.boardBuildings(tiles, realmId)) {
+    const board = this.boardBuildings(tiles, realmId);
+    const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType(), board };
+    for (const building of board) {
       const selection = this.selectRealmBuildingModel(building, realm);
       for (const path of [this.modelPath(selection), this.fortificationPath(selection, stage)]) {
         if (path) this.loadModel(path);
@@ -1646,8 +1666,13 @@ export default class HexceptionScene extends HexagonScene {
    * A building grows onto its plot, or springs back after a tier swap. Its shadow is drawn once it stands at full
    * size: the sun's shadow map is drawn only when asked, and one drawn mid-growth would keep a building's shadow tiny.
    */
-  private enterBuilding(instance: Group, entrance: "grow" | "overshoot"): void {
+  private enterBuilding(instance: Group, entrance: BuildingEntrance): void {
     const standing = () => markShadowCastersChanged();
+    if (entrance === "stand") {
+      instance.scale.set(1, 1, 1);
+      standing();
+      return;
+    }
     if (entrance === "overshoot") {
       instance.scale.set(0.8, 0.8, 0.8);
       gsap.to(instance.scale, { x: 1, y: 1, z: 1, duration: 0.35, ease: "back.out(3)", onComplete: standing });
@@ -1776,7 +1801,7 @@ export default class HexceptionScene extends HexagonScene {
         layout.plots.push({ position, bare: Boolean(building) });
 
         if (building) {
-          layout.buildings.push({ ...building, matrix: this.createBuildingMatrix(position) });
+          layout.buildings.push({ ...building, matrix: this.createBuildingMatrix({ ...building, ...position }) });
         } else {
           layout.highlights.push(LOCAL_HEX_SPACE.hexForPosition(dummy.position));
         }
@@ -1884,12 +1909,11 @@ export default class HexceptionScene extends HexagonScene {
       const row = change.current ?? change.previous;
       return row?.game_id === gameId && row.home === BigInt(this.shownRealmId);
     }
-    if (change.model === "Seal") {
-      if (Boolean(change.previous) === Boolean(change.current)) return false;
+    if (change.model === "AccountSkin") {
+      if (change.previous?.held === change.current?.held) return false;
       const row = change.current ?? change.previous;
-      if (row?.game_id !== gameId) return false;
       const shown = this.game.store.get("Structure", { game_id: gameId, entity_id: BigInt(this.shownRealmId) });
-      return shown?.owner === row.account;
+      return row !== undefined && shown?.owner === row.account;
     }
     return false;
   }
@@ -2055,12 +2079,14 @@ function realmGroundOf(
   stage: RealmLevels | StructureProgress,
 ): RealmVillageInput {
   const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  const raised = buildings.filter(({ category }) => !isNaturePlace(category));
   return {
     castle,
     boardRadius: buildableRadius(stage),
     paving: Math.min(3, Math.max(0, Number(stage))),
-    built: buildings.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
-    paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
+    built: raised.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    paved: raised.filter((building) => !isFarm(building)).map(plotOf),
+    wild: buildings.filter(({ category }) => isNaturePlace(category)).map(plotOf),
   };
 }
 

@@ -1136,6 +1136,58 @@ fn a_fully_held_size_two_day_rolls_under_the_ceiling() {
     roll_full_grown_board(2, "size two");
 }
 
+fn garrison_every_place_with_oaths(board: @GrownBoard) -> u16 {
+    interact_with_state(
+        *board.d.games,
+        || {
+            let state = crate::state::write();
+            let mut sworn = 0;
+            let mut ordinal = 0_u32;
+            for key in *board.guards {
+                let place = (*key.game_id, *key.structure_id, *key.slot);
+                let oath = crate::oaths::bit((ordinal % 13 + 1).try_into().unwrap());
+                let guard = state.guards.guards.read(place);
+                state.guards.guards.write(place, crate::guards::Guard { oaths: oath, ..guard });
+                state.deep.slots.write(place, *board.home);
+                sworn = sworn | oath;
+                ordinal += 1;
+            }
+            sworn
+        },
+    )
+}
+
+#[test]
+fn an_oath_draw_with_every_guard_of_twenty_five_sites_ours_fits_one_play() {
+    let board = full_grown_board(14, 2, 0);
+    assert_eq!(board.guards.len(), 100);
+    let army = prepare_descent(board.d, board.game_id, board.home, board.day_start);
+    let sworn = garrison_every_place_with_oaths(@board);
+    let descended = super::army_activity::army(board.d, army).coord;
+    let (scan, draw) = interact_with_state(
+        board.d.games,
+        || {
+            let surface = crate::troops::Coord {
+                y: descended.y - 2 * crate::logic::settlement::spacing(), ..descended,
+            };
+            let before = core::testing::get_available_gas();
+            let held = crate::logic::slot_rows::oaths_held_elsewhere(army, board.home);
+            let scan = before - core::testing::get_available_gas();
+            assert_eq!(held, sworn);
+            let before = core::testing::get_available_gas();
+            crate::logic::oaths::offer(army, surface, 987654321);
+            let draw = before - core::testing::get_available_gas();
+            let pick = crate::logic::progression::require(army).oath_pick;
+            for index in 0_u8..3 {
+                assert_eq!(crate::oaths::bit(crate::oaths::card(pick, index)) & sworn, 0);
+            }
+            (scan, draw)
+        },
+    );
+    println!("oath draw, 100 guards ours: {} Sierra gas, {} of it the Realm's held Oaths", draw, scan);
+    budget_headroom(draw, 0);
+}
+
 #[test]
 fn a_fully_held_size_three_day_rolls_under_the_ceiling() {
     roll_full_grown_board(3, "size three");

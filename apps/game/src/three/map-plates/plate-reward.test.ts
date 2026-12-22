@@ -74,9 +74,9 @@ describe("what a plate says taking a camp or a rift gives", () => {
   });
 
   it.each([
-    [StructureType.Camp, "500 Labor", TroopType.Knight],
-    [StructureType.Rift, "500 Essence", TroopType.Archer],
-    [StructureType.Beasts, "500 Wheat", TroopType.Knight],
+    [StructureType.Camp, "750 Labor", TroopType.Knight],
+    [StructureType.Rift, "750 Essence", TroopType.Archer],
+    [StructureType.Beasts, "750 Wheat", TroopType.Knight],
     [StructureType.Beasts, words.siteOath.label, TroopType.Archer],
   ])(
     "says a Frontier site's payout until its cleared fact arrives, then nothing (category %s)",

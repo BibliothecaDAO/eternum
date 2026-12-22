@@ -12,7 +12,7 @@ import {
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { realmWait } from "@/ui/design-system/kit/reasons";
+import { realmWait, type Stock } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "./hud/army-order";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
 
@@ -52,7 +52,7 @@ export const readRealmStore = (
     : sumKnown(sharing.map((resource) => wholeBalance(store, realmId, resource, clock.now, realm.game_id)));
   const fillPerHour = sumKnown(sharing.map((resource) => realmPerHour(store, realmId, resource, clock.now)));
   const fullIn = secondsUntilFull(filled, limit, fillPerHour);
-  const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, perHour, realm.game_id);
+  const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, { perHour, limit }, realm.game_id);
   return { amount, limit, filled, perHour, nextIn, fullIn, tone: storeTone(filled, limit, fullIn) };
 };
 
@@ -79,11 +79,11 @@ const secondsUntilNextUnit = (
   realmId: number,
   resourceId: ResourcesIds,
   tick: number,
-  perHour: number | undefined,
+  { perHour, limit }: Pick<Stock, "perHour" | "limit">,
   gameId: number,
 ): number | undefined => {
   const held = knownAmount(getBalance(realmId, resourceId, tick, store, gameId).balance);
-  const wait = realmWait(held, Math.floor(held ?? 0) + 1, perHour);
+  const wait = realmWait({ held, perHour, limit }, Math.floor(held ?? 0) + 1);
   return typeof wait === "number" ? wait : undefined;
 };
 
@@ -117,7 +117,9 @@ export const REALM_STORE_MODELS = [
   "ResourceProduction",
   "ResourceWeight",
   "BoardRules",
+  "NatureRules",
   "RealmResearch",
+  "Building",
   "StructureBuildings",
   "Structure",
   "ExplorerTroops",

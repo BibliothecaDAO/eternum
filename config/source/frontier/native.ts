@@ -64,6 +64,14 @@ const researchRules = {
   })),
 };
 
+const natureGains = Object.entries(seasonOneDesign.buildings.natureGainPercent).flatMap(([place, gains]) =>
+  Object.entries(gains).map(([building, percent]) => ({
+    place: Number(place),
+    building: Number(building),
+    gainBps: percent * 100,
+  })),
+);
+
 export const frontierPreset = {
   orderAspects: [],
   deep: null,
@@ -109,7 +117,7 @@ export const frontierPreset = {
       "MarkGameSettled",
     ] satisfies Array<keyof typeof nativeCommandBits>
   ).reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n),
-  spacing: 100_000,
+  spacing: 200_000,
   // Four-hour units: days of 8 to 24 hours, bags of 80 hours, a season of 21 bags in ten weeks.
   dayUnitSeconds: FRONTIER_DAY_UNIT_SECONDS,
   relicSecondsPerRank: 900,
@@ -122,6 +130,7 @@ export const frontierPreset = {
     resourceStoreCaps: [6000, 18000, 40000, 80000],
   },
   researchRules,
+  natureGains,
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {

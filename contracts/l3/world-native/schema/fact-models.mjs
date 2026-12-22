@@ -57,6 +57,15 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::resources::RealmCart",
+    members: [
+      { name: "day", type: "core::integer::u64" },
+      { name: "wheat", type: "core::integer::u128" },
+      { name: "labor", type: "core::integer::u128" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::production::ProductionRecipe",
     members: [
       { name: "simple_output", type: "core::integer::u64" },
@@ -223,6 +232,20 @@ export const factWireTypes = [
       { name: "first_essence", type: "core::array::Span::<core::integer::u128>" },
       { name: "rows", type: "core::array::Span::<world_native::research::ResearchRow>" },
     ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureGain",
+    members: [
+      { name: "place", type: "core::integer::u8" },
+      { name: "building", type: "core::integer::u8" },
+      { name: "gain_bps", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::buildings::NatureRules",
+    members: [{ name: "gains", type: "core::array::Span::<world_native::buildings::NatureGain>" }],
   },
   {
     type: "struct",
@@ -1183,6 +1206,7 @@ const presetDerivedModels = new Set([
   "MinePool",
   "BuildingRule",
   "BoardRules",
+  "NatureRules",
   "ResearchPrice",
   "ResearchRules",
   "UpgradeLimits",
@@ -1255,6 +1279,13 @@ export function defineFactModels({ struct, model: declare }) {
         parentKeys: { entity_id: "structure_id" },
         value: "zero",
         meaning: "This realm has not bought this research.",
+      };
+    if (row.name === "RealmCart")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "zero",
+        meaning: "No haul waits at this realm's gate.",
       };
     if (row.name === "ArmyStamina")
       row.absence = {
@@ -1416,6 +1447,15 @@ export function defineFactModels({ struct, model: declare }) {
       "deployment",
       [{ name: "account", type: "core::starknet::contract_address::ContractAddress" }],
       [{ name: "won", type: "core::integer::u128" }],
+    ),
+    model(
+      "AccountSkin",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "skin", type: "core::integer::u16" },
+      ],
+      [{ name: "held", type: "core::bool" }],
     ),
     model(
       "CurrentSeason",
@@ -1746,6 +1786,12 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "level", type: "core::integer::u16" }],
     ),
     model(
+      "RealmCart",
+      "game",
+      [struct("resources::ResourceKey")[0], { name: "structure_id", type: "core::integer::u64" }],
+      struct("resources::RealmCart"),
+    ),
+    model(
       "ResearchPrice",
       "game",
       [
@@ -1757,6 +1803,7 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("ResearchRules", "game", [struct("resources::ResourceKey")[0]], struct("research::ResearchRules")),
     model("BoardRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::BoardRules")),
+    model("NatureRules", "game", [struct("resources::ResourceKey")[0]], struct("buildings::NatureRules")),
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
@@ -1997,6 +2044,7 @@ export const syncScopes = {
       "VillagePool",
       "ProductionRecipe",
       "BoardRules",
+      "NatureRules",
       "ResearchPrice",
       "ResearchRules",
       "BuildingRule",
@@ -2054,6 +2102,7 @@ export const syncScopes = {
   CurrentSeason: "shared",
   AccountRating: { owners: ["account"] },
   AccountGlory: { owners: ["account"] },
+  AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },
@@ -2065,6 +2114,7 @@ export const syncScopes = {
   Building: { realms: ["structure_id"] },
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
+  RealmCart: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },

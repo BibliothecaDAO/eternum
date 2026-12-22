@@ -1389,6 +1389,14 @@ pub mod GamesFixture {
                 carry,
             )
         }
+        fn grant_skin(ref self: TContractState, grant: crate::skins::SkinGrant) {
+            crate::entry::IHomeGrantsDispatcherTrait::grant_skin(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::family_class(crate::game::FRONTIER, crate::slots::BRIDGE),
+                },
+                grant,
+            )
+        }
     }
 
     #[starknet::embeddable]

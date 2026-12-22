@@ -94,12 +94,19 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
   const game = readFileSync(resolve(logicDir, "game.cairo"), "utf8");
   const entry = readFileSync(resolve(logicDir, "entry.cairo"), "utf8");
   const fragments = readFileSync(resolve(logicDir, "fragments.cairo"), "utf8");
+  const skins = readFileSync(resolve(logicDir, "skins.cairo"), "utf8");
   const settlementDomain = readFileSync(resolve(logicDir, "settlement_domain.cairo"), "utf8");
   const settlement = readFileSync(resolve(logicDir, "settlement.cairo"), "utf8");
 
   const cairoReasons = [
     ...new Set([
-      ...extractFunctionAsserts(games, ["credit_fragments", "credit_pack", "credit_seal", "register_entitlement"]),
+      ...extractFunctionAsserts(games, [
+        "credit_fragments",
+        "credit_pack",
+        "credit_seal",
+        "grant_skin",
+        "register_entitlement",
+      ]),
       ...extractFunctionAsserts(release, ["class_of"]),
       ...extractFunctionAsserts(game, ["game"]),
       ...extractFunctionAsserts(gameRules, ["assert_not_ended"]),
@@ -108,8 +115,10 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
         "credit_fragments",
         "credit_pack",
         "credit_seal",
+        "grant_skin",
         "catch_up_seal_drip",
       ]),
+      ...extractFunctionAsserts(skins, ["grant"]),
       ...extractFunctionAsserts(fragments, [
         "credit",
         "credit_pack",

@@ -20,7 +20,7 @@ import {
 } from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { resolveWebGpuRendererActiveMode } from "@/three/webgpu-renderer-backend";
-import { WebGPURenderer } from "three/webgpu";
+import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";

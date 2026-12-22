@@ -1100,6 +1100,112 @@
           ]
         }
       },
+      "nature_rules": {
+        "Some": {
+          "gains": [
+            {
+              "place": 48,
+              "building": 25,
+              "gain_bps": 1500
+            },
+            {
+              "place": 48,
+              "building": 28,
+              "gain_bps": 1500
+            },
+            {
+              "place": 48,
+              "building": 31,
+              "gain_bps": 1500
+            },
+            {
+              "place": 48,
+              "building": 37,
+              "gain_bps": 1500
+            },
+            {
+              "place": 48,
+              "building": 43,
+              "gain_bps": 1500
+            },
+            {
+              "place": 49,
+              "building": 25,
+              "gain_bps": 1500
+            },
+            {
+              "place": 49,
+              "building": 28,
+              "gain_bps": 1500
+            },
+            {
+              "place": 49,
+              "building": 31,
+              "gain_bps": 1500
+            },
+            {
+              "place": 49,
+              "building": 37,
+              "gain_bps": 1500
+            },
+            {
+              "place": 49,
+              "building": 43,
+              "gain_bps": 1500
+            },
+            {
+              "place": 50,
+              "building": 25,
+              "gain_bps": 1500
+            },
+            {
+              "place": 50,
+              "building": 28,
+              "gain_bps": 1500
+            },
+            {
+              "place": 50,
+              "building": 31,
+              "gain_bps": 1500
+            },
+            {
+              "place": 50,
+              "building": 37,
+              "gain_bps": 1500
+            },
+            {
+              "place": 50,
+              "building": 43,
+              "gain_bps": 1500
+            },
+            {
+              "place": 51,
+              "building": 37,
+              "gain_bps": 3000
+            },
+            {
+              "place": 52,
+              "building": 25,
+              "gain_bps": 3000
+            },
+            {
+              "place": 53,
+              "building": 28,
+              "gain_bps": 3000
+            },
+            {
+              "place": 53,
+              "building": 31,
+              "gain_bps": 3000
+            },
+            {
+              "place": 53,
+              "building": 43,
+              "gain_bps": 3000
+            }
+          ]
+        }
+      },
       "buildings": [
         {
           "category": 1,
@@ -1696,7 +1802,7 @@
           "Single": {}
         }
       },
-      "spacing": 100000,
+      "spacing": 200000,
       "order_aspects": [
         1,
         2,

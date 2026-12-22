@@ -290,7 +290,7 @@ const COSMETICS_WORDS = {
   settleToEquip: "Settle a Realm to equip",
   needsRealmAspect: "Needs a Realm with an Aspect",
   equipUnavailable: "Equipping unavailable in this game",
-  unlockInPass: "Unlock in Season 1 Pass",
+  seasonOneHolders: "Season 1 Seal holders only",
   eventExclusive: "Event exclusive",
   connectStarknetWallet: "Connect a Starknet wallet",
   connectWallet: "Connect wallet",
@@ -336,8 +336,7 @@ const FULL = "Full";
  */
 const STORAGE = "Storage";
 /** On a payout's Full mark: the storage took what it had room for. */
-/** A clear's payout over the store's room, on its chip: what goes past the limit is lost. */
-const REST_DID_NOT_FIT = "Storage full: extra lost";
+const REST_DID_NOT_FIT = "Full: extra waits on cart";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
 const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
@@ -438,6 +437,7 @@ const OATH_PICK = {
   replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
   fresh: "New",
   selected: "Selected",
+  swornInRealm: "Already sworn by your Realm",
   discard: "Discard",
   notChosen: "Could not choose Oath.",
   notRedrawn: "Could not reroll Oath.",
@@ -544,6 +544,9 @@ const priceRaised = (standing: string) => `Price rises per copy built: ${standin
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
 const MAKES_NOTHING_YET = "Makes nothing yet";
+const PRODUCTION_BUILDING = "production building";
+const raisesBeside = (percent: string, targets: readonly string[]) =>
+  `+${percent} base output to every ${new Intl.ListFormat("en").format(targets)} beside it`;
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -1511,7 +1514,6 @@ const SHOP_WORDS = {
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
-  aspectSkins: "Aspect skins",
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
@@ -1545,7 +1547,6 @@ const SHOP_WORDS = {
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
   fragmentsOnly: `${sharedWords.fragments.other} only`,
-  skinsIncluded: (count: number) => `All ${formatCount(count, { one: "Aspect skin", other: "Aspect skins" })}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
@@ -2548,8 +2549,6 @@ const RESEARCH_TREE = {
   oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
-  conscriptionLine: "More troops from every troop building.",
-  rationsLine: "Armies cost less wheat to deploy.",
   effects: {
     stamina: (value: string) => `${value} max stamina`,
     rations: (value: string) => `${value} wheat per troop`,
@@ -3221,6 +3220,8 @@ const en = {
   priceRaised: priceRaised,
   makes: makes,
   makesNothingYet: MAKES_NOTHING_YET,
+  productionBuilding: PRODUCTION_BUILDING,
+  raisesBeside: raisesBeside,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,

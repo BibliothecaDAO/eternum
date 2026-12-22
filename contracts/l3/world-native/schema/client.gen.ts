@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "88193f38f4dc3e65dd538085a8f0f4d892d495141b9f66cb1618b69cdaac88e2";
+export const nativeFactSchemaIdentity = "597312c65953b2570ab24e993ff7650b3f5c0b9e07726df8919614bf3fe584e0";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -81,20 +81,9 @@ export const nativeIdentifiers = {
     "REROLLED": 4096
   },
   "research": {
-    "ROW_FARM": 0,
-    "ROW_WORKSHOP": 1,
-    "ROW_CONSCRIPTION": 2,
-    "ROW_RATIONS": 4,
-    "ROW_SUPPLY_YARD": 5,
-    "ROW_KNIGHT_OATHS": 6,
-    "ROW_SCOUT_OATHS": 7,
-    "ROW_ARCHER_OATHS": 11,
-    "ROW_LORE": 10,
     "LORE_WELLS": 1,
     "LORE_SHRINES": 2,
     "LORE_SPIRES": 3,
-    "SHRINE_LORE_LEVEL": 1,
-    "SPIRE_LORE_LEVEL": 2,
     "FIELDS_RESEARCH": 0,
     "TOOLS_RESEARCH": 1,
     "CONSCRIPTION_RESEARCH": 2,
@@ -140,7 +129,8 @@ export const nativeIdentifiers = {
     "SEASON_ONE_REALM_SKIN": 2,
     "WONDER_REALM_SKIN": 3,
     "DEVCON_REALM_SKIN": 4,
-    "GOLDEN_DEVCON_REALM_SKIN": 5
+    "GOLDEN_DEVCON_REALM_SKIN": 5,
+    "STARKNET_REALM_SKIN": 6
   }
 } as const;
 export const nativeReleaseConstants = {
@@ -242,6 +232,7 @@ export interface NativeRows {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
   AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
   AccountGlory: { readonly account: bigint; readonly won: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number; readonly held: boolean };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
@@ -322,9 +313,11 @@ export interface NativeRows {
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number; readonly resources: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint; readonly learned: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number; readonly level: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint; readonly day: bigint; readonly wheat: bigint; readonly labor: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number; readonly essence: bigint; readonly labor: bigint };
   ResearchRules: { readonly game_id: number; readonly first_essence: readonly (bigint)[]; readonly rows: readonly ({ readonly row: number; readonly opens_at: number; readonly last_level: number; readonly ladder: boolean })[] };
   BoardRules: { readonly game_id: number; readonly demolition_refund_bps: number; readonly workshop_rate: bigint; readonly output_step_bps: number; readonly storage_step_bps: number; readonly ration_step: bigint; readonly troop_store_deploys: number; readonly settlement_resource_cap: number; readonly city_resource_cap: number; readonly kingdom_resource_cap: number; readonly empire_resource_cap: number };
+  NatureRules: { readonly game_id: number; readonly gains: readonly ({ readonly place: number; readonly building: number; readonly gain_bps: number })[] };
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_1: bigint; readonly packed_counts_2: bigint; readonly packed_counts_3: bigint; readonly population: { readonly current: number; readonly max: number } };
@@ -358,6 +351,7 @@ export interface NativeKeys {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
   AccountRating: { readonly account: bigint };
   AccountGlory: { readonly account: bigint };
+  AccountSkin: { readonly account: bigint; readonly skin: number };
   CurrentSeason: { readonly family: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
@@ -438,9 +432,11 @@ export interface NativeKeys {
   ResourceArrival: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly slot: number };
   RealmKnowledge: { readonly game_id: number; readonly structure_id: bigint };
   RealmResearch: { readonly game_id: number; readonly structure_id: bigint; readonly row: number };
+  RealmCart: { readonly game_id: number; readonly structure_id: bigint };
   ResearchPrice: { readonly game_id: number; readonly row: number; readonly tier: number };
   ResearchRules: { readonly game_id: number };
   BoardRules: { readonly game_id: number };
+  NatureRules: { readonly game_id: number };
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint };
@@ -684,6 +680,18 @@ export const nativeFactModels = {
     "fields": {
       "account": "felt",
       "won": "u128"
+    }
+  },
+  "AccountSkin": {
+    "keys": [
+      "account",
+      "skin"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "skin": "u16",
+      "held": "boolean"
     }
   },
   "CurrentSeason": {
@@ -2201,6 +2209,29 @@ export const nativeFactModels = {
       "meaning": "This realm has not bought this research."
     }
   },
+  "RealmCart": {
+    "keys": [
+      "game_id",
+      "structure_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "day": "u64",
+      "wheat": "u128",
+      "labor": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "zero",
+      "meaning": "No haul waits at this realm's gate."
+    }
+  },
   "ResearchPrice": {
     "keys": [
       "game_id",
@@ -2253,6 +2284,22 @@ export const nativeFactModels = {
       "city_resource_cap": "u32",
       "kingdom_resource_cap": "u32",
       "empire_resource_cap": "u32"
+    }
+  },
+  "NatureRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "gains": [
+        {
+          "place": "u8",
+          "building": "u8",
+          "gain_bps": "u16"
+        }
+      ]
     }
   },
   "BuildingRule": {
@@ -2695,6 +2742,7 @@ export const nativeSyncScopes = {
   "VillagePool": "shared",
   "ProductionRecipe": "shared",
   "BoardRules": "shared",
+  "NatureRules": "shared",
   "ResearchPrice": "shared",
   "ResearchRules": "shared",
   "BuildingRule": "shared",
@@ -2830,6 +2878,7 @@ export const nativeSyncScopes = {
       "account"
     ]
   },
+  "AccountSkin": "shared",
   "PackClaimed": {
     "owners": [
       "account"
@@ -2892,6 +2941,11 @@ export const nativeSyncScopes = {
     ]
   },
   "RealmResearch": {
+    "realms": [
+      "structure_id"
+    ]
+  },
+  "RealmCart": {
     "realms": [
       "structure_id"
     ]

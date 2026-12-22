@@ -1,3 +1,4 @@
+import { natureRulesFact } from "@/ui/features/frontier/build/nature-rules-fixture";
 import { installLabGame } from "@/testing/frontier/fixture-game";
 import {
   SPIRE_ARMY,
@@ -81,6 +82,7 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
     { model: "Guard", key: "0x73", value: null },
     armyProgress(store, SPIRE_ARMY),
     researchRulesFact(),
+    natureRulesFact(),
     {
       model: "BoardRules",
       key: store.wireKeyOf("BoardRules", { game_id: 1 })!,

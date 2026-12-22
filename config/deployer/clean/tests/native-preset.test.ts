@@ -1196,7 +1196,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.rules).toContain("day_unit_seconds: 0");
   expect(modules.rules).toContain("entry_rule: 2");
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
-  for (const absent of ["BOARD", "RESEARCH_ROWS", "RESEARCH_FIRST_ESSENCE"])
+  for (const absent of ["BOARD", "RESEARCH_ROWS", "RESEARCH_FIRST_ESSENCE", "NATURE_GAINS"])
     expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
 });
@@ -1245,7 +1245,9 @@ test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {
-  expect(() => blitzBalanceModules(seasonOneReleaseDefinition())).toThrow("Blitz has no realm board and no research");
+  expect(() => blitzBalanceModules(seasonOneReleaseDefinition())).toThrow(
+    "Blitz has no realm board, no research and no nature places",
+  );
 });
 
 test("Blitz keeps the clock, stamina, armies, army slots and relic time of its release 51 beside Frontier 52", () => {

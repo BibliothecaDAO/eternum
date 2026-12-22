@@ -347,6 +347,7 @@ describe("siteReward", () => {
   });
 
   it("leaves the reward unknown until the beast's guard and the ring's rules are known", () => {
+    expect(rewardOf(siteOf(StructureType.Beasts))?.amount).toBe(825n * RESOURCE_PRECISION_BIGINT);
     expect(rewardOf(siteOf(StructureType.Beasts), { Guard: undefined })).toBeUndefined();
     expect(rewardOf(siteOf(StructureType.Camp), { RingRules: undefined })).toBeUndefined();
   });

@@ -177,6 +177,7 @@ function readOpeningRules(
   const pickBase = readPickEffectBase(store, realm.game_id);
   const hasOutputRules =
     store.get("BoardRules", { game_id: realm.game_id }) !== undefined &&
+    store.get("NatureRules", { game_id: realm.game_id }) !== undefined &&
     store.get("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Knight }) !== undefined;
   if (!slice || !hasOutputRules || pickBase.staminaPerSecond === undefined || pickBase.revealStamina === undefined)
     return null;

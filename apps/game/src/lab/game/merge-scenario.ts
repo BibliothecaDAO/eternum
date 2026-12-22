@@ -12,10 +12,6 @@ const MERGE_ARMY = 202;
 const SECOND_ARMY_TROOPS = 2_517_000_000_000n;
 const LIMIT_RAISED = 2;
 
-/**
- * Which army holds the progression: the army picked, so merging it into the other loses its Logistics training and the card asks twice,
- * or the army tapped, which a merge keeps with its Logistics training.
- */
 type Progressed = "picked" | "tapped";
 
 /**

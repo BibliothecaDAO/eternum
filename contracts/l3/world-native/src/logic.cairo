@@ -67,6 +67,7 @@ pub mod resources_domain;
 pub mod season;
 pub mod settlement;
 pub mod settlement_domain;
+pub mod skins;
 #[cfg(not(feature: "blitz"))]
 pub mod slot_rows;
 pub mod spires;

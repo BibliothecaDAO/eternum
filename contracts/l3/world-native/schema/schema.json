@@ -75,20 +75,9 @@
       "REROLLED": 4096
     },
     "research": {
-      "ROW_FARM": 0,
-      "ROW_WORKSHOP": 1,
-      "ROW_CONSCRIPTION": 2,
-      "ROW_RATIONS": 4,
-      "ROW_SUPPLY_YARD": 5,
-      "ROW_KNIGHT_OATHS": 6,
-      "ROW_SCOUT_OATHS": 7,
-      "ROW_ARCHER_OATHS": 11,
-      "ROW_LORE": 10,
       "LORE_WELLS": 1,
       "LORE_SHRINES": 2,
       "LORE_SPIRES": 3,
-      "SHRINE_LORE_LEVEL": 1,
-      "SPIRE_LORE_LEVEL": 2,
       "FIELDS_RESEARCH": 0,
       "TOOLS_RESEARCH": 1,
       "CONSCRIPTION_RESEARCH": 2,
@@ -134,7 +123,8 @@
       "SEASON_ONE_REALM_SKIN": 2,
       "WONDER_REALM_SKIN": 3,
       "DEVCON_REALM_SKIN": 4,
-      "GOLDEN_DEVCON_REALM_SKIN": 5
+      "GOLDEN_DEVCON_REALM_SKIN": 5,
+      "STARKNET_REALM_SKIN": 6
     }
   },
   "tilePackingConstants": {
@@ -1810,6 +1800,18 @@
       },
       {
         "type": "function",
+        "name": "grant_skin",
+        "inputs": [
+          {
+            "name": "grant",
+            "type": "world_native::skins::SkinGrant"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "register_entitlement",
         "inputs": [
           {
@@ -2769,6 +2771,33 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountSkin",
+      "identity": "0x4163636f756e74536b696e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "held",
+          "type": "core::bool",
+          "id": "0x68656c64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
       "valueLength": 1
     },
     {
@@ -6031,6 +6060,54 @@
       }
     },
     {
+      "name": "RealmCart",
+      "identity": "0x5265616c6d43617274",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128",
+          "id": "0x7768656174",
+          "feltLength": 1
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128",
+          "id": "0x6c61626f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 3,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No haul waits at this realm's gate."
+      }
+    },
+    {
       "name": "ResearchPrice",
       "identity": "0x52657365617263685072696365",
       "scope": "game",
@@ -6173,6 +6250,29 @@
       ],
       "keyLength": 1,
       "valueLength": 10,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "NatureRules",
+      "identity": "0x4e617475726552756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>",
+          "id": "0x6761696e73",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": null,
       "derivedFrom": "preset"
     },
     {
@@ -8073,6 +8173,34 @@
         {
           "name": "use_simple",
           "type": "core::bool"
+        }
+      ]
+    },
+    "world_native::buildings::NatureGain": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureGain",
+      "members": [
+        {
+          "name": "place",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "building",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "gain_bps",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::buildings::NatureRules": {
+      "type": "struct",
+      "name": "world_native::buildings::NatureRules",
+      "members": [
+        {
+          "name": "gains",
+          "type": "core::array::Span::<world_native::buildings::NatureGain>"
         }
       ]
     },
@@ -10685,6 +10813,24 @@
         }
       ]
     },
+    "world_native::resources::RealmCart": {
+      "type": "struct",
+      "name": "world_native::resources::RealmCart",
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "wheat",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "labor",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
     "world_native::resources::ResourceAmount": {
       "type": "struct",
       "name": "world_native::resources::ResourceAmount",
@@ -11433,6 +11579,20 @@
         }
       ]
     },
+    "world_native::skins::SkinGrant": {
+      "type": "struct",
+      "name": "world_native::skins::SkinGrant",
+      "members": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress"
+        },
+        {
+          "name": "skin",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::spires::ExpeditionSpire": {
       "type": "struct",
       "name": "world_native::spires::ExpeditionSpire",
@@ -12140,5 +12300,5 @@
       ]
     }
   },
-  "identity": "88193f38f4dc3e65dd538085a8f0f4d892d495141b9f66cb1618b69cdaac88e2"
+  "identity": "597312c65953b2570ab24e993ff7650b3f5c0b9e07726df8919614bf3fe584e0"
 }

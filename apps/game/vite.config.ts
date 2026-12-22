@@ -29,6 +29,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
   const identity = appIdentity(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT));
   const enableAnalyzer = process.env.ANALYZE === "true";
   const rendererViteAliases = resolveRendererViteAliases();
+  const apiOrigin = process.env.PLAYTEST_API_ORIGIN ?? STAGING_ORIGIN;
   const plugins = [
     llmTxtPlugin(),
     refuseRetiredVariables(),
@@ -127,11 +128,11 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
       // server so the browser still sees one origin; the Origin header is rewritten because the Worker trusts only its own.
       proxy: {
         "/api": {
-          target: STAGING_ORIGIN,
+          target: apiOrigin,
           changeOrigin: true,
           // Chat's room and inbox are sockets under the same /api.
           ws: true,
-          headers: { origin: STAGING_ORIGIN },
+          headers: { origin: apiOrigin },
           cookieDomainRewrite: "",
         },
       },

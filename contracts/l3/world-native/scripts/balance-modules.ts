@@ -184,8 +184,9 @@ type ResearchRules = { first_essence: CairoScalar[]; rows: CairoRow[] };
 function structuresModule(structures: PresetDefinition["structures"]): string {
   const board = present<CairoRow>(structures.board, "a realm board");
   const research = present<ResearchRules>(structures.research_rules, "research");
+  const nature = present<{ gains: CairoRow[] }>(structures.nature_rules, "nature places");
   return [
-    "use crate::buildings::{BoardRules, BuildingRow};",
+    "use crate::buildings::{BoardRules, BuildingRow, NatureGain};",
     "use crate::research::ResearchRow;",
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
@@ -194,6 +195,7 @@ function structuresModule(structures: PresetDefinition["structures"]): string {
     opensAtLevels(structures),
     numbers("RESEARCH_FIRST_ESSENCE", "u128", research.first_essence),
     table("RESEARCH_ROWS", "ResearchRow", research.rows),
+    table("NATURE_GAINS", "NatureGain", nature.gains),
     ...growthTables(structures),
   ].join("\n\n");
 }
@@ -302,8 +304,8 @@ const stepsFromCenter = ([east, northEast]: BlitzPlace): number =>
   Math.max(Math.abs(east), Math.abs(northEast), Math.abs(east + northEast));
 
 function blitzStructuresModule(structures: PresetDefinition["structures"]): string {
-  if (structures.board.isSome() || structures.research_rules.isSome())
-    throw new Error("Blitz has no realm board and no research");
+  if (structures.board.isSome() || structures.research_rules.isSome() || structures.nature_rules.isSome())
+    throw new Error("Blitz has no realm board, no research and no nature places");
   return [
     "use crate::buildings::BuildingRow;",
     "use crate::resources::ResourceAmount;",

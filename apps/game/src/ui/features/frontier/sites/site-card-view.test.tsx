@@ -276,8 +276,8 @@ describe("a guarded site's card", () => {
       ),
     );
     const spoils = document.querySelector("[data-fight-reward]")!;
-    expect(spoils.textContent).toBe("+120Storage full: extra lost");
-    expect(spoils.querySelector('[data-tip*="extra lost"]')).toBeNull();
+    expect(spoils.textContent).toBe(`+120${wordTable.restDidNotFit}`);
+    expect(spoils.querySelector("[data-tip]")).toBeNull();
     act(() =>
       buttons()
         .find((button) => button.textContent === "Realm")!

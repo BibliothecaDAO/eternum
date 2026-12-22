@@ -307,21 +307,21 @@ pub fn draw(oaths: u16, seed: u256) -> u16 {
     pick
 }
 
-pub fn reroll(progress: ArmyProgress, command: RerollOath, seed: u256) -> ArmyProgress {
+pub fn reroll(progress: ArmyProgress, held_elsewhere: u16, command: RerollOath, seed: u256) -> ArmyProgress {
     let pick = progress.oath_pick;
     assert!(pick != 0 && pick == command.expected_pick, "oath pick changed");
     let scale = card_scale(command.index);
     let rerolled = rerolled_flag(command.index);
     assert!((pick & (REROLLED | rerolled)) == 0, "oath card already rerolled");
     let shown = bit(card(pick, 0)) | bit(card(pick, 1)) | bit(card(pick, 2));
-    let choices = 65535 ^ (progress.oaths | shown);
+    let choices = 65535 ^ (progress.oaths | held_elsewhere | shown);
     assert!(choices != 0, "no oath left to reroll");
     let old: u16 = (card(pick, command.index) - 1).into();
     let new: u16 = (draw_one(choices, seed, command.index) - 1).into();
     ArmyProgress { oath_pick: pick - old * scale + new * scale + rerolled, ..progress }
 }
 
-pub fn choose(progress: ArmyProgress, command: ChooseOath) -> ArmyProgress {
+pub fn choose(progress: ArmyProgress, held_elsewhere: u16, command: ChooseOath) -> ArmyProgress {
     assert!(progress.oath_pick != 0 && progress.oath_pick == command.expected_pick, "oath pick changed");
     let mut oaths = progress.oaths;
     if let Some(oath) = command.oath {
@@ -331,7 +331,7 @@ pub fn choose(progress: ArmyProgress, command: ChooseOath) -> ArmyProgress {
                 || oath == card(progress.oath_pick, 2),
             "oath not offered",
         );
-        assert!(!held(oaths, oath), "oath already held");
+        assert!(!held(oaths | held_elsewhere, oath), "oath already held");
         if count(oaths) == progress.oath_slots {
             let replaced = command.replace.expect('choose oath to replace');
             assert!(held(oaths, replaced), "replacement not held");

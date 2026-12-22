@@ -234,10 +234,7 @@ fn well_lore_opens_at_settlement_shrine_lore_after_it_at_city_and_spire_lore_at_
     let lore = crate::research::LORE_RESEARCH;
     assert_eq!(learn(d, home, lore), first_essence(realm_level(d, home)));
     assert_eq!(research_level(d, home, lore), crate::research::LORE_WELLS.into());
-    for (castle, opened) in array![
-        (crate::research::SHRINE_LORE_LEVEL, crate::research::LORE_SHRINES),
-        (crate::research::SPIRE_LORE_LEVEL, crate::research::LORE_SPIRES),
-    ] {
+    for (castle, opened) in array![(1_u8, crate::research::LORE_SHRINES), (2, crate::research::LORE_SPIRES)] {
         assert_refused(d, home, lore, "research needs a higher realm level");
         assert_eq!(research_level(d, home, lore), (opened - 1).into());
         while realm_level(d, home) < castle {
@@ -480,7 +477,7 @@ fn garden_copies_cost_the_first_price_times_one_plus_the_square_of_the_copies_be
 }
 
 #[test]
-fn building_or_demolishing_a_new_kind_changes_no_output() {
+fn a_store_or_a_place_that_touches_only_the_castle_changes_no_output() {
     let (d, home) = research_world();
     let standing = output_rates(d, home);
     for category in array![

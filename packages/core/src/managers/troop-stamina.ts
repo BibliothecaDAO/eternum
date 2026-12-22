@@ -457,6 +457,35 @@ function realmSlotToday(
   return emptiedSlot(store, home, slot, day, { ...row.stamina, amount: 0n, remainder: 0 }, oaths);
 }
 
+export function oathsHeldElsewhere(
+  store: NativeFactStore,
+  key: Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">,
+): number {
+  const army = store.get("ExplorerTroops", key);
+  if (!army) return 0;
+  const home = { game_id: army.game_id, entity_id: army.owner };
+  const day = leadsByCastle(store, home.game_id) ? slotDay(store, home.game_id) : undefined;
+  if (day === undefined) return 0;
+  const placed = [...store.inGame("RealmSlot", home.game_id)]
+    .filter((row) => row.structure_id === home.entity_id && row.day === day && row.explorer_id !== army.explorer_id)
+    .map((row) => placeOaths(store, row));
+  return [...placed, ...guardOaths(store, home, day)].reduce((held, oaths) => held | oaths, 0);
+}
+
+const placeOaths = (store: NativeFactStore, row: NativeRows["RealmSlot"]): number =>
+  row.explorer_id === 0n
+    ? row.oaths
+    : store.require("ArmyProgress", { game_id: row.game_id, explorer_id: row.explorer_id }).oaths;
+
+const guardOaths = (store: NativeFactStore, home: { game_id: number; entity_id: bigint }, day: bigint): number[] =>
+  [...store.inGame("GarrisonSlot", home.game_id)]
+    .filter(
+      ({ home: holder, structure_id }) =>
+        holder === home.entity_id &&
+        store.get("DeepSite", { game_id: home.game_id, entity_id: structure_id })?.day === day,
+    )
+    .map(({ game_id, structure_id, slot }) => store.require("Guard", { game_id, structure_id, slot }).oaths);
+
 function emptiedSlot(
   store: NativeFactStore,
   home: Home,

@@ -186,6 +186,10 @@ function buildResearchRules(
   };
 }
 
+function buildNatureRules(gains: NonNullable<ReturnType<typeof nativePresetForId>["natureGains"]>) {
+  return { gains: gains.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })) };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -208,6 +212,10 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
     research_rules: new CairoOption<ReturnType<typeof buildResearchRules>>(
       preset.researchRules === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
       preset.researchRules === null ? undefined : buildResearchRules(preset.researchRules, precision),
+    ),
+    nature_rules: new CairoOption<ReturnType<typeof buildNatureRules>>(
+      preset.natureGains === null ? CairoOptionVariant.None : CairoOptionVariant.Some,
+      preset.natureGains === null ? undefined : buildNatureRules(preset.natureGains),
     ),
     buildings: buildingIds.map((category: number) => {
       // Essence is mine-only, and only a realm board has training buildings; legacy presets have no storehouse recipe.

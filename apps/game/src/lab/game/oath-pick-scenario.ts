@@ -3,6 +3,7 @@ import {
   chooseOath,
   DEEP_DEPTH,
   heldOaths,
+  oathBit,
   oathCards,
   oathSlotsAt,
   rerollOath,
@@ -17,7 +18,7 @@ import { spireScenario } from "./spire-scenario";
 import { freshPlace, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario";
 import { troopStock } from "./troop-stock";
-import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { oathsHeldElsewhere, realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
 const HELD_SLOTS = oathSlotsAt(1);
@@ -41,6 +42,27 @@ export function oathPickScenario(
       answerReroll(command, chain, game.player) ??
       game.answer(command, chain, now),
   };
+}
+
+export function withRageKeptElsewhere(game: LabScenario): LabScenario {
+  const army = game.store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
+  const { day } = game.store.require("ArmyDay", { game_id: 1, explorer_id: SPIRE_ARMY });
+  const place = realmSlotKey(army, 1);
+  if (game.store.get("RealmSlot", place)) throw new Error("The lab's second army slot is taken");
+  game.store.applyFacts([
+    {
+      model: "RealmSlot",
+      key: "0xae01",
+      value: wire({
+        ...place,
+        ...freshPlace(day),
+        explorer_id: 0,
+        stamina: { amount: 0, settled_at: 0, remainder: 0 },
+        oaths: oathBit(oaths.RAGE),
+      }),
+    },
+  ] as never);
+  return game;
 }
 
 function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: number, category?: TroopType) {
@@ -108,7 +130,7 @@ function answerChoice(command: LabCommand, chain: NativeFactStore, now: number):
   const replace = fields.shift() === 0 ? fields.shift()! : null;
   if (fields.length) throw new Error("Extra Oath command fields");
   const current = chain.require("ArmyProgress", { game_id: 1, explorer_id });
-  const chosen = chooseOath(current, expected, oath, replace);
+  const chosen = chooseOath(current, heldElsewhereOf(chain, explorer_id), expected, oath, replace);
   return [
     ...settleDeepChoice(chain, explorer_id, now),
     {
@@ -125,18 +147,22 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
   if (extra.length) throw new Error("Extra Oath reroll fields");
   if (armyEtherealLayer(chain, 1, explorer_id!) === DEEP_DEPTH) throw new Error("no oath is rerolled in the Deep");
   const current = chain.require("ArmyProgress", { game_id: 1, explorer_id: explorer_id! });
-  const unseen = [...heldOaths(current.oaths), ...oathCards(expected!)];
+  const heldElsewhere = heldElsewhereOf(chain, explorer_id!);
+  const unseen = [...heldOaths(current.oaths | heldElsewhere), ...oathCards(expected!)];
   const oath = Array.from({ length: 16 }, (_, at) => at + 1).find((id) => !unseen.includes(id));
   if (oath === undefined) throw new Error("No Oath left to reroll");
   return [
     {
       model: "ArmyProgress",
       key: chain.wireKeyOf("ArmyProgress", current)!,
-      value: wire(rerollOath(current, expected!, index!, oath)),
+      value: wire(rerollOath(current, heldElsewhere, expected!, index!, oath)),
     },
     rerollPaid(chain, player),
   ];
 }
+
+const heldElsewhereOf = (chain: NativeFactStore, explorer_id: number): number =>
+  oathsHeldElsewhere(chain, { game_id: 1, explorer_id: BigInt(explorer_id) });
 
 function rerollPaid(chain: NativeFactStore, player: string): LabFact {
   const held = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: "OathReroll" })?.count ?? 0;

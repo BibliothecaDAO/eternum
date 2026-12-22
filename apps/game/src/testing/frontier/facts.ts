@@ -37,6 +37,7 @@ export interface LabScenario {
   player: string;
   opensOn: { col: number; row: number };
   answer: (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
+  later?: (chain: NativeFactStore, now: number, hours: number) => LabFact[];
   history?: HeraldHistoryEvent[];
   farSites?: Record<string, unknown>[];
   historyAnswersAt?: number;

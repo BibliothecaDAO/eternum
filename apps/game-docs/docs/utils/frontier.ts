@@ -47,6 +47,7 @@ import {
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
 import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
+import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
@@ -316,7 +317,13 @@ const copyCostsTable = [...copyCostGroups.entries()]
 
 const buildingMakes = (id: BuildingType): string => {
   const produced = getProducedResource(id);
-  if (produced === undefined) return words.makesNothingYet;
+  if (produced === undefined)
+    return (
+      placeGainLine(
+        frontierPreset.natureGains!.map(({ place, building, gainBps }) => ({ place, building, gain_bps: gainBps })),
+        id,
+      ) ?? words.makesNothingYet
+    );
   const troop = troopOfResource(produced);
   return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };
@@ -1014,7 +1021,7 @@ export const FRONTIER = {
     directEvmTokens,
     lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence and +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}). Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,

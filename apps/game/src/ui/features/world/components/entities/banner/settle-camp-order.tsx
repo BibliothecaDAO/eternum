@@ -8,9 +8,8 @@ import { HudButton, HudNotice, HudPrice } from "@/ui/design-system/kit/hud-eleme
 import { realmShortfall, reasonLine } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
-import { knownAmount } from "@/ui/utils/utils";
-import { campSettlingLabor, configManager, getBalance } from "@bibliothecadao/eternum";
+import { realmStock } from "@/ui/features/frontier/hud/army-order";
+import { campSettlingLabor, configManager } from "@bibliothecadao/eternum";
 import { ResourcesIds } from "@bibliothecadao/types";
 
 const SETTLING_FACTS = ["Structure", "PlayerStock", "ResourceBalance", "ResourceProduction"] as const;
@@ -22,11 +21,9 @@ export const SettleCampOrder = ({ campId }: { campId: number }) => {
   const { store } = useNativeFacts(SETTLING_FACTS);
   const tick = useCurrentDefaultTick();
   const labor = campSettlingLabor(store, configManager.getActiveGameId(), BigInt(account.address));
-  const held = knownAmount(getBalance(campId, ResourcesIds.Labor, tick, store).balance) ?? 0;
-  const short =
-    held < labor
-      ? realmShortfall("labor", held, labor, realmPerHour(store, campId, ResourcesIds.Labor, tick))
-      : undefined;
+  const stock = realmStock(store, campId, ResourcesIds.Labor, tick);
+  const held = stock.held ?? 0;
+  const short = held < labor ? realmShortfall("labor", { ...stock, held }, labor) : undefined;
   const sending = useInFlight("settle", campId) !== undefined;
   const settle = async () => {
     AudioManager.getInstance().play("ui.build_place");

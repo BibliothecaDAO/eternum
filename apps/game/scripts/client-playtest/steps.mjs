@@ -17,6 +17,7 @@ import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   ACTION_STEPS,
   DEMOLISH_ACTION_STEPS,
+  NATURE_PLACES_STEPS,
   DEPLOY_ACTION_STEPS,
   FIGHT_ACTION_STEPS,
   FIGHT_LOST_STEPS,
@@ -40,6 +41,7 @@ import {
   labDayTurnAsleepSteps,
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
+import { STORES_GAME } from "./steps/stores.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
   ASPECT_SETTLE_STEPS,
@@ -787,7 +789,9 @@ export const STEP_SETS = {
       },
     ],
   },
+  "lab-stores": STORES_GAME,
   "lab-actions-demolish": { game: labSpireGame("upkeep"), steps: DEMOLISH_ACTION_STEPS },
+  "lab-nature-places": { game: labSpireGame("nature-places"), steps: NATURE_PLACES_STEPS },
   "lab-actions-settle": { game: LAB_SETTLE, steps: SETTLE_ACTION_STEPS },
   "lab-aspect-settle": { game: { ...labSpireGame("aspect-settle"), entersFromHome: true }, steps: ASPECT_SETTLE_STEPS },
   "lab-aspect-settle-invited": {

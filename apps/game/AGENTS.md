@@ -356,9 +356,9 @@ layer's ground and mist at the play camera and four notches closer, entered thro
 a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and
 its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
 `--steps lab-after-battle` (the same game with two of the realm's armies merged through **Transfer troops**, under with
-and without lost Logistics training (the target always survives; lost Logistics training must be confirmed once more),
-or with the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token,
-hovered with nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
+and without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with
+the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
+nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
 (`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
 **Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
 Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
@@ -441,9 +441,11 @@ on the Veil from the spire's card; `--steps lab-actions-fight`, the camp beside 
 "Your army is lost", then close by itself with no army left selected; `--steps lab-actions-deploy`, a new army from the
 dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well lore researched from Research
 (`scenario=research`); on `scenario=upkeep` (LORDS held, the army short of stamina), `--steps lab-actions-demolish`, a
-first-ring building's Delete then Confirm delete, and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn
-(Maximum, then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a
-season entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
+first-ring building's Delete then Confirm delete, `--steps lab-stores` (`scenario=stores`), a City's three troop kinds
+filling one store, the Kingdom refused, a Labor store built, the Kingdom paid and the Labor store deleted, each store's
+card read (tap a store on the Realm card), and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn (Maximum,
+then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a season
+entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
 Frontier card's Play, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is waited
 for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent another;
 `src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
@@ -699,28 +701,31 @@ twice through the card, recording each command, army, guard and last-target fact
 `lab-deep-battle-target` checks the same path against a rival Deep guard. Native tests check both exchanges, rejection
 and removal. The die, Charge and Battle skill no longer modify either forecast or settlement.
 
-Oath capacity is researched at Barracks, Range and Scouts' Lodge, with two free slots and three purchases per troop. An
-army deploys with no Oath, so Deploy shows none; an army's panel shows the capacity it keeps from creation.
-`/lab/game?scenario=oath-slots` and `lab-oath-slots` buy the third Knight slot through Research, check the exact price
-and deploy an army with three slots on desktop and phone. These are lab proofs; native tests cover immutable army
-capacity.
+Oath slots are one research row at the castle, for every army: one slot is free, the second opens at a City and the
+third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
+day every place holds none. An army's panel shows the slots it keeps from creation. `/lab/game?scenario=oath-slots` and
+`lab-oath-slots` buy the second slot through Research, check that its exact price is paid in Essence alone, and deploy
+an army with two slots beside the older one with one, on desktop and phone. These are lab proofs; native tests cover
+that an army keeps the slots it was created with.
 
-An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
-commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
-opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the pick for no reward. The open pick
-cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its round button: it asks first, with
-the price, then replaces that card with an Oath neither held nor shown, and marks only that card New while the others
-keep theirs. The head shows the price once (an owned Oath Reroll is used before Fragments; none in the Deep) while a
-card can still reroll. The question stands in place of the pick's buttons until its Cancel, or its verb's answer is
-applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The playtest rerolls the first card
-before it chooses. `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick,
-a reroll and a replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and
-`lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
-signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
-then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
-Shrine uses, persistence, deletion and remustering with an empty Oath record; these browser proofs use recorded offers.
-`lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
+An earned Oath offers three cards, drawn at random from the Oaths no army, kept place or Deep guard of the Realm holds
+that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
+Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
+full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
+pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its
+round button: it asks first, with the price, then replaces that card with an Oath neither held nor shown, and marks only
+that card New while the others keep theirs. The head shows the price once (an owned Oath Reroll is used before
+Fragments; none in the Deep) while a card can still reroll. The question stands in place of the pick's buttons until its
+Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
+playtest rerolls the first card before it chooses.
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
+replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
+`/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the signed choice and resulting held
+Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the
+army and Oath record disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on
+it and picks another troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these
+browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no
+stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop

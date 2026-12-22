@@ -9,7 +9,6 @@ export const nativeRuleConstants = {
   "FRONTIER_ARCHER_DAMAGE_PERCENT": 80,
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 80,
   "BLITZ_SCOUT_DAMAGE_PERCENT": 70,
-  "LOGISTICS_STEP_STAMINA": 30,
   "RESEARCH_STEP_STAMINA": 10,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
@@ -108,22 +107,11 @@ export const nativeOathConstants = {
   "REROLLED": 4096
 } as const;
 export const nativeResearchConstants = {
-  "ROW_FARM": 0,
-  "ROW_WORKSHOP": 1,
-  "ROW_CONSCRIPTION": 2,
-  "ROW_RATIONS": 4,
-  "ROW_SUPPLY_YARD": 5,
-  "ROW_KNIGHT_OATHS": 6,
-  "ROW_SCOUT_OATHS": 7,
-  "ROW_ARCHER_OATHS": 11,
   "OATH_SLOTS_BASE": 2,
   "OATH_SLOTS_STEPS": 3,
-  "ROW_LORE": 10,
   "LORE_WELLS": 1,
   "LORE_SHRINES": 2,
   "LORE_SPIRES": 3,
-  "SHRINE_LORE_LEVEL": 1,
-  "SPIRE_LORE_LEVEL": 2,
   "FIELDS_RESEARCH": 0,
   "TOOLS_RESEARCH": 1,
   "CONSCRIPTION_RESEARCH": 2,
@@ -248,7 +236,8 @@ export const nativeRealmSkinConstants = {
   "SEASON_ONE_REALM_SKIN": 2,
   "WONDER_REALM_SKIN": 3,
   "DEVCON_REALM_SKIN": 4,
-  "GOLDEN_DEVCON_REALM_SKIN": 5
+  "GOLDEN_DEVCON_REALM_SKIN": 5,
+  "STARKNET_REALM_SKIN": 6
 } as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
@@ -441,4 +430,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "50ee6e8f38c1d3d4502d887c199822324f12e074eed62286bf665f80d2045c42";
+export const nativeBalanceIdentity = "aea076fbdca2a18547ce1b054c1e472dfe25c2f23e7bf689776421efe4b1b2b6";

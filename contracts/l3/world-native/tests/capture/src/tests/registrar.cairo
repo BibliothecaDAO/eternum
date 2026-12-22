@@ -201,7 +201,7 @@ fn sites_pay_the_same_initial_guard_in_a_days_last_minute_as_in_its_first() {
 }
 
 #[test]
-fn a_clear_records_only_the_labor_that_fits_and_clears_even_when_full() {
+fn a_clear_records_its_whole_labor_whatever_the_store_has_room_for() {
     for room in array![0_u128, 1_u128] {
         assert_capture_at(false, Some(room));
     }
@@ -213,7 +213,7 @@ fn a_herd_clear_pays_wheat_once_and_removes_its_blocker() {
 }
 
 #[test]
-fn a_herd_clear_clips_wheat_at_storage() {
+fn a_herd_clear_past_the_store_leaves_its_wheat_on_the_cart() {
     beast_clear_payout(true, false, 0, 1);
 }
 
@@ -283,11 +283,12 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
     let progress = snforge_std::interact_with_state(d.games, || crate::logic::progression::require(key));
     assert_eq!(progress.oath_pick != 0, band);
     let pay_percent = ring_rules_at(d, coord).pay_percent;
-    let amount = if full || band {
+    let amount = if band {
         0
     } else {
-        core::cmp::min(site.initial_guard_count * pay_percent.into() / 100, cap)
+        site.initial_guard_count * pay_percent.into() / 100
     };
+    let fits = core::cmp::min(amount, cap - before);
     assert_eq!(
         site.clear,
         Some(
@@ -302,7 +303,9 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
             },
         ),
     );
-    assert_eq!(resources.resource_balance(wheat) - before, amount);
+    assert_eq!(resources.resource_balance(wheat) - before, fits);
+    let cart = snforge_std::interact_with_state(d.games, || crate::logic::stores::cart(home, NOW + 1));
+    assert_eq!((cart.wheat, cart.labor), (amount - fits, 0));
     assert_site_removed(d, site_key);
     let (beaten, next) = snforge_std::interact_with_state(
         d.games,
@@ -328,7 +331,7 @@ fn beast_clear_payout(full: bool, band: bool, layer: u8, ring: u8) {
             .is_none(),
     );
     assert!(!execute_in_game(d, game_id, attack, NOW + 2));
-    assert_eq!(resources.resource_balance(wheat), before + amount);
+    assert_eq!(resources.resource_balance(wheat), before + fits);
 }
 
 #[test]

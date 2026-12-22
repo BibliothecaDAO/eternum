@@ -82,7 +82,7 @@ pub mod ResourcesLogic {
                     crate::logic::progression::held_oaths(explorer, context), reward.amount * spoils / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
-                let amount = self
+                let stored = self
                     .grant_resource(
                         home,
                         reward.resource_type,
@@ -90,6 +90,7 @@ pub mod ResourcesLogic {
                         context.timestamp,
                         crate::commands::resource_context(context),
                     );
+                let amount = crate::logic::stores::bring_home(home, reward, stored, context.timestamp);
                 Some(crate::resources::ResourceAmount { amount, ..reward })
             } else {
                 None
@@ -316,7 +317,18 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let rule = crate::logic::resources::rule(resource_type);
-            self.resources.grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let stored = self
+                .resources
+                .grant_resource(key, resource_type, amount, rule.unit_weight, timestamp.try_into().unwrap());
+            let haul = crate::resources::ResourceAmount { resource_type, amount };
+            crate::logic::stores::bring_home(key, haul, stored, timestamp);
+        }
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl CartUnloading of crate::resources::ICartUnloading<ContractState> {
+        fn unload_cart(ref self: ContractState, key: ResourceKey, timestamp: u64) {
+            self.resources.unload_cart(key, timestamp.try_into().unwrap());
         }
     }
 
@@ -347,10 +359,9 @@ pub mod ResourcesLogic {
                 let amount = amount - core::cmp::min(amount, discount);
                 // A realm never underpays a fraction of a recipe.
                 let cost = (amount * troops + denominator - 1) / denominator;
-                let (previous, mut stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
+                let (previous, stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
                 assert!(stock.balance >= cost, "realm cannot pay to raise troops");
-                crate::resources::spend(*input.resource_type, ref stock.balance, ref stock.weight, cost, unit_weight);
-                self.resources.commit_resource(store, *input.resource_type, previous, stock);
+                self.resources.pay(store, *input.resource_type, previous, stock, cost, unit_weight, now);
             }
         }
     }

@@ -9,15 +9,16 @@ import { showDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import { toast } from "@/ui/features/event-feed/notify";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
-import { type ExpeditionRules, ResourceManager } from "@bibliothecadao/eternum";
+import { type ExpeditionRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, type TroopType, type Direction, getTroopResourceId } from "@bibliothecadao/types";
+import { sharedWords, type TroopType, type Direction, getTroopResourceId, ResourcesIds } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
 import { useRealmStores } from "../realm-stores";
 import { FRONTIER_TROOPS, madeStoreOf } from "../stores";
 import { realmWait } from "@/ui/design-system/kit/reasons";
+import { realmStock } from "../hud/army-order";
 import { armyArt } from "../hud/dock-armies";
 import {
   bestOpenSlot,
@@ -77,7 +78,7 @@ export const DeploySheet = ({
   useMapUnderDeploy(goToPlace);
   useDeployOnMap(realmId, direction);
   const deploying = useInFlight("deploy", realmId) !== undefined;
-  const wheatPerHour = new ResourceManager(setup.store, realmId).wheatPerHour(defaultTick);
+  const wheat = realmStock(setup.store, realmId, ResourcesIds.Wheat, defaultTick);
   const stores = useRealmStores(realm, rules);
   const troopWaits = FRONTIER_TROOPS.flatMap((type) => {
     const kind = madeStoreOf(getTroopResourceId(type, FRONTIER_TROOP_TIER));
@@ -149,7 +150,7 @@ export const DeploySheet = ({
               ...wheatStop,
               held: plan.raise.wheat,
               perTroop: plan.raise.wheatToGo(1, march),
-              wait: realmWait(plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour),
+              wait: realmWait(wheat, plan.raise.wheatToGo(1, march)),
             }
           : undefined
       }

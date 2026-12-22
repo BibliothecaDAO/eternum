@@ -35,7 +35,7 @@ const setup = async () => {
   return { db, grant, world };
 };
 
-it("grants each account with a payout wallet once per game, never a wallet another account held, and keeps the receipt", async () => {
+it("grants each account with a payout wallet once for good, never a wallet another account held, and keeps the receipt", async () => {
   const { db, grant, world } = await setup();
   await grantStarknetWallets(world);
   await grantStarknetWallets(world);
@@ -46,6 +46,17 @@ it("grants each account with a payout wallet once per game, never a wallet anoth
   expect(receipts.results).toEqual([
     { id: "starknet-wallet:0xa1", realmsId: "0xa1", kind: "fragments", amount: 100, status: "done" },
   ]);
+});
+
+it("pays an account once for good: a new season's game and a new chain owe it nothing", async () => {
+  const { grant, world } = await setup();
+  await grantStarknetWallets(world);
+  const nextGames = [
+    { ...GAME, gameId: 8 },
+    { chainId: "0x2", gameId: 1 },
+  ];
+  await grantStarknetWallets({ ...world, openGames: async () => nextGames });
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }]]);
 });
 
 it("keeps an account the relay refused for the next run", async () => {

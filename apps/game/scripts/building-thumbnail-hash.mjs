@@ -8,6 +8,13 @@ const REALM_SUPPORT_SOURCE_FILES = [
   "src/three/structures/procgen-masonry-material.ts",
 ];
 
+const NATURE_SOURCE_FILES = [
+  "src/three/structures/nature-kit.ts",
+  "src/three/structures/realm-kit-primitives.ts",
+  "src/three/structures/building-motion-material.ts",
+  "src/three/structures/procgen-masonry-material.ts",
+];
+
 const REWARD_TILE_SOURCE_FILES = [
   "src/three/structures/reward-tile-kit.ts",
   "src/three/structures/procgen-masonry-material.ts",
@@ -23,6 +30,7 @@ const RIFT_SOURCE_FILES = [
 
 export function proceduralModelSourceFiles(model) {
   if (model.startsWith("procedural:realm-support:")) return REALM_SUPPORT_SOURCE_FILES;
+  if (model.startsWith("procedural:nature:")) return NATURE_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:rift")) return RIFT_SOURCE_FILES;
   if (model.startsWith("procedural:reward-tile:")) return REWARD_TILE_SOURCE_FILES;
   return null;

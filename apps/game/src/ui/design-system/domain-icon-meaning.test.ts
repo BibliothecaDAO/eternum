@@ -135,13 +135,13 @@ it("reads native Aspect Wonder identity at each level, falling back to base real
   expect(realmMarkerMeaning(0, true, realmSkinPainting(store, homeAspectWonder))).toBe("wonder-havoc-realm-0");
 });
 
-it("reads Season 1 Aspect paintings at each rank when the owner holds a Seal and respects Base equip overrides", () => {
+it("reads Season 1 Aspect paintings at each rank when the owner holds the skin and respects Base equip overrides", () => {
   const { store, structure } = campBeside();
   store.applyFacts([
     {
-      model: "Seal",
+      model: "AccountSkin",
       key: "0x5ea1",
-      value: { game_id: structure.game_id, account: structure.owner, granted_at: 1n },
+      value: { account: structure.owner, skin: REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN, held: true },
     },
   ]);
   for (const aspect of aspects) {

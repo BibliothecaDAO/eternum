@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { startClient } from "./client-playtest/client-server.mjs";
+import { startLabApi } from "./client-playtest/lab-api.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
@@ -30,6 +31,7 @@ export const LANDING_SCENARIOS = [
   "lab-cosmetics",
   "lab-hud-sheets",
   "lab-high-ground",
+  "lab-nature-places",
   "lab-spire",
   "lab-ethereal-1",
   "lab-share-cards",
@@ -120,10 +122,13 @@ export async function playEach(runs, width, play, shouldStop = () => false) {
   return verdicts.filter(Boolean);
 }
 
-export function judgeLanding(verdicts) {
+export function judgeLanding(verdicts, unansweredReads = []) {
   const failed = verdicts.filter(({ status }) => status !== 0);
-  const failures = failed.map(({ scenario, viewport, status }) => `${scenario} at ${viewport} (exit ${status})`);
-  return { failures, status: failed.length === 0 ? 0 : 1 };
+  const failures = [
+    ...failed.map(({ scenario, viewport, status }) => `${scenario} at ${viewport} (exit ${status})`),
+    ...unansweredReads.map((read) => `a lab page asked for ${read}, which client-playtest/lab-api.mjs does not answer`),
+  ];
+  return { failures, status: failures.length === 0 ? 0 : 1 };
 }
 
 export function buildPanelSweepArgs(baseUrl, { viewport, panels, out }) {
@@ -146,24 +151,30 @@ async function main(argv) {
   const runDir = allocateRunDirectory(options.outRoot, "landing");
   let verdicts = [];
   let stopped = null;
+  let unansweredReads = [];
   try {
-    const client = await startClient({ owner, runDir });
-    const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run) });
+    const api = await startLabApi(owner);
+    const client = await startClient({ owner, runDir, apiOrigin: api.origin });
+    const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run), proxy: api.origin });
     verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
+    unansweredReads = [...api.unanswered];
     owner.throwIfCancelled();
   } catch (error) {
     stopped = error.message;
   } finally {
     await owner.releaseAll();
   }
-  writeLandingVerdict({ options, runDir, stopped, verdicts });
+  writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads });
 }
 
-function playRun({ owner, run: { scenario, viewport, out }, args }) {
+function playRun({ owner, run: { scenario, viewport, out }, args, proxy }) {
   mkdirSync(out, { recursive: true });
   const log = openSync(join(out, "run.log"), "w");
   const startedAt = Date.now();
-  const child = spawn(process.execPath, args, { stdio: ["ignore", log, log] });
+  const child = spawn(process.execPath, args, {
+    env: { ...process.env, AGENT_BROWSER_PROXY: proxy },
+    stdio: ["ignore", log, log],
+  });
   closeSync(log);
   const exited = new Promise((resolveExit) => child.once("exit", (code) => resolveExit(code ?? 1))).then((status) => {
     console.log(`${scenario} at ${viewport}: exit ${status} in ${Math.round((Date.now() - startedAt) / 1000)} s`);
@@ -185,8 +196,8 @@ function playRun({ owner, run: { scenario, viewport, out }, args }) {
   });
 }
 
-function writeLandingVerdict({ options, runDir, stopped, verdicts }) {
-  const judged = judgeLanding(verdicts);
+function writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads }) {
+  const judged = judgeLanding(verdicts, unansweredReads);
   const failures = stopped ? [`stopped: ${stopped}`, ...judged.failures] : judged.failures;
   const status = stopped ? 1 : judged.status;
   const verdict = {

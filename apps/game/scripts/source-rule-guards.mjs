@@ -129,6 +129,10 @@ const RULES = {
     ":matches(ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ObjectPattern > Property[key.name='WebGPURenderer'], MemberExpression[property.name='WebGPURenderer'])",
     "A renderer starts through createWebGPURendererBackend (three/webgpu-renderer-backend.ts), which falls back to WebGL2 on a weak device and reports a lost one.",
   ),
+  "starts-the-client-renderer": selectorRule(
+    ":matches(ImportDeclaration[source.value='three/webgpu'] > ImportSpecifier[importKind='value'][imported.name='WebGPURenderer'], ImportExpression[source.value='three/webgpu'])",
+    "Start the client's WebGPURenderer (three/webgpu-renderer.ts), not three's own: three's lights the sky with a shine that pales every surface.",
+  ),
   "one-season-reader": selectorRule(
     ":matches(Identifier[name='season_number'], Literal[value='season_number'])",
     "seasonTitle (shell/season.ts) is the one reader of the directory's season number: name a season through it.",
@@ -142,6 +146,12 @@ const RULES = {
     "Core names a player only from the resolver the client hands it (playerName or resolvePlayerName?.()): a name it read itself shows the stand-in for an unavailable one.",
   ),
 };
+
+const RENDERER_STARTERS = [
+  "apps/game/src/three/webgpu-renderer-backend.ts",
+  "apps/game/src/three/debug/procedural-terrain-debug-renderer.ts",
+  "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
+];
 
 const plugins = { "source-rule": { rules: RULES } };
 
@@ -168,12 +178,16 @@ export const sourceRuleGuardConfigs = [
     ignores: [
       "**/*.test.{ts,tsx}",
       "apps/game/src/three/test-utils/**",
-      "apps/game/src/three/webgpu-renderer-backend.ts",
-      "apps/game/src/three/debug/procedural-terrain-debug-renderer.ts",
-      "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
+      "apps/game/src/three/webgpu-renderer.ts",
+      ...RENDERER_STARTERS,
     ],
     plugins,
     rules: { "source-rule/one-renderer-start": "error" },
+  },
+  {
+    files: RENDERER_STARTERS,
+    plugins,
+    rules: { "source-rule/starts-the-client-renderer": "error" },
   },
   {
     files: ["packages/core/src/**/*.ts"],

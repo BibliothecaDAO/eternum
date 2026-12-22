@@ -80,6 +80,7 @@ export interface RealmVillageInput {
   boardRadius: number;
   built: readonly HexCell[];
   paved: readonly HexCell[];
+  wild: readonly HexCell[];
   paving: number;
 }
 
@@ -165,6 +166,7 @@ export function createHexceptionVillage(village: RealmVillageInput): TerrainVill
       castle: onMap(village.castle),
       built: village.built.map(onMap),
       paved: village.paved.map(onMap),
+      wild: village.wild.map(onMap),
       gate,
     }),
   };

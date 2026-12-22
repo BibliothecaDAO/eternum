@@ -17,17 +17,9 @@ pub const SEASON_ONE_REALM_SKIN: u8 = 2;
 pub const WONDER_REALM_SKIN: u8 = 3;
 pub const DEVCON_REALM_SKIN: u8 = 4;
 pub const GOLDEN_DEVCON_REALM_SKIN: u8 = 5;
+pub const STARKNET_REALM_SKIN: u8 = 6;
 
-pub fn holds_realm_skin(
-    seal_held: bool,
-    aspect: u8,
-    has_wonder: bool,
-    devcon_held: bool,
-    golden_devcon_held: bool,
-    starknet_held: bool,
-    dev_unlocked: bool,
-    family: u8,
-) -> bool {
+pub fn holds_realm_skin(account_held: bool, aspect: u8, has_wonder: bool, dev_unlocked: bool, family: u8) -> bool {
     if family == DEFAULT_REALM_SKIN || family == BASE_REALM_SKIN {
         return true;
     }
@@ -35,16 +27,10 @@ pub fn holds_realm_skin(
         return has_wonder || (dev_unlocked && aspect != 0);
     }
     if family == SEASON_ONE_REALM_SKIN {
-        return (seal_held || dev_unlocked) && aspect != 0;
+        return (account_held || dev_unlocked) && aspect != 0;
     }
-    if family == DEVCON_REALM_SKIN {
-        return devcon_held || golden_devcon_held || dev_unlocked;
-    }
-    if family == GOLDEN_DEVCON_REALM_SKIN {
-        return golden_devcon_held || dev_unlocked;
-    }
-    if family == crate::logic::fragments::STARKNET_WALLET_REALM_SKIN {
-        return starknet_held || dev_unlocked;
+    if family == DEVCON_REALM_SKIN || family == GOLDEN_DEVCON_REALM_SKIN || family == STARKNET_REALM_SKIN {
+        return account_held || dev_unlocked;
     }
     false
 }
