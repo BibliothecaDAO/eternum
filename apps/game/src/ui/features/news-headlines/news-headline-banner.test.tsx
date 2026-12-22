@@ -1,3 +1,4 @@
+import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -146,4 +147,22 @@ it("colours headline player names by their NativeFactStore Aspect", async () => 
     await act(async () => root.unmount());
     container.remove();
   }
+});
+
+it("says where it ends on the page while it stands, and nothing once it is gone", async () => {
+  const box = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({ height: 42, bottom: 138 } as DOMRect);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<NewsHeadlineBanner headline={null}>{null}</NewsHeadlineBanner>));
+    expect(useNoticeBandStore.getState().foot).toBe(138);
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    box.mockRestore();
+  }
+  expect(useNoticeBandStore.getState().foot).toBe(0);
 });

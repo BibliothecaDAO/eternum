@@ -6,6 +6,7 @@ import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labe
 import { words } from "@/ui/design-system/kit/words";
 
 const GAP = 6;
+const UNDER_BAR_GAP = 8;
 const EDGE = 16;
 const BAR = 40;
 const LEFT_COLUMN = 304;
@@ -47,6 +48,7 @@ export interface FrameView {
   form: "phone" | "tablet" | "sideways" | "desktop";
   safe: SafeArea;
   keyboard: number;
+  noticeFoot: number;
   partIn: (name: FramePlaceName) => FramePart | null;
   coveredByWeb: boolean;
   bar: Placed;
@@ -97,8 +99,12 @@ const uprightFrame = (look: HudLook, view: FrameView, width: number, height: num
   const shown = pageOf(look, view, inner, Math.round(height * share));
   const covered = shown !== null || view.coveredByWeb;
   const foot = typing ? 0 : safe.bottom;
+  const bar = view.bar(inner, height);
+  const barFoot = safe.top + (bar ? heightWithin(bar, inner) : 0) + UNDER_BAR_GAP;
+  const underNotice = Math.max(0, view.noticeFoot - barFoot);
+  const under = column([underBar(look, view, inner, height)], { pad: [underNotice, 0, 0, 0] });
   const bands = atBothEnds(
-    column([!typing && column([view.bar(inner, height), underBar(look, view, inner, height)], { gap: 8 })], {
+    column([!typing && column([bar, under], { gap: UNDER_BAR_GAP })], {
       element: { tag: "div", attributes: HUD_TOP_MARK },
     }),
     column(

@@ -33,6 +33,7 @@ const desktop: FrameView = {
   form: "desktop",
   safe: { top: 0, right: 0, bottom: 0, left: 0 },
   keyboard: 0,
+  noticeFoot: 0,
   partIn: (name) => (name === "minimap" ? { build: () => standing(words.hud.minimap, MINIMAP_HEIGHT) } : null),
   coveredByWeb: false,
   bar: () => null,
@@ -175,6 +176,36 @@ describe("the day's marks beside a phone's lesson", () => {
       2, 2, 1,
     ]);
     expect(lessonWidth).toBeGreaterThan(220);
+  });
+});
+
+describe("a notice over a phone's map", () => {
+  const lessonTopUnder = (noticeFoot: number) => {
+    const phone = hudLook("frontier", true);
+    const drawn = drawPart(
+      phone,
+      frameScreen(
+        phone,
+        {
+          ...desktop,
+          form: "phone",
+          noticeFoot,
+          realmCard: null,
+          armies: null,
+          bar: () => standing("bar", 48),
+          partIn: (name) => (name === "lesson" ? { build: () => standing("lesson", 120) } : null),
+        },
+        390,
+        844,
+      ),
+    );
+    const top = pageTop(drawn.surface.querySelector<HTMLElement>('section[aria-label="lesson"]'));
+    drawn.clear();
+    return top;
+  };
+
+  it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([64, 138, 64]);
   });
 });
 
