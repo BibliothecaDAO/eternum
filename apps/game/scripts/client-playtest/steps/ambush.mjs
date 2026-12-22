@@ -1,10 +1,15 @@
+import { sharedWords } from "@bibliothecadao/types";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
-import { wordAt } from "../../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { exploreBesideArmy, HUD_WORDS, inScene, openTheFeed, PICKED_ARMY } from "./shared.mjs";
-import { readTheDaySummary } from "./day-turn.mjs";
+import { RECORDED_DAY_2, readTheDaySummary, summaryShows } from "./day-turn.mjs";
 
-const ENDS = ["survived", "won", "lost"];
+const ENDS = [
+  { name: "survived", armyFalls: false, foeFalls: false, feed: ["BattleEvent", sharedWords.guardHolds] },
+  { name: "won", armyFalls: false, foeFalls: true, feed: ["SitePayout", "+4,800"] },
+  { name: "lost", armyFalls: true, foeFalls: false, feed: ["BattleEvent", sharedWords.armyLost] },
+];
 
 const REPLAY_FRAMES = 18;
 
@@ -18,6 +23,12 @@ const RECORD_THE_REPLAYS = `(() => {
   if (!replay) return JSON.stringify(false);
   if (window.__fightReplays) return JSON.stringify(true);
   window.__fightReplays = [];
+  new MutationObserver((changes) => {
+    const added = changes.flatMap(({ addedNodes }) => [...addedNodes]).filter((node) => node instanceof Element);
+    const burst = "[data-victory-burst]";
+    if (added.some((node) => node.matches(burst) || node.querySelector(burst)))
+      window.__fightReplays.at(-1).victory = true;
+  }).observe(document.body, { childList: true, subtree: true });
   document.head.append(
     Object.assign(document.createElement("style"), {
       textContent: '.lil-gui, [data-testid="dev-sync-overlay"] { display: none !important; }',
@@ -46,6 +57,7 @@ const RECORD_THE_REPLAYS = `(() => {
       defenderHeld: held(defenderId),
       arrivedAt: performance.now(),
       played: false,
+      victory: false,
     });
     arrive(update);
   };
@@ -71,7 +83,6 @@ const RECORD_THE_REPLAYS = `(() => {
 const AMBUSH_STATE = `JSON.stringify({
   explored: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length,
   replays: window.__fightReplays ?? [],
-  burst: document.querySelector("[data-victory-burst]")?.textContent ?? null,
   armyToken: document.querySelector('[data-key="army:${PICKED_ARMY}"]')?.textContent ?? null,
 })`;
 
@@ -91,18 +102,25 @@ async function exploreIntoTheAmbush(context, nth) {
     { everyMs: 50 },
   );
   for (let frame = 1; frame <= REPLAY_FRAMES; frame += 1) extraScreenshot(`replay-${frame}`);
-  return { recording, pressedAt: explored.pressedAt ?? null, offered: explored.offered, answered };
+  const ended = browser.read(AMBUSH_STATE);
+  return { recording, pressedAt: explored.pressedAt ?? null, offered: explored.offered, answered, ended };
 }
 
-function ambushTold(nth) {
+function ambushTold({ armyFalls, foeFalls }, nth) {
   return ({ played }) => {
     if (!played.recording) return failed("the map offers no fight replay to record", played);
     if (played.answered.explored < nth) return failed(`Explore ${nth} was not sent`, played);
     const fight = played.answered.replays[nth - 1];
     if (!fight?.played) return failed("the map played no fight", played);
     if (!fight.attackerDrawn || !fight.defenderDrawn) return failed("a side of the fight is not drawn", played);
-    const foeOpens = fight.attackerBlowAt < (fight.defenderBlowAt ?? Infinity);
-    return foeOpens ? completed(played) : failed("the army struck before the foe that ambushed it", played);
+    if (fight.attackerBlowAt === null || fight.defenderBlowAt === null) return failed("a side never struck", played);
+    if (fight.attackerBlowAt >= fight.defenderBlowAt)
+      return failed("the army struck before the foe that ambushed it", played);
+    if ((fight.attackerFallsAt !== null) !== foeFalls) return failed("the foe's fall is not the fight's end", played);
+    if ((fight.defenderFallsAt !== null) !== armyFalls) return failed("the army's fall is not the fight's end", played);
+    if (played.ended.replays[nth - 1].victory !== foeFalls) return failed("Victory is not the fight's end", played);
+    if ((played.ended.armyToken === null) !== armyFalls) return failed("the army's token outlived its fight", played);
+    return completed(played);
   };
 }
 
@@ -112,16 +130,24 @@ async function readTheAmbushesInTheFeed({ browser }) {
   return { opened, lines };
 }
 
-const everyAmbushIsTold = ({ played }) =>
-  played.opened && played.lines.length >= ENDS.length ? completed(played) : failed("the feed misses an ambush", played);
+const FOUND = "ExplorationReward";
+
+function everyAmbushIsTold({ played }) {
+  const told = played.lines.filter(({ story }) => story !== FOUND);
+  const expected = ENDS.map(({ feed }) => feed).reverse();
+  const matches =
+    told.length === expected.length &&
+    expected.every(([story, verdict], index) => told[index].story === story && told[index].text.includes(verdict));
+  return matches ? completed(played) : failed("the feed does not tell the three ambushes as they ended", played);
+}
 
 export const LAB_AMBUSH_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  ...ENDS.map((ends, index) => ({
-    name: ends,
+  ...ENDS.map((end, index) => ({
+    name: end.name,
     play: (context) => exploreIntoTheAmbush(context, index + 1),
     watchMs: 2_000,
-    verify: ambushTold(index + 1),
+    verify: ambushTold(end, index + 1),
   })),
   { name: "feed", play: readTheAmbushesInTheFeed, watchMs: 0, verify: everyAmbushIsTold },
 ];
@@ -134,18 +160,30 @@ async function shareTheDay({ browser }) {
   return { card: await readUntilStill(() => browser.read(SHARE_CARD), SHEET_WAIT_MS) };
 }
 
+const RECORDED_DAY_2_SHARED = [
+  wordTemplateAt("dayShare.guardBeaten", ["483"]),
+  `5 ${wordAt("sitesCleared")}`,
+  "+524 Labor",
+  "+7.2K Essence",
+];
+
+function theSharedDayIsWhole({ played }) {
+  const missing = RECORDED_DAY_2_SHARED.filter((told) => !played.card?.includes(told));
+  return missing.length === 0 ? completed(played) : failed(`the shared day misses ${missing.join(", ")}`, played);
+}
+
 export const LAB_AMBUSHED_DAY_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   {
     name: "day-summary",
     play: readTheDaySummary,
     watchMs: 0,
-    verify: ({ played }) => (played.card ? completed(played) : failed("the day's summary did not open", played)),
+    verify: summaryShows(RECORDED_DAY_2),
   },
   {
     name: "share-the-day",
     play: shareTheDay,
     watchMs: 0,
-    verify: ({ played }) => (played.card ? completed(played) : failed("the day's share did not open", played)),
+    verify: theSharedDayIsWhole,
   },
 ];
