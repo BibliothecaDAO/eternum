@@ -8,6 +8,7 @@ use crate::frontier;
 use crate::history::{Cursor, HistoryQuery, ReviewError};
 use crate::http::{answer_json, body, error, page_value};
 use crate::live::Shared;
+use crate::race::RACE_MODELS;
 use crate::schema::{Registry, STORY_EVENT};
 use crate::tables::TABLES;
 
@@ -54,7 +55,7 @@ fn decimal(game: &str) -> String {
 async fn leaderboard(shared: &Shared, game: &str) -> Response {
     let head = shared.head();
     let Ok(game) = game.parse::<u32>() else { return error(503, format!("Missing native SliceRules for game {game}")) };
-    if head.world.game_row_count(&shared.registry, "RaceRules", game) > 0 {
+    if RACE_MODELS.iter().any(|model| head.world.game_row_count(&shared.registry, model, game) > 0) {
         return error(404, "season_one_ranks_aspects");
     }
     let world = &head.world;

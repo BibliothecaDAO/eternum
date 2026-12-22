@@ -34,6 +34,7 @@ const KEPT_WHEN_FINALIZED: [&str; 30] = [
     "Achievement",
     "Renown",
     "GlorySpent",
+    "RaceGoal",
     "RaceRules",
     "RaceResult",
     "AspectHyperstructure",
