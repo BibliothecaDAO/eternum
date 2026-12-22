@@ -1,4 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -17,15 +18,18 @@ export interface VictoryFacts {
   share: (() => void) | null;
 }
 
-const FIGURE = { width: 132, height: 60 };
-const GAP = 8;
+const FIGURE = { least: 84, side: 10, height: 60 };
 const EDGE = { phone: 12, desktop: 20 };
+
+const pointsPlate = ({ value, caption }: VictoryFacts["figures"][number]): UiBox => {
+  const plate = figure({ key: caption, height: FIGURE.height, value, caption, size: "small", well: true });
+  return { ...plate, width: Math.max(FIGURE.least, sizeWithin(plate, Infinity).width + 2 * FIGURE.side) };
+};
 
 export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { title, line, figures, failure, playAgain, home, results, share } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
-  const shared = (width - 2 * edge + GAP) / Math.max(1, figures.length) - GAP;
   const head = column(
     [
       bigTitle(title, { phone, tint: "gold" }),
@@ -34,21 +38,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
           align: "center",
           element: { tag: "p", attributes: { role: "status" } },
         }),
-      figures.length > 0 &&
-        row(
-          figures.map(({ value, caption }) =>
-            figure({
-              key: caption,
-              ...FIGURE,
-              width: Math.min(FIGURE.width, shared),
-              value,
-              caption,
-              size: "small",
-              well: true,
-            }),
-          ),
-          { gap: GAP },
-        ),
+      figures.length > 0 && row(figures.map(pointsPlate), { gap: 8 }),
       failure && failurePlate(failure),
     ],
     { gap: 8, align: "center" },
