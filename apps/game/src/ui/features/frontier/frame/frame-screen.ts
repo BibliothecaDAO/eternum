@@ -176,6 +176,7 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
         width: SIDE_RAIL,
         element: { tag: "div", attributes: HUD_COLUMN_MARK },
       }),
+      lessonOverMap(look, view, width - safe.left - safe.right - SIDE_RAIL - SIDE_COLUMN - GAP * 2, room),
       column(
         [
           atBothEnds(
@@ -183,7 +184,6 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
               [
                 view.bar(SIDE_COLUMN, room),
                 shown === null && underBar(look, view, SIDE_COLUMN, room),
-                drawn(look, view.partIn("lesson"), SIDE_COLUMN, room),
                 drawn(look, view.partIn("notice"), SIDE_COLUMN, room),
               ],
               { gap: GAP },
@@ -205,6 +205,16 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
     ],
     { width, height, justify: "between", pad: [safe.top, safe.right, safe.bottom, safe.left] },
   );
+};
+
+const lessonOverMap = (look: HudLook, view: FrameView, open: number, room: number): UiBox => {
+  const lesson = drawn(look, view.partIn("lesson"), Math.min(open, SIDE_COLUMN), room);
+  return column([lesson && row([lesson], { element: { tag: "div", attributes: HUD_FOOT_MARK } })], {
+    width: open,
+    height: room,
+    align: "center",
+    justify: "end",
+  });
 };
 
 const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {

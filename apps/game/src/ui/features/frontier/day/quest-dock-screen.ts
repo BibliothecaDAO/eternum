@@ -60,7 +60,6 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
       attributes: {
         "data-daily-quest": "",
         "data-quest-layout": look.phone ? "phone" : "desktop",
-        "data-hud-part": "",
         "data-standing": card.standing,
       },
       body: [bane && baneRibbon(bane, card.reading?.state, tone, look), ...questBody(card, tone, look, width)],

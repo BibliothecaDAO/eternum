@@ -7,6 +7,7 @@ import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/ico
 import { words } from "@/ui/design-system/kit/words";
 
 import { questClose, questDone, questLine, questPanel } from "../day/quest-panel-screen";
+import { part } from "../frame/frame-marks";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 
 export type EmissaryForm = "card" | "strip" | "reminder";
@@ -82,7 +83,11 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
       gap: 8,
       align: "center",
       pad: [4, 6, 4, 6],
-      element: { tag: "section", label: `${lesson.speaker}: ${lesson.title}`, attributes: lesson.attributes },
+      element: part({
+        tag: "section",
+        label: `${lesson.speaker}: ${lesson.title}`,
+        attributes: lesson.attributes,
+      }),
     }),
     { face: "strip", edge: lesson.completed ? "good" : undefined },
   );

@@ -58,6 +58,9 @@ afterEach(() => clear?.());
 const pageTop = (element: HTMLElement | null): number =>
   element?.style.position === "absolute" ? parseFloat(element.style.top || "0") + pageTop(element.parentElement) : 0;
 
+const pageLeft = (element: HTMLElement | null): number =>
+  element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + pageLeft(element.parentElement) : 0;
+
 const armiesAndMinimapAt = (height: number) => {
   const drawn = drawPart(look, frameScreen(look, desktop, 1600, height));
   clear = drawn.clear;
@@ -75,4 +78,34 @@ it.each([900, 1080])("keeps the armies above the minimap on a page %i high, each
   expect(minimapTop).toBeGreaterThan(0);
   expect(armiesFoot).toBeLessThan(minimapTop);
   expect(armies).toBe(6);
+});
+
+it.each([
+  [667, 375],
+  [844, 390],
+])("stands the lesson over the open map of a phone held sideways, clear of the armies (%ix%i)", (width, height) => {
+  const phone = hudLook("frontier", true);
+  const drawn = drawPart(
+    phone,
+    frameScreen(
+      phone,
+      {
+        ...desktop,
+        form: "sideways",
+        realmCard: null,
+        partIn: (name) =>
+          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 200), width: space.width }) } : null,
+        tabs: (rail) => ({ ...standing("tabs", height), width: rail }),
+      },
+      width,
+      height,
+    ),
+  );
+  clear = drawn.clear;
+  const edges = (label: string) => {
+    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    return { left: pageLeft(part), right: pageLeft(part) + parseFloat(part.style.width) };
+  };
+  expect(edges("lesson").left).toBeGreaterThanOrEqual(edges("tabs").right);
+  expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armySlot.title).left);
 });

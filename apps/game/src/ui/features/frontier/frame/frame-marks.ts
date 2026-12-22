@@ -9,9 +9,11 @@ type DialTone = Tone | "good";
 
 export const art = (name: IconMeaning, size: number, opacity = 1): UiNode => image(iconUrl(name), size, { opacity });
 
+export const HUD_PART = { "data-hud-part": "" };
+
 export const part = (element: UiElement): UiElement => ({
   ...element,
-  attributes: { "data-hud-part": "", ...element.attributes },
+  attributes: { ...HUD_PART, ...element.attributes },
 });
 
 export const toneColor = ({ tone }: HudLook, name: DialTone): UiColor =>
