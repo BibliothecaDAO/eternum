@@ -21,7 +21,7 @@ import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
-import { frameSamples } from "./windows";
+import { frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -103,6 +103,7 @@ const GALLERY = {
   menu: menuSamples,
   panel: panelSamples,
   frame: frameSamples,
+  messageCard: messageCardSamples,
   tip: tipSamples,
   loadingRows: loadingRowsSamples,
   emptyState: emptyStateSamples,

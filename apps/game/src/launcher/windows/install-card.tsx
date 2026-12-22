@@ -1,9 +1,13 @@
 import { isAppleMobile } from "@/pwa/browser-capabilities";
 import { useInstallState } from "@/pwa/install-state";
+import { icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { text } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { MessageCard } from "./message-card";
+
+const STEP_ICON = 28;
 
 type Step = readonly [picture: IconMeaning, word: string];
 
@@ -31,9 +35,16 @@ export const InstallCard = () => {
       focus={[0.5, 0.62]}
       medal="download"
       lines={[]}
-      steps={(onPhone ? PHONE_STEPS : MAC_STEPS).map(([picture, word]) => ({ iconUrl: iconUrl(picture), word }))}
+      rows={(onPhone ? PHONE_STEPS : MAC_STEPS).map(stepRow)}
       dismiss={words.close}
       close={close}
     />
   );
 };
+
+const stepRow = ([picture, word]: Step, index: number) =>
+  listRow({
+    key: word,
+    lead: [text(String(index + 1), TYPE.heading, TONE.gold), icon(iconUrl(picture), STEP_ICON)],
+    title: word,
+  });

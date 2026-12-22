@@ -44,7 +44,6 @@ export const StarknetBunkerAskCard = ({ ask }: { ask: StarknetBunkerAsk }) => {
       lines={[{ text: words.cosmetics.bunkerAsk.line(nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS) }]}
       action={{
         label: words.cosmetics.connectWallet,
-        icon: "backpack",
         press: () => {
           ask.close();
           navigate(WALLET_PATH);

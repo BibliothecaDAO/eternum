@@ -37,7 +37,6 @@ export const AlertsPopupCard = ({ ask, reason }: { ask: AlertsPopupAsk; reason: 
       lines={[{ text: said.line }, ...(install ? [{ text: words.alertsPopup.install, strong: true }] : [])]}
       action={{
         label: install ? words.addToHomeScreen : words.alertsPopup.turnOn,
-        icon: install ? "download" : "notifications",
         press: ask.act,
       }}
     />

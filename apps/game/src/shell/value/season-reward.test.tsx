@@ -2,6 +2,7 @@ import {
   aspectName,
   formatDate,
   formatDuration,
+  sharedWords,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -38,8 +39,10 @@ import {
   type SeasonRewardLedgerRead,
 } from "./season-reward";
 import { resultsHref } from "../season-tab/results-link";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { useStandingPlace } from "@/launcher/standing";
 import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
-import { SeasonRewardProvider } from "./season-end-popup";
+import { SeasonRewardProvider } from "./season-reward-provider";
 
 const mounted: (() => Promise<void>)[] = [];
 
@@ -177,12 +180,15 @@ const mountProvider = async (
 
 let account = accountAnswers();
 const popup = () => document.body.querySelector<HTMLElement>('[role="dialog"]');
-const steps = () =>
-  [...popup()!.querySelectorAll<HTMLElement>("[data-kind]")].map((button) => [button.dataset.kind, button.textContent]);
+const step = () =>
+  [...popup()!.querySelectorAll("button")].map((button) => button.textContent).find((said) => said !== "") ?? null;
+const told = () => popup()?.textContent ?? "";
 const closePopup = () =>
-  act(async () => document.body.querySelector<HTMLElement>(`[aria-label="${words.close}"]`)!.click());
+  act(async () => document.body.querySelector<HTMLElement>(`[aria-label="${words.notNow}"]`)!.click());
 
 beforeEach(async () => {
+  standGameInterfaceInTestPage();
+  useStandingPlace.setState({ drawn: true });
   account = accountAnswers();
   await leaveThePage("another");
   window.sessionStorage.clear();
@@ -280,9 +286,9 @@ describe("the season end popup", () => {
     await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/");
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain(words.seasonReward.waitingBadge);
-    expect(dialog?.querySelector("[data-reward-amount]")).toBeNull();
+    expect(dialog?.querySelector("[data-lords]")?.getAttribute("data-lords")).toBe("waiting");
     expect(dialog?.textContent).toContain(words.seasonReward.automaticLine);
-    expect(dialog?.textContent).toContain(words.linkWalletBy(formatDate(deadline)));
+    expect(dialog?.textContent).toContain(words.seasonReward.timeLeftToLink(formatDuration(deadline - now)));
     expect(dialog?.textContent).toContain(words.linkWallet);
 
     await closePopup();
@@ -306,7 +312,7 @@ describe("the season end popup", () => {
     const urgentDialog = document.body.querySelector('[role="dialog"]');
     expect(urgentDialog?.textContent).toContain(words.seasonReward.linkWalletNow);
     expect(urgentDialog?.textContent).toContain(
-      words.seasonReward.urgentTitle(formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now)),
+      words.seasonReward.timeLeftToLink(formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now)),
     );
   });
 
@@ -332,24 +338,21 @@ describe("the season end popup", () => {
     expect(popup()?.textContent).toContain(
       words.seasonReward.yourPlace("#1", words.recap.ofAspectRealms("2", aspectName(1))),
     );
-    expect(steps()).toEqual([
-      ["primary", words.linkWallet],
-      ["secondary", words.seasonReward.seeSeason],
-    ]);
+    expect(step()).toBe(words.linkWallet);
   });
 
   it("asks a winner for a wallet before the prizes are posted, with no date to give", async () => {
     await mountProvider({ ...OPEN_LEDGER(), postedAt: null });
     expect(popup()?.textContent).toContain(words.seasonReward.waitingBadge);
     expect(popup()?.querySelector("[data-urgent]")).toBeNull();
-    expect(steps()[0]).toEqual(["primary", words.linkWallet]);
+    expect(step()).toBe(words.linkWallet);
   });
 
   it("asks a winner for a wallet at each visit, prizes posted or not, while the account's service is down", async () => {
     account.down = true;
     for (const postedAt of [null, OPEN_LEDGER().postedAt, null]) {
       await mountProvider({ ...OPEN_LEDGER(), postedAt });
-      expect(steps()[0]).toEqual(["primary", words.linkWallet]);
+      expect(step()).toBe(words.linkWallet);
       await closePopup();
       expect(popup()).toBeNull();
       await mounted.pop()!();
@@ -398,7 +401,7 @@ describe("the season end popup", () => {
     await mountProvider({ ...OPEN_LEDGER(), postedAt: null }, "/", false, { shared: null });
     await vi.waitFor(() => expect(popup()).not.toBeNull());
     expect(popup()!.textContent!.includes(words.seasonReward.waitingBadge)).toBe(coming);
-    expect(steps()[0]).toEqual(["primary", coming ? words.linkWallet : words.seasonReward.seeSeason]);
+    expect(step()).toBe(coming ? words.linkWallet : words.seasonReward.seeSeason);
     expect(asked.includes("Achievement")).toBe(release === 52);
   });
 
@@ -410,32 +413,23 @@ describe("the season end popup", () => {
   it("leads a winner with a wallet, and a player with no prize, to their season", async () => {
     await mountProvider(OPEN_LEDGER(), "/", false, { session: LINKED });
     expect(popup()?.textContent).toContain(words.seasonReward.sendingTitle);
-    expect(steps()).toEqual([["primary", words.seasonReward.seeSeason]]);
+    expect(step()).toBe(words.seasonReward.seeSeason);
     await mounted.pop()!();
 
     const noGlory = ROSTER.map((member) => ({ ...member, glory: "0" }));
     await mountProvider(OPEN_LEDGER(), "/", false, { roster: noGlory, shared: [] });
     expect(popup()?.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(1)));
-    expect(steps()).toEqual([["primary", words.seasonReward.seeSeason]]);
+    expect(step()).toBe(words.seasonReward.seeSeason);
   });
 
-  it("bursts the winning Aspect's mark, larger for its own players, and nothing when no Aspect finished", async () => {
-    const burst = () => {
-      const { aspectBurst, won } = popup()!.querySelector<HTMLElement>("[data-aspect-burst]")?.dataset ?? {};
-      return [aspectBurst, won];
-    };
+  it("says who won, or that no Aspect finished", async () => {
     const { aspect_race: race } = ENDED_SEASON;
     const lost: DirectoryGame = {
       ...ENDED_SEASON,
       aspect_race: { ...race!, heights: { 1: 8_000, 2: 10_000, 3: 5_000, 4: 4_000 }, winner: 2 },
     };
     await mountProvider(OPEN_LEDGER(), "/", false, { season: lost });
-    expect(popup()?.textContent).toContain(words.aspectPage.won(aspectName(2)));
-    expect(burst()).toEqual(["2", "theirs"]);
-    await mounted.pop()!();
-
-    await mountProvider(OPEN_LEDGER());
-    expect(burst()).toEqual(["1", "own"]);
+    expect(told()).toContain(words.aspectPage.won(aspectName(2)));
     await mounted.pop()!();
 
     const unwon: DirectoryGame = {
@@ -443,8 +437,16 @@ describe("the season end popup", () => {
       aspect_race: { ...race!, winner: undefined, finish_height: 20_000 },
     };
     await mountProvider(OPEN_LEDGER(), "/", false, { season: unwon });
-    expect(popup()?.textContent).toContain(words.aspectPage.noFinisher);
-    expect(burst()).toEqual([undefined, undefined]);
+    expect(told()).toContain(words.aspectPage.noFinisher);
+  });
+
+  it("gives the LORDS paid, and then only leads to the season", async () => {
+    const paid = { wallet: "0x04a1", amount: 240n * 10n ** 18n };
+    await mountProvider({ ...OPEN_LEDGER(), paid, transactionHash: "0xabc" }, "/", false, { session: LINKED });
+    expect(popup()!.querySelector("[data-lords=paid]")?.textContent).toBe(
+      `240 ${sharedWords.lords}${words.seasonReward.paidChip}`,
+    );
+    expect(step()).toBe(words.seasonReward.seeSeason);
   });
 
   it("is told once an account, and again at each visit only while a prize waits", async () => {
@@ -462,7 +464,7 @@ describe("the season end popup", () => {
 
     await leaveThePage();
     await visit(false);
-    expect(steps()[0]).toEqual(["primary", words.linkWallet]);
+    expect(step()).toBe(words.linkWallet);
   });
 
   it("opens again with the deadline once the prizes are posted, in a tab that closed it before", async () => {
@@ -471,7 +473,7 @@ describe("the season end popup", () => {
     expect(popup()).toBeNull();
     await mounted.pop()!();
     await mountProvider(OPEN_LEDGER());
-    expect(popup()?.querySelector("[data-urgent]")).not.toBeNull();
+    expect(told()).toContain(words.seasonReward.timeLeftToLink(formatDuration(RACE_CLAIM_WINDOW_SECONDS - 3600)));
   });
 
   it("is not told to a player who already met the season on its Results, unless a prize waits", async () => {
@@ -480,7 +482,7 @@ describe("the season end popup", () => {
     expect(popup()).toBeNull();
     await mounted.pop()!();
     await mountProvider(OPEN_LEDGER());
-    expect(steps()[0]).toEqual(["primary", words.linkWallet]);
+    expect(step()).toBe(words.linkWallet);
   });
 
   it("stays away from the two pages it leads to: the wallet tab (#wallet or ?next=) and the Results", async () => {

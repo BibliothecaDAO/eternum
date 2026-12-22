@@ -84,7 +84,7 @@ it("keeps the popup up on the verified card once the account is tagged, until th
     partners.mockResolvedValue({ privyAppId: "privy", partners: [TAGGED] });
     return { verdict: "verified", wallet: WALLET, verifiedAt: 1_765_300_000 };
   });
-  const line = () => document.body.querySelector("[data-popup-line]")?.textContent ?? null;
+  const line = () => document.body.querySelector("[data-message-line]")?.textContent ?? null;
   const popup = await render(<PartnerCheckPopup clear />);
   await vi.waitFor(() => expect(line()).toBe(words.partnerCheck.line("clash-of-coins")));
 
@@ -147,7 +147,7 @@ it("says on the card what each step of the check means and offers the one thing 
         onClose={() => pressed.push("close")}
       />,
     );
-    expect(document.body.querySelector("[data-popup-line]")?.textContent).toBe(say.line);
+    expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(say.line);
     if (say.action) await card.press(say.action);
     await card.press(say.dismiss);
     expect(pressed).toEqual(say.action ? ["check", "close"] : ["close"]);
@@ -162,6 +162,6 @@ it("says the check could not run when no wallet chooser is configured, instead o
 
   await card.press(words.partnerCheck.check);
 
-  expect(document.body.querySelector("[data-popup-line]")?.textContent).toBe(words.partnerCheck.failed);
+  expect(document.body.querySelector("[data-message-line]")?.textContent).toBe(words.partnerCheck.failed);
   await card.done();
 });

@@ -24,7 +24,6 @@ export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
       lines={[{ text: words.referrals.reward }]}
       action={{
         label: words.referrals.invite,
-        icon: "people",
         press: () => {
           ask.close();
           navigate(REFERRALS_PATH);
