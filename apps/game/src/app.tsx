@@ -135,9 +135,9 @@ export const appRoutes = (
       <Route
         path={LAB_GAME_ROUTE}
         element={
-          <LazyRoute>
+          <SceneRoute fallback={<AppFallback />}>
             <LabGameRoute />
-          </LazyRoute>
+          </SceneRoute>
         }
       />
     )}

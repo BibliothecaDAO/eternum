@@ -7,7 +7,7 @@ import { usePlayFacts } from "@/shell/play/play-facts";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { button } from "@/three/ui/ui-kit";
-import { column } from "@/three/ui/ui-node";
+import { stack } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceView } from "../use-place-view";
@@ -27,7 +27,7 @@ export const IslandsView = () => {
           if (signedIn) navigate(href);
           else requestSignIn(href);
         };
-        return column(
+        return stack(
           [
             season &&
               button(season.verb === "resume" ? words.app.enterRealm : words.app.play, enter, {
@@ -35,7 +35,7 @@ export const IslandsView = () => {
                 size: "large",
               }),
           ],
-          { width, height, gap: 16, align: "center", justify: "end", pad: [0, 0, 48, 0] },
+          { width, height, align: "end", justify: "center", pad: [0, 0, 48, 0] },
         );
       },
       [navigate, requestSignIn, season, signedIn],

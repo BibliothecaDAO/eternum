@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { button } from "@/three/ui/ui-kit";
-import { column } from "@/three/ui/ui-node";
+import { stack } from "@/three/ui/ui-node";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -14,11 +14,11 @@ export const HomeView = () => {
   usePlaceView(
     useCallback(
       ({ width, height }: PlaceScreen) =>
-        column([button(words.app.play, () => navigate(ISLANDS_PATH), { kind: "primary", size: "large" })], {
+        stack([button(words.app.play, () => navigate(ISLANDS_PATH), { kind: "primary", size: "large" })], {
           width,
           height,
-          align: "center",
-          justify: "end",
+          align: "end",
+          justify: "center",
           pad: [0, 0, 48, 0],
         }),
       [navigate],
