@@ -64,6 +64,11 @@ export function buildPanelAuditExpression(selector) {
       return rect.width >= 1 && rect.height >= 1;
     };
 
+    const isDrawn = (element) => {
+      for (let at = element; at; at = at.parentElement) if (getComputedStyle(at).opacity === "0") return false;
+      return isShown(element);
+    };
+
     const toBox = (rect) => ({
       left: Math.round(rect.left * 10) / 10,
       top: Math.round(rect.top * 10) / 10,
@@ -210,7 +215,7 @@ export function buildPanelAuditExpression(selector) {
     };
 
     for (const element of panel.querySelectorAll("*")) {
-      if (!isShown(element)) continue;
+      if (!isDrawn(element)) continue;
       if (element.matches("svg, svg *, canvas, script, style, input[type='range'], img, video")) continue;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const visible = visibleRectWithin(element, panel);
@@ -302,7 +307,7 @@ export function buildPanelAuditExpression(selector) {
 
     const clippedControls = [];
     for (const element of panel.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="tab"]')) {
-      if (!isShown(element)) continue;
+      if (!isDrawn(element)) continue;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const raw = toBox(element.getBoundingClientRect());
       const clipped = visibleRectWithin(element, panel, { hardOnly: true });
