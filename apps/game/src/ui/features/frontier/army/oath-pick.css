@@ -250,6 +250,9 @@
   font-size: var(--hud-text-badge);
   font-weight: 700;
 }
+.oath-choice[data-sworn] :is(.oath-choice__ring, .oath-choice__name, .oath-choice__well) {
+  opacity: 0.45;
+}
 .oath-choice__reroll {
   display: flex;
   width: 26px;

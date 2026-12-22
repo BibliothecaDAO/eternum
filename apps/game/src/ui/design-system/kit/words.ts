@@ -438,6 +438,7 @@ const OATH_PICK = {
   replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
   fresh: "New",
   selected: "Selected",
+  swornInRealm: "Already sworn by your Realm",
   discard: "Discard",
   notChosen: "Could not choose Oath.",
   notRedrawn: "Could not reroll Oath.",

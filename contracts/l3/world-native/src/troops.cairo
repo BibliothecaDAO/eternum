@@ -322,6 +322,10 @@ pub fn armies_at_level(config: crate::rules::TroopLimitConfig, level: u8) -> u16
     }
 }
 
+pub fn most_armies(config: crate::rules::TroopLimitConfig) -> u8 {
+    config.empire_armies.try_into().unwrap()
+}
+
 pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, tier: TroopTier) -> u32 {
     let cap = deployment_cap(config, level);
     let (strength, modifier) = match tier {
