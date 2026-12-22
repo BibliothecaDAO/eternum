@@ -858,7 +858,7 @@ test("Season 1 and its check preset share the canonical Aspect mapping", () => {
 
 const deepFixture = () => structuredClone(frontierSeasonOnePreset.deep);
 
-test("an optional Deep preset serializes its growth and edge, its beasts in kind order and resource precision", () => {
+test("an optional Deep preset serializes its growth, its kinds in order and each ring of each size at resource precision", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = source.deep;
   try {
@@ -869,14 +869,38 @@ test("an optional Deep preset serializes its growth and edge, its beasts in kind
     expect(built.economy.deep.unwrap()).toEqual({
       ring_spacing: deep.ringSpacing,
       growth: deep.growth,
-      edge_rings: deep.edgeRings,
-      beasts: deepSites.map(({ key }) => ({ count: scaled(deep.beasts[key].count), bow: deep.beasts[key].bow })),
-      loss_per_tick: scaled(deep.lossPerTick),
-      core_per_tick: scaled(deep.corePerTick),
-      mine_per_tick: scaled(deep.minePerTick),
+      edge_rings: deep.drawnDarkRings,
+      beasts: deepSites.map(({ family }) => ({ count: 0n, bow: deep.bows[family] })),
+      loss_per_tick: 0n,
+      core_per_tick: 0n,
+      mine_per_tick: 0n,
       building_pay: deep.buildingPay,
       altar_threshold: deep.altarThreshold,
     });
+    const table = built.economy.deep_rings!.map((rings) =>
+      rings.map(({ guard, poison, pay, sites }) => [guard, poison, pay].map(Number).concat(sites.length)),
+    );
+    const row = (guard: number, poison: number, pay: number, sites: number) => [
+      ...[guard, poison, pay].map((amount) => amount * RESOURCE_PRECISION),
+      sites,
+    ];
+    expect(table).toEqual([
+      [row(20000, 400, 0, 1), row(15000, 300, 0, 6), row(10000, 200, 400, 6), row(0, 100, 0, 0), row(0, 2000, 0, 0)],
+      [
+        row(25000, 500, 0, 1),
+        row(20000, 400, 0, 6),
+        row(15000, 300, 800, 12),
+        row(10000, 200, 400, 6),
+        row(0, 100, 0, 0),
+        row(0, 2000, 0, 0),
+      ],
+    ]);
+    const names = new Map(deepSites.map(({ id, key }) => [id, key]));
+    expect(built.economy.deep_rings![1]![2]!.sites.map((kind) => names.get(kind))).toEqual([
+      ...Array(3).fill("richCore"),
+      ...Array(3).fill("richMine"),
+      ...["travellerAltar", "hunterAltar", "workerAltar"].flatMap((key) => [key, key]),
+    ]);
   } finally {
     source.deep = previous;
   }
@@ -887,15 +911,19 @@ test("the Deep codec refuses fractional or empty amounts", () => {
   const previous = source.deep;
   const fixture = deepFixture();
   const malformed = [
-    { ...fixture, beasts: { ...fixture.beasts, core: { count: 0, bow: true } } },
-    { ...fixture, growth: [0, 200] },
-    { ...fixture, growth: [100, 100] },
+    { ...fixture, sizes: fixture.sizes.slice(1) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.slice(1)) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, guard: 0 }))) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, pay: 0.5 }))) },
+    { ...fixture, sizes: fixture.sizes.map((rings) => rings.map((ring) => ({ ...ring, poison: 0 }))) },
+    { ...fixture, growth: [0] },
+    { ...fixture, growth: [100, 200] },
     { ...fixture, ringSpacing: 0 },
-    { ...fixture, edgeRings: 0 },
-    { ...fixture, edgeRings: 1.5 },
+    { ...fixture, drawnDarkRings: 0 },
+    { ...fixture, drawnDarkRings: 1.5 },
     { ...fixture, ringSpacing: source.spacing },
-    { ...fixture, lossPerTick: 0.5 },
-    { ...fixture, corePerTick: 0 },
+    { ...fixture, gatePoison: 0.5 },
+    { ...fixture, darkPoison: 0 },
     { ...fixture, buildingPay: { center: 2, ring: 0 } },
     { ...fixture, buildingPay: { center: 2, ring: 3 } },
     { ...fixture, buildingPay: { center: 2.5, ring: 1 } },

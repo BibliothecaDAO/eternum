@@ -2,6 +2,7 @@ pub mod base;
 pub mod capture;
 pub mod combat;
 pub mod construction;
+pub mod deep_rules;
 pub mod discovery;
 pub mod elimination;
 pub mod expedition_rules;

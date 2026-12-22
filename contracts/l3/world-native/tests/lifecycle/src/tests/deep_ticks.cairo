@@ -34,7 +34,7 @@ fn step(key: ExplorerKey) -> Command {
 #[test]
 fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks() {
     let (d, game_id) = setup(98);
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let mut guards = array![];
     let mut homes = array![];
     for kind in 0..crate::rules::DEEP_KIND_COUNT {
@@ -107,7 +107,7 @@ fn delayed_altar_ticks_pay_the_firing_glory_preserve_the_prepared_world_day_and_
     let pay = interact_with_state(
         d.games,
         || {
-            let rules = crate::logic::deep_sites::rules();
+            let rules = crate::logic::deep_rules::rules();
             let pay = rules.building_pay.ring;
             let threshold = rules.altar_threshold;
             crate::state::write().banes.altar_bars.write((game_id, 1), threshold - pay);
@@ -181,7 +181,7 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
     let target = site(d, game_id, crate::rules::DEEP_FOUNDATION);
     let mut guards = array![];
     let mut homes = array![];
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     for index in 0_u8..4 {
         let member = player(d, 9500 + index.into());
         let key = deployed(member, game_id, 1, (Into::<u8, u128>::into(index) + 2) * 200);
@@ -221,7 +221,7 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
 fn a_late_move_pays_every_tick_the_guard_survives_but_not_the_one_that_kills_it() {
     let (d, game_id) = setup(96);
     let target = site(d, game_id, crate::rules::DEEP_MINE);
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let guard = deployed(d, game_id, 1, 500);
     let home = ResourceKey { game_id, entity_id: army(d, guard).owner };
     let held = seize(d, guard, target, 0);
@@ -247,7 +247,7 @@ fn a_late_move_pays_every_tick_the_guard_survives_but_not_the_one_that_kills_it(
 fn a_second_command_in_the_same_tick_does_not_pay_the_garrison_twice() {
     let (d, game_id) = setup(97);
     let target = site(d, game_id, crate::rules::DEEP_MINE);
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let guard = deployed(d, game_id, 1, 1500);
     let home = ResourceKey { game_id, entity_id: army(d, guard).owner };
     let held = seize(d, guard, target, 0);
@@ -272,7 +272,7 @@ fn a_second_command_in_the_same_tick_does_not_pay_the_garrison_twice() {
 fn two_allies_garrisoning_a_mine_share_its_labor_by_their_troops() {
     let (d, game_id) = setup(98);
     let target = site(d, game_id, crate::rules::DEEP_MINE);
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let owner = deployed(d, game_id, 1, 1500);
     let ally_player = player(d, 9801);
     let ally = deployed(ally_player, game_id, 1, 500);
@@ -326,7 +326,7 @@ fn waiting_oath(d: Deployment, key: ExplorerKey, offered: u8) -> crate::oaths::C
 #[test]
 fn choosing_and_replacing_vitriol_settles_field_ticks_under_the_previous_oath() {
     let (d, game_id) = setup(103);
-    let base = crate::logic::deep_sites::rules().loss_per_tick;
+    let base = crate::logic::deep_rules::rules().loss_per_tick;
     let loss = crate::oaths::deep_loss_per_tick(crate::oaths::bit(crate::oaths::VITRIOL), base);
     let initial = 1500 * RESOURCE_PRECISION;
     let key = deployed(d, game_id, 1, 1500);
@@ -372,7 +372,7 @@ fn a_vitriol_army_garrisons_with_its_oath_and_loses_a_hundred_fewer_troops_per_t
     applied(d, game_id, Command::ChooseOath(choice), FIXTURE_START);
     let home = army(d, key).owner;
     let held = seize(d, key, site(d, game_id, crate::rules::DEEP_MINE), 0);
-    let plain = crate::logic::deep_sites::rules().loss_per_tick;
+    let plain = crate::logic::deep_rules::rules().loss_per_tick;
     let loss = plain - 100 * RESOURCE_PRECISION;
     assert_eq!(guard_oaths(d, held), crate::oaths::bit(crate::oaths::VITRIOL));
     let before = garrisoned(d, held);
@@ -527,7 +527,7 @@ fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops()
     interact_with_state(
         d.games,
         || {
-            let center = crate::logic::deep_sites::rules().building_pay.center;
+            let center = crate::logic::deep_rules::rules().building_pay.center;
             let pay = Into::<u32, u128>::into(center) * RESOURCE_PRECISION
                 + crate::glory::stage_glory(
                     crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
@@ -628,7 +628,7 @@ fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
 #[test]
 fn antidote_stacks_additively_with_vitriol_until_expiry_then_resumes_oath_drain() {
     let (d, game_id) = setup(106);
-    let base = crate::logic::deep_sites::rules().loss_per_tick;
+    let base = crate::logic::deep_rules::rules().loss_per_tick;
     let vitriol = crate::oaths::bit(crate::oaths::VITRIOL);
     let vitriol_loss = crate::oaths::deep_loss_per_tick(vitriol, base);
     let antidote_loss = crate::army_relics::deep_loss_for_army(vitriol, base, 3);

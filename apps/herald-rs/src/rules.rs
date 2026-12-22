@@ -400,6 +400,15 @@ fn derive_release_facts(
             emit("DeepRules", deep, json!({}));
         }
     }
+    for (index, rings) in list(&economy["deep_rings"]).iter().enumerate() {
+        for (ring, rules) in list(rings).iter().enumerate() {
+            emit(
+                "DeepRing",
+                rules.clone(),
+                json!({ "size": index + 1, "ring": ring }),
+            );
+        }
+    }
     for (field, model) in [
         ("race", "RaceRules"),
         ("banes", "BaneRules"),

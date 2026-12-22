@@ -57,7 +57,6 @@ mod settlement {
             assert!(!crate::logic::deep::contains(key.game_id, army.coord), "Deep army has no tick");
             return None;
         };
-        let rules = crate::logic::deep_sites::rules();
         let day = crate::days::day_at_index(
             context.game.unbox(),
             crate::clock::day_unit_seconds(context.game.unbox()),
@@ -68,6 +67,7 @@ mod settlement {
         if tick <= last_tick {
             return None;
         }
+        let poison = crate::logic::deep::poison_at(key.game_id, day.index, army.coord);
         let oaths = crate::logic::progression::require(key).oaths;
         let (antidote_rank, expiry_tick) =
             match crate::logic::army_relics::effect(
@@ -79,7 +79,7 @@ mod settlement {
             None => (0, 0),
         };
         let after = crate::army_relics::deep_troops_after_ticks(
-            army.troops.count, oaths, rules.loss_per_tick, antidote_rank, last_tick, expiry_tick, tick,
+            army.troops.count, oaths, poison, antidote_rank, last_tick, expiry_tick, tick,
         );
         Some((after, tick))
     }

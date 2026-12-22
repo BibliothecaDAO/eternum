@@ -145,7 +145,7 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64
 }
 
 fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let unit = crate::clock::day_unit_seconds(context.game.unbox());
     let mut sites = array![];
     let mut guards = array![];
@@ -162,6 +162,7 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             continue;
         };
         let first = guards.len();
+        let ring = crate::logic::deep_sites::site_rules(game_id, site);
         for slot in 0..crate::rules::DEEP_GUARD_SLOTS {
             let key = GuardKey { game_id, structure_id: site_id, slot };
             let home = crate::logic::deep_garrisons::home(key);
@@ -177,9 +178,9 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             }
             let guard = crate::logic::guards::guard(key);
             assert!(guard.troops.count != 0, "empty garrison holds a Deep slot");
-            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, rules.loss_per_tick, 0);
+            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, ring.poison, 0);
             let antidote_loss = crate::army_relics::deep_loss_for_army(
-                guard.oaths, rules.loss_per_tick, guard.antidote.rank,
+                guard.oaths, ring.poison, guard.antidote.rank,
             );
             guards
                 .append(
@@ -200,10 +201,8 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             continue;
         }
         let aspect = site.aspect;
-        let (pay, amount) = if site.kind == crate::rules::DEEP_CORE {
-            (0, rules.core_per_tick)
-        } else if site.kind == crate::rules::DEEP_MINE {
-            (0, rules.mine_per_tick)
+        let (pay, amount) = if pays_resources(site.kind) {
+            (0, ring.pay)
         } else {
             (crate::deep::site_pay(rules.building_pay, site.ring), 0)
         };
@@ -222,8 +221,12 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
     }
 }
 
+fn pays_resources(kind: u8) -> bool {
+    crate::deep::is_core(kind) || crate::deep::is_mine(kind)
+}
+
 fn payouts(game_id: u32, boundary: u64) -> Payouts {
-    let altar_threshold = crate::logic::deep_sites::rules().altar_threshold;
+    let altar_threshold = crate::logic::deep_rules::rules().altar_threshold;
     let mut altars: Felt252Dict<u32> = Default::default();
     for aspect in 1_u8..5 {
         altars.insert(aspect.into(), crate::state::read().banes.altar_bars.read((game_id, aspect)));
@@ -288,10 +291,10 @@ fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> H
         let shares = shares(@held, *site);
         let (glories, contributions, payments) = if shares.is_empty() {
             (array![].span(), array![].span(), array![].span())
-        } else if *site.kind == crate::rules::DEEP_CORE || *site.kind == crate::rules::DEEP_MINE {
+        } else if pays_resources(*site.kind) {
             (array![].span(), array![].span(), crate::race::split_payment(*site.amount, shares))
         } else {
-            let fired = *site.kind == crate::rules::DEEP_ALTAR
+            let fired = crate::deep::is_altar(*site.kind)
                 && charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
             let bonus = if fired {
                 crate::logic::glory::rules().altar_fire
@@ -369,10 +372,10 @@ fn grant_resources(game_id: u32, held: Held, boundary: u64, context: ExecutionCo
     let mut owed: Felt252Dict<u128> = Default::default();
     let mut grants = array![];
     for site in held.sites {
-        if *site.kind != crate::rules::DEEP_CORE && *site.kind != crate::rules::DEEP_MINE {
+        if !pays_resources(*site.kind) {
             continue;
         }
-        let resource = if *site.kind == crate::rules::DEEP_CORE {
+        let resource = if crate::deep::is_core(*site.kind) {
             crate::resources::ESSENCE
         } else {
             crate::resources::LABOR

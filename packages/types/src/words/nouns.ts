@@ -13,7 +13,7 @@ import { type BlitzBuilding, BuildingType } from "../constants/structures";
 import type { GuardSlot } from "../constants/troops";
 import { buildingOpensAtLevel, isOnFrontierBoard } from "../constants/realmLevels";
 import { StructureType } from "../constants/structure-type";
-import { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import { troopOfResource, type TroopTier, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
 import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
@@ -175,8 +175,8 @@ export const DEEP_BEASTS = {
   foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
   core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
   mine: { name: sharedWords.deepBeastNames.mine, scale: 1.1, model: "balrog" },
-  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
-} as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
+  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
+} as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
 export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
 

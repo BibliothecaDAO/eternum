@@ -2,7 +2,7 @@ import {
   nativeBaneConstants as bane,
   nativeQuestConstants as quest,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import type { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import type { BaneId, QuestId } from "../constants/quests";
 import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
@@ -110,8 +110,8 @@ const DEEP_BEAST_NAMES = {
   foundation: "Colossus",
   core: "Warlock",
   mine: "Balrog",
-  altar: "Basilisk",
-} as const satisfies Record<(typeof deepSites)[number]["key"], string>;
+  altar: BEAST_NAMES.lich,
+} as const satisfies Record<DeepSiteFamily, string>;
 
 const DEEP_CAPTURE_LINES = {
   slew: (aspect: string, beast: string, site: string) => `(${aspect}) slew ${beast} and took ${site}`,

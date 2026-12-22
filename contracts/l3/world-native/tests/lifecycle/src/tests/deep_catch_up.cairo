@@ -1167,7 +1167,7 @@ fn two_to_three_rollover_fits_when_yesterdays_armies_occupy_every_new_site() {
         d.games,
         || {
             let spacing = crate::logic::settlement::spacing();
-            let settings = crate::logic::deep_sites::rules();
+            let settings = crate::logic::deep_rules::rules();
             let mut tiles = array![];
             for index in old_count..new_count {
                 let coord = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
@@ -1321,7 +1321,7 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
 }
 
 fn played_day_pay(game_id: u32, seed: u256) -> (u128, u128) {
-    let settings = crate::logic::deep_sites::rules();
+    let settings = crate::logic::deep_rules::rules();
     let mut glory = 0;
     let mut height = 0;
     for ring in 0_u8..3 {
@@ -1678,7 +1678,7 @@ fn assert_jump(whole: bool) {
     let spacing = crate::logic::settlement::spacing();
     let old_edge = crate::deep::to_coord(12, 12, spacing);
     battlefield_position(d, old_army, old_edge);
-    let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_sites::rules());
+    let new_site = crate::deep::site_place(crate::deep::site_slot(37), spacing, crate::logic::deep_rules::rules());
     let edge_army = ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
@@ -1863,7 +1863,7 @@ fn finishing_state(row: @FinishVector) {
                 let old = crate::logic::deep_sites::site(key).unwrap();
                 assert_eq!(old.kind, *site.kind);
                 assert_eq!(
-                    crate::deep::site_pay(crate::logic::deep_sites::rules().building_pay, old.ring), *site.amount,
+                    crate::deep::site_pay(crate::logic::deep_rules::rules().building_pay, old.ring), *site.amount,
                 );
                 state
                     .deep
@@ -1975,7 +1975,7 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!((result.winner, result.ended_at), (None, end));
             let member = crate::logic::race::member(ResourceKey { game_id, entity_id: home });
-            let center = crate::logic::deep_sites::rules().building_pay.center;
+            let center = crate::logic::deep_rules::rules().building_pay.center;
             let stage = crate::glory::stage_glory(
                 crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
             );

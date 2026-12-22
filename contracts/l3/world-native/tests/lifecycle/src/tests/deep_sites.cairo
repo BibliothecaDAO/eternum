@@ -182,7 +182,7 @@ pub fn gate(d: Deployment, game_id: u32, aspect: u8) -> crate::troops::Coord {
             let record = crate::logic::deep_sites::day_record(game_id, day).unwrap();
             let point = crate::deep::point_of(record.arrangement, record.mirror, aspect);
             crate::deep::gate(
-                record.size, point, crate::logic::settlement::spacing(), crate::logic::deep_sites::rules(),
+                record.size, point, crate::logic::settlement::spacing(), crate::logic::deep_rules::rules(),
             )
         },
     )
@@ -736,7 +736,7 @@ fn a_garrison_loses_the_rule_amount_each_tick_and_an_emptied_slot_is_released() 
     let key = deployed(d, game_id, 1, 1000);
     let home = army(d, key).owner;
     let held = seize(d, key, target, 0);
-    let rules = crate::logic::deep_sites::rules();
+    let rules = crate::logic::deep_rules::rules();
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let touch = Command::SetEntityName(crate::names::SetEntityName { entity_id: home, name: 'tick' });
     let later = (FIXTURE_START / interval + 3) * interval;
@@ -900,7 +900,7 @@ fn arrival_key_before(point: u8, origin: (i32, i32), left: (i32, i32), right: (i
 }
 
 fn start_and_tail_match_pure_arrival_order(row: @ArrivalVector, spacing: u32) {
-    let settings = crate::logic::deep_sites::rules();
+    let settings = crate::logic::deep_rules::rules();
     let origin = crate::deep::gate(*row.size, *row.point, spacing, settings);
     let gate_axial = crate::deep::to_axial(origin, spacing);
     let tiles = *row.tiles;
@@ -978,7 +978,7 @@ fn block_tile(game_id: u32, coord: crate::troops::Coord, index: u32) {
 #[test]
 fn the_first_thirty_arrivals_and_a_scattered_occupancy_match_the_vectors() {
     let (d, game_id) = setup(200);
-    let settings = crate::logic::deep_sites::rules();
+    let settings = crate::logic::deep_rules::rules();
     let spacing = crate::logic::settlement::spacing();
     let context = crate::tests::context(d.games, game_id);
     for row in arrival_vectors() {
@@ -1025,7 +1025,7 @@ fn the_first_thirty_arrivals_and_a_scattered_occupancy_match_the_vectors() {
 
 fn fill_arrival_board(game_id: u32, size: u8, point: u8, leave_last: bool) -> crate::troops::Coord {
     let spacing = crate::logic::settlement::spacing();
-    let radius: i32 = crate::deep::map_radius(crate::logic::deep_sites::rules(), size).try_into().unwrap();
+    let radius: i32 = crate::deep::map_radius(crate::logic::deep_rules::rules(), size).try_into().unwrap();
     let last = crate::deep::to_coord(if point == 0 {
         radius
     } else {
@@ -1282,7 +1282,7 @@ fn arrival_for_aspect_one(d: Deployment, game_id: u32, now: u64) -> (crate::troo
 #[test]
 fn an_arrival_passes_live_armies_around_the_gate_without_settling_them_and_reaps_a_dead_one() {
     let (d, game_id) = setup(204);
-    let loss = crate::logic::deep_sites::rules().loss_per_tick;
+    let loss = crate::logic::deep_rules::rules().loss_per_tick;
     let dying = deployed(d, game_id, 1, 3 * loss / crate::rules::RESOURCE_PRECISION);
     let gate = gate(d, game_id, 1);
     assert_eq!(army(d, dying).coord, gate);

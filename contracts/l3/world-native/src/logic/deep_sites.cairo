@@ -1,8 +1,9 @@
 pub use games_storage::deep::DeepDayRecord;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::commands::ExecutionContext;
-use crate::deep::{self, DeepBeast, DeepSettings, DeepSite, DeepSlot};
+use crate::deep::{self, DeepRingRules, DeepSite, DeepSlot};
 use crate::guards::{Guard, GuardKey};
+use crate::logic::deep_rules::{is_ranged, ring_rules, ring_sites, rules};
 use crate::resources::ResourceKey;
 
 #[cfg(not(feature: "blitz"))]
@@ -10,24 +11,8 @@ mod frontier;
 #[cfg(not(feature: "blitz"))]
 pub use frontier::{prepare_day, record_day_draw};
 
-#[cfg(feature: "blitz")]
-pub fn rules() -> DeepSettings {
-    panic!("this family has no Deep")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn rules() -> DeepSettings {
-    crate::balance::deep::DEEP_SETTINGS
-}
-
-#[cfg(feature: "blitz")]
-pub fn beast(_kind: u8) -> DeepBeast {
-    panic!("this family has no Deep")
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn beast(kind: u8) -> DeepBeast {
-    *crate::balance::deep::DEEP_BEASTS.span().at(kind.into())
+pub fn site_rules(game_id: u32, site: DeepSite) -> DeepRingRules {
+    ring_rules(size_on(game_id, site.day), site.ring)
 }
 
 pub fn site_count(size: u8) -> u8 {
@@ -46,9 +31,12 @@ pub fn day_record(game_id: u32, day: u64) -> Option<DeepDayRecord> {
     crate::state::read().deep.days.read((game_id, day))
 }
 
-pub fn size_today(game_id: u32) -> u8 {
-    let day = crate::state::read().deep.latest_day.read(game_id).expect('missing Deep day');
+pub fn size_on(game_id: u32, day: u64) -> u8 {
     day_record(game_id, day).expect('missing Deep day record').size
+}
+
+pub fn size_today(game_id: u32) -> u8 {
+    size_on(game_id, crate::state::read().deep.latest_day.read(game_id).expect('missing Deep day'))
 }
 
 pub fn is_ready(game_id: u32, day: u64) -> bool {
@@ -95,7 +83,7 @@ pub fn dispatcher(game_id: u32) -> crate::deep::IDeepSitesLibraryDispatcher {
 }
 
 pub fn beast_size(key: ResourceKey) -> u128 {
-    beast(site(key).expect('missing Deep site').kind).count
+    site_rules(key.game_id, site(key).expect('missing Deep site')).guard
 }
 
 #[cfg(feature: "blitz")]
@@ -189,7 +177,7 @@ impl DayKindsImpl of DayKindsTrait {
         if self.ring != Some(slot.ring) {
             self.ring = Some(slot.ring);
             let draw = deep::ring_draw(self.root, self.game_id, slot.ring, self.day);
-            self.kinds = deep::ring_kinds(draw, self.size, slot.ring);
+            self.kinds = deep::ring_kinds(draw, ring_sites(self.size, slot.ring));
         }
         let position = deep::ring_position(self.size, slot);
         *self.kinds.at(position.into())
@@ -202,17 +190,16 @@ pub fn hold(key: ResourceKey, aspect: u8) {
 
 fn reset_beast(key: ResourceKey, value: DeepSite, timestamp: u64) {
     write_site(key, value);
-    let guard = beast(value.kind);
     crate::logic::guards::GuardState::save(
         GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 },
         Guard {
             troops: crate::troops::Troops {
-                category: if guard.bow {
+                category: if is_ranged(value.kind) {
                     crate::troops::TroopType::Archer
                 } else {
                     crate::troops::TroopType::Knight
                 },
-                count: guard.count,
+                count: site_rules(key.game_id, value).guard,
                 stamina: crate::troops::Stamina { amount: 0, settled_at: timestamp.try_into().unwrap(), remainder: 0 }
                     .into(),
                 ..Default::default(),

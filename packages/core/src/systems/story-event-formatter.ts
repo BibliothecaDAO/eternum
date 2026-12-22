@@ -998,7 +998,7 @@ function deepCaptureLine(
   const player = nameOwner(payload.new_owner, components, resolvePlayerName) ?? "";
   const line =
     holder === undefined
-      ? sharedWords.deepCaptureLines.slew(aspectName(taker), DEEP_BEASTS[kind.key].name, kind.name)
+      ? sharedWords.deepCaptureLines.slew(aspectName(taker), DEEP_BEASTS[kind.family].name, kind.name)
       : sharedWords.deepCaptureLines.seized(aspectName(taker), kind.name, aspectName(holder));
   return `${player} ${line}`;
 }
