@@ -107,7 +107,10 @@ export const RoomWindow = ({
     return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), composer()];
   };
 
-  useSmallWindow(links.asked ?? chatWindow({ name: room.label, close: onClose, head: tabs, list: list(), foot }));
+  useSmallWindow(
+    links.asked ??
+      chatWindow({ title: words.chat.chat, name: room.label, close: onClose, head: tabs, list: list(), foot }),
+  );
   return null;
 };
 

@@ -58,6 +58,10 @@ export const answerLabChat = ({
     }
     send(data: string) {
       const sent = JSON.parse(data) as { type: string; payload: Omit<DirectMessage, "id" | "senderId" | "createdAt"> };
+      if (sent.type === "direct:read") {
+        const read = conversations.find(({ thread }) => thread.id === sent.payload.threadId);
+        if (read) this.#emit({ type: "direct:thread", thread: { ...read.thread, unreadCounts: {} } });
+      }
       if (sent.type !== "direct:message") return;
       const createdAt = new Date().toISOString();
       const { threadId, recipientId } = sent.payload;

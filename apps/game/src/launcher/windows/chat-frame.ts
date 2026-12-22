@@ -37,20 +37,22 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
 };
 
 export const chatWindow = ({
-  name,
+  title,
+  name = title,
   close,
   head,
   list,
   foot,
 }: {
-  name: string;
+  title: string;
+  name?: string;
   close: () => void;
-  head: () => UiNode;
+  head?: () => UiNode;
   list: UiChildren;
   foot: () => UiChildren;
 }): SmallWindow =>
   smallWindow({
-    title: words.chat.chat,
+    title,
     close,
     body: (_, height) => {
       const most = Math.min(MOST_HEIGHT, height);
@@ -60,7 +62,7 @@ export const chatWindow = ({
         scroll: {},
         element: { tag: "ul", label: name },
       });
-      return [column([head(), lines, ...foot()], { gap: 12, maxHeight: most })];
+      return [column([head?.(), lines, ...foot()], { gap: 12, maxHeight: most })];
     },
   });
 

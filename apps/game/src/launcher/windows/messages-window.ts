@@ -59,6 +59,15 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
     ];
   };
 
-  useSmallWindow(chatWindow({ name: words.chat.messages, close: onClose, head: tabs, list: list(), foot: () => [] }));
+  useSmallWindow(
+    chatWindow({
+      title: words.chat.chat,
+      name: words.chat.messages,
+      close: onClose,
+      head: tabs,
+      list: list(),
+      foot: () => [],
+    }),
+  );
   return null;
 };

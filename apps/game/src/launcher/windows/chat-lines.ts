@@ -20,6 +20,7 @@ export interface ChatPlayer {
 
 export interface ChatLine {
   id: string;
+  senderId: string;
   day?: string;
   from?: ChatPlayer & { time: string };
   quote?: { name: string; excerpt: string };

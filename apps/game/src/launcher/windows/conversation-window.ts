@@ -1,38 +1,27 @@
 import { useState } from "react";
 
-import { button, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import type { UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
 import { useConversation } from "@/ui/features/social/realtime-chat/hooks/use-conversation";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
-import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { computeDateSeparators, startsRun } from "@/ui/features/social/realtime-chat/model/message-grouping";
 import { placeOf } from "@/ui/features/social/realtime-chat/model/place";
 import { replyMetadata, replyOf } from "@/ui/features/social/realtime-chat/model/reply";
 import type { DirectMessage } from "@/ui/features/social/realtime-chat/model/types";
 
-import { chatLine, chatWindow, historyFailure, useChatTabs } from "./chat-frame";
+import { chatLine, chatWindow, historyFailure } from "./chat-frame";
 import { type ChatLine, chatLines, type ChatPlayer, sentAt } from "./chat-lines";
 import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
 import { useSmallWindow } from "./window-slot";
 
-export const ConversationWindow = ({
-  threadId,
-  rooms,
-  onClose,
-}: {
-  threadId: string;
-  rooms: readonly ChatRoom[];
-  onClose: () => void;
-}) => {
+export const ConversationWindow = ({ threadId, onClose }: { threadId: string; onClose: () => void }) => {
   const chat = useConversation(threadId);
   const online = useRealtimeChatSelector((state) => state.onlinePlayers);
   const people = useChatPeople();
   const links = useLinkQuestion();
-  const tabs = useChatTabs(rooms, null);
   const mute = useMute(chat.other ?? "");
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
@@ -58,21 +47,6 @@ export const ConversationWindow = ({
       ),
   });
 
-  const head = (): UiBox =>
-    column(
-      [
-        tabs(),
-        row(
-          [
-            text(otherName, TYPE.strong, TONE.gold, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
-            button(mute.muted ? words.chat.unmute : words.chat.mute, mute.toggle, { size: "small" }),
-          ],
-          { gap: 8, align: "center" },
-        ),
-      ],
-      { gap: 8 },
-    );
-
   const list = (): UiChildren => {
     if (!chat.thread) return [chatLine(words.chat.loading)];
     const { historyError, isFetchingHistory, lastFetchedCursor } = chat.thread;
@@ -87,7 +61,8 @@ export const ConversationWindow = ({
         me: null,
         opened: openedId,
         open: (id) => setOpenedId((now) => (now === id ? null : id)),
-        actionsOf: ({ id }) => ({
+        actionsOf: ({ id, senderId }) => ({
+          mute: senderId === chat.other ? mute : undefined,
           reply: () => {
             setAnsweredId(id);
             setOpenedId(null);
@@ -100,7 +75,7 @@ export const ConversationWindow = ({
 
   const foot = (): UiChildren => [chat.typing > 0 && chatLine(words.chat.typing(chat.typing)), composer()];
 
-  useSmallWindow(links.asked ?? chatWindow({ name: otherName, close: onClose, head, list: list(), foot }));
+  useSmallWindow(links.asked ?? chatWindow({ title: otherName, close: onClose, list: list(), foot }));
   return null;
 };
 
@@ -112,6 +87,7 @@ const conversationLines = (messages: readonly DirectMessage[], playerOf: (id: st
     const starts = days.has(index) || startsRun(messages[index - 1], { senderId, createdAt, replies: reply !== null });
     return {
       id,
+      senderId,
       day: days.get(index),
       from: starts ? { ...playerOf(senderId), time: sentAt(createdAt) } : undefined,
       quote: reply ? { name: playerOf(reply.playerId).name, excerpt: reply.excerpt } : undefined,

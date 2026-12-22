@@ -13,7 +13,7 @@ import { switchNode } from "./window-kit";
 
 const FACE = 38;
 
-export type SettingsPart = "name" | "sign-in" | "alerts" | "devices" | "sign-out" | "deletion";
+export type SettingsPart = "name" | "sign-in" | "alerts" | "devices" | "news" | "sign-out" | "deletion";
 
 export interface SettingsPlayer {
   name: string | null;
@@ -31,7 +31,6 @@ interface SettingsMenu {
   signIn: () => void;
   open: (part: SettingsPart) => void;
   openGuide: () => void;
-  openNews: () => void;
   close: () => void;
 }
 
@@ -62,7 +61,7 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow =>
         lead: "news",
         title: words.app.whatsNew,
         mark: view.newsUnread ? badge({ label: words.chat.unread }) : undefined,
-        press: view.openNews,
+        press: () => view.open("news"),
         opens: true,
       }),
       view.player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),

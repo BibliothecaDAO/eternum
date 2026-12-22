@@ -7,15 +7,11 @@ import type { Painting } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { ageOf } from "../play/ages";
-import { PATCH_KINDS, PATCH_MODES, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
+import { PATCH_KINDS, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
 
 /** A section's name and painting: All modes on the app's landscape, a mode on its age's. */
 const patchSection = (mode: PatchMode): { name: string; painting: Painting } =>
   mode === "all" ? { name: words.news.allModes, painting: "brooding-plains" } : ageOf(mode);
-
-/** The sections a release changed, in their order. */
-export const changedSections = (note: PatchNote): PatchMode[] =>
-  PATCH_MODES.filter((mode) => note.modes[mode].length > 0);
 
 export const PatchHead = ({ note }: { note: PatchNote }) => (
   <header className="flex flex-col gap-1">

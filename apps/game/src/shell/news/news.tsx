@@ -8,8 +8,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { PageFrame } from "../frame/page-frame";
 import { patchNotes } from "../generated/patch-notes";
 import { markNewestNoteRead, useNewestNoteRead } from "./newest-note";
-import type { PatchNote } from "./patch-note";
-import { changedSections, PatchHead, PatchSection } from "./patch-notes";
+import { changedSections, type PatchNote } from "./patch-note";
+import { PatchHead, PatchSection } from "./patch-notes";
 
 export const WhatsNewPage = () => {
   const read = useNewestNoteRead();

@@ -22,7 +22,7 @@ export const ChatWindow = ({ onClose }: { onClose: () => void }) => {
 
 const PlayerChat = ({ onClose }: { onClose: () => void }) => {
   const rooms = useAppChatRooms();
-  const { showRoom } = useRealtimeChatActions();
+  const { showRoom, showMessages } = useRealtimeChatActions();
   const { view, zoneId, conversation, strayRoom } = useShownPlace(rooms);
   useChatPage();
   useChatShown();
@@ -30,8 +30,7 @@ const PlayerChat = ({ onClose }: { onClose: () => void }) => {
     if (strayRoom && rooms[0]) showRoom(rooms[0].zoneId);
   }, [showRoom, rooms, strayRoom]);
 
-  if (conversation)
-    return <ConversationWindow key={conversation} threadId={conversation} rooms={rooms} onClose={onClose} />;
+  if (conversation) return <ConversationWindow key={conversation} threadId={conversation} onClose={showMessages} />;
   const room = view.kind === "room" && rooms.find((each) => each.zoneId === zoneId);
   if (room) return <RoomWindow key={room.zoneId} room={room} rooms={rooms} onClose={onClose} />;
   return <MessagesWindow rooms={rooms} onClose={onClose} />;

@@ -21,12 +21,13 @@ interface SmallWindowOptions {
   close: () => void;
   body: (width: number, height: number) => UiChildren;
   gap?: number;
+  actions?: UiChildren;
 }
 
 const widthIn = ({ width, phone }: UiPageSize): number =>
   phone ? width - PAGE_MARGIN : Math.min(WINDOW_WIDTH, width - PAGE_MARGIN);
 
-export const smallWindow = ({ title, close, body, gap = 12 }: SmallWindowOptions): SmallWindow => ({
+export const smallWindow = ({ title, close, body, gap = 12, actions }: SmallWindowOptions): SmallWindow => ({
   close,
   dialog: (size) => {
     const width = widthIn(size);
@@ -35,6 +36,7 @@ export const smallWindow = ({ title, close, body, gap = 12 }: SmallWindowOptions
       title,
       closing: { label: words.close, iconUrl: iconUrl("close"), close },
       body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
+      actions,
       width,
       maxHeight,
     });

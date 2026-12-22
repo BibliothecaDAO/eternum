@@ -1,6 +1,5 @@
 import type { Session } from "@realms-world/identity";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { DOCS_ADDRESS } from "@/config/app-address";
 import {
@@ -13,7 +12,6 @@ import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
 import { useRealmsPlayer } from "@/shell/herald";
 import { useNewestNoteRead } from "@/shell/news/newest-note";
-import { WHATS_NEW_PATH } from "@/shell/news/news-route";
 import { type AlertSettings, useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { words } from "@/ui/design-system/kit/words";
@@ -21,6 +19,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { AlertsWindow } from "./alerts-window";
 import { DeletionWindow } from "./deletion-window";
 import { DevicesWindow } from "./devices-window";
+import { NewsWindow } from "./news-window";
 import { ProfileWindow } from "./profile-window";
 import { settingsMenu, type SettingsPart, type SettingsPlayer } from "./settings-menu";
 import { SignInMethodsWindow } from "./sign-in-methods-window";
@@ -38,6 +37,7 @@ export const SettingsWindow = ({
 }) => {
   const [part, setPart] = useState(opensAt);
   const identity = useIdentitySession();
+  if (part === "news") return <NewsWindow onClose={() => setPart("menu")} />;
   if (identity.status !== "signed-in") return <SettingsMenu player={null} open={setPart} onClose={onClose} />;
   return <PlayerSettings session={identity.session} part={part} open={setPart} onClose={onClose} />;
 };
@@ -49,7 +49,7 @@ const PlayerSettings = ({
   onClose,
 }: {
   session: Session;
-  part: SettingsPart | "menu";
+  part: Exclude<SettingsPart, "news"> | "menu";
   open: (part: SettingsPart | "menu") => void;
   onClose: () => void;
 }) => {
@@ -110,7 +110,6 @@ const SettingsMenu = ({
   open: (part: SettingsPart) => void;
   onClose: () => void;
 }) => {
-  const navigate = useNavigate();
   const signIn = useRequestSignIn();
   const music = useAppMusic();
   const newsRead = useNewestNoteRead();
@@ -123,7 +122,6 @@ const SettingsMenu = ({
       signIn: () => signIn(),
       open,
       openGuide: () => void window.open(DOCS_ADDRESS, "_blank", "noopener,noreferrer"),
-      openNews: () => navigate(WHATS_NEW_PATH),
       close: onClose,
     }),
   );
