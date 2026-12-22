@@ -9,7 +9,7 @@ import { accountIdentity, type Keys } from "../chain";
 import { requireCloudflareResources, setUpDirectory } from "../cloudflare";
 import { seconds, validateInputs, type SeasonDates } from "../dates";
 import { PublicError } from "../errors";
-import { existingAssets } from "../ledger";
+import { existingAssets, hasEveryAsset } from "../ledger";
 import { currentSecrets, identityInputSecrets, Platform, workers, workerSecrets, type Secrets } from "../platform";
 import { setUpInputs } from "../private-steps";
 import type { PrivateStore } from "../private-store";
@@ -128,8 +128,7 @@ function requirePins() {
 }
 
 function requireAssets(target: Target) {
-  const { ledger, lords, chests, cosmetics } = existingAssets(target);
-  if (!ledger || !lords || !chests || !cosmetics) throw new PublicError("it lacks a contract the season uses");
+  if (!hasEveryAsset(existingAssets(target))) throw new PublicError("it lacks a contract the season uses");
 }
 
 function requireNextSeason(inputs: Inputs, target: Target) {

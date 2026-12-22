@@ -643,3 +643,30 @@ test("the live client carries the board only when a file its first page leads to
   expect(await clientCarries(marks, siteOf({ ...shell, "/assets/unused-3.js": board }))).toBe(false);
   await expect(clientCarries(marks, siteOf({}))).rejects.toThrow("names no client file");
 });
+
+test("unlist ends only once the directory stops answering with the chain it was told to drop", async () => {
+  const seen: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    fetch: (request) => {
+      seen.push(`${request.method} ${new URL(request.url).pathname}`);
+      if (request.method === "DELETE") return Response.json({});
+      return Response.json({ shard: seen.length < 4 ? { chainId: "0x1" } : null });
+    },
+  });
+  try {
+    const run = Bun.spawn(["bun", "--no-env-file", "deploy/first/season-change/unlist.ts", server.url.origin], {
+      cwd: root,
+      env: { ...process.env, OPERATOR_TOKEN: "token" },
+    });
+    expect(await run.exited).toBe(0);
+    expect(seen).toEqual([
+      "DELETE /api/directory/shard",
+      "GET /api/directory",
+      "GET /api/directory",
+      "GET /api/directory",
+    ]);
+  } finally {
+    await server.stop(true);
+  }
+});

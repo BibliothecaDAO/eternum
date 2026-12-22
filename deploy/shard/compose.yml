@@ -128,6 +128,7 @@ services:
       madara: { condition: service_started }
       postgres: { condition: service_healthy }
   rpc:
+    init: true
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
     entrypoint: ["/bin/sh", "-ec", "set -a; . /config/proxy.env; exec bun /app/read-rpc.js"]
