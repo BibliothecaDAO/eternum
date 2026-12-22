@@ -46,7 +46,7 @@ is refused: redeploy the shard before its final copy. Verify then asks: the copy
 the captured head), the stack's RPC refuses a write now, and no block after the captured head holds a transaction.
 Blocks keep coming (the node seals empty ones), but none of them changed the game.
 
-Compare holds a copy in service beside the shard (deploy/athanor/scripts/beside.py) to it, row by row, once both are
+Compare holds a copy in service beside the shard (deploy/athanor/scripts/final_copy.py) to it, row by row, once both are
 closed to writes; it exits non-zero on any difference.
 
 Restore puts a copy whose restore test passed back where the shard's services read it: DATA_DIR, the database's volume

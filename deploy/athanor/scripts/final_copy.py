@@ -1,13 +1,13 @@
-"""Keep an environment's chain running beside the one that takes its place.
+"""An environment's chain, from its last write to a proven copy that runs on beside the chain that takes its place.
 
-    beside.py start dev|production /opt/athanor/backups/NAME
-    beside.py compare dev|production /opt/athanor/backups/NAME
-    beside.py remove dev|production
+    final_copy.py close|reopen|remove dev|production
+    final_copy.py take|start|compare dev|production /opt/athanor/backups/NAME
 
-Start brings the copy into service as a second shard, on ports of its own and closed to writes; the environment's own
-shard is not touched. Compare holds the copy to that shard row by row (deploy/shard/backup.py) and keeps the answer in
-its run directory. Remove deletes the copy and nothing else. Each is safe to run again; start continues a run that
-stopped, and still does once the environment's own shard is gone.
+Close refuses every write and keeps the reads, reopen lifts it. Take captures the closed shard, proves the copy
+restores, verifies it and, on production, sends it encrypted to the bucket. Start brings that copy into service as a
+second shard, on ports of its own and closed to writes. Compare holds it to the environment's own shard row by row
+and keeps the answer in the copy's run directory. Remove deletes the running copy and nothing else, never the backup.
+Each is safe to run again; start continues a run that stopped, and still does once the environment's own shard is gone.
 """
 import json
 from pathlib import Path
@@ -20,23 +20,43 @@ import shard
 from restore import refusal
 from teardown import is_backup
 
-USAGE = "Beside takes start or compare with dev or production and a backup under /opt/athanor/backups, or remove with dev or production"
+USAGE = ("Final copy takes close, reopen or remove with dev or production, or take, start or compare with dev or production "
+         "and a backup under /opt/athanor/backups")
 PORTS = {"HERALD_PORT": 18081, "RPC_PORT": 18080}
 SETTINGS = ("compose.yml", ".env")
+BUCKET = ("/etc/shard-backup/bucket.json", "/etc/shard-backup/owner.pub")
+WITHOUT_BACKUP, WITH_BACKUP = ("close", "reopen", "remove"), ("take", "start", "compare")
 
 
 def parse_arguments(arguments):
     action, environment, *backup = arguments if len(arguments) > 1 else (None, None)
     if environment in ("dev", "production"):
-        if action == "remove" and not backup:
+        if action in WITHOUT_BACKUP and not backup:
             return action, environment, None
-        if action in ("start", "compare") and len(backup) == 1 and is_backup(backup[0]):
+        if action in WITH_BACKUP and len(backup) == 1 and is_backup(backup[0]):
             return action, environment, Path(backup[0])
     raise ValueError(USAGE)
 
 
 def beside_directory(original):
     return original.with_name(f"{original.name}-beside")
+
+
+def close(original, _directory, _backup):
+    return backup_tool("quiesce", shard.run_identity(original)["project"])
+
+
+def reopen(original, _directory, _backup):
+    return backup_tool("reopen", shard.run_identity(original)["project"])
+
+
+def take(original, _directory, backup):
+    project = shard.run_identity(original)["project"]
+    backup_tool("keep", project, str(original / "data"), str(backup))
+    verified = backup_tool("verify", project, str(backup))
+    if original == Path(deploy.environment_target("production")["runDirectory"]):
+        backup_tool("send", str(backup), *BUCKET)
+    return {"backup": str(backup), **verified}
 
 
 def start(original, directory, backup):
@@ -89,7 +109,7 @@ def backup_tool(command, *arguments):
     return json.loads(done.stdout)
 
 
-ACTIONS = {"start": start, "compare": compare, "remove": remove}
+ACTIONS = {"close": close, "reopen": reopen, "take": take, "start": start, "compare": compare, "remove": remove}
 
 
 def run(arguments):
@@ -99,7 +119,7 @@ def run(arguments):
         print(json.dumps(ACTIONS[action](original, beside_directory(original), backup)))
         return 0
     except Exception as error:
-        print(json.dumps(deploy.failure_report(error, f"{action} the copy beside")))
+        print(json.dumps(deploy.failure_report(error, f"final copy {action}")))
         return 1
 
 
