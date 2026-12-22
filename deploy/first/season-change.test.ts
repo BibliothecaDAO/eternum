@@ -55,6 +55,7 @@ class Season {
     calendarSeason: null,
     proofPassed: false,
     copyRemoved: false,
+    sitePublished: false,
     playersNamed: false,
   };
   readonly change: Change = {
@@ -130,6 +131,7 @@ class Season {
     }),
     record: (what: NonNullable<ChangeStep["record"]>) => {
       if (what === "proof") this.facts.proofPassed = true;
+      else if (what === "site") this.facts.sitePublished = true;
       else if (what === "players") this.facts.playersNamed = true;
       else this.facts.copyRemoved = true;
     },
@@ -228,6 +230,15 @@ test("the next chain is not made if the node lost its setting on the way", async
   season.facts.nodeFlushes = false;
   await expect(season.run("chain")).rejects.toThrow("The next step is node, not chain");
   expect(season.facts.box.chain).toBe(null);
+});
+
+test("a publish that broke off after its services is run again, though the guardian already answers", async () => {
+  const season = new Season();
+  await season.runUntil("site");
+  season.guardian = true;
+  await expect(season.run("players")).rejects.toThrow("The next step is site, not players");
+  expect(await season.run("site")).toBe(true);
+  expect(await season.run("players")).toBe(true);
 });
 
 test("nothing is copied while the relay still owes or holds a payment", async () => {

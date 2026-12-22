@@ -45,6 +45,7 @@ export interface ChangeFacts {
   calendarSeason: number | null;
   proofPassed: boolean;
   copyRemoved: boolean;
+  sitePublished: boolean;
   playersNamed: boolean;
   carried: (part: CarryPart) => Promise<boolean>;
 }
@@ -63,7 +64,7 @@ export interface ChangeStep {
   commands: Command[];
   dryRun?: Command[];
   approve?: () => Approval;
-  record?: "proof" | "copy-removed" | "players";
+  record?: "proof" | "copy-removed" | "players" | "site";
 }
 
 export interface Approval {
@@ -260,13 +261,14 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "site",
       does: "The site and its services know the new chain",
       wayBack: "publish the earlier commit",
-      look: async ({ guardianServes }) =>
+      look: async ({ sitePublished, guardianServes }) =>
         look(
-          await guardianServes(),
-          `the guardian answers for ${target.chainName}`,
-          `no guardian for ${target.chainName}`,
+          sitePublished && (await guardianServes()),
+          `published whole, and the guardian answers for ${target.chainName}`,
+          "not published whole",
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+      record: "site",
     },
     {
       id: "players",

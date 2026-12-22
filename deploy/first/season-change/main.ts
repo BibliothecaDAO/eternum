@@ -89,6 +89,7 @@ async function readFacts({ target, ...change }: Change, store: PrivateStore): Pr
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
     proofPassed: progress.proof !== undefined,
     copyRemoved: progress["copy-removed"] !== undefined,
+    sitePublished: progress.site !== undefined,
     playersNamed: progress.players !== undefined,
     carried: (part) => isCarried(change, store, part),
   };
