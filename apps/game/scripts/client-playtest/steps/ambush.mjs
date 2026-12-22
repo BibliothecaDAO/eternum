@@ -2,7 +2,7 @@ import { completed, failed } from "../evidence.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { exploreBesideArmy, HUD_WORDS, inScene, openTheFeed, PICKED_ARMY } from "./shared.mjs";
-import { labDayTurnSteps, RECORDED_DAY_2 } from "./day-turn.mjs";
+import { readTheDaySummary } from "./day-turn.mjs";
 
 const ENDS = ["survived", "won", "lost"];
 
@@ -122,7 +122,13 @@ async function shareTheDay({ browser }) {
 }
 
 export const LAB_AMBUSHED_DAY_STEPS = [
-  ...labDayTurnSteps(RECORDED_DAY_2).slice(0, 2),
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "day-summary",
+    play: readTheDaySummary,
+    watchMs: 0,
+    verify: ({ played }) => (played.card ? completed(played) : failed("the day's summary did not open", played)),
+  },
   {
     name: "share-the-day",
     play: shareTheDay,

@@ -43,7 +43,7 @@ const DAY_END_STATE = `JSON.stringify({
   camera: window.__eternumMapSelection?.camera ?? null,
 })`;
 
-async function readTheDaySummary({ browser }) {
+export async function readTheDaySummary({ browser }) {
   return readUntil(
     () => browser.read(DAY_END_STATE),
     (shown) => shown.card !== null,

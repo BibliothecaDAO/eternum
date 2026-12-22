@@ -114,13 +114,13 @@ const foeStanding = (chain: NativeFactStore, { site, tile, guard, guardAfter }: 
   siteAt(chain, tile, { ...guard, count: guardAfter }, StructureType.Camp).map(({ model, key, value }) => ({
     model,
     key: `${key}${site.toString(16)}`,
-    value: { ...value, [model === "Guard" ? "structure_id" : "entity_id"]: String(site) },
+    value: { ...(value as object), [model === "Guard" ? "structure_id" : "entity_id"]: String(site) },
   }));
 
 const campCleared = (chain: NativeFactStore, { army, site, tile, player, now }: Ambush): LabFact[] => {
   const reward = { resource_type: ResourcesIds.Essence, amount: CAMP_PAY };
   const essence = { game_id: 1, entity_id: army.owner, resource_type: ResourcesIds.Essence };
-  const held = chain.require("ResourceBalance", essence);
+  const held = chain.get("ResourceBalance", essence)?.balance ?? 0n;
   return [
     {
       model: "ExpeditionSite",
@@ -137,8 +137,8 @@ const campCleared = (chain: NativeFactStore, { army, site, tile, player, now }: 
     },
     {
       model: "ResourceBalance",
-      key: chain.wireKeyOf("ResourceBalance", essence)!,
-      value: wire({ ...held, balance: held.balance + CAMP_PAY }),
+      key: chain.wireKeyOf("ResourceBalance", essence) ?? `0xe55e${site.toString(16)}`,
+      value: wire({ ...essence, balance: held + CAMP_PAY }),
     },
     {
       model: "StoryEvent",
