@@ -107,12 +107,20 @@ export {
   type BoonDay,
   type BoonKind,
 } from "./views/boons";
+export { BOON_PACK_MODELS, readBoonPackDay } from "./views/boon-pack";
+export { CURRENT_SEASON_MODELS, currentSeasonIn } from "./views/current-season";
 export { readSiteReward } from "./views/site-effects";
 export {
   BEST_VALUE_PACK,
+  boonPackClaim,
   directShopTargetCents,
   isOnceOnlyShopPack,
+  isPackForSale,
   isShopPackId,
+  needsBlitzSeason,
+  readPackClaim,
+  SEASON_CLAIMED_PACKS,
+  shopOfferState,
   shopItemKindsFor,
   shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
@@ -124,7 +132,10 @@ export {
   SHOP_ITEM_PRICE,
   SHOP_PACKS,
   SHOP_PACK_IDS,
+  type PackClaim,
+  type PackForSale,
   type ShopItemKind,
   type ShopPackId,
+  type ShopStanding,
 } from "./views/shop";
 export { GUARD_MODELS } from "../utils/army";

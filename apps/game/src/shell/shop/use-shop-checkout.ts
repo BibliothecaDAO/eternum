@@ -8,6 +8,7 @@ import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { invalidateWalletBalances } from "../value/token-balance";
 import type { ShopGameRef } from "./fragment-payment";
 import type { ShopOrder } from "./fragments-route";
+import { rereadMomentPacks } from "./open-moment-packs";
 import {
   forgetPaymentInFlight,
   keepPaymentInFlight,
@@ -140,6 +141,7 @@ export function useShopCheckout({
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
     void invalidateWalletBalances(queryClient);
+    void rereadMomentPacks(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
   }, [account, queryClient, awaitDirectoryBlock]);
 

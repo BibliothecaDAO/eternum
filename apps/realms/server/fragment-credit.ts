@@ -1,4 +1,5 @@
 import { isShopRelayRefusal } from "@realms-world/identity";
+import type { nativeOffers } from "../../../contracts/l3/world-native/schema/balance.gen";
 
 import type { IdentityEnv } from "./env";
 import { json } from "./http";
@@ -24,7 +25,10 @@ export interface PackCredit {
   realmsId: string;
   id: string;
   packId: string;
+  boonDay?: number;
 }
+
+export type FirstPurchaseGift = Pick<PackCredit, "chainId" | "gameId" | "realmsId">;
 
 export interface DirectSealGrant {
   chainId: string;
@@ -130,8 +134,24 @@ export const creditFragmentsOf =
 
 export const creditPackOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  ({ chainId, gameId, realmsId, id, packId }: PackCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditPack({ chainId, gameId, realmsId, id, packId }));
+  ({ chainId, gameId, realmsId, id, packId, boonDay }: PackCredit): Promise<Response> =>
+    relayResponse(() =>
+      env.VALUE_RELAY.creditPack({
+        chainId,
+        gameId,
+        realmsId,
+        id,
+        packId,
+        ...(boonDay === undefined ? {} : { boonDay }),
+      }),
+    );
+
+const FIRST_PURCHASE_GIFT = "FirstPurchaseGift" satisfies keyof typeof nativeOffers;
+
+export const creditFirstPurchaseGiftOf =
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
+  (gift: FirstPurchaseGift): Promise<Response> =>
+    creditPackOf(env)({ ...gift, id: `first-purchase:${gift.realmsId}`, packId: FIRST_PURCHASE_GIFT });
 
 export const grantDirectSealOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>

@@ -1,6 +1,6 @@
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
 import { formatDate, formatDollars } from "@bibliothecadao/types";
-import { SHOP_PACK_IDS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { isPackForSale } from "@bibliothecadao/eternum/game-client";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -30,13 +30,11 @@ export const creditRowsOf = (
   games: readonly DirectoryGame[],
 ): AccountHistoryRow[] => [...credits.flatMap((credit) => creditRow(credit, games)), ...redeemed.map(redeemedRow)];
 
-const isShopPackId = (packId: string): packId is ShopPackId => (SHOP_PACK_IDS as readonly string[]).includes(packId);
-
 const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
   if (target.kind === "fragments") return target.fragments;
   const gift = target.gift ? { gift: true as const } : {};
   if (target.kind === "seal") return { kind: "seal", ...gift };
-  return isShopPackId(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
+  return isPackForSale(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
 };
 
 const purchaseRow = (purchase: AccountPurchase): PurchaseRow[] => {
@@ -64,7 +62,7 @@ const gameNameOf = (games: readonly DirectoryGame[], credit: AccountCredit) => {
 const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
   if (credit.kind === "seal") return { kind: "seal" };
   if (credit.kind === "pack")
-    return credit.packId && isShopPackId(credit.packId) ? { kind: "pack", packId: credit.packId } : null;
+    return credit.packId && isPackForSale(credit.packId) ? { kind: "pack", packId: credit.packId } : null;
   return credit.codeKind ? CODE_PURCHASES[credit.codeKind] : null;
 };
 

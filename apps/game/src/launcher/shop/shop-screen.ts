@@ -181,6 +181,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
     inPanel: true,
     key: packId,
     title: words.shop.packs[packId],
+    line: packId === "Boon" ? words.shop.closesWithBoon : undefined,
     pictureUrl: shopPackArt(packId),
     pictureSize,
     corner: percent === null || owned ? undefined : badge({ word: words.shop.saveBadge(percent), tint: "good" }),

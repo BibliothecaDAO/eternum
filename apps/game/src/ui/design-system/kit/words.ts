@@ -25,7 +25,7 @@ import {
   type BoonKind,
   type QuestBonusSource,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KINDS,
@@ -422,7 +422,12 @@ const SHOP_PACK_WORDS = {
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
   SwordsShields5: "Swords and Shields",
-} as const satisfies Record<ShopPackId, string>;
+  City: "City Pack",
+  Kingdom: "Kingdom Pack",
+  Empire: "Empire Pack",
+  Boss: "Boss Pack",
+  Boon: "Boon Pack",
+} as const satisfies Record<PackForSale, string>;
 const VEIL_BOSS = structureName(StructureType.VeilBoss);
 const FRIEND_REWARD = formatCount(FRIEND_FRAGMENTS, sharedWords.fragments);
 
@@ -1467,6 +1472,7 @@ const SHOP_WORDS = {
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
+  closesWithBoon: "Closes when the Boon ends.",
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
   giftPass: `Gift ${sharedWords.ancientSeal}`,
@@ -1617,6 +1623,7 @@ const FRAGMENTS_PAGE_WORDS = {
     refund_due: "This payment couldn't be delivered as bought, so it will be refunded.",
     quote_expired: "The price expired. Choose again.",
     quote_paid: "This price was already paid.",
+    offer_not_open: "Not unlocked yet.",
     transaction_used: `That payment already bought ${sharedWords.fragments.other}.`,
     unknown_quote: "This price expired. Choose again.",
     swap_returned: "This payment did not go through. Anything sent goes back to your wallet.",

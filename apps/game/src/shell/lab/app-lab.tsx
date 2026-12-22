@@ -27,10 +27,11 @@ import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
+import { momentSnapshot } from "./lab-moment-rows";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
-import { directShopTargetCents, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { directShopTargetCents, type PackForSale } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "@/launcher/results-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
@@ -50,6 +51,7 @@ import {
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
   LAB_CONVERSATIONS,
+  LAB_MOMENTS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
@@ -384,7 +386,8 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
   const history = LAB_SEASON_HISTORY[screen];
-  const readsRows = field !== null || history !== undefined || screen === "blitz-results-lead";
+  const readsRows =
+    field !== null || history !== undefined || screen === "blitz-results-lead" || screen === "season-running";
   const answers: Record<string, (url: URL, method: string) => Response> = {
     "/api/directory": () => json({ shard: !readsRows ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
@@ -415,6 +418,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
     answers["/games/1/history"] = () =>
       json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null });
   }
+  if (screen === "season-running") answers["/games/1/snapshot"] = (url) => json(momentSnapshot(LAB_MOMENTS, url));
   if (field !== null) answers["/games/1/leaderboard"] = () => json(labFrontierBoard(field, boardReads++));
   window.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
@@ -484,7 +488,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
           ? purchase * FRAGMENT_CENTS
           : purchase.kind === "seal"
             ? directShopTargetCents({ kind: "seal" })
-            : directShopTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
+            : directShopTargetCents({ kind: "pack", packId: purchase.packId as PackForSale });
       const fragments = typeof purchase === "number" ? purchase : 0;
       const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
       const split = splitLordsPayment(LAB_FRAGMENT_QUOTE, total);
