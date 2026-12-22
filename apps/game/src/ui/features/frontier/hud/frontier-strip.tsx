@@ -27,6 +27,7 @@ export const useStoreReadings = (
       limit: store?.limit,
       filled: store?.filled,
       perHour: store?.perHour,
+      castleOnly: store?.castleOnly,
       fullIn: store?.fullIn,
       tone: store?.tone ?? "calm",
       flyTarget: storeFlyTarget(kind),

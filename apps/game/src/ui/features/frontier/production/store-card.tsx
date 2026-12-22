@@ -9,9 +9,12 @@ import { FullIn } from "../full-in";
 import { nearFullShare } from "../realm-stores";
 import { FRONTIER_STORES, type MadeStore, type SpentAt } from "../stores";
 
+export type StoreMaker = { line: string; castle?: boolean };
+
 export type StoreLine = {
   kind: MadeStore;
   perHour: number | undefined;
+  castleOnly?: boolean;
   level?: number;
   held: number | undefined;
   limit: number | undefined;
@@ -22,7 +25,7 @@ export type StoreLine = {
   /** No building makes it: Build is the way. */
   noBuilding: boolean;
   /** What makes the rate, one line each, adding up to it: the buildings standing and what each makes, the castle's. */
-  makers?: readonly string[];
+  makers?: readonly StoreMaker[];
 };
 
 export const StoreCard = ({
@@ -55,7 +58,7 @@ export const StoreCard = ({
             {full ? (
               formatRate(0)
             ) : (
-              <BaneFigure figure="Worker">
+              <BaneFigure figure="Worker" altered={!line.castleOnly}>
                 {formatRate(line.perHour === undefined ? undefined : line.perHour / 3600)}
               </BaneFigure>
             )}
@@ -68,13 +71,15 @@ export const StoreCard = ({
       {line.makers && line.makers.length > 0 && (
         <ul aria-label={words.madeBy} className="flex flex-col text-hud-label tabular-nums text-hud-muted">
           {line.makers.map((maker) => (
-            <li key={maker}>
-              <BaneFigure figure="Worker">{maker}</BaneFigure>
+            <li key={maker.line}>
+              <BaneFigure figure="Worker" altered={!maker.castle}>
+                {maker.line}
+              </BaneFigure>
             </li>
           ))}
         </ul>
       )}
-      {!full && <BaneLine figure="Worker" />}
+      {!full && !line.castleOnly && <BaneLine figure="Worker" />}
       {line.limit !== undefined && (
         <span className="flex items-center gap-2">
           <span className="min-w-0 flex-1">

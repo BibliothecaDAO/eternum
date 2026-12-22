@@ -84,7 +84,15 @@ const wheatLine: StoreLine = {
   tone: "calm",
   fullIn: 40_000,
   noBuilding: false,
-  makers: ["2 Farms +5/min"],
+  makers: [{ line: "2 Farms +5/min" }],
+};
+
+const labor: StoreReading = { ...wheat, kind: "labor", perHour: 204, flyTarget: "labor" };
+const laborLine: StoreLine = {
+  ...wheatLine,
+  kind: "labor",
+  perHour: 204,
+  makers: [{ line: "3 Workshops" }, { line: "Castle", castle: true }],
 };
 
 const everyFigure = (
@@ -131,6 +139,30 @@ describe("a bane day on the figures it cuts", () => {
     expect(marked("Traveller")).toEqual([]);
     expect(marked("Warrior")).toEqual([]);
     expect(host.querySelector('[data-bane-line="Worker"]')?.textContent).toBe(LINES.Worker.line);
+  });
+
+  it("leaves the castle's own labor unmarked under the Worker's Bane, and a store the castle alone fills", () => {
+    onBaneDay("Worker");
+    const card = (line: StoreLine) => <StoreCard line={line} onSpend={() => undefined} onBuild={() => undefined} />;
+    draw(card(laborLine));
+    expect(marked("Worker")).toEqual(["+3.4/min▾", "3 Workshops▾"]);
+    act(() => root?.unmount());
+    host.remove();
+    draw(
+      <>
+        <RealmCard
+          name="Num"
+          kind="realm"
+          level={1}
+          stores={[{ ...labor, castleOnly: true }]}
+          fragments={0}
+          lords={0n}
+        />
+        {card({ ...laborLine, castleOnly: true, makers: [{ line: "Castle", castle: true }] })}
+      </>,
+    );
+    expect(host.textContent).toContain("+3.4/min");
+    expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
   });
 
   it("marks the stamina figures under the Traveller's Bane: the row, the panel's bar and its Full in, with the line in the panel", () => {

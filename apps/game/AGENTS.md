@@ -770,7 +770,7 @@ This device on through the game's service worker) opens `/lab/game?scenario=spir
 (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a
 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and fails when a phone's
 top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop
-place) or a phone has a Shop tab, or when hud-crowded's quest orb does not wear the Bane or it lacks its Boon medallion;
-on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's
-`hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
-keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.
+place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane medallion; on hud-crowded it
+then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens
+Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the keyboard, leaves the map less
+than `keyboard-min-map` above it, or cuts the amount short.
