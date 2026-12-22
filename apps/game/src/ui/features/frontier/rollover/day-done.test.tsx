@@ -35,6 +35,7 @@ import {
 } from "@realms-world/identity";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { alertGroups } from "@/shell/profile/alert-settings";
 
@@ -560,7 +561,7 @@ describe("the newest patch note, shown once to each account", () => {
     expect(card()!.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
     await say(words.news.open);
     const changes = [...newest.modes.all, ...newest.modes.frontier];
-    for (const { title } of changes) expect(card()!.textContent).toContain(title);
+    for (const { title } of nonEmpty(changes)) expect(card()!.textContent).toContain(title);
   });
 
   it("closes on Not now and stays closed when the game is entered again", async () => {

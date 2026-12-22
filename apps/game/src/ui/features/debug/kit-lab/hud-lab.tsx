@@ -1,4 +1,3 @@
-import { SEASON_ONE_CARRY, SEASON_THANKS, type RedeemCodeKind } from "@realms-world/identity";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
@@ -10,7 +9,6 @@ import {
   BuildingType,
   castleLaborScale,
   formatRate,
-  FRIEND_FRAGMENTS,
   RealmLevels,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -18,7 +16,6 @@ import {
   buildingOpensAtLevel,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
-import type { AlertsPopupAsk } from "@/shell/profile/alerts-ask";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { transferTrainedArmies, TRANSFER_TAPPED } from "@/ui/features/frontier/army/transfer-fixture";
@@ -33,7 +30,6 @@ import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
 import { FrontierDesktop } from "@/ui/features/frontier/hud/frontier-desktop";
 import { PhoneTabBar, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
-import { NewsCard } from "@/launcher/windows/news-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
@@ -48,9 +44,6 @@ import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
-import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
-import { InvitePopupCard } from "@/ui/features/frontier/invite-popup";
-import { StarknetBunkerAskCard } from "@/shell/cosmetics/starknet-bunker-ask";
 import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
@@ -74,7 +67,6 @@ import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/buildin
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
 import {
-  nativeFragmentConstants,
   nativeResearchConstants as research,
   REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
@@ -102,10 +94,6 @@ import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen"
 import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
-import { RedeemedCard } from "@/launcher/windows/reward-card";
-import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
-import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { useGameView } from "@/hooks/use-game-view";
@@ -516,26 +504,7 @@ const STATES = {
   ...FIGHT_STATES,
   merge: { clock: CLOCK, stores: STORES, armies: ARMIES, merge: true },
   idle: { clock: CLOCK, stores: STORES, armies: ARMIES },
-  // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
-  "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
-  "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
-  "attack-alerts-popup": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    alertsPopup: "remind",
-    alertsReason: "attack",
-  },
   "alerts-reminder-menu": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true, menu: true },
-  "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
-  "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
-  "gift-grouped": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "grouped" },
-  "gift-referral": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "referral" },
-  "gift-giveaway": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "giveaway" },
-  "gift-bunker": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "bunker" },
-  "gift-season-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "seasonOne" },
-  "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
-  "starknet-bunker-ask": { clock: CLOCK, stores: STORES, armies: ARMIES, bunkerAsk: true },
   "deploy-slots": { clock: CLOCK, stores: STORES, armies: [], slots: 3, deploy: DEPLOY },
   "deploy-slots-inherited": { clock: CLOCK, stores: STORES, armies: [], slots: 3, slotLeftToday: true, deploy: DEPLOY },
   // An army picked opens its panel, as the game opens it on a selection.
@@ -665,12 +634,6 @@ const STATES = {
   shop: { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: false } },
   "shop-ready": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: 1_250, held: false } },
   "shop-held": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: true } },
-  "shop-seal-redeemed": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    shop: { fragments: LAB_FRAGMENTS, held: true, granted: "seal" },
-  },
   research: { clock: CLOCK, stores: STORES, armies: ARMIES, research: MID_REALM },
   "research-short": { clock: CLOCK, stores: STORES, armies: ARMIES, research: { ...MID_REALM, essence: 717 } },
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
@@ -756,21 +719,14 @@ type LabState = {
   /** Research's page: the tree on the realm some days in. */
   research?: RealmResearchFacts;
   army?: LabArmySheet;
-  shop?: { fragments: number; held: boolean; granted?: RedeemCodeKind };
-  gifts?: keyof typeof LAB_GIFTS;
+  shop?: { fragments: number; held: boolean };
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
   building?: keyof typeof LAB_BUILDINGS;
   dayDone?: Parameters<typeof DayDoneCard>[0];
   /** The day's card to share, as Share your day opens it. */
   dayShare?: SharedDay;
-  /** The alerts popup as this device or an iPhone's browser sees it. */
-  alertsPopup?: AlertsPopupAsk["kind"];
-  alertsReason?: "calm" | "attack";
   remind?: boolean;
-  whatsNew?: boolean;
-  invitePopup?: boolean;
-  bunkerAsk?: boolean;
   site?: LabSite;
   spireTile?: boolean;
   /** The Feed's lines for ranked stories beside plain ones, to read their alignment. */
@@ -790,34 +746,6 @@ type LabState = {
   chat?: boolean;
   withdraw?: LabWithdraw;
 };
-
-const LAB_GIFTS = {
-  one: [{ kind: "fragments", amount: 500, reason: "Gift from Ovrr", line: "gift-1-1" }],
-  grouped: [
-    { kind: "pack", packId: "Expedition", reason: SEASON_THANKS.label, line: "gift-1-1" },
-    { kind: "fragments", amount: SEASON_THANKS.fragments, reason: SEASON_THANKS.label, line: "gift-1-2" },
-    { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.friendReached("Mira"), line: "gift-1-3" },
-    {
-      kind: "bunker",
-      amount: nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS,
-      reason: words.gifts.starknetWallet,
-      line: "gift-1-4",
-    },
-  ],
-  referral: [
-    { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.friendReached("Mira"), line: "gift-1-1" },
-  ],
-  giveaway: [{ kind: "pack", packId: "Welcome", reason: "Gift from Clash of Coins", line: "gift-1-1" }],
-  bunker: [
-    {
-      kind: "bunker",
-      amount: nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS,
-      reason: words.gifts.starknetWallet,
-      line: "gift-1-1",
-    },
-  ],
-  seasonOne: [{ kind: "fragments", amount: 150, reason: SEASON_ONE_CARRY.label, line: "gift-1-1" }],
-} satisfies Record<string, readonly AccountGift[]>;
 
 /** Every state the HUD lab draws, by the name in its address: the HUD room lists them. */
 export const HUD_LAB_STATES = Object.keys(STATES);
@@ -960,15 +888,6 @@ export const HudLab = () => {
         )}
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
-        {lab.alertsPopup && (
-          <AlertsPopupCard
-            ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }}
-            reason={lab.alertsReason ?? "calm"}
-          />
-        )}
-        {lab.whatsNew && <NewsCard close={noop} />}
-        {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
-        {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView
@@ -992,12 +911,6 @@ export const HudLab = () => {
             onGetFragments={noop}
             onClose={noop}
           />
-        )}
-        {lab.gifts && (
-          <GiftRevealCard gifts={LAB_GIFTS[lab.gifts]} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
-        )}
-        {lab.shop?.granted && (
-          <RedeemedCard granted={lab.shop.granted} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
         )}
         {(lab.realmView === "build" || lab.realmView === "build-early" || lab.realmView === "build-short") && (
           <BuildView

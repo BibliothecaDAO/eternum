@@ -91,6 +91,7 @@ import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } f
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
+import { LabMessage } from "./lab-messages";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
@@ -163,6 +164,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="pay/:state" element={<LabPay />} />
+          <Route path="message/:name" element={<LabMessage />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
