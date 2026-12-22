@@ -53,8 +53,6 @@ const RACE_CENTER = { col: (TOWER_MIN_COL + TOWER_MAX_COL) / 2, row: TOWER_ROW }
 export interface RaceLook {
   pitchDegrees: number;
   towersShare: number;
-  leastSpan: number;
-  leastAspect: number;
   liftShare: number;
   rows: number;
   columns: readonly [from: number, to: number];
@@ -63,32 +61,19 @@ export interface RaceLook {
 
 const DEEP_FOG = { color: TERRAIN_DEEP_FOG_COLOR, near: 36, far: 90 };
 
-export const HOME_RACE_LOOK: RaceLook = {
-  pitchDegrees: 38,
-  towersShare: 0.78,
-  leastSpan: 5.6,
-  leastAspect: 0.5,
-  liftShare: 0,
-  rows: 20,
-  columns: [0, COLUMNS],
-  fog: DEEP_FOG,
-};
+const WHOLE_FLOOR = { rows: 20, columns: [0, COLUMNS], fog: DEEP_FOG } as const;
 
 export const SEASON_RACE_LOOKS = {
   desktop: {
-    ...HOME_RACE_LOOK,
+    ...WHOLE_FLOOR,
     pitchDegrees: 30,
     towersShare: 0.7,
-    leastSpan: 0,
-    leastAspect: 0,
     liftShare: 0.13,
   },
   phone: {
-    ...HOME_RACE_LOOK,
+    ...WHOLE_FLOOR,
     pitchDegrees: 36,
     towersShare: 0.76,
-    leastSpan: 0,
-    leastAspect: 0,
     liftShare: 0.02,
     rows: 30,
     columns: [PAGE_COLUMNS, PAGE_COLUMNS * 2],
@@ -163,17 +148,14 @@ export function frameAspectRaceCamera(camera: PerspectiveCamera, look: RaceLook)
     camera.updateProjectionMatrix();
   }
   const halfFovRad = (camera.fov * Math.PI) / 360;
-  const aspect = Math.max(camera.aspect, look.leastAspect);
   const idealHorizSpan = Math.abs(last.x - first.x) / look.towersShare;
-  const vertSpan = Math.max(look.leastSpan, idealHorizSpan / aspect);
+  const vertSpan = idealHorizSpan / camera.aspect;
   const pitch = (look.pitchDegrees * Math.PI) / 180;
   const distance = vertSpan / (2 * Math.tan(halfFovRad));
   camera.position.set(center.x, center.y + distance * Math.sin(pitch), center.z + distance * Math.cos(pitch));
   camera.lookAt(center);
-  if (look.liftShare > 0) {
-    const seen = camera.aspect * VIEW_UNITS;
-    camera.setViewOffset(seen, VIEW_UNITS, 0, look.liftShare * VIEW_UNITS, seen, VIEW_UNITS);
-  }
+  const seen = camera.aspect * VIEW_UNITS;
+  camera.setViewOffset(seen, VIEW_UNITS, 0, look.liftShare * VIEW_UNITS, seen, VIEW_UNITS);
   camera.updateMatrixWorld();
   return center;
 }

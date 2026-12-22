@@ -10,6 +10,7 @@ import {
   type UiTextStyle,
   withAlpha,
 } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { plateOf } from "./plate";
 import { spinner } from "./spinner";
 
@@ -25,7 +26,7 @@ interface BigButtonOptions {
 type TitleTint = keyof UiLook["title"];
 type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
 
-const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72 };
+const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
@@ -43,10 +44,12 @@ export const overSceneOf = (look: UiLook) => {
   const plate = plateOf(look);
 
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
-    const { word, note, wide, busy } = options;
+    const { note, wide, busy } = options;
+    const word = options.word.toUpperCase();
+    const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
-        row([busy && spinner(tone.ink, BUSY_MARK), text(word.toUpperCase(), type.title, tone.ink, { lines: 1 })], {
+        row([busy && spinner(tone.ink, BUSY_MARK), text(word, type.title, tone.ink, { lines: 1 })], {
           gap: 10,
           align: "center",
         }),
@@ -56,7 +59,7 @@ export const overSceneOf = (look: UiLook) => {
     );
     return plate(
       stack([said], {
-        width: wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop,
+        width: Math.max(usual, Math.ceil(textWidth(word, type.title)) + BIG_BUTTON.beside * 2),
         height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
