@@ -33,11 +33,6 @@ pub fn choose(
     );
     let gain = crate::oaths::choice_stamina(command.oath);
     grant_choice_stamina(key, army, progress, execution.rules.unbox().troop_stamina_config, gain);
-    if command.oath.is_some() {
-        crate::logic::quest_progress::oath_taken(
-            crate::resources::ResourceKey { game_id, entity_id: army.owner }, context.timestamp,
-        );
-    }
     crate::logic::progression::write(key, progress);
 }
 

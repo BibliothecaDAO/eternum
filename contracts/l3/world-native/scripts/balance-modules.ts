@@ -699,7 +699,8 @@ function assertQuestsPlayable(quests: QuestRules): void {
   const refuse = (reason: string) => {
     throw new Error(`Season 1 quests: ${reason}`);
   };
-  if (quests.base_counts.length !== cairoConstant("src/quests.cairo", "QUEST_COUNT")) refuse("a bag of seven quests");
+  if (quests.base_counts.length !== cairoConstant("src/quests.cairo", "QUEST_COUNT") * 4)
+    refuse("four Realm levels of targets for each quest");
   if (quests.base_counts.some((count) => Number(count) === 0)) refuse("empty quest target");
   const labor = BigInt(quests.labor);
   const essence = BigInt(quests.essence);

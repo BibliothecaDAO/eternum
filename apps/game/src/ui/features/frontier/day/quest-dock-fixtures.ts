@@ -17,7 +17,8 @@ const base = {
   bane: null,
   standing: "running",
 } as const;
-const camps = dayQuestFace(quest.CAMPS);
+const hunt = dayQuestFace(quest.HUNT);
+const upgrade = dayQuestFace(quest.UPGRADE);
 const cull = dayQuestFace(quest.CULL);
 const QUESTS = release.definition.economy.quests.Some;
 const paidAt = (bonusPercent: number) => ({
@@ -73,17 +74,22 @@ const altarCurse: BaneStanding = {
 };
 
 export const QUEST_DOCK_CASES = {
-  "Quest running": { ...base, quest: camps, reading: { progress: 1, target: 2, reward, state: "running" } },
+  "Quest running": { ...base, quest: hunt, reading: { progress: 1, target: 2, reward, state: "running" } },
+  "Upgrade running, its past days told": {
+    ...base,
+    quest: upgrade,
+    reading: { progress: 0, target: 1, reward, state: "running" },
+  },
   "Quest done, Claim waits": {
     ...base,
     standing: "completed",
-    quest: camps,
+    quest: hunt,
     reading: { progress: 2, target: 2, reward, state: "done" },
   },
   "Quest done, Seal bonus": {
     ...base,
     standing: "completed",
-    quest: camps,
+    quest: hunt,
     reading: {
       progress: 2,
       target: 2,
@@ -95,7 +101,7 @@ export const QUEST_DOCK_CASES = {
   "Quest done, storage full": {
     ...base,
     standing: "completed",
-    quest: camps,
+    quest: hunt,
     reading: {
       progress: 2,
       target: 2,
@@ -107,16 +113,16 @@ export const QUEST_DOCK_CASES = {
   "Quest claimed": {
     ...base,
     standing: "collected",
-    quest: camps,
+    quest: hunt,
     reading: { progress: 2, target: 2, reward, state: "collected" },
   },
   "Second reward waits": {
     ...base,
     standing: "completed",
-    quest: camps,
+    quest: hunt,
     reading: { progress: 2, target: 2, reward, state: "again" },
   },
-  "Facts not settled": { ...base, quest: camps, reading: null },
+  "Facts not settled": { ...base, quest: hunt, reading: null },
   "World bane": {
     ...base,
     standing: "bane",

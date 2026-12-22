@@ -1304,6 +1304,10 @@
       "scope": "game"
     },
     {
+      "name": "QuestUpgrade",
+      "scope": "game"
+    },
+    {
       "name": "WorldBane",
       "scope": "game"
     },

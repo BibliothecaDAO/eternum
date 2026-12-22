@@ -43,14 +43,12 @@ export const nativeRingConstants = {
   "VEIL_BOSS_FIRST_RING_PERCENT": 50
 } as const;
 export const nativeQuestConstants = {
-  "HUNT": 0,
-  "CAMPS": 1,
-  "RIFTS": 2,
-  "RELICS": 3,
-  "VETERANS": 4,
-  "FINDS": 5,
-  "REVEALS": 6,
-  "QUEST_COUNT": 7,
+  "DEPLOY": 0,
+  "MAP": 1,
+  "HUNT": 2,
+  "UPGRADE": 3,
+  "QUEST_COUNT": 4,
+  "UPGRADE_DAYS_BEFORE": 3,
   "STAND": 7,
   "LIGHTS": 8,
   "CULL": 9,

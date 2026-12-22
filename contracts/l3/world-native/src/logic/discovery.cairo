@@ -159,7 +159,6 @@ fn roll(
     crate::logic::expeditions::record_realm_reveal(realm_day);
     occupy_discovery(key, home, result, seed);
     crate::logic::quest_progress::revealed(home_key, 1, context.timestamp);
-    crate::logic::quest_progress::discovered(home_key, result, context.timestamp);
     result
 }
 

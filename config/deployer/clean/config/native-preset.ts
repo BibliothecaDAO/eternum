@@ -670,7 +670,7 @@ function buildQuests(preset: ReturnType<typeof nativePresetForId>) {
   if (!rules || preset.dayUnitSeconds === 0 || preset.orderAspects.length === 0 || preset.labor !== null)
     throw new Error("Daily quests require Aspect expeditions and replace labor claims");
   if (
-    rules.baseCounts.length !== quest.QUEST_COUNT ||
+    rules.baseCounts.length !== quest.QUEST_COUNT * 4 ||
     rules.baseCounts.some((count) => !Number.isSafeInteger(count) || count <= 0 || count > 0xffff_ffff)
   )
     throw new Error("Invalid daily quest counts");

@@ -125,6 +125,7 @@ pub mod ConstructionLogic {
             if crate::logic::stores::is_store_building(command.category) {
                 self.unload_cart(key, context);
             }
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
             ()
         }
         fn destroy_building(
@@ -203,6 +204,7 @@ pub mod ConstructionLogic {
             }
             crate::logic::research::write(key, command.row, level);
             self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }
 

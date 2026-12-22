@@ -48,6 +48,7 @@ import {
   ASPECT_SETTLE_STEPS,
   BANE_COLLECTIONS,
   BATTLE_TARGET_STEPS,
+  DAILY_QUEST_SETS,
   DAILY_QUEST_STEPS,
   DISCOVERED_SPIRE_STEPS,
   FAR_PLACE_STEPS,
@@ -313,6 +314,7 @@ export const STEP_SETS = {
   "lab-actions-shop": { game: labSpireGame("shop"), steps: SHOP_ACTION_STEPS },
   "lab-actions-refills": { game: labSpireGame("refills"), steps: REPEATED_REFILL_STEPS },
   "lab-daily-quest": { game: labSpireGame("quest"), steps: DAILY_QUEST_STEPS },
+  ...DAILY_QUEST_SETS,
   ...Object.fromEntries(
     Object.entries(BANE_COLLECTIONS).map(([stage, expected]) => [
       `lab-bane-${stage}`,

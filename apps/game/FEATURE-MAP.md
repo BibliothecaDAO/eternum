@@ -1205,12 +1205,15 @@ The player deploys from the dock.
 
 Games with quest rules show today's shared quest on the Frontier HUD, with the home's progress and reward. Complete the
 count, then press Collect. The collected mark appears when the grant receipt arrives. A completed quest keeps the level
-at which it finished; upgrading before completion increases the required count. A home settled on its Realm is paid
-`REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, an Ancient Seal or the Welcome Pack's days
-`QuestRules.bonus_percent`; the highest pays. Published presets keep quests disabled until their action producers are
-wired.
+at which it finished; upgrading before completion increases the required count. Upgrade alone is read from the home's
+last purchase (`QuestUpgrade`): one of today or the `UPGRADE_DAYS_BEFORE` game days before finishes it. A home settled
+on its Realm is paid `REALM_BONUS_PERCENT` of its Labor and Essence; one on a Wonder, an Ancient Seal or the Welcome
+Pack's days `QuestRules.bonus_percent`; the highest pays. Published presets keep quests disabled until their action
+producers are wired.
 
-`/lab/game?scenario=quest` opens a completed quest on the real HUD. The canonical
+`/lab/game?scenario=quest` opens a completed quest on the real HUD; `quest-deploy`, `quest-map`, `quest-hunt` and
+`quest-upgrade` open that quest running, and the same names with `-done` open it ready to claim
+(`playtest:landing lab-quest-deploy`, `lab-quest-deploy-done` and so on). The canonical
 `pnpm playtest --steps lab-daily-quest` run presses Collect, checks the provider's home/day payload, the receipt and
 both resource balances, then captures the collected state. Run `pnpm --dir apps/game playtest:landing lab-daily-quest`
 for desktop and phone evidence.
