@@ -121,14 +121,18 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
   const layer = document.querySelector('${LABELS_LAYER}');
   // The page's three side colours (HUD_SHEET own, ally, enemy), and nobody's to a watching viewer, resolved as a drawn
   // colour is.
-  const sides = {};
-    for (const side of ["own", "ally", "enemy", "neutral"]) {
-      const probe = document.createElement("i");
-      probe.style.color = \`var(--hud-\${side})\`;
-      document.body.append(probe);
-      sides[side] = getComputedStyle(probe).color;
-      probe.remove();
-    }
+  const drawnColour = (written) => {
+    const probe = document.createElement("i");
+    probe.style.color = written;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  };
+  for (const thing of things) if (thing.colours) thing.colours = thing.colours.map(drawnColour);
+  const sides = Object.fromEntries(
+    ["own", "ally", "enemy", "neutral"].map((side) => [side, drawnColour(\`var(--hud-\${side})\`)]),
+  );
   const takers = layer ? [layer, ...layer.querySelectorAll("*")].filter((element) => getComputedStyle(element).pointerEvents !== "none").length : 0;
   const caught = things.flatMap((thing) => {
     const hit = document.elementFromPoint(thing.x + thing.w / 2, thing.y + thing.h / 2);

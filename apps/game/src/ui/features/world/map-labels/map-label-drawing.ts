@@ -3,9 +3,10 @@ import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
+import { cssOf } from "@/three/ui/parts/drawn";
 import { MAP_DISC_SIZE as DISC } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
@@ -48,9 +49,6 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
   };
 };
 
-const cssColorOf = ([red, green, blue]: UiColor): string =>
-  `rgb(${[red, green, blue].map((channel) => Math.round(channel * 255)).join(", ")})`;
-
 export const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
   const face = view === "token" ? tokenFace(look, plate, selected) : openedFace(look, plate, selected);
   return {
@@ -60,7 +58,7 @@ export const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selec
       label: view === "token" ? tokenWords(tokenReading(plate)) : undefined,
       attributes: {
         "data-label-face": view,
-        "data-tint": cssColorOf(plateTint(plate)),
+        "data-tint": cssOf(plateTint(plate)),
         ...(view === "token" && { role: "img" }),
       },
     },

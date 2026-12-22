@@ -7,7 +7,7 @@ import { partnerCheckMessage, type AccountPartner, type Session } from "@realms-
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { nonEmpty } from "@/testing/non-empty";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
@@ -38,7 +38,7 @@ vi.mock("@privy-io/react-auth", () => ({
 }));
 vi.mock("@privy-io/react-auth/solana", () => ({ toSolanaWalletConnectors: () => ({}) }));
 
-beforeEach(giveTestPageAnInterfaceSurface);
+beforeEach(standGameInterfaceInTestPage);
 
 afterEach(async () => {
   await leaveThePage("another");

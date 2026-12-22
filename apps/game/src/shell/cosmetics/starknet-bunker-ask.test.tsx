@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 import type { Session } from "@realms-world/identity";
 
@@ -38,6 +39,7 @@ const signIn = async (address: string | null) => {
 };
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   service = accountAnswers();
   where = "";
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });

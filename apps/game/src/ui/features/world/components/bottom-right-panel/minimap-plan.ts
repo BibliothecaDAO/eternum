@@ -11,7 +11,6 @@ import {
   getExplorerInfoFromTileOccupier,
   getStructureInfoFromTileOccupier,
   hasTileOccupier,
-  isTileOccupierStructure,
   Position,
 } from "@bibliothecadao/eternum";
 import { HexPosition, TileOccupier, type GameModeName } from "@bibliothecadao/types";
@@ -153,14 +152,6 @@ const hexCorners = (center: { x: number; y: number }) => {
     });
   }
   return corners;
-};
-
-export const getOccupierColor = (tile: MinimapTile) => {
-  const type = tile.occupier_type ?? 0;
-  if (!hasTileOccupier(type)) return null;
-  if (type === TileOccupier.Spire) return "#67e8f9";
-  const isStructure = isTileOccupierStructure(type);
-  return isStructure ? "#22d3ee" : "#f97316";
 };
 
 export type DrawnTile = { tile: MinimapTile; pixel: { x: number; y: number }; points: string };

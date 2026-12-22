@@ -23,12 +23,12 @@ export const drawFramePlaceInTestPage = (
     view.show((width, height) =>
       column([framePlaces.partIn(place)?.build({ width, height, look })], { width, height }),
     );
-  show();
-  const unfollow = framePlaces.follow(show);
   return {
-    surface,
+    get surface() {
+      show();
+      return surface;
+    },
     close: () => {
-      unfollow();
       close();
     },
   };
