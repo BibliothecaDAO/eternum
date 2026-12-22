@@ -1203,7 +1203,8 @@ Pack's days `QuestRules.bonus_percent`; the highest pays. Published presets keep
 producers are wired.
 
 `/lab/game?scenario=quest` opens a completed quest on the real HUD; `quest-deploy`, `quest-map`, `quest-hunt` and
-`quest-upgrade` open that quest running, and the same names with `-done` open it ready to claim. The canonical
+`quest-upgrade` open that quest running, and the same names with `-done` open it ready to claim
+(`playtest:landing lab-quest-deploy`, `lab-quest-deploy-done` and so on). The canonical
 `pnpm playtest --steps lab-daily-quest` run presses Collect, checks the provider's home/day payload, the receipt and
 both resource balances, then captures the collected state. Run `pnpm --dir apps/game playtest:landing lab-daily-quest`
 for desktop and phone evidence.

@@ -3,11 +3,13 @@ import {
   sharedWords,
   aspects,
   BEASTS,
+  dailyQuests,
   layerName,
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION,
   resourceName,
+  questLine,
 } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -393,6 +395,50 @@ export const DAILY_QUEST_STEPS = [
     },
   },
 ];
+
+const runningQuestSteps = (quest) => {
+  const line = questLine(
+    quest,
+    SEASON_QUESTS.base_counts[(quest.id * SEASON_QUESTS.base_counts.length) / dailyQuests.length],
+  );
+  return [
+    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+    {
+      name: "read-daily-quest",
+      play: async ({ browser }) => {
+        await openDailyQuestIfChip(browser);
+        return readUntil(
+          () =>
+            browser.read(`JSON.stringify((() => {
+          const panel = document.querySelector('[data-daily-quest]');
+          return {
+            line: panel?.querySelector('[data-quest-objective]')?.textContent ?? null,
+            detail: panel?.querySelector('[data-quest-detail]')?.textContent ?? null,
+            claim: Boolean(panel?.querySelector('[data-quest-claim]')),
+          };
+        })())`),
+          (value) => value.line !== null,
+          PLAYABLE_WAIT_MS,
+        );
+      },
+      watchMs: 0,
+      verify: ({ played }) =>
+        played?.line === line && !played.claim
+          ? completed(played)
+          : failed(`The running quest must read "${line}" and offer no Claim`, played),
+    },
+  ];
+};
+
+export const DAILY_QUEST_SETS = Object.fromEntries(
+  dailyQuests.flatMap((quest) => {
+    const game = `quest-${quest.name.toLowerCase()}`;
+    return [
+      [`lab-${game}`, { game: labSpireGame(game), steps: runningQuestSteps(quest) }],
+      [`lab-${game}-done`, { game: labSpireGame(`${game}-done`), steps: DAILY_QUEST_STEPS }],
+    ];
+  }),
+);
 
 const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
 
