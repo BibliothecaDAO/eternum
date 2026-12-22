@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4",
+  "schemaIdentity": "455cf60fab718b779c293360d759232df74f92344260f949cdfacf6832987fe9",
   "commandAbi": [
     {
       "type": "interface",
@@ -1241,6 +1241,10 @@
       "scope": "game"
     },
     {
+      "name": "RaceGoal",
+      "scope": "game"
+    },
+    {
       "name": "BlitzRules",
       "scope": "game"
     },
@@ -1290,6 +1294,18 @@
     },
     {
       "name": "BaneRules",
+      "scope": "game"
+    },
+    {
+      "name": "BoonRules",
+      "scope": "game"
+    },
+    {
+      "name": "AltarMinutes",
+      "scope": "game"
+    },
+    {
+      "name": "BoonDay",
       "scope": "game"
     },
     {

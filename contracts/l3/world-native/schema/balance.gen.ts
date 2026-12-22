@@ -69,25 +69,7 @@ export const nativeQuestConstants = {
   "UPGRADE": 3,
   "QUEST_COUNT": 4,
   "UPGRADE_DAYS_BEFORE": 3,
-  "STAND": 7,
-  "LIGHTS": 8,
-  "CULL": 9,
   "REALM_BONUS_PERCENT": 125
-} as const;
-export const nativeBaneConstants = {
-  "BLOOD_MOON": 1,
-  "MIST_TIDE": 2,
-  "ASH_FALL": 3,
-  "BLOOD_MOON_QUEST": 7,
-  "MIST_TIDE_QUEST": 8,
-  "ASH_FALL_QUEST": 9
-} as const;
-export const nativeRaceConstants = {
-  "STAGE_COUNT": 5,
-  "CLEAR_MIST_STAGE": 1,
-  "SECOND_WIND_STAGE": 2,
-  "PALE_MOON_STAGE": 3,
-  "SPOILS_STAGE": 4
 } as const;
 export const nativeAchievementConstants = {
   "CROWN": 1,

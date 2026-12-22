@@ -56,7 +56,9 @@
     "AspectRules": "shared",
     "QuestRules": "shared",
     "BaneRules": "shared",
+    "BoonRules": "shared",
     "RaceRules": "shared",
+    "RaceGoal": "shared",
     "BlitzRules": "shared",
     "RaceMember": "shared",
     "Achievement": {
@@ -86,6 +88,8 @@
     "BaneProgress": "shared",
     "TeamBane": "shared",
     "AltarBar": "shared",
+    "AltarMinutes": "shared",
+    "BoonDay": "shared",
     "BaneGrant": {
       "owners": [
         "account"
