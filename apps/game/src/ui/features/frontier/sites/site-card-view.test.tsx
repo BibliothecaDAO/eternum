@@ -101,7 +101,8 @@ describe("a guarded site's card", () => {
     expect(card.textContent).not.toContain("When cleared");
     expect(card.textContent).toContain("+550");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
-    expect(attack.textContent).toContain("Attack");
+    expect(attack.getAttribute("aria-label")).toBe(wordTable.attack);
+    expect(attack.getAttribute("aria-description")).toBe(wordTable.unitDetails.staminaCost(30));
     expect(attack.querySelector('[data-attack-stamina="30"]')).not.toBeNull();
     act(() => attack.click());
     expect(onAttack).toHaveBeenCalled();

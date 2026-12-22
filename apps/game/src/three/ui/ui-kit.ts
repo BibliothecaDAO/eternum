@@ -58,6 +58,7 @@ interface UiButtonOptions {
   kind?: UiButtonKind;
   iconUrl?: string;
   end?: UiNode;
+  endWords?: string;
   busy?: string;
   disabled?: boolean;
   href?: string;
@@ -186,7 +187,17 @@ export const kitOf = (look: UiLook) => {
     });
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
+    const {
+      kind = "secondary",
+      size = "regular",
+      iconUrl,
+      end,
+      endWords,
+      busy,
+      disabled = false,
+      href,
+      ...placement
+    } = options;
     const type = look.button.type[kind];
     const face = look.surface[kind];
     const { height, sidePad, iconSize, letters } = sizes[size];
@@ -217,7 +228,11 @@ export const kitOf = (look: UiLook) => {
           href: pressable ? href : undefined,
           press: pressable ? press : undefined,
           voice: "click",
-          attributes: { ...(!pressable && { disabled: "" }), ...(busy !== undefined && { "aria-busy": "true" }) },
+          attributes: {
+            ...(!pressable && { disabled: "" }),
+            ...(busy !== undefined && { "aria-busy": "true" }),
+            ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
+          },
         },
       },
     );

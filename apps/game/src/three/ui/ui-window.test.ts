@@ -185,7 +185,13 @@ it("moves the buttons that do not fit to a second line, inside the window", () =
   expect(new Set(names.map((name) => buttonNamed(name).style.top)).size).toBeGreaterThan(1);
 });
 
-it("a button is named by its word alone, whatever it shows after it", () => {
-  view.show(() => stack([button("Attack", () => {}, { end: text("30", TYPE.label, INK) })], PAGE));
-  expect(surface.querySelector("button")!.getAttribute("aria-label")).toBe("Attack");
+it("a button is named by its word alone, and what it shows after it is its description", () => {
+  view.show(() =>
+    stack([button("Attack", () => {}, { end: text("30", TYPE.label, INK), endWords: "Costs thirty" })], PAGE),
+  );
+  const drawn = surface.querySelector("button")!;
+  expect([drawn.getAttribute("aria-label"), drawn.getAttribute("aria-description")]).toEqual([
+    "Attack",
+    "Costs thirty",
+  ]);
 });

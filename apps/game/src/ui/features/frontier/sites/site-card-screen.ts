@@ -377,6 +377,7 @@ const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, armyLost: boole
     busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
     disabled: !attacks,
     end: attacks ? attackStamina(verb.stamina, look) : undefined,
+    endWords: attacks ? words.unitDetails.staminaCost(verb.stamina) : undefined,
   });
 };
 
