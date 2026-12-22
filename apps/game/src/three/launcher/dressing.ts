@@ -1,0 +1,437 @@
+import {
+  AdditiveBlending,
+  BufferGeometry,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Quaternion,
+  SphereGeometry,
+  SRGBColorSpace,
+  TextureLoader,
+  Vector3,
+} from "three";
+import {
+  attribute,
+  cameraPosition,
+  color,
+  float,
+  hash,
+  instanceIndex,
+  mix,
+  mx_fractal_noise_float,
+  positionLocal,
+  positionWorld,
+  smoothstep,
+  texture,
+  time,
+  uv,
+  vec3,
+  sin,
+} from "three/tsl";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
+
+const random = (seed: number) => {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+};
+
+const tuftGeometry = (blades: number, height: number, spread: number) => {
+  const next = random(91);
+  const positions: number[] = [];
+  const tips: number[] = [];
+  for (let blade = 0; blade < blades; blade++) {
+    const turn = next() * Math.PI * 2;
+    const out = next() * spread;
+    const [x, z] = [Math.cos(turn) * out, Math.sin(turn) * out];
+    const facing = next() * Math.PI;
+    const wide = height * (0.035 + next() * 0.035);
+    const tall = height * (0.55 + next() * 0.6);
+    const lean = tall * (0.15 + next() * 0.35);
+    const [sx, sz] = [Math.cos(facing) * wide, Math.sin(facing) * wide];
+    const [lx, lz] = [Math.cos(turn) * lean, Math.sin(turn) * lean];
+    const mid = [x + lx * 0.35, tall * 0.55, z + lz * 0.35] as const;
+    positions.push(x - sx, 0, z - sz, x + sx, 0, z + sz, mid[0] + sx * 0.7, mid[1], mid[2] + sz * 0.7);
+    positions.push(
+      x - sx,
+      0,
+      z - sz,
+      mid[0] + sx * 0.7,
+      mid[1],
+      mid[2] + sz * 0.7,
+      mid[0] - sx * 0.7,
+      mid[1],
+      mid[2] - sz * 0.7,
+    );
+    positions.push(
+      mid[0] - sx * 0.7,
+      mid[1],
+      mid[2] - sz * 0.7,
+      mid[0] + sx * 0.7,
+      mid[1],
+      mid[2] + sz * 0.7,
+      x + lx,
+      tall,
+      z + lz,
+    );
+    tips.push(0, 0, 0.55, 0, 0.55, 0.55, 0.55, 0.55, 1);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("tip", new Float32BufferAttribute(tips, 1));
+  geometry.setAttribute(
+    "normal",
+    new Float32BufferAttribute(
+      positions.map((_, index) => (index % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  );
+  return geometry;
+};
+
+export interface MeadowLook {
+  root: string;
+  tip: string;
+  dry: string;
+  height: number;
+  shine: number;
+}
+export type Sample = (x: number, z: number) => number | null;
+
+export function growMeadow(
+  centre: readonly [number, number],
+  radius: number,
+  count: number,
+  look: MeadowLook,
+  heightAt: Sample,
+  toSun: Vector3,
+) {
+  const next = random(7);
+  const material = new MeshStandardNodeMaterial({ side: DoubleSide, roughness: 0.9 });
+  const tip = attribute<"float">("tip", "float");
+  const sway = sin(time.mul(1.6).add(positionWorld.x.mul(0.5)).add(positionWorld.z.mul(0.35)))
+    .mul(0.6)
+    .add(sin(time.mul(3.1).add(float(instanceIndex).mul(1.7))).mul(0.25));
+  material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(look.height * 0.28), 0, 0));
+  const patch = smoothstep(-0.1, 0.5, mx_fractal_noise_float(positionWorld.xz.mul(0.35), 2));
+  const ripe = mix(color(look.tip), color(look.dry), patch.mul(0.75).add(hash(instanceIndex).mul(0.25)));
+  const tone = mix(color(look.root), ripe, tip);
+  material.colorNode = tone;
+  const away = positionWorld.sub(cameraPosition).normalize();
+  const through = away
+    .dot(vec3(toSun.x, toSun.y, toSun.z))
+    .max(0)
+    .pow(3);
+  material.emissiveNode = ripe.mul(tip.mul(tip)).mul(through.mul(look.shine));
+  const spots: Matrix4[] = [];
+  for (let tries = 0; tries < count * 4 && spots.length < count; tries++) {
+    const turn = next() * Math.PI * 2;
+    const out = Math.sqrt(next()) * radius;
+    const [x, z] = [centre[0] + Math.cos(turn) * out, centre[1] + Math.sin(turn) * out];
+    const y = heightAt(x, z);
+    if (y === null) continue;
+    const size = 0.65 + next() * 0.75;
+    spots.push(
+      new Matrix4().compose(
+        new Vector3(x, y - 0.01, z),
+        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), next() * Math.PI * 2),
+        new Vector3(size, size * (0.75 + next() * 0.5), size),
+      ),
+    );
+  }
+  const meadow = new InstancedMesh(tuftGeometry(9, look.height, look.height * 0.8), material, spots.length);
+  spots.forEach((spot, index) => meadow.setMatrixAt(index, spot));
+  meadow.receiveShadow = true;
+  meadow.frustumCulled = false;
+  meadow.name = "Meadow";
+  return meadow;
+}
+
+export function floatMotes(
+  centre: Vector3,
+  size: Vector3,
+  count: number,
+  look: { color: string; power: number; size: number; rise: number; flicker: number },
+) {
+  const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
+  const seed = float(instanceIndex);
+  const [a, b, c, d] = [0, 1, 2, 3].map((salt) => hash(seed.add(salt * 917)));
+  const drift = time.mul(look.rise).mul(c!.mul(0.6).add(0.7));
+  const at = vec3(
+    a!
+      .sub(0.5)
+      .mul(size.x)
+      .add(sin(time.mul(0.5).add(d!.mul(40))).mul(0.3)),
+    b!.add(drift).fract().mul(size.y),
+    c!
+      .sub(0.5)
+      .mul(size.z)
+      .add(sin(time.mul(0.37).add(a!.mul(40))).mul(0.3)),
+  );
+  material.positionNode = at.add(vec3(centre.x, centre.y, centre.z)) as never;
+  material.scaleNode = d!.mul(0.8).add(0.35).mul(look.size) as never;
+  const soft = smoothstep(0.5, 0.0, uv().sub(0.5).length());
+  const fade = smoothstep(0, 0.12, b!.add(drift).fract()).mul(smoothstep(1, 0.75, b!.add(drift).fract()));
+  const blink = sin(time.mul(d!.mul(2).add(1)).add(a!.mul(60)))
+    .mul(look.flicker)
+    .add(1 - look.flicker);
+  material.colorNode = color(look.color).mul(look.power);
+  material.opacityNode = soft.mul(soft).mul(fade).mul(blink);
+  const motes = new InstancedMesh(new PlaneGeometry(1, 1), material as never, count);
+  const still = new Matrix4();
+  for (let index = 0; index < count; index++) motes.setMatrixAt(index, still);
+  motes.frustumCulled = false;
+  motes.renderOrder = 20;
+  return motes;
+}
+
+export function castShafts(
+  shafts: readonly { from: Vector3; to: Vector3; wide: number }[],
+  look: { color: string; power: number },
+) {
+  const group = new Group();
+  for (const [index, { from, to, wide }] of shafts.entries()) {
+    const material = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      side: DoubleSide,
+      fog: false,
+    });
+    const across = smoothstep(0, 0.5, uv().x).mul(smoothstep(1, 0.5, uv().x));
+    const along = smoothstep(0, 0.18, uv().y).mul(smoothstep(1, 0.55, uv().y).mul(0.8).add(0.2));
+    const dust = mx_fractal_noise_float(
+      vec3(
+        uv()
+          .x.mul(3)
+          .add(index * 3.7),
+        uv().y.mul(1.2).sub(time.mul(0.03)),
+        time.mul(0.05),
+      ),
+      3,
+    )
+      .mul(0.5)
+      .add(0.7);
+    material.colorNode = color(look.color).mul(look.power);
+    material.opacityNode = across.mul(across).mul(along).mul(dust);
+    const along3 = to.clone().sub(from);
+    const beam = new Mesh(new PlaneGeometry(wide, along3.length()), material);
+    beam.position.copy(from).add(to).multiplyScalar(0.5);
+    beam.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), along3.normalize());
+    beam.renderOrder = 18;
+    group.add(beam);
+  }
+  return group;
+}
+
+export function rollMist(
+  banks: readonly { at: Vector3; wide: number; tall: number }[],
+  look: { color: string; power: number; additive?: boolean },
+) {
+  const group = new Group();
+  for (const [index, { at, wide, tall }] of banks.entries()) {
+    const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+    if (look.additive) material.blending = AdditiveBlending;
+    const wisps = mx_fractal_noise_float(
+      vec3(
+        uv()
+          .x.mul(3.2)
+          .add(index * 5.1)
+          .add(time.mul(0.03)),
+        uv().y.mul(1.8),
+        time.mul(0.04).add(index),
+      ),
+      4,
+    )
+      .mul(0.75)
+      .add(0.5);
+    const edge = smoothstep(0, 0.3, uv().x)
+      .mul(smoothstep(1, 0.7, uv().x))
+      .mul(smoothstep(0, 0.35, uv().y))
+      .mul(smoothstep(1, 0.35, uv().y));
+    material.colorNode = color(look.color);
+    material.opacityNode = edge.mul(wisps.clamp(0, 1)).mul(look.power);
+    material.scaleNode = vec3(wide, tall, 1).xy as never;
+    const bank = new Mesh(new PlaneGeometry(1, 1), material as never);
+    bank.position.copy(at);
+    bank.frustumCulled = false;
+    bank.renderOrder = 10 + index;
+    group.add(bank);
+  }
+  return group;
+}
+
+const OAK = new MeshStandardMaterial({ color: "#4a2f1c", roughness: 0.8 });
+const BRASS = new MeshStandardMaterial({ color: "#e0a63c", roughness: 0.32, metalness: 0.85 });
+
+export async function raiseBanner(icon: string, cloth: string, size: number, light: Vector3, hem = "#f0bd4e") {
+  const group = new Group();
+  const map = await new TextureLoader().loadAsync(`/icons/facets/256/${icon}.webp`);
+  map.colorSpace = SRGBColorSpace;
+  const pole = new Mesh(new CylinderGeometry(0.035, 0.05, 3.1, 8), OAK);
+  pole.position.y = 1.55;
+  const bar = new Mesh(new CylinderGeometry(0.028, 0.028, 1.02, 8), OAK);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, 2.82, 0.07);
+  const knob = new Mesh(new SphereGeometry(0.085, 10, 8), BRASS);
+  knob.position.y = 3.16;
+  const ends = [-0.53, 0.53].map((x) => {
+    const end = new Mesh(new SphereGeometry(0.05, 8, 6), BRASS);
+    end.position.set(x, 2.82, 0.07);
+    return end;
+  });
+  const geometry = new PlaneGeometry(0.88, 1.75, 10, 18);
+  const spots = geometry.attributes.position!;
+  for (let index = 0; index < spots.count; index++) {
+    const share = (spots.getY(index) + 0.875) / 1.75;
+    if (share < 0.2)
+      spots.setY(
+        index,
+        spots.getY(index) +
+          (1 - Math.abs(spots.getX(index)) / 0.44) * -0.3 * (1 - share / 0.2) +
+          0.1 * (1 - share / 0.2),
+      );
+  }
+  const material = new MeshStandardNodeMaterial({ side: DoubleSide, roughness: 0.85 });
+  const down = uv().y.oneMinus();
+  const wave = sin(uv().x.mul(5).add(down.mul(4)).sub(time.mul(2.2))).mul(down.mul(0.11));
+  material.positionNode = positionLocal.add(vec3(0, 0, wave.add(down.mul(down).mul(0.12))));
+  const crestAt = vec3(uv().x.sub(0.5).mul(1.14).add(0.5), uv().y.sub(0.56).mul(2.27).add(0.5), 0).xy;
+  const crest = texture(map, crestAt);
+  const inside = smoothstep(0, 0.01, crestAt.x)
+    .mul(smoothstep(1, 0.99, crestAt.x))
+    .mul(smoothstep(0, 0.01, crestAt.y))
+    .mul(smoothstep(1, 0.99, crestAt.y));
+  const trim = smoothstep(0.43, 0.445, uv().x.sub(0.5).abs())
+    .add(smoothstep(0.955, 0.962, uv().y))
+    .clamp(0, 1);
+  const dyed = mix(color(cloth), color(hem), trim);
+  const through = positionWorld
+    .sub(cameraPosition)
+    .normalize()
+    .dot(vec3(light.x, light.y, light.z))
+    .max(0)
+    .pow(2);
+  const folds = sin(uv().x.mul(14).add(down.mul(3)))
+    .mul(0.07)
+    .add(0.96);
+  const marked = smoothstep(0.1, 0.22, crest.rgb.dot(vec3(0.3, 0.5, 0.2)));
+  const painted = mix(dyed, crest.rgb.mul(1.25), crest.a.mul(inside).mul(marked)).mul(folds);
+  material.colorNode = painted as never;
+  material.emissiveNode = painted.mul(through.mul(0.9).add(0.12)) as never;
+  const flag = new Mesh(geometry, material);
+  flag.position.set(0, 1.94, 0.09);
+  group.add(pole, bar, knob, flag, ...ends);
+  group.traverse((part) => {
+    if (part instanceof Mesh) part.castShadow = part.receiveShadow = true;
+  });
+  group.scale.setScalar(size);
+  return group;
+}
+
+export function lightFire(
+  size: number,
+  tone: { deep: string; bright: string } = { deep: "#ff5a14", bright: "#ffd27a" },
+) {
+  const group = new Group();
+  const flames = new SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    fog: false,
+  });
+  const lick = mx_fractal_noise_float(vec3(uv().x.mul(3.4), uv().y.mul(2.2).sub(time.mul(1.9)), time.mul(0.6)), 3);
+  const x = uv()
+    .x.sub(0.5)
+    .add(lick.mul(uv().y.mul(0.28)))
+    .abs()
+    .mul(2);
+  const shape = smoothstep(uv().y.oneMinus().mul(0.78).add(0.04), uv().y.oneMinus().mul(0.2), x).mul(
+    smoothstep(0, 0.1, uv().y),
+  );
+  const heat = shape.mul(uv().y.oneMinus().mul(1.2).add(lick.mul(0.5)).add(0.25)).clamp(0, 1);
+  flames.colorNode = mix(color(tone.deep).mul(2.2), color(tone.bright).mul(4), heat);
+  flames.opacityNode = heat.mul(shape);
+  flames.scaleNode = vec3(size, size * 1.5, 1).xy as never;
+  const fire = new Mesh(new PlaneGeometry(1, 1), flames as never);
+  fire.position.y = size * 0.62;
+  const halo = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
+  const glow = smoothstep(0.5, 0, uv().sub(0.5).length());
+  halo.colorNode = color(tone.deep).mul(sin(time.mul(9)).mul(0.06).add(0.9));
+  halo.opacityNode = glow.mul(glow).mul(glow).mul(0.5);
+  halo.scaleNode = vec3(size * 7, size * 7, 1).xy as never;
+  const aura = new Mesh(new PlaneGeometry(1, 1), halo as never);
+  aura.position.y = size * 0.6;
+  for (const part of [fire, aura]) {
+    part.frustumCulled = false;
+    part.renderOrder = 16;
+  }
+  group.add(fire, aura);
+  return group;
+}
+
+export function layCobbles(
+  spots: readonly (readonly [number, number, number])[],
+  heightAt: (x: number, z: number) => number,
+  tones: readonly string[],
+) {
+  const next = random(51);
+  const groups = tones.map(() => [] as Matrix4[]);
+  for (const [x, z, size] of spots)
+    groups[Math.floor(next() * tones.length)]!.push(
+      new Matrix4().compose(
+        new Vector3(x, heightAt(x, z) + 0.012 + next() * 0.012, z),
+        new Quaternion().setFromAxisAngle(
+          new Vector3((next() - 0.5) * 0.08, 1, (next() - 0.5) * 0.08).normalize(),
+          next() * Math.PI,
+        ),
+        new Vector3(size * (0.85 + next() * 0.3), 1, size * (0.85 + next() * 0.3)),
+      ),
+    );
+  const group = new Group();
+  tones.forEach((tone, index) => {
+    const slab = new CylinderGeometry(0.46, 0.52, 0.05, 6, 1);
+    const stones = new InstancedMesh(
+      slab,
+      new MeshStandardMaterial({ color: tone, roughness: 0.8, flatShading: true }),
+      groups[index]!.length,
+    );
+    groups[index]!.forEach((at, spot) => stones.setMatrixAt(spot, at));
+    stones.receiveShadow = true;
+    stones.frustumCulled = false;
+    group.add(stones);
+  });
+  return group;
+}
+
+export function standBrazier(size: number) {
+  const group = new Group();
+  const iron = new MeshStandardMaterial({ color: "#3a3230", roughness: 0.5, metalness: 0.6, flatShading: true });
+  const bowl = new Mesh(new CylinderGeometry(0.34, 0.2, 0.2, 10, 1), iron);
+  bowl.position.y = 0.62;
+  const rim = new Mesh(new CylinderGeometry(0.37, 0.37, 0.05, 10), BRASS);
+  rim.position.y = 0.73;
+  const coals = new Mesh(new CylinderGeometry(0.3, 0.3, 0.04, 10), new MeshBasicNodeMaterial({ color: "#ff7a1e" }));
+  coals.position.y = 0.75;
+  const legs = [0, 1, 2].map((leg) => {
+    const post = new Mesh(new CylinderGeometry(0.03, 0.045, 0.66, 5), iron);
+    const turn = (leg / 3) * Math.PI * 2;
+    post.position.set(Math.cos(turn) * 0.2, 0.31, Math.sin(turn) * 0.2);
+    post.rotation.set(Math.sin(turn) * 0.28, 0, -Math.cos(turn) * -0.28);
+    return post;
+  });
+  const fire = lightFire(0.62);
+  fire.position.y = 0.72;
+  group.add(bowl, rim, coals, fire, ...legs);
+  for (const part of [bowl, rim, ...legs]) part.castShadow = true;
+  group.scale.setScalar(size);
+  return group;
+}
