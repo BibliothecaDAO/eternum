@@ -1894,6 +1894,12 @@
       ],
       "rings": {
         "width": 5,
+        "veil_boss": {
+          "points_base": 10,
+          "points_limit": 30,
+          "troops_per_point": 1000,
+          "first_ring_percent": 50
+        },
         "rules": [
           [
             {

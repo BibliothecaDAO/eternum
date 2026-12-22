@@ -58,6 +58,14 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
 
 pub const RING_WIDTH_STEPS: u32 = 5;
 
+pub const VEIL_BOSS_POINTS_BASE: u8 = 10;
+
+pub const VEIL_BOSS_POINTS_LIMIT: u8 = 30;
+
+pub const VEIL_BOSS_TROOPS_PER_POINT: u32 = 1000;
+
+pub const VEIL_BOSS_FIRST_RING_PERCENT: u8 = 50;
+
 pub const RING_RULES: [RingRules; 12] = [
     RingRules {
         troops: 1000,
