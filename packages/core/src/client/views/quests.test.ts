@@ -34,6 +34,7 @@ const BONUS_SOURCES = {
 
 const WONDER_HELD = { model: "SettledRealm", key: "1:538", value: { game_id: 1, realm_id: 538, home: 7 } } as const;
 
+const SEED = 1n;
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
 const questTargets = (kind: number) =>
   frontierSeasonOnePreset.dailyQuest.baseCounts.slice(kind * 4, kind * 4 + 4).map(BigInt);
@@ -57,7 +58,7 @@ function fixture() {
     {
       model: "GameRegistry",
       key: "1",
-      value: gameRegistryRow({ scheduled_end_at: "10000", end_at: "10000", seed: "1" }),
+      value: gameRegistryRow({ scheduled_end_at: "10000", end_at: "10000", seed: String(SEED) }),
     },
     {
       model: "SettlementRules",
@@ -265,7 +266,7 @@ describe("daily quest facts", () => {
 
 describe("Upgrade, read from the Realm's last purchase", () => {
   const UPGRADE_DAY = Array.from({ length: 12 }, (_, day) => day).find(
-    (day) => day > nativeQuestConstants.UPGRADE_DAYS_BEFORE && dailyQuest(1n, day) === nativeQuestConstants.UPGRADE,
+    (day) => day > nativeQuestConstants.UPGRADE_DAYS_BEFORE && dailyQuest(SEED, day) === nativeQuestConstants.UPGRADE,
   )!;
   const upgradeFixture = (bought: number | null, level = 0) => {
     const { store } = fixture();
@@ -277,7 +278,7 @@ describe("Upgrade, read from the Realm's last purchase", () => {
         : [{ model: "QuestUpgrade" as const, key: "1:7", value: { game_id: 1, home: 7, day: bought } }]),
     ]);
     const { start } = dayAtIndex(
-      { seed: 1n, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 },
+      { seed: SEED, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 },
       UPGRADE_DAY,
     );
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: start });
@@ -311,7 +312,7 @@ describe("Upgrade, read from the Realm's last purchase", () => {
 
 function worldQuestFixture() {
   const { store } = fixture();
-  const calendar = { seed: 5n, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
+  const calendar = { seed: SEED, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
   const startsAt = dayAtIndex(calendar, BANE_DAY).start;
   store.applyFacts([
     { model: "HomeAspect", key: "0xd000", value: { game_id: 1, home: 7, aspect: 1 } },
@@ -495,7 +496,7 @@ describe("recorded bane quest rewards", () => {
   });
 });
 
-const calendar = { seed: 5n, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
+const calendar = { seed: SEED, startMainAt: 100, scheduledEndAt: 10_000, endAt: 10_000, dayUnitSeconds: 100 };
 const firstDay = dayAtIndex(calendar, 0);
 const lastQuietDay = dayAtIndex(calendar, BANE_DAY - 1);
 const baneDay = dayAtIndex(calendar, BANE_DAY);
@@ -815,7 +816,7 @@ describe("daily quest fragment drip", () => {
     const dayUnit = 4 * 3_600;
     const startMainAt = 1_000_000;
     const endAt = startMainAt + 21 * 20 * dayUnit;
-    const calendar = { seed: 5n, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds: dayUnit };
+    const calendar = { seed: SEED, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds: dayUnit };
     store.applyFacts([
       { model: "SliceRules", key: "1", value: { ...release.definition.rules, game_id: 1, day_unit_seconds: dayUnit } },
       {
