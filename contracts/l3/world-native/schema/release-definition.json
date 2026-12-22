@@ -2600,6 +2600,10 @@
           "quest_renown_percent": 1,
           "renown_quest_limit": 50,
           "garden_place_kinds": 3,
+          "tactician_foe_percent": 50,
+          "tactician_loss_percent": 15,
+          "raider_held_ticks": 60,
+          "warlord_troops_per_realm": "10000000000000",
           "achievement_steps": [
             "1",
             "2",
