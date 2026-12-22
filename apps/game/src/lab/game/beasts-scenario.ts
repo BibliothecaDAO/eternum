@@ -1,6 +1,6 @@
 import {
   BiomeType,
-  getHexesWithinRadius,
+  getNeighborHexes,
   StructureType,
   TileOccupier,
   type TroopType,
@@ -12,8 +12,7 @@ import { fight } from "./after-battle-scenario";
 import { revealedTile, spireScenario } from "./spire-scenario";
 
 const TROOPS = 1_000n;
-const REACH = 3;
-const BEASTS: readonly { entity: number; guard: TroopType; cleared: boolean }[] = [
+export const LAB_BEASTS: readonly { entity: number; guard: TroopType; cleared: boolean }[] = [
   { entity: 961, guard: "Knight", cleared: false },
   { entity: 962, guard: "Archer", cleared: false },
   { entity: 963, guard: "Knight", cleared: true },
@@ -24,10 +23,14 @@ export const beastsScenario = (): LabScenario => {
   const game = spireScenario();
   const { store } = game;
   const stands = store.entityOccupancy(1, SPIRE_ARMY)!;
-  const around = getHexesWithinRadius(stands.col, stands.row, REACH);
+  const around = getNeighborHexes(stands.col, stands.row);
   const unseen = around.filter(({ col, row }) => !store.get("TileOpt", { game_id: 1, alt: false, col, row }));
   const open = around.filter(({ col, row }) => !store.get("TileOccupancy", { game_id: 1, alt: false, col, row }));
-  const places = BEASTS.map((beast, index) => ({ ...beast, at: open[index * 3]! }));
+  const places = LAB_BEASTS.map((beast, index) => {
+    const at = open[index];
+    if (!at) throw new Error("The lab finds no four open tiles beside the spire's army");
+    return { ...beast, at };
+  });
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const { troops } = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const facts = places.flatMap(({ entity, guard, cleared, at }): LabFact[] => {

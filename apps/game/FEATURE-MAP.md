@@ -1060,12 +1060,13 @@ its guard and standing effects. All standing beasts and their landmarks share th
 toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.
 
 `/lab/game?scenario=beasts` puts a herd and a band of the same size beside the first army, each standing and cleared,
-with their fights in the Feed. `/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome
-and layer. Art → **Motion** (`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and
-beast; its **Fight** mode (`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the
-fight player the world map plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a
-preset of the troops before and after, each beast at its reach by its look as the map plays it, again after each fight.
-Studio → **Set** (`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
+with their fights in the Feed; `pnpm --dir apps/game playtest:landing lab-beasts` opens each card and reads the Feed on
+desktop and phone. `/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
+Art → **Motion** (`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its
+**Fight** mode (`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player
+the world map plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of
+the troops before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio →
+**Set** (`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks

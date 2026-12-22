@@ -2,6 +2,7 @@ import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
   sharedWords,
   aspects,
+  BEASTS,
   layerName,
   TroopType,
   ResourcesIds,
@@ -1348,6 +1349,78 @@ export const LAB_MAP_SITES_STEPS = [
   { name: "use-well", play: (context) => useTheSite(context, wordAt("well")), watchMs: 0, verify: wellUsed },
   { name: "use-shrine", play: (context) => useTheSite(context, wordAt("shrine")), watchMs: 0, verify: shrineUsed },
 ];
+
+export const LAB_BEASTS_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  { name: "beast-cards", play: openEveryCardBesideTheArmy, watchMs: 0, verify: herdAndBandToldApart },
+  { name: "beast-feed", play: readTheBeastsInTheFeed, watchMs: 0, verify: feedNamesHerdAndBand },
+];
+
+const BEASTS_BESIDE = [
+  { name: BEASTS.cyclops.name, cleared: false, oath: false },
+  { name: BEASTS.wraith.name, cleared: false, oath: true },
+  { name: BEASTS.cyclops.name, cleared: true, oath: false },
+  { name: BEASTS.wraith.name, cleared: true, oath: false },
+];
+
+async function openEveryCardBesideTheArmy({ browser, extraScreenshot }) {
+  const armyAt = armyOnScreen(browser, PICKED_ARMY);
+  const cards = [];
+  if (!armyAt) return { cards };
+  for (const [index, [dx, dy]] of NEIGHBOUR_RING.entries()) {
+    browser.press("Escape");
+    await readUntil(
+      () => browser.read(REINFORCE_STATE),
+      (shown) => shown.sheet === null,
+      SHEET_WAIT_MS,
+    );
+    browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
+    const { sheet, text } = await readUntil(
+      () => browser.read(REINFORCE_STATE),
+      (shown) => shown.sheet !== null,
+      SHEET_WAIT_MS,
+    );
+    if (sheet === null) continue;
+    cards.push({ sheet, text });
+    extraScreenshot(`card-${index}`);
+  }
+  browser.press("Escape");
+  return { cards };
+}
+
+function herdAndBandToldApart({ played }) {
+  const clearedAs = (name) => wordTemplateAt("siteCleared.cleared", [name]);
+  const shown = ({ name, cleared, oath }) =>
+    played.cards.filter(({ text }) =>
+      cleared
+        ? text.includes(clearedAs(name))
+        : text.includes(name) && !text.includes(clearedAs(name)) && text.includes(wordAt("siteOath.label")) === oath,
+    ).length;
+  const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
+  return missing.length === 0
+    ? completed(played)
+    : failed(`not on exactly one card: ${JSON.stringify(missing)}`, played);
+}
+
+async function readTheBeastsInTheFeed({ browser }) {
+  const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
+  const rows = await readUntil(
+    () =>
+      browser.read(`JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => row.textContent))`),
+    (lines) => lines.length >= BEASTS_BESIDE.length,
+    MERGE_WAIT_MS,
+  );
+  return { opened, rows };
+}
+
+function feedNamesHerdAndBand({ played }) {
+  const told = (name) => played.rows.filter((row) => row.includes(name)).length;
+  const names = [BEASTS.cyclops.name, BEASTS.wraith.name];
+  return names.every((name) => told(name) === 2)
+    ? completed(played)
+    : failed(`the Feed must name each of ${names.join(" and ")} in two fights`, played);
+}
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
   const sent = (window.__labChain?.sent ?? []).slice(${before}).filter(({ command }) => command.kind === "InteractSite").at(-1);
