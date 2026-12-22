@@ -623,6 +623,32 @@ test("a replaced device key is uploaded over the old one, and the wallet key bes
   expect(uploaded).toEqual([{ DEVICE_GUARDIAN_PRIVATE_KEY: "0x2" }, { DEVICE_GUARDIAN_PRIVATE_KEY: "0x3" }]);
 });
 
+test("setup gives a guardian Worker that lost its keys every key saved for it, and misses the newer one until then", async () => {
+  const { store } = storage();
+  const saved: Secrets = { ...secrets, guardian: "0x1", deviceGuardian: "0x2", walletReplacement: "0x3" };
+  store.write("secrets.json", saved);
+  const platform = new Platform(environments.dev, input, store, true);
+  const guardian = workers.find((worker) => worker.id === "guardian")!;
+  let installed: Record<string, string> = {};
+  platform.secretNames = async () => Object.keys(installed);
+  platform.wrangler = async (_worker, _argv, body) => {
+    installed = { ...installed, ...(JSON.parse(body!) as Record<string, string>) };
+    return "";
+  };
+  await platform.installSecrets(
+    guardian,
+    workerSecrets(guardian, input, { ...saved, walletReplacement: undefined }, keys, undefined),
+  );
+  expect(await platform.guardianKeysPresent()).toBe(false);
+  await platform.installSecrets(guardian, workerSecrets(guardian, input, saved, keys, undefined));
+  expect(installed).toEqual({
+    GUARDIAN_PRIVATE_KEY: "0x1",
+    DEVICE_GUARDIAN_PRIVATE_KEY: "0x2",
+    [WALLET_REPLACEMENT_KEY]: "0x3",
+  });
+  expect(await platform.guardianKeysPresent()).toBe(true);
+});
+
 test("missing secrets use stdin JSON, never argv; a retry preserves existing ones", async () => {
   const { store } = storage();
   const platform = new Platform(environments.dev, input, store, true);

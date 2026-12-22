@@ -76,7 +76,19 @@ const LAYERSWAP_RECORDS = {
 } as const;
 export const WALLET_REPLACEMENT_KEY = "WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY";
 const KEPT_ONCE_INSTALLED = new Set(["GUARDIAN_PRIVATE_KEY", WALLET_REPLACEMENT_KEY]);
-const GUARDIAN_KEYS = ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
+const GUARDIAN_KEYS = {
+  GUARDIAN_PRIVATE_KEY: "guardian",
+  DEVICE_GUARDIAN_PRIVATE_KEY: "deviceGuardian",
+  [WALLET_REPLACEMENT_KEY]: "walletReplacement",
+} as const satisfies Record<string, keyof Secrets>;
+const ALWAYS_ON_GUARDIAN = ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
+const savedGuardianKeys = (secrets: Secrets | undefined): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(GUARDIAN_KEYS).flatMap(([name, field]) => {
+      const key = secrets?.[field];
+      return key ? [[name, key]] : [];
+    }),
+  );
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
   vapid.generateKeys();
@@ -107,10 +119,7 @@ export function workerSecrets(
 ): Record<string, string> {
   switch (worker.id) {
     case "guardian":
-      return {
-        ...(secrets.guardian ? { GUARDIAN_PRIVATE_KEY: secrets.guardian } : {}),
-        ...(secrets.deviceGuardian ? { DEVICE_GUARDIAN_PRIVATE_KEY: secrets.deviceGuardian } : {}),
-      };
+      return savedGuardianKeys(secrets);
     case "identity":
       return {
         L2_RPC_URL: inputs.rpc,
@@ -410,7 +419,8 @@ export class Platform {
   }
   async guardianKeysPresent() {
     const names = await this.secretNames(workers.find((worker) => worker.id === "guardian")!);
-    return GUARDIAN_KEYS.every((key) => names.includes(key));
+    const saved = Object.keys(savedGuardianKeys(this.store.read<Secrets>("secrets.json")));
+    return [...ALWAYS_ON_GUARDIAN, ...saved].every((key) => names.includes(key));
   }
   async wrangler(worker: Worker, args: string[], input?: string) {
     if (!this.apply) throw new PublicError("Dry run cannot invoke wrangler");
