@@ -1,5 +1,5 @@
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
-import { formatDollars } from "@bibliothecadao/types";
+import { formatDate, formatDollars } from "@bibliothecadao/types";
 import { SHOP_PACK_IDS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -49,7 +49,7 @@ const purchaseRow = (purchase: AccountPurchase): PurchaseRow[] => {
       at: purchase.paidAt,
       icon,
       title: typeof order !== "number" && order.gift ? words.shop.giftOf(label) : label,
-      detail: `${words.purchases.day(purchase.paidAt)} · ${words.fragmentsPage.rails[purchase.rail]}`,
+      detail: `${formatDate(purchase.paidAt)} · ${words.fragmentsPage.rails[purchase.rail]}`,
       price: formatDollars(purchase.cents),
       refunded: purchase.refunded,
     },
@@ -79,7 +79,7 @@ const creditFace = (credit: AccountCredit): Pick<AccountHistoryRow, "icon" | "ti
 const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]): AccountHistoryRow[] => {
   const face = creditFace(credit);
   if (!face) return [];
-  const detail = `${credit.label} · ${gameNameOf(games, credit)} · ${words.purchases.day(credit.createdAt)}`;
+  const detail = `${credit.label} · ${gameNameOf(games, credit)} · ${formatDate(credit.createdAt)}`;
   return [{ key: credit.id, at: credit.createdAt, ...face, detail }];
 };
 
@@ -90,6 +90,6 @@ const redeemedRow = ({ kind, redeemedAt }: AccountHistory["redeemed"][number]): 
     at: redeemedAt,
     icon,
     title: label,
-    detail: `${words.purchases.codeRedeemed} · ${words.purchases.day(redeemedAt)}`,
+    detail: `${words.purchases.codeRedeemed} · ${formatDate(redeemedAt)}`,
   };
 };

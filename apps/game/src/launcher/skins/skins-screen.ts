@@ -33,7 +33,10 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
             column(
               [
                 text(view.name, TYPE.heading, TONE.gold, { lines: 2, element: { tag: "h2" } }),
-                text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, { lines: 2 }),
+                !(size.phone && view.action.kind === "wallet") &&
+                  text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, {
+                    lines: 2,
+                  }),
               ],
               { grow: 1, shrink: true },
             ),

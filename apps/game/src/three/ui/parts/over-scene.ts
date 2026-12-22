@@ -28,7 +28,7 @@ type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72 };
 const BUSY_MARK = 24;
 const TITLE = { phone: 44, desktop: 62 };
-const NARROW = { width: 380, less: 4 };
+const NARROW = { width: 380, less: 6 };
 
 const bigButtonElement = ({ word, note, press, href, busy }: BigButtonOptions): UiElement => ({
   tag: href === undefined ? "button" : "a",

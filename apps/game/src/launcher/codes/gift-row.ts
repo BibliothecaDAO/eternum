@@ -23,6 +23,7 @@ export const giftRow = (
     lead: [icon(iconUrl(meaning), ROW_ICON)],
     title: code ?? (redeemed ? words.shop.giftCodeUsed : words.shop.gifting),
     detail: words.shop.giftCodeOf(label),
+    wraps: true,
     end: redeemed ? [chip(words.shop.giftCodeUsed, { tint: "good" })] : undefined,
     controls:
       redeemed || code === null

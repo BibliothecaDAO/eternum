@@ -35,7 +35,6 @@ const SIDE_ROOM = 0.92;
 const NEAREST = { desktop: 12.6, phone: 11 };
 const FRONT_DROP = 0.24;
 const PERSPECTIVE_ROOM = 1.14;
-const LEAST_EYE_HEIGHT = 1.8;
 const OPEN_LANE = 7;
 const PHONE_TURN = (SKINS_POSES.phone.turn * Math.PI) / 180;
 
@@ -63,7 +62,7 @@ export function poseAbovePanel(
   const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
   const distance = Math.max(NEAREST[size], forHeight, forWidth + width / 2);
   const below = front + (0.5 - foot) * seen * distance;
-  const rise = Math.max(Math.cos((pose.tilt * Math.PI) / 180) * distance, below + LEAST_EYE_HEIGHT);
+  const rise = Math.cos((pose.tilt * Math.PI) / 180) * distance + Math.max(0, below);
   return {
     ...pose,
     distance,

@@ -2055,7 +2055,6 @@ const PURCHASES_WORDS = {
   refunded: "Refunded",
   codeRedeemed: "Code redeemed",
   game: (gameId: number) => `Game ${formatExact(gameId)}`,
-  day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
 } as const;
 
 const sendTitle = (symbol: string) => `Send ${symbol}`;
