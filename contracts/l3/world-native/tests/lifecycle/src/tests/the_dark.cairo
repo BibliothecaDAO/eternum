@@ -5,7 +5,7 @@ use crate::resources::ResourceKey;
 use crate::troops::{Coord, ExplorerKey, TroopSlotKey};
 use super::army_activity::{army, found, slot_army};
 
-fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, now: u64) {
+pub fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, now: u64) {
     let home = ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner };
     let tile = crate::geometry::neighbor(army(d, key).coord, direction);
     let (rules, find_percent, empty) = interact_with_state(
@@ -47,7 +47,7 @@ fn explore(d: Deployment, key: ExplorerKey, direction: u8, expected: Discovery, 
     }
 }
 
-fn stand(d: Deployment, key: ExplorerKey, coord: Coord) {
+pub fn stand(d: Deployment, key: ExplorerKey, coord: Coord) {
     let mut troops = army(d, key);
     troops.coord = coord;
     world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, troops);
@@ -64,21 +64,21 @@ fn is_open(d: Deployment, game_id: u32, coord: Coord) -> bool {
     interact_with_state(d.games, || crate::logic::map::tile(crate::geometry::tile_key(game_id, coord)).is_some())
 }
 
-fn guard_troops(d: Deployment, game_id: u32, coord: Coord) -> u128 {
+pub fn found_guard(d: Deployment, game_id: u32, coord: Coord) -> u128 {
     interact_with_state(
         d.games,
         || {
             let site = crate::logic::map::occupancy(crate::geometry::tile_key(game_id, coord)).unwrap();
             assert!(site.is_structure);
-            crate::logic::guards::guard(crate::guards::GuardKey { game_id, structure_id: site.entity_id, slot: 0 })
-                .troops
-                .count
+            crate::logic::expeditions::expedition_site(ResourceKey { game_id, entity_id: site.entity_id })
+                .unwrap()
+                .initial_guard_count
                 / crate::rules::RESOURCE_PRECISION
         },
     )
 }
 
-fn out(center: Coord, direction: u8, distance: u32) -> Coord {
+pub fn out(center: Coord, direction: u8, distance: u32) -> Coord {
     crate::geometry::neighbor_at_distance(center, direction, distance)
 }
 
@@ -105,10 +105,11 @@ fn an_army_walks_on_into_the_dark_and_each_tile_it_leaves_closes_to_open_again_w
         now += 60;
     }
 
+    super::ambush::swell(d, key, crate::troops::TroopType::Knight, 25_000);
     explore(d, key, 3, Discovery::Camp, now);
     assert_eq!(army(d, key).coord, out(center, 0, 18));
     assert_eq!(opened(d, game_id, center), 4);
-    let count = guard_troops(d, game_id, out(center, 0, 17));
+    let count = found_guard(d, game_id, out(center, 0, 17));
     assert!(count >= 9_200 - 920 && count <= 9_200 + 920, "the Dark guard after three tiles is 8,000 and 15%");
 
     let second = ExplorerKey {
@@ -133,6 +134,6 @@ fn a_camp_found_on_the_veils_centre_holds_a_third_ring_guard() {
     let center = Coord { y: surface.y + spacing, ..surface };
     stand(d, key, out(center, 0, 1));
     explore(d, key, 3, Discovery::Camp, world_test_support::tests::play_fixture::FIXTURE_START + 600);
-    let count = guard_troops(d, game_id, center);
+    let count = found_guard(d, game_id, center);
     assert!(count >= 7_200 && count <= 8_800, "the Veil's third ring holds 8,000, 10% more or less");
 }

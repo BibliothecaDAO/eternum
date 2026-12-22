@@ -12,7 +12,7 @@ import type {
   ExplorerRewardSystemUpdate,
   SitePayoutSystemUpdate,
 } from "./types";
-import { battleSidesOf } from "./battle-sides";
+import { battleSidesOf, fightSidesOf } from "./battle-sides";
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields | undefined =>
@@ -82,7 +82,7 @@ export class WorldUpdateListener {
           } else if (event.model === "BattleEvent" && waiting) {
             const payout = waiting;
             waiting = undefined;
-            if (payout.clear.siteId !== integer(value.defender_id))
+            if (payout.clear.siteId !== integer(fightSidesOf(value).guardId))
               throw new Error(`Site payout ${payout.clear.siteId} arrived without its winning battle`);
             callback({ ...payout.clear, ...wonExchange(value) });
           }
@@ -191,12 +191,12 @@ const paidSite = (payload: Fields, story: Fields): PaidSite => {
 
 /** What the winning battle adds: the site's tile and the whole troops the army lost taking it. */
 const wonExchange = (battle: Fields): Pick<SitePayoutSystemUpdate, "coord" | "troopsLost"> => {
-  const { attacker } = battleSidesOf(battle);
+  const { army } = fightSidesOf(battle);
   const coord = fields(battle.coord);
   if (!coord) throw new Error("Malformed battle");
   return {
     coord: { x: integer(coord.x), y: integer(coord.y) },
-    troopsLost: divideByPrecision(Number(attacker.before - attacker.after)),
+    troopsLost: divideByPrecision(Number(army.before - army.after)),
   };
 };
 

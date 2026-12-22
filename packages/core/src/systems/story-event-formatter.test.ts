@@ -6,6 +6,7 @@ import {
   GuardSlot,
   ResourcesIds,
   siteName,
+  VERDICT_WORDS,
   StructureType,
   troopName,
   TroopType,
@@ -212,6 +213,37 @@ it("formats Frontier battle stories with Frontier troop names, no tier prefix an
   expect(presentation.description).not.toContain("T1");
   expect(presentation.description).not.toContain("Paladin");
   expect(presentation.description).not.toContain("d20");
+});
+
+it.each([
+  ["0", "9000000000", "victory"],
+  ["4000000000", "0", "army-lost"],
+  ["4000000000", "9000000000", "guard-holds"],
+] as const)("words an ambush by the army it struck: foe left %s, army left %s", (foeAfter, armyAfter, verdict) => {
+  const frontierStore = {
+    get: (model: string) => {
+      if (model === "SliceRules") return { day_unit_seconds: 14_400 };
+      if (model === "GameRegistry")
+        return { start_main_at: 100, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n };
+      if (model === "SettlementRules") return { spacing: 1024 };
+      return undefined;
+    },
+  } as unknown as Parameters<typeof buildStoryEventPresentation>[1];
+  const { title, description } = buildStoryEventPresentation(
+    story("BattleEvent", {
+      attacker_id: 9,
+      defender_id: 20,
+      attacker_owner: 0,
+      defender_owner: 10,
+      winner_id: 10,
+      attacker: { player: "0x0", category: "Archer", tier: "T1", before: "10000000000", after: foeAfter, roll: 0 },
+      defender: { player: "0x123", category: "Knight", tier: "T1", before: "10000000000", after: armyAfter, roll: 0 },
+    }),
+    frontierStore,
+  );
+  expect(title).toBe(`${siteName(9)} vs Lord 0123 · ${VERDICT_WORDS[verdict]}`);
+  expect(description).toContain(`Attacker [${siteName(9)}]: ${siteName(9)}`);
+  expect(description).toContain("Defender [Lord 0123]: Army");
 });
 
 it("tells a Frontier army raised or reinforced by its Frontier troop name, one or many by the count, no tier", () => {

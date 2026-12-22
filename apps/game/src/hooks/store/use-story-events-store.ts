@@ -8,7 +8,7 @@ import {
   storyParticipants,
 } from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
-import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
+import { buildStoryEventPresentation, configManager, hasStoryPresentation, isAmbush } from "@bibliothecadao/eternum";
 import type { GameSyncEvent, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import {
   eventConfirmationRank,
@@ -128,7 +128,7 @@ const storyEventFromValue = (
   ) {
     throw new Error(`${model} arrived without its transaction, chain position or timestamp`);
   }
-  const owner = value.owner ?? value.player ?? asRecord(value.attacker)?.player;
+  const owner = value.owner ?? value.player ?? asRecord(isAmbush(value) ? value.defender : value.attacker)?.player;
   const named = storyParticipants(value);
   return {
     scopeKey: storyEventScopeKey(scope),

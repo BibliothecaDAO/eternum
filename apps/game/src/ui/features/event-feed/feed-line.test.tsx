@@ -215,6 +215,17 @@ it("says a fight's army was lost", async () => {
   expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · Army lost`);
 });
 
+it("names the army's player where a site's foe ambushed it", async () => {
+  const troops = { category: "Knight", tier: "T1", roll: 0 };
+  const row = story(DJIZUS, "BattleEvent", {
+    attacker_id: CAMP,
+    defender_id: 70,
+    attacker: { ...troops, player: "0x0", before: "1100000000000", after: "0" },
+    defender: { ...troops, player: DJIZUS, before: "7000000000000", after: "6500000000000" },
+  });
+  expect((await draw(row)).words).toBe(row.presentation.title);
+});
+
 it("draws mobile feed rows without a leading vertical bar and shows how long ago each row happened", async () => {
   const fight = (attacker: string, armyAfter: string, guardAfter: string) =>
     story(attacker, "BattleEvent", {

@@ -102,6 +102,7 @@ interface ExchangeContext {
   attackerOaths: number;
   defenderOaths: number;
   attackerTwin: ExchangeTroops | null;
+  ambush?: boolean;
 }
 
 export type ExchangeRefusal = "no-troops" | "cooldown" | "insufficient-stamina";
@@ -162,7 +163,9 @@ export const resolveExchange = (
   const attackerStamina = attackerBar.amount;
   const defenderBar = staminaAt(defender, now, rules.stamina, rules.tickSeconds);
   const defenderStamina = defenderBar.amount;
-  const attackStamina = BigInt(oathAttackStamina(context.attackerOaths, rules.stamina.stamina_attack_req));
+  const attackStamina = context.ambush
+    ? 0n
+    : BigInt(oathAttackStamina(context.attackerOaths, rules.stamina.stamina_attack_req));
   if (attackerStamina < attackStamina) return { ok: false, refusal: "insufficient-stamina" };
 
   const defenderStaminaRequired = BigInt(rules.stamina.stamina_defense_req);
@@ -300,13 +303,23 @@ const exchangeDamage = (
     defenderDamage,
     oathDamageMultiplier(context.defenderOaths, context.attackerOaths, context.attackerIsStructureGuard),
   );
-  const firstStrike = family.bowsStrikeFirst ? resolveFirstStrike(attacker.category, defender.category) : null;
+  const firstStrike = firstStrikeOf(attacker, defender, context, family);
   if (firstStrike === "attacker") {
     defenderDamage = mul(defenderDamage, survivingFraction(defenderTroops, attackerDamage));
   } else if (firstStrike === "defender") {
     attackerDamage = mul(attackerDamage, survivingFraction(attackerTroops, defenderDamage));
   }
   return { attacker: attackerDamage, defender: defenderDamage, firstStrike };
+};
+
+const firstStrikeOf = (
+  attacker: ExchangeTroops,
+  defender: ExchangeTroops,
+  context: ExchangeContext,
+  family: FamilyCombat,
+): FirstStrikeSide => {
+  if (context.ambush) return "attacker";
+  return family.bowsStrikeFirst ? resolveFirstStrike(attacker.category, defender.category) : null;
 };
 
 const survivingFraction = (troops: Fixed, damage: Fixed): Fixed =>

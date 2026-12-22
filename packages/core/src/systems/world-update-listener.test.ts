@@ -93,6 +93,55 @@ describe("native scene updates", () => {
     stop();
   });
 
+  it("pays a site whose foe ambushed the army, with what the army lost and the site's own tile", () => {
+    const { store, listener } = fixture();
+    const delivered = vi.fn();
+    const stop = listener.SitePayouts.onSitePayout(delivered);
+    const at = (event_index: number) => ({
+      event_position: { block_number: 9, transaction_hash: "0xab", transaction_index: 0, event_index },
+    });
+    store.applyEvent({
+      model: "StoryEvent",
+      key: "payout",
+      value: {
+        game_id: 1,
+        owner: "0x111",
+        timestamp: 100,
+        story: {
+          SitePayout: { structure_id: 3, explorer_id: 7, site_id: 9, category: StructureType.Rift, reward: null },
+        },
+        ...at(4),
+      },
+    });
+    store.applyEvent({
+      model: "BattleEvent",
+      key: "battle",
+      value: {
+        game_id: 1,
+        attacker_id: 9,
+        defender_id: 7,
+        coord: { x: 40, y: 12 },
+        attacker: { player: "0x0", before: "4000000000000", after: "0" },
+        defender: { player: "0x111", before: "25000000000000", after: "23933000000000" },
+        ...at(5),
+      },
+    });
+    expect(delivered.mock.calls).toEqual([
+      [
+        {
+          explorerId: 7,
+          siteId: 9,
+          ownerAddress: 0x111n,
+          kind: "Rift",
+          reward: null,
+          coord: { x: 40, y: 12 },
+          troopsLost: 1_067,
+        },
+      ],
+    ]);
+    stop();
+  });
+
   it("carries the troops each side had before and after a battle, whoever its winner_id names", () => {
     const { store, listener } = fixture();
     const updates = vi.fn();

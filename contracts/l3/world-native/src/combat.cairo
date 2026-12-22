@@ -36,6 +36,7 @@ pub struct CombatContext {
     pub attacker_oaths: u16,
     pub defender_oaths: u16,
     pub attacker_twin_damage: u128,
+    pub ambush: bool,
 }
 
 
@@ -379,9 +380,11 @@ pub impl TroopsImpl of TroopsTrait {
             );
 
         // ensure alpha has enough stamina to launch attack
-        let attack_stamina = crate::oaths::attack_stamina(
-            context.attacker_oaths, troop_stamina_config.stamina_attack_req,
-        );
+        let attack_stamina = if context.ambush {
+            0
+        } else {
+            crate::oaths::attack_stamina(context.attacker_oaths, troop_stamina_config.stamina_attack_req)
+        };
         assert!(
             alpha.stamina.inline().amount >= attack_stamina.into(),
             "you have {} stamina, but need {} to launch attack",
@@ -486,7 +489,7 @@ pub impl TroopsImpl of TroopsTrait {
             );
         let alpha_bow = alpha.category == TroopType::Archer;
         let bravo_bow = bravo.category == TroopType::Archer;
-        if alpha_bow && !bravo_bow {
+        if context.ambush || (alpha_bow && !bravo_bow) {
             BRAVO_DAMAGE_DEALT *= Self::_surviving_fraction(BRAVO_NUM_TROOPS, ALPHA_DAMAGE_DEALT);
         } else if bravo_bow && !alpha_bow {
             ALPHA_DAMAGE_DEALT *= Self::_surviving_fraction(ALPHA_NUM_TROOPS, BRAVO_DAMAGE_DEALT);

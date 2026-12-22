@@ -1,17 +1,17 @@
-# Frontier combat vectors v2
+# Frontier combat vectors v3
 
-`frontier-combat-v2.txt` is shared by the Cairo replay and the client forecast test. Whitespace separates unsigned
+`frontier-combat-v3.txt` is shared by the Cairo replay and the client forecast test. Whitespace separates unsigned
 decimal felts, written one per line for snforge’s text reader. Losses/counts use resource precision (1,000,000,000);
 damage coefficients retain Cairo's 64.64 integers.
 
-The header is version (2), exchange count (200), `TroopDamageConfig` in declaration order, `TroopStaminaConfig` in
-declaration order, then the army tick interval in seconds. Version 2 removes the retired raid coefficient from the
-damage header. All 200 exchange inputs and recorded outcomes are unchanged from version 1.
+The header is version (3), exchange count (220), `TroopDamageConfig` in declaration order, `TroopStaminaConfig` in
+declaration order, then the army tick interval in seconds. Version 3 adds the ambush flag to each exchange and 20
+ambushes after the first 200, whose inputs and outcomes are unchanged from version 2.
 
 Each exchange has 24 fields:
 
-1. Case id, alternate-layer flag, biome id, attack distance, timestamp, current tick, attacker-is-guard,
-   defender-is-guard.
+1. Case id, alternate-layer flag, biome id, timestamp, current tick, attacker-is-guard, defender-is-guard, ambush. An
+   ambusher strikes first whatever its kind and has no stamina.
 2. Attacker: category, tier, count, stamina, updated tick, damage bonus in whole percent.
 3. Defender: category, tier, count, stamina, updated tick, damage bonus in whole percent.
 4. Attacker loss, defender loss, attacker remaining stamina, defender remaining stamina.

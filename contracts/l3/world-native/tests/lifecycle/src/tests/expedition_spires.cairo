@@ -14,7 +14,7 @@ fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
     }
 }
 
-fn root_for_spire(game_id: u32) -> u256 {
+pub fn root_for_spire(game_id: u32) -> u256 {
     for value in 1_u64..1000 {
         let root: u256 = value.into();
         let mut remaining = root;

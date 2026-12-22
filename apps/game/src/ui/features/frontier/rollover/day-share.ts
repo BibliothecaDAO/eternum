@@ -1,4 +1,4 @@
-import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
+import { fightSidesOf, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { fightVerdict, formatAmount, formatShort, scaledToUnits } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -141,7 +141,7 @@ const clearOf = (payout: Record<string, unknown>, stories: readonly DayStory[]) 
   const won = stories
     .filter(
       ({ story, storyPayload }) =>
-        story === "BattleEvent" && String(storyPayload.defender_id) === String(payout.site_id),
+        story === "BattleEvent" && String(fightSidesOf(storyPayload).guardId) === String(payout.site_id),
     )
     .map(({ storyPayload }) => battleRecordOf(storyPayload))
     .find((record) => record.guard.after === 0);

@@ -13,13 +13,9 @@ import {
   isCombatGuard,
 } from "./combat-exchange";
 
-/**
- * The contract's own record of 200 exchanges (frontier-combat-v2.txt, written by its snforge producer): every loss and
- * stamina value must come out of resolveExchange as the same integer.
- */
-const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v2.txt", import.meta.url);
+const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v3.txt", import.meta.url);
 const HEADER_FELTS = 24;
-const RECORD_FELTS = 23;
+const RECORD_FELTS = 24;
 const CATEGORIES = ["Knight", "Paladin", "Archer"] as const;
 const TIERS = ["T1", "T2", "T3"] as const;
 const BIOMES = new Map(Object.entries(BiomeTypeToId).map(([biome, id]) => [id, biome as BiomeType]));
@@ -34,7 +30,7 @@ const readFixture = () => {
   };
   const header = Array.from({ length: HEADER_FELTS }, next);
   const [version, caseCount] = header;
-  if (version !== 2n) throw new Error(`Combat fixture version ${version}`);
+  if (version !== 3n) throw new Error(`Combat fixture version ${version}`);
   if (felts.length !== HEADER_FELTS + Number(caseCount) * RECORD_FELTS) throw new Error("Combat fixture length");
   const rules = readRules(header.slice(2));
   const cases = Array.from({ length: Number(caseCount) }, () => readCase(next, rules.tickSeconds));
@@ -112,6 +108,7 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
   const currentTick = next();
   const attackerIsStructureGuard = next() === 1n;
   const defenderIsStructureGuard = next() === 1n;
+  const ambush = next() === 1n;
   const attacker = readSide(next, currentTick, tickSeconds);
   const defender = readSide(next, currentTick, tickSeconds);
   const expected = {
@@ -129,6 +126,7 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
     attackerOaths: 0,
     defenderOaths: 0,
     attackerTwin: null,
+    ambush,
   };
   return { id, alt, attacker, defender, context, expected };
 };
@@ -136,8 +134,8 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
 describe("an exchange resolves as the contract resolves it", () => {
   const { rules, cases } = readFixture();
 
-  it("reproduces all 200 recorded exchanges to the troop and the stamina point", () => {
-    expect(cases).toHaveLength(200);
+  it("reproduces all 220 recorded exchanges to the troop and the stamina point", () => {
+    expect(cases).toHaveLength(220);
     for (const recorded of cases) {
       const result = resolveExchange(recorded.attacker, recorded.defender, recorded.context, rules);
       if (!result.ok) throw new Error(`Case ${recorded.id} refused: ${result.refusal}`);
@@ -298,6 +296,32 @@ it("costs Knights a third of a guard they kill in one attack, and Archers nothin
   expect(losses(resolveExchange(frontierArmy(guard, at, "Knight", 25_000n), ranged, context, rules))).toEqual([
     1_067, 4_000,
   ]);
+});
+
+it.each([
+  ["Archer", 4_000n, "Knight", 4_000, 1_067],
+  ["Knight", 8_000n, "Knight", 7_444, 2_667],
+  ["Knight", 8_000n, "Archer", 5_956, 2_667],
+] as const)("lets an uncovered %s foe of %s strike %s first with an empty bar", (foe, count, army, killed, lost) => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const at = recorded.context.timestamp;
+  const context = {
+    ...recorded.context,
+    attackerIsStructureGuard: false,
+    defenderIsStructureGuard: false,
+    ambush: true,
+  };
+  const full = frontierArmy(recorded.attacker, at, foe, count);
+  const ambusher = { ...full, stamina: { ...full.stamina, amount: 0n } };
+  const rested = frontierArmy(recorded.attacker, at, army, 25_000n);
+  const defender = { ...rested, stamina: { ...rested.stamina, amount: 100n } };
+  const freeDefence = { ...rules, stamina: { ...rules.stamina, stamina_defense_req: 0 } };
+  const result = resolveExchange(ambusher, defender, context, freeDefence);
+  expect(losses(result)).toEqual([killed, lost]);
+  if (!result.ok) throw new Error(result.refusal);
+  expect(result.firstStrike).toBe("attacker");
+  expect(result.defender.stamina.amount).toBe(100n);
 });
 
 it("stops a forecast at the cooldown after this attack", () => {
