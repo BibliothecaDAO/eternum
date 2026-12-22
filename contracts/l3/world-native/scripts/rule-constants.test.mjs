@@ -8,7 +8,7 @@ import {
   balanceIdentity,
   identifierConstants,
   readBalanceConstants,
-  readDiscoveryBalance,
+  readRingRules,
   readDevconHolders,
   readLogicSlots,
   readRuleConstants,
@@ -68,6 +68,7 @@ const HASHED_QUANTITIES = [
   "rule.DEEP_KIND_COUNT",
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
+  "ring.RING_COUNT",
   "race.STAGE_COUNT",
   "arrival.SLOTS_PER_DAY",
 ];
@@ -131,18 +132,22 @@ test("the balance identity moves with a tunable number only, not with a rename o
   assert.notEqual(balanceIdentity(swapped), identity);
 });
 
-test("Frontier discovery weights and the empty-reveal limit are part of the balance identity", async () => {
-  const discovery = await readDiscoveryBalance(root);
-  const identity = balanceIdentity({}, discovery);
-  const changedLimit = { ...discovery, empty_reveal_limit: discovery.empty_reveal_limit + 1 };
-  assert.notEqual(balanceIdentity({}, changedLimit), identity);
-  for (const [index, layer] of discovery.layers.entries()) {
-    for (const name of Object.keys(layer)) {
-      const changed = structuredClone(discovery);
-      changed.layers[index][name]++;
-      assert.notEqual(balanceIdentity({}, changed), identity, `layer ${index} ${name}`);
+test("every number of a ring's rules is part of the balance identity", async () => {
+  const rules = await readRingRules(root);
+  const identity = balanceIdentity({}, rules);
+  for (const [layer, rings] of rules.entries())
+    for (const [ring, { discovery, ...numbers }] of rings.entries()) {
+      for (const name of Object.keys(numbers)) {
+        const changed = structuredClone(rules);
+        changed[layer][ring][name]++;
+        assert.notEqual(balanceIdentity({}, changed), identity, `layer ${layer} ring ${ring + 1} ${name}`);
+      }
+      for (const name of Object.keys(discovery)) {
+        const changed = structuredClone(rules);
+        changed[layer][ring].discovery[name]++;
+        assert.notEqual(balanceIdentity({}, changed), identity, `layer ${layer} ring ${ring + 1} ${name}`);
+      }
     }
-  }
 });
 
 test("a change to Vitriol, Antidote or the Spire reveal limit changes the balance identity", async () => {
@@ -164,7 +169,7 @@ test("the balance module publishes the identity of the numbers it carries", asyn
   assert.match(
     await readBalanceModule(),
     new RegExp(
-      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readDiscoveryBalance(root))}";$`,
+      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root))}";$`,
       "m",
     ),
   );

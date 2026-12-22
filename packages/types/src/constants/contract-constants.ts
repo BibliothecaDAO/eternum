@@ -4,12 +4,6 @@ export const CONTRACT_LINES = [
   { key: "armyRelicSlots", file: "army_relics.cairo", source: "pub const RELIC_KIND_COUNT: u8 = 5;", value: 5 },
   { key: "castleLaborStep", file: "logic/resources.cairo", source: "rate *= 2;", value: 2 },
   { key: "questLevelStep", file: "quests.cairo", source: "multiplier *= 2;", value: 2 },
-  {
-    key: "herdGuardMultiplier",
-    file: "expeditions.cairo",
-    source: "Some(ResourceAmount { resource_type: WHEAT, amount: site.initial_guard_count * 4 })",
-    value: 4,
-  },
   { key: "oathDrawCount", file: "oaths.cairo", source: "for index in 0_u8..3 {", value: 3 },
   {
     key: "combatBetaTenths",

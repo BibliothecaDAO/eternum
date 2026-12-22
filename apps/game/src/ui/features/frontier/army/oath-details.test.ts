@@ -7,6 +7,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
+import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -20,6 +21,7 @@ const NAMED_OATHS = orders.filter((order) => order.orderId > 0 && order.orderId 
 
 const store = new NativeFactStore();
 store.applyFacts([
+  { model: "GameRegistry", key: "0x3", value: gameRegistryRow() },
   { model: "SliceRules", key: "0x1", value: { ...RULES, game_id: 1 } },
   { model: "DeepRules", key: "0x2", value: { ...release.definition.economy.deep.Some, game_id: 1 } },
 ] as never);
@@ -36,6 +38,32 @@ const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_TROOPS_PER_TICK);
 const baseStaminaPerSecond =
   RULES.troop_stamina_config.stamina_gain_per_tick / RULES.tick_config.armies_tick_in_seconds;
 const enlightenmentPercent = Math.round((oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / baseStaminaPerSecond) * 100);
+
+it("reads Enlightenment as the same share of the game's regen at any clock scale", () => {
+  const scale = 12;
+  const fast = new NativeFactStore();
+  fast.applyFacts([
+    { model: "GameRegistry", key: "0x3", value: gameRegistryRow({ clock_scale: scale }) },
+    {
+      model: "SliceRules",
+      key: "0x1",
+      value: {
+        ...RULES,
+        game_id: 1,
+        tick_config: {
+          ...RULES.tick_config,
+          armies_tick_in_seconds: RULES.tick_config.armies_tick_in_seconds / scale,
+        },
+      },
+    },
+  ] as never);
+  for (const held of [0, oathBit(oaths.ENLIGHTENMENT)]) {
+    const army = { category: TroopType.Knight, tier: TroopTier.T1, staminaLevel: 0, oaths: held };
+    expect(oathStatBadge(oaths.ENLIGHTENMENT, readPickEffectBase(fast, 1, army)).hero).toBe(
+      formatPercent(enlightenmentPercent / 100, { signed: true }),
+    );
+  }
+});
 
 const percent = (value: number) => formatPercent(value / 100);
 const signed = (value: number) => formatPercent(value / 100, { signed: true });

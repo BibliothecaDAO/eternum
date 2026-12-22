@@ -4,7 +4,7 @@ use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
 use crate::resources::ResourceKey;
 use crate::spires::ExpeditionSpireKey;
-use crate::troops::{Coord, ExplorerKey, TroopSlotKey};
+use crate::troops::{Coord, ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, slot_army};
 
 fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
@@ -104,9 +104,7 @@ fn expedition(d: Deployment, game_id: u32, aspect: u8) -> Expedition {
     world_test_support::tests::registrar::learn_spire_lore(
         d, ResourceKey { game_id, entity_id: home }, world_test_support::tests::play_fixture::FIXTURE_START,
     );
-    let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
-    };
+    let key = ExplorerKey { game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home, slot: 0 }) };
     let surface = crate::expeditions::region_center(army(d, key).coord, spacing(d));
     Expedition { d, game_id, home, key, surface, day: crate::expeditions::region_day(surface, spacing(d)) }
 }
@@ -159,8 +157,7 @@ fn a_spire_found_on_the_third_ring_leads_by_the_veils_corner_and_the_hollows_to_
     assert!(!dark(d, landed));
 
     let follower = ExplorerKey {
-        game_id,
-        explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: expedition.home, category: 0, slot: 1 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: expedition.home, slot: 1 }),
     };
     let mut side = 0_u8;
     while occupier(d, game_id, crate::geometry::neighbor(spire, side)).is_some() {

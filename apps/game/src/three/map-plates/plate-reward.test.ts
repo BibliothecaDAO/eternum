@@ -3,7 +3,7 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
+import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -37,7 +37,7 @@ const site = (
   row = 1,
 ) =>
   store.applyFacts([
-    depthRulesFact(0),
+    ...ringRulesFacts(),
     {
       model: "ExpeditionSite",
       key: "0x1",
@@ -76,9 +76,9 @@ describe("what a plate says taking a camp or a rift gives", () => {
   });
 
   it.each([
-    [StructureType.Camp, "700 Labor", TroopType.Knight],
-    [StructureType.Rift, "1,500 Essence", TroopType.Archer],
-    [StructureType.Beasts, "4,000 Wheat", TroopType.Knight],
+    [StructureType.Camp, "750 Labor", TroopType.Knight],
+    [StructureType.Rift, "750 Essence", TroopType.Archer],
+    [StructureType.Beasts, "750 Wheat", TroopType.Knight],
     [StructureType.Beasts, words.siteOath.label, TroopType.Archer],
   ])(
     "says a Frontier site's payout until its cleared fact arrives, then nothing (category %s)",

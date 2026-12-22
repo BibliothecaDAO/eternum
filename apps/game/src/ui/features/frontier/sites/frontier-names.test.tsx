@@ -7,7 +7,7 @@ import { Plate } from "@/three/map-plates/map-plates";
 import { buildStructurePlate } from "@/three/map-plates/map-plate-model";
 import { kindsHeld } from "@/ui/features/world/hud/holdings-model";
 import { buildStoryEventPresentation, readFrontierBeast, siteDisplayName } from "@bibliothecadao/eternum";
-import { StructureType } from "@bibliothecadao/types";
+import { BEASTS, StructureType } from "@bibliothecadao/types";
 import { attackTargetName } from "./site-marks";
 import { SiteCardView } from "./site-card-view";
 import { SiteReceipt } from "./site-receipt";
@@ -38,7 +38,7 @@ it("names a known camp by its beast on the plate, cards, receipt and Events, and
   const { store, site, structure } = campBeside();
   const mode = getGameModeConfig(GAME_FAMILIES.frontier);
   const beast = readFrontierBeast(store, 1, SITE)!;
-  expect(beast.name).toBe("Golem");
+  expect(beast.name).toBe(BEASTS.troll.name);
   const identity = { ...beast, art: "beast-troll" as const, combatClass: "Knight" as const };
   const plate = buildStructurePlate({
     frontier: true,

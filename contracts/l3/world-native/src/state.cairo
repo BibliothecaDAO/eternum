@@ -17,6 +17,7 @@ pub type Storage =
         crate::expeditions::ExpeditionSite,
         crate::troops::ExplorerRecord,
         crate::troops::ArmySlotRecord,
+        crate::troops::RealmSlot,
         crate::progression::ArmyProgress,
         crate::combat::ArmyCombat,
         crate::village::VillagePass,

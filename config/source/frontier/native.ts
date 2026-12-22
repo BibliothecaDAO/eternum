@@ -18,10 +18,14 @@ export const FRONTIER_COST_GROWTH_BPS = 10000;
 
 const frontierRings = {
   width: seasonOneDesign.beasts.ringWidth,
+  emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
   layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
     guards,
     spreadPercent: seasonOneDesign.beasts.spreadPercent,
     darkGrowthPercent: seasonOneDesign.beasts.darkGrowthPercentByLayer[layer]!,
+    guardPayPercents: seasonOneDesign.exploration.guardPayPercentByLayerAndRing[layer]!,
+    emptyTilePayPercent: seasonOneDesign.exploration.emptyTilePayPercentByLayer[layer]!,
+    findPercents: seasonOneDesign.exploration.siteOddsPercentByLayerAndRing[layer]!,
   })),
 } satisfies NativePreset["rings"];
 
@@ -127,18 +131,6 @@ export const frontierPreset = {
   },
   researchRules,
   natureGains,
-  discovery: {
-    layers: seasonOneDesign.exploration.siteOddsPercentByLayer.map((odds) => ({
-      herdBps: odds.herd * 100,
-      bandBps: odds.band * 100,
-      campBps: odds.camp * 100,
-      riftBps: odds.rift * 100,
-      ruinBps: odds.ruin * 100,
-      shrineBps: odds.shrine * 100,
-      wellBps: odds.well * 100,
-    })),
-    emptyRevealLimit: seasonOneDesign.exploration.emptyRevealsBeforeFind,
-  },
   labor: { amount: 1000, campaignEssence: 0, goldenAmount: 1000, goldenEssence: 0 },
   // Daily chest prices cannot exceed 50 LORDS per share.
   chests: {
@@ -151,37 +143,21 @@ export const frontierPreset = {
   rings: frontierRings,
   depths: [
     {
-      revealPercent: 5,
-      revealCap: 500,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
       ...ringOneGuards(0),
       revealSiteNeighbors: false,
       chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
     {
-      revealPercent: 5,
-      revealCap: 750,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
       ...ringOneGuards(1),
       revealSiteNeighbors: false,
       chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
     {
-      revealPercent: 5,
-      revealCap: 1000,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
       ...ringOneGuards(2),
       revealSiteNeighbors: false,
       chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },
     {
-      revealPercent: 5,
-      revealCap: 1250,
-      campLaborBps: 6250,
-      riftEssenceBps: 15000,
       siteGuardLower: 9300,
       siteGuardUpper: 11500,
       riftGuardLower: 10700,

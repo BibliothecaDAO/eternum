@@ -18,6 +18,7 @@ import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/
 
 import { useState, type ReactNode } from "react";
 
+import { KeptOaths } from "../army/kept-oaths";
 import { reachMark } from "../depth-art";
 
 const TOKEN_FRAME = "relative flex w-14 min-w-0 flex-col items-center justify-start gap-1 rounded-xl py-1";
@@ -164,6 +165,7 @@ export const OpenSlot = ({
   filling,
   tip,
   bar,
+  oaths = 0,
   selected,
   onDeploy,
 }: {
@@ -175,6 +177,7 @@ export const OpenSlot = ({
   filling?: string;
   tip?: string;
   bar?: StaminaBar;
+  oaths?: number;
   onDeploy: () => void;
 }) => (
   <button
@@ -189,6 +192,7 @@ export const OpenSlot = ({
     className={cn("ui-pick", TOKEN_LOOK, "border-dashed", !bar && "justify-center")}
   >
     <SlotRing pulse={pulse} filling={filling} />
+    <KeptOaths oaths={oaths} size={14} />
     {bar && filling === undefined && <TokenStamina stamina={bar} />}
   </button>
 );

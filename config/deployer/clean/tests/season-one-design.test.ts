@@ -23,7 +23,6 @@ const definition = release.definition;
 const board = definition.structures.board.Some;
 const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
-const discovery = definition.economy.discovery.Some;
 const quests = definition.economy.quests.Some;
 const banes = definition.economy.banes.Some;
 const seasonRace = definition.economy.race.Some;
@@ -197,27 +196,29 @@ function generatedSeasonOne(): Design {
       ),
     },
     exploration: {
-      siteOddsPercentByLayer: discovery.layers.map((layer) => ({
-        herd: percent(layer.herd_bps),
-        band: percent(layer.band_bps),
-        camp: percent(layer.camp_bps),
-        rift: percent(layer.rift_bps),
-        ruin: percent(layer.ruin_bps),
-        shrine: percent(layer.shrine_bps),
-        well: percent(layer.well_bps),
-      })),
-      emptyRevealsBeforeFind: discovery.empty_reveal_limit,
+      siteOddsPercentByLayerAndRing: rings.rules.map((layer) =>
+        layer.map(({ discovery }) => ({
+          herd: percent(discovery.herd_bps),
+          band: percent(discovery.band_bps),
+          camp: percent(discovery.camp_bps),
+          rift: percent(discovery.rift_bps),
+          ruin: percent(discovery.ruin_bps),
+          shrine: percent(discovery.shrine_bps),
+          well: percent(discovery.well_bps),
+        })),
+      ),
+      emptyRevealsBeforeFind: Math.max(...rings.rules.flat().map(({ discovery }) => discovery.empty_reveal_limit)),
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
-      revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),
-      revealCapByLayer: layers.map((layer) => layer.reveal_cap),
-      campLaborPercentByLayer: layers.map((layer) => percent(layer.camp_labor_bps)),
-      riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
+      guardPayPercentByLayerAndRing: rings.rules.map((layer) => layer.map(({ pay_percent }) => pay_percent)),
+      emptyTilePayPercentByLayer: rings.rules.map((layer) =>
+        Math.max(...layer.map(({ reveal_percent }) => reveal_percent)),
+      ),
     },
     beasts: {
       ringWidth: rings.width,
-      troopsByLayerAndRing: rings.guards.map((layer) => layer.map(({ troops }) => troops)),
-      spreadPercent: Math.max(...rings.guards.flat().map(({ spread_percent }) => spread_percent)),
-      darkGrowthPercentByLayer: rings.guards.map((layer) => layer.at(-1)!.growth_percent),
+      troopsByLayerAndRing: rings.rules.map((layer) => layer.map(({ troops }) => troops)),
+      spreadPercent: Math.max(...rings.rules.flat().map(({ spread_percent }) => spread_percent)),
+      darkGrowthPercentByLayer: rings.rules.map((layer) => layer.at(-1)!.growth_percent),
     },
     fragments: {
       troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,

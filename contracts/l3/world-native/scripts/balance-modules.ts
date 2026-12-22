@@ -507,27 +507,18 @@ function expeditionsModule(definition: PresetDefinition): string {
   const depths: CairoRow[] = definition.settlement.depths.map((depth) => ({ ...depth, chest: { ...depth.chest } }));
   if (depths.length !== 3) throw new Error(`Season 1 has three layers to reveal, found ${depths.length}`);
   depths.forEach(assertDepthPlayable);
-  const discovery = definition.economy.discovery.unwrap();
-  if (!discovery) throw new Error("Season 1 discovers sites: its discovery rules are required");
   const race = definition.economy.race.unwrap() as CairoRow | undefined;
-  if (discovery.layers.length !== depths.length) throw new Error("Each expedition layer needs discovery odds");
-  const floor = discovery.empty_reveal_limit;
-  if (!Number.isInteger(floor) || floor < 1 || floor > 255)
-    throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
-  const discoveryLayers = discovery.layers.map((layer) => {
-    assertDiscoveryFits(layer, Number(race?.clear_mist_percent ?? 100));
-    return { ...layer, empty_reveal_limit: floor };
-  });
   const rings = definition.settlement.rings;
-  if (!rings) throw new Error("Season 1 maps have rings: their guards are required");
+  if (!rings) throw new Error("Season 1 maps have rings: their rules are required");
   assertRingsPlayable(rings, depths.length);
+  for (const { discovery } of rings.rules.flat())
+    assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
   return [
-    "use crate::expeditions::{DepthRules, FrontierDiscoveryRules, RingGuard};",
+    "use crate::expeditions::{DepthRules, FrontierDiscoveryRules, RingRules};",
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
-    table("FRONTIER_DISCOVERY", "FrontierDiscoveryRules", discoveryLayers),
     `pub const RING_WIDTH_STEPS: u32 = ${rings.width};`,
-    table("RING_GUARDS", "RingGuard", rings.guards.flat()),
+    table("RING_RULES", "RingRules", rings.rules.flat(), { discovery: "FrontierDiscoveryRules" }),
   ].join("\n\n");
 }
 
@@ -624,7 +615,6 @@ function assertVillagePoolComplete(pool: Array<{ resource_type: number; weight: 
 
 function assertDepthPlayable(depth: CairoRow, layer: number): void {
   const relicsPerLayer = cairoConstant("src/army_relics.cairo", "RELICS_PER_LAYER");
-  const n = (field: string) => Number(depth[field]);
   const chest = Object.values(depth.chest as CairoRow).map(Number);
   const refuse = (reason: string) => {
     throw new Error(`Season 1 depth ${layer}: ${reason}`);
@@ -632,18 +622,14 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
   if (chest.reduce((sum, odds) => sum + odds, 0) !== 10_000) refuse("chest odds must sum to 100 percent");
   if (chest.some((odds, rank) => odds !== 0 && (rank < layer || rank >= layer + relicsPerLayer)))
     refuse("a layer's ruins hold only its three relics");
-  if (n("reveal_percent") === 0 || n("reveal_percent") > 100) refuse("invalid reveal percentage");
-  if (n("reveal_cap") === 0) refuse("invalid reveal cap");
-  if (n("camp_labor_bps") === 0) refuse("invalid camp labor ratio");
-  if (n("rift_essence_bps") === 0) refuse("invalid rift essence ratio");
 }
 
 type Rings = NonNullable<PresetDefinition["settlement"]["rings"]>;
 
 function assertRingsPlayable(rings: Rings, layers: number): void {
   if (!Number.isSafeInteger(rings.width) || rings.width < 1) throw new Error("Season 1 rings need a width");
-  if (rings.guards.length !== layers) throw new Error("Each expedition layer needs its ring guards");
-  rings.guards.forEach((guards, layer) => {
+  if (rings.rules.length !== layers) throw new Error("Each expedition layer needs its ring rules");
+  rings.rules.forEach((guards, layer) => {
     const refuse = (reason: string) => {
       throw new Error(`Season 1 layer ${layer} rings: ${reason}`);
     };
@@ -652,6 +638,7 @@ function assertRingsPlayable(rings: Rings, layers: number): void {
       refuse("each ring's guard must be larger than the one inside it");
     if (guards.some(({ spread_percent }) => spread_percent >= 100)) refuse("a spread must stay under 100 percent");
     if (guards.some(({ growth_percent }, ring) => growth_percent !== 0 && ring < 3)) refuse("only the Dark grows");
+    if (guards.some(({ reveal_percent }) => reveal_percent > 100)) refuse("an empty tile pays more than the army");
   });
 }
 
@@ -660,6 +647,9 @@ function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
   const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
   if (weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0 || weight > 10_000))
     throw new Error("Season 1 discovery weights must lie between 0 and 10,000 basis points");
+  const floor = bps("empty_reveal_limit");
+  if (!Number.isInteger(floor) || floor < 1 || floor > 255)
+    throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
   if (bps("herd_bps") + bps("band_bps") + bps("camp_bps") + bps("rift_bps") === 0)
     throw new Error("Season 1 discovery floor finds no guarded site");
   const widest = Math.max(bps("shrine_bps") + bps("well_bps"), bps("camp_bps"), bps("rift_bps"));

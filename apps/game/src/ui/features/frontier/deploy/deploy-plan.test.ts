@@ -45,6 +45,7 @@ describe("Frontier's deploy", () => {
       slot: 1,
       number: 2,
       inherited: false,
+      oaths: 0,
       start: { current: 150, max: 150, perExplore: 20 },
     });
     expect(plan.troops).toMatchObject({ type: TroopType.Knight, tier: TroopTier.T1, atHome: 420 });
@@ -55,10 +56,12 @@ describe("Frontier's deploy", () => {
   it("opens as many slots as the castle leads armies of every kind together, and none once they are all out", () => {
     const planAt = (level: RealmLevels, armies: TroopType[] = []) => {
       const { store, row } = frontierDay(level, armies);
-      const held = store.require("TroopSlot", { game_id: 1, structure_id: 7, category: 0, slot: 0 });
-      store.applyFacts([
-        { model: "TroopSlot", key: store.wireKeyOf("TroopSlot", held)!, value: wire({ ...held, explorer_id: 0 }) },
-      ] as never);
+      if (armies.length === 0) {
+        const held = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
+        store.applyFacts([
+          { model: "RealmSlot", key: store.wireKeyOf("RealmSlot", held)!, value: wire({ ...held, explorer_id: 0 }) },
+        ] as never);
+      }
       return readDeployPlan(store, row, { now: 350, defaultTick: 350 })!;
     };
     const limits = frontierDay().store.require("SliceRules", { game_id: 1 }).troop_limit_config;

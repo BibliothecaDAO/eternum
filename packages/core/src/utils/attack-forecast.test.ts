@@ -22,7 +22,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
-import { armySlotKey } from "../managers/troop-stamina";
+import { realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
@@ -186,8 +186,11 @@ function match(family: number) {
       },
     });
     if (slotted)
-      write("TroopSlot", {
-        ...armySlotKey({ game_id: GAME_ID, owner, troops: { category } }, 0),
+      write("RealmSlot", {
+        ...realmSlotKey({ game_id: GAME_ID, owner }, 0),
+        day: BigInt(day),
+        refills: 0,
+        oaths: 0,
         explorer_id,
         stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
       });

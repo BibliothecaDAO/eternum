@@ -66,8 +66,8 @@ describe("guard and site icon meanings", () => {
     const game = store.require("GameRegistry", { game_id: 1 });
     const structure = store.require("Structure", { game_id: 1, entity_id: SITE });
     for (const [category, expected] of [
-      [TroopType.Knight, "beast-hydra"],
-      [TroopType.Archer, "beast-banshee"],
+      [TroopType.Knight, "beast-cyclops"],
+      [TroopType.Archer, "beast-wraith"],
     ] as const) {
       guardSiteWith(store, { category });
       expect(readStructureMeaning(store, structure)).toBe(expected);

@@ -22,7 +22,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
+import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { getDirectionBetweenAdjacentHexes, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -31,8 +31,7 @@ import { relicName } from "../relics/relic-catalog";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
-/** The fixture's army (explorer 201, 1,498 knights) stands at (41, 12); its realm's second army stands beside it. */
-const PICKED = { col: 41, row: 12 };
+const PICKED = { col: 41, row: 2 };
 const TAPPED = getNeighborHexes(PICKED.col, PICKED.row)[0]!;
 
 let host: HTMLDivElement;
@@ -501,12 +500,12 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
         }),
       },
       stamina: {
-        model: "TroopSlot",
+        model: "RealmSlot",
         key: "0x9",
         value: wire({
           ...store.require(
-            "TroopSlot",
-            armySlotKey(store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }), 0),
+            "RealmSlot",
+            realmSlotKey(store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }), 0),
           ),
           stamina: { amount: "3", settled_at: "350", remainder: 0 },
         }),

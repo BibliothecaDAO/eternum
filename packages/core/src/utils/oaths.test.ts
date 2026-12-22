@@ -170,7 +170,7 @@ it("matches the native stamina vectors for Anger, Titans, Enlightenment and the 
     expect(oathAttackStamina(held!, attackBase!)).toBe(attack);
     expect(oathExploreStamina(held!, exploreBase!)).toBe(explore);
     expect(oathStaminaBonus(held!)).toBe(bonus);
-    expect(oathRegenBonusPerHour(held!)).toBe(regen);
+    expect(oathRegenBonusPerHour(held!, 1)).toBe(regen);
     const troops = {
       category: TroopType.Knight,
       tier: TroopTier.T1,
@@ -179,7 +179,7 @@ it("matches the native stamina vectors for Anger, Titans, Enlightenment and the 
       boosts: { incr_stamina_regen_percent_num: 0, incr_stamina_regen_seconds_left: 0 },
       battle_cooldown_end: 0,
       staminaMax: 1_000,
-      staminaEffects: { until: Infinity, windows: [], bonusPerHour: oathRegenBonusPerHour(held!) },
+      staminaEffects: { until: Infinity, windows: [], bonusPerHour: oathRegenBonusPerHour(held!, 1) },
     } as never;
     expect(staminaAt(troops, 4_600, rules, 120).amount).toBe(BigInt(hour!));
   }

@@ -2,7 +2,7 @@ use snforge_std::interact_with_state;
 use starknet::storage::StoragePointerReadAccess;
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
-use world_test_support::tests::registrar::{discovery_root, explore_with_root, home_discovery, setup_frontier_relics};
+use world_test_support::tests::registrar::{discovery_root, explore_with_root, next_finds, setup_frontier_relics};
 use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
@@ -10,8 +10,8 @@ use crate::rules::RESOURCE_PRECISION;
 use crate::troop_management::{ManageTroops, RecruitExplorer};
 
 #[test]
-fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_each_layer_above_the_deep() {
-    for depth in 0_u8..3 {
+fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_the_surface_and_in_the_hollow() {
+    for depth in array![0_u8, 2] {
         let (d, game_id, key) = setup_frontier_relics();
         let home = ResourceKey { game_id, entity_id: super::army_activity::army(d, key).owner };
         grant(d, home, crate::resources::WHEAT, 10000 * RESOURCE_PRECISION);
@@ -35,7 +35,7 @@ fn a_cleared_camp_holds_its_hex_and_reinforces_from_home_on_each_layer_above_the
         army.coord.x += 10;
         set_explorer_fixture(d.games, key, army);
         let destination = crate::geometry::neighbor(army.coord, 0);
-        let discovery = home_discovery(d, home, depth);
+        let discovery = next_finds(d, key);
         let find_percent = interact_with_state(
             d.games, || crate::logic::triumphs::effects(home, FIXTURE_START).find_percent,
         );

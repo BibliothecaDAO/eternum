@@ -59,10 +59,9 @@ pub mod ResourcesLogic {
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
             assert!(site.clear.is_none(), "site already cleared");
             let category = site.category;
-            let depth = crate::logic::expeditions::depth_at(
-                key.game_id, crate::troops::Coord { alt: site.alt, x: site.col, y: site.row },
-            );
-            let rules = crate::logic::expedition_rules::depth_rules(depth);
+            let coord = crate::troops::Coord { alt: site.alt, x: site.col, y: site.row };
+            let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
+            let pay_percent = crate::logic::expeditions::ring_rules_at(key.game_id, coord).pay_percent;
             let band = crate::logic::expeditions::is_band(key);
             if band {
                 crate::logic::glory::win(
@@ -71,7 +70,7 @@ pub mod ResourcesLogic {
                     context.timestamp,
                 );
             }
-            let reward = crate::expeditions::site_reward(category, site, depth, band, rules);
+            let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
             let spoils: u128 = if depth < 3 {
                 crate::logic::triumphs::effects(home, context.timestamp).spoils_percent.into()

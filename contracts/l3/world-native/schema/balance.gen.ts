@@ -33,6 +33,11 @@ export const nativeRuleConstants = {
   "DEEP_GROWTH_LIMIT": 2,
   "DEEP_GUARD_SLOTS": 4
 } as const;
+export const nativeRingConstants = {
+  "RING_COUNT": 3,
+  "DARK": 4,
+  "RING_WIDTH_STEPS": 5
+} as const;
 export const nativeQuestConstants = {
   "HUNT": 0,
   "CAMPS": 1,
@@ -92,7 +97,7 @@ export const nativeOathConstants = {
   "RAGE_PAY_PERCENT": 125,
   "ANGER_ATTACK_STAMINA": 20,
   "TITANS_STAMINA": 60,
-  "ENLIGHTENMENT_REGEN_STAMINA": 15,
+  "ENLIGHTENMENT_REGEN_STAMINA": 30,
   "FOX_REVEAL_DISCOUNT_PERCENT": 20,
   "SKILL_DAMAGE_PERCENT": 30,
   "SKILL_BELOW_STAMINA": 10,
@@ -429,4 +434,4 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "d04d35dabf993a14185686ef24f95401687e40a1f3528e30aa959f2178d3c19d";
+export const nativeBalanceIdentity = "24018f0ebdce043550a10a59dda27eb1a590ae6b61b196839b6fc01f81af85a7";

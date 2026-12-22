@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "1ac6026857701b2ee45abca49b9d2fdac703e621268abe90bf280cc073be31da";
+export const nativeFactSchemaIdentity = "e1d2e3d23ced18eec29d0756b38dabbac0315f5a00e0b1fd27650e6452350afd";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -25,6 +25,10 @@ export const nativeIdentifiers = {
     "DEEP_ALTAR": 3,
     "DEEP_KIND_COUNT": 4,
     "DEEP_GUARD_SLOTS": 4
+  },
+  "ring": {
+    "RING_COUNT": 3,
+    "DARK": 4
   },
   "quest": {
     "HUNT": 0,
@@ -297,6 +301,7 @@ export interface NativeRows {
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly active: number };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
   TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number; readonly explorer_id: bigint; readonly stamina: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number }; readonly day: bigint; readonly refills: number; readonly oaths: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint; readonly owner: bigint; readonly troops: { readonly category: "Knight" | "Paladin" | "Archer"; readonly tier: "T1" | "T2" | "T3"; readonly count: bigint; readonly stamina: { readonly Inline: { readonly amount: bigint; readonly settled_at: number; readonly remainder: number } } | { readonly Slot: number }; readonly boosts: { readonly incr_damage_dealt_percent_num: number; readonly incr_damage_dealt_end_at: number; readonly decr_damage_gotten_percent_num: number; readonly decr_damage_gotten_end_at: number; readonly incr_stamina_regen_percent_num: number; readonly incr_stamina_regen_seconds_left: number; readonly incr_explore_reward_percent_num: number; readonly incr_explore_reward_end_at: number }; readonly battle_cooldown_end: number } };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint; readonly category: number; readonly initial_guard_count: bigint; readonly alt: boolean; readonly col: number; readonly row: number; readonly clear: ({ readonly explorer_id: bigint; readonly home_id: bigint; readonly reward: ({ readonly resource_type: number; readonly amount: bigint }) | null }) | null };
   Structure: { readonly game_id: number; readonly entity_id: bigint; readonly owner: bigint; readonly base: { readonly troop_max_guard_count: number; readonly troop_max_explorer_count: number; readonly created_at: number; readonly category: number; readonly level: number; readonly starting_troops_granted: boolean }; readonly resources_packed: bigint; readonly metadata: { readonly realm_id: number; readonly order: number; readonly has_wonder: boolean; readonly village_realm: bigint; readonly mine_kind: number; readonly deepest_depth: number } };
@@ -323,7 +328,7 @@ export interface NativeRows {
   ArmySlotRules: { readonly game_id: number; readonly first: number; readonly most: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number; readonly costs: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   DepthRules: { readonly game_id: number; readonly depth: number; readonly reveal_percent: number; readonly reveal_cap: number; readonly camp_labor_bps: number; readonly rift_essence_bps: number; readonly site_guard_lower: number; readonly site_guard_upper: number; readonly rift_guard_lower: number; readonly rift_guard_upper: number; readonly reveal_site_neighbors: boolean; readonly chest: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly guard_step: number; readonly beast_weak_lower: number; readonly beast_weak_upper: number; readonly beast_strong_lower: number; readonly beast_strong_upper: number };
-  RingGuard: { readonly game_id: number; readonly layer: number; readonly ring: number; readonly troops: number; readonly spread_percent: number; readonly growth_percent: number };
+  RingRules: { readonly game_id: number; readonly layer: number; readonly ring: number; readonly troops: number; readonly spread_percent: number; readonly growth_percent: number; readonly pay_percent: number; readonly reveal_percent: number; readonly discovery: { readonly herd_bps: number; readonly band_bps: number; readonly camp_bps: number; readonly rift_bps: number; readonly ruin_bps: number; readonly shrine_bps: number; readonly well_bps: number; readonly empty_reveal_limit: number } };
   GameRelease: { readonly game_id: number; readonly release_id: number; readonly created_release_id: number };
   GameRegistry: { readonly game_id: number; readonly name: bigint; readonly family: number; readonly settled: boolean; readonly dev_mode_on: boolean; readonly start_settling_at: bigint; readonly start_main_at: bigint; readonly end_at: bigint; readonly seed: bigint; readonly scheduled_end_at: bigint; readonly clock_scale: number };
   GameOverrides: { readonly game_id: number; readonly registration_start: number; readonly biome_climate: { readonly elevation_scale_bps: number; readonly moisture_scale_bps: number; readonly elevation_bias_bps: number; readonly moisture_bias_bps: number; readonly elevation_seed: number; readonly moisture_seed: number }; readonly map: ({ readonly shards_mines_win_probability: number; readonly shards_mines_fail_probability: number; readonly camp_win_probability: number; readonly camp_fail_probability: number; readonly hyps_win_prob: number; readonly hyps_fail_prob: number; readonly hyps_fail_prob_increase_p_hex: number; readonly hyps_fail_prob_increase_p_fnd: number; readonly relic_discovery_interval_sec: number; readonly relic_hex_dist_from_center: number }) | null; readonly map_center_offset: number };
@@ -413,6 +418,7 @@ export interface NativeKeys {
   AspectActivity: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
   ArmySlot: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly slot: number };
   TroopSlot: { readonly game_id: number; readonly structure_id: bigint; readonly category: number; readonly slot: number };
+  RealmSlot: { readonly game_id: number; readonly structure_id: bigint; readonly slot: number };
   ExplorerTroops: { readonly game_id: number; readonly explorer_id: bigint };
   ExpeditionSite: { readonly game_id: number; readonly entity_id: bigint };
   Structure: { readonly game_id: number; readonly entity_id: bigint };
@@ -439,7 +445,7 @@ export interface NativeKeys {
   ArmySlotRules: { readonly game_id: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number };
   DepthRules: { readonly game_id: number; readonly depth: number };
-  RingGuard: { readonly game_id: number; readonly layer: number; readonly ring: number };
+  RingRules: { readonly game_id: number; readonly layer: number; readonly ring: number };
   GameRelease: { readonly game_id: number };
   GameRegistry: { readonly game_id: number };
   GameOverrides: { readonly game_id: number };
@@ -1905,6 +1911,37 @@ export const nativeFactModels = {
       "meaning": "This army slot has never held an army."
     }
   },
+  "RealmSlot": {
+    "keys": [
+      "game_id",
+      "structure_id",
+      "slot"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "structure_id": "u64",
+      "slot": "u8",
+      "explorer_id": "u64",
+      "stamina": {
+        "amount": "u64",
+        "settled_at": "u32",
+        "remainder": "u32"
+      },
+      "day": "u64",
+      "refills": "u8",
+      "oaths": "u16"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "structure_id"
+      },
+      "value": "unused",
+      "meaning": "This army slot has never held an army."
+    }
+  },
   "ExplorerTroops": {
     "keys": [
       "game_id",
@@ -2437,7 +2474,7 @@ export const nativeFactModels = {
       "beast_strong_upper": "u16"
     }
   },
-  "RingGuard": {
+  "RingRules": {
     "keys": [
       "game_id",
       "layer",
@@ -2450,7 +2487,19 @@ export const nativeFactModels = {
       "ring": "u8",
       "troops": "u32",
       "spread_percent": "u8",
-      "growth_percent": "u8"
+      "growth_percent": "u8",
+      "pay_percent": "u16",
+      "reveal_percent": "u16",
+      "discovery": {
+        "herd_bps": "u16",
+        "band_bps": "u16",
+        "camp_bps": "u16",
+        "rift_bps": "u16",
+        "ruin_bps": "u16",
+        "shrine_bps": "u16",
+        "well_bps": "u16",
+        "empty_reveal_limit": "u8"
+      }
     }
   },
   "GameRelease": {
@@ -2664,7 +2713,7 @@ export const nativeSyncScopes = {
   "StaminaTierRules": "shared",
   "ArmySlotRules": "shared",
   "DepthRules": "shared",
-  "RingGuard": "shared",
+  "RingRules": "shared",
   "GameRegistry": "shared",
   "GameRelease": "shared",
   "SliceRules": "shared",
@@ -2947,6 +2996,11 @@ export const nativeSyncScopes = {
     "epoch": "epoch"
   },
   "TroopSlot": {
+    "entities": [
+      "structure_id"
+    ]
+  },
+  "RealmSlot": {
     "entities": [
       "structure_id"
     ]

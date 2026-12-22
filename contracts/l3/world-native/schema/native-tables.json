@@ -28,7 +28,7 @@
     "StaminaTierRules": "shared",
     "ArmySlotRules": "shared",
     "DepthRules": "shared",
-    "RingGuard": "shared",
+    "RingRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
     "SliceRules": "shared",
@@ -311,6 +311,11 @@
       "epoch": "epoch"
     },
     "TroopSlot": {
+      "entities": [
+        "structure_id"
+      ]
+    },
+    "RealmSlot": {
       "entities": [
         "structure_id"
       ]
