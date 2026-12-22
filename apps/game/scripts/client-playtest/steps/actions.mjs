@@ -1,4 +1,4 @@
-import { REALM_LEVELS, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { formatCharge, REALM_LEVELS, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
@@ -298,7 +298,10 @@ export const RESEARCH_ACTION_STEPS = [
     if (!answer) return undefined;
     const essence = balanceChange(answer, ResourcesIds.Essence);
     const labor = balanceChange(answer, ResourcesIds.Labor);
-    if (played.level !== wordTemplateAt("researchTree.level", ["6"]) || !played.price?.startsWith("37,000 "))
+    if (
+      !played.summary?.includes(` ${wordTemplateAt("researchTree.level", ["6"])} `) ||
+      !played.price?.startsWith(`${formatCharge(37_000)} `)
+    )
       return failed("Fields 6 must show its level and 37,000 Essence for the next", played);
     if (essence !== -37_000n * BigInt(RESOURCE_PRECISION) || labor !== undefined)
       return failed("Fields 7 must cost 37,000 Essence and no labor", {
@@ -334,15 +337,15 @@ async function raiseFields({ browser, extraScreenshot }) {
   );
   if (!upgrade) return { node, upgrade };
   const shown = browser.read(`JSON.stringify({
-    level: document.querySelector('${FIELDS_NODE} [data-level]')?.textContent ?? null,
+    summary: document.querySelector("[data-choice-summary]")?.textContent ?? null,
     price: document.querySelector('[data-research-footer] [role="img"][aria-label]')?.getAttribute("aria-label") ?? null,
   })`);
   extraScreenshot("fields-six");
-  const raised = JSON.stringify(wordTemplateAt("researchTree.level", ["7"]));
+  const raised = JSON.stringify(` ${wordTemplateAt("researchTree.level", ["7"])} `);
   reportTheFirstFrame(
     browser,
     "fields-raised",
-    `document.querySelector('${FIELDS_NODE} [data-level]')?.textContent === ${raised}`,
+    `document.querySelector("[data-choice-summary]")?.textContent.includes(${raised}) === true`,
   );
   browser.tap(upgrade.offset);
   return { ...shown, watching: true, region: node.region };

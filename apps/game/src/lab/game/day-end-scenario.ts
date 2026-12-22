@@ -14,7 +14,7 @@ import { madeStore, type MadeResource, storeBuilding } from "@/ui/features/front
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armyProgress, spireScenario } from "./spire-scenario";
-import { armyStaminaFact, researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
+import { armyStaminaFact, researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { UNLIMITED_OUTPUT } from "@/testing/frontier/starting-home-facts";
 
 /** The rows changed here, under the keys their fixtures write them by (deploy, kit lab and site fixtures). */
@@ -55,7 +55,7 @@ export const dayEndScenario = (): LabScenario => {
   if (endsAt === undefined) throw new Error("The spire's game opens outside its season");
   const startsAt = endsAt - MINUTES_LEFT * 60;
   withRealmEconomy(store);
-  store.applyFacts([...armyProgressed(store, startsAt), researchRulesFact()] as never);
+  store.applyFacts(armyProgressed(store, startsAt) as never);
   return { ...spire, startsAt };
 };
 

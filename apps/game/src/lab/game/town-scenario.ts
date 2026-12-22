@@ -1,6 +1,5 @@
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { RealmLevels, RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
+import { RealmLevels, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
@@ -9,7 +8,6 @@ export function townScenario(): LabScenario {
   const game = actionsScenario();
   const store = game.store;
   const home = store.require("Structure", { game_id: 1, entity_id: 7 });
-  const board = store.require("BoardRules", { game_id: 1 });
   const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
   store.applyFacts([
     {
@@ -20,11 +18,6 @@ export function townScenario(): LabScenario {
     researchedFact(research.CONSCRIPTION_RESEARCH, 1),
     researchedFact(research.RATIONS_RESEARCH, 1),
     researchedFact(research.OATH_SLOTS_RESEARCH, 2),
-    {
-      model: "BoardRules",
-      key: store.wireKeyOf("BoardRules", { game_id: 1 })!,
-      value: wire({ ...board, ration_step: BigInt(frontierSeasonOnePreset.board.rationStep * RESOURCE_PRECISION) }),
-    },
     {
       model: "ProductionRecipe",
       key: store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Archer }) ?? "0x7101",

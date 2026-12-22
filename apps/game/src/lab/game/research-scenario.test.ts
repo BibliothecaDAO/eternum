@@ -58,7 +58,7 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
   const tile = facts.find(({ model }) => model === "TileOccupancy")!.value as { entity_id: string };
   expect(tile.entity_id).toBe(army.explorer_id);
   expect(balance(facts, ResourcesIds.Knight)?.balance).toBe("0");
-  expect(BigInt(balance(facts, ResourcesIds.Wheat)!.balance)).toBe(wheat - BigInt(whole(840)));
+  expect(BigInt(balance(facts, ResourcesIds.Wheat)!.balance)).toBe(wheat - BigInt(whole(42)));
   chain.applyFacts(facts as never);
   const slotKey = armySlotKey(
     chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(army.explorer_id) }),

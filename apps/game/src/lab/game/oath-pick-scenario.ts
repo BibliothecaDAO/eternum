@@ -1,4 +1,3 @@
-import { researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import {
   armyEtherealLayer,
   chooseOath,
@@ -49,7 +48,6 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
   const rules = store.require("SliceRules", { game_id: key.game_id });
   const slot = armySlotKey({ ...army, troops: { ...army.troops, category: category ?? army.troops.category } }, 0);
   store.applyFacts([
-    researchRulesFact(),
     {
       model: "ExplorerTroops",
       key: store.wireKeyOf("ExplorerTroops", key)!,

@@ -2,7 +2,7 @@ import { nativeResearchConstants as research, type NativeFactStore } from "@bibl
 import { RealmLevels, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { actionsScenario } from "./actions-scenario";
-import { nextResearch, researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
+import { nextResearch, researchedFact } from "@/ui/features/frontier/research/research-fixture";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { balancesPaid } from "./spire-scenario";
 
@@ -13,6 +13,7 @@ const RESEARCHED_REALM = {
     [research.FIELDS_RESEARCH]: 6,
     [research.RATIONS_RESEARCH]: 19,
     [research.OATH_SLOTS_RESEARCH]: 2,
+    [research.LORE_RESEARCH]: 0,
   } as Readonly<Record<number, number>>,
 };
 
@@ -28,7 +29,6 @@ export const researchScenario = ({
   const actions = actionsScenario();
   const realm = actions.store.require("Structure", { game_id: 1, entity_id: 7 });
   actions.store.applyFacts([
-    researchRulesFact(),
     {
       model: "Structure",
       key: actions.store.wireKeyOf("Structure", realm)!,

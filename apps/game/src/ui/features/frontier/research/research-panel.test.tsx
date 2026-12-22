@@ -223,7 +223,9 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
         />,
       ),
     );
-    expect(choice()!.textContent).toContain(`${names.rations} · ${words.researchTree.effects.rations("0.1")}`);
+    expect(choice()!.textContent).toContain(
+      `${names.rations} · ${words.researchTree.level(19)} · ${words.researchTree.effects.rations("0.1")}`,
+    );
     expect(choice()!.textContent).toContain(words.researchTree.states.done);
   });
 
@@ -234,7 +236,7 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
     expect(tree.contains(choice())).toBe(false);
     expect(tree.compareDocumentPosition(choice()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(choice()!.querySelector("[data-choice-summary]")?.textContent).toBe(
-      `${names.fields} · ${words.researchTree.step(outputPercent(1), outputPercent(2))}`,
+      `${names.fields} · ${words.researchTree.level(1)} · ${words.researchTree.step(outputPercent(1), outputPercent(2))}`,
     );
     expect(host.querySelectorAll(upgrade(names.fields))).toHaveLength(1);
     const price = nodes.find(({ key }) => key === FIELDS)!.needs.filter(({ kind }) => kind === "essence");
@@ -267,7 +269,7 @@ it("shows the output step of Fields without a production formula", () => {
     (line) => line.textContent,
   );
   const fieldsStep = words.researchTree.step(outputPercent(1), outputPercent(2));
-  expect(lines).toEqual([`${names.fields} · ${fieldsStep}`]);
+  expect(lines).toEqual([`${names.fields} · ${words.researchTree.level(1)} · ${fieldsStep}`]);
   expect(host.querySelector(`[data-node='${FIELDS}'] [data-research-effect]`)?.textContent).toBe(fieldsStep);
   expect(host.querySelector(`[data-node='${RATIONS}'] [data-research-effect]`)?.textContent).toBe(
     researchEffectLine(nodes.find(({ key }) => key === RATIONS)!),
@@ -335,7 +337,7 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at Stamina lev
     ),
   );
   expect(host.querySelector("[data-choice-summary]")!.textContent).toBe(
-    `${names.stamina} · ${words.researchTree.step(bar(level), bar(level + 1))}`,
+    `${names.stamina} · ${words.researchTree.level(level)} · ${words.researchTree.step(bar(level), bar(level + 1))}`,
   );
 });
 

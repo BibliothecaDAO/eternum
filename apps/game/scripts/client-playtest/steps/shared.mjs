@@ -356,7 +356,7 @@ const setDeployCount = (browser, count) =>
 
 const DEPLOY_TROOPS = `JSON.stringify(document.querySelector(${JSON.stringify(DEPLOY_COUNT)})?.value ?? null)`;
 
-export async function deployFromTheDock({ browser }, amount, troopName, atMost = Infinity) {
+export async function deployFromTheDock({ browser, extraScreenshot }, amount, troopName, atMost = Infinity) {
   const before = Object.keys(browser.read(ARMY_TILES));
   await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
@@ -370,6 +370,7 @@ export async function deployFromTheDock({ browser }, amount, troopName, atMost =
   if (Number(String(browser.read(DEPLOY_TROOPS)).replace(/,/g, "")) > atMost) setDeployCount(browser, atMost);
   const deploy = await readUntil(() => browser.read(sheetButton("^Deploy$")), Boolean, SHEET_WAIT_MS);
   if (!deploy) return { sheet, deploy };
+  extraScreenshot?.("deploy-sheet");
   browser.tap(deploy.offset);
   const locate = () => {
     const arrived = Object.entries(browser.read(ARMY_TILES)).find(([army]) => !before.includes(army));
@@ -2038,6 +2039,14 @@ export const ARMY_BAR = release.definition.rules.troop_stamina_config.stamina_kn
 export const readArmyStep = (number, { slots, stamina }) => ({
   name: `read-army-${number}`,
   play: async ({ browser }) => {
+    if (browser.read(ARMY_SHEET_NAME)) {
+      browser.press("Escape");
+      await readUntil(
+        () => browser.read(ARMY_SHEET_NAME),
+        (sheet) => sheet === null,
+        SHEET_WAIT_MS,
+      );
+    }
     const name = browser.read(dockArmyName(number));
     const army = name && browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`));
     if (!army) return { army };

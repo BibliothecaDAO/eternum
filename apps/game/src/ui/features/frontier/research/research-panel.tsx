@@ -415,8 +415,10 @@ const NodeBadge = ({ node, missing }: { node: TreeNode; missing: Need | undefine
 
 const MOST_PIPS = 5;
 
+const isLevelWritten = ({ lastLevel }: TreeNode) => lastLevel === undefined || lastLevel > MOST_PIPS;
+
 const LevelPips = ({ node }: { node: TreeNode }) => {
-  if (node.lastLevel === undefined || node.lastLevel > MOST_PIPS)
+  if (isLevelWritten(node))
     return (
       <span data-level={node.level} className="text-hud-label tabular-nums text-hud-muted">
         {words.researchTree.level(node.level)}
@@ -574,6 +576,7 @@ const NodeActionBar = ({
       <span data-choice-summary className="research-bar__name">
         {node.name}
         {" · "}
+        {isLevelWritten(node) && `${words.researchTree.level(node.level)} · `}
         {researchEffectLine(node)}
       </span>
       <span data-choice-description className="research-bar__desc">
