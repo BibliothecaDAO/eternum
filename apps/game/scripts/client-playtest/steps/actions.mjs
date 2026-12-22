@@ -544,20 +544,17 @@ const farmRate = (places) => {
   return formatRate((Number(realm_rate) / RESOURCE_PRECISION) * (1 + gained / 10_000));
 };
 
+const theFarm = () => (onADesktop() ? [-260, 115] : [-156, 69]);
+
 async function readTheFarmCard({ browser }) {
   browser.press("Escape");
-  for (const offset of FIRST_RING_CANDIDATES) {
-    browser.tap(offset);
-    const sheet = await readUntil(
-      () => browser.read(SHEET_NAME),
-      (name) => name !== null,
-      SHEET_WAIT_MS,
-    );
-    const card = sheet === FARM ? browser.read(BUILDING_CARD) : null;
-    if (sheet !== null) browser.press("Escape");
-    if (card !== null) return { offset, card };
-  }
-  return { card: null };
+  browser.tap(theFarm());
+  const sheet = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (name) => name === FARM,
+    SHEET_WAIT_MS,
+  );
+  return { sheet, card: browser.read(BUILDING_CARD) };
 }
 
 const farmReads = (name, places) => ({
