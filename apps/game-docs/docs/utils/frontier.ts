@@ -839,6 +839,8 @@ export const FRONTIER = {
     fields: fieldsFigures,
     tools: researchFigures(research.TOOLS_RESEARCH),
     conscription: researchFigures(research.CONSCRIPTION_RESEARCH),
+    doctrine: researchFigures(research.DOCTRINE_RESEARCH),
+    doctrineStep: pct(researchPreset.doctrineStepBps),
     stamina: researchFigures(research.STAMINA_RESEARCH),
     rations: researchFigures(research.RATIONS_RESEARCH),
     oathSlots: oathSlotResearch,
