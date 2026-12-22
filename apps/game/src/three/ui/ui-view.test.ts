@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, image, row, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
+import { column, image, row, stack, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -505,4 +505,20 @@ it.each([
   page.remove();
   vi.restoreAllMocks();
   expect(told.at(-1)).toEqual([at.foot, at.head]);
+});
+
+it("lets a press through an untouched box onto what lies under it, however many boxes with no element stand between", () => {
+  const under = vi.fn();
+  const size = { width: 80, height: 40 };
+  const cover = stack([text("5,000", TYPE.label, INK)], { ...size, element: { tag: "div", label: "Cover" } });
+  const pressAt = (over: UiNode) => {
+    view.show(() => stack([column([], { ...size, element: { tag: "button", press: under } }), over], size));
+    [...surface.querySelectorAll<HTMLElement>("[data-ui-twins] *")]
+      .findLast(({ style }) => style.pointerEvents === "auto" && parseFloat(style.width) === size.width)!
+      .click();
+    return under.mock.calls.length;
+  };
+  expect(pressAt(stack([cover], size))).toBe(0);
+  expect(pressAt(stack([cover], { ...size, untouched: true }))).toBe(1);
+  expect(pressAt(stack([stack([cover], size)], { ...size, untouched: true }))).toBe(2);
 });
