@@ -185,6 +185,17 @@ import {
 } from "./steps/watching.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
+const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
+  const inTray = document.querySelector("[data-picked-army]");
+  const docked = document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]');
+  const name = inTray?.dataset.pickedArmy ?? docked?.getAttribute("aria-label") ?? null;
+  const details = inTray?.querySelector('button[aria-label="' + name + ': details"]');
+  return {
+    selected: name !== null,
+    detailsShown: Boolean(details ?? document.querySelector('[data-kit-sheet][aria-label="' + name + '"]')),
+  };
+})())`;
+
 export const STEP_SETS = {
   "army-stock": {
     game: FRONTIER,
@@ -402,24 +413,9 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
-          const selected = await readUntil(
-            () =>
-              browser.read(
-                onADesktop()
-                  ? `Boolean(document.querySelector('[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`
-                  : `Boolean(document.querySelector('section[aria-label="${army}"]'))`,
-              ),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          const detailsShown = await readUntil(
-            () =>
-              browser.read(
-                onADesktop()
-                  ? `Boolean(document.querySelector('[data-kit-sheet][aria-label="${army}"]'))`
-                  : `Boolean(document.querySelector('button[aria-label="${army}: details"]'))`,
-              ),
-            Boolean,
+          const { selected, detailsShown } = await readUntil(
+            () => browser.read(PICKED_ARMY_SHOWN),
+            (shown) => shown.selected && shown.detailsShown,
             SHEET_WAIT_MS,
           );
           return {
