@@ -53,7 +53,7 @@ const BASE_REALM_SKIN: RealmSkin = {
   paintings: "realm",
 };
 
-export const REALM_SKINS: readonly RealmSkin[] = [
+const REALM_SKINS: readonly RealmSkin[] = [
   ...aspects.map(
     ({ id }): RealmSkin => ({
       id: `wonder-${slugOf(id)}`,
