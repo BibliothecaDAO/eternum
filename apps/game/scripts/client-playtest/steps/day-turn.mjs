@@ -20,12 +20,12 @@ export const labDayTurnSteps = (expected) => [
 ];
 
 export const RECORDED_DAY_2 = {
-  totals: ["35Reveals", "5Sites cleared", "+524Labor", "+7.2KEssence"],
+  totals: ["+7.2KEssence", "+524Labor", "0Glory"],
   notice: null,
 };
 
 export const DAY_2_OUT_OF_REACH = {
-  totals: ["—Reveals", "—Sites cleared", "—Labor", "—Essence"],
+  totals: ["—Essence", "—Labor", "0Glory"],
   notice: wordAt("dayTotalsUnknown"),
 };
 
@@ -43,7 +43,7 @@ const DAY_END_STATE = `JSON.stringify({
   camera: window.__eternumMapSelection?.camera ?? null,
 })`;
 
-async function readTheDaySummary({ browser }) {
+export async function readTheDaySummary({ browser }) {
   return readUntil(
     () => browser.read(DAY_END_STATE),
     (shown) => shown.card !== null,
@@ -51,7 +51,7 @@ async function readTheDaySummary({ browser }) {
   );
 }
 
-function summaryShows(expected) {
+export function summaryShows(expected) {
   return ({ played }) => {
     if (played.card !== "Day 2 complete") return failed(`the summary shown is ${played.card ?? "none"}`, played);
     if (JSON.stringify(played.totals) !== JSON.stringify(expected.totals))

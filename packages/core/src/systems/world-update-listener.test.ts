@@ -158,6 +158,7 @@ describe("native scene updates", () => {
           defender_owner: 0,
           winner_id: 7,
           max_reward: [],
+          coord: { alt: false, x: 12, y: 34 },
           timestamp: 100,
           attacker: { before: "4015000000000", after: attackerAfter },
           defender: { before: "999000000000", after: defenderAfter },
@@ -180,6 +181,48 @@ describe("native scene updates", () => {
         attacker: { before: 4015000000000, after: 4015000000000 },
         defender: { before: 999000000000, after: 0 },
       }),
+    ]);
+    stop();
+  });
+
+  it("names whose tile a battle's coord is: the site's in an ambush, the defender's in any other fight", () => {
+    const { store, listener } = fixture();
+    const updates = vi.fn();
+    const stop = listener.BattleEvent.onBattleUpdate(updates);
+    const fight = (key: string, sides: Record<string, unknown>) =>
+      store.applyEvent({
+        model: "BattleEvent",
+        key,
+        value: {
+          game_id: 1,
+          attacker_owner: 0,
+          defender_owner: 7,
+          winner_id: 0,
+          max_reward: [],
+          coord: { alt: false, x: 12, y: 34 },
+          timestamp: 100,
+          event_position: { block_number: 9, transaction_hash: key, transaction_index: 0, event_index: 0 },
+          ...sides,
+        },
+      });
+    const site = { category: "Archer", before: "9", after: "3" };
+    const army = { category: "Knight", before: "9", after: "8" };
+    fight("ambush", {
+      attacker_id: 710,
+      attacker: { player: "0x0", ...site },
+      defender_id: 201,
+      defender: { player: "0x5", ...army },
+    });
+    fight("attack", {
+      attacker_id: 201,
+      attacker: { player: "0x5", ...army },
+      defender_id: 710,
+      defender: { player: "0x0", ...site },
+    });
+    const placed = { entityId: 710, coord: { x: 12, y: 34 }, troops: "Archer" };
+    expect(updates.mock.calls.map(([{ battleData }]) => [battleData.ambush, battleData.placed])).toEqual([
+      [true, placed],
+      [false, placed],
     ]);
     stop();
   });

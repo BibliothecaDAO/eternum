@@ -44,6 +44,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
+import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
   ASPECT_SETTLE_STEPS,
@@ -810,6 +811,9 @@ export const STEP_SETS = {
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
   "lab-cosmetics": { game: { ...labSpireGame("wonder-skin"), entersFromHome: true }, steps: labCosmeticsSteps() },
   "lab-camp-fight": { game: labSpireGame("camp-fight"), steps: LAB_CAMP_FIGHT_STEPS },
+  "lab-ambush": { game: labSpireGame("ambush"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambush-archers": { game: labSpireGame("ambush-archers"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
+  "lab-ambushed-day": { game: labDayTurn("day-later-ambushed"), steps: LAB_AMBUSHED_DAY_STEPS },
   "lab-camp-far": { game: labSpireGame("camp-far"), steps: LAB_CAMP_FAR_STEPS },
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-hover-zoom-pair": { game: labSpireGame("merge-loses-training"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
