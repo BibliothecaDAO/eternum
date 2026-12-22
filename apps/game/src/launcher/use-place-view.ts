@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { HUD_QUERIES } from "@/tokens";
-import { forwardLayers, type GameLayers, launcherLayers, openGameView } from "@/three/game-ui/game-layers";
+import { forwardLayers, type GameLayers, gameLayers, launcherLayers, openGameView } from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -27,6 +27,9 @@ const useDrawnOver = (layer: "frame" | "popup", layers: GameLayers, draw: PlaceD
 };
 
 export const usePlaceView = (draw: PlaceDrawing): void => useDrawnOver("frame", launcherLayers, draw);
+
+export const useIsMatchInFront = (): boolean =>
+  useSyncExternalStore(forwardLayers.follow, () => forwardLayers.read() === gameLayers);
 
 export const usePlaceWindow = (dialog: PlaceDrawing, close: () => void): void => {
   const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);

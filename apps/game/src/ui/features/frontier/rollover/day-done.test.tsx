@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
 import { formatContentDay, formatExact } from "@bibliothecadao/types";
@@ -16,7 +17,6 @@ import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
-import { PATCH_KINDS } from "@/shell/news/patch-note";
 import {
   seasonOneCarries,
   seasonThanksCredits,
@@ -535,7 +535,6 @@ describe("the newest patch note, shown once to each account", () => {
     alerts.owner = "0x7";
   });
   const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
-  const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
   const enter = async (visiting = false) => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -548,26 +547,38 @@ describe("the newest patch note, shown once to each account", () => {
     await enter();
   };
 
-  it("opens over the player's own map with the note's day and all its Frontier changes, highlights first", async () => {
+  const say = (word: string) =>
+    act(async () =>
+      [...card()!.querySelectorAll("button")]
+        .find((each) => (each.getAttribute("aria-label") ?? each.textContent) === word)!
+        .click(),
+    );
+
+  it("opens over the player's own map with the note's day, and Open reads it whole", async () => {
     day2Seen();
     await enter();
-    const shown = card()!;
-    expect(shown.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
+    expect(card()!.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
+    await say(words.news.open);
     const changes = [...newest.modes.all, ...newest.modes.frontier];
-    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind));
-    expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
-      byWeight.map((change) => change.title),
-    );
+    for (const { title } of changes) expect(card()!.textContent).toContain(title);
   });
 
-  it("closes with its one OK in one tap and stays closed when the game is entered again", async () => {
+  it("closes on Not now and stays closed when the game is entered again", async () => {
     day2Seen();
     await enter();
-    expect([...card()!.querySelectorAll("footer button")].map((each) => each.textContent)).toEqual([words.ok]);
-    await act(async () => button(words.ok).click());
+    await say(words.notNow);
     expect(card()).toBeNull();
     await reload();
     expect(card()).toBeNull();
+  });
+
+  it("waits until the match itself holds the screen", async () => {
+    day2Seen();
+    forwardLayers.bring(launcherLayers);
+    await enter();
+    expect(card()).toBeNull();
+    await act(async () => forwardLayers.bring(gameLayers));
+    expect(card()).not.toBeNull();
   });
 
   it("waits while the day's summary is up", async () => {
