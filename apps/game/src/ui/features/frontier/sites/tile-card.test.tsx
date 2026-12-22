@@ -32,7 +32,7 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
-import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { picturesInFramePlace } from "@/testing/game-interface";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -163,8 +163,7 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
       </GameProvider>,
     ),
   );
-  const button = (word: string) =>
-    [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(word));
+  const button = (word: string) => buttonSeen(host, word);
   return { host, store, attack, button, unmount };
 };
 
@@ -182,7 +181,7 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(seenText(card!.querySelector("header")!)).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
       expect(host.querySelector(`header [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
@@ -205,7 +204,7 @@ describe("the tile card", () => {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
       expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
-      expect(seenText(card.querySelector("header")!)).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
       expect(seenText(card).match(new RegExp(BEASTS.troll.name, "g"))).toHaveLength(1);
       expect(seenText(card)).not.toMatch(/\bcamp\b/i);
     } finally {

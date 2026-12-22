@@ -49,7 +49,7 @@ export const receiptSection = (receipt: ReceiptView, look: HudLook): UiBox =>
   column(
     [
       kitOf(look).rule(),
-      text(receipt.name, look.type.heading, look.tone.gold, { element: { tag: "h3" } }),
+      text(receipt.name, look.type.heading, look.tone.gold, { element: { tag: "h2" } }),
       receiptLines(receipt, look),
     ],
     { gap: 8, element: { tag: "section", label: receipt.name } },

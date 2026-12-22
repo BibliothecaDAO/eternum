@@ -48,3 +48,6 @@ export const seenText = (element: Element): string => {
   for (const said of seen.querySelectorAll(ONLY_SAID)) said.remove();
   return seen.textContent ?? "";
 };
+
+export const buttonSeen = (within: ParentNode, word: string): HTMLButtonElement | undefined =>
+  [...within.querySelectorAll("button")].find((button) => seenText(button).startsWith(word));

@@ -1,8 +1,8 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
+import { ownerTint } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
-  colorOf,
   column,
   image,
   row,
@@ -127,7 +127,7 @@ const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null =>
   const letter = name.trim().charAt(0).toUpperCase();
   return seat.seat === null || !letter
     ? null
-    : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: colorOf(seat.colour) });
+    : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: ownerTint(seat) });
 };
 
 const relation = (side: Side | null, look: HudLook): UiNode | null =>

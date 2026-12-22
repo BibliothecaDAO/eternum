@@ -1,6 +1,6 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { words } from "@/ui/design-system/kit/words";
 import { canIssueOrders } from "@/utils/can-issue-orders";
@@ -11,19 +11,21 @@ import {
   readExpeditionRules,
   siteDisplayName,
 } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { NativeFactStore, NativeModelName, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { frontierTroopName } from "@bibliothecadao/types";
+import { useCallback } from "react";
 
 import { reinforcementSource } from "../army/reinforce-plan";
 import { readReinforceRange, REINFORCE_MODELS } from "../army/use-reinforce-order";
 import { dayClock } from "../hud/day-clock";
-import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { useDockArmies } from "../hud/dock-armies";
 import { useRealmStores } from "../realm-stores";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS, type StoreKind } from "../stores";
 import { useFrameSheet } from "../use-frame-sheet";
 import type { ReceiptView } from "./site-receipt-screen";
 import { type SupplyPostView, supplyPostSheet } from "./supply-post-screen";
 
+const POST_MODELS: readonly NativeModelName[] = ["ExpeditionSite", "TileOccupancy", "Structure"];
 const TROOP_STORES = STORE_KINDS.filter(isTroopStore);
 
 export const SupplyPostSheet = ({
@@ -48,14 +50,17 @@ export const SupplyPostSheet = ({
 };
 
 const usePostRealm = (site: NativeRows["ExpeditionSite"]): NativeRows["Structure"] | null => {
-  const { setup, account } = useGame();
-  const now = useCurrentDefaultTick();
-  useNativeRevision(["ExpeditionSite", "TileOccupancy", "Structure"]);
+  const address = useGame().account.account?.address;
   const ordersAllowed = useUIStore(canIssueOrders);
-  const realm = site.clear && setup.store.get("Structure", { game_id: site.game_id, entity_id: site.clear.home_id });
-  const address = account.account?.address;
-  if (!realm || !ordersAllowed || !address || BigInt(address) !== realm.owner) return null;
-  return isSupplyPost(setup.store, site, realm.entity_id, now) ? realm : null;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) => {
+      const realm = site.clear && store.get("Structure", { game_id: site.game_id, entity_id: site.clear.home_id });
+      if (!realm || !ordersAllowed || !address || BigInt(address) !== realm.owner) return null;
+      return isSupplyPost(store, site, realm.entity_id, defaultTick) ? realm : null;
+    },
+    [address, ordersAllowed, site],
+  );
+  return useTickSelection(POST_MODELS, select);
 };
 
 const useRealmStock = (realm: NativeRows["Structure"] | null): SupplyPostView["stock"] => {
@@ -83,25 +88,30 @@ const useGameRules = (): ExpeditionRules => {
 };
 
 const useArmiesInRange = (realm: NativeRows["Structure"] | null, post: number): SupplyPostView["inRange"] => {
-  const { setup } = useGame();
-  const now = useCurrentDefaultTick();
+  const { store } = useGame().setup;
   const armies = useDockArmies(realm);
   const selectOnMap = useUIStore((state) => state.selectOnMap);
-  useNativeRevision(REINFORCE_MODELS);
-  if (!realm) return null;
-  const inRange = (army: DockArmy) => {
-    const { explorerId, art, troopsFact } = army;
-    const { plan, range } = readReinforceRange(setup.store, realm, army, now);
-    return {
-      id: explorerId,
-      art,
-      name: frontierTroopName(troopsFact.category) ?? words.troops,
-      troops: plan ? { now: plan.current, most: plan.current + range.max } : undefined,
-      reinforce: () => {
-        const at = setup.store.entityOccupancy(realm.game_id, explorerId);
-        if (at) selectOnMap({ kind: "structure", entityId: post, tile: { col: at.col, row: at.row } });
-      },
-    };
-  };
-  return armies.filter((army) => reinforcementSource(setup.store, realm, army.explorerId, now, post)).map(inRange);
+  const select = useCallback(
+    (facts: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm &&
+      armies
+        .filter((army) => reinforcementSource(facts, realm, army.explorerId, defaultTick, post))
+        .map((army) => {
+          const { plan, range } = readReinforceRange(facts, realm, army, defaultTick);
+          return { army, troops: plan ? { now: plan.current, most: plan.current + range.max } : undefined };
+        }),
+    [armies, post, realm],
+  );
+  const inRange = useTickSelection(REINFORCE_MODELS, select);
+  if (!realm || !inRange) return null;
+  return inRange.map(({ army: { explorerId, art, troopsFact }, troops }) => ({
+    id: explorerId,
+    art,
+    name: frontierTroopName(troopsFact.category) ?? words.troops,
+    troops,
+    reinforce: () => {
+      const at = store.entityOccupancy(realm.game_id, explorerId);
+      if (at) selectOnMap({ kind: "structure", entityId: post, tile: { col: at.col, row: at.row } });
+    },
+  }));
 };

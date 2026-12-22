@@ -289,7 +289,7 @@ const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): Ui
         grow: 1,
       }),
     ],
-    { gap: 12, align: "center", element: { tag: "header" } },
+    { gap: 12, align: "center", element: { tag: "div", attributes: { "data-site-head": "" } } },
   );
 };
 

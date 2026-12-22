@@ -47,7 +47,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import { BEASTS, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
-import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -318,7 +318,7 @@ describe("Frontier's selection sheet", () => {
       );
       const sheet = host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
       const hasOwner = host.querySelector("[data-army-owner]") !== null;
-      const hasAttack = [...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Attack"));
+      const hasAttack = buttonSeen(host, words.attack) !== undefined;
       act(() => root.unmount());
       spy.mockRestore();
       useUIStore.getState().selectOnMap(null);

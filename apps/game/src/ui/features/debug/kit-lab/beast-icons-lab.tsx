@@ -7,9 +7,9 @@ import { HudPanel } from "@/ui/design-system/kit/hud-elements";
 import "./beast-icons-lab.css";
 
 const encounters = [
-  { label: "Smaller beasts", category: StructureType.Beasts, family: "herd", guard: 300 },
-  { label: "Stronger beasts", category: StructureType.Beasts, family: "band", guard: 450 },
-  { label: "Camps", category: StructureType.Camp, family: "camp", guard: 1100 },
+  { label: "Smaller beasts", category: StructureType.Beasts, family: "herd" },
+  { label: "Stronger beasts", category: StructureType.Beasts, family: "band" },
+  { label: "Camps", category: StructureType.Camp, family: "camp" },
 ] as const;
 
 /** Selected production paintings, in the guard card and the balance row; Blitz retains its site artwork. */
@@ -22,7 +22,7 @@ export function BeastIconsLab() {
         <p>The selected paintings, delivered through the game's icon catalogue.</p>
       </header>
       <div className="beast-icons-columns">
-        {encounters.map(({ label, category, family, guard }) => {
+        {encounters.map(({ label, category, family }) => {
           const beast = frontierBeast(0, family);
           const meaning = structureMeaning(category, "frontier", beast.beast);
           return (

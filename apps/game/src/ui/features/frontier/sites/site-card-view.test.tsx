@@ -199,7 +199,6 @@ describe("a guarded site's card", () => {
     expect(document.querySelector('[role="status"]')).toBeNull();
     const sides = [...card.querySelectorAll("[data-fight-side]")].map((side) => side.getAttribute("aria-label"));
     expect(sides).toEqual(["Army 794 → 193, −601 · 76% lost", "Wyvern 1,400 → 1,033, −367 · 26% lost"]);
-    const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(onAttack).toHaveBeenCalledOnce();
   });
@@ -414,7 +413,7 @@ describe("a guarded site's card with no army chosen", () => {
     const card = document.querySelector("section[aria-label='North Watch Ruin']")!;
     expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
     // Its kind is in its title, as the hover says it; the guard's token, its strength under it, then its beast.
-    expect(seenText(card.querySelector("header")!)).toBe("1,100Ammit");
+    expect(seenText(card.querySelector("[data-site-head]")!)).toBe("1,100Ammit");
     expect(card.querySelector("[data-guard-token]")?.getAttribute("aria-label")).toBe("Ammit 1,100");
     expect(seenText(card).match(/1,100|1\.1K/g)).toHaveLength(1);
   });
@@ -436,7 +435,7 @@ describe("a guarded site's card with no army chosen", () => {
       ),
     );
     const card = document.querySelector("section[data-kit-sheet]")!;
-    expect(seenText(card.querySelector("header")!)).toBe("1,100Fairy+3.3K");
+    expect(seenText(card.querySelector("[data-site-head]")!)).toBe("1,100Fairy+3.3K");
     expect(markOf(card, wordTable.combatMark.bow)?.textContent).toBe(wordTable.beastMarkTips.bow);
     expect(buttons().map((button) => button.getAttribute("aria-label"))).toEqual([
       wordTable.close,

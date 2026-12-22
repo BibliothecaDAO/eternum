@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 
 import { formatDuration, TroopType } from "@bibliothecadao/types";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
@@ -48,6 +49,7 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
 it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {
   const marks = (category: TroopType | undefined) =>
     [...stats({ category }).querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"));
-  for (const category of Object.values(TroopType)) expect(marks(category)).toEqual([combatMarkOf(category).label]);
+  for (const category of nonEmpty(Object.values(TroopType)))
+    expect(marks(category)).toEqual([combatMarkOf(category).label]);
   expect(marks(undefined)).toEqual([]);
 });
