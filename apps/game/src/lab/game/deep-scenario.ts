@@ -24,7 +24,7 @@ export const SETTLING_HELD_SITE = "warriorAltar" satisfies (typeof deepSites)[nu
 export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
 export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
-  const scenario = spireScenario();
+  const scenario = spireScenario(undefined, DEEP_LAB_SPACING);
   const { store } = scenario;
   const grown = variant === "grown" || variant === "settling";
   const day = grown || variant === "unopened" ? 1 : 0;
@@ -32,14 +32,6 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
   const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
-  const settlement = store.require("SettlementRules", { game_id: 1 });
-  store.applyFacts([
-    {
-      model: "SettlementRules",
-      key: store.wireKeyOf("SettlementRules", settlement)!,
-      value: wire({ ...settlement, spacing: DEEP_LAB_SPACING }),
-    },
-  ] as never);
   const spacing = DEEP_LAB_SPACING;
   const center = deepCenter(spacing);
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
