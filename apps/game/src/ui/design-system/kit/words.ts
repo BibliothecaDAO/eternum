@@ -1966,6 +1966,7 @@ const DOORWAY_WORDS = {
   /** What each step of the track does while it runs, over the bar. */
   account: "Signing in",
   realm: "Preparing your realm",
+  loadingRealm: "Loading your Realm",
   map: "Loading the map",
   play: "Entering the world",
   secondsLeft: (seconds: number) => `About ${seconds} s left`,
@@ -3139,6 +3140,7 @@ const HOLDINGS_WORDS = {
 } as const;
 
 const LAUNCHER_HOME_WORDS = {
+  tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",
   place: (rank: number) => `${formatOrdinal(rank)} in the race`,

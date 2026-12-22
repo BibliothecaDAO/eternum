@@ -4,6 +4,7 @@ import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
 import type { SkinsPlace } from "@/three/launcher/skins";
+import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
@@ -33,13 +34,23 @@ export const PLACE_FILES = {
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
+export type PlaceTrouble = "blocked" | "failed";
+
 interface StandingState {
   wanted: PlaceName | null;
   standing: { name: PlaceName; place: Place } | null;
-  blocked: boolean;
+  drawn: boolean;
+  share: number;
+  trouble: PlaceTrouble | null;
 }
 
-export const useStandingPlace = create<StandingState>()(() => ({ wanted: null, standing: null, blocked: false }));
+export const useStandingPlace = create<StandingState>()(() => ({
+  wanted: null,
+  standing: null,
+  drawn: false,
+  share: 0.2,
+  trouble: null,
+}));
 
 interface PlacesOfTheirOwn {
   season: SeasonPlace;
@@ -70,15 +81,20 @@ const openLauncher = (): Promise<Launcher> => {
 const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
 export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState({ wanted: name, blocked: false });
+  useStandingPlace.setState({ wanted: name, trouble: null, share: 0.3 });
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
+    useStandingPlace.setState({ share: 0.5 });
+    await files.load();
+    if (!isWanted(name)) return;
+    useStandingPlace.setState({ share: 0.8 });
     const place = await walker.goTo(files);
-    if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place } });
+    if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
   } catch (error) {
-    console.error("launcher_place_blocked", error);
-    if (isWanted(name)) useStandingPlace.setState({ blocked: true });
+    console.error("launcher_place_failed", error);
+    const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
+    if (isWanted(name)) useStandingPlace.setState({ trouble });
   }
 }
 
@@ -90,7 +106,9 @@ export function leavePlaces(): void {
 async function pauseUnlessEntered(): Promise<void> {
   await nextFrameOrTimeout();
   const walker = await launcher;
-  if (useStandingPlace.getState().wanted === null) walker?.pause();
+  if (useStandingPlace.getState().wanted !== null) return;
+  walker?.pause();
+  useStandingPlace.setState({ drawn: false });
 }
 
 export async function walkIntoMatch(): Promise<void> {
@@ -101,7 +119,9 @@ export async function walkIntoMatch(): Promise<void> {
 export async function leaveLand(): Promise<void> {
   leavePlaces();
   const walker = await launcher;
-  if (useStandingPlace.getState().wanted === null) walker?.leaveLand();
+  if (useStandingPlace.getState().wanted !== null) return;
+  walker?.leaveLand();
+  useStandingPlace.setState({ drawn: false });
 }
 
 export const preparePlace = (name: PlaceName): void => {
