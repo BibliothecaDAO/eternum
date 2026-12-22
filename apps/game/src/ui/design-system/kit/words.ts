@@ -1546,6 +1546,8 @@ const SHOP_WORDS = {
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
+  getFragments: (fragments: number, dollars: string) =>
+    `+${formatCount(fragments, sharedWords.fragments)} · ${dollars}`,
   gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
@@ -2142,7 +2144,6 @@ const WALLET_WORDS = {
   convertLine: (amount: string, symbol: string) => `Convert your tokens into about ${amount} ${symbol}`,
   convertNoRoute: "No route right now",
   convertNothing: (symbol: string) => `Nothing else to convert into ${symbol}`,
-  payoutWallet: "Payout wallet",
   prizesGoHere: "Prizes go here",
   stepWallet: "Wallet",
   stepCode: "Email code",

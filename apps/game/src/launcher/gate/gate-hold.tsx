@@ -45,7 +45,11 @@ export const gateHold = (
     case "sign-in":
       return hold(words.app.signIn, doorway.signInToPlay, big(words.app.signIn, "person", ways.signIn, "primary"));
     case "waiting":
-      return hold(doorway.notStarted, opensLine, big(words.back, "play", ways.leave, "primary"));
+      return hold(
+        words.app.play,
+        [doorway.notStarted, opensLine].filter(Boolean).join(" "),
+        big(words.back, "play", ways.leave, "primary"),
+      );
     case "no-seat":
       return hold(doorway.entering, doorway.noSeat, big(words.app.watch, "eye", ways.watch ?? ways.leave, "primary"));
     case "retry":

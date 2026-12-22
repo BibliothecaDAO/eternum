@@ -9,7 +9,7 @@ import { mapCenter, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
   deepSites,
-  orderAspect,
+  FRAGMENT_SPEND_COMMANDS,
   realmName,
   STORE_PRODUCTS,
   StructureType,
@@ -21,7 +21,6 @@ import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/iden
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
 
-import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
@@ -117,6 +116,7 @@ const owned = {
   ancient_seal: false,
   structures: [REALM],
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
+  fragment_spends: [...FRAGMENT_SPEND_COMMANDS],
 };
 
 const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);

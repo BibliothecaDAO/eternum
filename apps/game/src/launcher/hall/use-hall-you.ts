@@ -20,7 +20,7 @@ import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { normalizeLeaderboardAddress } from "@/services/leaderboard/landing-leaderboard-service";
 import { usePartners } from "@/shell/partners/partner-check";
 import { gameRefOf, useAllAspectRosters, useDirectory } from "@/shell/herald";
-import type { SeasonStanding } from "@/shell/profile/profile-view";
+import type { SeasonStanding } from "@/shell/profile/season-standing";
 import { questBonusOf } from "@/shell/season";
 import { chooseSeason } from "@/shell/season-pick";
 import { words } from "@/ui/design-system/kit/words";
@@ -77,7 +77,7 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
     aspect,
     allegiance: [aspect === null ? null : aspectName(aspect), rank].filter(Boolean).join(" · ") || null,
     sealed,
-    partners: partners.filter(({ tag }) => tag !== null),
+    partners,
     place: standing ? formatOrdinal(standing.rank) : null,
     glory,
     realm: standing && home && rank ? { name: home, rank } : null,

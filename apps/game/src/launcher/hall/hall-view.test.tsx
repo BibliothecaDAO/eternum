@@ -1,0 +1,378 @@
+import type { AccountHistory, AccountPartner, InvitedFriend, Session } from "@realms-world/identity";
+import { canonicalRealm } from "@bibliothecadao/eternum";
+import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { formatDollars, FRIEND_GLORY } from "@bibliothecadao/types";
+import { act } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+const reads = vi.hoisted(() => ({
+  games: [] as Record<string, unknown>[],
+  results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
+  guardian: null as Error | null,
+  refetch: vi.fn(),
+}));
+vi.mock("@/shell/herald", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shell/herald")>()),
+  useRealmsPlayer: () => ({ data: "0x5eed0292" }),
+  useRealmsAccount: () => ({
+    data: reads.guardian ? null : "0x111",
+    isError: reads.guardian !== null,
+    error: reads.guardian,
+    refetch: reads.refetch,
+  }),
+  useDirectory: () => ({ isError: false, isPending: false, data: { games: reads.games } }),
+  useRecentResults: () => ({ ...reads.results, refetch: reads.refetch }),
+  useLeaderboard: () => ({ data: undefined }),
+  useAllAspectRosters: () => [],
+}));
+
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
+import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
+import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
+import { purchaseSummary } from "@/shell/shop/fragment-payment";
+import { useConnectStore } from "@/shell/sign-in/connect";
+import {
+  buttonSaying,
+  dialogIn,
+  type LauncherPage,
+  leaveLauncherPages,
+  openLauncherPage,
+  press,
+  settled,
+} from "@/testing/launcher-page";
+import { shortAddress } from "@/ui/design-system/kit/address";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { words } from "@/ui/design-system/kit/words";
+import { CHAT_PATH } from "@bibliothecadao/notifications";
+import { HallView } from "./hall-view";
+
+const REALMS_ID = "0x7";
+const LINKED = "0x04a1d2c3e4f59f3c";
+const HELD_REALMS = "/api/value/held-realms";
+const playerNamed = (name: string, address?: string) =>
+  ({
+    session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
+    user: { id: "u", realmsId: REALMS_ID, name, email: "you@mail.test", image: "04", emailVerified: true, address },
+  }) as unknown as Session;
+
+const signedIn = (session: Session | null) => act(async () => useIdentitySessionStore.getState().applySession(session));
+
+const relayAnswers = (...answers: (() => Response)[]) => {
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = String(input instanceof Request ? input.url : input);
+    asked.push(url);
+    if (new URL(url, "http://localhost").searchParams.get("accounts"))
+      return Response.json({ profiles: { "0x111": { name: "Rowan", realmsId: "0x22" } } });
+    if (!url.endsWith(HELD_REALMS)) return new Promise<Response>(() => {});
+    return (answers.length > 1 ? answers.shift()! : answers[0]!)();
+  });
+  return asked;
+};
+
+const holding = (...realmIds: number[]) =>
+  Response.json({ realms: realmIds, held: realmIds.map((realmId) => ({ realmId, map: null })) });
+
+beforeEach(() => {
+  relayAnswers(() => holding());
+  vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
+  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: null, partners: [] });
+  vi.spyOn(identityClient, "accountHistory").mockResolvedValue({ purchases: [], credits: [], gifts: [], redeemed: [] });
+  vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
+  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: [], leader: null });
+  useIdentitySessionStore.setState({ status: "signed-in", session: playerNamed("Maelis"), error: null });
+});
+
+afterEach(async () => {
+  await leaveLauncherPages();
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
+  useConnectStore.setState({ request: null, nameDismissed: false });
+  reads.games = [];
+  reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
+  reads.guardian = null;
+  reads.refetch.mockReset();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const openHall = (at: string = PROFILE_PATH, width = 1440): Promise<LauncherPage> =>
+  openLauncherPage(
+    { [PROFILE_PATH]: <HallView />, [REFERRALS_PATH]: <HallView />, "/p/:player": <HallView /> },
+    { at, width },
+  );
+
+const shownTab = (page: Element) => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+const whereIs = (page: Element) => page.querySelector("[data-where]")?.textContent;
+const isHallShown = (page: Element) => page.querySelector('[role="tab"]') !== null;
+
+it("waits while the account is read, never asking for a sign-in, then shows the player", async () => {
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
+  const { page } = await openHall();
+  expect(page.querySelector('[data-hall="loading"]')).not.toBeNull();
+  expect(buttonSaying(page, words.app.signIn)).toBeUndefined();
+  await signedIn(playerNamed("Maelis"));
+  expect(page.querySelector("[data-player-name]")?.textContent).toContain("Maelis");
+});
+
+it("asks a visitor to sign in, and nothing else", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
+  const { page } = await openHall();
+  expect(isHallShown(page)).toBe(false);
+  await press(page, words.app.signIn);
+  expect(useConnectStore.getState().request).not.toBeNull();
+});
+
+it("lets an account with no name yet claim one, or sign out", async () => {
+  await signedIn(playerNamed("u"));
+  const { page } = await openHall();
+  expect(isHallShown(page)).toBe(false);
+  expect(buttonSaying(page, words.profile.signOut)).toBeDefined();
+  await press(page, words.signIn.claimName);
+  expect(useConnectStore.getState().request).not.toBeNull();
+});
+
+it.each([
+  [PROFILE_PATH, words.hall.tabs.you],
+  [`${PROFILE_PATH}#wins`, words.hall.tabs.wins],
+  [WALLET_PATH, words.hall.tabs.wallet],
+  [`${PROFILE_PATH}#purchases`, words.hall.tabs.wallet],
+  [REFERRALS_PATH, words.hall.tabs.friends],
+])("opens %s on %s, on a phone and a computer", async (at, tab) => {
+  for (const width of [390, 1440]) {
+    const { page, leave } = await openHall(at, width);
+    expect(shownTab(page)).toBe(tab);
+    await leave();
+  }
+});
+
+it("goes from one part of the hall to the next by its tabs", async () => {
+  const { page } = await openHall();
+  for (const tab of [words.hall.tabs.wins, words.hall.tabs.wallet, words.hall.tabs.friends, words.hall.tabs.you]) {
+    await press(page, tab);
+    expect(shownTab(page)).toBe(tab);
+  }
+});
+
+it("sends the old address of the skins to their own place", async () => {
+  const { page } = await openHall(`${PROFILE_PATH}${COSMETICS_HASH}`);
+  expect(whereIs(page)).toBe(COSMETICS_PATH);
+});
+
+it("returns a player sent to link a wallet once it is linked, and keeps one who had it on arrival", async () => {
+  const { page, leave } = await openHall(linkWalletHref("/season"));
+  expect(shownTab(page)).toBe(words.hall.tabs.wallet);
+  await signedIn(playerNamed("Maelis", LINKED));
+  expect(whereIs(page)).toBe("/season");
+  await leave();
+  const again = await openHall(linkWalletHref("/season"));
+  expect(shownTab(again.page)).toBe(words.hall.tabs.wallet);
+});
+
+it("offers to link a wallet where the player's Realms would stand, and asks for none before", async () => {
+  const asked = relayAnswers(() => holding());
+  const { page } = await openHall();
+  expect(asked.filter((url) => url.endsWith(HELD_REALMS))).toEqual([]);
+  await press(page, words.fragmentsPage.linkWallet);
+  expect(dialogIn(page)).not.toBeNull();
+});
+
+it("says when the Realms cannot be read, reads them again, and lists every one of them", async () => {
+  await signedIn(playerNamed("Maelis", LINKED));
+  relayAnswers(
+    () => Response.json({ error: "realm_holdings_unavailable" }, { status: 503 }),
+    () => holding(4786, 1, 2),
+  );
+  reads.games = [LIVE_SEASON];
+  const { page } = await openHall();
+  await settled(() => expect(page.textContent).toContain(words.heldRealmsUnreadable));
+  await press(page, words.tryAgain);
+  await settled(() => expect(buttonSaying(page, words.yourRealms)).toBeDefined());
+  await press(page, words.yourRealms);
+  const realms = dialogIn(page)!;
+  for (const realmId of [4786, 1, 2])
+    expect(realms.textContent).toContain(words.numberedRealm(realmId, canonicalRealm(realmId)!.name));
+  expect(realms.textContent).toContain(words.homeStep.questBonus(25));
+});
+
+it("says a linked wallet that holds no Realm holds none", async () => {
+  await signedIn(playerNamed("Maelis", LINKED));
+  const { page } = await openHall();
+  await settled(() => expect(page.textContent).toContain(words.noHeldRealms));
+});
+
+const UNTAGGED: AccountPartner = { partner: "clash-of-coins", invited: true, tag: null };
+const PARTNER_WALLET = "0xbbe3a1c09d2f4e7b8c55a6f0e91d2c3b5a7f43bc";
+
+it("offers a partner's check until the account is verified, then names the wallet that did it", async () => {
+  const partners = vi
+    .spyOn(identityClient, "accountPartners")
+    .mockResolvedValue({ privyAppId: null, partners: [UNTAGGED] });
+  const { page, leave } = await openHall();
+  await settled(() => expect(buttonSaying(page, words.partnerCheck.check)).toBeDefined());
+  expect(page.textContent).toContain(words.partnerCheck.line("clash-of-coins"));
+  await leave();
+  partners.mockResolvedValue({
+    privyAppId: null,
+    partners: [{ ...UNTAGGED, tag: { wallet: PARTNER_WALLET, verifiedAt: 1_765_300_000 } }],
+  });
+  const verified = (await openHall()).page;
+  await settled(() =>
+    expect(verified.textContent).toContain(words.partnerCheck.verified(shortAddress(PARTNER_WALLET))),
+  );
+  expect(buttonSaying(verified, words.partnerCheck.check)).toBeUndefined();
+});
+
+it("says a player has no finished game, and says it when the games cannot be read", async () => {
+  const { page, leave } = await openHall(`${PROFILE_PATH}#wins`);
+  expect(page.textContent).toContain(words.profile.noGamesOwn);
+  await leave();
+  reads.results = { ...reads.results, isError: true, error: new Error("down") };
+  const failed = (await openHall(`${PROFILE_PATH}#wins`)).page;
+  expect(failed.textContent).toContain(failureLine("results"));
+  expect(failed.textContent).not.toContain(words.profile.noGamesOwn);
+  await press(failed, words.tryAgain);
+  expect(reads.refetch).toHaveBeenCalledTimes(1);
+});
+
+const HISTORY: AccountHistory = {
+  purchases: [
+    {
+      id: "q-2",
+      rail: "starknet",
+      target: { kind: "pack", packId: "Welcome", gift: true },
+      cents: SHOP_PACK_PRICE_CENTS.Welcome,
+      paidAt: 1_800_000_000,
+      refunded: false,
+    },
+    {
+      id: "i-1",
+      rail: "stripe",
+      target: { kind: "seal", gift: false },
+      cents: SEAL_PRICE_CENTS,
+      paidAt: 1_799_900_000,
+      refunded: true,
+    },
+  ],
+  credits: [
+    {
+      id: "giveaway:expedition:ana",
+      chainId: "0x1",
+      gameId: 7,
+      kind: "pack",
+      amount: null,
+      packId: "Expedition",
+      codeKind: null,
+      label: "Giveaway",
+      createdAt: 1_800_000_300,
+    },
+  ],
+  gifts: [],
+  redeemed: [],
+};
+
+it("lists what was bought with its price and what was credited with its reason, newest first", async () => {
+  vi.spyOn(identityClient, "accountHistory").mockResolvedValue(HISTORY);
+  const { page } = await openHall(WALLET_PATH);
+  const lines = () => [...page.querySelectorAll("[data-credit], [data-purchase]")].map((row) => row.textContent);
+  await settled(() => expect(lines()).toHaveLength(3));
+  const [credit, pack, seal] = lines();
+  expect(credit).toContain(purchaseSummary({ kind: "pack", packId: "Expedition" }).label);
+  expect(credit).toContain("Giveaway");
+  expect(pack).toContain(words.shop.giftOf(purchaseSummary({ kind: "pack", packId: "Welcome", gift: true }).label));
+  expect(pack).toContain(formatDollars(SHOP_PACK_PRICE_CENTS.Welcome));
+  expect(seal).toContain(words.purchases.refunded);
+  expect(seal).not.toContain(formatDollars(SEAL_PRICE_CENTS));
+});
+
+it("says nothing was bought yet, and never says so when the history cannot be read", async () => {
+  const history = vi.spyOn(identityClient, "accountHistory");
+  const { page, leave } = await openHall(WALLET_PATH);
+  await settled(() => expect(page.textContent).toContain(words.purchases.nothingBought));
+  await leave();
+  history.mockRejectedValue(new Error("down"));
+  const failed = (await openHall(WALLET_PATH)).page;
+  await settled(() => expect(failed.textContent).toContain(failureLine("purchases")));
+  expect(failed.textContent).not.toContain(words.purchases.nothingBought);
+});
+
+const LIVE_SEASON = {
+  chainId: "0x52",
+  game_id: 1,
+  name: "frontier-100",
+  mode: "frontier",
+  status: "Live",
+  clock_scale: 1,
+  clock: { start_main_at: 100, end_at: 9_999_999_999 },
+  quest_bonus_percent: 50,
+};
+const FRIENDS: InvitedFriend[] = [
+  { id: 3, realmsId: "0x33", name: null, joinedAt: 3, glory: 120, state: "reached" },
+  { id: 2, realmsId: "0x22", name: "Rowan", joinedAt: 2, glory: 100, state: "paid" },
+  { id: 1, realmsId: "0x11", name: "Aldric", joinedAt: 1, glory: FRIEND_GLORY - 1, state: "joined" },
+];
+
+it("lists each friend with how far they went, and opens Chat from one", async () => {
+  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: null });
+  const { page } = await openHall(REFERRALS_PATH);
+  const rows = () => [...page.querySelectorAll("[data-friend-state]")];
+  await settled(() => expect(rows()).toHaveLength(3));
+  for (const [index, said] of [
+    [words.referrals.unnamed, words.referrals.states.reached],
+    ["Rowan", words.referrals.states.paid],
+    ["Aldric", words.referrals.states.joined],
+  ].entries()) {
+    expect(rows()[index]!.textContent).toContain(said[0]);
+    expect(rows()[index]!.textContent).toContain(said[1]);
+  }
+  await press(rows()[1]!, words.chat.chat);
+  expect(whereIs(page)).toBe(CHAT_PATH);
+});
+
+it("says when the friends cannot be read and asks again, never showing none", async () => {
+  vi.spyOn(identityClient, "invitedFriends")
+    .mockRejectedValueOnce(new Error("down"))
+    .mockResolvedValue({ friends: FRIENDS, leader: null });
+  const { page } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(page.textContent).toContain(failureLine("friends")));
+  expect(page.textContent).not.toContain(words.referrals.noFriends);
+  await press(page, words.tryAgain);
+  await settled(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
+});
+
+it("gives a player with no friends yet their invite link, and says what an invited friend starts with", async () => {
+  vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
+  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "PRE12345", aspect: null });
+  const { page } = await openHall(REFERRALS_PATH, 390);
+  await settled(() => expect(page.textContent).toContain(words.referrals.noFriends));
+  await press(page, words.referrals.invite);
+  await settled(() => expect(dialogIn(page)?.querySelector('[data-invite-code="PRE12345"]')).not.toBeNull());
+  const invite = dialogIn(page)!;
+  expect(buttonSaying(invite, words.invite.copy)?.disabled).toBe(false);
+  expect(buttonSaying(invite, words.invite.post)?.disabled).toBe(false);
+  expect(invite.textContent).toContain(words.referrals.picksAspect);
+});
+
+it("shows another player's hall with their face and name, and no tab of theirs", async () => {
+  const { page } = await openHall("/p/qc7af5");
+  expect(isHallShown(page)).toBe(false);
+  await settled(() => expect(page.querySelector('[data-hall="guest"]')?.textContent).toContain("Rowan"));
+  expect(page.textContent).toContain(words.profile.noGames);
+  await press(page, words.chat.message);
+  expect(whereIs(page)).toBe(CHAT_PATH);
+});
+
+it("offers a visitor who is not signed in no message to another player", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
+  const { page } = await openHall("/p/qc7af5");
+  expect(page.querySelector('[data-hall="guest"]')).not.toBeNull();
+  expect(buttonSaying(page, words.chat.message)).toBeUndefined();
+});
+
+it("says the player could not be read, and reads again", async () => {
+  reads.guardian = new Error("Guardian answered 503");
+  const { page } = await openHall("/p/qc7af5");
+  expect(page.textContent).toContain(failureLine("identity"));
+  await press(page, words.tryAgain);
+  expect(reads.refetch).toHaveBeenCalledTimes(1);
+});

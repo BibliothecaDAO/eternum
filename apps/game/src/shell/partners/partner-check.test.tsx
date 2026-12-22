@@ -9,12 +9,10 @@ import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { nonEmpty } from "@/testing/non-empty";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
-import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 import { StandingPopup } from "@/ui/features/frontier/popups/standing-popup";
 
 import { PartnerCheckCard, PartnerCheckFlow, PartnerCheckPopup, type PartnerCheckStep } from "./partner-check";
-import { PartnerRows, ProfilePartnerRows } from "./partner-profile";
 
 const WALLET = "0xbbe3a1c09d2f4e7b8c55a6f0e91d2c3b5a7f43bc";
 const UNTAGGED: AccountPartner = { partner: "clash-of-coins", invited: true, tag: null };
@@ -65,16 +63,6 @@ const render = async (node: ReactNode) => {
   };
 };
 
-it("shows a partner whose list is loaded with the partner's own mark and its check", async () => {
-  vi.spyOn(identityClient, "accountPartners").mockResolvedValue({ privyAppId: "privy", partners: [UNTAGGED] });
-  const page = await render(<ProfilePartnerRows owner="0xa1" />);
-
-  expect(document.body.querySelector("[data-icon='brand-clash-of-coins']")).not.toBeNull();
-  expect(document.body.querySelector("[data-partner-check='clash-of-coins']")).not.toBeNull();
-  expect(page.text()).toContain(words.partnerCheck.check);
-  await page.done();
-});
-
 it("keeps the popup up on the verified card once the account is tagged, until the player presses OK", async () => {
   const service = accountAnswers();
   vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
@@ -111,20 +99,6 @@ it("keeps the popup up on the verified card once the account is tagged, until th
   await popup.press(words.partnerCheck.ok);
   expect(line()).toBeNull();
   await popup.done();
-});
-
-it("offers the check on a partner row until the account is tagged, then names the wallet that verified it", async () => {
-  const checked: string[] = [];
-  const untagged = await render(<PartnerRows partners={[UNTAGGED]} onCheck={(partner) => checked.push(partner)} />);
-  await untagged.press(words.partnerCheck.check);
-  expect(checked).toEqual(["clash-of-coins"]);
-  expect(untagged.text()).toContain(words.partnerCheck.line("clash-of-coins"));
-  await untagged.done();
-
-  const tagged = await render(<PartnerRows partners={[TAGGED]} onCheck={() => undefined} />);
-  expect(tagged.text()).toContain(words.partnerCheck.verified(shortAddress(WALLET)));
-  expect(tagged.text()).not.toContain(words.partnerCheck.check);
-  await tagged.done();
 });
 
 it("says on the card what each step of the check means and offers the one thing to do next", async () => {

@@ -131,7 +131,7 @@ const guard = (id: number, category: TroopType, nudge: Spot) => ({
 });
 
 const FOUNDING_LAND: LandSet = {
-  key: "launcher-founding",
+  key: "launcher-first-stones",
   mood: "gold",
   bounds: { col: [-26, 26], row: [-26, 22] },
   open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),

@@ -1,3 +1,5 @@
+import "./seal-code-card.css";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 

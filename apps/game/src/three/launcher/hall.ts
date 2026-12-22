@@ -157,7 +157,7 @@ const stonework = (): KitPart[] => {
   ];
 };
 
-const stainedGlass = (wide: number, tall: number, tones: readonly [string, string, string], power: number) => {
+export const stainedGlass = (wide: number, tall: number, tones: readonly [string, string, string], power: number) => {
   const material = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false });
   const at = uv()
     .mul(vec2(wide * 3.4, tall * 2.6))
@@ -182,7 +182,7 @@ const stainedGlass = (wide: number, tall: number, tones: readonly [string, strin
   return new Mesh(new PlaneGeometry(wide, tall), material);
 };
 
-const layCarpet = () => {
+export const layCarpet = () => {
   const long = 15.5;
   const material = new MeshStandardNodeMaterial({ roughness: 0.95 });
   const side = uv().x.sub(0.5).abs();

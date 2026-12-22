@@ -11,7 +11,7 @@ import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
 import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
-import { InGameShopCheckoutHost } from "./shell/shop/shop-checkout-drawer";
+import { InGameShopCheckoutHost } from "./launcher/shop/pay/in-game-checkout";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
