@@ -7,7 +7,7 @@ import {
   button,
   chip,
   emptyState,
-  failure,
+  notice,
   figure,
   icon,
   list,
@@ -21,7 +21,6 @@ import {
   read,
   rule,
   tabs,
-  textLink,
   tip,
   TONE,
   TYPE,
@@ -190,7 +189,7 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
 };
 
 function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): UiNode[] {
-  if (view.state === "failed") return [panel({ body: [failure(view.line, words.tryAgain, view.retry)], flush: true })];
+  if (view.state === "failed") return [panel({ body: [failed(view.line, view.retry)], flush: true })];
   if (view.state === "loading") return [panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
   if (view.state === "missing")
     return [
@@ -236,11 +235,14 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
   ];
 }
 
+const failed = (line: string, retry: () => void): UiBox =>
+  notice({ tint: "bad", line, action: button(words.tryAgain, retry), urgent: true });
+
 const footerLinks = ({ open }: SeasonActions): UiBox =>
   column(
     FOOTER_COLUMNS.map(({ title, links }) =>
       row(
-        links.map(({ word, to }) => textLink(word, to, open)),
+        links.map(({ word, to }) => button(word, () => open(to), { kind: "quiet", size: "small", href: to })),
         { key: title, gap: 8, wrap: true, justify: "center", element: { tag: "section", label: title } },
       ),
     ),
@@ -399,7 +401,7 @@ const gloryBoard = (race: SeasonRace, actions: SeasonActions, { phone }: ScreenS
   });
 
 function rosterParts({ board, roster, note }: SeasonRace, actions: SeasonActions, phone: boolean): UiNode[] {
-  if (roster.state === "failed") return [failure(words.seasonError, words.tryAgain, roster.retry)];
+  if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
   if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
   if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, playButton(actions))];
   return [
@@ -523,8 +525,7 @@ const DEEDS_A_ROW = 2;
 const yourResult = (result: ResultState): UiBox => {
   const frame = { title: words.recap.season, iconUrl: art("crown"), attributes: { "data-result": result.state } };
   if (result.state === "loading") return panel({ ...frame, body: [loadingRows(words.homeStep.loading, 3)] });
-  if (result.state === "failed")
-    return panel({ ...frame, body: [failure(failureLine("results"), words.tryAgain, result.retry)] });
+  if (result.state === "failed") return panel({ ...frame, body: [failed(failureLine("results"), result.retry)] });
   const { figures, deeds, share } = result;
   const deedRows = Array.from({ length: Math.ceil(deeds.length / DEEDS_A_ROW) }, (_, index) =>
     deeds.slice(index * DEEDS_A_ROW, (index + 1) * DEEDS_A_ROW),

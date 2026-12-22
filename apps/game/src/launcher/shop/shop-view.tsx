@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code-card";
-import { SEASON_SPENDS_FRAGMENTS } from "@/shell/season";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -19,43 +18,39 @@ import { useReportedFailure } from "../windows/service-failure";
 import { ItemWindow } from "./item-window";
 import { PayWindow } from "./pay/pay-window";
 import { SealWindow } from "./seal-window";
-import { closedShop, shopPanel, shopScreen, strangerShop } from "./shop-screen";
+import { shopPanel, shopScreen, strangerShop } from "./shop-screen";
+import { useShopOpening } from "./use-shop-opening";
 import { useShopView } from "./use-shop-view";
 
 export const ShopView = () => {
   const visitor = useHallVisitor();
   const [askingCode, askCode] = useState(prefilledCode(useLocation().search) !== "");
   if (visitor.state !== "player") return <WaitingShop visitor={visitor} />;
-  const Shelf = SEASON_SPENDS_FRAGMENTS ? OpenShop : ClosedShop;
   return (
     <>
-      <Shelf account={visitor.account} owner={visitor.owner} askCode={() => askCode(true)} />
+      <PlayerShop account={visitor.account} owner={visitor.owner} askCode={() => askCode(true)} />
       {askingCode && <CodeWindow owner={visitor.owner} onClose={() => askCode(false)} />}
     </>
   );
 };
 
 const WaitingShop = ({ visitor }: { visitor: Exclude<ReturnType<typeof useHallVisitor>, { state: "player" }> }) => {
+  const { closedLine } = useShopOpening();
   useShopFrame((size) =>
     visitor.state === "loading"
       ? shopPanel([loadingRows(words.homeStep.loading)], size)
-      : strangerShop(visitor.line, visitor.verb, visitor.signIn, size),
+      : strangerShop(closedLine ?? visitor.line, visitor.verb, visitor.signIn, size),
   );
   return null;
 };
 
-interface ShelfProps {
+interface PlayerShopProps {
   account: string;
   owner: string;
   askCode: () => void;
 }
 
-const ClosedShop = ({ askCode }: ShelfProps) => {
-  useShopFrame((size) => closedShop(askCode, size));
-  return null;
-};
-
-const OpenShop = ({ account, owner, askCode }: ShelfProps) => {
+const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   const { view, payment } = useShopView(account, owner);
   const [item, askItem] = useState<ShopItemKind | null>(null);
   const [sealFor, setSealFor] = useState<SealFor | null>(null);

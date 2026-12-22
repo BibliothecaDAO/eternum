@@ -15,6 +15,8 @@ import { usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 import { SEAL_CALL_WORDS, sealSales } from "@/ui/features/frontier/shop/shop-confirm";
 
+import { type ShopOpening, useShopOpening } from "./use-shop-opening";
+
 export type ShopTab = "packs" | "fragments" | "items";
 export type PackId = keyof typeof SHOP_PACK_PRICE_CENTS;
 export type ShopView = ReturnType<typeof useShopView>["view"];
@@ -24,6 +26,7 @@ export const useShopView = (account: string, owner: string) => {
   const navigate = useNavigate();
   const [tab, chooseTab] = useState<ShopTab>("packs");
   const directory = useDirectory();
+  const opening = useShopOpening();
   const games = directory.data?.games ?? [];
   const isNamed = namedShopGameOf(search) !== null;
   const game = shopGameOf(search, games);
@@ -43,7 +46,8 @@ export const useShopView = (account: string, owner: string) => {
   const next = nextOf(search);
   return {
     view: {
-      state: !isNamed && directory.isPending ? ("loading" as const) : ("ready" as const),
+      state: shelfState(opening, !isNamed && directory.isPending),
+      closedLine: opening.closedLine,
       tab,
       chooseTab,
       packs: shopPacksOffered(season),
@@ -63,10 +67,15 @@ export const useShopView = (account: string, owner: string) => {
       fragments: spend?.fragments ?? 0,
       buyItem: game && entry?.player_state?.fragment_spends?.includes("BuyItem") ? { game, owner } : null,
       notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && game === null }),
-      unread: isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null,
+      unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
     },
     payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },
   };
+};
+
+const shelfState = ({ isPending, unread }: ShopOpening, isDirectoryPending: boolean) => {
+  if (unread) return "unread" as const;
+  return isPending || isDirectoryPending ? ("loading" as const) : ("ready" as const);
 };
 
 const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({

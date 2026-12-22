@@ -69,23 +69,20 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, { width, height,
 }
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
-  plate(
-    card({
-      key: id,
-      title: name,
-      pictureUrl: iconUrl(icon, 128),
-      pictureSize: picture,
-      state: worn ? "own" : standing === "owned" ? "plain" : "locked",
-      chosen: picked,
-      corner:
-        standing === "owned"
-          ? undefined
-          : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
-      press: pick,
-      attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
-    }),
-    { face: "quiet", chosen: picked },
-  );
+  card({
+    key: id,
+    title: name,
+    pictureUrl: iconUrl(icon, 128),
+    pictureSize: picture,
+    state: worn ? "own" : standing === "owned" ? "plain" : "locked",
+    chosen: picked,
+    corner:
+      standing === "owned"
+        ? undefined
+        : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
+    press: pick,
+    attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
+  });
 
 const ACTION_SIZE = { size: "regular" } as const;
 

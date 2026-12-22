@@ -143,6 +143,14 @@ vi.mock("@/shell/season", async (original) => ({
   },
 }));
 
+const environment = vi.hoisted(() => ({ isDev: true }));
+vi.mock("@/shell/frame/environment", async (original) => ({
+  ...(await original<typeof import("@/shell/frame/environment")>()),
+  get IS_DEV_ENVIRONMENT() {
+    return environment.isDev;
+  },
+}));
+
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { bundleForFragments, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
@@ -298,6 +306,7 @@ afterEach(async () => {
   sessionWallet.signedIn = true;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
   season.spendsFragments = true;
+  environment.isDev = true;
   currentSeason.game = 7;
   Object.assign(directoryGames, { games: [], isError: false, error: null, refetch: () => {} });
   gameCommands.awaitBlock.mockReset();
@@ -305,6 +314,7 @@ afterEach(async () => {
   gameCommands.answer = { status: "SUCCEEDED", block: 41 };
   gameCommands.held = Promise.resolve();
   gameCommands.askReceipt.mockReset();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -806,10 +816,54 @@ it.each(["play", "app-store"] as const)(
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;
   const { page } = await openShop();
-  expect(page.textContent).toContain(words.fragmentsPage.closedTitle);
+  expect(page.textContent).toContain(words.fragmentsPage.closedLine);
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
   await press(page, words.sealCode.haveCode);
   await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
+const OPENS_AT = Date.UTC(2027, 0, 7, 17) / 1000;
+
+const calendarAnswers = (startsAt: number | null) => {
+  environment.isDev = false;
+  const phases = startsAt === null ? [] : [{ phase: "frontier", season: 2, startsAt: new Date(startsAt * 1000) }];
+  vi.stubGlobal("fetch", async () => Response.json({ phases }));
+};
+
+it("sells nothing before the season opens, says the day, and still takes a code", async () => {
+  vi.setSystemTime(Date.UTC(2027, 0, 3));
+  calendarAnswers(OPENS_AT);
+  const { page } = await openShop();
+  await settled(() => expect(page.textContent).toContain("The Shop opens on 7 Jan."));
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  await press(page, words.sealCode.haveCode);
+  await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
+it("still follows a payment already sent while the Shop is closed", async () => {
+  vi.setSystemTime(Date.UTC(2027, 0, 3));
+  calendarAnswers(OPENS_AT);
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)).not.toBeNull());
+});
+
+it("opens on production once no opening is ahead", async () => {
+  calendarAnswers(null);
+  const { page } = await openShop();
+  await settled(() => expect(priceOf(page, words.shop.pass)).toBeDefined());
+});
+
+it("sells nothing while the opening cannot be read, and reads it again", async () => {
+  environment.isDev = false;
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 503 }));
+  const { page } = await openShop();
+  await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeDefined());
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  calendarAnswers(null);
+  await press(page, words.tryAgain);
+  await settled(() => expect(priceOf(page, words.shop.pass)).toBeDefined());
 });
 
 it("asks a stranger to sign in", async () => {

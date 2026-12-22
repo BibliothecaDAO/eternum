@@ -9,8 +9,20 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { badge, button, card, cardGrid, loadingRows, notice, plate, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
+import {
+  badge,
+  button,
+  card,
+  cardGrid,
+  listRow,
+  loadingRows,
+  notice,
+  plate,
+  tabs,
+  TONE,
+  TYPE,
+} from "@/three/ui/ui-kit";
+import { column, stack, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
 import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -28,8 +40,6 @@ const GAP = 8;
 const ACROSS = 3;
 const PICTURE = { phone: 64, desktop: 84 } as const;
 const ABOVE_SHELF = 190;
-const OFFER_PICTURE = 46;
-const OFFER_HEIGHT = 60;
 const SHOP_TABS: Record<ShopTab, string> = {
   packs: words.shop.tabs.packs,
   fragments: words.shop.fragmentsHeading,
@@ -44,6 +54,7 @@ interface ShopLinks {
 }
 
 export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): UiBox => {
+  if (view.closedLine !== null) return closedShop(view.closedLine, links.askCode, size);
   const layout = size.phone ? "phone" : "desktop";
   const wide = panelWidth(size);
   const inside = wide - PAD * 2;
@@ -70,6 +81,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
 
 const shelfNow = (view: ShopView, links: ShopLinks, width: number, layout: keyof typeof PICTURE): UiChildren => {
   if (view.state === "loading") return [loadingRows(words.homeStep.loading)];
+  if (view.state === "unread") return [];
   return view.sellsInDollars ? shelf(view, links, width, layout) : storeShelf(view, links);
 };
 
@@ -138,23 +150,7 @@ interface Offer {
 }
 
 const offerRow = ({ key, pictureUrl, name, line, price, attributes }: Offer): UiBox =>
-  plate(
-    row(
-      [
-        image(pictureUrl, OFFER_PICTURE),
-        column(
-          [
-            text(name, TYPE.strong, TONE.ink, { lines: 1 }),
-            line !== undefined && text(line, TYPE.label, TONE.muted, { lines: 2 }),
-          ],
-          { grow: 1, shrink: true },
-        ),
-        { ...price, width: PRICE_WIDTH },
-      ],
-      { key, height: OFFER_HEIGHT, gap: 10, pad: [0, 8, 0, 8], align: "center", element: { tag: "div", attributes } },
-    ),
-    { face: "quiet" },
-  );
+  listRow({ key, pictureUrl, title: name, detail: line, controls: [{ ...price, width: PRICE_WIDTH }], attributes });
 
 interface Sale {
   word: string;
@@ -195,12 +191,10 @@ const sealRow = ({ owned, sales, canBuyNow, sellsInDollars, questBonusPercent }:
   });
 };
 
-const shelfCard = (offer: Parameters<typeof card>[0]): UiBox => plate(card(offer), { face: "quiet" });
-
 const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox => {
   const owned = packId === "Welcome" && view.owned.welcome;
   const percent = packSavingsPercent(packId);
-  return shelfCard({
+  return card({
     key: packId,
     title: words.shop.packs[packId],
     pictureUrl: shopPackArt(packId),
@@ -218,7 +212,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
 
 const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pictureSize: number): UiBox => {
   const { fragments, cents } = STORE_PRODUCTS[product];
-  return shelfCard({
+  return card({
     key: product,
     title: `+${formatExact(fragments)}`,
     pictureUrl: fragmentBundleArt(product),
@@ -246,13 +240,9 @@ const itemRow = (view: ShopView, kind: ShopItemKind, ask: (kind: ShopItemKind) =
     attributes: { "data-shop-supply": kind },
   });
 
-export const closedShop = (askCode: () => void, size: UiPageSize): UiBox =>
+const closedShop = (line: string, askCode: () => void, size: UiPageSize): UiBox =>
   shopPanel(
-    [
-      text(words.fragmentsPage.closedTitle, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
-      notice({ tint: "muted", line: words.fragmentsPage.closedLine }),
-      button(words.sealCode.haveCode, askCode),
-    ],
+    [text(line, TYPE.heading, TONE.gold, { element: { tag: "h2" } }), button(words.sealCode.haveCode, askCode)],
     size,
   );
 
