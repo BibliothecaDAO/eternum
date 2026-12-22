@@ -730,7 +730,10 @@ describe("the Deploy sheet", () => {
     const maximum = () => {
       const { host, root } = render(store, row);
       click(host.querySelector('button[aria-label="Army 2"]')!);
-      const meter = host.querySelector('[data-deploy-start] [role="meter"]')!;
+      const meter = host.querySelector<HTMLElement>('[data-deploy-start] [role="meter"]')!;
+      const place = meter.closest<HTMLElement>("[data-deploy-start]")!;
+      expect(parseFloat(place.style.width)).toBeGreaterThan(40);
+      expect(meter.style.width).toBe(place.style.width);
       const read = [meter.getAttribute("aria-valuenow"), Number(meter.getAttribute("aria-valuemax"))] as const;
       act(() => root.unmount());
       host.remove();

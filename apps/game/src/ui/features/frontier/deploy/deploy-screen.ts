@@ -102,7 +102,7 @@ const deployButton = ({ count = 0, art, sending, onDeploy }: DeployScreen, look:
   });
 
 const startBar = (stamina: StaminaBar, look: HudLook): UiBox =>
-  row([staminaBar(stamina, look)], {
+  row([{ ...staminaBar(stamina, look), grow: 1 }], {
     width: START_BAR_WIDTH,
     element: { tag: "span", attributes: { "data-deploy-start": "" } },
   });
