@@ -811,9 +811,9 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
 
 const supply = SHOP_ITEM_KINDS[0]!;
 const supplyPrice = SHOP_ITEM_PRICE[supply];
-const askSupply = async (page: Element) => {
+const askSupply = async (page: Element, kind = supply) => {
   await turnTo(page, words.shop.itemsHeading);
-  await buy(page, words.shop.items[supply].name);
+  await buy(page, words.shop.items[kind].name);
 };
 
 it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
@@ -844,9 +844,9 @@ it("says when the game refused a supply, and keeps its Buy", async () => {
 it("offers a player short of Fragments the bundle that covers a supply, and opens its payment", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 0, ["BuyItem"])];
   const price = pricesFragments();
-  const bundle = bundleForFragments(supplyPrice)!;
+  const bundle = bundleForFragments(SHOP_ITEM_PRICE.OathReroll)!;
   const { page } = await openShop();
-  await askSupply(page);
+  await askSupply(page, "OathReroll");
   expect(dialogIn(page)?.textContent).toContain(words.shop.short(0, bundle.fragments, bundle.cents));
   await press(page, words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)));
   await settled(() => expect(price).toHaveBeenCalledWith(GAME, bundle.fragments));

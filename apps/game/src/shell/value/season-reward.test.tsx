@@ -484,8 +484,8 @@ describe("the season end popup", () => {
   });
 
   it("opens over the Hall's Wins, whatever page the address leads back to", async () => {
-    await mountProvider(OPEN_LEDGER(), `${PROFILE_PATH}?next=%2Fseason#wins`, false, { session: LINKED });
-    expect(popup()).not.toBeNull();
+    await mountProvider(OPEN_LEDGER(), `${PROFILE_PATH}?next=%2Fseason#wins`);
+    expect(step()).toBe(words.linkWallet);
   });
 
   it("stays away from the two pages it leads to: the wallet tab (#wallet or ?next=) and the Results", async () => {

@@ -136,7 +136,7 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
     .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
     .filter(({ aspect }) => board === 0 || aspect === board);
   const failed = shown.flatMap(({ roster }) => (roster?.isError ? [roster] : []));
-  useReportedFailure(failed[0]?.error);
+  useReportedFailure("season", failed[0]?.error);
   if (failed.length > 0) return { state: "failed", retry: () => failed.forEach((roster) => void roster.refetch()) };
   const served = shown.flatMap(({ aspect, roster }) => (roster?.data ? [{ aspect, roster: roster.data }] : []));
   if (!season || served.length < shown.length) return { state: "loading" };
