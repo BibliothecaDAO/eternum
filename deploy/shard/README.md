@@ -132,24 +132,37 @@ half and `send` refuses a key file that does. A piece already there is not sent 
 `0600`: `endpoint` (`https://ACCOUNT_ID.r2.cloudflarestorage.com`), `bucket`, `accessKeyId` and `secretAccessKey`, from
 an R2 token with Object Read & Write on that one bucket.
 
-On production, `shard-backup.timer` (`deploy/athanor/host`) runs `backup.py nightly` from the co-signer's checkout,
-`/opt/eternum`, every day at 08:30 UTC: it captures into `/backup/nightly-YYYYMMDD`, tests the restore, captures again
-when the node refuses the copy (three captures at most), keeps the newest seven there and sends the day's. A night no
-capture passes sends nothing and fails. In the bucket a lifecycle rule deletes `nightly-` objects after seven days, the
-same number as `KEEP_NIGHTLY`. A failed run is tried again every hour; a night without a success reaches the payout
-alerts' channel ([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). Install it once
-`/etc/shard-backup/bucket.json` and `/etc/shard-backup/owner.pub` exist:
+On production, `shard-backup.timer` (`deploy/athanor/host`) runs `backup.py hourly` from the co-signer's checkout,
+`/opt/eternum`, at half past every hour: it captures into `/backup/hourly-YYYYMMDDTHH`, tests the restore, captures
+again when the node refuses the copy (three captures at most) and sends it. The first copy of a UTC day that passes is
+also kept as `/backup/nightly-YYYYMMDD` and sent under that name. The box holds the newest 12 hours and the newest day,
+and an older copy goes only after a new one passed. A run that no capture passes sends nothing and fails. The next hour
+tries again, and two failures in a row reach the payout alerts' channel
+([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). A run never overlaps another, is stopped
+after 55 minutes, and holds the box lock while it captures and tests: a deployment started then is refused, and is run
+again. A run that finds a deployment holding the box fails and leaves it alone.
+
+In the bucket two lifecycle rules delete `hourly-` objects after one day and `nightly-` objects after seven. Set them
+before the timer runs, or the hours pile up there:
+
+```bash
+pnpm dlx wrangler r2 bucket lifecycle add BUCKET hourly-expire hourly- --expire-days 1 --force
+pnpm dlx wrangler r2 bucket lifecycle add BUCKET nightly-expire nightly- --expire-days 7 --force
+```
+
+Install the units once `/etc/shard-backup/bucket.json` and `/etc/shard-backup/owner.pub` exist, and again whenever the
+checkout moves to a commit that changes them:
 
 ```bash
 sudo install -m 0644 /opt/eternum/deploy/athanor/host/shard-backup.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now shard-backup.timer
+sudo systemctl daemon-reload && sudo systemctl enable shard-backup.timer && sudo systemctl restart shard-backup.timer
 ```
 
 To bring a copy back, on a Linux machine with Docker whose GnuPG keyring holds the owner's private key, never on the
 box:
 
 ```bash
-python3 deploy/shard/backup.py fetch nightly-YYYYMMDD BUCKET_FILE DEST
+python3 deploy/shard/backup.py fetch NAME BUCKET_FILE DEST
 sudo mkdir -p /opt/athanor
 sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 ```
