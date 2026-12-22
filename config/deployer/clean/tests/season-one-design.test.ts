@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import {
+  nativeAchievementConstants as achievementIds,
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
@@ -27,6 +28,7 @@ const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }
 const quests = definition.economy.quests.Some;
 const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
 const { boons, race_goal: raceGoal } = definition.economy;
+const gloryRules = definition.economy.glory.Some;
 const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
@@ -84,6 +86,20 @@ const hasPopulation = () =>
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
+const contractName = (achievement: string) =>
+  achievement.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase() as keyof typeof achievementIds;
+const stepsOf = (achievement: string) => {
+  const length = gloryRules.glory_by_steps.length;
+  const first = (Number(achievementIds[contractName(achievement)]) - 1) * length;
+  return gloryRules.achievement_steps.slice(first, first + length).filter((step) => Number(step) > 0);
+};
+const generatedAchievements = () =>
+  Object.fromEntries(
+    Object.entries(seasonOneDesign.glory.achievements).map(([achievement, steps]) => [
+      achievement,
+      "times" in steps ? { times: stepsOf(achievement).map(Number) } : { amounts: stepsOf(achievement).map(whole) },
+    ]),
+  ) as Design["glory"]["achievements"];
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -271,6 +287,13 @@ function generatedSeasonOne(): Design {
       slots: rules.DEEP_GUARD_SLOTS,
     },
     race: { height: raceGoal.height },
+    glory: {
+      byStep: gloryRules.glory_by_steps,
+      questRenownPercent: gloryRules.quest_renown_percent,
+      renownQuestLimit: gloryRules.renown_quest_limit,
+      gardenPlaceKinds: gloryRules.garden_place_kinds,
+      achievements: generatedAchievements(),
+    },
   };
 }
 

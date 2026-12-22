@@ -13,4 +13,4 @@ export const PWA_PRECACHE_FILES = [
   "manifest.webmanifest",
 ];
 
-export const PWA_PRECACHE_BUDGET_BYTES = 12_000_000;
+export const PWA_PRECACHE_BUDGET_BYTES = 2_000_000;

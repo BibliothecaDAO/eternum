@@ -453,7 +453,7 @@ export const frontierPhrases = (
       page: "frontier/relics",
       phrases: [
         `All ${relicKinds.length} relic kinds`,
-        `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
+        `These are the only ${relicKinds.length} relic kinds. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,

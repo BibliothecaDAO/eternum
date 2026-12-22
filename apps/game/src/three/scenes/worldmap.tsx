@@ -215,7 +215,6 @@ import {
   shouldReconcileWorldmapHover,
   type WorldmapHoverReconciliationSnapshot,
 } from "./worldmap-hover-reconciliation";
-import { ResourceFXManager } from "../managers/resource-fx-manager";
 import { resolveHighlightLayerPalette, resolveHoverVisualPalette } from "../managers/worldmap-interaction-palette";
 import { SceneName } from "../types/common";
 import { getWorldPositionForHex, isAddressEqualToAccount } from "../utils";
@@ -982,7 +981,6 @@ export default class WorldmapScene extends WarpTravel {
   private pinnedRenderAreas: Set<string> = new Set();
 
   private fxManager!: FXManager;
-  private resourceFXManager!: ResourceFXManager;
   private explorePrewarmCancelled = false;
   private explorePrewarmHandle: number | null = null;
   private combatPresentation?: CombatPresentationCoordinator;
@@ -1076,7 +1074,6 @@ export default class WorldmapScene extends WarpTravel {
     this.scene.add(this.proceduralTerrain.object3d);
     this.strategicMarkers = new StrategicMarkerLayer();
     this.scene.add(this.strategicMarkers.object3d);
-    this.resourceFXManager = new ResourceFXManager(this.scene, 1.2, { compilePipelines: this.compilePipelines });
     void this.proceduralTerrain.loadProps().catch((error) => {
       console.warn("[WorldMap] Optional procedural terrain props failed to load", error);
     });
@@ -1551,7 +1548,6 @@ export default class WorldmapScene extends WarpTravel {
   /** The band table decides what the scene shows; managers apply their own rows from the same table. */
   private applyContentLadder(ladder: WorldmapContentLadder): void {
     this.fxManager.setVisible(ladder.fx);
-    this.resourceFXManager.setVisible(ladder.fx);
     this.combatPresentation?.setVisible(ladder.fx);
     this.spireManager.setModelVisible(ladder.structureModels);
     this.mapSiteManager.setModelVisible(ladder.structureModels);
@@ -7428,7 +7424,6 @@ export default class WorldmapScene extends WarpTravel {
       this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
       this.fxManager.update(deltaTime);
-      this.resourceFXManager.update(deltaTime);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
     }
@@ -7520,7 +7515,6 @@ export default class WorldmapScene extends WarpTravel {
   public hasActiveLabelAnimations(): boolean {
     return (
       this.armyManager.hasMovingArmies() ||
-      this.resourceFXManager.hasActiveFx() ||
       this.fxManager.hasActiveLabelFx() ||
       this.hoverLabelManager.hasActiveLabels()
     );
@@ -7577,7 +7571,6 @@ export default class WorldmapScene extends WarpTravel {
       mapSiteManager: this.mapSiteManager,
       deepArenaManager: this.deepArenaManager,
       fxManager: this.fxManager,
-      resourceFXManager: this.resourceFXManager,
     });
     this.mapPlates.dispose();
     this.updateCameraTargetHexThrottled?.cancel();

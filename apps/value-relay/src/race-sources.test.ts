@@ -5,7 +5,7 @@ import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger";
 const worldSources = new URL("../../../contracts/l3/world-native/src/", import.meta.url);
 const rewardsClass = new URL("../../../contracts/l2/ledger/src/race.cairo", import.meta.url);
 const GLORY_WRITE =
-  /(?:race_members|account_glory)\.write\(|emit\('(?:RaceMember|AccountGlory)'|glory::(?:credit|carry)\(/g;
+  /(?:race_members|account_glory)\.write\(|emit\('(?:RaceMember|AccountGlory)'|glory::(?:credit|carry)\(|race\.contribute\(/g;
 
 function cairoFiles(directory: URL): URL[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -23,9 +23,10 @@ const gloryWriteSites = () =>
     )
     .sort();
 
-it("credits Glory through one writer, from achievement steps and Renown alone; an account's lifetime Glory grows only there and by the Season 1 carry", () => {
+it("credits Glory and Progress through one writer: Glory from achievement steps and Renown alone, Progress from the height built in the Deep; an account's lifetime Glory grows only there and by the Season 1 carry", () => {
   expect(gloryWriteSites()).toEqual([
     "logic/achievements.cairo glory::credit(",
+    "logic/deep_ticks.cairo race.contribute(",
     "logic/entry.cairo glory::carry(",
     "logic/glory.cairo account_glory.write(",
     "logic/glory.cairo emit('AccountGlory'",
