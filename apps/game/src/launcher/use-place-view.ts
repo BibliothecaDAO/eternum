@@ -1,33 +1,35 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { HUD_QUERIES } from "@/tokens";
-import { launcherLayers, openGameView } from "@/three/game-ui/game-layers";
+import { forwardLayers, type GameLayers, launcherLayers, openGameView } from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
-type PlaceLayer = "frame" | "popup";
 
-const useDrawnOver = (layer: PlaceLayer, draw: PlaceDrawing): void => {
+const useDrawnOver = (layer: "frame" | "popup", layers: GameLayers, draw: PlaceDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
-    const view = openGameView(layer, VIEW_STYLE, launcherLayers);
+    const view = openGameView(layer, VIEW_STYLE, layers);
     opened.current = view;
     return () => {
       view.close();
       opened.current = null;
     };
-  }, [layer]);
+  }, [layer, layers]);
   useEffect(() => {
     opened.current!.view.show((width, height) =>
       draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches }),
     );
-  }, [draw]);
+  }, [layers, draw]);
 };
 
-export const usePlaceView = (draw: PlaceDrawing): void => useDrawnOver("frame", draw);
+export const usePlaceView = (draw: PlaceDrawing): void => useDrawnOver("frame", launcherLayers, draw);
 
-export const usePlaceWindow = (dialog: PlaceDrawing, close: () => void): void =>
-  useDrawnOver("popup", (screen) => overPage(screen, dialog(screen), close));
+export const usePlaceWindow = (dialog: PlaceDrawing, close: () => void): void => {
+  const layers = useSyncExternalStore(forwardLayers.follow, forwardLayers.read);
+  const drawn = useCallback<PlaceDrawing>((screen) => overPage(screen, dialog(screen), close), [dialog, close]);
+  useDrawnOver("popup", layers, drawn);
+};

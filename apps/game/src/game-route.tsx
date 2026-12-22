@@ -16,7 +16,7 @@ import { usePlayRouteBootController } from "./game-entry/play-route-boot";
 import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-store";
 import { GameProvider } from "./hooks/context/game-context";
 import { useTransactionListener } from "./hooks/use-transaction-listener";
-import type { SetupResult } from "./init/bootstrap";
+import { holdMatchOnPage, type SetupResult } from "./init/bootstrap";
 import { WalletRecoveryNotice } from "./shell/value/wallet-recovery-notice";
 import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
@@ -99,6 +99,7 @@ const GameRoute = () => {
   useEffect(() => {
     markGameEntryMilestone("overlay-mounted");
   }, [bootToken]);
+  useEffect(holdMatchOnPage, []);
   useLayoutEffect(() => {
     if (phase === "ready" && hasActiveBoot) openMatchGate();
   }, [phase, hasActiveBoot]);

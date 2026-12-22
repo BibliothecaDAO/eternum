@@ -1,3 +1,5 @@
+import { SupersededGameSyncStartError } from "@bibliothecadao/eternum/game-sync";
+
 export interface BootstrapSelection {
   cacheKey: string | null;
 }
@@ -11,7 +13,7 @@ export interface BootstrapSession<TResult> {
   getTrackedSelection(): BootstrapSelection;
   replaceRendererCleanup(cleanup: (() => void) | null): void;
   reset(): void;
-  run(selection: BootstrapSelection, execute: () => Promise<TResult>): Promise<TResult>;
+  run(selection: BootstrapSelection, execute: (isCurrent: () => boolean) => Promise<TResult>): Promise<TResult>;
 }
 
 export function createBootstrapSession<TResult>(): BootstrapSession<TResult> {
@@ -64,10 +66,18 @@ export function createBootstrapSession<TResult>(): BootstrapSession<TResult> {
     run(selection, execute) {
       if (!promise) {
         trackedSelection = { ...selection };
-        promise = execute().then((result) => {
-          cachedResult = result;
-          return result;
-        });
+        const isCurrent = () => promise === started;
+        const started: Promise<TResult> = execute(isCurrent).then(
+          (result) => {
+            if (!isCurrent()) throw new SupersededGameSyncStartError();
+            cachedResult = result;
+            return result;
+          },
+          (error: unknown) => {
+            throw isCurrent() ? error : new SupersededGameSyncStartError();
+          },
+        );
+        promise = started;
       }
 
       return promise;

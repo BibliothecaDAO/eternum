@@ -31,7 +31,7 @@ export class RuinModel extends InstancedModel {
   private disposed = false;
 
   constructor(gltf: GLTF, capacity: number) {
-    super(gltf, capacity, false, "ruin", "cache");
+    super(gltf, capacity, false, "ruin");
     this.mist = createInstancedMeshWithSharedMatrices(mistGeometry(), mistMaterial(), this.instancedMeshes[0]);
     this.mist.name = "Ruin ground mist";
     this.mist.frustumCulled = false;
