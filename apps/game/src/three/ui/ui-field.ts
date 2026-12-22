@@ -41,6 +41,12 @@ interface UiSlideOptions extends Pick<UiSlider, "value" | "max" | "stop" | "onSl
 
 type KeyboardKind = "text" | "email" | "numeric" | "decimal";
 
+interface UiTypingFieldOptions extends UiTypingOptions {
+  hint?: string;
+  error?: string;
+  labelUnseen?: boolean;
+}
+
 interface UiTypingOptions extends Pick<
   UiInput,
   "value" | "onType" | "onCaret" | "onKey" | "focusWhen" | "holds" | "align" | "grow" | "width"
@@ -111,11 +117,11 @@ export const fieldsOf = (look: UiLook) => {
     return stack([wellInput, mark], { grow, align: "center" });
   };
 
-  const typingField = ({ hint, error, ...options }: UiTypingOptions & { hint?: string; error?: string }): UiBox => {
+  const typingField = ({ hint, error, labelUnseen = false, ...options }: UiTypingFieldOptions): UiBox => {
     const line = error ?? hint;
     return column(
       [
-        text(options.label, type.label, tone.muted, { silent: true }),
+        !labelUnseen && text(options.label, type.label, tone.muted, { silent: true }),
         typingWell({
           ...options,
           refused: error !== undefined,

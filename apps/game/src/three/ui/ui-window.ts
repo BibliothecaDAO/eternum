@@ -10,28 +10,23 @@ import {
   type UiClosing,
   type UiColor,
   type UiElement,
+  type UiInsets,
   type UiNode,
-  withAlpha,
 } from "./ui-node";
 
 interface UiPage {
   width: number;
   height: number;
   phone: boolean;
-  footInset?: number;
 }
 
 const DIM: UiColor = [0, 0, 0, 0.6];
 const PAGE_MARGIN = 16;
-const DIALOG_WIDTH = 480;
-const SHEET_HEIGHT_SHARE = 0.92;
-const PAINTED_HEAD = { phone: 132, desktop: 168 } as const;
-const PAINTING_FADE_SHARE = 0.85;
-const CLOSE_SIZE = 44;
-const CLOSE_MARGIN = 12;
+const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 
-const FRAME = 10;
 const CARVED = 36;
+const HEAD_EDGE = 14;
+const TITLE_ICON = 34;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -40,7 +35,7 @@ export const overPage = ({ width, height, phone }: UiPage, dialog: UiBox, close?
     key: `over-${dialog.element?.label}`,
     width,
     height,
-    pad: phone ? [0, 0, 0, 0] : [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
+    pad: phone ? PHONE_EDGES : [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
     align: phone ? "end" : "center",
     justify: "center",
     paint: { fill: DIM },
@@ -48,69 +43,7 @@ export const overPage = ({ width, height, phone }: UiPage, dialog: UiBox, close?
   });
 
 export const windowsOf = (look: UiLook) => {
-  const { type, tone, radius } = look;
-
-  const paintedWindow = ({
-    page,
-    title,
-    paintingUrl,
-    closing,
-    body,
-  }: {
-    page: UiPage;
-    title: string;
-    paintingUrl: string;
-    closing: UiClosing;
-    body: UiChildren;
-  }): UiBox => {
-    const { phone, footInset = 0 } = page;
-    const width = phone ? page.width : Math.min(DIALOG_WIDTH, page.width - PAGE_MARGIN * 2);
-    const underFoot = phone ? radius.panel : 0;
-    const side = phone ? 20 : 24;
-    return column(
-      [
-        paintedHead(title, paintingUrl, closing, width - FRAME * 2, phone),
-        column(body, { gap: 20, pad: [8, side, side + footInset + underFoot, side], scroll: {} }),
-      ],
-      {
-        width,
-        maxHeight: phone ? Math.round(page.height * SHEET_HEIGHT_SHARE) + underFoot : page.height - PAGE_MARGIN * 2,
-        offset: [0, underFoot],
-        pad: [FRAME, FRAME, FRAME, FRAME],
-        paint: look.surface.sheet.rest,
-        element: dialogElement(title),
-      },
-    );
-  };
-
-  const paintedHead = (
-    title: string,
-    paintingUrl: string,
-    closing: UiClosing,
-    width: number,
-    phone: boolean,
-  ): UiBox => {
-    const height = PAINTED_HEAD[phone ? "phone" : "desktop"];
-    return stack(
-      [
-        { ...image(paintingUrl, width, { radius: radius.panel }), height },
-        column([], {
-          width,
-          height: Math.round(height * PAINTING_FADE_SHARE),
-          paint: { fill: withAlpha(tone.surface, 0), fillTo: tone.surface },
-        }),
-        row([text(title, type.title, tone.gold, { element: { tag: "h2" }, lines: 2, shrink: true })], {
-          width,
-          pad: phone ? [16, 20, 16, 20] : [20, 24, 20, 24],
-        }),
-        {
-          ...closeMark(closing, CLOSE_SIZE),
-          offset: [width - CLOSE_SIZE - CLOSE_MARGIN, CLOSE_SIZE + CLOSE_MARGIN - height],
-        },
-      ],
-      { width, height, align: "end", element: { tag: "div", dragDown: closing.close } },
-    );
-  };
+  const { type, tone } = look;
 
   const frame = ({
     title,
@@ -145,16 +78,20 @@ export const windowsOf = (look: UiLook) => {
       [
         row(
           [
-            iconUrl && image(iconUrl, look.panel.iconSize),
-            row([text(title, type.heading, tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true })], {
-              grow: 1,
-            }),
-            ...(cue ?? []),
+            closing && column([], { width: look.control }),
+            row(
+              [
+                iconUrl && image(iconUrl, TITLE_ICON),
+                text(title, type.title, tone.gold, { element: { tag: "h2" }, lines: 1, shrink: true }),
+                ...(cue ?? []),
+              ],
+              { grow: 1, gap: 8, align: "center", justify: "center" },
+            ),
             closing && closeMark(closing, look.control),
           ],
           {
-            gap: 10,
-            pad: [look.panel.titlePad[0] + 4, CARVED, look.panel.titlePad[2], CARVED],
+            gap: 8,
+            pad: [HEAD_EDGE, HEAD_EDGE, 8, HEAD_EDGE],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
@@ -191,7 +128,7 @@ export const windowsOf = (look: UiLook) => {
 
   const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
 
-  return { paintedWindow, frame };
+  return { frame };
 };
 
 const dialogElement = (label: string, attributes?: UiElement["attributes"]): UiElement => ({

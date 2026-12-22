@@ -20,13 +20,3 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
     }),
   ];
 };
-
-export const paintedWindowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, phone, width }) => [
-  kit.paintedWindow({
-    page: { width: phone ? width : width + 32, height: 520, phone },
-    title: "A painted window",
-    paintingUrl: pictureUrl,
-    closing: { label: "Shut it", iconUrl, close: press },
-    body: LINES.map((line) => kit.read(line)),
-  }),
-];

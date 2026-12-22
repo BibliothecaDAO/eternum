@@ -8,6 +8,7 @@ interface PlacedText extends UiPlaced {
 }
 
 interface PictureCut {
+  cut: NonNullable<UiImage["cut"]>;
   width: number;
   height: number;
   radius: number;
@@ -18,6 +19,7 @@ interface PictureCut {
 }
 
 const MIDDLE = [0.5, 0.5] as const;
+const WHOLE_PICTURE = [0, 0, 1, 1] as const;
 
 export function drawText(painter: UiPainter, { node, x, width, lines }: PlacedText, y: number, clip: UiClip): void {
   lines.forEach((line, index) => {
@@ -57,13 +59,14 @@ export function cutOf(node: UiImage, ratio: number): PictureCut {
     across,
     down,
     fadesFrom: node.fadesFrom ?? 1,
+    cut: node.cut ?? WHOLE_PICTURE,
   };
 }
 
 export function drawPicture(
   pen: CanvasRenderingContext2D,
   picture: HTMLImageElement,
-  { width, height, radius, covers, across, down, fadesFrom }: PictureCut,
+  { width, height, radius, covers, across, down, fadesFrom, cut }: PictureCut,
 ): void {
   if (radius > 0) {
     pen.beginPath();
@@ -71,11 +74,23 @@ export function drawPicture(
     pen.clip();
   }
   const fit = covers ? Math.max : Math.min;
-  const scale = fit(width / picture.naturalWidth, height / picture.naturalHeight);
-  const drawnWidth = picture.naturalWidth * scale;
-  const drawnHeight = picture.naturalHeight * scale;
+  const [left, top] = [cut[0] * picture.naturalWidth, cut[1] * picture.naturalHeight];
+  const [cutWidth, cutHeight] = [cut[2] * picture.naturalWidth, cut[3] * picture.naturalHeight];
+  const scale = fit(width / cutWidth, height / cutHeight);
+  const drawnWidth = cutWidth * scale;
+  const drawnHeight = cutHeight * scale;
   pen.imageSmoothingQuality = "high";
-  pen.drawImage(picture, (width - drawnWidth) * across, (height - drawnHeight) * down, drawnWidth, drawnHeight);
+  pen.drawImage(
+    picture,
+    left,
+    top,
+    cutWidth,
+    cutHeight,
+    (width - drawnWidth) * across,
+    (height - drawnHeight) * down,
+    drawnWidth,
+    drawnHeight,
+  );
   if (fadesFrom < 1) fadeToFoot(pen, width, height, fadesFrom);
 }
 

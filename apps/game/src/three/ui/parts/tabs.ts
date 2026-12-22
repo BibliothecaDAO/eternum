@@ -47,6 +47,7 @@ const BOX_PAD = 4;
 const COLUMN_PAD = 14;
 const UNDERLINE = 2;
 const FAINT = 0.45;
+const CORNER = 6;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -95,6 +96,7 @@ export const tabsOf = (look: UiLook) => {
             : picture,
         ];
       }
+      const besideWord = face === "boxed" ? undefined : mark;
       const word = text(choice.label, words, fainter(ink, strength), { shrink: true, lines: 1 });
       return [
         ...(iconUrl === undefined ? [] : [image(iconUrl, ICON.beside, { opacity: strength })]),
@@ -103,7 +105,7 @@ export const tabsOf = (look: UiLook) => {
           : column([word, text(line, type.label, fainter(tone.muted, strength), { shrink: true, lines: 1 })], {
               shrink: true,
             }),
-        ...(mark ? [mark] : []),
+        ...(besideWord ? [besideWord] : []),
       ];
     };
 
@@ -144,6 +146,14 @@ export const tabsOf = (look: UiLook) => {
           },
         },
       };
+      if (face === "boxed")
+        return stack(
+          [
+            { ...inside, grow: 1 },
+            choice.badge && row([badge(choice.badge)], { grow: 1, justify: "end", offset: [CORNER, -CORNER] }),
+          ],
+          { ...outside, grow: 1 },
+        );
       if (face !== "underlined") return { ...inside, ...outside };
       return column(
         [
@@ -166,6 +176,7 @@ export const tabsOf = (look: UiLook) => {
     if (face === "boxed")
       return {
         ...strip,
+        grow: 1,
         shrink: true,
         pad: [BOX_PAD, BOX_PAD, BOX_PAD, BOX_PAD],
         paint: look.surface.well.rest,
