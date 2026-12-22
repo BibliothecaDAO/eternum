@@ -36,7 +36,7 @@ export const ARMIES_TICK_SECONDS = 10;
 export const REST_TICKS = 3;
 const STAMINA_GAIN_PER_TICK = release.definition.rules.troop_stamina_config.stamina_knight_max / REST_TICKS;
 export const DAY_UNIT_SECONDS = 14_400;
-const REGION_SPACING = 100;
+const REGION_SPACING = 200;
 export const TODAY = frontierSeasonOnePreset.banes.quietDays;
 const TODAY_OPENS_AFTER = dayAtIndex(
   {

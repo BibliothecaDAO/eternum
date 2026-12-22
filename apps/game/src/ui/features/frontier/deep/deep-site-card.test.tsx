@@ -545,7 +545,7 @@ it("counts only actual army-tick boundaries before a day ending between ticks", 
   try {
     const game = hud.store.require("GameRegistry", { game_id: 1 });
     const interval = Number(hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
-    const end = (Math.floor(361 / interval) + 5) * interval + Math.floor(interval / 2);
+    const end = (Math.floor(361 / interval) + 3) * interval + Math.floor(interval / 2);
     act(() =>
       hud.store.applyFacts([
         {

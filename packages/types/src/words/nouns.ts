@@ -178,6 +178,12 @@ export const DEEP_BEASTS = {
   altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
 } as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
+export const BASILISK = {
+  name: sharedWords.beastNames.basilisk,
+  scale: 1.2,
+  model: "basilisk",
+} as const satisfies DeepBeastRow;
+
 export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
 
 type StragglerModel = "scout" | "knight" | "archer";
@@ -199,7 +205,7 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
 export const beastOfModel = (model: BeastModel) =>
-  [...Object.values<DeepBeastRow>(BEASTS), ...Object.values<DeepBeastRow>(DEEP_BEASTS)].find(
+  [...Object.values<DeepBeastRow>(BEASTS), ...Object.values<DeepBeastRow>(DEEP_BEASTS), BASILISK].find(
     (beast) => beast.model === model,
   )!;
 

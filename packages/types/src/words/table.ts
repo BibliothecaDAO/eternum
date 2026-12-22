@@ -93,6 +93,7 @@ const BEAST_NAMES = {
   tarrasque: "Tarrasque",
   wraith: "Wraith",
   banshee: "Banshee",
+  basilisk: "Basilisk",
   lich: "Lich",
   troll: "Orc",
   golem: "Golem",

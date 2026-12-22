@@ -750,7 +750,7 @@ it.each([1920, 390])(
     };
 
     try {
-      window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+      window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${scenario.opensOn.col}&row=${scenario.opensOn.row}`);
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
@@ -805,7 +805,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   pinChainTicks(scenario.startsAt);
   useAccountStore.setState({ account: { address: scenario.player } as never });
 
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+  window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${scenario.opensOn.col}&row=${scenario.opensOn.row}`);
   await act(async () =>
     root.render(
       <MemoryRouter>

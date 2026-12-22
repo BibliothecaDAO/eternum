@@ -5,6 +5,7 @@ import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
 import { basename } from "node:path";
 import {
+  BASILISK,
   BEASTS,
   DEEP_BEASTS,
   DEEP_SHADOW,
@@ -79,12 +80,9 @@ describe("Frontier guard identity", () => {
     }
   });
 
-  it("ships exactly the models the beast tables stand on, the Deep's beasts and the Veil boss's Basilisk included", () => {
+  it("ships exactly the models the beast tables stand on, the Deep's beasts and the Basilisk included", () => {
     const species = [
-      ...new Set([
-        ...[...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), DEEP_SHADOW].map(beastModel),
-        "basilisk" as const,
-      ]),
+      ...new Set([...[...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), DEEP_SHADOW, BASILISK].map(beastModel)]),
     ].sort();
     expect(Object.keys(FRONTIER_BEASTS).sort()).toEqual(species);
     const deliveries = readdirSync(new URL("../../../public/models/frontier", import.meta.url), {

@@ -31,7 +31,15 @@ export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopen
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
   const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
-  const spacing = store.require("SettlementRules", { game_id: 1 }).spacing;
+  const settlement = store.require("SettlementRules", { game_id: 1 });
+  store.applyFacts([
+    {
+      model: "SettlementRules",
+      key: store.wireKeyOf("SettlementRules", settlement)!,
+      value: wire({ ...settlement, spacing: DEEP_LAB_SPACING }),
+    },
+  ] as never);
+  const spacing = DEEP_LAB_SPACING;
   const center = deepCenter(spacing);
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
   const home = store.require("Structure", { game_id: 1, entity_id: army.owner });
@@ -223,10 +231,11 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
 };
 
 const FIRST_SITE = 800;
+const DEEP_LAB_SPACING = 200;
 
 export const siteId = (key: (typeof deepSites)[number]["key"], size = 1): bigint => {
   const kind = deepSites.find((site) => site.key === key)!.id;
-  const place = deepBoardKinds(size, deepLayout(1024, DEEP_RULES, size)).indexOf(kind);
+  const place = deepBoardKinds(size, deepLayout(DEEP_LAB_SPACING, DEEP_RULES, size)).indexOf(kind);
   if (place < 0) throw new Error(`The Deep of size ${size} has no ${key}`);
   return BigInt(FIRST_SITE + place);
 };
