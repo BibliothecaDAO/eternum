@@ -3,15 +3,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 
-import { button, TYPE, VIEW_STYLE } from "./ui-kit";
+import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
 import { UiView } from "./ui-view";
-import { overPage, windowsOf } from "./ui-window";
+import { overPage } from "./ui-window";
 
 const PAGE = { width: 1000, height: 600, phone: false };
 const INK = [1, 1, 1, 1] as const;
-const { frame } = windowsOf(APP_LOOK);
+const { frame } = kitOf(APP_LOOK);
 
 let view: UiView;
 let surface: HTMLElement;

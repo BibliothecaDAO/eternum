@@ -31,6 +31,7 @@ export interface Place {
 export interface PlaceBuilding {
   compile: PipelineCompiler;
   screen(): PlaceScreen;
+  emblemUrl: string;
   breathe(): Promise<void>;
   isWanted(): boolean;
 }

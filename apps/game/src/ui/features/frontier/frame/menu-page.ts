@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -27,7 +26,7 @@ const MENU_TILE = { "data-menu-tile": "" } as const;
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
   const [, right, , left] = look.panel.bodyPad;
   const { gap, height, width } = tileSize(area.width - left - right, area.tablet);
-  const frame = windowsOf(look).frame({
+  const frame = kitOf(look).frame({
     title: words.menu,
     iconUrl: iconUrl("menu"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close },

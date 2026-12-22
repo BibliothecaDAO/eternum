@@ -59,7 +59,7 @@ function renderGames(view) {
     (() => {
       const phase = phases.find((entry) => entry.phase === "frontier");
       return `<tr><td>Frontier</td><td class="quiet-cell">${
-        phase ? `${when(phase.startsAt)} → ${when(phase.endsAt)}` : "Not set"
+        phase ? `Season ${phase.season} · ${when(phase.startsAt)} → ${when(phase.endsAt)}` : "Not set"
       }</td><td class="end"><button class="quiet" data-phase="frontier">${phase ? "Edit" : "Set"}</button></td></tr>`;
     })();
 
@@ -283,13 +283,14 @@ const setPhase = (phase) => {
   openAction({
     title: `Set the ${phase} phase`,
     fields: [
+      ["Season number", "season", current?.season ?? ""],
       ["Starts (UTC, whole second)", "startsAt", current?.startsAt ?? ""],
       ["Ends (UTC, whole second)", "endsAt", current?.endsAt ?? ""],
     ],
     method: "PUT",
     route: `calendar/${phase}`,
     target: `${state.origin}/api/factory/calendar/${phase}`,
-    body: (v) => ({ startsAt: v.startsAt, endsAt: v.endsAt }),
+    body: (v) => ({ season: Number(v.season), startsAt: v.startsAt, endsAt: v.endsAt }),
   });
 };
 

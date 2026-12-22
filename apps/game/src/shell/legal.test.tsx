@@ -3,7 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
 
 import { installSelectionRules, isSelectable, oneOfEachKind } from "./frame/test-selection";
-import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "./legal";
+import { AccountDeletionPage, CreditsPage, PreregistrationRulesPage, PrivacyPage, TermsPage } from "./legal";
+import { PREREGISTRATION, prizeText } from "./play/preregistration-prizes";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -94,4 +95,11 @@ it("lets a reader select and copy every legal page's text", () => {
   } finally {
     removeRules();
   }
+});
+
+it("gives the pre-registration's prizes from its one table, and leaves no gap for the reader to fill", () => {
+  const rules = textOf(<PreregistrationRulesPage />);
+  for (const { players, prizes } of nonEmpty(PREREGISTRATION.levels))
+    expect(rules).toContain(`${words.preseason.level(players)}: ${prizes.map(prizeText).join(", ")}`);
+  expect(rules).not.toMatch(/[[\]]|undefined/);
 });

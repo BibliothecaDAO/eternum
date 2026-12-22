@@ -9,6 +9,8 @@
 /sign-in / 301
 /shop/fragments /shop 301
 /s/:code / 200
+/islands / 200
+/next-season / 200
 /season / 200
 /results/:id / 200
 /profile / 200
@@ -19,6 +21,7 @@
 /scroll / 200
 /chat / 200
 /scroll/:post https://realms.world/scroll/:post 301
+/pre-registration / 200
 /terms / 200
 /privacy / 200
 /account/delete / 200

@@ -113,6 +113,17 @@ fn is_season_game(name: &str) -> bool {
     name.strip_prefix(TABLES.season_name_prefix.as_str()).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
+fn season_number(game: &Fact) -> Result<Option<i64>, String> {
+    if game_mode(game)? != "frontier" || !is_season_game(&short_string(field(game, "name"))) {
+        return Ok(None);
+    }
+    Ok(season_starting_at(number(field(game, "start_main_at"))))
+}
+
+fn season_starting_at(start: i64) -> Option<i64> {
+    TABLES.frontier_seasons.iter().rev().find(|season| season.games_from <= start).map(|season| season.season)
+}
+
 fn catalog_aspect(aspect: i64) -> Result<i64, String> {
     TABLES.aspects.iter().copied().find(|id| *id == aspect).ok_or_else(|| format!("Unknown Aspect {aspect}"))
 }
@@ -527,17 +538,10 @@ fn public_games<'a>(input: &'a DirectoryInput<'a>) -> Result<Vec<Game<'a>>, Stri
 
 pub fn build_directory(input: &DirectoryInput) -> Result<Value, String> {
     let games = public_games(input)?;
-    let mut seasons: Vec<u32> = Vec::new();
-    for game in &games {
-        if game_mode(&game.registry)? == "frontier" && is_season_game(&short_string(field(&game.registry, "name"))) {
-            seasons.push(game.id);
-        }
-    }
-    seasons.sort_unstable();
     let mut entries = Vec::new();
     for game in &games {
         let mut entry = game.entry(input.timestamp)?;
-        entry.insert("season_number".into(), json!(seasons.iter().position(|id| *id == game.id).map(|index| index + 1)));
+        entry.insert("season_number".into(), json!(season_number(&game.registry)?));
         entries.push((game.id, Value::Object(entry)));
     }
     entries.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
@@ -593,5 +597,31 @@ impl DirectoryCache {
 impl DirectoryInput<'_> {
     pub fn revision(&self) -> Result<String, String> {
         Ok(format!("{}:{}", self.fold.directory.revision, directory_clock(self)?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn numbered(name: &str, start_main_at: i64) -> Option<i64> {
+        let game = json!({
+            "family": TABLES.game_families["frontier"],
+            "name": format!("0x{}", name.bytes().map(|byte| format!("{byte:02x}")).collect::<String>()),
+            "start_main_at": start_main_at,
+        });
+        season_number(game.as_object().expect("a game")).expect("a known family")
+    }
+
+    #[test]
+    fn the_first_season_game_of_a_fresh_chain_keeps_its_own_number() {
+        assert_eq!(numbered("frontier-1799323200", 1_799_323_200), Some(2));
+    }
+
+    #[test]
+    fn a_season_keeps_its_number_whatever_other_games_its_chain_holds() {
+        assert_eq!(numbered("frontier-1796212800", 1_796_212_800), Some(1));
+        assert_eq!(numbered("frontier-1798000000", 1_798_000_000), Some(2));
+        assert_eq!(numbered("testnet-1799323200", 1_799_323_200), None);
     }
 }

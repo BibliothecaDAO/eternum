@@ -115,6 +115,7 @@ it("before the season, shows the time left and asks a signed-out friend to creat
       phases: [
         {
           phase: "frontier",
+          season: 2,
           startsAt: new Date((now + 14 * 86_400) * 1000).toISOString(),
           endsAt: new Date((now + 64 * 86_400) * 1000).toISOString(),
         },

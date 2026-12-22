@@ -31,7 +31,7 @@ const SIGNED_OUT = {
   getNotificationPreferences: unauthorized,
   saveNotificationPreferences: unauthorized,
   addOpeningProgress: unauthorized,
-  getOrderIntent: unauthorized,
+  getOrderIntent: async () => ({ order: null, members: {} }),
   chooseOrder: unauthorized,
   getSealCode: unauthorized,
   giftedSealCodes: unauthorized,

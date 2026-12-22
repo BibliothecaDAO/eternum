@@ -13,18 +13,22 @@ import {
   type UiBox,
   type UiColor,
   type UiElement,
+  type UiNode,
   type UiPaint,
   type UiTextStyle,
   withAlpha,
 } from "../ui-node";
 import { badgeOf, type BadgeOptions } from "./badge";
 import { cssOf, drawnUrl } from "./drawn";
+import { overSceneOf } from "./over-scene";
 
 const SIZES = {
   20: { icon: 14, badgeOut: [4, 2] },
   24: { icon: 16, badgeOut: [4, 2] },
   32: { icon: 22, badgeOut: [6, 3] },
   46: { icon: 30, badgeOut: [5, 3] },
+  62: { icon: 38, badgeOut: [5, 3] },
+  76: { icon: 47, badgeOut: [5, 3] },
 } as const satisfies Record<number, { icon: number; badgeOut: readonly [right: number, bottom: number] }>;
 
 export type MedalPlace = 1 | 2 | 3;
@@ -46,9 +50,12 @@ export type MarkOptions = {
   crownUrl?: string;
   press?: () => void;
   expanded?: boolean;
+  chosen?: boolean;
+  named?: { word: string; width: number; count?: { iconUrl: string; word: string } };
 } & MarkFace &
   MarkShape;
 
+const COUNT_ICON = 14;
 const FAINT = 0.6;
 const WHITE: UiColor = [1, 1, 1, 1];
 const BLACK: UiColor = [0, 0, 0, 1];
@@ -84,9 +91,28 @@ const letteredAt = ({ type }: UiLook, size: number, isGem: boolean): UiTextStyle
   return size < 28 ? type.labelStrong : type.strong;
 };
 
-export const markOf =
-  (look: UiLook) =>
-  ({
+export const markOf = (look: UiLook) => {
+  const { outlined } = overSceneOf(look);
+
+  const underDisc = ({ word, count }: NonNullable<MarkOptions["named"]>): UiNode[] => [
+    text(word, outlined(look.type.tab), look.tone.ink, { lines: 1 }),
+    ...(count
+      ? [
+          row(
+            [
+              image(count.iconUrl, COUNT_ICON),
+              text(count.word, outlined(look.type.label), look.tone.ink, { lines: 1 }),
+            ],
+            {
+              gap: 4,
+              align: "center",
+            },
+          ),
+        ]
+      : []),
+  ];
+
+  return ({
     iconUrl,
     sign,
     label,
@@ -102,6 +128,8 @@ export const markOf =
     crownUrl,
     press,
     expanded,
+    chosen,
+    named,
   }: MarkOptions): UiBox => {
     const { tone } = look;
     const color = tintOf(look, tint);
@@ -112,12 +140,13 @@ export const markOf =
     const height = isGem ? size * GEM_HEIGHT : size;
     const { icon, badgeOut } = SIZES[size];
     const [right, bottom] = badge ? badgeOut : [0, 0];
+    const isLit = expanded || chosen;
 
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
 
     const roundPaint = (): UiPaint => {
-      const { rest, chosen, off } = look.disc.button;
-      const ground = isFilled ? { fill: color, radius: size / 2 } : expanded ? chosen : isDimmed(state) ? off : rest;
+      const { rest, chosen: lit, off } = look.disc.button;
+      const ground = isFilled ? { fill: color, radius: size / 2 } : isLit ? lit : isDimmed(state) ? off : rest;
       const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
       return {
         ...ground,
@@ -131,16 +160,23 @@ export const markOf =
         ? text(sign!, letteredAt(look, size, isGem), signInk)
         : image(iconUrl, icon, { opacity: isDimmed(state) ? FAINT : 1 });
     const crown = Math.round(size * 0.6);
-    const opens = expanded === undefined ? undefined : { "aria-expanded": String(expanded) };
+    const isButton = press !== undefined || chosen !== undefined;
     const element: UiElement = {
-      tag: press ? "button" : "span",
+      tag: isButton ? "button" : "span",
       label,
       tip,
       press,
-      attributes: press ? opens : { role: "img" },
+      attributes: isButton
+        ? {
+            ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
+            ...(chosen !== undefined && { "aria-pressed": String(chosen) }),
+            ...(!press && { disabled: "" }),
+          }
+        : { role: "img" },
     };
+    const own = named ? { width, height } : { width: width + right, height: height + bottom, element };
 
-    return stack(
+    const disc = stack(
       [
         stack(
           [
@@ -174,6 +210,8 @@ export const markOf =
             justify: "end",
           }),
       ],
-      { width: width + right, height: height + bottom, element },
+      own,
     );
+    return named ? column([disc, ...underDisc(named)], { width: named.width, gap: 4, align: "center", element }) : disc;
   };
+};

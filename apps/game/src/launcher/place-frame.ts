@@ -3,7 +3,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, iconButton, placeTitle, plate, price } from "@/three/ui/ui-kit";
+import { button, iconButton, bigTitle, plate, price } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -29,7 +29,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
-      row([placeTitle(title, width)], {
+      row([bigTitle(title, { barWidth: width })], {
         grow: 1,
         shrink: true,
         justify: phone ? "start" : "center",

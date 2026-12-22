@@ -1,8 +1,15 @@
 import { ec, hash, outsideExecution, typedData } from "starknet";
 import { describe, expect, it } from "vitest";
 import { deviceChangeHash } from "@realms-world/identity/account";
+import { coSignerReplacement } from "@realms-world/identity/wallet";
 
-import { createGuardian, walletExecutionMessage, WalletSelfCallError, type WalletExecution } from "./guardian";
+import {
+  createGuardian,
+  UnknownCoSignerError,
+  walletExecutionMessage,
+  WalletSelfCallError,
+  type WalletExecution,
+} from "./guardian";
 
 const KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f182136c";
 const DEVICE_KEY = "0xde71ce";
@@ -70,6 +77,47 @@ describe("guardian co-signature on a default wallet", () => {
       await expect(createGuardian(KEYS).signWalletExecution(CHAIN, WALLET, selfCall(entrypoint))).rejects.toThrow(
         WalletSelfCallError,
       );
+  });
+
+  const NEWER_KEY = "0x5ec0d";
+  const publicOf = (key: string) => ec.starkCurve.getStarkKey(key);
+  const replacing = createGuardian({ ...KEYS, walletReplacement: NEWER_KEY });
+  const replacementCall = (from: string, to: string) => {
+    const { contractAddress, entrypoint, calldata } = coSignerReplacement(WALLET, from, to);
+    return { to: contractAddress, selector: hash.getSelectorFromName(entrypoint), calldata: [...calldata] };
+  };
+  const only = (...calls: WalletExecution["calls"]): WalletExecution => ({ ...execution(LORDS), calls });
+
+  it("co-signs its own replacement alone, and no other change of guardian", async () => {
+    const exact = replacementCall(publicOf(KEY), publicOf(NEWER_KEY));
+    await expect(replacing.signWalletExecution(CHAIN, WALLET, only(exact))).resolves.toHaveProperty("r");
+    for (const refused of [
+      only(exact, ...execution(LORDS).calls),
+      only(replacementCall(publicOf(KEY), "0x5eed")),
+      only(replacementCall(publicOf(NEWER_KEY), publicOf(KEY))),
+      only({ ...exact, calldata: ["0x0", ...exact.calldata.slice(2)] }),
+    ])
+      await expect(replacing.signWalletExecution(CHAIN, WALLET, refused)).rejects.toThrow(WalletSelfCallError);
+    await expect(createGuardian(KEYS).signWalletExecution(CHAIN, WALLET, only(exact))).rejects.toThrow(
+      WalletSelfCallError,
+    );
+  });
+
+  it("signs with the key the wallet has, and refuses a key it does not hold", async () => {
+    const digest = typedData.getMessageHash(walletExecutionMessage(CHAIN, execution(LORDS)), WALLET);
+    for (const key of [KEY, NEWER_KEY]) {
+      const { r, s } = await replacing.signWalletExecution(CHAIN, WALLET, execution(LORDS), publicOf(key));
+      const signature = new ec.starkCurve.Signature(BigInt(r), BigInt(s));
+      expect(ec.starkCurve.verify(signature, digest, ec.starkCurve.getPublicKey(key))).toBe(true);
+    }
+    await expect(replacing.signWalletExecution(CHAIN, WALLET, execution(LORDS), "0x5eed")).rejects.toThrow(
+      UnknownCoSignerError,
+    );
+    expect([await replacing.publicKey(), await replacing.replacementKey()]).toEqual([
+      publicOf(KEY),
+      publicOf(NEWER_KEY),
+    ]);
+    expect(await createGuardian(KEYS).replacementKey()).toBeNull();
   });
 
   it("takes part in a recovery step only when it is the execution's one call", async () => {

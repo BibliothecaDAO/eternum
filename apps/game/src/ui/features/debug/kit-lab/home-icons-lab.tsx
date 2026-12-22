@@ -12,7 +12,7 @@ export function HomeIconsLab() {
         role="table"
         aria-label="Home kind by realm level"
       >
-        <span role="columnheader">Home</span>
+        <span role="columnheader">Kind</span>
         {REALM_LEVELS.map((label) => (
           <span role="columnheader" key={label} className="whitespace-nowrap !text-[11px] md:!text-sm">
             {label}

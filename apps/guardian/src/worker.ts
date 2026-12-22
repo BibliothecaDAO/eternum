@@ -6,6 +6,7 @@ import { createGuardian, type Guardian, type WalletExecution } from "./guardian"
 
 interface GuardianEnv {
   GUARDIAN_PRIVATE_KEY: string;
+  WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY?: string;
   DEVICE_GUARDIAN_PRIVATE_KEY: string;
 }
 
@@ -18,6 +19,10 @@ export default class GuardianWorker extends WorkerEntrypoint<GuardianEnv> implem
     return this.guardian().publicKey();
   }
 
+  replacementKey() {
+    return this.guardian().replacementKey();
+  }
+
   devicePublicKey() {
     return this.guardian().devicePublicKey();
   }
@@ -26,13 +31,16 @@ export default class GuardianWorker extends WorkerEntrypoint<GuardianEnv> implem
     return this.guardian().signDeviceChange(change);
   }
 
-  signWalletExecution(chainId: string, wallet: string, execution: WalletExecution) {
-    return this.guardian().signWalletExecution(chainId, wallet, execution);
+  signWalletExecution(chainId: string, wallet: string, execution: WalletExecution, coSigner?: string) {
+    return this.guardian().signWalletExecution(chainId, wallet, execution, coSigner);
   }
 
   private guardian() {
     return createGuardian({
       wallet: this.privateKey("GUARDIAN_PRIVATE_KEY"),
+      ...(this.env.WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY && {
+        walletReplacement: this.privateKey("WALLET_GUARDIAN_REPLACEMENT_PRIVATE_KEY"),
+      }),
       device: this.privateKey("DEVICE_GUARDIAN_PRIVATE_KEY"),
     });
   }

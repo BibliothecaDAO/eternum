@@ -239,6 +239,7 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 | Action timeline: the last actions and sends, each with its send stages (release ready, left the queue, nonce, answered and included with their source, settled) and stream phases, timed from the click                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `/g/:chain/:game/map?logs=1`                                             | Bottom right of the world map; always recorded in `window.__clientActionLatencyMeasurements`                                                                                                            |
 | A finished game's results and review                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `/results/:chainId-:gameId`                                              | Play, **Results**; a finished game on You or a player's page; in the game, **See the results** (Frontier: **Game finished** → **See the results**); an ended game's doorway or map address, **Results** |
 | Install the app (PWA)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | —                                                                        | the top bar's install icon                                                                                                                                                                              |
+| Pre-registration rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `/pre-registration`                                                      | The sealed gate (`/next-season`) → **Win a Realms NFT** → **Rules**                                                                                                                                     |
 
 ### Season, You and Results
 
@@ -420,29 +421,32 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   mode holding something of yours. Blitz: **Results**. Eternum: when it opens.
 - A read that fails (the season's calendar, your results) says so with **Try again**; the games that answered stay
   usable.
-- Before the season: while the season calendar's Frontier phase has not started, no non-rehearsal Frontier season or
-  unseen result leads Play (`lead === null`), and every read answered, Play renders one unified pre-season screen on
-  Frontier's painting for both signed-out and signed-in players. Its hero shows Frontier's lockup, the UTC opening date
-  pill, a live ticking 4-box countdown (`DAYS : HOURS : MIN : SEC`, `role="timer"` with **Starts in …**), and when a
-  rehearsal is listed in the directory, a callout showing that rehearsal's live status or start clock, its name, and one
-  gold CTA **Play <rehearsal>** / **Resume <rehearsal>** (signed out opens sign-in into that game with **Free to play**;
-  any additional rehearsals appear as secondary cards beside it). Without a rehearsal, signed-out visitors get one gold
-  verb **Create your Realm** with **Free to play**. Beside the hero (below on phone), **Season 1 Aspect** lets players
-  optionally pick or change their Season 1 Aspect and Order any time before Season 1 opens (`/api/order-intent`) from a
-  2x2 grid showing member counts (when signed in), **Joined** plus the chosen Order on the active tile, and an invited
-  Aspect first tagged **<name> invited you**; one tile is preselected: the kept Aspect, else the invite's, else the
-  Aspect with the fewest members (`leastJoinedAspect`, a tie to the catalog's first); clicking an Aspect opens sign-in
-  when signed out or the Order picker window (**Choose your Order**, **Play as <Order's name>**, with **Try again** on
-  failure and graceful refresh if the server locks the Aspect with `409 aspect_chosen` once the season starts) when
-  signed in. An inline **Invite friends** strip inside that card shows the friend Fragment reward rule and opens
-  Referrals. **Season 1 Rewards** shows the Aspect LORDS pool rule and, for signed-in players, a compact collapsible
-  **Have an Ancient Seal code? Apply** disclosure (`/api/seal-code` with a secondary submit button; once held, a quiet
-  **Your Ancient Seal is held** pill). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
-  `/lab/app/preseason` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen`
-  (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick`
-  (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final testnet) and
-  `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
-  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
+- Before the season: while the season calendar's Frontier phase has not started, no non-rehearsal Frontier season leads
+  Play, and every read answered, Play renders one unified pre-season screen on Frontier's painting for both signed-out
+  and signed-in players. Its hero shows Frontier's lockup, the UTC opening date pill, a live ticking 4-box countdown
+  (`DAYS : HOURS : MIN : SEC`, `role="timer"` with **Starts in …**), and when a rehearsal is listed in the directory, a
+  callout showing that rehearsal's live status or start clock, its name, and one gold CTA **Play <rehearsal>** /
+  **Resume <rehearsal>** (signed out opens sign-in into that game with **Free to play**; any additional rehearsals
+  appear as secondary cards beside it). Without a rehearsal, signed-out visitors get one gold verb **Pre-register** with
+  **Free to play**. The hero also counts the players pre-registered for the calendar's season, signed in or out. Beside
+  the hero (below on phone), **Pre-register for Season N** is the pick itself: an Aspect and Order, changed any time
+  before that season opens (`/api/order-intent`, kept per season), from a 2x2 grid showing member counts, **Your pick**
+  plus the chosen Order on the active tile, and an invited Aspect first tagged **<name> invited you**; one tile is
+  preselected: the kept Aspect, else the invite's, else the Aspect with the fewest members (`leastJoinedAspect`, a tie
+  to the catalog's first); clicking an Aspect opens sign-in when signed out or the Order picker window (**Choose your
+  Order**, **Play as <Order's name>**, with **Try again** on failure and graceful refresh if the server locks the Aspect
+  with `409 aspect_chosen` once the season starts) when signed in. An inline **Invite friends** strip inside that card
+  shows the friend ticket rule, copies your own invite link (**Copy link**, signed in) and opens Referrals. **Prizes**
+  lists the ticket rule and each level's prizes with their pictures (`src/shell/play/preregistration-prizes.ts`) and
+  links **Rules** (`/pre-registration`). Results still to open stand below it. **Season 1 Rewards** shows the Aspect
+  LORDS pool rule and, for signed-in players, a compact collapsible **Have an Ancient Seal code? Apply** disclosure
+  (`/api/seal-code` with a secondary submit button; once held, a quiet **Your Ancient Seal is held** pill). Operator
+  codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason` (signed out),
+  `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
+  redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
+  `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
+  with Aspect kept and live Final testnet); proof: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each,
+  desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
   Realm holder gets **Choose your home**, **You play as <name>** (changed on You), then **Create your realm**, pinned in

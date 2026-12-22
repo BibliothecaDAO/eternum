@@ -7,20 +7,19 @@ import {
   button,
   chip,
   emptyState,
-  failure,
   figure,
   icon,
   list,
   listRow,
   loadingRows,
   mark,
+  notice,
   name,
   panel,
   plate,
   read,
   rule,
   tabs,
-  textLink,
   tip,
   TONE,
   TYPE,
@@ -158,7 +157,13 @@ const towerFeet = (feet: readonly TowerFoot[], cards: readonly AspectCardData[],
 };
 
 function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): UiNode[] {
-  if (view.state === "failed") return [panel({ body: [failure(view.line, words.tryAgain, view.retry)], flush: true })];
+  if (view.state === "failed")
+    return [
+      panel({
+        body: [notice({ tint: "bad", line: view.line, action: button(words.tryAgain, view.retry), urgent: true })],
+        flush: true,
+      }),
+    ];
   if (view.state === "loading") return [panel({ body: [loadingRows(words.homeStep.loading, 5)], flush: true })];
   if (view.state === "none")
     return [
@@ -189,7 +194,7 @@ const footerLinks = ({ open }: SeasonActions): UiBox =>
   column(
     FOOTER_COLUMNS.map(({ title, links }) =>
       row(
-        links.map(({ word, to }) => textLink(word, to, open)),
+        links.map(({ word, to }) => button(word, () => open(to), { href: to, kind: "quiet", size: "small" })),
         { key: title, gap: 8, wrap: true, justify: "center", element: { tag: "section", label: title } },
       ),
     ),
@@ -339,7 +344,10 @@ const gloryBoard = (race: SeasonRace, actions: SeasonActions, { phone }: ScreenS
   });
 
 function rosterParts({ board, roster }: SeasonRace, actions: SeasonActions, phone: boolean): UiNode[] {
-  if (roster.state === "failed") return [failure(words.seasonError, words.tryAgain, roster.retry)];
+  if (roster.state === "failed")
+    return [
+      notice({ tint: "bad", line: words.seasonError, action: button(words.tryAgain, roster.retry), urgent: true }),
+    ];
   if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
   if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, playButton(actions))];
   return [

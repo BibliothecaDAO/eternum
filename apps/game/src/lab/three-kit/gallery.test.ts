@@ -5,8 +5,9 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
+import type { UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
-import { type GalleryStand, galleryScreen } from "./gallery";
+import { GALLERY, type GalleryStand, galleryScreen, type PartSamples } from "./gallery";
 
 let view: UiView;
 let surface: HTMLElement;
@@ -36,4 +37,26 @@ it.each([
   view.show(() => galleryScreen(stand, { width: phone ? 390 : 1280, height: 800 }));
   const shown = [...surface.querySelectorAll<HTMLElement>("[data-part]")].map(({ dataset }) => dataset.part);
   expect(shown.toSorted()).toEqual(Object.keys(parts).toSorted());
+});
+
+const shapeOf = (node: UiNode | false | null | undefined): string => {
+  if (!node) return "";
+  if (!("children" in node)) return node.kind;
+  const { tag, attributes } = node.element ?? {};
+  const inside = node.children.map(shapeOf).filter(Boolean);
+  return `${node.kind}<${tag ?? ""} ${attributes?.role ?? ""}>(${[...new Set(inside)].join(" ")})`;
+};
+
+it("has no element that is another one in other sizes, colours or gaps", () => {
+  const stand = { kit: kitOf(APP_LOOK), look: APP_LOOK, phone: false, hold, iconUrl: "/i.webp", pictureUrl: "/p.webp" };
+  const drawn = Object.entries<PartSamples>(GALLERY).map(([name, samplesOf]) => ({
+    name,
+    shapes: new Set(samplesOf({ ...stand, width: 420 }).map(shapeOf)),
+  }));
+  const doubles = drawn.flatMap(({ name, shapes }) =>
+    drawn
+      .filter((other) => other.name !== name && [...shapes].every((shape) => other.shapes.has(shape)))
+      .map((other) => `${name} is ${other.name}`),
+  );
+  expect(doubles).toEqual([]);
 });

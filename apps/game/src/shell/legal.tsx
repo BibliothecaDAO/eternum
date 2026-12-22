@@ -10,6 +10,8 @@ import { LEGAL_PAGES } from "./frame/legal-pages";
 import { useLayout } from "./frame/layout";
 import { PageFrame } from "./frame/page-frame";
 import { ageOf } from "./play/ages";
+import { PREREGISTRATION } from "./play/preregistration-prizes";
+import { PREREGISTRATION_RULES, type RuleParts } from "./play/preregistration-rules";
 import { ACCOUNT_DELETION_PAGE, DELETE_ACCOUNT_PATH } from "./profile/settings-route";
 import { AppPanel } from "@/ui/design-system/kit/app-elements";
 import { STARKNET_WALLET_NAME_LIST } from "@/ui/modules/identity/starknet-wallets";
@@ -405,6 +407,10 @@ const PRIVACY: LegalSection[] = [
           <li>Provide, maintain, and improve our Services</li>
           <li>Display game data, leaderboards, and treasury information</li>
           <li>Detect and prevent fraud or abuse</li>
+          <li>
+            Find several accounts of one person before a prize draw, by comparing their email addresses, browsers and
+            devices
+          </li>
           <li>Email you your sign-in codes, and a notice when your payout wallet changes</li>
           <li>Comply with legal obligations</li>
         </ul>
@@ -629,6 +635,49 @@ const ACCOUNT_DELETION: LegalSection[] = [
 
 export const AccountDeletionPage = () => (
   <LegalPage title={words.accountDeletion.page} updated="Dec 2026" sections={ACCOUNT_DELETION} />
+);
+
+const RuleLine = ({ parts }: { parts: RuleParts }) =>
+  parts.map((part) =>
+    typeof part === "string" ? (
+      part
+    ) : part.href.startsWith("/") ? (
+      <Link key={part.href} to={part.href} className="text-app-accent underline">
+        {part.link}
+      </Link>
+    ) : (
+      <ExternalLink key={part.href} href={part.href}>
+        {part.link}
+      </ExternalLink>
+    ),
+  );
+
+const PREREGISTRATION_SECTIONS: LegalSection[] = PREREGISTRATION_RULES.map(({ title, line, list }) => ({
+  title,
+  body: (
+    <>
+      <p>
+        <RuleLine parts={line} />
+      </p>
+      {list && (
+        <ul>
+          {list.map((parts, index) => (
+            <li key={index}>
+              <RuleLine parts={parts} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  ),
+}));
+
+export const PreregistrationRulesPage = () => (
+  <LegalPage
+    title={words.preseason.rulesTitle(PREREGISTRATION.season)}
+    updated="Dec 2026"
+    sections={PREREGISTRATION_SECTIONS}
+  />
 );
 
 export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;

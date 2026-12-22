@@ -321,6 +321,7 @@ export const LAB_SCREENS = {
   "preseason-member": { signedIn: true, games: [] },
   "preseason-chosen": { signedIn: true, games: [] },
   "preseason-sealed": { signedIn: true, games: [] },
+  "preseason-returning": { signedIn: true, games: [endedFrontier] },
   "preseason-invited": { signedIn: false, games: [] },
   "preseason-invited-pick": { signedIn: true, games: [] },
   "preseason-testnet": { signedIn: false, games: [liveTestnet] },
@@ -434,6 +435,7 @@ export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string
   "preseason-member": LAB_WALLET,
   "preseason-chosen": LAB_WALLET,
   "preseason-sealed": LAB_WALLET,
+  "preseason-returning": LAB_WALLET,
   "preseason-invited-pick": LAB_WALLET,
   "preseason-testnet-chosen": LAB_WALLET,
   "season-running": LAB_WALLET,
@@ -453,6 +455,7 @@ const PRESEASON_SCREENS: readonly LabScreen[] = [
   "preseason-member",
   "preseason-chosen",
   "preseason-sealed",
+  "preseason-returning",
   "preseason-invited",
   "preseason-invited-pick",
   "preseason-testnet",
@@ -613,15 +616,16 @@ export const LAB_FRAGMENT_QUOTE = {
   expiresAt: NOW + 600,
 };
 
-const SEASON_ONE_PHASE = (at: (minutes: number) => string) => ({
+const SEASON_TWO_PHASE = (at: (minutes: number) => string) => ({
   phase: "frontier" as const,
+  season: 2,
   startsAt: at(14 * 24 * 60 + 3 * 60 + 20),
   endsAt: at(64 * 24 * 60),
 });
 
 export const labCalendar = (screen: LabScreen) => {
   const at = (minutes: number) => new Date((NOW + minutes * 60) * 1000).toISOString();
-  return { phases: PRESEASON_SCREENS.includes(screen) ? [SEASON_ONE_PHASE(at)] : [] };
+  return { phases: PRESEASON_SCREENS.includes(screen) ? [SEASON_TWO_PHASE(at)] : [] };
 };
 
 /** The screens whose player has no finished game to open. */

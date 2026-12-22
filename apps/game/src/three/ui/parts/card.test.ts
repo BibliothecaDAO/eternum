@@ -100,3 +100,8 @@ it("stands cards in rows, each as tall as the tallest beside it", () => {
   show(cardGrid(cards, { width: 300, across: 2, gap: 20, leastHeight: 200 }));
   expect([...surface.querySelectorAll("button")].map(({ style }) => style.height)).toEqual(["200px", "200px", "200px"]);
 });
+
+it("leaves its carved frame to the panel it stands in", () => {
+  const paints = [undefined, true].map((inPanel) => card({ title: "Pack", inPanel }).paint);
+  expect(paints).toEqual([APP_LOOK.surface.card.rest, APP_LOOK.surface.quiet.rest]);
+});

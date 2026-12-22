@@ -17,6 +17,10 @@
   Cache-Control: no-cache
 /join/*
   Cache-Control: no-cache
+/islands
+  Cache-Control: no-cache
+/next-season
+  Cache-Control: no-cache
 /season
   Cache-Control: no-cache
 /results/*
@@ -57,6 +61,8 @@
 /scroll
   Cache-Control: no-cache
 /chat
+  Cache-Control: no-cache
+/pre-registration
   Cache-Control: no-cache
 /terms
   Cache-Control: no-cache
