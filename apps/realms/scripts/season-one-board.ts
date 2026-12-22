@@ -5,7 +5,7 @@ import { createGunzip } from "node:zlib";
 
 import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum/expeditions";
 import { compareAspectMembers } from "@bibliothecadao/eternum/game-client";
-import type { HeraldGameDirectoryEntry, HeraldGameStats, HeraldHistoryPage } from "@bibliothecadao/eternum/game-sync";
+import { type HeraldGameDirectoryEntry, type HeraldRead, readHerald } from "@bibliothecadao/eternum/game-sync";
 import type { AspectId } from "@bibliothecadao/types";
 import { normalizeStarknetAddress } from "@realms-world/identity";
 
@@ -190,7 +190,7 @@ const writeBoard = async (archive: string, origin: string): Promise<boolean> => 
     herald: { confirmed_block: number };
   };
   const { game, herald } = await readEntry(origin, source.chain_id);
-  const stats = await readJson<HeraldGameStats>(`${herald}/games/${game.game_id}/stats`);
+  const stats = await readHerald(herald, "stats", { id: game.game_id });
   const board: SeasonOneArchive = {
     version: 1,
     chain_id: source.chain_id,
@@ -228,7 +228,7 @@ const compareWithHerald = async (archive: string, herald: string): Promise<boole
       else if (page.items.length === held) counts.compared += 1;
       else {
         counts.different += 1;
-        console.error(`row ${row + 1}: ${read}: ${held} saved, ${page.items.length} served`);
+        console.error(`row ${row + 1}: ${JSON.stringify(read)}: ${held} saved, ${page.items.length} served`);
       }
     }
   console.log(JSON.stringify(counts));
@@ -240,14 +240,18 @@ const readLiveCard = (herald: string, owner: string, realm: SeasonOneRealm) =>
     heraldReadsOf(realm).map(async ([read, held]) => ({
       read,
       held,
-      page: await readJson<HeraldHistoryPage>(`${herald}/games/1/history?owner=${owner}&limit=${HISTORY_PAGE}&${read}`),
+      page: await readHerald(herald, "history", { id: 1, owner, limit: HISTORY_PAGE, ...read }),
     })),
   );
 
-const heraldReadsOf = ({ battles, tiles, sites }: SeasonOneRealm): [string, number][] => [
-  ["model=BattleEvent", battles],
-  ["story=ExplorationReward", tiles],
-  ["story=SitePayout", Object.values<number>(sites satisfies Record<SiteKind, number>).reduce((a, b) => a + b, 0)],
+const heraldReadsOf = ({
+  battles,
+  tiles,
+  sites,
+}: SeasonOneRealm): [Pick<HeraldRead<"history">, "model" | "story">, number][] => [
+  [{ model: "BattleEvent" }, battles],
+  [{ story: "ExplorationReward" }, tiles],
+  [{ story: "SitePayout" }, Object.values<number>(sites satisfies Record<SiteKind, number>).reduce((a, b) => a + b, 0)],
 ];
 
 export const boardPlayers = (realms: readonly KeptRealm[]): [row: number, realmsId: string][] =>
