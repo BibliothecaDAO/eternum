@@ -159,48 +159,6 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [],
     },
     {
-      id: "results",
-      does: "The live site shows Season 1's results from the saved board, so they outlive its chain",
-      wayBack: "not needed: nothing changes",
-      look: async ({ boardShown }) =>
-        (await boardShown())
-          ? done("the live client carries the saved board")
-          : waiting("the live client does not carry the saved board: publish the launcher's place for it first"),
-      commands: [],
-    },
-    {
-      id: "players",
-      does: "The site names Season 1's players on its saved board",
-      wayBack: "not needed: a second send changes nothing",
-      look: ({ playersNamed }) => look(playersNamed, "sent", "not sent"),
-      commands: [
-        {
-          argv: [
-            "bun",
-            "--no-env-file",
-            join(root, "apps/realms/scripts/season-one-board.ts"),
-            "players",
-            settings.archives.seasonOne,
-            target.origin,
-          ],
-          operator: true,
-        },
-      ],
-      record: "players",
-    },
-    {
-      id: "calendar",
-      does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
-      wayBack: "the dates can move until the opening",
-      look: ({ calendarSeason }) =>
-        look(
-          calendarSeason === NEXT_SEASON,
-          `season ${NEXT_SEASON}`,
-          `season ${calendarSeason ?? "none"}; dates from inputs.json`,
-        ),
-      commands: [pnpm("season", environment, directory)],
-    },
-    {
       id: "close",
       does: "Season 1's chain takes no more writes",
       wayBack: `pnpm run final-copy reopen ${environment}`,
@@ -211,7 +169,9 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "paid",
       does: "Everything owed on Season 1's chain is paid",
       wayBack: `pnpm run final-copy reopen ${environment}`,
-      look: beforeRemoval(({ relay }) => emptied(relay)),
+      look: beforeRemoval(({ relay, listed }) =>
+        listed === null ? done("it was paid before the chain was unlisted") : emptied(relay),
+      ),
       commands: [],
     },
     {
@@ -243,20 +203,20 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [pnpm("final-copy", "compare", environment, backup)],
     },
     {
+      id: "unlist",
+      does: "The directory stops naming Season 1's chain, so open pages show no game rather than a failure",
+      wayBack: "publish the earlier commit: it lists the chain again",
+      look: ({ listed }) =>
+        look(listed === null || BigInt(listed.chainId) === BigInt(nextChain), "not listed", `lists ${listed?.chainId}`),
+      commands: [unlistCommand(target)],
+    },
+    {
       id: "remove",
       does: "Season 1's own shard is removed; the site has no game until the chain step",
       wayBack: `${NO_WAY_BACK}: the copy beside keeps answering, on the box only`,
       look: (facts) => look(originalGone(facts), "removed after its copy verified", "still on the box"),
       commands: [pnpm("teardown", environment, backup)],
       approve: () => ({ of: `removing Season 1's own shard after ${backup}`, token: backup.split("/").at(-1)! }),
-    },
-    {
-      id: "unlist",
-      does: "The directory stops naming Season 1's chain",
-      wayBack: "not needed: the site step lists the new chain",
-      look: ({ listed }) =>
-        look(listed === null || BigInt(listed.chainId) === BigInt(nextChain), "not listed", `lists ${listed?.chainId}`),
-      commands: [unlistCommand(target)],
     },
     {
       id: "guardian",
@@ -281,6 +241,26 @@ export function changeSteps(change: Change): ChangeStep[] {
           `no guardian for ${target.chainName}`,
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+    },
+    {
+      id: "players",
+      does: "The site names Season 1's players on its saved board",
+      wayBack: "not needed: a second send changes nothing",
+      look: ({ playersNamed }) => look(playersNamed, "sent", "not sent"),
+      commands: [
+        {
+          argv: [
+            "bun",
+            "--no-env-file",
+            join(root, "apps/realms/scripts/season-one-board.ts"),
+            "players",
+            settings.archives.seasonOne,
+            target.origin,
+          ],
+          operator: true,
+        },
+      ],
+      record: "players",
     },
     {
       id: "chain",
@@ -328,6 +308,18 @@ export function changeSteps(change: Change): ChangeStep[] {
     },
     carry("eternal", "Glory and skins are carried", `${NO_WAY_BACK}: an account's first Glory amount is final`),
     {
+      id: "calendar",
+      does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
+      wayBack: "the dates can move until the opening",
+      look: ({ calendarSeason }) =>
+        look(
+          calendarSeason === NEXT_SEASON,
+          `season ${NEXT_SEASON}`,
+          `season ${calendarSeason ?? "none"}; dates from inputs.json`,
+        ),
+      commands: [pnpm("season", environment, directory)],
+    },
+    {
       id: "opening",
       does: `Season ${NEXT_SEASON}'s game opens by itself at its start`,
       wayBack: "not needed",
@@ -338,6 +330,16 @@ export function changeSteps(change: Change): ChangeStep[] {
       commands: [],
     },
     carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
+    {
+      id: "results",
+      does: "The live site shows Season 1's results from the saved board, so they outlive its chain",
+      wayBack: "not needed: nothing changes",
+      look: async ({ boardShown }) =>
+        (await boardShown())
+          ? done("the live client carries the saved board")
+          : waiting("the live client does not carry the saved board: publish the launcher's place for it first"),
+      commands: [],
+    },
     {
       id: "remove-copy",
       does: "Season 1's running copy is removed; its backups stay",
