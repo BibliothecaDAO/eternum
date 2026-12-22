@@ -8,7 +8,7 @@ interface PriceAmount {
   short?: string;
 }
 
-export interface PriceOptions {
+interface PriceOptions {
   amounts: readonly PriceAmount[];
   label?: string;
 }

@@ -55,7 +55,7 @@ const NIGHT: UiColor = [0, 0, 0, 1];
 const LOCKED = { colour: 0.45, light: 0.5 };
 const BEHIND_WORDS = 0.85;
 
-export const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): UiBox =>
+const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): UiBox =>
   stack([
     image(url, size, { grey: true, opacity: ((1 - colour) * light) / (1 - colour * light) }),
     image(url, size, { opacity: colour * light }),

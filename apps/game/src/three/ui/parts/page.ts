@@ -21,7 +21,7 @@ export interface UiPageSize {
   footInset?: number;
 }
 
-export type UiPageBody = (size: UiPageSize) => UiChildren;
+type UiPageBody = (size: UiPageSize) => UiChildren;
 
 interface UiPageLink {
   word: string;
@@ -67,8 +67,6 @@ const DOOR = {
   phoneMark: 88,
   closeSize: 40,
 } as const;
-
-export const DOOR_PANEL_WIDTH = DOOR.panelWidth;
 
 const between = (least: number, value: number, most: number): number => Math.min(most, Math.max(least, value));
 
