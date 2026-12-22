@@ -17,6 +17,7 @@ import {
   createStudioMistRequest,
   createStudioTerrainRequest,
   isInStudioMist,
+  isOnLand,
 } from "./fixture";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 
@@ -55,8 +56,8 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
 }
 
 /** Runs frames at the world's speed until `settled` or the frame budget runs out. */
-async function rollFrames(stage: StudioStage, speed: number, settled: () => boolean) {
-  for (let frame = 0; frame < 60 * 120 && !settled(); frame += 1) {
+async function rollFrames(stage: StudioStage, speed: number, settled: () => boolean, seconds = 120) {
+  for (let frame = 0; frame < 60 * seconds && !settled(); frame += 1) {
     stage.update(FRAME * speed);
     await Promise.resolve();
   }
@@ -92,9 +93,10 @@ describe.each([0.25, 1, 2])("at world speed %s×", (speed) => {
       if (trigger !== "strike") stage.trigger(trigger as never, args);
     });
     let ended = false;
-    void stage.play(STUDIO_TAKES[name as keyof typeof STUDIO_TAKES].path(stage.places())).then(() => (ended = true));
-    await rollFrames(stage, speed, () => ended);
-    const cues = STUDIO_TAKES[name as keyof typeof STUDIO_TAKES].path(stage.places()).cues ?? [];
+    const path = STUDIO_TAKES[name as keyof typeof STUDIO_TAKES].path(stage.places());
+    void stage.play(path).then(() => (ended = true));
+    await rollFrames(stage, speed, () => ended, pathDuration(path) / speed + 1);
+    const cues = path.cues ?? [];
     expect(ended).toBe(true);
     expect(played).toEqual(cues.toSorted((a, b) => a.at - b.at).map((cue) => cue.trigger));
   });
@@ -377,9 +379,11 @@ it("stands each building Frontier draws once, a tiered one at its last tier, eac
   expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 5));
   expect(STUDIO_BUILDING_PATHS).not.toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 1));
   expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ScoutsLodge));
-  expect(STUDIO_BUILDING_PATHS).toHaveLength(9);
-  expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(9);
-  expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(9);
+  expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(STUDIO_BUILDING_PATHS.length);
+  expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(
+    STUDIO_BUILDING_PATHS.length,
+  );
+  expect(nonEmpty(STUDIO_PLACES.buildings).every(isOnLand)).toBe(true);
 });
 
 it("founds the realm: its site stays empty for the wait, then the Settlement rises out of the ground", () => {
