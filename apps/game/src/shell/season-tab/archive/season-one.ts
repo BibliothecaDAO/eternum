@@ -21,7 +21,7 @@ const REALMS = ARCHIVE.realms.map(seasonOneRealmOf);
 const ROW_BITS = 16n;
 const PLAYERS = BigInt(ARCHIVE.chain_id) << ROW_BITS;
 
-const playerOfRow = (row: number): string => `0x${(PLAYERS | BigInt(row)).toString(16)}`;
+export const seasonOnePlayerOf = (row: number): string => `0x${(PLAYERS | BigInt(row)).toString(16)}`;
 
 export const seasonOneRowOf = (player: string | bigint): number | null => {
   const offset = BigInt(player) - PLAYERS;
@@ -81,7 +81,7 @@ export const seasonOneRoster = (aspect: AspectId): HeraldAspectRosterMember[] =>
       rank: index + 1,
       entity_id: String(row),
       realm_id: realm.realmId,
-      owner: playerOfRow(row),
+      owner: seasonOnePlayerOf(row),
       glory: realm.glory.toString(),
       ancient_seal: realm.seal,
     }),

@@ -125,7 +125,8 @@ vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     if (refusesSettled(url)) return Response.json({ error: "game_finalized" }, { status: 409 });
     return Response.json(answerHerald(url));
   }
-  if (url.pathname === "/api/guardian") return Response.json(GUARDIAN);
+  if (url.pathname === "/api/guardian")
+    return seasonOne.own === null ? Response.json(GUARDIAN) : new Response(null, { status: 503 });
   if (url.pathname === "/api/profiles") return Response.json({ profiles: {} });
   return new Response(null, { status: 401 });
 });

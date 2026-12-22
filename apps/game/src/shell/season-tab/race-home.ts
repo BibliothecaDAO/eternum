@@ -19,7 +19,13 @@ import { type AspectSeasonGame, fetchWholeAspectRoster, gameRefOf, useRealmsPlay
 import { seasonPlayerAspect } from "../season";
 import { seasonRealm } from "../season-pick";
 import { wholeLordsOf } from "../value/ledger";
-import { isSeasonOne, SEASON_ONE_TOTALS, seasonOneDeeds, seasonOneLords } from "./archive/season-one";
+import {
+  isSeasonOne,
+  SEASON_ONE_TOTALS,
+  seasonOneDeeds,
+  seasonOneLords,
+  seasonOnePlayerOf,
+} from "./archive/season-one";
 import { useSeasonRewardLedger, useSeasonRewardRoster } from "../value/season-reward";
 
 const HOME_MODELS = ["Structure", "RaceMember", "QuestProgress"] as const;
@@ -113,9 +119,11 @@ export const raceDeedsKey = ({ chainId, gameId }: GameRef, home: number | undefi
   ["shell", "race-deeds", chainId, gameId, home] as const;
 
 export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
-  const { data: player, isPending: namingPlayer } = useRealmsPlayer();
+  const onChain = useRealmsPlayer();
   const ref = gameRefOf(game);
   const realm = seasonRealm(game);
+  const saved = realm && isSeasonOne(ref) ? seasonOnePlayerOf(realm.entity_id) : null;
+  const player = saved ?? onChain.data;
   const aspect = seasonPlayerAspect(game);
   const held = player && realm && aspect !== null ? { player, home: realm.entity_id, aspect } : null;
   const roster = useSeasonRewardRoster(ref, held?.aspect ?? null);
@@ -133,7 +141,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
         : null,
     [player, aspect, lords, roster.data, deeds.data],
   );
-  if (!held) return { state: realm && namingPlayer ? "reading" : "none" };
+  if (!held) return { state: realm && onChain.isPending ? "reading" : "none" };
   const failed = [roster, deeds].filter((read) => read.isError && read.data === undefined);
   if (failed[0])
     return { state: "failed", error: failed[0].error, retry: () => failed.forEach((read) => void read.refetch()) };
