@@ -246,12 +246,18 @@ it("refuses a Blitz window and opens no slot on the cron tick through workerd", 
   });
 });
 
-it("the dev cron tick opens the Blitz window, a signed-in player joins and stops looking, and the operator queues five test accounts", async () => {
+it("no cron tick opens the Blitz window, the operator does, then a signed-in player joins and stops looking, and the operator queues five test accounts", async () => {
   await setWorkerClock("2099-01-01T18:30:00Z");
   const queue = (method = "GET", cookie = "session=player") =>
     mf.dispatchFetch(`${ORIGIN}/api/blitz/queue`, { method, headers: { origin: ORIGIN, cookie } });
-  expect(await (await queue("POST")).json()).toEqual({ error: "window_closed" });
   await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
+  expect(await (await queue("POST")).json()).toEqual({ error: "window_closed" });
+  const opened = await mf.dispatchFetch(`${ORIGIN}/api/blitz/window`, {
+    method: "POST",
+    headers: { authorization: "Bearer operator-test-token", "content-type": "application/json" },
+    body: JSON.stringify({ closesAt: "2099-01-01T22:00:00.000Z" }),
+  });
+  expect(opened.status).toBe(200);
   expect(await (await queue("POST")).json()).toEqual({
     window: { open: true, opensAt: null, closesAt: "2099-01-01T22:00:00.000Z" },
     place: { joinedAt: "2099-01-01T18:30:00.000Z", found: 1, noMatch: false },

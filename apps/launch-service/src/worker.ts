@@ -24,7 +24,6 @@ export default {
         const { launches, calendar } = launchStoresOf(env, chain.chainId);
         await Effect.runPromise(runLaunchSchedule(launches, calendar, seasonWaitOn(env.IDENTITY)));
       }
-      await blitzQueueOf(env).openDevWindow(Date.now());
     } finally {
       await registrarOf(env).armFor(Date.now());
     }

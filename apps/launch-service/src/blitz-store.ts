@@ -70,17 +70,6 @@ export class D1BlitzStore {
       .run();
   }
 
-  async openWindowOnce(opensAt: number, closesAt: number, now: number): Promise<void> {
-    await this.db
-      .prepare(
-        `INSERT INTO blitz_window (id, opened_at, closes_at, closed) VALUES (1, ?1, ?2, 0)
-         ON CONFLICT (id) DO UPDATE SET opened_at = ?1, closes_at = ?2, closed = 0
-         WHERE blitz_window.opened_at < ?3`,
-      )
-      .bind(now, closesAt, opensAt)
-      .run();
-  }
-
   async closeWindowAt(now: number): Promise<void> {
     await this.db.prepare("UPDATE blitz_window SET closes_at = MIN(closes_at, ?) WHERE id = 1").bind(now).run();
   }

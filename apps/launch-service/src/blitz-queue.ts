@@ -1,21 +1,13 @@
 import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 import { blitzGameName } from "../../../packages/types/src/constants/seasons";
 import type { BlitzWindow, D1BlitzStore, QueueRow, StoredMatch } from "./blitz-store";
-import {
-  MATCHMAKING,
-  devWindowNow,
-  matchPass,
-  matchStartsAt,
-  nextDevOpening,
-  waitingGroups,
-  type MatchPass,
-} from "./matchmaking";
+import { MATCHMAKING, matchPass, matchStartsAt, waitingGroups, type MatchPass } from "./matchmaking";
 import { blitzMatchRequest } from "./schemas";
 import type { LaunchEnv } from "./env";
 import type { LaunchServiceStore } from "./store";
 
 export interface BlitzQueueAnswer {
-  window: { open: boolean; opensAt: string | null; closesAt: string | null };
+  window: { open: boolean; opensAt: null; closesAt: string | null };
   place: null | { joinedAt: string; found: number; noMatch: boolean };
   match: null | { chainId: string; gameId: number | null; startsAt: string };
 }
@@ -81,13 +73,6 @@ export class BlitzQueue {
     await this.dependencies.wakeMatcher(now);
   }
 
-  async openDevWindow(now: number): Promise<void> {
-    const today = this.dependencies.environment === "staging" ? devWindowNow(now) : null;
-    if (!today) return;
-    await this.dependencies.blitz.openWindowOnce(today.opensAt, today.closesAt, now);
-    await this.dependencies.wakeMatcher(today.closesAt);
-  }
-
   async runPass(now: number): Promise<number | null> {
     const chainId = await this.dependencies.chainId();
     if (!chainId) return null;
@@ -145,10 +130,9 @@ export class BlitzQueue {
 
   private windowAnswer(window: BlitzWindow | null, now: number): BlitzQueueAnswer["window"] {
     const open = isOpen(window, now);
-    const opensDaily = this.dependencies.environment === "staging";
     return {
       open,
-      opensAt: !open && opensDaily ? iso(nextDevOpening(now)) : null,
+      opensAt: null,
       closesAt: open ? iso(window!.closesAt) : null,
     };
   }

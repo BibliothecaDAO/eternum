@@ -46,10 +46,9 @@ is in `src/matchmaking.ts`. A match is created to start a minute after it is mad
 `blitz-<start timestamp>-<match>`, records its six players and seats them with the launcher key, and the game id shows
 only once every castle stands. Each player's client then sends `EnterMatch`; when the sixth enters, the game starts at
 once, keeping its length, and a player whose client never arrives finds it running at the minute. The operator opens the
-window with POST `/api/blitz/window` `{"closesAt"}` and closes it with DELETE; on dev the cron tick opens it every day
-from 18:00 to 22:00 UTC, once a day, so an early close holds. On dev, POST `/api/blitz/test-accounts` (operator) queues
-five test accounts, so one player alone makes a full match through the same queue; those accounts are seated and do
-nothing.
+window with POST `/api/blitz/window` `{"closesAt"}` and closes it with DELETE; nothing else opens it, on dev as on
+production. On dev, POST `/api/blitz/test-accounts` (operator) queues five test accounts, so one player alone makes a
+full match through the same queue; those accounts are seated and do nothing.
 
 To recover a named paid slot, POST `/api/slots/:name/refund?chainId=0x...` with the operator Bearer token. This enables
 ledger refunds by cancelling before close or aborting after end; players then claim their own refund. Between close and
