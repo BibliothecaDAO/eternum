@@ -20,7 +20,7 @@ export const LabWindow = () => {
   const { name } = useParams();
   const navigate = useNavigate();
   const Shown = LAB_WINDOWS[name ?? ""];
-  const close = () => navigate("..", { relative: "path" });
+  const close = () => navigate("../..", { relative: "path" });
   return <WindowStage>{Shown && <Shown onClose={close} />}</WindowStage>;
 };
 

@@ -506,6 +506,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
+    getSession: async () => useIdentitySessionStore.getState().session,
     ...labWalletAnswers(screen === "wallet-realms", spend),
     addOpeningProgress: async (additions) => labOpening(screen, additions.seen ?? []),
     unlinkWallet: spend,

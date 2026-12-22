@@ -29,9 +29,7 @@ vi.mock("./herald", async (importOriginal) => ({
 import { identityClient } from "@/hooks/context/identity-session";
 
 import { ProfilePage, SettingsRedirect } from "./profile/profile-pages";
-import { linkWalletHref } from "./profile/settings-route";
 import { useConnectStore } from "./sign-in/connect";
-import { words } from "@/ui/design-system/kit/words";
 
 const FROM = "/season";
 const unlinked = {
@@ -88,23 +86,6 @@ const mount = async (path: string, page: () => ReactNode) => {
 
 const press = (word: string) =>
   act(async () => [...document.querySelectorAll("button")].find((button) => button.textContent === word)!.click());
-
-it("opens Wallet when sent to link a wallet, and returns where it was sent from once it is linked", async () => {
-  identity.session = unlinked;
-  const render = await mount(linkWalletHref(FROM), () => <ProfilePage />);
-  expect(document.body.textContent).toContain(words.wallet.haveOne);
-  expect(where).toContain("/profile");
-
-  identity.session = linked;
-  await render();
-  expect(where).toBe(FROM);
-});
-
-it("keeps a player on Wallet when their wallet was already linked as they arrived", async () => {
-  identity.session = linked;
-  await mount(linkWalletHref(FROM), () => <ProfilePage />);
-  expect(where).toBe(`/profile?next=${encodeURIComponent(FROM)}`);
-});
 
 it("keeps a player who signs in from Settings on Settings, with where it was sending them", async () => {
   const settings = `/profile/settings?next=${encodeURIComponent(FROM)}`;

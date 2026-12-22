@@ -28,19 +28,20 @@ const labWalletOf = (passkey?: Pick<NewPasskey, "credentialId" | "publicKey">): 
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
+const isFree = (calls: readonly WalletCallRequest[]) => calls[0]?.entrypoint === WALLET_RECOVERY.cancel;
+
+const FEE_CALL: WalletCallRequest = {
+  contractAddress: WALLET_GAS_TOKEN,
+  entrypoint: "transfer",
+  calldata: [FORWARDER, `0x${FEE.max.toString(16)}`, "0x0"],
+};
+
 const executionOf = (calls: readonly WalletCallRequest[]) =>
   outsideExecution.getTypedData(
     constants.StarknetChainId.SN_MAIN,
     { caller: FORWARDER, execute_after: 1, execute_before: nowSeconds() + 3_600 },
     "0x77",
-    [
-      ...calls,
-      {
-        contractAddress: WALLET_GAS_TOKEN,
-        entrypoint: "transfer",
-        calldata: [FORWARDER, `0x${FEE.max.toString(16)}`, "0x0"],
-      },
-    ],
+    isFree(calls) ? [...calls] : [...calls, FEE_CALL],
     OutsideExecutionVersion.V2,
   );
 
@@ -57,11 +58,11 @@ export const labWalletAnswers = (
     asked = calls;
     return {
       typedData: executionOf(calls) as unknown as Record<string, unknown>,
-      fee: { estimated: String(FEE.estimated), max: String(FEE.max) },
+      fee: isFree(calls) ? null : { estimated: String(FEE.estimated), max: String(FEE.max) },
     };
   },
   executeDefaultWalletCall: async () => {
-    if (asked[0]?.entrypoint === WALLET_RECOVERY.cancel) recoveryReadyAt = null;
+    if (isFree(asked)) recoveryReadyAt = null;
     return SENT;
   },
   startWalletRecovery: async ({ code }) => {

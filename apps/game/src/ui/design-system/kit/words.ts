@@ -2132,7 +2132,6 @@ const ACCOUNT_DELETION_WORDS = {
 } as const;
 
 const WALLET_WORDS = {
-  receive: "Receive",
   holdings: "Holdings",
   convert: "Convert",
   convertInto: "Into",
@@ -2143,9 +2142,7 @@ const WALLET_WORDS = {
   convertNothing: (symbol: string) => `Nothing else to convert into ${symbol}`,
   payoutWallet: "Payout wallet",
   prizesGoHere: "Prizes go here",
-  stepWallet: "Wallet",
   stepCode: "Email code",
-  haveOne: "I have a wallet",
   ready: "Ready",
   braavos: "Braavos",
   bramble: "Bramble",
@@ -2162,7 +2159,6 @@ const WALLET_WORDS = {
   ownWallet: "My Starknet wallet",
   ownWalletLine: "Connect Ready, Braavos, or Bramble. Prizes go straight there.",
   linkOwnWallet: "Link Starknet wallet",
-  createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
   sendTitle,

@@ -10,7 +10,7 @@ vi.mock("@/hooks/context/starknet-provider", () => ({
 }));
 
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
-import { WalletPicker, WalletSign } from "./wallet-actions";
+import { WalletSign } from "./wallet-actions";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -148,36 +148,6 @@ it("leaves one Try again when the wallet declines, which prompts the same wallet
   await press(container, "Try again");
   await settled(() => expect(ready.transactions()).toHaveLength(2));
   expect(landed).not.toHaveBeenCalled();
-});
-
-/** The link's picker as the payout wallet panel shows it, with every wallet this browser has. */
-const openPicker = async () => {
-  const proven = vi.fn();
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  await act(async () => root.render(<WalletPicker onProof={proven} />));
-  unmounts.push(async () => {
-    await act(async () => root.unmount());
-    container.remove();
-  });
-  return { container, proven };
-};
-
-it("keeps every wallet open to try while one never answers, and says what to do", async () => {
-  installWallet("argentX", { account: OTHER, answers: false });
-  installWallet("braavos", { account: LINKED });
-  const { container, proven } = await openPicker();
-  await press(container, "Ready");
-  await settled(() => expect(container.textContent).toContain("Opening…"));
-  const braavos = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Braavos"))!;
-  expect(braavos.disabled).toBe(false);
-  expect(container.textContent).toContain(words.wallet.nothingOpened);
-
-  await press(container, "Braavos");
-  await settled(() => expect(proven).toHaveBeenCalledOnce());
-  expect(proven.mock.calls[0]?.[0]).toMatchObject({ address: LINKED });
-  expect(container.textContent).not.toContain("Opening…");
 });
 
 it("leaves Try again live while the linked wallet never answers, and prompts it once more", async () => {
