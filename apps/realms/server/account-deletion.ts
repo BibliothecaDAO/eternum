@@ -2,7 +2,7 @@ import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import type { User } from "better-auth";
 import { APIError } from "better-auth/api";
 
-import { isRecoveryStanding, type WalletEscape } from "@realms-world/identity/wallet";
+import { isEscapeStanding, type WalletEscape } from "@realms-world/identity/wallet";
 import type { IdentityAuth } from "./auth";
 import { readDefaultWallet } from "./default-wallets";
 import type { IdentityEnv } from "./env";
@@ -49,7 +49,7 @@ const isRecoveryOpen = async (
   const wallet = await readDefaultWallet(db, realmsId);
   if (!wallet) return false;
   const attempt = await db.prepare(`SELECT 1 FROM wallet_recoveries WHERE realms_id = ?`).bind(realmsId).first();
-  return attempt !== null || isRecoveryStanding(await readEscape(wallet.address));
+  return attempt !== null || isEscapeStanding(await readEscape(wallet.address));
 };
 
 /** The cron's step: closes chat for every deletion whose request stopped before it did (safe to run again). */

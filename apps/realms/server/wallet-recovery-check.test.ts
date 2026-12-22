@@ -1,4 +1,4 @@
-import { passkeySignerGuid, type WalletEscape } from "@realms-world/identity/wallet";
+import { NO_ESCAPE, passkeySignerGuid, type WalletEscape } from "@realms-world/identity/wallet";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
@@ -8,7 +8,6 @@ import { migrationStatements } from "./workerd-harness";
 const START = 1_800_000_000_000;
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const NONE: WalletEscape = { status: "none", readyAt: null, newOwner: null };
 const OWNER = { origin: "https://realms.test", rpId: "realms.test" };
 const NEW_KEY = "0x77";
 const OURS = passkeySignerGuid({ ...OWNER, publicKeyX: NEW_KEY });
@@ -39,7 +38,7 @@ const checking = async (wallets: number) => {
       chain.reads += 1;
       await chain.during();
       if (chain.down) throw new Error("rpc down");
-      return escapes.get(address) ?? NONE;
+      return escapes.get(address) ?? NO_ESCAPE;
     },
     mailer: { apiKey: "key", to: "oncall@realms.test" },
     fetch: (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -64,6 +63,7 @@ const checking = async (wallets: number) => {
 };
 const standing = (newOwner: string, readyAt = 1_900_000_000): WalletEscape => ({
   status: "waiting",
+  kind: "recovery",
   readyAt,
   newOwner,
 });

@@ -2,6 +2,8 @@ import { WALLET_SENDS_PER_DAY } from "@realms-world/identity";
 import {
   callsMatch,
   guardianAloneSignature,
+  isEscapeStanding,
+  NO_ESCAPE,
   passkeySigner,
   passkeySignerGuid,
   WALLET_RECOVERY,
@@ -84,8 +86,7 @@ export const readWalletEscape = async (provider: ProviderInterface, address: str
       await provider.callContract({ contractAddress: address, entrypoint: "get_escape_and_status" }, "latest"),
     );
   } catch (error) {
-    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))
-      return { status: "none", readyAt: null, newOwner: null };
+    if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND")) return NO_ESCAPE;
     throw error;
   }
 };
@@ -128,7 +129,7 @@ export const readAttemptState = async (
   } catch (error) {
     if (!(error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))) throw error;
     return {
-      escape: { status: "none", readyAt: null, newOwner: null },
+      escape: NO_ESCAPE,
       newOwnerOwns: false,
       nonceSpent: false,
       time: block.timestamp,
@@ -151,7 +152,7 @@ export const startRecovery = async (
   spendCode: () => Promise<void>,
 ): Promise<string> => {
   const escape = await services.readEscape(row.address);
-  if (isRecoveryStanding(escape)) throw new RecoveryUnderWayError();
+  if (isEscapeStanding(escape)) throw new RecoveryUnderWayError();
   if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1) throw new SponsoredStepsSpentError();
   await spendCode();
   const attempt = crypto.randomUUID();

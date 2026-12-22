@@ -206,6 +206,11 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     });
   };
 
+  const requirePasskey = (row: DefaultWalletRow, execution: WalletExecution, ownerSignature: string[]) => {
+    if (!isSignedByOwner(row, options.chainId, execution, ownerSignature))
+      throw new APIError("FORBIDDEN", { message: "NOT_SIGNED_BY_PASSKEY" });
+  };
+
   const submit = async (
     row: DefaultWalletRow,
     typedData: BuiltExecution,
@@ -213,6 +218,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     ownerSignature: string[],
     payer: GasPayer,
   ) => {
+    requirePasskey(row, execution, ownerSignature);
     const signature = await cosigned(row, execution, ownerSignature).catch((error: unknown) => {
       throw refused("default_wallet_cosign_failed", error);
     });
