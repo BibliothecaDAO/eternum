@@ -18,8 +18,10 @@ import {
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 const VIEWS = [
-  { on: "a computer", look: SEASON_RACE_LOOKS.desktop, aspects: [1920 / 1080, 1440 / 900] },
-  { on: "a phone", look: SEASON_RACE_LOOKS.phone, aspects: [390 / 844, 360 / 740] },
+  { screen: "1920 by 1080", look: SEASON_RACE_LOOKS.desktop, aspect: 1920 / 1080 },
+  { screen: "1440 by 900", look: SEASON_RACE_LOOKS.desktop, aspect: 1440 / 900 },
+  { screen: "390 by 844", look: SEASON_RACE_LOOKS.phone, aspect: 390 / 844 },
+  { screen: "360 by 740", look: SEASON_RACE_LOOKS.phone, aspect: 360 / 740 },
 ];
 const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
@@ -54,28 +56,26 @@ describe("the Aspect race 3D world layout", () => {
     expect([...new Set(cells.map((cell) => cell.deepZone))]).toEqual(expect.arrayContaining(["rim", "ring", "field"]));
   });
 
-  it.each(VIEWS)("projects four ordered plate anchors below the four towers on $on", ({ look, aspects: shapes }) => {
+  it.each(VIEWS)("projects four ordered plate anchors below the four towers at $screen", ({ look, aspect }) => {
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
-    for (const aspect of shapes) {
-      const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
-      frameAspectRaceCamera(camera, look);
-      const anchors = projectRacePlateAnchors(camera, entries, [0.4, 0.4, 0.4, 0.4]);
-      expect(anchors).toHaveLength(aspects.length);
-      for (let index = 1; index < anchors.length; index += 1) {
-        expect(anchors[index]!.leftPercent).toBeGreaterThan(anchors[index - 1]!.leftPercent);
-      }
-      for (const anchor of anchors) {
-        expect(anchor.leftPercent).toBeGreaterThan(5);
-        expect(anchor.leftPercent).toBeLessThan(95);
-        expect(anchor.topPercent).toBeGreaterThanOrEqual(58);
-        expect(anchor.topPercent).toBeLessThanOrEqual(90);
-      }
+    const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
+    frameAspectRaceCamera(camera, look);
+    const anchors = projectRacePlateAnchors(camera, entries, [0.4, 0.4, 0.4, 0.4]);
+    expect(anchors).toHaveLength(aspects.length);
+    for (let index = 1; index < anchors.length; index += 1) {
+      expect(anchors[index]!.leftPercent).toBeGreaterThan(anchors[index - 1]!.leftPercent);
+    }
+    for (const anchor of anchors) {
+      expect(anchor.leftPercent).toBeGreaterThan(5);
+      expect(anchor.leftPercent).toBeLessThan(95);
+      expect(anchor.topPercent).toBeGreaterThanOrEqual(58);
+      expect(anchor.topPercent).toBeLessThanOrEqual(90);
     }
   });
 
   it.each(VIEWS)(
-    "shows no bare edge of the floor on $on: each corner is terrain or past the fog",
-    ({ look, aspects: shapes }) => {
+    "shows no bare edge of the floor at $screen: each corner is terrain or past the fog",
+    ({ look, aspect }) => {
       const cells = createAspectRaceTerrainRequests(DEEP, look).flatMap((page) => page.cells);
       const xs = cells.map(({ col, row }) => terrainHexToWorld(col, row).x);
       const zs = cells.map(({ col, row }) => terrainHexToWorld(col, row).z);
@@ -84,28 +84,25 @@ describe("the Aspect race 3D world layout", () => {
       const minZ = Math.min(...zs);
       const maxZ = Math.max(...zs);
 
-      for (const aspect of shapes) {
-        const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
-        frameAspectRaceCamera(camera, look);
-        camera.updateProjectionMatrix();
-        for (const [ndcX, ndcY] of [
-          [-1, 1],
-          [1, 1],
-          [-1, -1],
-          [1, -1],
-        ] as const) {
-          const direction = new Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
-          expect(direction.y).toBeLessThan(0);
-          const hit = camera.position.clone().addScaledVector(direction, -camera.position.y / direction.y);
-          const onFloor = hit.x > minX && hit.x < maxX && hit.z > minZ && hit.z < maxZ;
-          const depth = hit.sub(camera.position).dot(camera.getWorldDirection(new Vector3()));
-          expect({ aspect, ndcX, ndcY, covered: onFloor || depth > raceFogRange(look, aspect).far }).toEqual({
-            aspect,
-            ndcX,
-            ndcY,
-            covered: true,
-          });
-        }
+      const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
+      frameAspectRaceCamera(camera, look);
+      camera.updateProjectionMatrix();
+      for (const [ndcX, ndcY] of [
+        [-1, 1],
+        [1, 1],
+        [-1, -1],
+        [1, -1],
+      ] as const) {
+        const direction = new Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+        expect(direction.y).toBeLessThan(0);
+        const hit = camera.position.clone().addScaledVector(direction, -camera.position.y / direction.y);
+        const onFloor = hit.x > minX && hit.x < maxX && hit.z > minZ && hit.z < maxZ;
+        const depth = hit.sub(camera.position).dot(camera.getWorldDirection(new Vector3()));
+        expect({ ndcX, ndcY, covered: onFloor || depth > raceFogRange(look, aspect).far }).toEqual({
+          ndcX,
+          ndcY,
+          covered: true,
+        });
       }
     },
   );
