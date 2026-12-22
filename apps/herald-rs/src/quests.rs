@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use crate::days::{Calendar, SeasonDay, day_at_index, day_of};
-use crate::facts::{FactStore, Miss, Read, unknown};
+use crate::facts::{FactStore, Miss, Read};
 use crate::felt::Felt;
 use crate::hash::{halves, poseidon, remainder, stark, stark_hex};
 use crate::scope::SCOPE;
