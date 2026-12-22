@@ -2,8 +2,10 @@ import { FRAGMENT_CENTS, isStoreFragmentBundle } from "@bibliothecadao/types";
 import {
   directShopTargetCents,
   isOnceOnlyShopPack,
-  isShopPackId,
-  type ShopPackId,
+  isPackForSale,
+  readPackClaim,
+  type PackClaim,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import { giftCodeKindOf } from "@realms-world/identity";
 
@@ -16,28 +18,30 @@ export type DirectShopTargetKind = "fragments" | "pack" | "seal";
 
 export type DirectShopTarget =
   | { readonly kind: "fragments"; readonly usdCents: number }
-  | { readonly kind: "pack"; readonly packId: ShopPackId; readonly gift?: true }
+  | { readonly kind: "pack"; readonly packId: PackForSale; readonly gift?: true }
   | { readonly kind: "seal"; readonly gift?: true };
 
-export interface ResolvedDirectPurchase {
+export interface AskedDirectPurchase {
   readonly target: DirectShopTarget;
   readonly targetKind: DirectShopTargetKind;
-  readonly packId: ShopPackId | null;
   readonly gift: boolean;
   readonly fragments: number;
   readonly cents: number;
   readonly responseFragments: number;
 }
 
+export interface AdmittedDirectPurchase extends AskedDirectPurchase {
+  readonly packId: PackClaim | null;
+}
+
 export const STRIPE_RESERVATION_SECONDS = 600;
 
-const fragmentsPurchase = (fragments: number): ResolvedDirectPurchase | { error: string } => {
+const fragmentsPurchase = (fragments: number): AskedDirectPurchase | { error: string } => {
   if (!isStoreFragmentBundle(fragments)) return { error: "invalid_fragments" };
   const cents = fragments * FRAGMENT_CENTS;
   return {
     target: { kind: "fragments", usdCents: cents },
     targetKind: "fragments",
-    packId: null,
     gift: false,
     fragments,
     cents,
@@ -45,14 +49,13 @@ const fragmentsPurchase = (fragments: number): ResolvedDirectPurchase | { error:
   };
 };
 
-const packPurchase = (packId: unknown, gift: boolean): ResolvedDirectPurchase | { error: string } => {
-  if (!isShopPackId(packId)) return { error: "invalid_pack" };
+const packPurchase = (packId: unknown, gift: boolean): AskedDirectPurchase | { error: string } => {
+  if (!isPackForSale(packId)) return { error: "invalid_pack" };
   if (gift && giftCodeKindOf({ kind: "pack", packId }) === null) return { error: "invalid_target" };
   const cents = directShopTargetCents({ kind: "pack", packId });
   return {
     target: gift ? { kind: "pack", packId, gift } : { kind: "pack", packId },
     targetKind: "pack",
-    packId,
     gift,
     fragments: cents,
     cents,
@@ -60,12 +63,11 @@ const packPurchase = (packId: unknown, gift: boolean): ResolvedDirectPurchase | 
   };
 };
 
-const sealPurchase = (gift: boolean): ResolvedDirectPurchase => {
+const sealPurchase = (gift: boolean): AskedDirectPurchase => {
   const cents = directShopTargetCents({ kind: "seal" });
   return {
     target: gift ? { kind: "seal", gift } : { kind: "seal" },
     targetKind: "seal",
-    packId: null,
     gift,
     fragments: cents,
     cents,
@@ -73,7 +75,7 @@ const sealPurchase = (gift: boolean): ResolvedDirectPurchase => {
   };
 };
 
-export const parseDirectTargetBody = (body: Record<string, unknown>): ResolvedDirectPurchase | { error: string } => {
+export const parseDirectTargetBody = (body: Record<string, unknown>): AskedDirectPurchase | { error: string } => {
   if (body.target === undefined) return fragmentsPurchase(Number(body.fragments));
   if (typeof body.target !== "object" || body.target === null) return { error: "invalid_target" };
   const target = body.target as Record<string, unknown>;
@@ -88,7 +90,7 @@ export const parseDirectTargetBody = (body: Record<string, unknown>): ResolvedDi
   return { error: "invalid_target" };
 };
 
-export const parseDirectTargetQuery = (params: URLSearchParams): ResolvedDirectPurchase | { error: string } => {
+export const parseDirectTargetQuery = (params: URLSearchParams): AskedDirectPurchase | { error: string } => {
   const kind = params.get("targetKind");
   if (!kind) return fragmentsPurchase(Number(params.get("fragments")));
   if (kind === "fragments") {
@@ -115,12 +117,15 @@ export const targetOfRow = (row: {
 }): DirectShopTarget => {
   const gift = row.gift === 1 ? ({ gift: true } as const) : {};
   if (row.targetKind === "seal") return { kind: "seal", ...gift };
-  if (row.targetKind === "pack" && isShopPackId(row.packId)) return { kind: "pack", packId: row.packId, ...gift };
+  const claim = readPackClaim(row.packId);
+  if (row.targetKind === "pack" && claim) return { kind: "pack", packId: claim.packId, ...gift };
   return { kind: "fragments", usdCents: row.cents ?? row.fragments * FRAGMENT_CENTS };
 };
 
-export const isOnceOnlyDirectTarget = (targetKind: DirectShopTargetKind, packId: string | null): boolean =>
-  targetKind === "seal" || (targetKind === "pack" && isShopPackId(packId) && isOnceOnlyShopPack(packId));
+export const isOnceOnlyDirectTarget = (targetKind: DirectShopTargetKind, packId: string | null): boolean => {
+  const claim = readPackClaim(packId);
+  return targetKind === "seal" || (targetKind === "pack" && claim !== null && isOnceOnlyShopPack(claim.packId));
+};
 
 type DirectTargetConflict = "seal_already_held" | "pack_already_claimed";
 
@@ -143,7 +148,7 @@ export async function directTargetConflict(
 
   const entitlements = await input.readEntitlements(input.owner, input.game);
   if (input.targetKind === "seal" && entitlements.sealHeld) return code;
-  if (input.targetKind === "pack" && isShopPackId(input.packId) && entitlements.claimedPacks.has(input.packId)) {
+  if (input.targetKind === "pack" && (entitlements.claimedPacks as ReadonlySet<string | null>).has(input.packId)) {
     return code;
   }
 
@@ -276,14 +281,15 @@ export async function deliverDirectShopFulfillments(world: DirectFulfillmentWorl
       continue;
     }
     if (item.targetKind === "pack") {
-      if (!world.creditPack || !item.packId) continue;
+      const claim = readPackClaim(item.packId);
+      if (!world.creditPack || !claim) continue;
       const sent = await world
         .creditPack({
           chainId: item.chainId,
           gameId: item.gameId,
           realmsId: item.owner,
           id: item.receipt,
-          packId: item.packId,
+          ...claim,
         })
         .catch(() => null);
       if (sent?.ok) {

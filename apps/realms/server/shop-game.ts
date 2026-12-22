@@ -1,11 +1,18 @@
 import type { IdentityAuth } from "./auth";
-import { ONCE_ONLY_SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import {
+  boonPackClaim,
+  SEASON_CLAIMED_PACKS,
+  type PackClaim,
+  type ShopStanding,
+} from "@bibliothecadao/eternum/game-client";
+import { StructureType } from "@bibliothecadao/types";
 import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { json } from "./http";
 import { playerAccounts } from "./account-chain";
+import { accountKey, veilBossWinnersOn } from "./player-accounts";
 import { signedInRealmsId } from "./session";
 
 /** The game a shop request names: the chain of its shard and its id. */
@@ -31,10 +38,12 @@ export type ShopAccess = (realmsId: string, game: NamedGame) => Promise<boolean>
 
 interface ShopEntitlements {
   readonly sealHeld: boolean;
-  readonly claimedPacks: ReadonlySet<ShopPackId>;
+  readonly claimedPacks: ReadonlySet<PackClaim>;
 }
 
 export type ReadShopEntitlements = (realmsId: string, game: NamedGame) => Promise<ShopEntitlements>;
+
+export type ReadShopStanding = (realmsId: string, game: NamedGame) => Promise<ShopStanding>;
 
 export type EnteredGames = (realmsId: string) => Promise<NamedGame[]>;
 
@@ -107,7 +116,7 @@ const shardGame = (shard: { chainId: string; url: string }, gameId: number): Sha
   shardUrl: shard.url,
 });
 
-const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;
+const ENTITLEMENT_MODELS = ["Seal", "PackClaimed", "BoonPackClaimed"] as const;
 
 export const shopEntitlementsOf = (
   env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
@@ -128,8 +137,11 @@ export const shopEntitlementsOf = (
       catalogue,
     );
     const actor = BigInt(account);
-    const claimedPacks = new Set<ShopPackId>();
-    for (const packId of ONCE_ONLY_SHOP_PACKS) {
+    const claimedPacks = new Set<PackClaim>();
+    for (const { account, pack_id, day, claimed } of facts.inGame("BoonPackClaimed", gameId)) {
+      if (claimed && account === actor && pack_id === "Boon") claimedPacks.add(boonPackClaim(pack_id, Number(day)));
+    }
+    for (const packId of SEASON_CLAIMED_PACKS) {
       if (facts.get("PackClaimed", { game_id: gameId, account: actor, pack_id: packId })?.claimed === true) {
         claimedPacks.add(packId);
       }
@@ -139,6 +151,40 @@ export const shopEntitlementsOf = (
       claimedPacks,
     };
   };
+};
+
+export const shopStandingOf = (
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
+  fetchShard: typeof fetch,
+  now: () => number,
+): ReadShopStanding => {
+  const accountOf = playerAccounts(env);
+  return async (realmsId, game) => {
+    const shard = await directoryShardOf(env.DB, game.chainId);
+    if (!shard) throw new Error("shard_not_listed");
+    const account = await accountOf(realmsId);
+    const [castleLevel, winners] = await Promise.all([
+      castleLevelOf(shard.url, game.gameId, account, now()),
+      veilBossWinnersOn(env, fetchShard, game),
+    ]);
+    if (winners === null) throw new Error("veil_bosses_unread");
+    return { castleLevel, veilBossBeaten: winners.has(accountKey(account)), boonDay: null };
+  };
+};
+
+const castleLevelOf = async (shardUrl: string, gameId: number, account: string, now: number) => {
+  const facts = await readGameFacts(
+    shardUrl,
+    gameId,
+    ["Structure"],
+    now * 1000,
+    { actor: account, owned: ["Structure"] },
+    await readReleaseCatalogue(shardUrl),
+  );
+  const levels = [...facts.inGame("Structure", gameId)]
+    .filter(({ owner, base }) => owner === BigInt(account) && base.category === StructureType.Realm)
+    .map(({ base }) => base.level);
+  return levels.length > 0 ? Math.max(...levels) : null;
 };
 
 export const shopAccessOf = (

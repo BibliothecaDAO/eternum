@@ -46,7 +46,7 @@ import {
 import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
-import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
+import { shopAccessOf, shopEntitlementsOf, shopStandingOf } from "./shop-game";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
 import { readSeasonStart } from "./launch-calendar";
@@ -241,13 +241,21 @@ export const routeIdentityRequest = async (
     return handleExternalQuote(
       request,
       auth,
-      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      externalPaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname === "/api/shop/external/sources")
     return handleWalletSources(
       request,
       auth,
-      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      externalPaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname === "/api/shop/external/pay") return handleExternalPay(request, auth, externalPaymentWorldOf(env));
   if (pathname.startsWith("/api/shop/external/quote/"))
@@ -256,7 +264,11 @@ export const routeIdentityRequest = async (
     return handleStripeIntent(
       request,
       auth,
-      stripePaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+      stripePaymentWorldOf(
+        env,
+        shopAccessOf(env, platform.fetchShard, nowSeconds),
+        shopStandingOf(env, platform.fetchShard, nowSeconds),
+      ),
     );
   if (pathname.startsWith("/api/shop/stripe/intent/"))
     return handleStripePayment(request, auth, stripePaymentWorldOf(env));
@@ -268,6 +280,7 @@ export const routeIdentityRequest = async (
     return handleFragmentPrice(request, auth, {
       db: env.DB,
       access: shopAccessOf(env, platform.fetchShard, nowSeconds),
+      readStanding: shopStandingOf(env, platform.fetchShard, nowSeconds),
       readEntitlements: shopEntitlementsOf(env, nowSeconds),
       readLordsQuote: ekuboQuote,
       payee: lordsPayeeOf(env),

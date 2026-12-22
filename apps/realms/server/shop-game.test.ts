@@ -1,11 +1,14 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { realmsAccountAddress, SEASON_ONE_ACCOUNT_CLASS_HASH } from "@realms-world/identity/account";
 import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
 import { readEnrolledAccounts } from "./day-open";
 import type { IdentityEnv } from "./env";
-import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf } from "./shop-game";
+import { GAME_ID, HOME, RELEASE, snapshot } from "./fixtures/shard-world";
+import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf, shopStandingOf } from "./shop-game";
+import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -36,6 +39,8 @@ const gameOf = (id: number, status = "Live", mode = "frontier") => ({
 });
 const NOW = START + UNIT * 4;
 const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   vi.mocked(readEnrolledAccounts).mockReset();
@@ -132,4 +137,70 @@ it("refuses to read entitlements in a game on a shard the directory does not lis
   const { env } = await envOn([gameOf(1)], [accountOf("0xa1")]);
   const read = shopEntitlementsOf(env, () => NOW);
   await expect(read("0xa1", { chainId: "0x2", gameId: 1 })).rejects.toThrow("shard_not_listed");
+});
+
+const heraldOf = (level: number, bosses: Record<string, unknown>[], claims: Record<string, unknown>[] = []) => {
+  const { models, ...read } = snapshot(null, null, null, [], null);
+  const own = models
+    .find(({ model }) => model === "Structure")!
+    .rows.filter(({ value }) => value.entity_id === HOME)
+    .map((row) => ({
+      ...row,
+      value: { ...row.value, owner: accountOf("0xa1"), base: { ...(row.value.base as object), level } },
+    }));
+  const rows = {
+    GameRelease: models.find(({ model }) => model === "GameRelease")!.rows,
+    GameRegistry: models.find(({ model }) => model === "GameRegistry")!.rows,
+    Structure: own,
+    VeilBoss: bosses.map((value, index) => ({ key: `boss:${index}`, value })),
+    BoonPackClaimed: claims.map((value, index) => ({ key: `claim:${index}`, value })),
+    PackClaimed: [
+      { key: "pack:1", value: { game_id: GAME_ID, account: accountOf("0xa1"), pack_id: "City", claimed: true } },
+    ],
+    Seal: [],
+  };
+  return (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/manifest")
+      return Response.json({ version: 1, releases: releaseLine(bindings.schemaIdentity, [RELEASE]) });
+    const asked = url.searchParams.get("models")!.split(",") as (keyof typeof rows)[];
+    return Response.json({ ...read, models: asked.map((model) => ({ model, rows: rows[model] })) });
+  }) as typeof fetch;
+};
+
+const bossOf = (home: number, epoch: number, beaten: boolean) => ({
+  game_id: GAME_ID,
+  structure_id: String(home),
+  epoch: String(epoch),
+  kind: "Hydra",
+  points: 12,
+  troops_counted: "0",
+  site_id: "0",
+  beaten,
+});
+
+it("reads the Realm's castle level, and a Veil boss it beat on any day but none another Realm beat", async () => {
+  const { env } = await envOn([], []);
+  const standingWith = async (bosses: Record<string, unknown>[]) => {
+    const herald = heraldOf(2, bosses);
+    vi.stubGlobal("fetch", herald);
+    return shopStandingOf(env, herald, () => NOW)("0xa1", { chainId: CHAIN, gameId: GAME_ID });
+  };
+  expect(await standingWith([bossOf(HOME, 3, false), bossOf(HOME + 1, 3, true)])).toEqual({
+    castleLevel: 2,
+    veilBossBeaten: false,
+    boonDay: null,
+  });
+  expect(await standingWith([bossOf(HOME, 3, true), bossOf(HOME, 4, false)])).toMatchObject({ veilBossBeaten: true });
+});
+
+it("reads what the account already took, a Boon's pack with its day", async () => {
+  const { env } = await envOn([], []);
+  const claim = { game_id: GAME_ID, account: accountOf("0xa1"), pack_id: "Boon", day: "12", claimed: true };
+  vi.stubGlobal("fetch", heraldOf(1, [], [claim]));
+  const read = shopEntitlementsOf(env, () => NOW);
+  expect(await read("0xa1", { chainId: CHAIN, gameId: GAME_ID })).toEqual({
+    sealHeld: false,
+    claimedPacks: new Set(["City", "Boon:12"]),
+  });
 });

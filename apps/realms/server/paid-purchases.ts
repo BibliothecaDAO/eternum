@@ -1,11 +1,11 @@
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
-import { directShopTargetCents, isShopPackId, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { directShopTargetCents, readPackClaim, type PackForSale } from "@bibliothecadao/eternum/game-client";
 
 import { isPurchaseRail, type PurchaseRail } from "@realms-world/identity";
 
 type PurchasedTarget =
   | { kind: "fragments"; fragments: number }
-  | { kind: "pack"; packId: ShopPackId; gift: boolean }
+  | { kind: "pack"; packId: PackForSale; gift: boolean }
   | { kind: "seal"; gift: boolean };
 
 export interface PaidPurchase {
@@ -53,7 +53,8 @@ const paidPurchasesSql = (scope: PurchaseScope) => `
 const targetOf = (row: PaidRow): PurchasedTarget | null => {
   if (row.targetKind === "fragments") return { kind: "fragments", fragments: row.fragments };
   if (row.targetKind === "seal") return { kind: "seal", gift: row.gift === 1 };
-  return row.packId && isShopPackId(row.packId) ? { kind: "pack", packId: row.packId, gift: row.gift === 1 } : null;
+  const claim = readPackClaim(row.packId);
+  return claim && { kind: "pack", packId: claim.packId, gift: row.gift === 1 };
 };
 
 const centsOf = (row: PaidRow, target: PurchasedTarget): number => {

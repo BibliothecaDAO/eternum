@@ -110,9 +110,14 @@ export { readAspectBaneDay, worldBanePercent, type BaneDay } from "./views/banes
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";
 export {
   BEST_VALUE_PACK,
+  boonPackClaim,
   directShopTargetCents,
   isOnceOnlyShopPack,
+  isPackForSale,
   isShopPackId,
+  readPackClaim,
+  SEASON_CLAIMED_PACKS,
+  shopOfferState,
   shopItemKindsFor,
   shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
@@ -124,7 +129,10 @@ export {
   SHOP_ITEM_PRICE,
   SHOP_PACKS,
   SHOP_PACK_IDS,
+  type PackClaim,
+  type PackForSale,
   type ShopItemKind,
   type ShopPackId,
+  type ShopStanding,
 } from "./views/shop";
 export { GUARD_MODELS } from "../utils/army";

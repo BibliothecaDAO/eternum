@@ -25,6 +25,7 @@ export interface PackCredit {
   realmsId: string;
   id: string;
   packId: string;
+  boonDay?: number;
 }
 
 export type FirstPurchaseGift = Pick<PackCredit, "chainId" | "gameId" | "realmsId">;
@@ -133,8 +134,17 @@ export const creditFragmentsOf =
 
 export const creditPackOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  ({ chainId, gameId, realmsId, id, packId }: PackCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditPack({ chainId, gameId, realmsId, id, packId }));
+  ({ chainId, gameId, realmsId, id, packId, boonDay }: PackCredit): Promise<Response> =>
+    relayResponse(() =>
+      env.VALUE_RELAY.creditPack({
+        chainId,
+        gameId,
+        realmsId,
+        id,
+        packId,
+        ...(boonDay === undefined ? {} : { boonDay }),
+      }),
+    );
 
 const FIRST_PURCHASE_GIFT = "FirstPurchaseGift" satisfies keyof typeof nativeOffers;
 

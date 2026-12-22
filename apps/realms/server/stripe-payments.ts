@@ -29,6 +29,7 @@ import {
   shopEntitlementsOf,
   type NamedGame,
   type ReadShopEntitlements,
+  type ReadShopStanding,
   type ShopAccess,
 } from "./shop-game";
 import {
@@ -39,10 +40,11 @@ import {
   STRIPE_RESERVATION_SECONDS,
   targetOfRow,
   type DirectShopTargetKind,
-  type ResolvedDirectPurchase,
+  type AdmittedDirectPurchase,
+  type AskedDirectPurchase,
 } from "./shop-targets";
 import { signedInRealmsId } from "./session";
-import { purchaseRefusal } from "./shop-admission";
+import { admitPurchase } from "./shop-admission";
 import { constantTimeEqual, hmacSha256 } from "./webhook-signatures";
 
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
@@ -57,6 +59,7 @@ export interface StripePaymentWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
   readEntitlements: ReadShopEntitlements;
+  readStanding?: ReadShopStanding | undefined;
   credentials: StripeCredentials | null;
   allowsIntent: (owner: string) => Promise<boolean>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
@@ -96,11 +99,13 @@ export const stripePaymentWorldOf = (
     | "PUBLIC_RATE_LIMIT"
   >,
   access?: ShopAccess,
+  readStanding?: ReadShopStanding,
 ): StripePaymentWorld => {
   const now = () => Math.floor(Date.now() / 1000);
   return {
     db: env.DB,
     access,
+    readStanding,
     readEntitlements: shopEntitlementsOf(env, now),
     credentials: stripeCredentialsOf(env),
     allowsIntent: async (owner) => (await env.PUBLIC_RATE_LIMIT.limit({ key: `stripe-intent:${owner}` })).success,
@@ -127,16 +132,16 @@ export async function handleStripeIntent(
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetBody(body.raw);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  if (parsed.targetKind !== "fragments") {
-    const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
-    if (refusal) return refusal;
-  }
-  const open = await reusableIntent(world.credentials.secretKey, world, { owner: seat.owner, game: game!, ...parsed });
-  if (open) return intentResponse(open, parsed);
+  const reusable = (purchase: AdmittedDirectPurchase) =>
+    reusableIntent(world.credentials!.secretKey, world, { owner: seat.owner, game: game!, ...purchase });
   if (parsed.targetKind === "fragments") {
-    const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
-    if (refusal) return refusal;
+    const reserved = await reusable({ ...parsed, packId: null });
+    if (reserved) return intentResponse(reserved, parsed);
   }
+  const purchase = await admitPurchase(world, seat.owner, game!, parsed);
+  if (purchase instanceof Response) return purchase;
+  const open = purchase.targetKind === "fragments" ? null : await reusable(purchase);
+  if (open) return intentResponse(open, parsed);
   if (!(await world.allowsIntent(seat.owner))) return json({ error: "too_many_requests" }, 429);
   let created: { id: string; client_secret: string };
   try {
@@ -147,7 +152,7 @@ export async function handleStripeIntent(
       gameId: game!.gameId,
       fragments: parsed.responseFragments,
       targetKind: parsed.targetKind,
-      packId: parsed.packId,
+      packId: purchase.packId,
       fetchImpl: world.fetchImpl,
     });
   } catch (error) {
@@ -171,7 +176,7 @@ export async function handleStripeIntent(
         game!.gameId,
         parsed.fragments,
         parsed.targetKind,
-        parsed.packId,
+        purchase.packId,
         parsed.cents,
         now,
         dayStart,
@@ -186,13 +191,13 @@ export async function handleStripeIntent(
       return json({ error: "daily_cap", remaining }, 429);
     }
   } else {
-    if (!parsed.gift && isOnceOnlyDirectTarget(parsed.targetKind, parsed.packId)) {
+    if (!parsed.gift && isOnceOnlyDirectTarget(parsed.targetKind, purchase.packId)) {
       await cancelUnpaidDirectIntents(world, {
         owner: seat.owner,
         chainId: game!.chainId,
         gameId: game!.gameId,
         targetKind: parsed.targetKind,
-        packId: parsed.packId,
+        packId: purchase.packId,
       });
     }
     await world.db
@@ -207,7 +212,7 @@ export async function handleStripeIntent(
         game!.gameId,
         parsed.fragments,
         parsed.targetKind,
-        parsed.packId,
+        purchase.packId,
         parsed.gift ? 1 : 0,
         parsed.cents,
         now,
@@ -217,7 +222,7 @@ export async function handleStripeIntent(
   return intentResponse(created, parsed);
 }
 
-const intentResponse = (intent: { id: string; client_secret: string }, parsed: ResolvedDirectPurchase) =>
+const intentResponse = (intent: { id: string; client_secret: string }, parsed: AskedDirectPurchase) =>
   json({
     intentId: intent.id,
     clientSecret: intent.client_secret,
@@ -229,7 +234,7 @@ const intentResponse = (intent: { id: string; client_secret: string }, parsed: R
 async function reusableIntent(
   secretKey: string,
   world: StripePaymentWorld,
-  wanted: ResolvedDirectPurchase & { owner: string; game: NamedGame },
+  wanted: AdmittedDirectPurchase & { owner: string; game: NamedGame },
 ) {
   const row = await world.db
     .prepare(

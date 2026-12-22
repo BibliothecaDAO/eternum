@@ -411,13 +411,13 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
   expect(directSeals).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${SEAL_HASH}` }]);
 });
 
-it("prices every offer of the table that is always sold, and refuses the ones that wait for their moment", () => {
+it("prices every offer of the table that has a price, and refuses the gift, which has none", () => {
   const priceOf = (packId: string) => {
     const purchase = parseDirectTargetBody({ target: { kind: "pack", packId } });
     return "error" in purchase ? purchase.error : purchase.cents;
   };
   expect(Object.keys(nativeOffers).map(priceOf)).toEqual(
-    Object.values(nativeOffers).map(({ moment, cents }) => (moment === "always" ? cents : "invalid_pack")),
+    Object.values(nativeOffers).map(({ cents }) => cents ?? "invalid_pack"),
   );
 });
 
