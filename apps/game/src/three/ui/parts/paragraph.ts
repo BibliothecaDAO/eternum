@@ -9,20 +9,22 @@ interface UiParagraphLink {
   press?: () => void;
 }
 
-type UiParagraphPart = string | { bold: string } | { word: string; tint: UiTint } | UiParagraphLink;
+type UiParagraphWords = string | { bold: string } | { word: string; tint: UiTint };
+type UiParagraphPart = UiParagraphWords | UiParagraphLink;
 
-interface UiParagraphOptions extends Pick<UiBox, "key" | "width"> {
-  parts: readonly UiParagraphPart[];
+type UiParagraphOptions = Pick<UiBox, "key" | "width"> & {
   role?: "body" | "label";
   tint?: UiTint;
-  bullet?: boolean;
-}
+} & (
+    | { parts: readonly UiParagraphPart[]; bullet?: boolean; press?: never }
+    | { parts: readonly UiParagraphWords[]; bullet?: never; press: () => void }
+  );
 
 const DOT = 5;
 
 export const paragraphOf =
   (look: UiLook) =>
-  ({ parts, role = "body", tint = "ink", bullet = false, ...placement }: UiParagraphOptions): UiBox => {
+  ({ parts, role = "body", tint = "ink", bullet = false, press, ...placement }: UiParagraphOptions): UiBox => {
     const style = look.type[role];
 
     const words = (value: string, letters: UiTextStyle, color: UiTint): UiNode[] =>
@@ -45,7 +47,13 @@ export const paragraphOf =
     };
 
     const said = parts.flatMap(nodesOf);
-    if (!bullet) return row(said, { ...placement, wrap: true, align: "center", element: { tag: "p" } });
+    if (!bullet)
+      return row(said, {
+        ...placement,
+        wrap: true,
+        align: "center",
+        element: press ? { tag: "button", press } : { tag: "p" },
+      });
     const dot = column(
       [column([], { width: DOT, height: DOT, paint: { fill: tintOf(look, tint), radius: DOT / 2 } })],
       {

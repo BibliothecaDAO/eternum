@@ -1,6 +1,5 @@
 import {
   aspectName,
-  formatDate,
   formatDuration,
   sharedWords,
   StructureType,

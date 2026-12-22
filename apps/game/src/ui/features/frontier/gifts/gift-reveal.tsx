@@ -6,19 +6,13 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { getActiveGame } from "@/runtime/world/store";
 import { useAccountHistory } from "@/shell/profile/account-history";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { type Reward, RewardCard } from "@/launcher/windows/reward-card";
 import { useOpeningOwner, useStandingPrompt } from "@/shell/standing-prompts";
-import {
-  fragmentsArt,
-  SEAL_ART_URL,
-  shopPackArt,
-  shopPackMeaning,
-  STARKNET_BUNKER_ICON,
-} from "@/ui/design-system/domain-icon-meaning";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { shopPackMeaning, STARKNET_BUNKER_ICON } from "@/ui/design-system/domain-icon-meaning";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
-import { RewardReveal, type RevealReward } from "../shop/reward-reveal";
 import { useQuestBonusPercents } from "../shop/shop-sheet";
 import { fragmentsItem, purchaseItems, type OfferItem } from "../value/shop-items";
 import { GIFT_MODELS, readAccountGifts, type AccountGift, type GiftAccount } from "./account-gifts";
@@ -59,9 +53,9 @@ export const GiftRevealCard = ({
 }) => {
   const alone = gifts.length === 1 ? gifts[0]! : null;
   return (
-    <RewardReveal
+    <RewardCard
       title={alone ? words.gifts.one : words.gifts.several}
-      art={giftArt(gifts)}
+      medal={giftMedal(gifts)}
       reason={alone?.reason ?? undefined}
       rewards={alone ? giftRewards(alone, questBonusPercent) : gifts.flatMap(groupedRewards)}
       onCollect={onCollect}
@@ -108,7 +102,7 @@ const giftRewards = (gift: AccountGift, questBonusPercent: number | null): reado
   }
 };
 
-const groupedRewards = (gift: AccountGift): readonly RevealReward[] => {
+const groupedRewards = (gift: AccountGift): readonly Reward[] => {
   const reason = gift.reason ?? undefined;
   const one = `+${formatExact(1)}`;
   switch (gift.kind) {
@@ -130,10 +124,9 @@ const groupedRewards = (gift: AccountGift): readonly RevealReward[] => {
   }
 };
 
-const giftArt = (gifts: readonly AccountGift[]): string => {
+const giftMedal = (gifts: readonly AccountGift[]): IconMeaning => {
   const pack = gifts.find((gift): gift is Extract<AccountGift, { kind: "pack" }> => gift.kind === "pack");
-  if (pack) return shopPackArt(pack.packId);
-  if (gifts.some((gift) => gift.kind === "seal")) return SEAL_ART_URL;
-  if (gifts.some((gift) => gift.kind === "bunker")) return iconUrl(STARKNET_BUNKER_ICON, 256);
-  return fragmentsArt(gifts.reduce((sum, gift) => sum + ("amount" in gift ? gift.amount : 0), 0));
+  if (pack) return shopPackMeaning(pack.packId);
+  if (gifts.some((gift) => gift.kind === "seal")) return "final-seal";
+  return gifts.some((gift) => gift.kind === "bunker") ? STARKNET_BUNKER_ICON : "fragment";
 };

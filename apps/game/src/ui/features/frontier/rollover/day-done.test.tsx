@@ -8,15 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
-import { formatContentDay, formatExact } from "@bibliothecadao/types";
+import { formatContentDay, formatExact, sharedWords } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
-import { PATCH_KINDS } from "@/shell/news/patch-note";
 import {
   fragmentsCarries,
   seasonThanksCredits,
@@ -35,6 +35,7 @@ import {
 } from "@realms-world/identity";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { alertGroups } from "@/shell/profile/alert-settings";
 
@@ -534,7 +535,6 @@ describe("the newest patch note, shown once to each account", () => {
     alerts.owner = "0x7";
   });
   const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
-  const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
   const enter = async (visiting = false) => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -547,26 +547,38 @@ describe("the newest patch note, shown once to each account", () => {
     await enter();
   };
 
-  it("opens over the player's own map with the note's day and all its Frontier changes, highlights first", async () => {
+  const say = (word: string) =>
+    act(async () =>
+      [...card()!.querySelectorAll("button")]
+        .find((each) => (each.getAttribute("aria-label") ?? each.textContent) === word)!
+        .click(),
+    );
+
+  it("opens over the player's own map with the note's day, and Open reads it whole", async () => {
     day2Seen();
     await enter();
-    const shown = card()!;
-    expect(shown.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
+    expect(card()!.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
+    await say(words.news.open);
     const changes = [...newest.modes.all, ...newest.modes.frontier];
-    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind));
-    expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
-      byWeight.map((change) => change.title),
-    );
+    for (const { title } of nonEmpty(changes)) expect(card()!.textContent).toContain(title);
   });
 
-  it("closes with its one OK in one tap and stays closed when the game is entered again", async () => {
+  it("closes on Not now and stays closed when the game is entered again", async () => {
     day2Seen();
     await enter();
-    expect([...card()!.querySelectorAll("footer button")].map((each) => each.textContent)).toEqual([words.ok]);
-    await act(async () => button(words.ok).click());
+    await say(words.notNow);
     expect(card()).toBeNull();
     await reload();
     expect(card()).toBeNull();
+  });
+
+  it("waits until the match itself holds the screen", async () => {
+    day2Seen();
+    forwardLayers.bring(launcherLayers);
+    await enter();
+    expect(card()).toBeNull();
+    await act(async () => forwardLayers.bring(gameLayers));
+    expect(card()).not.toBeNull();
   });
 
   it("waits while the day's summary is up", async () => {
@@ -590,15 +602,11 @@ describe("the gift reveal, once for each credit into the account", () => {
     answers.seen.add("starknet-bunker-ask");
     useInGameShopCheckoutStore.getState().close();
   });
-  const reveal = () => document.body.querySelector("[role='dialog'][data-fragments-delivered]") ?? giftDialog();
   const giftDialog = () =>
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.one}"]`) ??
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.several}"]`);
   const cards = () =>
-    [...(giftDialog()?.querySelectorAll("li") ?? [])].map((card) => [
-      card.querySelector("b")?.textContent,
-      card.querySelector("em")?.textContent ?? null,
-    ]);
+    [...(giftDialog()?.querySelectorAll<HTMLElement>("[data-reward]") ?? [])].map((row) => row.textContent);
   const enter = async () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
@@ -645,7 +653,10 @@ describe("the gift reveal, once for each credit into the account", () => {
       value: wire({ game_id: 1, id, account: BigInt(RECORDED_DAY.player), amount: BigInt(amount) }),
     };
   };
-  const reasonShown = () => [giftDialog()?.getAttribute("aria-label"), giftDialog()?.querySelector("p")?.textContent];
+  const reasonShown = () => [
+    giftDialog()?.getAttribute("aria-label"),
+    giftDialog()?.querySelector("[data-message-line]")?.textContent,
+  ];
 
   it("groups the account's new gifts in one reveal, each with what the sender said it was for, and opens it once", async () => {
     holdThanks();
@@ -653,13 +664,13 @@ describe("the gift reveal, once for each credit into the account", () => {
     await enter();
     expect(giftDialog()?.getAttribute("aria-label")).toBe(words.gifts.several);
     expect(cards()).toEqual([
-      [`+${SEASON_THANKS.fragments}`, SEASON_THANKS.label],
-      [`+${formatExact(1)}`, SEASON_THANKS.label],
+      `+${formatExact(SEASON_THANKS.fragments)} ${sharedWords.fragments.other}${SEASON_THANKS.label}`,
+      `+${formatExact(1)} ${words.shop.packs[SEASON_THANKS.packId]}${SEASON_THANKS.label}`,
     ]);
     await collect();
     expect(giftDialog()).toBeNull();
     await reload();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
   });
 
   it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
@@ -681,7 +692,7 @@ describe("the gift reveal, once for each credit into the account", () => {
       ),
     );
     await enter();
-    expect(cards()).toEqual([[`+${formatExact(150)}`, null]]);
+    expect(cards()).toEqual([`+${formatExact(150)}${sharedWords.fragments.other}`]);
     expect(reasonShown()).toEqual([words.gifts.one, SEASON_ONE_CARRY.label]);
   });
 
@@ -689,7 +700,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     const held = holdThanks();
     listGifts(...thanks(true));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     listGifts(...thanks(true), sent("friend:0xf00", { reason: { kind: "friend", friend: "Mira" } }));
     await act(async () => {
       held.applyFacts([credit("friend:0xf00", 100)] as never);
@@ -704,10 +715,10 @@ describe("the gift reveal, once for each credit into the account", () => {
     listGifts(sent("stripe:pi_shown"), sent("stripe:pi_left"));
     act(() => useInGameShopCheckoutStore.getState().open({ chainId: "0x1", gameId: 1 }, null, null));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     await act(() => seeLine(giftLine(1, creditIdOf("stripe:pi_shown"))));
     act(() => useInGameShopCheckoutStore.getState().close());
-    await vi.waitFor(() => expect(cards()).toEqual([[`+${formatExact(500)}`, null]]));
+    await vi.waitFor(() => expect(cards()).toEqual([`+${formatExact(500)}${sharedWords.fragments.other}`]));
   });
 
   it("opens no credit the account's service never sent it, and no gift of another account's", async () => {
@@ -716,7 +727,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
     listGifts(...thanks(false));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
   });
 });
 

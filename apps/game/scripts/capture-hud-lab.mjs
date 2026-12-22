@@ -155,7 +155,6 @@ export const SURFACES = [
   { name: "frontier-selected", path: "/lab/kit/hud/selected", mark: "frontier" },
   { name: "frontier-menu", path: "/lab/kit/hud/menu", mark: "frontier" },
   { name: "frontier-quest-sealed", path: "/lab/kit/hud/quest-sealed", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
-  { name: "frontier-whats-new", path: "/lab/kit/hud/whats-new", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-site-camp", path: "/lab/kit/hud/site-camp", mark: "frontier" },
   ...[
     "army-refill-ready",
@@ -222,8 +221,6 @@ export const SURFACES = [
   // Twelve-digit sides whose short figures would read alike: exact, set smaller to fit, on the attack card.
   { name: "frontier-site-alike", path: "/lab/kit/hud/site-alike", mark: "frontier", ...FIGHT_FITS },
   { name: "frontier-day-done", path: "/lab/kit/hud/day-done-full", mark: "frontier", sizes: CARDS },
-  { name: "frontier-alerts-popup", path: "/lab/kit/hud/alerts-popup", mark: "frontier", sizes: CARDS },
-  { name: "frontier-invite-popup", path: "/lab/kit/hud/invite-popup", mark: "frontier", sizes: CARDS },
 ];
 
 const HUD_LAYOUT_PAGES = [

@@ -29,8 +29,14 @@ const FACTS: HomeFacts = {
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,
   news: null,
+  invite: null,
+  isLinkUnknown: false,
   failure: null,
-  play: { note: home.gameDay(sharedWords.gameModeNames.frontier, 12), href: "/islands" },
+  play: {
+    note: home.gameDay(sharedWords.gameModeNames.frontier, 12),
+    href: "/islands",
+    press: () => follow("/islands"),
+  },
   doors: [
     { icon: "ship", word: home.games, href: "/islands" },
     { icon: "crown", word: words.desktopAppPlace.season, href: "/season" },
@@ -92,7 +98,9 @@ it("gives the whole line of the race where it fits, and less of it where it does
 
 it("opens the wallet from the LORDS a phone shows, and Settings from its own door", () => {
   stand({});
-  expect(links()).toEqual(expect.arrayContaining(["/profile#wallet", "/profile#settings", "/islands"]));
+  expect(links()).toEqual(expect.arrayContaining(["/profile#wallet", "/islands"]));
+  surface.querySelector<HTMLElement>(`button[aria-label="${words.profile.settings}"]`)!.click();
+  expect(follow).toHaveBeenLastCalledWith("/profile#settings");
 });
 
 it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {

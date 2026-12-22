@@ -20,6 +20,7 @@ export interface TabChoice<Key> {
   wordless?: boolean;
   line?: string;
   iconUrl?: string;
+  href?: string;
   tint?: UiTint;
   badge?: BadgeOptions;
   disabled?: boolean;
@@ -31,7 +32,7 @@ export interface TabsOptions<Key> {
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
   choose: (key: Key) => void;
-  face?: "plain" | "boxed" | "underlined" | "column";
+  face?: "plain" | "boxed" | "underlined" | "column" | "doors";
 }
 
 const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) => number; by: 1 | -1 }>> = {
@@ -42,12 +43,13 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
   Home: { from: () => 0, by: 1 },
   End: { from: (_, count) => count - 1, by: -1 },
 };
-const ICON = { beside: 18, alone: 22 } as const;
+const ICON = { beside: 18, alone: 22, above: 32 } as const;
 const BOX_PAD = 4;
 const COLUMN_PAD = 14;
 const UNDERLINE = 2;
 const FAINT = 0.45;
 const CORNER = 6;
+const DOOR = { height: 66, gap: 2, badge: [ICON.above - 8, -4] } as const;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -74,6 +76,7 @@ export const tabsOf = (look: UiLook) => {
     },
     underlined: { height: look.control, sidePad: 12, words: type.control },
     column: { height: look.control, sidePad: 14, words: type.control },
+    doors: { height: DOOR.height, sidePad: BOX_PAD, words: type.tab },
   } as const;
 
   return <Key extends string | number>({ label, choices, chosen, choose, face = "plain" }: TabsOptions<Key>): UiBox => {
@@ -81,7 +84,7 @@ export const tabsOf = (look: UiLook) => {
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
-    const faceOf = (choice: TabChoice<Key>, ink: UiColor): UiNode[] => {
+    const faceOf = (choice: TabChoice<Key>, ink: UiColor, lit: boolean): UiNode[] => {
       const { iconUrl, line, wordless, disabled } = choice;
       const strength = disabled ? FAINT : 1;
       const mark = choice.badge && badge(choice.badge);
@@ -96,6 +99,17 @@ export const tabsOf = (look: UiLook) => {
             : picture,
         ];
       }
+      if (face === "doors")
+        return [
+          column(
+            [
+              iconUrl !== undefined &&
+                stack([image(iconUrl, ICON.above, { opacity: strength }), mark && { ...mark, offset: DOOR.badge }]),
+              text(choice.label, words, fainter(lit ? tone.gold : tone.ink, strength), { lines: 1 }),
+            ],
+            { gap: DOOR.gap, align: "center" },
+          ),
+        ];
       const besideWord = face === "boxed" ? undefined : mark;
       const word = text(choice.label, words, fainter(ink, strength), { shrink: true, lines: 1 });
       return [
@@ -113,7 +127,7 @@ export const tabsOf = (look: UiLook) => {
       const { key, tint, disabled = false, line, wordless, tip } = choice;
       const lit = key === chosen;
       const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.ink : tone.muted;
-      const inside: UiBox = row(faceOf(choice, ink), {
+      const inside: UiBox = row(faceOf(choice, ink, lit), {
         gap: 6,
         height: line === undefined ? height : height + type.label.line,
         pad: [0, sidePad, 0, sidePad],
@@ -121,6 +135,23 @@ export const tabsOf = (look: UiLook) => {
         align: "center",
         justify: face === "column" ? "start" : "center",
       });
+      if (face === "doors")
+        return {
+          ...inside,
+          key: `tab-${key}`,
+          grow: 1,
+          paint: look.bare.rest,
+          hover: disabled || lit ? undefined : look.bare.hover,
+          element: {
+            tag: choice.href === undefined ? "button" : "a",
+            href: disabled ? undefined : choice.href,
+            voice: "tab",
+            label: choice.badge?.word === undefined ? choice.label : `${choice.label}, ${choice.badge.word}`,
+            tip,
+            attributes: { ...(lit && { "aria-current": "page" }), ...(disabled && { disabled: "" }) },
+            press: disabled ? undefined : () => choose(key),
+          },
+        };
       const outside: Pick<UiBox, "key" | "shrink" | "paint" | "hover" | "element"> = {
         key: `tab-${key}`,
         shrink: true,
@@ -165,6 +196,11 @@ export const tabsOf = (look: UiLook) => {
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
+    if (face === "doors")
+      return row(choices.map(tab), {
+        paint: look.surface.card.rest,
+        element: { tag: "div", label, attributes: { role: "navigation" } },
+      });
     if (face === "column")
       return column(choices.map(tab), {
         gap: BOX_PAD,

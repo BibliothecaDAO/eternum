@@ -47,7 +47,7 @@ export const ruleSamples: PartSamples = ({ kit, width }) => [
 export const panelSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) => [
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
-  column([kit.panel({ label: "Yours", chosen: true, body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A painted panel", paintingUrl: pictureUrl, body: [kit.read(LINE)] })], { width }),
 ];
 

@@ -9,8 +9,8 @@ import "./index.css";
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { MatchGate } from "./launcher/gate/match-gate";
+import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
 import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
@@ -26,7 +26,6 @@ import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";
 import { ResultsPage } from "./launcher/results-page";
-import { SharedLinkPage } from "./shell/share/shared-link-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
@@ -71,12 +70,12 @@ export const appRoutes = (
   <>
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
-      <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
-      <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
+      <Route path={SHELL_ROUTE_PATHS.islands.slice(1)} element={<PlacePage name="islands" />} />
+      <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}
-      <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
+      <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
       <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
       <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
       <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />

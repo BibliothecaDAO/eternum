@@ -7,16 +7,20 @@ import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import type { DirectoryGame } from "@/shell/herald";
 import { usePlayFacts } from "@/shell/play/play-facts";
+import { entryHref } from "@/shell/game-links";
 import { PROFILE_PATH, PROFILE_TAB_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { directoryDay, seasonTitle } from "@/shell/season";
 import { chooseSeason } from "@/shell/season-pick";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useSeasonEnd } from "@/shell/value/season-reward";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
+import { inviteFactsOf } from "../invite/invite-facts";
+import { useOpenedLink } from "../invite/use-opened-link";
 import { usePlaceFailure } from "../place-failure";
 import { ISLANDS_PATH } from "../places-route";
 import { useRaceRank } from "../race-rank";
@@ -69,7 +73,10 @@ export const useHomeFacts = (): HomeFacts => {
   const player = usePlayer(own);
   const purse = usePurse();
   const failure = usePlaceFailure(facts);
+  const link = useOpenedLink();
   const follow = (href: string) => navigate(href);
+  const isInvited = sessionStatus === "anonymous" && (link.status === "loading" || link.status === "open");
+  const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
   return {
     player,
     purse,
@@ -92,9 +99,15 @@ export const useHomeFacts = (): HomeFacts => {
           : null,
       quest,
     }),
-    failure,
-    play: { note: dayLine(season, now), href: ISLANDS_PATH },
-    doors: [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],
+    invite: link.status === "open" ? inviteFactsOf(link.shared) : null,
+    isLinkUnknown: link.status === "unknown",
+    failure: link.status === "failed" ? { line: failureLine("identity"), retry: link.retry } : failure,
+    play: isInvited
+      ? { note: words.countdown.free, press: joinSeason }
+      : { note: dayLine(season, now), href: ISLANDS_PATH, press: () => follow(ISLANDS_PATH) },
+    doors: isInvited
+      ? []
+      : [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],
     settings: SETTINGS_DOOR,
     profileHref: PROFILE_PATH,
     follow,

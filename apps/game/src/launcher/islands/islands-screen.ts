@@ -2,7 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { type Island, islandSignAt } from "@/three/launcher/island-ports";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, button, card, plate, tabs } from "@/three/ui/ui-kit";
+import { bigButton, button, card, tabs } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { AGE_LOCKUP, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -67,7 +67,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen): UiBox =
   const foot = column(
     [
       failure && failurePlate(failure),
-      games && plate(tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" })),
+      games && tabs({ label: sharedWords.gameModeNames.frontier, ...games, face: "boxed" }),
       row([enter && bigButton(enter, screen), !phone && lastResults], { gap: 12, align: "center" }),
     ],
     { gap: 12, align: "center" },

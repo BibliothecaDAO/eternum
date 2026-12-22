@@ -50,10 +50,10 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   const press = () => view.open(line.id);
   return row(
     [
-      from ? portrait(from.portraitUrl, false, FACE) : column([], { width: FACE }),
+      from ? portrait(from.portraitUrl, false, FACE, { press, label: from.name }) : column([], { width: FACE }),
       column(
         [
-          from && senderLine(from, press),
+          from && senderLine(from),
           line.quote && quoteLine(line.quote),
           ...saidIn(line, view, press),
           view.opened === line.id && actionButtons(view.actionsOf(line)),
@@ -65,13 +65,13 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   );
 };
 
-const senderLine = ({ name, time }: { name: string; time: string }, press: () => void): UiBox =>
+const senderLine = ({ name, time }: { name: string; time: string }): UiBox =>
   row(
     [
       text(name, TYPE.strong, TONE.gold, { lines: 1, shrink: true, writtenByPlayer: true }),
       text(time, TYPE.label, TONE.muted),
     ],
-    { gap: 8, align: "center", element: { tag: "button", press } },
+    { gap: 8, align: "center" },
   );
 
 const quoteLine = ({ name, excerpt }: { name: string; excerpt: string }): UiBox =>
@@ -93,16 +93,15 @@ const saidIn = (line: ChatLine, view: LinesView, press: () => void): UiNode[] =>
   ];
 };
 
-const wordsOf = (parts: ReturnType<typeof messageParts>, me: string | null, press: () => void): UiBox => ({
-  ...paragraph({
+const wordsOf = (parts: ReturnType<typeof messageParts>, me: string | null, press: () => void): UiBox =>
+  paragraph({
+    press,
     parts: parts.map((part) => {
       if (part.type === "text") return part.text;
       if (part.type === "mention") return { word: part.text, tint: part.name === me ? "gold" : "accent" };
       return { word: linkWords(part.url), tint: "accent" };
     }),
-  }),
-  element: { tag: "button", press },
-});
+  });
 
 const linkButton = (url: URL, open: (url: URL) => void): UiBox =>
   row([button(linkWords(url), () => open(url), { size: "small", iconUrl: iconUrl("external-link") })]);

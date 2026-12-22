@@ -34,9 +34,8 @@ import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
+import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
-import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
-import { SharedLinkPage } from "../share/shared-link-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -92,6 +91,7 @@ import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards } f
 import { answerLabChat } from "./lab-chat";
 import { LabPay } from "./lab-pay";
 import { answerWalletReads, labWalletAnswers } from "./lab-wallet";
+import { LabMessage } from "./lab-messages";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
@@ -146,8 +146,8 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlacePage name="home" />} />
-          <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
-          <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
+          <Route path={SHELL_ROUTE_PATHS.islands.slice(1)} element={<PlacePage name="islands" />} />
+          <Route path={SHELL_ROUTE_PATHS["next-season"].slice(1)} element={<PlacePage name="before" />} />
           <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
@@ -161,10 +161,11 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
-          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
+          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="pay/:state" element={<LabPay />} />
+          <Route path="message/:name" element={<LabMessage />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
