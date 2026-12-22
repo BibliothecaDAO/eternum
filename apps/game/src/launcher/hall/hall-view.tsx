@@ -26,8 +26,6 @@ import { ISLANDS_PATH } from "../places-route";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { serviceFailure, useReportedFailure } from "../windows/service-failure";
-import { SettingsWindow } from "../windows/settings-window";
-import { PlaceWindows } from "../place-windows";
 import {
   guestHall,
   type HallLinks,
@@ -37,7 +35,7 @@ import {
   type HallTabs,
   hallStranger,
 } from "./hall-screen";
-import { HALL_TAB_PATH, type HallTab, hallTabAt, settingsPartAt } from "./hall-tabs";
+import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
 import { InviteWindow } from "./invite-window";
 import { PartnerWindow } from "./partner-window";
 import { RealmsWindow } from "./realms-window";
@@ -53,24 +51,13 @@ export const HallView = () => {
   const { player } = useParams();
   const { hash } = useLocation();
   if (hash === COSMETICS_HASH) return <Navigate to={COSMETICS_PATH} replace />;
-  return <PlaceWindows>{player === undefined ? <OwnHall /> : <NamedHall playerKey={player} />}</PlaceWindows>;
+  return player === undefined ? <OwnHall /> : <NamedHall playerKey={player} />;
 };
 
 const OwnHall = () => {
   const visitor = useHallVisitor();
-  const navigate = useNavigate();
-  const { hash } = useLocation();
-  const part = settingsPartAt(hash);
-  return (
-    <>
-      {visitor.state === "player" ? (
-        <PlayerHall account={visitor.account} owner={visitor.owner} />
-      ) : (
-        <WaitingHall visitor={visitor} />
-      )}
-      {part && <SettingsWindow key={part} opensAt={part} onClose={() => navigate(HALL_TAB_PATH.you)} />}
-    </>
-  );
+  if (visitor.state !== "player") return <WaitingHall visitor={visitor} />;
+  return <PlayerHall account={visitor.account} owner={visitor.owner} />;
 };
 
 const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "player" }> }) => {

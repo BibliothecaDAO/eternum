@@ -12,7 +12,6 @@ import { AppFooter } from "./footer";
 import { useLayout } from "./layout";
 import { Lockup } from "./lockup";
 import { DesktopBar, TabBar, TopBarEnd, useIsPlace } from "./tabs";
-import { AppChatDock } from "../chat/app-chat";
 import { RewardWaitingBar } from "../value/season-reward-surfaces";
 
 type PageFrameProps = {
@@ -179,7 +178,6 @@ const DesktopFrame = ({
         {foot ? <div data-band="foot">{foot}</div> : null}
         {!scene && <AppFooter />}
       </div>
-      <AppChatDock />
     </div>
   );
 };

@@ -9,6 +9,7 @@ import { frame } from "./window-kit";
 const WINDOW_WIDTH = 460;
 const PAGE_MARGIN = 20;
 const WINDOW_SIDES = 48;
+const WINDOW_HEAD_AND_FOOT = 144;
 
 export interface SmallWindow {
   dialog: (size: UiPageSize) => UiBox;
@@ -18,23 +19,26 @@ export interface SmallWindow {
 interface SmallWindowOptions {
   title: string;
   close: () => void;
-  body: (width: number) => UiChildren;
+  body: (width: number, height: number) => UiChildren;
   gap?: number;
+  actions?: UiChildren;
 }
 
 const widthIn = ({ width, phone }: UiPageSize): number =>
   phone ? width - PAGE_MARGIN : Math.min(WINDOW_WIDTH, width - PAGE_MARGIN);
 
-export const smallWindow = ({ title, close, body, gap = 12 }: SmallWindowOptions): SmallWindow => ({
+export const smallWindow = ({ title, close, body, gap = 12, actions }: SmallWindowOptions): SmallWindow => ({
   close,
   dialog: (size) => {
     const width = widthIn(size);
+    const maxHeight = size.height - PAGE_MARGIN;
     return frame({
       title,
       closing: { label: words.close, iconUrl: iconUrl("close"), close },
-      body: [column(body(width - WINDOW_SIDES), { gap })],
+      body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
+      actions,
       width,
-      maxHeight: size.height - PAGE_MARGIN,
+      maxHeight,
     });
   },
 });
@@ -43,18 +47,27 @@ interface Question {
   title: string;
   line: string;
   verb: string;
-  kind: "secondary" | "danger";
+  keepWord?: string;
+  kind: "primary" | "secondary" | "danger";
   keep: () => void;
   act: () => void;
 }
 
-export const questionWindow = ({ title, line, verb, kind, keep, act }: Question): SmallWindow => ({
+export const questionWindow = ({
+  title,
+  line,
+  verb,
+  keepWord = words.keep,
+  kind,
+  keep,
+  act,
+}: Question): SmallWindow => ({
   close: keep,
   dialog: (size) =>
     frame({
       title,
       body: [read(line)],
-      actions: [button(words.keep, keep, { kind: "quiet" }), button(verb, act, { kind })],
+      actions: [button(keepWord, keep, { kind: "quiet" }), button(verb, act, { kind })],
       width: widthIn(size),
       maxHeight: size.height - PAGE_MARGIN,
     }),

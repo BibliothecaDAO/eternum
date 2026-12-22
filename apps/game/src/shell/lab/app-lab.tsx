@@ -30,7 +30,6 @@ import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
-import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
@@ -63,6 +62,7 @@ import {
   LAB_PLAYER,
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
+  LAB_CONVERSATIONS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
@@ -92,7 +92,6 @@ import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, La
 import { answerLabChat } from "./lab-chat";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
-import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import {
   seasonRewardLedgerKey,
@@ -150,8 +149,6 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
           <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
           <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
@@ -350,7 +347,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
   appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
-  answerLabChat({ history: () => LAB_GLOBAL_CHAT });
+  answerLabChat({ history: () => LAB_GLOBAL_CHAT, conversations: LAB_CONVERSATIONS });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
   return () => {

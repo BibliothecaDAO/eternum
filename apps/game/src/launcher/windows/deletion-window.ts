@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { bullets, button, icon, listRow, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bullets, button, icon, listRow, loadingRows, read, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -23,20 +23,23 @@ export const DeletionWindow = ({ email, onClose }: { email: string; onClose: () 
       title: words.accountDeletion.title,
       close: onClose,
       gap: 16,
-      body: (width) => [
-        notice({ tint: "bad", line: words.accountDeletion.intro, urgent: true }),
-        consequences(words.accountDeletion.goesTitle, words.accountDeletion.goes),
-        consequences(words.accountDeletion.staysTitle, words.accountDeletion.stays),
-        ...leftInWallet(left, openWallet),
-        ...(confirming
-          ? [text(words.accountDeletion.confirm, TYPE.body, TONE.ink), ...emailCodeNodes(entry, width)]
+      body: (width) =>
+        confirming
+          ? [read(words.accountDeletion.confirm), ...emailCodeNodes(entry, width)]
           : [
-              button(words.accountDeletion.sendCode, () => setConfirming(true), {
-                kind: "danger",
-                iconUrl: iconUrl("mail"),
-              }),
-            ]),
-      ],
+              notice({ tint: "bad", line: words.accountDeletion.intro, urgent: true }),
+              ...leftInWallet(left, openWallet),
+              consequences(words.accountDeletion.goesTitle, words.accountDeletion.goes),
+              consequences(words.accountDeletion.staysTitle, words.accountDeletion.stays),
+            ],
+      actions: confirming
+        ? undefined
+        : [
+            button(words.accountDeletion.sendCode, () => setConfirming(true), {
+              kind: "danger",
+              iconUrl: iconUrl("mail"),
+            }),
+          ],
     }),
   );
   return null;

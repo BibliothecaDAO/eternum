@@ -9,6 +9,7 @@ import {
   useIdentitySession,
   useIdentitySessionStore,
 } from "@/hooks/context/identity-session";
+import { useStandsOverPlace } from "@/launcher/windows/page-beneath";
 import { ProfileWindow } from "@/launcher/windows/profile-window";
 import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
 import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
@@ -87,6 +88,7 @@ export const NameNewAccount = ({
   onClose: () => void;
 }) => {
   const [firstPortrait] = useState(randomPortrait);
+  useStandsOverPlace();
   return (
     <ProfileWindow
       title={words.signIn.yourName}
@@ -121,6 +123,7 @@ const AnonymousConnect = ({
   returnedFailure: string | null;
   onClose: () => void;
 }) => {
+  useStandsOverPlace();
   const location = useLocation();
   const providers = useSignInProviders();
   const applySession = useCallback(

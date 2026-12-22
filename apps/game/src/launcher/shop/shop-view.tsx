@@ -14,7 +14,6 @@ import { firstSealFor, type SealFor } from "@/ui/features/frontier/shop/shop-con
 import { CodeWindow } from "../codes/code-window";
 import { useHallVisitor } from "../hall/use-hall-visitor";
 import { placeFrame } from "../place-frame";
-import { PlaceWindows } from "../place-windows";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { useReportedFailure } from "../windows/service-failure";
@@ -28,10 +27,10 @@ export const ShopView = () => {
   if (visitor.state !== "player") return <WaitingShop visitor={visitor} />;
   const Shelf = SEASON_SPENDS_FRAGMENTS ? OpenShop : ClosedShop;
   return (
-    <PlaceWindows>
+    <>
       <Shelf account={visitor.account} owner={visitor.owner} askCode={() => askCode(true)} />
       {askingCode && <CodeWindow owner={visitor.owner} onClose={() => askCode(false)} />}
-    </PlaceWindows>
+    </>
   );
 };
 

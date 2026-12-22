@@ -1,23 +1,17 @@
 import { HudAspectName, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { formatClockTime } from "@bibliothecadao/types";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 
-import {
-  useDirectMessageControls,
-  useDirectThread,
-  useRealtimeChatSelector,
-  useRealtimeTypingIndicators,
-} from "../../hooks/use-realtime-chat";
-import { receiptDue } from "../../model/direct-unread";
+import { useConversation } from "../../hooks/use-conversation";
+import { useRealtimeChatSelector } from "../../hooks/use-realtime-chat";
 import type { DirectMessage } from "../../model/types";
 import { computeDateSeparators, startsRun } from "../../model/message-grouping";
 import { placeMetadata, placeOf } from "../../model/place";
 import { replyMetadata, replyOf } from "../../model/reply";
 import { PlaceChip } from "../shared/chat-map";
-import { useMute } from "../shared/player-card";
+import { useMute } from "../../hooks/use-mute";
 import { useChatPlayerAspect, useChatPlayerSeal } from "../shared/use-chat-map";
-import { nextHistoryCursor } from "../../model/store";
 import { useStickToLatest } from "@/hooks/use-stick-to-latest";
 import { JumpToLatest } from "../shared/jump-to-latest";
 import { useLinkOpener } from "../shared/leaving-realms";
@@ -35,9 +29,6 @@ interface DirectMessagesPanelProps {
   className?: string;
 }
 
-/** A room or thread not read yet has no messages: the same empty list each render. */
-const NO_MESSAGES: DirectMessage[] = [];
-
 const toDisplayTime = (message: DirectMessage) => {
   const created = message.createdAt instanceof Date ? message.createdAt : new Date(message.createdAt);
   if (created instanceof Date && !Number.isNaN(created.getTime())) {
@@ -52,26 +43,16 @@ const toDisplayTime = (message: DirectMessage) => {
  * message for them and tells their devices.
  */
 export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: DirectMessagesPanelProps) {
-  const { thread } = useDirectThread(resolvedThreadId);
-  const identity = useRealtimeChatSelector((state) => state.identity);
-  const identityId = identity?.playerId ?? "";
-  const typingIndicators = useRealtimeTypingIndicators();
-
-  const selfAliases = useMemo(() => {
-    const aliases: string[] = [];
-    if (identityId) {
-      aliases.push(identityId);
-    }
-    return aliases;
-  }, [identityId]);
-
-  const recipientId = useMemo(() => {
-    if (!thread?.thread) return undefined;
-    return (
-      thread.thread.participants.find((participant: string) => !selfAliases.includes(participant)) ??
-      thread.thread.participants[0]
-    );
-  }, [selfAliases, thread]);
+  const {
+    thread,
+    messages: dmMessages,
+    self,
+    other: recipientId,
+    typing,
+    olderCursor,
+    sendMessage,
+    loadHistory,
+  } = useConversation(resolvedThreadId);
 
   const onlinePlayers = useRealtimeChatSelector((state) => state.onlinePlayers);
   const people = useChatPeople();
@@ -80,34 +61,15 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
   const nameOf = (playerId: string) => people.nameOf(playerId, onlinePlayers[playerId]?.displayName);
   const recipientLabel = recipientId ? nameOf(recipientId) : undefined;
 
-  const { sendMessage, loadHistory, markAsRead } = useDirectMessageControls(resolvedThreadId, recipientId);
   const links = useLinkOpener();
   const section = useRef<HTMLElement>(null);
   const quoted = useShowMessage(section);
   const [replying, setReplying] = useState<DirectMessage | null>(null);
-  const isOwn = (playerId: string) => selfAliases.includes(playerId);
+  const isOwn = (playerId: string) => playerId === self;
   const labelOf = (playerId: string) => (isOwn(playerId) ? "You" : nameOf(playerId));
 
-  // Open, it is read whenever a receipt is due: on opening, as the other player's lines arrive or a page of history
-  // brings them, and again on a new connection.
-  const due = useRealtimeChatSelector((state) =>
-    resolvedThreadId ? receiptDue(state, resolvedThreadId)?.id : undefined,
-  );
-  useEffect(() => {
-    if (due) markAsRead();
-  }, [markAsRead, due]);
-
-  const typing = useMemo(() => {
-    if (!resolvedThreadId) return [];
-    return Object.values(typingIndicators).filter(
-      (indicator) => indicator.threadId === resolvedThreadId && indicator.isTyping,
-    );
-  }, [resolvedThreadId, typingIndicators]);
-
-  const dmMessages = thread?.messages ?? NO_MESSAGES;
   const dateSeparators = useMemo(() => computeDateSeparators(dmMessages), [dmMessages]);
 
-  const olderCursor = nextHistoryCursor(thread);
   const { scrollerRef, hasNewer, jumpToLatest } = useStickToLatest({
     oldest: dmMessages[0]?.id,
     newest: dmMessages.at(-1)?.id,
@@ -206,9 +168,9 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
               </ul>
             </div>
             {hasNewer && <JumpToLatest onJump={jumpToLatest} />}
-            {typing.length > 0 && (
+            {typing > 0 && (
               <div className="px-4 py-1 text-hud-label text-hud-cue italic">
-                {words.chat.typing(typing.length)}
+                {words.chat.typing(typing)}
                 <span className="animate-pulse">...</span>
               </div>
             )}

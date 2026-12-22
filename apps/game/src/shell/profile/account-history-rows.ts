@@ -86,7 +86,7 @@ const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]): Acco
 const redeemedRow = ({ kind, redeemedAt }: AccountHistory["redeemed"][number]): AccountHistoryRow => {
   const { icon, label } = purchaseSummary(CODE_PURCHASES[kind]);
   return {
-    key: `redeemed:${kind}`,
+    key: `code:${kind}`,
     at: redeemedAt,
     icon,
     title: label,

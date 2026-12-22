@@ -10,12 +10,12 @@ import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH } from "./launcher/places-route";
+import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
 import { AppShell } from "./shell/app-shell";
-import { WhatsNewPage } from "./shell/news/news";
-import { ChatPage } from "./shell/chat/chat-page";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { NotFoundPage } from "./shell/not-found";
 import { SettingsRedirect } from "./shell/profile/profile-pages";
@@ -73,8 +73,6 @@ export const appRoutes = (
       <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
       <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
       <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
-      <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-      <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
       <Route
         path={SHELL_ROUTE_PATHS.terms.slice(1)}
         element={
@@ -146,6 +144,8 @@ export const appRoutes = (
  */
 export type AppShellModalKind = "sign-in";
 
+const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
+
 function App() {
   useKeyboardInset();
   return (
@@ -153,7 +153,8 @@ function App() {
       <QueryClientProvider client={appQueryClient}>
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
-        <Routes>{appRoutes}</Routes>
+        <AppPages />
+        <AddressedWindow />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

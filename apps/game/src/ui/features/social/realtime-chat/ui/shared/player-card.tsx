@@ -1,25 +1,11 @@
 import { HudAspectName, HudButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
 
-import { useRealtimeChatActions, useRealtimeChatSelector } from "../../hooks/use-realtime-chat";
+import { useMute } from "../../hooks/use-mute";
+import { useRealtimeChatActions } from "../../hooks/use-realtime-chat";
 import { PlaceChip } from "./chat-map";
 import { useChatMap, useChatPlayerAspect } from "./use-chat-map";
 import { ChatPortrait } from "./chat-portrait";
-
-/**
- * Whether a player is muted, and the press that mutes or unmutes them: the server's block list answers, and a press it
- * did not take is told to the player. The card and a conversation's head press it alike.
- */
-export const useMute = (playerId: string) => {
-  const actions = useRealtimeChatActions();
-  const muted = useRealtimeChatSelector((state) => state.blockList?.blocked.includes(playerId) ?? false);
-  const toggle = () =>
-    (muted ? actions.unblockPlayer(playerId) : actions.blockPlayer(playerId)).catch((error: unknown) =>
-      toast.failed(error, muted ? words.chat.unmuteFailed : words.chat.muteFailed),
-    );
-  return { muted, toggle };
-};
 
 /**
  * A player's card, opened from their name in a room, under the message it was pressed on: their portrait and name, their
