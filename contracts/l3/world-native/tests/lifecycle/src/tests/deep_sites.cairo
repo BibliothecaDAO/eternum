@@ -134,6 +134,22 @@ pub fn transfer(d: Deployment, game_id: u32, source: u64, target: u64, count: u1
 }
 
 pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
+    land_in_hollow(d, key, now);
+    beat_shadow(d, key, now);
+    stand_beside_the_shadow(d, key);
+    applied(d, key.game_id, go_down(key, 3), now);
+}
+
+pub fn go_down(key: ExplorerKey, depth: u8) -> Command {
+    Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth })
+}
+
+pub fn stand_beside_the_shadow(d: Deployment, key: ExplorerKey) {
+    let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
+    stand_beside(d, key, crate::expeditions::region_center(army(d, key).coord, spacing));
+}
+
+pub fn land_in_hollow(d: Deployment, key: ExplorerKey, now: u64) {
     let game_id = key.game_id;
     let home = army(d, key).owner;
     world_test_support::tests::registrar::learn_spire_lore(d, ResourceKey { game_id, entity_id: home }, now);
@@ -150,15 +166,74 @@ pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
             found = interact_with_state(d.games, || crate::logic::spires::discover(spire_key, spire, 0));
         }
     }
-    for depth in 1_u8..4 {
-        if depth == 3 {
-            let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
-            stand_beside(d, key, crate::expeditions::region_center(army(d, key).coord, spacing));
-        }
-        applied(
-            d, game_id, Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth }), now,
-        );
+    for depth in 1_u8..3 {
+        applied(d, game_id, go_down(key, depth), now);
     }
+}
+
+const SHADOW_SLAYERS: u128 = 2_000_000;
+
+pub fn beat_shadow(d: Deployment, key: ExplorerKey, now: u64) {
+    strike_shadow(d, key, now, true);
+}
+
+pub fn beat_shadow_outside_a_play(d: Deployment, key: ExplorerKey, now: u64) {
+    strike_shadow(d, key, now, false);
+}
+
+pub fn shadow_on(d: Deployment, game_id: u32, aspect: u8, day: u64) -> crate::deep::DeepShadow {
+    interact_with_state(
+        d.games, || crate::logic::deep_shadow::read(crate::deep::DeepShadowKey { game_id, aspect, day }),
+    )
+}
+
+fn strike_shadow(d: Deployment, key: ExplorerKey, now: u64, played: bool) {
+    let game_id = key.game_id;
+    let before = rested(d, key);
+    let home = ResourceKey { game_id, entity_id: before.owner };
+    let context = crate::commands::ExecutionContext { timestamp: now, ..crate::tests::context(d.games, game_id) };
+    let day = crate::days::day_of(context.game.unbox(), context.rules.unbox().day_unit_seconds, now).index;
+    let aspect = interact_with_state(d.games, || crate::logic::aspects::home_aspect(home));
+    let center = crate::expeditions::hollow(crate::balance::settlement::SETTLEMENT_SPACING_STEPS, aspect, day);
+    world_test_support::tests::registrar::raise_guardian(d, home, center, now);
+    let shadow = shadow_on(d, game_id, aspect, day);
+    if shadow.beaten {
+        return;
+    }
+    size_army(d, key, SHADOW_SLAYERS);
+    stand_beside(d, key, center);
+    fill_stamina(d, key, now);
+    let battle = crate::commands::Battle { attacker_id: key.explorer_id, defender_id: shadow.site_id };
+    if played {
+        applied(d, game_id, Command::BattleGuard(battle), now);
+    } else {
+        interact_with_state(d.games, || crate::logic::combat::battle_guard(game_id, d.actor, battle, context));
+    }
+    assert!(shadow_on(d, game_id, aspect, day).beaten, "the Deep Shadow stands");
+    size_army(d, key, before.troops.count / crate::rules::RESOURCE_PRECISION);
+    set_explorer_fixture(d.games, key, ExplorerTroops { troops: army(d, key).troops, ..before });
+    keep_troops(d, key, before.troops);
+}
+
+fn rested(d: Deployment, key: ExplorerKey) -> ExplorerTroops {
+    let original = army(d, key);
+    interact_with_state(d.games, || crate::logic::army_slot_storage::resolve(key, original, None))
+}
+
+fn keep_troops(d: Deployment, key: ExplorerKey, troops: crate::troops::Troops) {
+    let original = crate::troops::ExplorerRecordTrait::into_record(army(d, key));
+    interact_with_state(d.games, || crate::logic::army_slot_storage::persist(key, original, troops));
+}
+
+pub fn fill_stamina(d: Deployment, key: ExplorerKey, now: u64) {
+    let mut troops = rested(d, key).troops;
+    let mut bar = crate::stamina::StaminaSourceTrait::inline(troops.stamina);
+    bar.amount = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
+    bar.settled_at = now.try_into().unwrap();
+    bar.remainder = 0;
+    troops.stamina = crate::troops::StaminaSource::Inline(bar);
+    troops.battle_cooldown_end = 0;
+    keep_troops(d, key, troops);
 }
 
 fn stand_beside(d: Deployment, key: ExplorerKey, spire: crate::troops::Coord) {

@@ -1467,6 +1467,7 @@ fn prepare_descent_with_root(d: Deployment, game_id: u32, home: u64, now: u64, r
     let spacing = crate::logic::settlement::spacing();
     let coord = crate::troops::Coord { y: explorer.coord.y + 2 * spacing, ..explorer.coord };
     battlefield_position(d, army, coord);
+    super::deep_sites::beat_shadow_outside_a_play(d, army, now);
     army
 }
 

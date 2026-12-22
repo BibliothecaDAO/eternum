@@ -1,5 +1,6 @@
 use snforge_std::{interact_with_state, spy_events, start_cheat_caller_address, stop_cheat_caller_address};
 use starknet::storage::StorageMapWriteAccess;
+use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::{FIXTURE_SEASON_SECONDS, FIXTURE_START, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, day_start, place_camp};
 use world_test_support::tests::resource_commands::grant;
@@ -12,13 +13,13 @@ use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite};
 use crate::guards::GuardKey;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
-use crate::stamina::StaminaSourceTrait;
 use crate::structures::{IStructureOperationsDispatcher, IStructureOperationsDispatcherTrait};
 use crate::troop_management::{ManageTroops, RecruitExplorer};
-use crate::troops::{Coord, ExplorerKey, ExplorerRecordTrait, RealmSlotKey};
+use crate::troops::{Coord, ExplorerKey, RealmSlotKey};
 use crate::veil_boss::{VEIL_BOSS_KINDS, VeilBoss, VeilBossKind};
 use super::ambush::{battles, swell};
 use super::army_activity::{army, muster, slot_army};
+use super::deep_sites::fill_stamina;
 use super::expedition_spires::{Expedition, applied, enter, expedition, find_spire, occupier, refused, stand};
 use super::the_dark::{explore, out};
 
@@ -77,32 +78,36 @@ fn guard_troops(veil: Veil, id: u64) -> u128 {
 }
 
 fn beast(veil: Veil, direction: u8, distance: u32, troops: u128) -> u64 {
-    let games = veil.expedition.d.games;
+    place_beast(veil.expedition.d, veil.home, out(veil.center, direction, distance), troops, veil.now)
+}
+
+pub fn place_beast(d: Deployment, home: ResourceKey, coord: Coord, troops: u128, now: u64) -> u64 {
+    let games = d.games;
     let context = crate::commands::ExecutionContext {
-        timestamp: veil.now, ..world_test_support::tests::context(games, veil.home.game_id),
+        timestamp: now, ..world_test_support::tests::context(games, home.game_id),
     };
     start_cheat_caller_address(games, games);
     let id = IStructureOperationsDispatcher { contract_address: games }
         .create_discovery(
-            veil.home.game_id,
-            veil.home.entity_id,
-            out(veil.center, direction, distance),
+            home.game_id,
+            home.entity_id,
+            coord,
             Discovery::Beasts,
             7,
-            veil.now,
+            now,
             crate::commands::action_context(context),
         );
     stop_cheat_caller_address(games);
     let count = troops * RESOURCE_PRECISION;
-    let found = site(veil, id);
     interact_with_state(
         games,
         || {
+            let found = crate::logic::expeditions::expedition_site(ResourceKey { entity_id: id, ..home }).unwrap();
             crate::state::write()
                 .structures
                 .expedition_sites
-                .write((veil.home.game_id, id), Some(ExpeditionSite { initial_guard_count: count, ..found }));
-            let slot = GuardKey { game_id: veil.home.game_id, structure_id: id, slot: 0 };
+                .write((home.game_id, id), Some(ExpeditionSite { initial_guard_count: count, ..found }));
+            let slot = GuardKey { game_id: home.game_id, structure_id: id, slot: 0 };
             let mut guard = crate::logic::guards::guard(slot);
             guard.troops.count = count;
             crate::logic::guards::GuardState::save(slot, guard);
@@ -126,22 +131,8 @@ fn fight(veil: Veil, id: u64, from: Coord, troops: u128) {
 
 fn rest(veil: Veil, count: u128) {
     let key = veil.expedition.key;
-    let category = army(veil.expedition.d, key).troops.category;
-    swell(veil.expedition.d, key, category, count);
-    interact_with_state(
-        veil.expedition.d.games,
-        || {
-            let original = crate::logic::troops::explorer(key).unwrap();
-            let mut rested = crate::logic::army_slot_storage::resolve(key, original, None);
-            let mut bar = rested.troops.stamina.inline();
-            bar.amount = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
-            bar.settled_at = veil.now.try_into().unwrap();
-            bar.remainder = 0;
-            rested.troops.stamina = crate::troops::StaminaSource::Inline(bar);
-            rested.troops.battle_cooldown_end = 0;
-            crate::logic::army_slot_storage::persist(key, original.into_record(), rested.troops);
-        },
-    );
+    swell(veil.expedition.d, key, army(veil.expedition.d, key).troops.category, count);
+    fill_stamina(veil.expedition.d, key, veil.now);
 }
 
 fn beat_beast(veil: Veil, direction: u8, distance: u32, troops: u128) {
@@ -286,7 +277,7 @@ fn a_second_army_landing_the_same_day_finds_the_same_boss() {
     let veil = landed(1);
     let d = veil.expedition.d;
     let raised = boss(veil);
-    let again = world_test_support::tests::registrar::raise_veil_boss(d, veil.home, veil.center, veil.now);
+    let again = world_test_support::tests::registrar::raise_guardian(d, veil.home, veil.center, veil.now);
     assert_eq!(again, raised.site_id);
     assert_eq!(boss(veil), raised);
 }

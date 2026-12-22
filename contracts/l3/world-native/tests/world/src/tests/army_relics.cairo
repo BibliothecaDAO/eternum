@@ -147,3 +147,28 @@ fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {
     assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 400 * precision, 5), 200 * precision);
     assert_eq!(crate::army_relics::deep_loss_for_army(vitriol, 80 * precision, 5), 0);
 }
+
+#[test]
+fn one_straggler_in_twenty_drops_a_relic_of_its_rings_rank_and_the_four_kinds_come_alike() {
+    let odds = crate::balance::expeditions::STRAGGLERS_PER_RELIC;
+    let kills = 2_000_u32;
+    let mut drops = 0_u32;
+    let mut kinds: core::dict::Felt252Dict<u32> = Default::default();
+    for seed in 0..kills {
+        let ring: u8 = (seed % 4 + 1).try_into().unwrap();
+        if let Some(relic) = crate::army_relics::straggler_relic(seed.into(), ring, odds) {
+            assert_eq!(relic.rank, ring + 1);
+            drops += 1;
+            let kind = crate::army_relics::kind_id(relic.kind).into();
+            kinds.insert(kind, kinds.get(kind) + 1);
+        }
+    }
+    println!("{} relics from {} stragglers", drops, kills);
+    let expected = kills / odds.into();
+    assert!(drops * 10 >= expected * 7 && drops * 10 <= expected * 13, "the drop odds are off");
+    for kind in crate::army_relics::RELIC_KINDS.span() {
+        let count = kinds.get(crate::army_relics::kind_id(*kind).into());
+        println!("kind {}: {}", crate::army_relics::kind_id(*kind), count);
+        assert!(count * 4 * 2 >= drops && count * 4 <= drops * 2, "one relic kind is favoured");
+    }
+}

@@ -570,13 +570,13 @@ pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guar
     );
 }
 #[cfg(not(feature: "blitz"))]
-pub fn raise_veil_boss(d: super::Deployment, home: ResourceKey, center: crate::troops::Coord, timestamp: u64) -> u64 {
+pub fn raise_guardian(d: super::Deployment, home: ResourceKey, center: crate::troops::Coord, timestamp: u64) -> u64 {
     let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, home.game_id) };
     start_cheat_caller_address(d.games, d.games);
     let site = snforge_std::interact_with_state(
         d.games,
         || {
-            crate::logic::discovery::raise_veil_boss(home, center, crate::commands::action_context(context));
+            crate::logic::discovery::raise_guardian(home, center, crate::commands::action_context(context));
             crate::logic::map::occupancy(crate::geometry::tile_key(home.game_id, center)).unwrap().entity_id
         },
     );

@@ -394,7 +394,7 @@ fn a_veil_boss_beaten_counts_one_for_the_hunt() {
     );
     standing.coord = crate::geometry::neighbor(center, 0);
     world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, standing);
-    let site = world_test_support::tests::registrar::raise_veil_boss(d, home, center, FIXTURE_START);
+    let site = world_test_support::tests::registrar::raise_guardian(d, home, center, FIXTURE_START);
     world_test_support::tests::registrar::strong_frontier_army(d, key.game_id, key);
     assert_eq!(progress(d, home), 0);
     apply(
