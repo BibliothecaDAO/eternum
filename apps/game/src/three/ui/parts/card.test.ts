@@ -39,6 +39,13 @@ it("is picked by a press anywhere on it, and tells whether it is the chosen one"
   expect(surface.querySelector("button")!.getAttribute("aria-pressed")).toBe("true");
 });
 
+it("draws the chosen card's ring on a locked one too", () => {
+  const { chosen, off } = APP_LOOK.surface.card;
+  expect(card({ title: "Base", state: "locked", chosen: true }).paint).toEqual(chosen);
+  expect(card({ title: "Base", state: "locked" }).paint).toEqual(off);
+  expect(chosen).not.toEqual(off);
+});
+
 it("keeps the feet of a line of cards level when one title takes two lines", () => {
   const button = kitOf(APP_LOOK).button;
   const cards = ["Seal", "A stamina refill for ten armies"].map((title) =>

@@ -83,8 +83,8 @@ export const cardsOf = (look: UiLook) => {
         glow: { color: withAlpha(color, 0.38), radius: 22 },
       };
     const face = look.surface[inPanel ? "quiet" : "card"];
-    if (state === "locked") return face.off;
     if (chosen) return face.chosen;
+    if (state === "locked") return face.off;
     return face.rest;
   };
 
