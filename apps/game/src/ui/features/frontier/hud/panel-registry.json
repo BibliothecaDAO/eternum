@@ -296,6 +296,14 @@
       "action": "open-today"
     }
   },
+  "cart": {
+    "label": "Cart at the gate",
+    "category": "hud-surface",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-kit-sheet][aria-label='Cart at the gate']",
+    "local": { "kind": "lab-game", "scenario": "cart", "action": "open-cart" },
+    "dev": { "action": "lab-only" }
+  },
   "chat": {
     "label": "Chat",
     "category": "hud-surface",

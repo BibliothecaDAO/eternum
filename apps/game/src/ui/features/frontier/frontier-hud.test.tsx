@@ -427,7 +427,7 @@ const PHONE_SURFACES = {
   settings: { label: "Settings", open: () => fromMenu("Settings") },
   shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
-  Exclude<HudSurface, "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today">,
+  Exclude<HudSurface, "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart">,
   { label: string; open: () => Promise<unknown> }
 >;
 

@@ -1782,6 +1782,33 @@ function powerShown({ played }) {
     : failed("A beaten Veil boss must leave its power on the map, and its bar must go", played);
 }
 
+const CART = wordAt("cart.title");
+const CART_WAITING = [1_200, 300].map(formatExact);
+
+export const LAB_CART_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-cart", play: openTheCart, watchMs: 0, verify: cartShown },
+];
+
+async function openTheCart({ browser, extraScreenshot }) {
+  extraScreenshot("cart-chip");
+  browser.click(CART);
+  const state = await readUntil(
+    () => browser.read(REINFORCE_STATE),
+    ({ sheet }) => sheet === CART,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("cart");
+  return { state };
+}
+
+function cartShown({ played }) {
+  const { sheet, text } = played.state;
+  return sheet === CART && CART_WAITING.every((amount) => text.includes(amount))
+    ? completed(played)
+    : failed("The cart's chip must open what waits at the gate", played);
+}
+
 const BOSS_BAR = `JSON.stringify(document.querySelector("[data-boss-bar]")?.textContent ?? null)`;
 const POWER_BADGE = `JSON.stringify(document.querySelector("[data-power-badge]")?.textContent ?? null)`;
 

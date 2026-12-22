@@ -62,7 +62,7 @@ export interface FrameView {
   crown: ((form: CrownForm) => readonly UiNode[]) | null;
   places: UiNode | null;
   menu: Placed | null;
-  watching: readonly UiNode[];
+  chips: readonly UiNode[];
   watchingPanel: UiNode | null;
   visit: UiNode | null;
   layers: { middle: number; draw: (width: number) => UiNode } | null;
@@ -161,14 +161,13 @@ const underBar = (look: HudLook, view: FrameView, width: number, height: number)
 };
 
 const besideFloat = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
-  if (view.form !== "phone") return watchingChips(view);
+  if (view.form !== "phone") return chipRow(view);
   const topRow = view.float.slice(-FLOAT_BESIDE_LESSON);
   const room = topRow.reduce((left, mark) => left - (mark.width ?? 0) - FLOAT_GAP, width - FLOAT_END);
-  return column([watchingChips(view), drawn(look, view.partIn("lesson"), room, height)], { grow: 1, gap: FLOAT_GAP });
+  return column([chipRow(view), drawn(look, view.partIn("lesson"), room, height)], { grow: 1, gap: FLOAT_GAP });
 };
 
-const watchingChips = ({ watching }: FrameView): UiBox =>
-  row(watching, { grow: 1, gap: 6, wrap: true, align: "center" });
+const chipRow = ({ chips }: FrameView): UiBox => row(chips, { grow: 1, gap: 6, wrap: true, align: "center" });
 
 const floatRows = ({ form, float, partIn }: FrameView): UiBox | false => {
   const perRow = form === "phone" && partIn("lesson") ? FLOAT_BESIDE_LESSON : float.length;
@@ -270,6 +269,7 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const crownLeft = LEFT_COLUMN + EDGE * 2;
   const placesWidth = view.places ? sizeWithin(view.places, Infinity).width : 0;
   const crownWidth = width - crownLeft - EDGE - placesWidth - COLUMN_GAP;
+  const chipsWidth = view.chips.reduce((sum, chip) => sum + sizeWithin(chip, Infinity).width + COLUMN_GAP, 0);
   const top = EDGE * 2 + BAR;
   const wide = view.partIn("page")?.size === "wide";
   const railWidth = wide ? width - crownLeft - EDGE : RAIL;
@@ -281,7 +281,7 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const quest = drawn(look, view.partIn("quest"), FOOT_WIDTH, railHeight);
   return stack(
     [
-      row([crownWithin(view.crown, crownWidth), ...view.watching, view.places], {
+      row([crownWithin(view.crown, crownWidth - chipsWidth), ...view.chips, view.places], {
         width: width - crownLeft - EDGE,
         height: BAR,
         gap: COLUMN_GAP,

@@ -16,6 +16,8 @@ import { useSeasonRank } from "../board/season-board";
 import { useResearchReady } from "../research/research-facts";
 import { useFrontierRealm } from "../frontier-home";
 import { useFragmentsHeld } from "../value/fragments";
+import { cartChip } from "../cart/cart-screen";
+import { useRealmCart } from "../cart/use-realm-cart";
 import { useVeilBoss } from "../use-veil-boss";
 import { useRealmCardFacts } from "./use-realm-facts";
 import { baneOn } from "../day/bane-on";
@@ -112,6 +114,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const quest = useQuestView(own, look);
   const boons = useBoonMarks(useBoonsToday(own), rules, look, desktop ? 32 : 46);
   const sealed = useSealHolder(shown?.owner);
+  const cart = useRealmCart(own);
   const boss = useVeilBoss(own);
   const bossStands = boss && !boss.beaten && isMapView && layers?.shown === VEIL ? boss : null;
   const power = boss?.beaten && isMapView ? boss : null;
@@ -238,7 +241,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             ]
           : null,
         places: desktop ? placeButtons(look, places, gloryView(glory)) : null,
-        watching: [
+        chips: [
+          cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
           visit && props.spectating && watchedChip(look, visit.player, openSeason),
           viewer && viewerChip(look, viewer),
         ].filter((node): node is UiBox => Boolean(node)),

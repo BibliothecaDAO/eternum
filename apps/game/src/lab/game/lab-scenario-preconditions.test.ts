@@ -117,6 +117,7 @@ const SWEEP_NEEDS: Record<string, (entry: SweepEntry) => Need[]> = {
   "open-realm": () => [],
   "open-deploy": () => [],
   "open-today": () => [],
+  "open-cart": () => [],
   "open-shop": () => [],
   "open-shop-confirm": () => [],
 };

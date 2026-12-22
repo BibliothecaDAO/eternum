@@ -28,6 +28,7 @@ import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "./day-end-scenario";
 import { ambushScenario } from "./ambush-scenario";
 import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "./after-battle-scenario";
+import { cartScenario } from "./cart-scenario";
 import { campScenario } from "./camp-scenario";
 import { clearedCampScenario } from "./cleared-camp-scenario";
 import { dayTurnScenario } from "./day-turn-scenario";
@@ -165,6 +166,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
   "veil-boss": veilBossScenario,
+  cart: cartScenario,
   "map-sites": mapSitesScenario,
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,

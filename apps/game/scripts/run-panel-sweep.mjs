@@ -321,6 +321,12 @@ async function openTodaySheet(browser, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
+async function openCartSheet(browser, selector) {
+  await closeOpenSurfaces(browser);
+  if (!clickElementByExpression(browser, `() => document.querySelector("button[data-cart]")`)) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
 async function openSpireSheet(browser, viewportKey, selector) {
   const armyOpened = await openArmySheet(browser, viewportKey);
   if (armyOpened) {
@@ -496,6 +502,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
   if (action === "open-deploy") return openDeploySheet(browser, selector);
   if (action === "open-today") return openTodaySheet(browser, selector);
+  if (action === "open-cart") return openCartSheet(browser, selector);
   if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);
   if (action === "pick-army") return pickFirstArmy(browser, selector);
   if (action === "open-structure") return openStructureByPlate(browser, actionSpec.entityId, selector);

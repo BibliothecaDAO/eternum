@@ -458,6 +458,11 @@ const SUPPLY_POST = {
   beside: (count: number) => `${formatExact(count)} beside Outpost`,
 } as const;
 const ofAHundred = (percent: number): string => formatPercent(percent / 100);
+const CART = {
+  title: "Cart at the gate",
+  moves: "Moves in when there is room",
+  lost: (left: string) => `Lost when the day ends (${left})`,
+} as const;
 const VEIL_BOSS = {
   now: "Now",
   most: "At most",
@@ -3129,6 +3134,7 @@ const en = {
   siteOath: SITE_OATH,
   supplyPost: SUPPLY_POST,
   veilBoss: VEIL_BOSS,
+  cart: CART,
   seasonClimb: SEASON_CLIMB,
   lordsEarned: LORDS_EARNED,
   settingsWord: SETTINGS,

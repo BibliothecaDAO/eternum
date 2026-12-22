@@ -47,7 +47,7 @@ const desktop: FrameView = {
   crown: null,
   places: null,
   menu: null,
-  watching: [],
+  chips: [],
   watchingPanel: null,
   visit: null,
   layers: null,
