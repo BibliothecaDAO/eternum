@@ -182,6 +182,20 @@ fn army_side(key: ExplorerKey, army: ExplorerTroops, after: u128) -> Side {
     Side { fighter: army_fighter(key, army), is_army: true, before: army.troops.count, after }
 }
 
+pub fn guard_struck(fight: GuardFight, guard_after: Troops) {
+    let Some(structure) = fight.target.structure else {
+        return;
+    };
+    let GuardSource::Guard((_, bps)) = fight.guard.source else {
+        return;
+    };
+    let killed = (fight.guard.army.troops.count - guard_after.count) * 10000 / bps.into();
+    if structure.base.category == crate::taxonomy::DEEP_SHADOW_CATEGORY && killed != 0 {
+        let home = ResourceKey { game_id: fight.key.game_id, entity_id: fight.army.owner };
+        crate::logic::achievements::record(home, crate::achievements::BREAKER, killed);
+    }
+}
+
 pub fn capture_deep_guard(taken: crate::deep::DeepCapture, timestamp: u64) {
     crate::deep::IDeepCapturesDispatcherTrait::capture_deep_guard(
         crate::deep::IDeepCapturesLibraryDispatcher {

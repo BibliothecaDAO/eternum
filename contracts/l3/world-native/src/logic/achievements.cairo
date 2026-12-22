@@ -1,6 +1,7 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::achievements::{
     AchievementKey, CHAMPION, FIGHTER, IAchievementsDispatcherTrait, IAchievementsLibraryDispatcher, Renown,
+    SEEKER,
 };
 use crate::balance::glory::{ACHIEVEMENT_STEPS, GLORY_BY_STEPS, QUEST_RENOWN_PERCENT, RENOWN_QUEST_LIMIT};
 use crate::resources::ResourceKey;
@@ -31,6 +32,8 @@ pub fn garrison_joined(joined: crate::guards::GuardKey) {
 pub fn guard_beaten(home: ResourceKey, layer: u8, troops: u128) {
     if layer == crate::expeditions::SURFACE {
         record(home, FIGHTER, 1);
+    } else if layer == crate::expeditions::HOLLOW {
+        record(home, SEEKER, 1);
     }
     record_best(home, CHAMPION, troops);
 }
