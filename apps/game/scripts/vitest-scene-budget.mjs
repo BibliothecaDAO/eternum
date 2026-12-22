@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { named, pathTo, reachOf } from "./vitest-module-graph.mjs";
+import { importedAtOnce, named, pathTo, reachOf } from "./vitest-module-graph.mjs";
 
 const BASELINE = fileURLToPath(new URL("./scene-reach-baseline.json", import.meta.url));
 const SCENE_FOLDERS = ["src/three/", "build/", "scripts/"];
@@ -17,7 +17,7 @@ function testsLoadingThree(files, graph) {
     const name = named(file.filepath);
     const mod = graph.getModuleById(file.filepath);
     if (!mod || !isPageTest(name)) continue;
-    if ([...reachOf(mod)].some(isThreeModule)) loading.set(name, mod);
+    if ([...reachOf(mod, importedAtOnce)].some(isThreeModule)) loading.set(name, mod);
   }
   return loading;
 }
@@ -31,7 +31,7 @@ function writeLowerBaseline(baseline, ran, loading) {
 function reportNewcomers(newcomers) {
   console.error(
     `These tests of pages, hooks or configs now load three.js, the renderer, through the import chain shown:\n` +
-      newcomers.map(([file, mod]) => `  ${pathTo(mod, isThreeModule).join(" -> ")}`).join("\n") +
+      newcomers.map(([file, mod]) => `  ${pathTo(mod, isThreeModule, importedAtOnce).join(" -> ")}`).join("\n") +
       `\nMove the plain fact the page reads (a path, a colour, a reader of game facts) out of src/three, ` +
       `as MODE_MODEL_PATHS and biome-colors did.`,
   );
