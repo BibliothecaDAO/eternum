@@ -274,10 +274,12 @@ async function threePoolReads(postgres: Postgres) {
     const manifestPath = join(out, `three-pools-${name}.json`);
     writeFileSync(manifestPath, JSON.stringify(chainDocument()));
     const blocks = seasonBlocks(FIRST_THREE_POOL_RELEASE, () => threePoolRace(winner));
-    const fake = startFakeMadara({ blocks, chainId: CHAIN_ID, head: FIRST + 3 });
+    const fake = startFakeMadara({ blocks, chainId: CHAIN_ID, head: FIRST + 2 });
     own(() => fake.stop());
     const databaseUrl = await postgres.database(`herald_three_pools_${name}`);
     const herald = startHerald(`three-pools-${name}`, { rpcUrl: fake.url, manifestPath, databaseUrl });
+    await herald.untilConfirmed(FIRST + 2);
+    fake.setHead(FIRST + 3);
     await herald.untilConfirmed(FIRST + 3);
     await untilReviewed(herald.base);
     fake.setHead(FIRST + 4);
