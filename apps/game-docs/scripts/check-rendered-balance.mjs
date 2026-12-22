@@ -486,8 +486,12 @@ export const frontierPhrases = (
       page: "frontier/quests",
       phrases: [
         `Each of the ${dailyQuests.length} daily quests comes once every ${dailyQuests.length} days`,
-        ...dailyQuests.map((quest) => `${quest.name} ${questObjective(quest)}`),
-        `up to ${n(config.realmMaxLevel)}x at castle level ${n(config.realmMaxLevel)} (${rankName(config.realmMaxLevel - 1)})`,
+        ...dailyQuests.map((quest) => {
+          const offset = quest.id * config.realmMaxLevel;
+          const targets = preset.dailyQuest.baseCounts.slice(offset, offset + config.realmMaxLevel).map(n);
+          return `${quest.name} ${questObjective(quest)} ${targets.join(" ")}`;
+        }),
+        `in the last ${n(nativeQuest.UPGRADE_DAYS_BEFORE + 1)} days counts too`,
         `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, an Ancient Seal, or an active Welcome Pack`,
         `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,

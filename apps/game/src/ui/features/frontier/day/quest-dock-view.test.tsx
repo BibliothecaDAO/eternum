@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
+import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { aspectName, questCatalog, questLine } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
@@ -30,7 +31,9 @@ describe("the quest dock", () => {
   it("reads the objective, then the progress, then the rewards in full on the quest's colour, with no Claim while it runs", () => {
     draw(QUEST_DOCK_CASES["Quest running"]);
     const aside = host.querySelector("aside")!;
-    expect(aside.getAttribute("aria-label")).toBe(`${words.dayBanner.quest}: Camp-breakers`);
+    expect(aside.getAttribute("aria-label")).toBe(
+      `${words.dayBanner.quest}: ${QUEST_DOCK_CASES["Quest running"].quest.name}`,
+    );
     expect(aside.getAttribute("data-quest-tone")).toBe("quest");
     const { quest, reading } = QUEST_DOCK_CASES["Quest running"];
     expect(host.querySelector("[data-quest-objective]")?.textContent).toBe(questLine(quest, reading.target));
@@ -50,6 +53,15 @@ describe("the quest dock", () => {
     expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("1,000");
     expect(host.querySelector("[data-quest-claim]")).toBeNull();
     expect(host.querySelector("[data-quest-check]")).toBeNull();
+  });
+
+  it("tells the days before that count too on Upgrade, and nothing more on a quest of today alone", () => {
+    draw(QUEST_DOCK_CASES["Upgrade running, its past days told"]);
+    expect(host.querySelector("[data-quest-detail]")?.textContent).toBe(
+      words.dayBanner.upgradeDetail(nativeQuestConstants.UPGRADE_DAYS_BEFORE + 1),
+    );
+    draw(QUEST_DOCK_CASES["Quest running"]);
+    expect(host.querySelector("[data-quest-detail]")).toBeNull();
   });
 
   it("reads the rewards short (1K) only while the row does not fit them in full", () => {

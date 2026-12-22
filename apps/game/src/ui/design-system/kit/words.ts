@@ -821,6 +821,7 @@ const DAY_BANNER_WORDS = {
   beastBane: (percent: number) => `Site guards have ${formatExact(percent)}% strength during the bane`,
   staminaBane: (percent: number) => `Stamina regen is ${formatExact(percent)}% during the bane`,
   productionBane: (percent: number) => `Realm production is ${formatExact(percent)}% during the bane`,
+  upgradeDetail: (days: number) => `Anything you built or researched in the last ${formatExact(days)} days counts too.`,
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
   fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
   undrawnTitle: "Today's quest",

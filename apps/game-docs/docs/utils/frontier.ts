@@ -871,11 +871,15 @@ export const FRONTIER = {
         bonus: paidAt(questPreset.bonusPercent - 100),
       };
     }),
-    list: dailyQuests.map((quest, index) => ({
-      name: quest.name,
-      objective: questObjective(quest),
-      baseCount: n(questPreset.baseCounts[index]!),
-    })),
+    upgradeDays: n(questRules.UPGRADE_DAYS_BEFORE + 1),
+    list: dailyQuests.map((quest) => {
+      const offset = quest.id * config.realmMaxLevel;
+      return {
+        name: quest.name,
+        objective: questObjective(quest),
+        targets: questPreset.baseCounts.slice(offset, offset + config.realmMaxLevel).map(n),
+      };
+    }),
   },
   banes: {
     count: n(baneQuests.length),

@@ -11,7 +11,7 @@ import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
 import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
 import { staminaScenario } from "./stamina-scenario";
-import { questScenario } from "./quest-scenario";
+import { QUEST_SCENARIOS, questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
 import { deepScenario, deepSpireScenario } from "./deep-scenario";
 import { expiredRaceScenario, finishingRaceScenario, raceScenario } from "./race-scenario";
@@ -175,7 +175,8 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   shop: shopScenario,
   "shop-glory": gloryShopScenario,
   bag: bagScenario,
-  quest: questScenario,
+  quest: () => questScenario(),
+  ...QUEST_SCENARIOS,
   "bane-world": () => baneScenario("world"),
   "bane-economy": baneEconomyScenario,
   "bane-again": () => baneScenario("again"),
