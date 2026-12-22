@@ -264,6 +264,7 @@ export interface NativeRows {
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
   QuestRules: { readonly game_id: number; readonly base_counts: readonly (number)[]; readonly labor: bigint; readonly essence: bigint; readonly bonus_percent: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly progress: bigint; readonly completed_level: number };
+  QuestUpgrade: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   WorldBane: { readonly game_id: number; readonly day: bigint; readonly kind: number };
   FirstTeamBane: { readonly game_id: number; readonly issued_day: bigint };
   BaneProgress: { readonly game_id: number; readonly aspect: number; readonly day: bigint; readonly completed: number; readonly ended_at: bigint };
@@ -380,6 +381,7 @@ export interface NativeKeys {
   BaneRules: { readonly game_id: number };
   QuestRules: { readonly game_id: number };
   QuestProgress: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
+  QuestUpgrade: { readonly game_id: number; readonly home: bigint };
   WorldBane: { readonly game_id: number; readonly day: bigint };
   FirstTeamBane: { readonly game_id: number };
   BaneProgress: { readonly game_id: number; readonly aspect: number; readonly day: bigint };
@@ -1022,6 +1024,18 @@ export const nativeFactModels = {
       },
       "value": "zero",
       "meaning": "This home has made no daily quest progress on this day."
+    }
+  },
+  "QuestUpgrade": {
+    "keys": [
+      "game_id",
+      "home"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "home": "u64",
+      "day": "u64"
     }
   },
   "WorldBane": {
@@ -2758,6 +2772,11 @@ export const nativeSyncScopes = {
     ]
   },
   "QuestProgress": {
+    "entities": [
+      "home"
+    ]
+  },
+  "QuestUpgrade": {
     "entities": [
       "home"
     ]
