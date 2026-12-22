@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { readsSettled } from "@/testing/settles";
 import type { AccountHistory } from "@realms-world/identity";
 import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars } from "@bibliothecadao/types";
+import { nativeOffers } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 
 vi.mock("../herald", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../herald")>()),
@@ -116,6 +118,34 @@ it("lists what the player bought with its price, rail and date, what was credite
   expect(credited[1]).toContain(words.shop.giftCodeOf(purchaseSummary({ kind: "seal" }).label));
   expect(credited[1]).toContain("Giveaway");
   expect(credited[2]).toContain(words.purchases.codeRedeemed);
+  await done();
+});
+
+it("gives every pack that is sold its own line in what was bought and in what was credited", async () => {
+  const sold = Object.entries(nativeOffers).flatMap(([packId, { cents }]) =>
+    cents === null ? [] : [{ packId, cents }],
+  );
+  const { container, done } = await render({
+    purchases: sold.map(({ packId, cents }) => ({
+      id: `bought:${packId}`,
+      rail: "stripe",
+      target: { kind: "pack", packId, gift: false },
+      cents,
+      paidAt: 1_800_000_000,
+      refunded: false,
+    })),
+    credits: sold.map(({ packId }) => ({ ...EXPEDITION_CREDIT, id: `credited:${packId}`, packId })),
+    gifts: [],
+    redeemed: [],
+  });
+  const names: Readonly<Record<string, string>> = words.shop.packs;
+  for (const { packId, cents } of nonEmpty(sold)) {
+    const bought = container.querySelector(`[data-purchase="bought:${packId}"]`)?.textContent;
+    expect(bought).toContain(names[packId]);
+    expect(bought).toContain(formatDollars(cents));
+    expect(container.querySelector(`[data-credit="credited:${packId}"]`)?.textContent).toContain(names[packId]);
+  }
+  expect(new Set(sold.map(({ packId }) => names[packId])).size).toBe(sold.length);
   await done();
 });
 

@@ -1,12 +1,12 @@
 import { configManager } from "@bibliothecadao/eternum";
-import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import {
+  currentSeasonIn,
   nativeFragmentConstants,
   shopItemKindsFor,
   SHOP_PACKS,
   type NativeFactStore,
   type ShopItemKind,
-  type ShopPackId,
+  type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
 import { sharedWords, formatExact } from "@bibliothecadao/types";
 
@@ -17,9 +17,6 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
-
-export const currentSeasonIn = (store: Pick<NativeFactStore, "get">): number | null =>
-  store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id ?? null;
 
 export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
   shopItemKindsFor(currentSeasonIn(store), gameId);
@@ -33,7 +30,7 @@ export interface OfferItem {
   readonly line: string;
 }
 
-type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId };
+type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale };
 
 const benefitItem = (icon: IconMeaning, figure: string, label: string): OfferItem => ({
   icon,
@@ -51,7 +48,7 @@ const benefitItems = (questBonusPercent: number | null, dailyFragments: number, 
     : []),
 ];
 
-const packItems = (packId: ShopPackId, questBonusPercent: number | null): readonly OfferItem[] => {
+const packItems = (packId: PackForSale, questBonusPercent: number | null): readonly OfferItem[] => {
   const content = SHOP_PACKS[packId];
   const days = content.questBoostDays;
   return [
@@ -81,10 +78,10 @@ export const fragmentsItem = (fragments: number): OfferItem => ({
 export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number | null): readonly OfferItem[] =>
   purchase.kind === "seal" ? sealItems(questBonusPercent) : packItems(purchase.packId, questBonusPercent);
 
-export const packHoldsSeveralKinds = (packId: ShopPackId): boolean =>
+export const packHoldsSeveralKinds = (packId: PackForSale): boolean =>
   SHOP_PACKS[packId].items.length + (SHOP_PACKS[packId].fragments > 0 ? 1 : 0) > 1;
 
-export const packContents = (packId: ShopPackId): readonly { kind: ShopItemKind; count: number }[] =>
+export const packContents = (packId: PackForSale): readonly { kind: ShopItemKind; count: number }[] =>
   SHOP_PACKS[packId].items;
 
 const readAccountItemCount = (
@@ -123,7 +120,7 @@ export const readPackClaimed = (
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   account: bigint,
-  packId: ShopPackId,
+  packId: PackForSale,
 ): boolean => store.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true;
 
 export const readGiftSealPurchaseCount = (
