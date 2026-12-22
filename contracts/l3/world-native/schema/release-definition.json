@@ -2386,7 +2386,7 @@
           "core_per_tick": "0",
           "mine_per_tick": "0",
           "building_pay": {
-            "center": 2,
+            "center": 3,
             "ring": 1
           },
           "altar_threshold": 1000
@@ -2563,7 +2563,7 @@
       "race": {
         "Some": {
           "season_days": "50",
-          "stage_height": 2000,
+          "stage_height": 20000,
           "clear_mist_percent": 200,
           "second_wind_percent": 200,
           "pale_moon_percent": 50,
