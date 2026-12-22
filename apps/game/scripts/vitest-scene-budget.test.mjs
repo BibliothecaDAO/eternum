@@ -10,10 +10,13 @@ const BASELINE = JSON.parse(readFileSync(new URL("./scene-reach-baseline.json", 
 function graphOf(edges) {
   const modules = new Map();
   const moduleOf = (id) => {
-    if (!modules.has(id)) modules.set(id, { id, importedModules: new Set() });
+    if (!modules.has(id)) modules.set(id, { id, url: id, importedModules: new Set(), staticImportedUrls: new Set() });
     return modules.get(id);
   };
-  for (const [from, to] of edges) moduleOf(at(from)).importedModules.add(moduleOf(at(to)));
+  for (const [from, to, when] of edges) {
+    moduleOf(at(from)).importedModules.add(moduleOf(at(to)));
+    if (when !== "late") moduleOf(at(from)).staticImportedUrls.add(at(to));
+  }
   return { getModuleById: (id) => modules.get(id) };
 }
 
@@ -44,6 +47,19 @@ describe("the tests that load three.js", () => {
     expect(error.mock.calls[0][0].split("\n").filter((line) => line.startsWith("  "))).toEqual([
       "  src/ui/zz-new-page.test.tsx -> src/ui/zz-new-page.tsx -> src/three/zz-kit.ts -> ../../node_modules/.pnpm/three@0.188.0/node_modules/three/src/Three.WebGPU.js",
     ]);
+  });
+
+  it("lets a page test pass whose page loads its scene later, and fails it once the page imports the scene itself", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = (when) => [
+      ["src/ui/zz-place.test.tsx", "src/ui/zz-place.tsx"],
+      ["src/ui/zz-place.tsx", "src/three/zz-scene.ts", when],
+      ["src/three/zz-scene.ts", THREE],
+    ];
+    run(page("late"), ["src/ui/zz-place.test.tsx"]);
+    expect([process.exitCode, error.mock.calls.length]).toEqual([exitCodeBefore, 0]);
+    run(page("at once"), ["src/ui/zz-place.test.tsx"]);
+    expect([process.exitCode, error.mock.calls.length]).toEqual([1, 1]);
   });
 
   it("lets a renderer test, a page test that loads no scene and a page test the baseline holds pass, whatever the stylesheet scans", () => {
