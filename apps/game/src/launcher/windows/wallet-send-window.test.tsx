@@ -205,7 +205,7 @@ const HallWithSend = () => {
   usePlaceView((screen) =>
     placeFrame(
       {
-        title: words.app.hall,
+        title: words.hall.title,
         purse: { lords: "100", fragments: null },
         open: () => {},
         body: button(words.hall.sendLords, () => setSending(true)),
