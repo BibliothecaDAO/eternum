@@ -2,7 +2,6 @@ import { Suspense, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
 import { resetLoadingProgress } from "./game-entry/loading-progress";
-import { MatchGate } from "./launcher/gate/match-gate";
 import { SCENE_ADDRESS_EVENT } from "./scene-address";
 
 /** Set on <html> while a full-screen scene is mounted; index.css stops page scroll and panning only under it. */
@@ -24,12 +23,7 @@ export const SceneRoute = ({ children, fallback }: { children: ReactNode; fallba
     };
   }, []);
   useAnnounceSceneAddress();
-  return (
-    <>
-      <MatchGate />
-      <Suspense fallback={fallback}>{children}</Suspense>
-    </>
-  );
+  return <Suspense fallback={fallback}>{children}</Suspense>;
 };
 
 /** Announces the address on arrival, on each change of it, and again once the scene's frame has left it. */

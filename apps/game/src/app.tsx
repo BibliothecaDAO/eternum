@@ -8,6 +8,7 @@ import "./index.css";
 // The HUD sheet's classes, read by its elements and by the few app-wide surfaces drawn in its look (the tooltip).
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
+import { MatchGate } from "./launcher/gate/match-gate";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
@@ -54,6 +55,13 @@ export const RetiredRedirect = ({ to }: { to: string }) => {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: to, search, hash }} replace />;
 };
+
+const MatchRoute = ({ children }: { children: ReactNode }) => (
+  <>
+    <MatchGate />
+    <SceneRoute fallback={<AppFallback />}>{children}</SceneRoute>
+  </>
+);
 
 const LazyRoute = ({ children }: { children: ReactNode }) => <Suspense fallback={<AppFallback />}>{children}</Suspense>;
 
@@ -112,9 +120,9 @@ export const appRoutes = (
     <Route
       path="/g/:chain/:game/*"
       element={
-        <SceneRoute fallback={<AppFallback />}>
+        <MatchRoute>
           <GameClientApp />
-        </SceneRoute>
+        </MatchRoute>
       }
     />
     {IS_DEV_ENVIRONMENT && (
@@ -131,9 +139,9 @@ export const appRoutes = (
       <Route
         path={LAB_GAME_ROUTE}
         element={
-          <SceneRoute fallback={<AppFallback />}>
+          <MatchRoute>
             <LabGameRoute />
-          </SceneRoute>
+          </MatchRoute>
         }
       />
     )}
