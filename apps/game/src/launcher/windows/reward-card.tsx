@@ -39,8 +39,9 @@ const rewardRow = ({ icon: picture, figure, label, reason }: Reward, index: numb
   listRow({
     key: `${label}-${index}`,
     lead: [icon(iconUrl(picture, 128), REWARD_ICON)],
-    title: `${figure} ${label}`,
-    detail: reason,
+    title: reason ? `${figure} ${label}` : figure,
+    detail: reason ?? label,
+    wraps: true,
     attributes: { "data-reward": "" },
   });
 

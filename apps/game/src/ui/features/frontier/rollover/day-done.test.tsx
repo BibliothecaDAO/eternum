@@ -699,7 +699,7 @@ describe("the gift reveal, once for each credit into the account", () => {
       ),
     );
     await enter();
-    expect(cards()).toEqual([`+${formatExact(150)} ${sharedWords.fragments.other}`]);
+    expect(cards()).toEqual([`+${formatExact(150)}${sharedWords.fragments.other}`]);
     expect(reasonShown()).toEqual([words.gifts.one, SEASON_ONE_CARRY.label]);
   });
 
@@ -725,7 +725,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     expect(giftDialog()).toBeNull();
     await act(() => seeLine(giftLine(1, creditIdOf("stripe:pi_shown"))));
     act(() => useInGameShopCheckoutStore.getState().close());
-    await vi.waitFor(() => expect(cards()).toEqual([`+${formatExact(500)} ${sharedWords.fragments.other}`]));
+    await vi.waitFor(() => expect(cards()).toEqual([`+${formatExact(500)}${sharedWords.fragments.other}`]));
   });
 
   it("opens no credit the account's service never sent it, and no gift of another account's", async () => {

@@ -1,14 +1,20 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, stack, text, type UiBox, type UiNode } from "../ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
-interface PortraitOptions {
+interface PortraitPress {
+  press: () => void;
+  label: string;
+  chosen?: boolean;
+}
+
+type PortraitOptions = {
   border?: UiTint;
   initial?: string;
   marks?: Partial<Record<Corner, MarkOptions>>;
-}
+} & (PortraitPress | { press?: never; label?: never; chosen?: never });
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
@@ -16,11 +22,12 @@ const RIM_SHARE = 0.075;
 
 export const portraitOf =
   (look: UiLook) =>
-  (url: string | null, own: boolean, size = 28, { border, initial, marks }: PortraitOptions = {}): UiBox => {
+  (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
+    const { border, initial, marks } = options;
     const rim = Math.max(2, Math.round(size * RIM_SHARE));
     const inside = size - rim * 2;
-    const edge = border ?? (own ? "accent" : undefined);
+    const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
     const corners = CORNERS.flatMap((corner) => {
       const mark = marks?.[corner];
       return mark ? [{ corner, mark }] : [];
@@ -48,9 +55,18 @@ export const portraitOf =
           column([markOf(look)(mark)], { key: corner, offset: placeOf(corner, size - mark.size) }),
         ),
       ],
-      { width: size, height: size, silent: corners.length === 0 },
+      options.press
+        ? { width: size, height: size, element: pressedBy(options) }
+        : { width: size, height: size, silent: corners.length === 0 },
     );
   };
+
+const pressedBy = ({ press, label, chosen }: PortraitPress): UiElement => ({
+  tag: "button",
+  label,
+  press,
+  ...(chosen !== undefined && { attributes: { role: "radio", "aria-checked": String(chosen) } }),
+});
 
 const placeOf = (corner: Corner, room: number): readonly [number, number] => [
   corner === "bottomRight" ? room + OVERHANG : -OVERHANG,

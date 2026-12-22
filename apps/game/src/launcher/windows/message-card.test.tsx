@@ -140,8 +140,8 @@ it("opens the newest update's note from its card, then closes both", async () =>
 });
 
 it.each([
-  [50, [`+50% ${words.shop.questBonus(null)}`, `+${SEAL_DAILY_QUEST_FRAGMENTS} ${words.shop.questFragments(null)}`]],
-  [null, [`+${SEAL_DAILY_QUEST_FRAGMENTS} ${words.shop.questFragments(null)}`]],
+  [50, [`+50%${words.shop.questBonus(null)}`, `+${SEAL_DAILY_QUEST_FRAGMENTS}${words.shop.questFragments(null)}`]],
+  [null, [`+${SEAL_DAILY_QUEST_FRAGMENTS}${words.shop.questFragments(null)}`]],
 ])("lists what a redeemed Seal grants with a quest bonus of %s, and Collect closes it", async (bonus, rewards) => {
   const collected = vi.fn();
   const window = await openWindowInTestPage(
