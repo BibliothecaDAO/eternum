@@ -66,12 +66,8 @@ export function readRaceBoard(
   }
   const own = readOwnAspect(store, gameId, home, rosters);
   if (!own.known) return own;
-  const deep = store.get("DeepRules", { game_id: gameId });
-  const altars = deep
-    ? (Object.fromEntries(
-        aspects.map(({ id }) => [id, readAltarBar(store, gameId, id, deep.altar_threshold)]),
-      ) as Record<AspectId, AltarBar>)
-    : null;
+  const altars = readAltarBars(store, gameId);
+  if (!altars.known) return altars;
   return {
     known: {
       race: {
@@ -79,23 +75,33 @@ export function readRaceBoard(
         standings,
         result: store.get("RaceResult", { game_id: gameId }) ?? null,
         aspects: rosters,
-        altars,
+        altars: altars.known.altars,
         own: own.known.own,
       },
     },
   };
 }
 
-function readAltarBar(store: NativeFactStore, gameId: number, aspect: number, full: number): AltarBar {
-  const held = store.get("AltarMinutes", { game_id: gameId, aspect });
+function readAltarBars(store: NativeFactStore, gameId: number): NativeFactResult<{ altars: RaceBoard["altars"] }> {
+  if (!store.get("DeepRules", { game_id: gameId })) return { known: { altars: null } };
+  const bars: [AspectId, AltarBar][] = [];
+  for (const { id } of aspects) {
+    const bar = readAltarBar(store, gameId, id);
+    if (!bar.known) return bar;
+    bars.push([id, bar.known]);
+  }
+  return { known: { altars: Object.fromEntries(bars) as Record<AspectId, AltarBar> } };
+}
+
+export function readAltarBar(store: NativeFactStore, gameId: number, aspect: number): NativeFactResult<AltarBar> {
+  const held = store.requireOrAbsent("AltarMinutes", { game_id: gameId, aspect });
+  if (!held.known) return held;
+  const { traveller, hunter, worker, warrior } = held.known;
   return {
-    minutes: {
-      Traveller: held?.traveller ?? 0,
-      Hunter: held?.hunter ?? 0,
-      Worker: held?.worker ?? 0,
-      Warrior: held?.warrior ?? 0,
+    known: {
+      minutes: { Traveller: traveller, Hunter: hunter, Worker: worker, Warrior: warrior },
+      full: store.require("DeepRules", { game_id: gameId }).altar_threshold,
     },
-    full,
   };
 }
 

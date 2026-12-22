@@ -51,6 +51,7 @@ export {
   compareAspectMembers,
   gloryAmount,
   rankRaceStandings,
+  readAltarBar,
   readRaceBoard,
   RACE_MODELS,
   type AltarBar,

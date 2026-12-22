@@ -253,7 +253,7 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
-  it("reads every site's tick payment and Altar charge from its current rules and facts", () => {
+  it("reads every site's tick payment and Altar minutes from its current rules and facts", () => {
     const scenario = raceScenario();
     scenario.store.applyFacts(boonDayFacts(scenario.store, 1, 0, {}) as never);
     const hud = draw(undefined, scenario);
@@ -276,7 +276,7 @@ describe("the Deep site's live native binding", () => {
         if (site.kind === nativeRuleConstants.DEEP_FOUNDATION) expect(rate("height")).toBe(`+${building}`);
         if (deepSiteFamily(site.kind) === "altar")
           expect(hud.host.querySelector("[data-rate='bar']")?.textContent).toContain(
-            words.deep.bar(300, rules.altar_threshold),
+            words.deep.bar(900, rules.altar_threshold),
           );
       }
       hud.render(
