@@ -281,6 +281,27 @@ fn the_release_deep_gates_and_sites_fit_the_map_apart_from_each_other() {
 }
 
 #[test]
+fn the_four_gates_of_a_size_are_as_far_from_their_nearest_site() {
+    let settings = crate::logic::deep_rules::rules();
+    let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
+    for size in 1_u8..3 {
+        let mut nearest = array![];
+        for point in 0_u8..4 {
+            let gate = crate::deep::gate(size, point, spacing, settings);
+            let mut closest = crate::deep::from_heart(gate, spacing);
+            for index in 0..crate::deep::site_count(size) {
+                let site = crate::deep::site_place(crate::deep::site_slot(index), spacing, settings);
+                closest = core::cmp::min(closest, crate::geometry::distance(gate, site));
+            }
+            nearest.append(closest);
+        }
+        for point in 1_u32..4 {
+            assert_eq!(nearest.at(point), nearest.at(0));
+        }
+    }
+}
+
+#[test]
 fn every_deep_site_is_an_unowned_structure_with_four_guard_slots_and_its_defender_in_the_first() {
     let (d, game_id) = setup(97);
     let sites = interact_with_state(d.games, || crate::deep::site_count(1));
