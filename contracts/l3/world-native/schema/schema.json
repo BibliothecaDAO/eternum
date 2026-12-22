@@ -17,7 +17,13 @@
       "DEEP_CORE": 1,
       "DEEP_MINE": 2,
       "DEEP_ALTAR": 3,
-      "DEEP_KIND_COUNT": 4,
+      "DEEP_RICH_CORE": 4,
+      "DEEP_RICH_MINE": 5,
+      "DEEP_ALTAR_TRAVELLER": 6,
+      "DEEP_ALTAR_HUNTER": 7,
+      "DEEP_ALTAR_WORKER": 8,
+      "DEEP_ALTAR_WARRIOR": 9,
+      "DEEP_KIND_COUNT": 10,
       "DEEP_GUARD_SLOTS": 4
     },
     "quest": {
@@ -3789,6 +3795,57 @@
         }
       ],
       "keyLength": 1,
+      "valueLength": null,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "DeepRing",
+      "identity": "0x4465657052696e67",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "size",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128",
+          "id": "0x6775617264",
+          "feltLength": 1
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128",
+          "id": "0x706f69736f6e",
+          "feltLength": 1
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128",
+          "id": "0x706179",
+          "feltLength": 1
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>",
+          "id": "0x7369746573",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 3,
       "valueLength": null,
       "derivedFrom": "preset"
     },
@@ -8525,6 +8582,28 @@
         {
           "name": "ring",
           "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::deep::DeepRing": {
+      "type": "struct",
+      "name": "world_native::deep::DeepRing",
+      "members": [
+        {
+          "name": "guard",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "poison",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "pay",
+          "type": "core::integer::u128"
+        },
+        {
+          "name": "sites",
+          "type": "core::array::Span::<core::integer::u8>"
         }
       ]
     },

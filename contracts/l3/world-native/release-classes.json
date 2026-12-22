@@ -3,7 +3,7 @@
     "release": 52,
     "logic": {
       "season": "0x549567619b5bb7e9cf57363d580bab4f06895c9885b69ba739db59c574dcab4",
-      "map": "0x351af9aa16561782f32b18a0fc63379f1bf3a1d75f9d28945a99f34c73b3a74",
+      "map": "0x2e1cb5a967c8771c62d02d0925290f94ed44e0a412c9d37844b8024d2be7ead",
       "placement": "0xd3a946d7f4d88f0d21a57707da098912e21adbdf1bbfd74561b9c4fd0417c7",
       "construction": "0x79dc1474ce8edbb87dfee77a099274afec97f0a298f1e6eb6081db6e71dc6a7",
       "production": "0x2c6ad0c693ad1d11153971ee2258b0d5ab59045d4d4b5ba4f6c8ca931f61005",
@@ -12,7 +12,7 @@
       "settlement": "0x5684f3ddabb1dca8568df2732fda6f9c7bd729ca18698a70a8190332a5d8bf5",
       "resources": "0x5e7df563895614497d3079404c75bf5d38722ea1f68a96af75b6fb940e765b0",
       "economy": "0x7bd91377f74d704e84881951714448dd9592d4c758e087471598f72572ae094",
-      "prizes": "0x6100d0c70f8f6b6822c2218c2c326e6684ce34fcd8bba6e35ea0ee7738f86e1",
+      "prizes": "0x4c207d98773806d2dcb6498a3336f048a521de427b296e69e1904a9d98a8f49",
       "registry": "0x722fec47c8b57ab59f1ff5db5ab462bac598743e68ee579e1fbfc8c9b1a8b42",
       "combat": "0x3f1099a42abf0868cb817efb6353fb2865be2b98690f1fe13b9e4ff63cea87e",
       "bridge": "0x5cfa3ebe7cbb7a54a88810f82cbc25e3db1398fd7cf303c4798a0f8c9ffecd5",

@@ -23,7 +23,13 @@ export const nativeIdentifiers = {
     "DEEP_CORE": 1,
     "DEEP_MINE": 2,
     "DEEP_ALTAR": 3,
-    "DEEP_KIND_COUNT": 4,
+    "DEEP_RICH_CORE": 4,
+    "DEEP_RICH_MINE": 5,
+    "DEEP_ALTAR_TRAVELLER": 6,
+    "DEEP_ALTAR_HUNTER": 7,
+    "DEEP_ALTAR_WORKER": 8,
+    "DEEP_ALTAR_WARRIOR": 9,
+    "DEEP_KIND_COUNT": 10,
     "DEEP_GUARD_SLOTS": 4
   },
   "quest": {
@@ -256,6 +262,7 @@ export interface NativeRows {
   AltarBar: { readonly game_id: number; readonly aspect: number; readonly charge: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   DeepRules: { readonly game_id: number; readonly ring_spacing: number; readonly growth: readonly (number)[]; readonly edge_rings: number; readonly beasts: readonly ({ readonly count: bigint; readonly bow: boolean })[]; readonly loss_per_tick: bigint; readonly core_per_tick: bigint; readonly mine_per_tick: bigint; readonly building_pay: { readonly center: number; readonly ring: number }; readonly altar_threshold: number };
+  DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number; readonly guard: bigint; readonly poison: bigint; readonly pay: bigint; readonly sites: readonly (number)[] };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly account: bigint; readonly amount: bigint; readonly essence: bigint };
   FrontierPrize: { readonly game_id: number; readonly pool: bigint; readonly issued: bigint; readonly count: (number) | null };
   ChestRules: { readonly game_id: number; readonly price_ceiling: bigint; readonly shares: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly claim_window_seconds: number; readonly pool_bps: number; readonly top_n: number };
@@ -371,6 +378,7 @@ export interface NativeKeys {
   AltarBar: { readonly game_id: number; readonly aspect: number };
   BaneGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   DeepRules: { readonly game_id: number };
+  DeepRing: { readonly game_id: number; readonly size: number; readonly ring: number };
   LaborGrant: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   FrontierPrize: { readonly game_id: number };
   ChestRules: { readonly game_id: number };
@@ -1130,6 +1138,25 @@ export const nativeFactModels = {
         "ring": "u32"
       },
       "altar_threshold": "u32"
+    }
+  },
+  "DeepRing": {
+    "keys": [
+      "game_id",
+      "size",
+      "ring"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "size": "u8",
+      "ring": "u8",
+      "guard": "u128",
+      "poison": "u128",
+      "pay": "u128",
+      "sites": [
+        "u8"
+      ]
     }
   },
   "LaborGrant": {
@@ -2623,6 +2650,7 @@ export const nativeSyncScopes = {
   "BatchProgress": "actor",
   "ChestRules": "shared",
   "DeepRules": "shared",
+  "DeepRing": "shared",
   "LordsBudget": "shared",
   "FrontierPrize": "shared",
   "DepositSource": "shared",

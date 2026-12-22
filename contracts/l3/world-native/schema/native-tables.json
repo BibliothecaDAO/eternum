@@ -5,6 +5,7 @@
     "BatchProgress": "actor",
     "ChestRules": "shared",
     "DeepRules": "shared",
+    "DeepRing": "shared",
     "LordsBudget": "shared",
     "FrontierPrize": "shared",
     "DepositSource": "shared",
