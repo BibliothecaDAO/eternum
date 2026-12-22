@@ -1,0 +1,216 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aspectName, aspects } from "@bibliothecadao/types";
+import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { nonEmpty } from "@/testing/non-empty";
+import { words } from "@/ui/design-system/kit/words";
+import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
+import { OPENING_RULES } from "../opening/opening-fixtures";
+import { OpeningNotice } from "../opening/opening-notice";
+import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
+import type { LessonShown } from "./use-emissary-lesson";
+
+let page: HTMLDivElement;
+let root: Root;
+let drawn: ReturnType<typeof drawFramePlaceInTestPage> | undefined;
+
+beforeEach(() => {
+  page = document.createElement("div");
+  document.body.append(page);
+  root = createRoot(page);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  drawn?.close();
+  drawn = undefined;
+  page.remove();
+});
+
+const teach = (shown: Partial<LessonShown> & Pick<LessonShown, "moment">, sheet: string | null = null) => {
+  const dismiss = vi.fn();
+  const skipAll = vi.fn();
+  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", phone: false, dismiss, skipAll, ...shown };
+  drawn?.close();
+  drawn = drawFramePlaceInTestPage("lesson", { phone: lesson.phone });
+  act(() =>
+    root.render(
+      <>
+        <OpeningNotice lesson={lesson} />
+        {sheet && (
+          <HudSheet label={sheet} onClose={vi.fn()}>
+            <p>sheet</p>
+          </HudSheet>
+        )}
+      </>,
+    ),
+  );
+  return { dismiss, skipAll };
+};
+const dock = () => drawn!.surface.querySelector<HTMLElement>("[data-tutorial-dock]");
+const button = (name: string) =>
+  [...drawn!.surface.querySelectorAll("button")].find(
+    (each) => each.textContent === name || each.getAttribute("aria-label") === name,
+  );
+const press = (name: string) => act(() => button(name)!.click());
+const asksWhatToDo = () => drawn!.surface.querySelector("[data-tutorial-action]")?.textContent;
+
+describe("the tutorial's lesson", () => {
+  it("gives every Aspect its own shipped emissary portrait at each size it is drawn", () => {
+    const portraits = aspects.map(({ id }) => ASPECT_EMISSARY_PORTRAITS[id]);
+    expect(new Set(portraits).size).toBe(aspects.length);
+    for (const portrait of nonEmpty(portraits))
+      for (const pixels of [64, 256] as const)
+        expect(existsSync(resolve("public", iconUrl(portrait, pixels).slice(1)))).toBe(true);
+  });
+
+  it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
+    const { dismiss, skipAll } = teach({ moment: "barracks" });
+    expect(dock()!.dataset.tutorialAspect).toBe("2");
+    expect(dock()!.getAttribute("aria-label")).toBe(`${aspectName(2)}: ${words.opening.titles.barracks()}`);
+    expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    press(words.close);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+
+    press(words.opening.skipTutorial);
+    expect(skipAll).not.toHaveBeenCalled();
+    expect(dock()!.textContent).toContain(words.opening.skipFinal);
+    expect(button(words.close)).toBeUndefined();
+    expect(asksWhatToDo()).toBeUndefined();
+
+    press(words.opening.keepTutorial);
+    expect(dock()!.textContent).not.toContain(words.opening.skipFinal);
+    press(words.opening.skipTutorial);
+    press(words.opening.skipTutorial);
+    expect(skipAll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its portrait", (moment) => {
+    const aspect = teacherAspectOf(moment, OPENING_RULES.ownAspect)!;
+    teach({ moment });
+    expect(dock()!.dataset.tutorialAspect).toBe(String(aspect));
+    expect(dock()!.getAttribute("aria-label")).toBe(
+      `${aspectName(aspect)}: ${words.opening.titles[moment](OPENING_RULES)}`,
+    );
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256));
+  });
+
+  it.each(aspects)("has $name teach its own player", ({ id }) => {
+    teach({ moment: "deep", rules: { ...OPENING_RULES, ownAspect: id } });
+    expect(dock()!.dataset.tutorialAspect).toBe(String(id));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 256));
+  });
+
+  it("draws nothing for a player's own Aspect while it is unknown", () => {
+    teach({ moment: "deep", rules: { ...OPENING_RULES, ownAspect: undefined } });
+    expect(dock()).toBeNull();
+  });
+
+  it("titles the day-end lesson with the time the day has left", () => {
+    const rules = { ...OPENING_RULES, dayLeftSeconds: 30 * 60 };
+    teach({ moment: "day-end", rules, phone: true });
+    expect(dock()!.textContent).toContain(words.opening.titles["day-end"](rules));
+  });
+
+  it("retires a confirmed lesson after 6 s, and never one still showing", () => {
+    vi.useFakeTimers();
+    try {
+      const showing = teach({ moment: "barracks" });
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(showing.dismiss).not.toHaveBeenCalled();
+      const confirmed = teach({ moment: "aspects", status: "completed" });
+      act(() => vi.advanceTimersByTime(5_999));
+      expect(confirmed.dismiss).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(confirmed.dismiss).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("folds to a strip over the sheet its lesson asks for, keeping Skip's two steps", () => {
+    const { skipAll } = teach({ moment: "barracks", phone: true }, words.build);
+    expect(dock()!.dataset.tutorialForm).toBe("strip");
+    expect(dock()!.textContent).toContain(words.opening.inSheet.barracks(OPENING_RULES));
+    expect(button(words.close)).toBeUndefined();
+    press(words.opening.skipTutorial);
+    expect(dock()!.textContent).toContain(words.opening.skipFinal);
+    expect(skipAll).not.toHaveBeenCalled();
+    press(words.opening.skipTutorial);
+    expect(skipAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("folds to one line over any other sheet, opens again on a press, and folds under the next sheet", () => {
+    const { dismiss } = teach({ moment: "barracks", phone: true }, words.settingsWord);
+    expect(dock()!.dataset.tutorialForm).toBe("reminder");
+    expect(dock()!.textContent).toContain(words.opening.titles.barracks());
+    press(words.close);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+
+    press(words.opening.showLesson);
+    expect(dock()!.dataset.tutorialForm).toBe("card");
+    teach({ moment: "barracks", phone: true }, words.menu);
+    expect(dock()!.dataset.tutorialForm).toBe("reminder");
+    teach({ moment: "barracks", phone: true });
+    expect(dock()!.dataset.tutorialForm).toBe("card");
+  });
+
+  it("keeps the full card on a desktop, where sheets stand in the rail", () => {
+    teach({ moment: "barracks" }, words.settingsWord);
+    expect(dock()!.dataset.tutorialForm).toBe("card");
+  });
+
+  const COMPLETING = OPENING_MOMENTS.filter(
+    (moment): moment is keyof typeof words.opening.completed => moment in words.opening.completed,
+  );
+  const sheetsOver = (moment: OpeningMoment) => {
+    const spec = OPENING[moment];
+    return [null, words.settingsWord, ...("asks" in spec ? [spec.asks.sheet] : [])];
+  };
+
+  it.each(COMPLETING)("closes the done %s lesson with its × on a phone and a desktop, over every sheet", (moment) => {
+    const done = words.opening.completed[moment];
+    for (const phone of [true, false])
+      for (const sheet of nonEmpty(sheetsOver(moment))) {
+        const { dismiss } = teach({ moment, phone, status: "completed" }, sheet);
+        const where = `${phone ? "phone" : "desktop"} over ${sheet ?? "no sheet"}`;
+        expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");
+        expect(dock()!.textContent, where).toContain(done.title);
+        expect(dock()!.textContent, where).toContain(done.line);
+        expect(drawn!.surface.querySelector("[data-quest-check]"), where).not.toBeNull();
+        expect(asksWhatToDo(), where).toBeUndefined();
+        expect(button(words.opening.skipTutorial), where).toBeUndefined();
+        press(words.close);
+        expect(dismiss, where).toHaveBeenCalledTimes(1);
+      }
+  });
+});
+
+describe("the site alert's offer", () => {
+  it("turns the alert on, says what stood in its way, and takes Not now for an answer", () => {
+    const offer = {
+      line: words.opening.alertOffer,
+      accept: words.opening.alertRetry,
+      decline: words.opening.alertDecline,
+      problem: words.opening.alertProblem.blocked,
+      busy: false,
+      onAccept: vi.fn(),
+      onDecline: vi.fn(),
+    };
+    drawn = drawFramePlaceInTestPage("lesson", { phone: true });
+    act(() => root.render(<OpeningNotice lesson={null} offer={offer} />));
+    const shown = drawn.surface.querySelector("[data-site-alert-offer]")!;
+    expect(shown.textContent).toContain(offer.line);
+    expect(shown.textContent).toContain(offer.problem);
+    press(offer.accept);
+    expect(offer.onAccept).toHaveBeenCalledTimes(1);
+    press(offer.decline);
+    expect(offer.onDecline).toHaveBeenCalledTimes(1);
+  });
+});

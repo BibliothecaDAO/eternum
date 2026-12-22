@@ -2,6 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
+import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { chainOf } from "@/testing/frontier/facts";
 import { questScenario } from "@/lab/game/quest-scenario";
 import { dayAtIndex, readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
@@ -27,6 +28,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import type { QuestView } from "../frame/top-bar";
 import { useQuestView } from "../frame/use-quest-view";
 import { dayQuestFace } from "./day-quest-face";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
@@ -40,9 +42,11 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 
 let root: Root | undefined;
 let host: HTMLDivElement;
+let frame: ReturnType<typeof drawFramePlaceInTestPage> | undefined;
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
+  frame?.close();
   clock.now = 350;
 });
 
@@ -59,6 +63,8 @@ function fixture() {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  frame?.close();
+  frame = drawFramePlaceInTestPage("quest", { phone: false });
   const drawWith = (node: ReactNode) =>
     act(() =>
       root!.render(
@@ -71,7 +77,7 @@ function fixture() {
       ),
     );
   const realm = () => store.require("Structure", { game_id: 1, entity_id: 7 });
-  const draw = () => drawWith(<QuestDock realm={realm()} layout="desktop" />);
+  const draw = () => drawWith(<QuestDock realm={realm()} />);
   return { store, draw, drawWith, realm, submit, finish: () => finish({ transaction_hash: "0x123" }), scenario };
 }
 
@@ -83,7 +89,7 @@ const QuestOrb = ({ realm }: { realm: NativeRows["Structure"] }) => {
 };
 
 const collect = () =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claim);
+  [...frame!.surface.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claim);
 
 function raiseToKingdom(store: ReturnType<typeof fixture>["store"]) {
   const [key, structure] = [...store.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;
@@ -103,8 +109,8 @@ describe("the quest dock", () => {
     });
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(game.submit).toHaveBeenCalledWith(expect.objectContaining({ home: 7, day: 0 }));
-    expect(host.textContent).toContain(words.dayBanner.claiming);
-    expect(host.querySelector("[data-quest-check]")).toBeNull();
+    expect(frame!.surface.textContent).toContain(words.dayBanner.claiming);
+    expect(frame!.surface.querySelector("[data-quest-check]")).toBeNull();
     await act(async () => {
       game.store.applyFacts(
         game.scenario.answer(
@@ -115,7 +121,7 @@ describe("the quest dock", () => {
       );
       game.finish();
     });
-    expect(host.querySelector("[data-quest-check]")).not.toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).not.toBeNull();
     expect(collect()).toBeUndefined();
     expect(game.submit).toHaveBeenCalledTimes(1);
   });
@@ -124,7 +130,7 @@ describe("the quest dock", () => {
     const game = fixture();
     game.store.setSnapshot({ gameId: 1, actor: game.scenario.player, complete: false, timestamp: 350 });
     game.draw();
-    expect(host.textContent).toContain("Loading today's quest");
+    expect(frame!.surface.textContent).toContain("Loading today's quest");
     expect(collect()).toBeUndefined();
     act(() => game.store.setSnapshot({ gameId: 1, actor: game.scenario.player, complete: true, timestamp: 350 }));
     expect(collect()?.disabled).toBe(false);
@@ -192,8 +198,11 @@ function worldDay(aspect: AspectId = 2) {
   return { ...fixtureGame, grant, win, aspect };
 }
 const collectAgain = () =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claimTwice);
-const reward = (name: string) => host.querySelector(`[data-reward="${name}"]`)?.getAttribute("aria-label");
+  [...frame!.surface.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claimTwice);
+const check = () => frame!.surface.querySelector("[data-quest-check] [aria-label]")?.getAttribute("aria-label");
+const draws = (icon: IconMeaning, size?: 256) =>
+  picturesInFramePlace("quest", { phone: false }).includes(iconUrl(icon, size));
+const reward = (name: string) => frame!.surface.querySelector(`[data-reward="${name}"]`)?.getAttribute("aria-label");
 
 describe("bane collection", () => {
   it("collects the second world reward once after quorum and renders the actual clipped receipt", async () => {
@@ -202,19 +211,19 @@ describe("bane collection", () => {
     game.store.applyFacts([game.grant("LaborGrant")]);
     game.draw();
     expect(collectAgain()).toBeUndefined();
-    expect(host.querySelector("[data-quest-check]")).not.toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).not.toBeNull();
     act(game.win);
     expect(collectAgain()?.disabled).toBe(false);
     expect(reward("Labor")).toBe("1,000 Labor");
     await act(async () => collectAgain()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(game.submit).toHaveBeenCalledWith(expect.objectContaining({ home: 7, day: BANE_DAY }));
-    expect(host.textContent).toContain(words.dayBanner.claiming);
+    expect(frame!.surface.textContent).toContain(words.dayBanner.claiming);
     await act(async () => {
       game.store.applyFacts([game.grant("BaneGrant", 250, 500)]);
       game.finish();
     });
-    expect(host.querySelector("[data-quest-check]")).not.toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).not.toBeNull();
     expect(collectAgain()).toBeUndefined();
     expect(reward("Labor")).toBe("1,250 Labor");
     expect(reward("Essence")).toBe("2,000 Essence");
@@ -230,12 +239,12 @@ describe("bane collection", () => {
     expect(reward("Essence")).toBe(words.dayBanner.rewardAmount(2_000, ResourcesIds.Essence));
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
-    expect(host.querySelector("[data-quest-check]")).toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).toBeNull();
     await act(async () => {
       game.store.applyFacts([game.grant("LaborGrant"), game.grant("BaneGrant")]);
       game.finish();
     });
-    expect(host.querySelector("[data-quest-check]")).not.toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).not.toBeNull();
     expect(collectAgain()).toBeUndefined();
     expect(reward("Labor")).toBe("2,000 Labor");
   });
@@ -244,10 +253,10 @@ describe("bane collection", () => {
     const game = worldDay();
     game.store.applyFacts([{ model: "WorldBane", key: "0xd003", value: null }]);
     game.draw();
-    expect(host.querySelector("[data-quest-undrawn]")?.textContent).toBe(words.dayBanner.undrawnLine);
-    expect(host.textContent).not.toContain("Loading today's quest");
-    expect(host.textContent).not.toContain(sharedWords.quests[nativeQuestConstants.CULL].name);
-    expect(host.querySelector("[data-reward]")).toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-objective]")?.textContent).toBe(words.dayBanner.undrawnLine);
+    expect(frame!.surface.textContent).not.toContain("Loading today's quest");
+    expect(frame!.surface.textContent).not.toContain(sharedWords.quests[nativeQuestConstants.CULL].name);
+    expect(frame!.surface.querySelector("[data-reward]")).toBeNull();
     expect(collect()).toBeUndefined();
     expect(collectAgain()).toBeUndefined();
   });
@@ -278,16 +287,15 @@ describe("bane collection", () => {
     ]);
     game.win();
     game.draw();
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+    expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
       `${words.dayBanner.teamBaneKicker}: ${source.name}`,
     );
-    expect(host.querySelector("aside [data-aspect-mark]")).toBeNull();
-    expect(host.querySelector('aside [data-icon="bane-altar-curse"]')).not.toBeNull();
-    expect(host.querySelector("[data-bane-row]")?.textContent).toBe(words.dayBanner.baneLifted);
+    expect(draws("bane-altar-curse", 256)).toBe(true);
+    expect(frame!.surface.querySelector("[data-bane-row]")?.textContent).toBe(words.dayBanner.baneLifted);
     const stand = questCatalog.find((quest) => quest.id === nativeQuestConstants.STAND)!;
-    expect(host.querySelector("[data-quest-objective]")?.textContent).toBe(questLine(stand, 3));
-    expect(host.querySelector("[data-bane-twice]")).toBeNull();
-    expect(host.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.dayBanner.claimed);
+    expect(frame!.surface.querySelector("[data-quest-objective]")?.textContent).toBe(questLine(stand, 3));
+    expect(frame!.surface.querySelector("[data-bane-twice]")).toBeNull();
+    expect(check()).toBe(words.dayBanner.claimed);
     expect(collectAgain()).toBeUndefined();
     expect(reward("Labor")).toBe("1,000 Labor");
   });
@@ -329,8 +337,8 @@ describe("bane collection", () => {
   it("shows what a world bane cuts and how far the Aspect is from breaking it, with no time left", () => {
     const game = worldDay();
     game.draw();
-    expect(host.querySelector("[data-bane-row]")?.textContent).toBe(
-      `${words.dayBanner.productionChip(50)}·${words.dayBanner.baneProgress(0, 2)}`,
+    expect(frame!.surface.querySelector("[data-bane-row]")?.textContent).toBe(
+      `${words.dayBanner.productionChip(50)}${words.dayBanner.baneProgress(0, 2)}`,
     );
   });
 
@@ -343,11 +351,11 @@ describe("bane collection", () => {
       { ...bonus, value: { ...bonus.value, amount: 500_000_000n, essence: 250_000_000n } },
     ]);
     game.draw();
-    expect(host.querySelector("[data-quest-check]")).not.toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-check]")).not.toBeNull();
     expect(reward("Labor")).toBe("<1 Labor");
     expect(reward("Essence")).toBe("<1 Essence");
-    expect(host.querySelector('[data-reward="Labor"]')?.textContent).toBe("<1");
-    expect(host.querySelector('[data-reward="Essence"]')?.textContent).toBe("<1");
+    expect(frame!.surface.querySelector('[data-reward="Labor"]')?.textContent).toBe("<1");
+    expect(frame!.surface.querySelector('[data-reward="Essence"]')?.textContent).toBe("<1");
   });
 
   it("shows the quest's target in the orb, counts it while running, turns green once completed and gold once collected", () => {
@@ -399,10 +407,10 @@ describe("bane collection", () => {
       const ashFall = worldBanes.find((entry) => entry.id === nativeBaneConstants.ASH_FALL)!;
       const world = worldDay(aspect);
       world.draw();
-      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
         `${words.dayBanner.worldBaneKicker}: ${ashFall.name}`,
       );
-      expect(host.querySelector("aside [data-aspect-mark]")).toBeNull();
+      expect(draws(aspectMeaning(aspect))).toBe(false);
       act(() => root?.unmount());
       host.remove();
 
@@ -429,13 +437,11 @@ describe("bane collection", () => {
         },
       ]);
       team.draw();
-      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
         `${words.dayBanner.teamBaneKicker}: ${source.name}`,
       );
-      expect(host.querySelectorAll("aside [data-aspect-mark]")).toHaveLength(1);
-      expect(host.querySelector("[data-bane-row] [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(
-        String(source.id),
-      );
+      expect(draws(aspectMeaning(aspect))).toBe(false);
+      expect(draws(aspectMeaning(source.id))).toBe(true);
       act(() => root?.unmount());
       host.remove();
 
@@ -444,10 +450,10 @@ describe("bane collection", () => {
       daily.store.applyFacts([{ model: "HomeAspect", key: homeAspectKey, value: { game_id: 1, home: 7, aspect } }]);
       const reading = readDailyQuest(daily.store, 1, 7, clock.now)!.reading.known!;
       daily.draw();
-      expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+      expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
         `${words.dayBanner.quest}: ${reading.quest.name}`,
       );
-      expect(host.querySelector("aside [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(String(aspect));
+      expect(draws(aspectMeaning(aspect))).toBe(true);
       daily.drawWith(<QuestOrb realm={daily.realm()} />);
       expect(orb!.icon).toBe(dayQuestFace(reading.quest.id).icon);
     },
@@ -505,13 +511,11 @@ describe("bane collection", () => {
       metadata: { ...game.realm().metadata, order: 2 },
     };
     const reading = readDailyQuest(game.store, 1, 7, clock.now)!.reading.known!;
-    game.drawWith(<QuestDock realm={realmWithOrder} layout="desktop" />);
-    expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
+    game.drawWith(<QuestDock realm={realmWithOrder} />);
+    expect(frame!.surface.querySelector("[data-daily-quest]")?.getAttribute("aria-label")).toBe(
       `${words.dayBanner.quest}: ${reading.quest.name}`,
     );
-    expect(host.querySelector("aside [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(
-      String(expectedOrderAspect),
-    );
+    expect(draws(aspectMeaning(expectedOrderAspect))).toBe(true);
   });
 
   it("displays Seal + Welcome Pack Fragments and requires two-tap confirmation when Labor is at storage cap", async () => {
@@ -533,13 +537,13 @@ describe("bane collection", () => {
     game.draw();
 
     expect(reward("Fragments")).toBe(words.dayBanner.fragmentReward({ min: 40, max: 40 }));
-    expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
+    expect(frame!.surface.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
       words.dayBanner.storageOverflow({ labor: 1_500, essence: 0 }),
     );
 
     await act(async () => collect()!.click());
     expect(game.submit).not.toHaveBeenCalled();
-    const cancel = () => [...host.querySelectorAll("button")].find((b) => b.textContent === words.cancel);
+    const cancel = () => [...frame!.surface.querySelectorAll("button")].find((b) => b.textContent === words.cancel);
     expect(cancel()).toBeDefined();
     expect(collect()?.disabled).toBe(false);
 
@@ -552,7 +556,7 @@ describe("bane collection", () => {
         },
       ] as never),
     );
-    expect(host.querySelector("[data-quest-cap-warning]")).toBeNull();
+    expect(frame!.surface.querySelector("[data-quest-cap-warning]")).toBeNull();
     expect(cancel()).toBeUndefined();
 
     act(() =>

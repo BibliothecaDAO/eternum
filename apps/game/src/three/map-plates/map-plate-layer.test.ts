@@ -8,6 +8,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { screen } from "@/testing/screen";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
+import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { MapPlateLayer } from "./map-plate-layer";
@@ -166,10 +167,10 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     Math.max(a.x - b.x - b.width, b.x - a.x - a.width, a.y - b.y - b.height, b.y - a.y - a.height);
   /** Each kept label genuinely readable: shown, opaque (not the transparent yielding rule), clear of every other box. */
   const expectReadable = (kept: string[], others: Box[]) => {
-    for (const key of kept) {
+    for (const key of nonEmpty(kept)) {
       expect([key, isShown(key)]).toEqual([key, true]);
       const apart = [...kept.filter((other) => other !== key).map(boxOf), ...others];
-      for (const other of apart) expect(gapBetween(boxOf(key), other)).toBeGreaterThanOrEqual(0);
+      expect(nonEmpty(apart).filter((other) => gapBetween(boxOf(key), other) < 0)).toEqual([]);
     }
   };
 

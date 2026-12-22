@@ -42,12 +42,11 @@ const realmView = ({ store }: Fixture) => {
     lastRealmKey: `${REALM_TILE.col},${REALM_TILE.row}`,
     hexceptionRadius: 4,
     shownMapHexes: new Set(),
-    labels: [],
+    words: { drop: () => {}, hide: () => {} },
     buildingInstances: new Map(),
     wonderAuras: new Map(),
     buildingMixers: new Map(),
     scene: { add: () => {}, remove: () => {} },
-    hoverLabelManager: { clear: () => {} },
     controls: {} as { maxDistance?: number },
     // A phone held upright: the castle's reach decides how far the camera may pull back.
     camera: { aspect: 390 / 844, fov: 45 },

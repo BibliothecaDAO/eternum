@@ -43,7 +43,7 @@ import { sharedWords, aspectName, layerName, StructureType, RESOURCE_PRECISION_B
 import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
-import { useArmySpireStatus } from "./spire-card";
+import { useArmySpire } from "./spire-card";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { words } from "@/ui/design-system/kit/words";
@@ -131,8 +131,8 @@ describe("a realm's spire, from the player's path", () => {
     });
     useUIStore.getState().setMapLayer(false);
     const ArmySpire = () => {
-      const spire = useArmySpireStatus(ARMY);
-      return spire;
+      const open = useArmySpire(ARMY);
+      return open && <button onClick={open}>{words.spire.title}</button>;
     };
     const Hud = () => {
       const card = useSelectionCard({ realm, onResearch: () => undefined });

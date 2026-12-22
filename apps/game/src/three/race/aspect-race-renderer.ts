@@ -1,3 +1,6 @@
+import { PerspectiveCamera } from "three";
+
+import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererSurfaceLike } from "@/three/renderer-backend";
 import {
   advanceRaceWorld,
@@ -105,12 +108,13 @@ async function createRaceRuntime(input: MountAspectRaceRendererInput): Promise<R
   const { backend, display } = await startRaceBackend(input, { antialias: true });
 
   try {
+    const camera = new PerspectiveCamera(30, width / height, 0.1, 200);
     const world = await createRaceWorld({
       ...input,
-      renderer: backend.renderer,
+      camera,
+      compile: createPipelineCompiler({ getRenderer: () => backend.renderer, getCamera: () => camera }),
       display,
       look: HOME_RACE_LOOK,
-      aspect: width / height,
     });
     return { ...world, backend, display, finishHeight: input.finishHeight, paused: true, disposed: false };
   } catch (error) {

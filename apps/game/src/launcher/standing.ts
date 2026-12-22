@@ -2,16 +2,22 @@ import { create } from "zustand";
 
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
+import type { SeasonPlace } from "@/three/launcher/season";
+import type { SkinsPlace } from "@/three/launcher/skins";
 import { IS_MOBILE } from "@/ui/config";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
-export type PlaceName = "home" | "islands" | "gate";
+export type PlaceName = "home" | "islands" | "gate" | "shop" | "skins" | "hall" | "season";
 
 export const PLACE_FILES = {
   home: () => lateLoads.load(() => import("@/three/launcher/home")).then(({ homePlace }) => homePlace),
   islands: () => lateLoads.load(() => import("@/three/launcher/islands")).then(({ islandsPlace }) => islandsPlace),
   gate: () => lateLoads.load(() => import("@/three/launcher/gate")).then(({ gatePlace }) => gatePlace),
+  shop: () => lateLoads.load(() => import("@/three/launcher/shop")).then(({ shopPlace }) => shopPlace),
+  skins: () => lateLoads.load(() => import("@/three/launcher/skins")).then(({ skinsPlace }) => skinsPlace),
+  hall: () => lateLoads.load(() => import("@/three/launcher/hall")).then(({ hallPlace }) => hallPlace),
+  season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
 interface StandingState {
@@ -21,6 +27,14 @@ interface StandingState {
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({ wanted: null, standing: null, blocked: false }));
+
+interface PlacesOfTheirOwn {
+  season: SeasonPlace;
+  skins: SkinsPlace;
+}
+
+export const useBuiltPlace = <Name extends keyof PlacesOfTheirOwn>(name: Name): PlacesOfTheirOwn[Name] | null =>
+  useStandingPlace(({ standing }) => (standing?.name === name ? (standing.place as PlacesOfTheirOwn[Name]) : null));
 
 let launcher: Promise<Launcher> | null = null;
 

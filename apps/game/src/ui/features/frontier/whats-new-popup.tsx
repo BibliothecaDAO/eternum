@@ -28,11 +28,13 @@ export const WhatsNewPopupCard = ({ close }: { close: () => void }) => (
     prompt="whats-new"
     title={words.app.whatsNew}
     painting="brooding-plains"
-    focus="center 40%"
+    focus={[0.5, 0.4]}
     medal="book"
     close={close}
-    lines={<WhatsNewNote />}
-  />
+    lines={[]}
+  >
+    <WhatsNewNote />
+  </StandingPopupCard>
 );
 
 export const useWhatsNewDialog = () => {

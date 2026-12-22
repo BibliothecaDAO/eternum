@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import { aspectName } from "@bibliothecadao/types";
+
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
+import { words, type OpeningRules } from "@/ui/design-system/kit/words";
+
+import { OPENING, type OpeningMoment, teacherAspectOf } from "../opening/opening";
+import type { TutorialDisplayStatus } from "../opening/opening-state";
+import type { EmissaryForm, EmissaryLesson } from "./emissary-screen";
+
+const CONFIRM_MS = 6_000;
+
+export interface LessonShown {
+  moment: OpeningMoment;
+  rules: OpeningRules;
+  status: TutorialDisplayStatus;
+  phone: boolean;
+  dismiss: () => void;
+  skipAll?: () => void;
+}
+
+export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | null => {
+  const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
+  const openFrames = useOpenFrames();
+  const framesOpen = openFrames.map((frame) => frame.opening).join();
+  const [expandedOver, setExpandedOver] = useState<string | null>(null);
+  useRetireConfirmed(shown);
+  if (!shown) return null;
+  const { moment, rules, status, phone, dismiss, skipAll } = shown;
+  const aspect = teacherAspectOf(moment, rules.ownAspect);
+  if (aspect === null) return null;
+  const spec = OPENING[moment];
+  const asks = "asks" in spec ? spec.asks : undefined;
+  const confirmation = status === "completed" ? confirmationOf(moment) : undefined;
+  const completed = confirmation !== undefined;
+  const asked = !completed && skipAll !== undefined && skipAskedOn === moment;
+  const title = words.opening.titles[moment](rules);
+  const form = lessonForm({
+    phone,
+    openFrames: openFrames.map((frame) => frame.label),
+    asks: asks?.sheet,
+    confirming: status === "completed",
+    expanded: expandedOver === framesOpen,
+  });
+  const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
+  return {
+    form,
+    aspect,
+    speaker: aspectName(aspect),
+    title,
+    shownTitle: confirmation?.title ?? title,
+    line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
+    action: completed || asked ? null : { icon: spec.icon, label: words.opening.actions[moment] },
+    completed,
+    skipping:
+      skipAll && !completed
+        ? { asked, ask: () => setSkipAskedOn(moment), keep: () => setSkipAskedOn(null), skip: skipAll }
+        : null,
+    attributes: {
+      "data-tutorial-dock": moment,
+      "data-tutorial-aspect": String(aspect),
+      "data-tutorial-status": status,
+      "data-tutorial-form": form,
+    },
+    unfold: () => setExpandedOver(framesOpen),
+    close: dismiss,
+  };
+};
+
+const confirmationOf = (moment: OpeningMoment) =>
+  moment in words.opening.completed
+    ? words.opening.completed[moment as keyof typeof words.opening.completed]
+    : undefined;
+
+const lessonForm = (lesson: {
+  phone: boolean;
+  openFrames: readonly string[];
+  asks: string | undefined;
+  confirming: boolean;
+  expanded: boolean;
+}): EmissaryForm => {
+  if (!lesson.phone || lesson.openFrames.length === 0) return "card";
+  if (lesson.confirming || (lesson.asks !== undefined && lesson.openFrames.includes(lesson.asks))) return "strip";
+  return lesson.expanded ? "card" : "reminder";
+};
+
+const useRetireConfirmed = (shown: LessonShown | null): void => {
+  const confirmed = shown?.status === "completed" ? shown.moment : null;
+  const latestDismiss = useRef(shown?.dismiss);
+  latestDismiss.current = shown?.dismiss;
+  useEffect(() => {
+    if (confirmed === null) return;
+    const timer = setTimeout(() => latestDismiss.current?.(), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [confirmed]);
+};

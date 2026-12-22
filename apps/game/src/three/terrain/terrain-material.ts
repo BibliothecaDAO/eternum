@@ -59,10 +59,25 @@ export interface TerrainMaterials {
   groundMotion: UniformNode<"float", number>;
 }
 
+export interface WaterAir {
+  low: string;
+  high: string;
+  deep: string;
+  power: number;
+}
+
+export interface TerrainLook {
+  tuftRelief: number;
+  water: WaterAir | null;
+}
+
+export const MAP_TERRAIN_LOOK: TerrainLook = { tuftRelief: 0.022, water: null };
+
 export function createTerrainMaterials(
   biomeMap: Texture,
   villageMap: TerrainVillageMap,
   groundLights: GroundLights,
+  look: TerrainLook = MAP_TERRAIN_LOOK,
 ): TerrainMaterials {
   const grid: TerrainGrid = {
     rest: uniform(MAP_MARKS.grid.deepAtRest, "float"),
@@ -72,10 +87,26 @@ export function createTerrainMaterials(
   const groundMotion = uniform(1, "float");
   return {
     grid,
-    land: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "land"),
-    layer: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layer"),
-    layerRift: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layerRift"),
-    water: createTerrainWaterMaterial(waterMotion, grid),
+    land: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "land", look.tuftRelief),
+    layer: createTerrainGroundMaterial(
+      biomeMap,
+      villageMap,
+      groundLights,
+      groundMotion,
+      grid,
+      "layer",
+      look.tuftRelief,
+    ),
+    layerRift: createTerrainGroundMaterial(
+      biomeMap,
+      villageMap,
+      groundLights,
+      groundMotion,
+      grid,
+      "layerRift",
+      look.tuftRelief,
+    ),
+    water: createTerrainWaterMaterial(waterMotion, grid, look.water),
     waterMotion,
     groundMotion,
   };
@@ -84,6 +115,7 @@ export function createTerrainMaterials(
 function createTerrainWaterMaterial(
   waterMotion: UniformNode<"float", number>,
   grid: TerrainGrid,
+  air: WaterAir | null,
 ): MeshStandardNodeMaterial {
   const material = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.2, ior: 1.333, specularIntensity: 0.9 });
   material.name = "terrain-water";
@@ -97,7 +129,10 @@ function createTerrainWaterMaterial(
     .add(0.25);
   const waves = createTerrainWaterWaves(waterDepth, depthMotion, waterMotion);
   material.positionNode = positionLocal.add(vec3(0, waves.height, 0));
-  const waveNormalView = transformNormalToView(waves.normal.add(createRippleSlope(waterMotion)).normalize());
+  const ripple = createRippleSlope(waterMotion);
+  const waveNormalView = transformNormalToView(
+    waves.normal.add(air ? ripple.mul(1 - air.power * 0.65) : ripple).normalize(),
+  );
   material.normalNode = waveNormalView;
 
   const shelfColor = mix(color("#74d9cf"), color("#2ba7c6"), smoothstep(0.005, 0.1, waterDepth));
@@ -107,11 +142,31 @@ function createTerrainWaterMaterial(
   const reflectiveColor = mix(shorelineColor, color("#d4efff"), fresnel.mul(0.4));
   const foam = createTerrainWaterFoam(shore, waterDepth, waterMotion);
   const lit = reflectiveColor.add(createShallowBedLight(waterDepth, waterMotion));
-  material.colorNode = shadeTerrainSurface(mix(lit, color("#f4fbf7"), foam.mul(0.9)), grid);
-  material.emissiveNode = createSunGlitter(waterDepth, waterMotion).mul(foam.oneMinus());
+  const glitter = createSunGlitter(waterDepth, waterMotion).mul(foam.oneMinus());
+  const mirror = air && waterMirror(air, waveNormalView, foam);
+  const body = air ? lit.mul(mix(vec3(1), color(air.deep), depthBlend.mul(air.power))) : lit;
+  const water = mix(body, color("#f4fbf7"), foam.mul(0.9));
+  material.colorNode = shadeTerrainSurface(mirror ? water.mul(mirror.share.oneMinus()) : water, grid);
+  material.emissiveNode = mirror ? glitter.add(mirror.seen.mul(mirror.share)) : glitter;
   const waterRoughness = mix(0.26, 0.16, depthBlend).add(shore.mul(shallowEdge).mul(0.06));
   material.roughnessNode = mix(waterRoughness, 0.78, foam).clamp(0.12, 0.78);
   return material;
+}
+
+function waterMirror(
+  air: WaterAir,
+  waveNormalView: Node<"vec3">,
+  foam: Node<"float">,
+): { share: Node<"float">; seen: Node<"vec3"> } {
+  const calm = transformNormalToView(vec3(0, 1, 0))
+    .mul(0.86)
+    .add(waveNormalView.mul(0.14))
+    .normalize();
+  const steep = calm.dot(positionViewDirection).clamp(0, 1);
+  return {
+    share: steep.oneMinus().pow(1.7).mul(0.85).add(0.06).mul(air.power).mul(foam.oneMinus()),
+    seen: mix(color(air.low), color(air.high), smoothstep(0.06, 0.5, steep)),
+  };
 }
 
 function createTerrainWaterWaves(
@@ -280,6 +335,7 @@ function createTerrainGroundMaterial(
   groundMotion: UniformNode<"float", number>,
   grid: TerrainGrid,
   mesh: GroundMesh,
+  tuftRelief: number,
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
   material.name = `terrain-${mesh}-ground`;
@@ -295,6 +351,7 @@ function createTerrainGroundMaterial(
     top: inputs.top,
     climate: inputs.climate,
     time: time.mul(groundMotion),
+    tuftRelief,
   });
   const rift = riftGroundLook({
     rift: inputs.rift,

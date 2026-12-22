@@ -1,14 +1,168 @@
-import { barePlace } from "./bare-place";
+import { BiomeType, TroopType } from "@bibliothecadao/types";
+import { Vector3 } from "three";
 
-export const homePlace = barePlace({
-  sky: 0x8a6a58,
-  ground: 0x4b5a34,
-  blocks: [
-    { at: [0, -4], size: [4, 5, 4] },
-    { at: [-3, -3], size: [1.6, 7, 1.6] },
-    { at: [3, -3], size: [1.6, 7, 1.6] },
-  ],
-  rest: { target: [0, 2.5, -2], distance: 17, tilt: 76, turn: 18, fov: 40 },
-  from: { target: [0, 3, -4], distance: 34, tilt: 83, turn: 34, fov: 50 },
-  to: { target: [0, 1, 2], distance: 6, tilt: 70, turn: 22, fov: 40 },
+import { SIDE_HEX } from "@/tokens";
+
+import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
+import type { Pose } from "./camera-walk";
+import { landPlace } from "./land";
+import {
+  type LandSet,
+  type Piece,
+  reach,
+  realmBuilding,
+  realmCastle,
+  realmSupport,
+  type Spot,
+  type Troop,
+  wobble,
+} from "./land-set";
+
+const { Knight, Archer, Paladin } = TroopType;
+
+const put = (path: string, x: number, z: number, yaw = 0, scale = 1.15): Piece => ({
+  path,
+  hex: [0, 0],
+  building: true,
+  nudge: [x, z],
+  yaw,
+  scale,
 });
+const TOWN: readonly Piece[] = [
+  put(realmBuilding("barracks", 3), 3.3, -0.2, -0.3, 1.3),
+  put(realmBuilding("workshop", 3), -3.2, -0.1, 0.35, 1.3),
+  put(realmSupport("archer-range"), 3.4, -3.1, -0.1),
+  put(realmSupport("storehouse-2"), -2.4, -2.9, 0.2),
+  put(realmBuilding("farm", 4), -5.2, 1.6, 0.5),
+  put(realmBuilding("farm", 3), -6.3, -1.2, 0.4),
+  put(realmSupport("supply-yard"), 5.2, 1.3, -0.5),
+  put(realmBuilding("workshop", 2), 5.4, -2, -0.4),
+  put(realmSupport("scouts-lodge"), 1, -4.2, 0),
+  put(realmSupport("rations-depot"), -4.6, -3.6, 0.3),
+  put(realmBuilding("barracks", 2), 6.6, -4.2, -0.5),
+];
+
+const ROAD: readonly Spot[] = [
+  [0, 1.6],
+  [0.15, 3],
+  [0.7, 4.6],
+  [0.75, 6.2],
+  [0.2, 8],
+  [0.3, 12],
+];
+const nearRoad = (x: number, z: number) =>
+  Math.min(
+    ...ROAD.slice(1).map(([bx, bz], index) => {
+      const [ax, az] = ROAD[index]!;
+      const share = Math.max(
+        0,
+        Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)),
+      );
+      return Math.hypot(x - ax - (bx - ax) * share, z - az - (bz - az) * share);
+    }),
+  );
+
+const HOME_POSES = {
+  desktop: { target: [0.15, 0.95, 0], distance: 11.8, tilt: 79, turn: 7, fov: 38 },
+  phone: { target: [0.05, 0.75, 0], distance: 11.9, tilt: 78, turn: 4, fov: 49 },
+} as const satisfies Record<string, Pose>;
+
+const HOME_CASTLE = { path: realmCastle(2), order: 6, scale: 1.9 };
+const guard = (id: number, category: TroopType, nudge: Spot): Troop => ({
+  id,
+  category,
+  nudge,
+  hex: [0, 0],
+  yaw: 0.15,
+  color: SIDE_HEX.own,
+});
+const GUARDS: readonly Troop[] = [
+  guard(1, Knight, [-0.12, 3.85]),
+  guard(2, Archer, [-0.78, 3.6]),
+  guard(3, Paladin, [0.72, 3.7]),
+];
+const BANNERS = [
+  [-1.28, 1.82, 0.1],
+  [1.36, 1.82, -0.1],
+] as const;
+
+export const homeLand = (
+  keep: Pick<Piece, "path" | "order" | "scale"> | null = HOME_CASTLE,
+  guarded = true,
+): LandSet => ({
+  key: "launcher-home",
+  mood: "gold",
+  bounds: { col: [-26, 26], row: [-26, 22] },
+  open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),
+  biomeAt(x, z) {
+    const west = x + z * 0.12 + wobble(x, z) * 0.8;
+    if (west < -15) return BiomeType.DeepOcean;
+    if (west < -9.9) return BiomeType.Ocean;
+    if (west < -8.4) return BiomeType.Beach;
+    if (reach(x, z, 0, 1.5) < 9.4) return BiomeType.Grassland;
+    return z < -14 ? BiomeType.Taiga : BiomeType.TemperateDeciduousForest;
+  },
+  clear: (x, z) => Math.hypot(x, z - 1) < 8,
+  pieces: [
+    ...(keep ? [{ hex: [0, 0] as const, ...keep }] : []),
+    ...TOWN,
+    ...(guarded ? [{ path: "/models/units/ship.glb", hex: [-6, -3] as const, yaw: 0.7, scale: 1.5 }] : []),
+  ],
+  troops: guarded ? GUARDS : [],
+  towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
+  spires: [],
+  async dress({ add, heightAt, toSun, phone }) {
+    const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
+    const stones: [number, number, number][] = [];
+    for (let row = -6; row < 90; row++)
+      for (let col = -14; col <= 14; col++) {
+        const x = (col + (row % 2) / 2) * 0.2;
+        const z = 1.2 + row * 0.174;
+        const jag = Math.sin(x * 23.1 + z * 17.3) * 0.16;
+        const court = Math.hypot(x * 0.82, z - 2.9) + jag;
+        if (nearRoad(x, z) + jag * 0.6 < 0.42 || court < 1.75) stones.push([x, z, 0.19]);
+      }
+    add(layCobbles(stones, heightAt, ["#b9ab94", "#a3957f", "#c9bda6", "#8f8676"]));
+    for (const x of [-1.72, 1.6]) {
+      const brazier = standBrazier(0.5);
+      brazier.position.set(x, heightAt(x, 2.95), 2.95);
+      add(brazier);
+    }
+    add(
+      growMeadow(
+        [0, 3],
+        13,
+        phone ? 9000 : 14000,
+        { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
+        (x, z) => {
+          if (
+            nearRoad(x, z) < 0.46 ||
+            Math.hypot(x * 0.82, z - 2.9) < 1.85 ||
+            built.some(([bx, bz, size]) => Math.hypot(x - bx, z - bz) < size)
+          )
+            return null;
+          const west = x + z * 0.12 + wobble(x, z) * 0.8;
+          return west < -7.8 ? null : heightAt(x, z);
+        },
+        toSun,
+      ),
+    );
+    add(
+      floatMotes(new Vector3(0, 0, 3), new Vector3(16, 4, 12), 160, {
+        color: "#ffd38a",
+        power: 1.6,
+        size: 0.05,
+        rise: 0.03,
+        flicker: 0.35,
+      }),
+    );
+    for (const [x, z, yaw] of guarded ? BANNERS : []) {
+      const banner = await raiseBanner("order-brilliance", "#0f6b62", 0.4, toSun);
+      banner.position.set(x, heightAt(x, z), z);
+      banner.rotation.y = yaw;
+      add(banner);
+    }
+  },
+});
+
+export const homePlace = landPlace(homeLand(), ({ phone }) => HOME_POSES[phone ? "phone" : "desktop"]);

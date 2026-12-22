@@ -19,7 +19,7 @@ import {
 } from "@bibliothecadao/types";
 
 import { ownerTint } from "@/three/ui/map-tints";
-import { colorOf, type UiColor } from "@/three/ui/ui-node";
+import type { UiColor } from "@/three/ui/ui-node";
 import type { SeatSide, Side } from "@/tokens";
 import { sideOf } from "@/utils/entity-ownership";
 
@@ -38,7 +38,7 @@ export interface PlateWatched {
 
 /** The colour a label is drawn in: its player's seat colour to a watching viewer, else its side's, as on the minimap. */
 export const plateTint = ({ relation, watched }: { relation: Side; watched?: PlateWatched }): UiColor =>
-  watched ? colorOf(watched.colour) : ownerTint(relation);
+  ownerTint(watched ?? relation);
 
 /** A troop stack: a guard slot, or an army's troops. Its painting is its type and tier (`knight-t2`). */
 export interface PlateTroops {

@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, row, type UiBox, type UiColor, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { image, type UiBox, type UiColor, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { Tone } from "@/ui/design-system/kit/tone";
 

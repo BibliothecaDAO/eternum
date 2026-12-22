@@ -1,21 +1,17 @@
 import type { ReactNode } from "react";
-import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
-import { formatDollars } from "@bibliothecadao/types";
-import { SHOP_PACK_IDS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import type { AccountHistory } from "@realms-world/identity";
 
-import { type IconMeaning, Icon } from "@/ui/design-system/icon";
+import { Icon } from "@/ui/design-system/icon";
 import { AppChip, AppEmpty, AppPanel, AppRow, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
 
-import { type DirectoryGame, useDirectory } from "../herald";
+import { useDirectory } from "../herald";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
-import { gameTitle } from "../season-tab/history-row";
 import { APP_GIFT_SURFACE } from "../shop/app-gift-surface";
-import { purchaseSummary } from "../shop/fragment-payment";
-import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
 import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
 import { useAccountHistory } from "./account-history";
+import { type AccountHistoryRow, creditRowsOf, type PurchaseRow, purchaseRowsOf } from "./account-history-rows";
 
 export const BoughtPanel = ({ owner }: { owner: string }) => {
   const history = useAccountHistory(owner);
@@ -24,7 +20,7 @@ export const BoughtPanel = ({ owner }: { owner: string }) => {
       <HistoryList
         history={history}
         empty={words.purchases.nothingBought}
-        rows={(read) => read.purchases.flatMap(purchaseRow)}
+        rows={(read) => purchaseRowsOf(read).map(purchaseItem)}
       />
     </AppPanel>
   );
@@ -38,10 +34,7 @@ export const CreditedPanel = ({ owner }: { owner: string }) => {
       <HistoryList
         history={history}
         empty={words.purchases.nothingCredited}
-        rows={(read) => [
-          ...read.credits.flatMap((credit) => creditRow(credit, games)),
-          ...read.redeemed.map(redeemedRow),
-        ]}
+        rows={(read) => creditRowsOf(read, games).map(creditItem)}
       />
     </AppPanel>
   );
@@ -73,76 +66,19 @@ const HistoryList = ({
   return shown.length > 0 ? <ul className="flex flex-col">{shown}</ul> : <AppEmpty icon="backpack" line={empty} />;
 };
 
-const isShopPackId = (packId: string): packId is ShopPackId => (SHOP_PACK_IDS as readonly string[]).includes(packId);
+const purchaseItem = ({ key, icon, title, detail, price, refunded }: PurchaseRow) => (
+  <li key={key} data-purchase={key}>
+    <AppRow
+      lead={<Icon name={icon} size={28} />}
+      title={title}
+      detail={detail}
+      trail={refunded ? <AppChip tone="gold">{words.purchases.refunded}</AppChip> : price}
+    />
+  </li>
+);
 
-const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
-  if (target.kind === "fragments") return target.fragments;
-  const gift = target.gift ? { gift: true as const } : {};
-  if (target.kind === "seal") return { kind: "seal", ...gift };
-  return isShopPackId(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
-};
-
-const purchaseRow = (purchase: AccountPurchase) => {
-  const order = orderOf(purchase);
-  if (order === null) return [];
-  const summary = purchaseSummary(order);
-  return (
-    <li key={purchase.id} data-purchase={purchase.id}>
-      <AppRow
-        lead={<Icon name={summary.icon} size={28} />}
-        title={typeof order !== "number" && order.gift ? words.shop.giftOf(summary.label) : summary.label}
-        detail={`${words.purchases.day(purchase.paidAt)} · ${words.fragmentsPage.rails[purchase.rail]}`}
-        trail={
-          purchase.refunded ? <AppChip tone="gold">{words.purchases.refunded}</AppChip> : formatDollars(purchase.cents)
-        }
-      />
-    </li>
-  );
-};
-
-const gameNameOf = (games: readonly DirectoryGame[], credit: AccountCredit) => {
-  const game = games.find((entry) => entry.chainId === credit.chainId && entry.game_id === credit.gameId);
-  return game ? gameTitle(game) : words.purchases.game(credit.gameId);
-};
-
-const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
-  if (credit.kind === "seal") return { kind: "seal" };
-  if (credit.kind === "pack")
-    return credit.packId && isShopPackId(credit.packId) ? { kind: "pack", packId: credit.packId } : null;
-  return credit.codeKind ? CODE_PURCHASES[credit.codeKind] : null;
-};
-
-const creditFace = (credit: AccountCredit): { icon: IconMeaning; name: string } | null => {
-  if (credit.kind === "fragments") return { icon: "fragment", name: words.fragmentsPage.pack(credit.amount ?? 0) };
-  const target = creditTarget(credit);
-  if (!target) return null;
-  const summary = purchaseSummary(target);
-  return { icon: summary.icon, name: credit.kind === "code" ? words.shop.giftCodeOf(summary.label) : summary.label };
-};
-
-const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]) => {
-  const face = creditFace(credit);
-  if (!face) return [];
-  return (
-    <li key={credit.id} data-credit={credit.id}>
-      <AppRow
-        lead={<Icon name={face.icon} size={28} />}
-        title={face.name}
-        detail={`${credit.label} · ${gameNameOf(games, credit)} · ${words.purchases.day(credit.createdAt)}`}
-      />
-    </li>
-  );
-};
-
-const redeemedRow = (redeemed: AccountHistory["redeemed"][number]) => {
-  const summary = purchaseSummary(CODE_PURCHASES[redeemed.kind]);
-  return (
-    <li key={`redeemed:${redeemed.kind}`} data-redeemed={redeemed.kind}>
-      <AppRow
-        lead={<Icon name={summary.icon} size={28} />}
-        title={summary.label}
-        detail={`${words.purchases.codeRedeemed} · ${words.purchases.day(redeemed.redeemedAt)}`}
-      />
-    </li>
-  );
-};
+const creditItem = ({ key, icon, title, detail }: AccountHistoryRow) => (
+  <li key={key} data-credit={key}>
+    <AppRow lead={<Icon name={icon} size={28} />} title={title} detail={detail} />
+  </li>
+);

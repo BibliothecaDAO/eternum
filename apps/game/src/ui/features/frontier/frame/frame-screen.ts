@@ -18,9 +18,12 @@ const TABLET_RAIL = 380;
 const SIDE_COLUMN = 320;
 const SIDE_RAIL = 64;
 const TODAY_WIDTH = 352;
+const FOOT_WIDTH = 620;
 const TRAY_SHARE = 0.34;
 const PAGE_SHARE = 0.52;
 const TALL_SHARE = 0.72;
+const FLOAT_GAP = 8;
+const FLOAT_END = 2;
 const CROWN_WORDS = 480;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
@@ -93,6 +96,7 @@ const uprightFrame = (look: HudLook, view: FrameView, width: number, height: num
     }),
     column(
       [
+        view.form === "tablet" && drawn(look, view.partIn("lesson"), noticeWidth(view, inner), height),
         drawn(look, view.partIn("notice"), noticeWidth(view, inner), height),
         shown,
         view.layers
@@ -127,9 +131,19 @@ const underBar = (look: HudLook, view: FrameView, width: number, height: number)
   if (today) return today;
   const quest = drawn(look, view.partIn("quest"), width, room);
   return column(
-    [row([watchingChips(view), floatRow(view.float)], { gap: 8, align: "start" }), view.watchingPanel, quest],
+    [
+      row([besideFloat(look, view, width, height), floatRow(view.float)], { gap: FLOAT_GAP, align: "start" }),
+      view.watchingPanel,
+      quest,
+    ],
     { gap: 8 },
   );
+};
+
+const besideFloat = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
+  if (view.form !== "phone") return watchingChips(view);
+  const room = view.float.reduce((left, mark) => left - (mark.width ?? 0) - FLOAT_GAP, width - FLOAT_END);
+  return column([watchingChips(view), drawn(look, view.partIn("lesson"), room, height)], { grow: 1, gap: FLOAT_GAP });
 };
 
 const watchingChips = ({ watching }: FrameView): UiBox =>
@@ -138,9 +152,9 @@ const watchingChips = ({ watching }: FrameView): UiBox =>
 const floatRow = (float: readonly UiNode[]): UiBox | false =>
   float.length > 0 &&
   row(float, {
-    gap: 8,
+    gap: FLOAT_GAP,
     align: "start",
-    pad: [0, 2, 0, 0],
+    pad: [0, FLOAT_END, 0, 0],
     element: { tag: "div", attributes: FRAME_FLOAT_MARK },
   });
 
@@ -169,6 +183,7 @@ const sidewaysFrame = (look: HudLook, view: FrameView, width: number, height: nu
               [
                 view.bar(SIDE_COLUMN, room),
                 shown === null && underBar(look, view, SIDE_COLUMN, room),
+                drawn(look, view.partIn("lesson"), SIDE_COLUMN, room),
                 drawn(look, view.partIn("notice"), SIDE_COLUMN, room),
               ],
               { gap: GAP },
@@ -218,7 +233,8 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const page = drawn(look, view.partIn("page") ?? view.partIn("sheet"), railWidth, railHeight);
   const today = drawn(look, view.partIn("underBar"), TODAY_WIDTH, railHeight);
   const notice = drawn(look, view.partIn("notice"), RAIL, height);
-  const quest = drawn(look, view.partIn("quest"), RAIL, railHeight);
+  const lesson = drawn(look, view.partIn("lesson"), FOOT_WIDTH, height);
+  const quest = drawn(look, view.partIn("quest"), FOOT_WIDTH, railHeight);
   return stack(
     [
       row(
@@ -252,12 +268,11 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
       today && row([today], { width: TODAY_WIDTH, offset: [crownLeft + (crownWidth - TODAY_WIDTH) / 2, top - 6] }),
       view.watchingPanel &&
         row([view.watchingPanel], { width, justify: "end", offset: [-(placesWidth + EDGE), top - 6] }),
-      stack([column([quest ?? notice, view.visit], { gap: COLUMN_GAP, align: "center" })], {
+      stack([column([notice, lesson, quest, view.visit], { gap: COLUMN_GAP, align: "center" })], {
         width,
         height: height - 20,
         justify: "center",
         align: "end",
-        silent: true,
       }),
     ],
     { width, height },

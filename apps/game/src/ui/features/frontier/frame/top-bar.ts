@@ -41,7 +41,7 @@ const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
     ? { icon: 15, plus: 24, pad: 2, side: 8, gap: 4, label: true }
     : width <= SMALL_PHONE
-      ? { icon: 18, plus: 26, pad: 3, side: 10, gap: 4, label: false }
+      ? { icon: 18, plus: 26, pad: 2, side: 10, gap: 4, label: false }
       : { icon: 20, plus: 26, pad: 8, side: 14, gap: 8, label: false };
 
 type BarSizes = ReturnType<typeof barSizes>;

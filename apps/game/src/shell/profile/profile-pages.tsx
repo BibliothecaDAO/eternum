@@ -14,11 +14,10 @@ import {
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { AppButton, AppPanel, AppSetting, AppSkeleton, AppSwitch, AppTabs } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppPanel, AppSkeleton, AppTabs } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
 
-import { setAppMusic, useAppMusic } from "../app-music";
 import { CosmeticsWorkspace, RealmCosmeticsShortcut } from "../cosmetics/cosmetics-page";
 import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { useLayout } from "../frame/layout";
@@ -28,17 +27,12 @@ import { NothingHere } from "../not-found";
 import { nextOf } from "../return-path";
 import { REFERRALS_PATH } from "../referrals/referrals-route";
 import { useRequestSignIn } from "../sign-in/connect";
-import { AccountCard, SignOut } from "./account-card";
-import { DeleteAccount } from "./account-deletion";
-import { DevicesCard } from "./devices-page";
-import { NotificationsCard } from "./notifications";
 import { PayoutWalletPanel } from "./payout-wallet-panel";
 import { BoughtPanel, CreditedPanel, GiftCodesPanel } from "./purchases-panel";
 import { realmsIdOfPlayerKey } from "./player-route";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
 import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
-import { WhatsNewRow } from "../news/whats-new-row";
 import { ProfilePartnerRows } from "../partners/partner-profile";
 
 type HubEntry = ProfileHubTab | "referrals";
@@ -146,35 +140,6 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
           }
         />
       )}
-      {tab === "settings" && (
-        <TwoStacks
-          left={
-            <>
-              <AccountCard session={session} />
-              <div id="devices" className="scroll-mt-4">
-                <AppPanel title={words.profile.devices} icon="monitor" flush>
-                  <DevicesCard />
-                </AppPanel>
-              </div>
-              <AppPanel flush>
-                <AppSetting icon="music" name={words.profile.music} control={<MusicSwitch />} />
-              </AppPanel>
-              <AppPanel flush>
-                <WhatsNewRow />
-              </AppPanel>
-            </>
-          }
-          right={
-            <>
-              <AppPanel title={words.profile.notifications} icon="notifications">
-                <NotificationsCard />
-              </AppPanel>
-              <SignOut />
-              <DeleteAccount email={session.user.email} />
-            </>
-          }
-        />
-      )}
     </div>
   );
   if (!desktop) {
@@ -251,12 +216,7 @@ export const SignedInOnly = ({
   if (identity.status !== "signed-in") return fallback(<SignInCard line={null} verb={words.app.signIn} />);
   if (removed) return fallback(<SignInCard line={words.profile.deviceRemoved} verb={words.app.signIn} />);
   if (identityUsername(identity.session) === null)
-    return fallback(
-      <div className="flex flex-col gap-4">
-        <SignInCard line={null} verb={words.signIn.claimName} />
-        <SignOut />
-      </div>,
-    );
+    return fallback(<SignInCard line={null} verb={words.signIn.claimName} />);
   return account ? children(account, identity.session.user.realmsId) : fallback(<AppSkeleton rows={4} />);
 };
 
@@ -279,9 +239,4 @@ const SignInCard = ({ line, verb }: { line: string | null; verb: string }) => {
       </div>
     </AppPanel>
   );
-};
-
-const MusicSwitch = () => {
-  const on = useAppMusic();
-  return <AppSwitch label={words.profile.music} checked={on} onChange={setAppMusic} />;
 };

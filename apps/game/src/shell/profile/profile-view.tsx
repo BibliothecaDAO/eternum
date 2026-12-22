@@ -45,7 +45,7 @@ const useCardProfile = (account: string, own: boolean) => {
 
 const HISTORY = 8;
 
-const useSeasonStanding = (account: string, own: boolean) => {
+export const useSeasonStanding = (account: string, own: boolean) => {
   const games = useDirectory().data?.games ?? [];
   const season = chooseSeason(games, true);
   const aspectSeason = isAspectSeason(season);
@@ -58,7 +58,7 @@ const useSeasonStanding = (account: string, own: boolean) => {
   return { season, standing, field: entries?.length, order: standingOrder, aspect, home: home?.name ?? null };
 };
 
-type SeasonStanding = ReturnType<typeof useSeasonStanding>;
+export type SeasonStanding = ReturnType<typeof useSeasonStanding>;
 
 export const useOwnSeasonStanding = (account: string) => {
   const standing = useSeasonStanding(account, true);

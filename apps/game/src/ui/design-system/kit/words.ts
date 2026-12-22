@@ -1048,6 +1048,7 @@ const TRIUMPH_WORDS = {
 } as const;
 const ALTAR_CHARGE = `${DEEP} Altar charge`;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
+const raceProgress = (height: number) => `${formatExact(height)} Progress`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
@@ -1056,7 +1057,8 @@ const SEASON_BOARD_WORDS = {
   altar: ALTAR_CHARGE,
   altarCharge,
   altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
-  goal: (height: number) => `Goal: ${formatExact(height)}`,
+  progress: raceProgress,
+  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1509,7 +1511,7 @@ const SHOP_WORDS = {
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
-  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
+  tabs: { featured: "Featured", packs: SHOP_PACKS, items: "Items", gifts: SHOP_GIFTS },
   fragmentsHeading: sharedWords.fragments.other,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
@@ -2015,6 +2017,18 @@ const PURCHASES_WORDS = {
   codeRedeemed: "Code redeemed",
   game: (gameId: number) => `Game ${formatExact(gameId)}`,
   day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
+} as const;
+
+const HALL_WORDS = {
+  title: "Great Hall",
+  tabs: { you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
+  tabsLabel: "Great Hall sections",
+  inTheRace: "in the race",
+  thisSeason: `Your ${REALM} this season`,
+  online: "Online",
+  sendLords: `Send ${sharedWords.lords}`,
+  noRealm: `No ${REALM} this season`,
+  signIn: "Sign in to see your Great Hall.",
 } as const;
 
 const PROFILE_WORDS = {
@@ -3199,6 +3213,7 @@ const en = {
   castleUpgrade: CASTLE_UPGRADE_WORDS,
   events: EVENTS_WORDS,
   settings: SETTINGS_WORDS,
+  back: "Back",
   exit: EXIT,
   signInWord: SIGN_IN,
   explore: EXPLORE,
@@ -3366,6 +3381,7 @@ const en = {
   season: SEASON_WORDS,
   purchases: PURCHASES_WORDS,
   profile: PROFILE_WORDS,
+  hall: HALL_WORDS,
   accountDeletion: ACCOUNT_DELETION_WORDS,
   wallet: WALLET_WORDS,
   value: VALUE_WORDS,

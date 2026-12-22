@@ -20,7 +20,7 @@ import { ActionRefusedError, formatDuration, rankedText } from "@bibliothecadao/
 import { oathName } from "./army/oath-details";
 import { readArmyRelics } from "./relics/army-relics";
 import { relicRankedName } from "./relics/relic-catalog";
-import type { UnitRelicBoost } from "./troops/unit-details-popover";
+import type { UnitRelicBoost } from "./troops/unit-details";
 
 export function readArmyTransferLoadout(store: NativeFactStore, game_id: number, explorer_id: number, now: number) {
   const progress = store.get("ArmyProgress", { game_id, explorer_id });

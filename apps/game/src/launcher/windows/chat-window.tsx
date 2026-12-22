@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
-import { useAppChatRooms, useChatPage, useChatShown } from "@/shell/chat/app-chat-place";
+import { useAppChatRooms, useChatShown } from "@/shell/chat/app-chat-place";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { button, emptyState, loadingRows } from "@/three/ui/ui-kit";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -24,7 +24,6 @@ const PlayerChat = ({ onClose }: { onClose: () => void }) => {
   const rooms = useAppChatRooms();
   const { showRoom, showMessages } = useRealtimeChatActions();
   const { view, zoneId, conversation, strayRoom } = useShownPlace(rooms);
-  useChatPage();
   useChatShown();
   useEffect(() => {
     if (strayRoom && rooms[0]) showRoom(rooms[0].zoneId);

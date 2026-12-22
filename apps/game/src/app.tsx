@@ -10,24 +10,20 @@ import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { PlacePage } from "./launcher/place-page";
 import { ISLANDS_PATH } from "./launcher/places-route";
+import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { usePageBeneath } from "./launcher/windows/page-beneath";
 import { SceneRoute } from "./scene-route";
 import { PwaInstallRuntime } from "./pwa/pwa-install-control";
 import { appQueryClient } from "./runtime/query-client";
 import { AppShell } from "./shell/app-shell";
-import { WhatsNewPage } from "./shell/news/news";
-import { ChatPage } from "./shell/chat/chat-page";
 import { IS_DEV_ENVIRONMENT } from "./shell/frame/environment";
 import { NotFoundPage } from "./shell/not-found";
-import { PlayerPage, ProfilePage, SettingsRedirect } from "./shell/profile/profile-pages";
+import { SettingsRedirect } from "./shell/profile/profile-pages";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";
 import { ResultsPage } from "./shell/season-tab/results-page";
-import { SeasonPage } from "./shell/season-tab/season-page";
 import { SharedLinkPage } from "./shell/share/shared-link-page";
-import { FragmentsPage } from "./shell/shop/fragments-page";
-import { CosmeticsPage } from "./shell/cosmetics/cosmetics-page";
-import { ReferralsPage } from "./shell/referrals/referrals-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
@@ -69,16 +65,14 @@ export const appRoutes = (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}
       <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
-      <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+      <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
       <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
+      <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
       <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-      <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
-      <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-      <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-      <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
+      <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+      <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
+      <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
       <Route
         path={SHELL_ROUTE_PATHS.terms.slice(1)}
         element={
@@ -150,6 +144,8 @@ export const appRoutes = (
  */
 export type AppShellModalKind = "sign-in";
 
+const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
+
 function App() {
   useKeyboardInset();
   return (
@@ -157,7 +153,8 @@ function App() {
       <QueryClientProvider client={appQueryClient}>
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
-        <Routes>{appRoutes}</Routes>
+        <AppPages />
+        <AddressedWindow />
         <ConnectFlow />
       </QueryClientProvider>
     </BrowserRouter>

@@ -30,7 +30,6 @@ import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { appQueryClient } from "@/runtime/query-client";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
-import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
@@ -45,7 +44,7 @@ import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { ResultsPage } from "../season-tab/results-page";
-import { SeasonPage } from "../season-tab/season-page";
+import { PlacePage } from "@/launcher/place-page";
 import { raceDeedsKey, type RaceDeeds } from "../season-tab/race-home";
 import {
   LAB_CHAIN,
@@ -93,7 +92,6 @@ import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, La
 import { answerLabChat } from "./lab-chat";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
-import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import {
   seasonRewardLedgerKey,
@@ -146,13 +144,11 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
       <SeasonRewardProvider>
         <Routes>
           <Route index element={<PlayPage />} />
-          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+          <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
           <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
           <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
-          <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
-          <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
           <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
@@ -404,9 +400,9 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { id: 3, name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { id: 2, name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { id: 1, name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
+  { id: 3, realmsId: "friend-3", name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  { id: 2, realmsId: "friend-2", name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
+  { id: 1, realmsId: "friend-1", name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
 
 const LAB_LEADER_BANDS = [40, 7, 0];

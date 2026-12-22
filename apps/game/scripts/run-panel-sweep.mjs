@@ -125,7 +125,7 @@ function dismissTutorial(browser) {
   browser.read(`JSON.stringify((() => {
     const skip = [...document.querySelectorAll("button")].find((button) =>
       /skip|dismiss|close/i.test((button.getAttribute("aria-label") || button.textContent || "").trim()) &&
-      button.closest("[data-opening-notice]")
+      button.closest("[data-tutorial-dock], [data-site-alert-offer]")
     );
     if (skip) { skip.click(); return true; }
     return false;
