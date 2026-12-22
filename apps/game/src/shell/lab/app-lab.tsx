@@ -33,9 +33,9 @@ import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
+import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "@/launcher/places-route";
-import { SharedLinkPage } from "../share/shared-link-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { SettingsRedirect } from "../profile/settings-redirect";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -161,7 +161,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="window/:name" element={<LabWindow />} />
           <Route path="connect/:step" element={<LabConnect />} />
           <Route path="doorway/:state" element={<LabDoorway />} />
-          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
+          <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<LinkPlace />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="pay/:state" element={<LabPay />} />

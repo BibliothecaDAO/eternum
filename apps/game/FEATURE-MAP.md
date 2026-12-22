@@ -421,27 +421,14 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   mode holding something of yours. Blitz: **Results**. Eternum: when it opens.
 - A read that fails (the season's calendar, your results) says so with **Try again**; the games that answered stay
   usable.
-- Before the season: while the season calendar's Frontier phase has not started, no non-rehearsal Frontier season leads
-  Play, and every read answered, Play renders one unified pre-season screen on Frontier's painting for both signed-out
-  and signed-in players. Its hero shows Frontier's lockup, the UTC opening date pill, a live ticking 4-box countdown
-  (`DAYS : HOURS : MIN : SEC`, `role="timer"` with **Starts in …**), and when a rehearsal is listed in the directory, a
-  callout showing that rehearsal's live status or start clock, its name, and one gold CTA **Play <rehearsal>** /
-  **Resume <rehearsal>** (signed out opens sign-in into that game with **Free to play**; any additional rehearsals
-  appear as secondary cards beside it). Without a rehearsal, signed-out visitors get one gold verb **Pre-register** with
-  **Free to play**. The hero also counts the players pre-registered for the calendar's season, signed in or out. Beside
-  the hero (below on phone), **Pre-register for Season N** is the pick itself: an Aspect and Order, changed any time
-  before that season opens (`/api/order-intent`, kept per season), from a 2x2 grid showing member counts, **Your pick**
-  plus the chosen Order on the active tile, and an invited Aspect first tagged **<name> invited you**; one tile is
-  preselected: the kept Aspect, else the invite's, else the Aspect with the fewest members (`leastJoinedAspect`, a tie
-  to the catalog's first); clicking an Aspect opens sign-in when signed out or the Order picker window (**Choose your
-  Order**, **Play as <Order's name>**, with **Try again** on failure and graceful refresh if the server locks the Aspect
-  with `409 aspect_chosen` once the season starts) when signed in. An inline **Invite friends** strip inside that card
-  shows the friend ticket rule, copies your own invite link (**Copy link**, signed in) and opens Referrals. **Prizes**
-  lists the ticket rule and each level's prizes with their pictures (`src/shell/play/preregistration-prizes.ts`) and
-  links **Rules** (`/pre-registration`). Results still to open stand below it. **Season 1 Rewards** shows the Aspect
-  LORDS pool rule and, for signed-in players, a compact collapsible **Have an Ancient Seal code? Apply** disclosure
-  (`/api/seal-code` with a secondary submit button; once held, a quiet **Your Ancient Seal is held** pill). Operator
-  codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason` (signed out),
+- Before the season (`/next-season`, from the islands' **Enter** while the calendar's Frontier phase has not started):
+  the sealed gate, with the opening date, a live countdown, the players pre-registered, the four Aspects with their
+  members, **Pre-register**, **Win a Realms NFT** (every prize level, then **Rules**) and **Have a code?**. Pre-register
+  or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick can change until the
+  season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its gold button is
+  **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first for everyone; a
+  Season 1 player's unopened results stand beside it as **Season 1 · Results** (`/lab/app/preseason-returning/islands`).
+  Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out),
   `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
   redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
   `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
@@ -1270,10 +1257,11 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - **Season**: each Aspect's place, height and worth in LORDS (shown only), every player's Glory on one board, and
   **Invite friends**, which opens Referrals. A friend who opens the link is offered the sharer's Aspect first when
   founding (the one they play in the season game, else the one they picked before it); with neither, the friend picks.
-- An invite's landing (`/s/<code>`): **<name> invites you**, **Join <Aspect>** with its four Orders' crests and members,
-  "Members of one Aspect never fight each other." and the Order the sharer kept; before the season **Starts in …** and,
-  signed out, **Create your Realm**. Lab: `/lab/app/preseason-invited/s/MRGHT234`; proof:
-  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening`.
+- An invite's landing (`/s/<code>`) is the launcher itself. In a season: the visitor's home, a card with **<name>
+  invites you**, **Join <Aspect>**, its four Orders and members, and what both players earn; **Play** alone, which signs
+  in and creates the Realm with that Aspect picked. Before the season: the gate, with **<name> invited you to <Aspect>**
+  and that Aspect lit. A shared day names who shared it; a link that is not valid says so over the usual home. Lab:
+  `/lab/app/first-visit/s/MRGHT234` and `/lab/app/preseason-invited/s/MRGHT234`.
 - Select a Deep site to see its garrison slots, troop loss per tick and remaining ticks. An army of the player's Aspect
   is drawn as an ally on the map. At the day turn, an open site card stays in place. Its footer shows the loading and
   settling states while orders are withheld.

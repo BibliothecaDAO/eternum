@@ -23,6 +23,7 @@ const settlement = vi.hoisted(() => ({
 const GAME = { chainId: "0x5245414c4d53", gameId: 8 };
 const FOUNDED_HOME = "orh Kulh";
 const HELD_REALMS = "/api/value/held-realms";
+const REGISTER = `/api/value/realm-entry?chainId=${GAME.chainId}`;
 
 vi.mock("@/hooks/context/identity-session", async (original) => {
   const identity = await original<typeof import("@/hooks/context/identity-session")>();
@@ -162,6 +163,7 @@ const relay = (holdings: () => Response | Promise<Response>) => {
   const registered: unknown[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (url === HELD_REALMS) return holdings();
+    if (url !== REGISTER) return Response.json({});
     settlement.order.push("register");
     registered.push(JSON.parse(String(init.body)));
     return Response.json({});
@@ -175,8 +177,8 @@ const signIn = (address: string | null) => {
 
 it("walks a spectator to the gate before any head, without reading the chain clock", async () => {
   useChainTimeStore.setState({ nowMs: null });
-  const { page } = await openEntry({ spectating: true });
-  expect(page.textContent).toContain(words.doorway.entering);
+  const { address } = await openEntry({ spectating: true });
+  await settled(() => expect(address()).toBe(`/g/${GAME.chainId}/${GAME.gameId}/map?spectate=true`));
   expect(useChainTimeStore.getState().nowMs).toBeNull();
   expect(() => getBlockTimestamp()).toThrow("Chain time is not known yet");
 });
@@ -202,6 +204,7 @@ it("lets a refused Realm claimant found with another Realm", async () => {
   const sent: unknown[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (url === HELD_REALMS) return held(711, 712);
+    if (url !== REGISTER) return Response.json({});
     const { realmId } = JSON.parse(String(init.body));
     sent.push(realmId);
     return realmId === 711
@@ -310,6 +313,7 @@ it("says the realm is being created until the founding answers, and takes no sec
   let registrations = 0;
   vi.stubGlobal("fetch", async (url: string) => {
     if (url === HELD_REALMS) return held(711);
+    if (url !== REGISTER) return Response.json({});
     registrations += 1;
     await new Promise<void>((resolve) => (answer = resolve));
     return Response.json({});

@@ -34,7 +34,6 @@
   "src/shell/profile/signed-in-only.test.tsx",
   "src/shell/profile/you-page.test.tsx",
   "src/shell/profile/you-signed-in.test.tsx",
-  "src/shell/share/shared-link-page.test.tsx",
   "src/shell/shop/fragments-page.test.tsx",
   "src/shell/unavailable-games.test.tsx",
   "src/ui/features/debug/kit-lab/style-sheet-lab.test.tsx",

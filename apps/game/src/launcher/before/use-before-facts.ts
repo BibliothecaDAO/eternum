@@ -15,6 +15,8 @@ import { countdownParts, words } from "@/ui/design-system/kit/words";
 
 import { useKeptOrder } from "../aspects/use-kept-order";
 import { ISLANDS_PATH } from "../places-route";
+import { gateInviteOf, offerOf } from "../invite/invite-facts";
+import { useOpenedLink } from "../invite/use-opened-link";
 import type { BeforeFacts } from "./before-screen";
 
 const firstRehearsal = (items: readonly PlayItem[]): PlayItem | null =>
@@ -24,9 +26,14 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const { opening, board, gaps, now, signedIn, sessionStatus } = usePlayFacts();
+  const link = useOpenedLink();
+  const shared = link.status === "open" ? link.shared : null;
   const signIn = sessionStatus === "anonymous" ? () => requestSignIn() : null;
-  const { choice, window, isKept, registered, ask, failure, inviteRetry } = useKeptOrder(signIn);
-  const known = board !== undefined && gaps.every(({ kind }) => kind === "failed");
+  const { choice, window, isKept, registered, ask, failure, inviteRetry } = useKeptOrder(
+    signIn,
+    shared && offerOf(shared),
+  );
+  const known = !gaps.some(({ service, kind }) => service === "season" && kind === "pending");
   if (!opening) return { known, screen: null, window };
 
   const hasPrizes = opening.season === PREREGISTRATION.season;
@@ -41,13 +48,17 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
     registered: registered === null ? null : words.preseason.count(registered),
     left: countdownParts(opening.startsAt - now),
     clock: countdownLine("starts", opening.startsAt, now),
-    aspects: choice,
+    invite: isKept ? null : gateInviteOf(choice.offered, shared),
+    isLinkUnknown: link.status === "unknown",
+    aspects: { ...choice, offered: null },
     opens: words.countdown.opens(words.formatUtcOpening(opening.startsAt, now)),
     isRegistered: isKept,
     line: isKept ? (hasPrizes ? words.preseason.friendTicket : null) : words.preseason.line,
     failure: failure
       ? { line: failureLine("season"), retry: failure.retry }
-      : inviteRetry && { line: words.aspectStep.inviteUnread, retry: inviteRetry },
+      : link.status === "failed"
+        ? { line: failureLine("identity"), retry: link.retry }
+        : inviteRetry && { line: words.aspectStep.inviteUnread, retry: inviteRetry },
     lead: isKept
       ? { word: words.referrals.invite, href: REFERRALS_PATH, press: () => navigate(REFERRALS_PATH) }
       : { word: words.preseason.register, note: words.countdown.free, press: ask },
