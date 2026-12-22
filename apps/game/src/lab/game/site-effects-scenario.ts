@@ -7,7 +7,6 @@ import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-/** A camp on a day of the Hunter's Boon and the Warrior's Bane, read through the production card and map plates. */
 export function siteEffectsScenario(): LabScenario {
   const scenario = spireScenario();
   const { store } = scenario;

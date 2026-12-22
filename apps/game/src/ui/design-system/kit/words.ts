@@ -799,7 +799,6 @@ const DEEP_WORDS = {
   /** The map's order on a Deep site beside the army: its card then offers the site's own verb. */
   order: "Open site",
 } as const;
-/** The day's banner: today's quest, its count and reward, and today's Boons and Banes. */
 const QUEST_BONUS_HOLDERS = {
   seal: sharedWords.ancientSeal,
   wonder: `Wonder ${REALM}`,
