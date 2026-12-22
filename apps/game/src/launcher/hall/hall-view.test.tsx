@@ -49,6 +49,7 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { nonEmpty } from "@/testing/non-empty";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
@@ -345,7 +346,7 @@ const PAST_BLITZ = {
 it("names no Blitz on any tab of a player who never played one", async () => {
   reads.games = [LIVE_SEASON];
   const { page } = await openHall();
-  for (const tab of page.querySelectorAll('[role="tab"]')) {
+  for (const tab of nonEmpty([...page.querySelectorAll('[role="tab"]')])) {
     await press(page, tab.textContent!);
     expect(shownTab(page)).toBe(tab.textContent);
     expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
