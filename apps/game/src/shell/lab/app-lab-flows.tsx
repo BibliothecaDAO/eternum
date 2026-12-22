@@ -15,7 +15,6 @@ import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
 import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
-import { PlayPage } from "../play/play-page";
 import { PageAddress } from "../frame/page-address";
 import { DayCard, type SharedDay } from "../share/day-card";
 import { cardTextFaults, type TextFault } from "./share-card-overlaps";
@@ -217,7 +216,7 @@ export const LabShareCards = () => {
 
 export const LabDayShare = () => (
   <PageAddress.Provider value="/">
-    <PlayPage />
+    <PlacePage name="home" />
     <div data-hud-mode="frontier">
       <DayShareSheet shared={LAB_SHARED_DAY} onClose={noop} />
     </div>
@@ -242,7 +241,7 @@ export const LabPartnerCheck = () => {
   if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <NotFoundPage />;
   return (
     <PageAddress.Provider value="/">
-      <PlayPage />
+      <PlacePage name="home" />
       <PartnerCheckCard
         Card={StandingPopupCard}
         partner="clash-of-coins"

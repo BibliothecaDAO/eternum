@@ -26,7 +26,7 @@ import { resultsHref } from "@/shell/season-tab/results-link";
 import { type FoundingChoice, RealmFounding } from "@/launcher/founding/realm-founding";
 import { useHeldHomes } from "@/launcher/founding/held-homes";
 import { AnotherRealm, GateHold } from "@/launcher/gate/gate-hold";
-import { toPaddedFeltAddress } from "./doorway/doorway-realm";
+import { toPaddedFeltAddress } from "./player-felt";
 import { doorwayView } from "./doorway/doorway-view";
 import { useEntryStalled } from "./doorway/entry-stall";
 

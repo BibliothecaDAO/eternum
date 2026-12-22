@@ -5,7 +5,6 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { RealmNumberPicker } from "@/ui/features/game-entry/realm-number-picker";
 import { StructureEditPopup } from "@/ui/features/world/components/structure-edit-popup";
 import { buildingCounts } from "@/ui/features/frontier/build/build-fixture";
 import { BuildSheet } from "@/ui/features/frontier/build/build-sheet";
@@ -203,10 +202,6 @@ const SURFACES: Record<string, { name: string; draw: () => ReactNode }> = {
         <SettingsPanel />
       </div>
     ),
-  },
-  "realm-number": {
-    name: "Realm number",
-    draw: () => <RealmNumberPicker value="1234" onChange={() => undefined} disabled={false} />,
   },
 };
 
