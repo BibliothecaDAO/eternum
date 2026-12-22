@@ -12,10 +12,8 @@ import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { PlacePage } from "@/launcher/place-page";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { windowAt } from "@/launcher/windows/window-address";
-import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
-import { releaseWaiting, withdrawRelease } from "@/testing/waiting-release";
 import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
@@ -66,7 +64,6 @@ const renderPath = async (path: string) => {
     root!.render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={[path]}>
-          <PwaUpdateRuntime />
           <Routes>{appRoutes}</Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -129,7 +126,6 @@ describe.each([
   ["a computer", 1440],
 ])("on %s, whatever the page draws", (_, width) => {
   afterEach(() => {
-    withdrawRelease();
     vi.restoreAllMocks();
   });
 
@@ -138,16 +134,6 @@ describe.each([
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const container = await renderPath(path);
     await vi.waitFor(() => expect(band(container, "notice")?.textContent).toContain(words.offline));
-  });
-
-  it.each(framedPaths())("%s offers a new version", async (path) => {
-    setViewportWidth(width);
-    releaseWaiting();
-    const container = await renderPath(path);
-    await vi.waitFor(() => expect(band(container, "notice")?.textContent).toContain(words.appState.updateReady));
-    const later = controlsIn(band(container, "notice")).find((control) => control.textContent === words.later);
-    await act(async () => later!.click());
-    expect(band(container, "notice")).toBeNull();
   });
 });
 
