@@ -3129,6 +3129,21 @@ const HOLDINGS_WORDS = {
   buildingSlots: (occupied: number | null, total: number | null) => `Building slots ${occupied} of ${total}`,
 } as const;
 
+const LAUNCHER_HOME_WORDS = {
+  games: "Games",
+  skins: "Skins",
+  place: (rank: number) => `${formatOrdinal(rank)} in the race`,
+  questDone: (objective: string, done: number, asked: number) =>
+    `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
+  questReward: "Labor and Essence",
+  claimFailed: "Could not claim. Try again.",
+  go: "Go",
+  prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
+  prizeReady: "Your prize is ready",
+  prizeOnTheWay: "Your prize is on the way",
+  gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
+} as const;
+
 const en = {
   untrained: UNTRAINED,
   left: LEFT,
@@ -3366,6 +3381,7 @@ const en = {
   heldRealmsUnreadable: HELD_REALMS_UNREADABLE,
   invalidRealmNumber: INVALID_REALM_NUMBER,
   homeStep: HOME_STEP_WORDS,
+  launcherHome: LAUNCHER_HOME_WORDS,
   poolNotPublished: POOL_NOT_PUBLISHED,
   seasonPrizes: SEASON_PRIZES,
   prizeUnheld: PRIZE_UNHELD,

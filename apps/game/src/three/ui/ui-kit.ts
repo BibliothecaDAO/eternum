@@ -382,6 +382,8 @@ export const {
   plate,
   price,
   tip,
+  plate,
+  price,
   posterAt,
   posterSheet,
   litIcon,

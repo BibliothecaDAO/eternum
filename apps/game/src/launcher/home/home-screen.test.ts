@@ -1,0 +1,134 @@
+import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { UiView } from "@/three/ui/ui-view";
+import { words } from "@/ui/design-system/kit/words";
+
+import { type HomeHappenings, homeNewsOf, prizeLineOf } from "./home-news";
+import { type HomeFacts, homeScreen } from "./home-screen";
+
+const SIZES = [
+  { width: 360, height: 740, phone: true },
+  { width: 390, height: 844, phone: true },
+  { width: 1440, height: 900, phone: false },
+] as const;
+const home = words.launcherHome;
+
+let view: UiView;
+let surface: HTMLElement;
+const follow = vi.fn();
+const claim = vi.fn();
+const go = vi.fn();
+
+const QUIET: HomeHappenings = { attack: null, prize: null, quest: null };
+const QUEST = { objective: "Clear sites", progress: 3, target: 3, standing: "ready", claim } as const;
+const FACTS: HomeFacts = {
+  player: { name: "Maelis", portraitUrl: "/maelis.png", rank: 12 },
+  purse: { lords: "320", fragments: "1.2k" },
+  signIn: null,
+  news: null,
+  failure: null,
+  play: { note: home.gameDay(sharedWords.gameModeNames.frontier, 12), href: "/islands" },
+  doors: [
+    { icon: "ship", word: home.games, href: "/islands" },
+    { icon: "crown", word: words.desktopAppPlace.season, href: "/season" },
+    { icon: "chat", word: words.chat.chat, href: "/chat", count: 3 },
+    { icon: "realm-3", word: home.skins, href: "/cosmetics" },
+    { icon: "shop", word: words.desktopAppPlace.shop, href: "/shop" },
+  ],
+  settings: { icon: "settings", word: words.profile.settings, href: "/profile#settings" },
+  walletHref: "/profile#wallet",
+  shopHref: "/shop",
+  profileHref: "/profile",
+  follow,
+};
+
+const stand = (facts: Partial<HomeFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
+  Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
+  view.show(() => homeScreen({ ...FACTS, ...facts }, screen));
+};
+const links = () => [...surface.querySelectorAll("a")].map((link) => link.getAttribute("href"));
+const press = (word: string) =>
+  [...surface.querySelectorAll("button")].find((each) => each.textContent === word)!.click();
+
+beforeEach(() => {
+  giveTestPageAnInterfaceSurface();
+  surface = document.createElement("div");
+  document.body.append(surface);
+  view = new UiView(surface, VIEW_STYLE);
+});
+afterEach(() => {
+  view.dispose();
+  surface.remove();
+  vi.clearAllMocks();
+});
+
+it.each(SIZES)("shows every word whole at $width wide, in its fullest state", (screen) => {
+  const player = { ...FACTS.player!, rank: 1_240 };
+  stand(
+    { player, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf({ ...QUIET, quest: QUEST }) },
+    screen,
+  );
+  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
+it("gives the whole line of the race where it fits, and the rank alone where it does not", () => {
+  stand({});
+  expect(surface.textContent).toContain(home.place(12));
+  stand({ player: { ...FACTS.player!, rank: 1_240 }, purse: { lords: "99.9K", fragments: "99.9K" } }, SIZES[0]);
+  expect(surface.textContent).not.toContain(home.place(1_240));
+  expect(surface.textContent).toContain(formatOrdinal(1_240));
+});
+
+it("opens the wallet from the LORDS a phone shows, and Settings from its own door", () => {
+  stand({});
+  expect(links()).toEqual(expect.arrayContaining(["/profile#wallet", "/profile#settings", "/islands"]));
+});
+
+it("gives a visitor Sign in, with no purse, no place in the race and no news", () => {
+  const signIn = vi.fn();
+  stand({ player: null, purse: null, signIn });
+  press(words.app.signIn);
+  expect(signIn).toHaveBeenCalledOnce();
+  expect(links()).not.toContain("/profile#wallet");
+});
+
+it("claims a finished quest from home, and cannot be pressed again while it is on its way", () => {
+  stand({ news: homeNewsOf({ ...QUIET, quest: QUEST }) });
+  press(words.dayBanner.claim);
+  expect(claim).toHaveBeenCalledOnce();
+  stand({ news: homeNewsOf({ ...QUIET, quest: { ...QUEST, standing: "claiming" } }) });
+  press(words.dayBanner.claiming);
+  expect(claim).toHaveBeenCalledOnce();
+});
+
+it("offers the claim again when it could not be sent", () => {
+  const news = homeNewsOf({ ...QUIET, quest: { ...QUEST, standing: "failed" } });
+  expect(news).toMatchObject({ line: home.claimFailed, action: { word: words.dayBanner.claim, busy: undefined } });
+});
+
+it("tells an attack before a prize, and a prize before the quest", () => {
+  const attack = { kind: "guard-attacked", siteName: "Altar of the Traveller", go } as const;
+  const prize = { seasonTitle: "Season 2", line: home.prize("240"), open: vi.fn() };
+  expect(homeNewsOf({ attack, prize, quest: QUEST })).toMatchObject({
+    title: sharedWords.alerts.settings["guard-attacked"],
+    line: attack.siteName,
+    danger: true,
+  });
+  expect(homeNewsOf({ attack: null, prize, quest: QUEST })?.line).toBe(prize.line);
+  stand({ news: homeNewsOf({ attack, prize, quest: QUEST }) });
+  press(home.go);
+  expect(go).toHaveBeenCalledOnce();
+});
+
+it("names a prize's amount once paid, and says it is ready only when the player can act on it", () => {
+  const season = { seasonTitle: "Season 2" };
+  const paid = { ...season, status: "paid", lords: 240n * 10n ** 18n, wallet: "0x1", transactionUrl: null } as const;
+  expect(prizeLineOf(paid)).toBe(home.prize("240"));
+  expect(prizeLineOf({ ...season, status: "waiting", deadline: 9, secondsLeft: 9, urgent: true })).toBe(
+    home.prizeReady,
+  );
+  expect(prizeLineOf({ ...season, status: "unposted", wallet: null })).toBe(home.prizeOnTheWay);
+});

@@ -6,6 +6,10 @@
   color: #dce3df;
   color-scheme: dark;
 }
+
+html[data-screen-holder="place"] .lab-app {
+  background: none;
+}
 .lab-app[data-capture="true"] {
   --lab-viewport-height: 100dvh;
 }

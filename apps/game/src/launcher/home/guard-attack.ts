@@ -58,6 +58,7 @@ export const guardAttacksOn = (battles: readonly HeraldHistoryEvent[], player: s
   battles
     .map(attackOf)
     .filter(({ defender, garrison }) => garrison !== 0n && defender === BigInt(player))
+    .map(({ kind, siteId, at, x, y }) => ({ kind, siteId, at, x, y }))
     .toSorted((left, right) => right.at - left.at);
 
 export const attackedSiteOf = (

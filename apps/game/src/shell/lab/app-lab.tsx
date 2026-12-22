@@ -33,13 +33,9 @@ import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { NotFoundPage } from "../not-found";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
-import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
-import { FragmentsPage } from "../shop/fragments-page";
-import { CosmeticsPage } from "../cosmetics/cosmetics-page";
-import { ReferralsPage } from "../referrals/referrals-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
-import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
+import { SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { directTargetCents } from "../shop/fragment-payment";
 import type { ShopPackId } from "@bibliothecadao/eternum/game-client";
@@ -67,6 +63,8 @@ import {
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
   LAB_SCREENS,
+  LAB_SEASON_HISTORY,
+  LAB_SEASON_ROWS,
   LAB_SESSION,
   LAB_GLOBAL_CHAT,
   LAB_EMAIL_CODE,
@@ -143,12 +141,12 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
     <PageAddress.Provider value={`/${page}`}>
       <SeasonRewardProvider>
         <Routes>
-          <Route index element={<PlayPage />} />
+          <Route index element={<PlacePage name="home" />} />
           <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<PlacePage name="season" />} />
           <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
+          <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<PlacePage name="hall" />} />
           <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
+          <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlacePage name="hall" />} />
           <Route path={SHELL_ROUTE_PATHS.terms.slice(1)} element={<TermsPage />} />
           <Route path={SHELL_ROUTE_PATHS.privacy.slice(1)} element={<PrivacyPage />} />
           <Route path={SHELL_ROUTE_PATHS["account-delete"].slice(1)} element={<AccountDeletionPage />} />
@@ -161,9 +159,9 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
           <Route path="partner/:state" element={<LabPartnerCheck />} />
-          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
-          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<PlacePage name="skins" />} />
+          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<PlacePage name="hall" />} />
+          <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<PlacePage name="shop" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </SeasonRewardProvider>
@@ -371,8 +369,10 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
   const network = window.fetch.bind(window);
   let boardReads = 0;
   const shard = { url: "https://lab.invalid", chainId: LAB_CHAIN, games: LAB_SCREENS[screen].games };
+  const history = LAB_SEASON_HISTORY[screen];
   const answers: Record<string, (url: URL) => Response> = {
-    "/api/directory": () => json({ shard: field === null ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
+    "/api/directory": () =>
+      json({ shard: field === null && !history ? shard : { ...shard, manifest: LAB_SHARD_MANIFEST } }),
     // The player's own finished Blitz.
     "/api/directory/history": () =>
       json({
@@ -390,6 +390,11 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
       return json({ realms: held.map(({ realmId }) => realmId), held });
     },
   };
+  if (history) {
+    answers["/games/1/snapshot"] = () => json(LAB_SEASON_ROWS);
+    answers["/games/1/history"] = () =>
+      json({ complete_through_block: 1, items: history, limit: history.length, next_cursor: null });
+  }
   if (field !== null) answers["/games/1/leaderboard"] = () => json(labFrontierBoard(field, boardReads++));
   window.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
