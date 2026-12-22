@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,7 +114,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     });
     armies.setLabel({ entityId: 2, position: new Vector3(3, 0, 0), plate: army });
     frame();
-    // At rest, its token: the species' portrait and the guard's count, no tier chip; the army's token keeps its tier.
     const beastToken = faceIn(label("structure:1"));
     expect(beastToken.textContent).toBe("2,800");
     expect(beastToken.getAttribute("aria-label")).toBe(`${words.combatMark.blade}, Wyvern 2,800`);
@@ -139,9 +137,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(sizeOf("army:1").width).toBeLessThan(120);
   });
 
-  /** A world point on the ground the camera projects to this height on the 800 × 600 view (by bisection). */
   const groundAtScreenY = (screenY: number) => {
-    // Projecting needs the camera's matrices, which a layer's frame would otherwise update first.
     camera.updateMatrixWorld();
     let [near, far] = [12, -40];
     for (let step = 0; step < 40; step += 1) {
@@ -153,7 +149,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     return (near + far) / 2;
   };
 
-  /** A ground point the camera projects to this point of the 800 × 600 view. */
   const groundAt = (screenX: number, screenY: number) => {
     const z = groundAtScreenY(screenY);
     const unit = new Vector3(1, 0, z).project(camera).x * 400 - new Vector3(0, 0, z).project(camera).x * 400;
@@ -165,7 +160,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   };
   const gapBetween = (a: Box, b: Box) =>
     Math.max(a.x - b.x - b.width, b.x - a.x - a.width, a.y - b.y - b.height, b.y - a.y - a.height);
-  /** Each kept label genuinely readable: shown, opaque (not the transparent yielding rule), clear of every other box. */
   const expectReadable = (kept: string[], others: Box[]) => {
     for (const key of nonEmpty(kept)) {
       expect([key, isShown(key)]).toEqual([key, true]);
@@ -180,8 +174,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   ])(
     "keeps the own armies and the army in battle readable %s: at rest, one selected (resting, ringed), hovered, with the order line",
     (_where, screenY) => {
-      // Four things on neighbouring tiles, about 30px apart on screen as hexes stand at the farthest zoom: two of the
-      // player's armies, an enemy army in battle, and a neutral camp between the first two.
       const armies = layer.createScope("army");
       const structures = layer.createScope("structure");
       const camp: StructurePlate = {
@@ -204,20 +196,14 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       const kept = ["army:1", "army:2", "army:3"];
 
       settle();
-      // The camp between them is placed with them, clear of them all (owner, 28 October 2026: "I think we need to see
-      // the enemy label most of the time").
       expect(isShown("structure:4")).toBe(true);
       expectReadable(kept, [boxOf("structure:4")]);
 
-      // Own A selected: it rests as its token, ringed; no plate opens (owner, 2026-10-20: "on army select i want to
-      // remove this panel"). All three stay readable.
       layer.setSelected(1);
       settle();
       expect([viewOf("army:1"), label("army:1").dataset.selected]).toEqual(["token", "true"]);
       expectReadable(kept, []);
 
-      // The Raider hovered: its plate opens (owner, 28 October 2026: "again on desktop the hover label disappears at a
-      // certain zoom level"); Own A and Own B stay readable, clear of it, or step aside under it where it had no room.
       armies.setHover(3);
       settle();
       expect(viewOf("army:3")).toBe("open");
@@ -229,7 +215,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       armies.clearHover();
       settle();
 
-      // The order line beside Own B's tile: it keeps clear of them all.
       const line = { width: 89, height: 52 };
       const at = layer.placeOrderLine({ at: placeOf("army:2"), size: line });
       settle();
@@ -283,11 +268,9 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
 
     structures.setHover(1);
     frame();
-    // Opened: the token gives way to the plate, standing on the token's foot, its slots in attack order.
     expect(viewOf("structure:1")).toBe("open");
     expect(label("structure:1").textContent).toContain("›");
     const plate = boxOf("structure:1");
-    // On the token's foot, its middle over the token's (to the pixel each was rounded to).
     expect(Math.abs(plate.x + plate.width / 2 - (token.x + token.width / 2))).toBeLessThanOrEqual(1);
     expect(Math.abs(plate.y + plate.height - (token.y + token.height))).toBeLessThanOrEqual(1);
 
@@ -295,18 +278,14 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(viewOf("structure:1")).toBe("token");
 
-    // Selected, it goes back to rest: its token, ringed; its detail is the HUD's panel.
     layer.setSelected(1);
     frame();
     expect([viewOf("structure:1"), label("structure:1").dataset.selected]).toEqual(["token", "true"]);
-    // Hovered again, it opens, still ringed.
     structures.setHover(1);
     frame();
     expect([viewOf("structure:1"), label("structure:1").dataset.selected]).toEqual(["open", "true"]);
   });
 
-  // The owner's gesture, in both modes' one layer: point at a thing (its plate opens), click it with the pointer still
-  // on it (it goes back to rest), then leave it and come back (it opens again).
   for (const [namespace, plate] of [
     ["structure", realm],
     ["army", army],
@@ -323,12 +302,10 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       frame();
       expect(opened()).toBe(false);
       expect(label(`${namespace}:1`).dataset.selected).toBe("true");
-      // The pointer moves on the same thing: it stays at rest.
       scope.setHover(1);
       frame();
       expect(opened()).toBe(false);
 
-      // It leaves, and comes back: the plate opens, still ringed.
       scope.clearHover();
       frame();
       expect(opened()).toBe(false);
@@ -356,7 +333,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     structures.clearHover();
     armies.setHover(2);
     frame();
-    // Its stamina on its own row under its troops: three rows, the last its exact reading.
     const rows = [...label("army:2").querySelectorAll("[data-label-row]")];
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain("Stolsli");
@@ -434,7 +410,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       ({ x: 0, y: 0, left: 0, width: 390, right: 390, top: 0, height: 600, bottom: 600 }) as DOMRect;
     document.body.append(column);
     try {
-      // Its thing on the open map 10px right of the column: its token would reach under it, so it stands beside it.
       layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
       frame();
       expect(placeOf("structure:1").x).toBe(390);
@@ -482,7 +457,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(placeOf("army:2")).not.toEqual(before);
     expect(drawn).toEqual([]);
-    // A thing with no label has nothing to move.
     armies.setPosition(9, new Vector3(1, 0, 0));
     frame();
     expect(labels()).toHaveLength(1);

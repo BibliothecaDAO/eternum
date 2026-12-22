@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
@@ -74,7 +73,6 @@ describe("HoverLabelManager", () => {
   });
 
   describe("a tile an army stands on, where a structure resolves too", () => {
-    // Prod, 25 October 2026: the owner's army stood on the camp it had cleared, whose marker stays on the tile.
     const army: ArmyPlate = {
       kind: "army",
       relation: "own",
@@ -93,7 +91,6 @@ describe("HoverLabelManager", () => {
       arrivals: [],
       icon: "camp",
     };
-    /** A manager's hover controller as ArmyManager and StructureManager give it: its plate scope's hover. */
     const opensIn = (scope: MapPlateScope) => ({
       show: (entityId: number) => {
         scope.setHover(entityId);
