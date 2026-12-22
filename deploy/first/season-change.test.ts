@@ -279,7 +279,8 @@ test("a Worker that lacks a secret of this commit is named, and what the publish
 });
 
 test("a chain is ready only with the records its own deploy asks for", async () => {
-  await requireStorageRecord("REALMS_DEV");
+  await requireStorageRecord("REALMS_DEV_2");
+  await requireReleaseRecord("REALMS_DEV_2");
   await expect(requireReleaseRecord("UNRECORDED")).rejects.toThrow("UNRECORDED.json records None");
 });
 
