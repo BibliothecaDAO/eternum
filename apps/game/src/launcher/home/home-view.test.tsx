@@ -13,13 +13,13 @@ import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 
 const ACCOUNT_ID = "236e815c31924c4d811d2151b902ce68";
 const UNNAMED = { ...LAB_SESSION, user: { ...LAB_SESSION.user, id: ACCOUNT_ID, name: ACCOUNT_ID } };
-const served = { phases: [] as object[], games: [] as readonly object[], guardian: true };
+const served = { phases: [] as object[], games: [] as readonly object[], guardian: true, order: null as number | null };
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 beforeEach(() => {
   appQueryClient.clear();
-  Object.assign(served, { phases: [], games: [], guardian: true });
+  Object.assign(served, { phases: [], games: [], guardian: true, order: null });
   useIdentitySessionStore.setState({ status: "signed-in", session: LAB_SESSION });
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -28,6 +28,7 @@ beforeEach(() => {
       return Response.json({
         shard: { url: "https://herald.test", chainId: "0x5245414c4d53", manifest: null, games: served.games },
       });
+    if (pathname === "/api/order-intent") return Response.json({ order: served.order, members: {} });
     if (pathname === "/api/guardian") return served.guardian ? Response.json(LAB_GUARDIAN) : new Promise(() => {});
     return Response.json({ games: [], next: null, failures: [], profiles: {} });
   });
@@ -61,6 +62,18 @@ it("names the next season and when it opens once the calendar holds it", async (
   await says(words.seasonNamed(3));
   expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.preseason.register);
+  expect(address()).toBe(NEXT_SEASON_PATH);
+});
+
+it("reads the season and its opening to a player already registered for it", async () => {
+  served.games = LAB_SCREENS["preseason-returning"].games;
+  served.phases = [{ phase: "frontier", season: 3, startsAt: inDays(12.5), endsAt: inDays(60) }];
+  served.order = 1;
+  const { page, says, address } = await stand();
+  await says(words.preseason.opensIn(12.4 * 86_400));
+  expect(page.textContent).not.toContain(words.preseason.register);
+  expect(page.textContent).not.toContain(words.app.results);
+  await press(page, words.seasonNamed(3));
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
 
