@@ -136,6 +136,7 @@ export const useArmySlots = (
       tip: start?.words,
       stamina: start?.bar,
       oaths: oathMarks(start?.oaths ?? 0),
+      keptOaths: start?.oaths ?? 0,
       deploy: () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
     };
   };

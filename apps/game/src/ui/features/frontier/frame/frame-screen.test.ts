@@ -206,6 +206,8 @@ describe("the phone's armies", () => {
     const armies = drawn.surface.querySelector(`[aria-label="${words.armies}"]`);
     expect(drawn.surface.querySelector(`[aria-label="${words.mapView}"]`)).not.toBeNull();
     expect(armies?.querySelectorAll("button")).toHaveLength(1);
-    expect(armies?.querySelector("[data-poison]")?.textContent).toBe(words.deep.poisonToken(300));
+    expect([...(armies?.querySelectorAll("[data-poison] *") ?? [])].map((part) => part.textContent)).toContain(
+      words.deep.poisonToken(300),
+    );
   });
 });

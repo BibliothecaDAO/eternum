@@ -688,11 +688,13 @@ const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
 export const deployOnTheKeptPlaceStep = {
   name: "deploy-on-kept-place",
   play: async ({ browser, extraScreenshot }) => {
-    const kept = browser.read("Number(document.querySelector('nav [data-kept-oaths]')?.dataset.keptOaths ?? 0)");
+    const kept = browser.read(
+      `Number(document.querySelector('[aria-label="Armies"] [data-kept-oaths]')?.dataset.keptOaths ?? 0)`,
+    );
     extraScreenshot("dock-kept-place");
     browser.read(`(() => {
-      const oaths = document.querySelector('nav [data-kept-oaths]');
-      const deploy = oaths?.closest("button") ?? oaths?.closest('[data-slot-state="open"]')?.querySelector("button");
+      const oaths = document.querySelector('[aria-label="Armies"] [data-kept-oaths]');
+      const deploy = oaths?.closest("button") ?? oaths?.querySelector("button");
       deploy?.setAttribute("data-playtest-kept-place", "");
       return Boolean(deploy);
     })()`);

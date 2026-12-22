@@ -142,11 +142,14 @@ const openSlot = (look: HudLook, slot: OpenSlotView): UiBox => {
       element: {
         tag: "div",
         tip: slot.tip,
-        attributes: { "data-slot-state": "open" },
+        attributes: { "data-slot-state": "open", ...keptOathsMark(slot) },
       },
     },
   );
 };
+
+const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
+  keptOaths === 0 ? {} : { "data-kept-oaths": String(keptOaths) };
 
 const deployButton = (look: HudLook, { filling, deploy }: OpenSlotView): UiBox =>
   kitOf(look).button(words.deployWord, () => deploy?.(), { size: "small", iconUrl: iconUrl("plus"), busy: filling });
@@ -302,7 +305,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
         label: slot.filling ?? words.deployWord,
         press: busy ? undefined : slot.deploy,
         tip: busy ? undefined : slot.tip,
-        attributes: { "aria-busy": String(busy), ...(busy && { disabled: "" }) },
+        attributes: { "aria-busy": String(busy), ...(busy && { disabled: "" }), ...keptOathsMark(slot) },
       },
     },
   );
