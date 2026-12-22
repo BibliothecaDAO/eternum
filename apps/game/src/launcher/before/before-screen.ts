@@ -1,7 +1,7 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { bigButton, bigTitle, button, chip, figure, outlined, plate, shade, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
@@ -43,39 +43,18 @@ const linePlate = (line: string, tone: UiColor) =>
     { face: "button" },
   );
 
-const grandPrize = (press: () => void, castle: number): UiBox => {
-  const { winRealmsNft } = words.preseason;
-  return plate(
-    row(
-      [
-        image(prizeArt({ kind: "realms-nft", count: 1 }), castle),
-        text(winRealmsNft, TYPE.strong, TONE.gold, { lines: 1 }),
-      ],
-      {
-        gap: 6,
-        pad: [4, 8, 4, 8],
-        align: "center",
-        element: { tag: "button", label: winRealmsNft, voice: "click", press },
-      },
-    ),
-    { face: "button" },
-  );
-};
-
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
     UNITS.map((unit) =>
-      plate(
-        figure({
-          key: unit,
-          width: phone ? CELL.phone : CELL.desktop,
-          height: CELL.height,
-          value: left[unit],
-          caption: words.countdown.units[unit],
-          size: "small",
-        }),
-        { face: "strip" },
-      ),
+      figure({
+        key: unit,
+        width: phone ? CELL.phone : CELL.desktop,
+        height: CELL.height,
+        value: left[unit],
+        caption: words.countdown.units[unit],
+        size: "small",
+        well: true,
+      }),
     ),
     { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
   );
@@ -97,7 +76,14 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               iconUrl: iconUrl("play"),
               disabled: rehearsal.press === null,
             }),
-          prizes && grandPrize(prizes, CASTLE[phone ? (width < NARROW ? "narrow" : "wide") : "desktop"]),
+          prizes &&
+            button(words.preseason.winRealmsNft, prizes, {
+              picture: {
+                url: prizeArt({ kind: "realms-nft", count: 1 }),
+                size: CASTLE[phone ? (width < NARROW ? "narrow" : "wide") : "desktop"],
+              },
+              tint: "gold",
+            }),
           button(words.sealCode.haveCode, askCode, {
             iconUrl: width < NARROW ? undefined : iconUrl("final-seal"),
           }),

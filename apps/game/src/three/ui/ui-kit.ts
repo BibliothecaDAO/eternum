@@ -4,6 +4,8 @@ import { badgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
+import { medallionOf } from "./parts/medallion";
+import { signpostOf } from "./parts/signpost";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
 import { artOf } from "./parts/art";
@@ -57,6 +59,8 @@ interface UiButtonOptions {
   size?: UiButtonSize;
   kind?: UiButtonKind;
   iconUrl?: string;
+  picture?: { url: string; size: number };
+  tint?: UiTint;
   end?: UiNode;
   busy?: string;
   disabled?: boolean;
@@ -65,6 +69,7 @@ interface UiButtonOptions {
 }
 
 const DISABLED_STRENGTH = 0.45;
+const PICTURE_ROOM = 8;
 
 const spinner = (ink: UiColor, size: number): UiNode => ({
   kind: "ring",
@@ -196,7 +201,8 @@ export const kitOf = (look: UiLook) => {
   };
 
   const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, end, busy, disabled = false, href, ...placement } = options;
+    const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end } = options;
+    const { busy, disabled = false, href, grow } = options;
     const type = look.button.type[kind];
     const face = look.surface[kind];
     const { height, sidePad, iconSize, letters } = sizes[size];
@@ -207,14 +213,15 @@ export const kitOf = (look: UiLook) => {
       [
         busy !== undefined && spinner(TONE.ink, iconSize),
         busy === undefined && iconUrl && icon(iconUrl, iconSize, strength),
-        text(busy ?? label, { ...type, ...letters }, TONE.ink, { shrink: true, lines: 1 }),
+        busy === undefined && picture && image(picture.url, picture.size, { opacity: strength }),
+        text(busy ?? label, { ...type, ...letters }, tintOf(look, tint), { shrink: true, lines: 1 }),
         busy === undefined && end,
       ],
       {
-        ...placement,
+        grow,
         sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
         gap: 8,
-        height,
+        height: picture ? picture.size + PICTURE_ROOM : height,
         pad: [0, sidePad, 0, sidePad],
         leastSidePad: 8,
         align: "center",
@@ -331,6 +338,8 @@ export const kitOf = (look: UiLook) => {
     chip: chipOf(look),
     badge: badgeOf(look),
     mark: markOf(look),
+    medallion: medallionOf(look),
+    signpost: signpostOf(look),
     button,
     textLink,
     iconButton,
@@ -380,6 +389,8 @@ export const {
   card,
   cardGrid,
   mark,
+  medallion,
+  signpost,
   button,
   textLink,
   iconButton,

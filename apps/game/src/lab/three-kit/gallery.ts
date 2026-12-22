@@ -19,6 +19,8 @@ import { amountFieldSamples, codeBoxesSamples, slideSamples, typingFieldSamples 
 import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
+import { medallionSamples } from "./medallion";
+import { signpostSamples } from "./signpost";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
 import { frameSamples } from "./windows";
@@ -64,6 +66,8 @@ const GALLERY = {
   chip: chipSamples,
   badge: badgeSamples,
   mark: markSamples,
+  medallion: medallionSamples,
+  signpost: signpostSamples,
   portrait: portraitSamples,
   figure: figureSamples,
   bar: barSamples,

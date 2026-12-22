@@ -24,6 +24,7 @@ export const buttonSamples: PartSamples = ({ kit, iconUrl }) => [
     kind: "primary",
     end: kit.chip("+20", { iconUrl }),
   }),
+  kit.button("With a picture", press, { picture: { url: iconUrl, size: 52 }, tint: "gold" }),
   kit.button("Sends", () => new Promise((settle) => setTimeout(settle, 1500))),
   kit.button("An address", press, { href: "#gallery" }),
 ];
