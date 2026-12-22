@@ -22,7 +22,6 @@ import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-gr
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
 
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
-import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-screen";
 import { type DoorwayView, doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
 
@@ -370,6 +369,7 @@ export const LAB_SCREENS = {
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-held": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-vault": { signedIn: true, games: [frontier(false), eternum] },
+  "realm-invited": { signedIn: true, games: [frontier(false), eternum] },
   // Your shared days on You (/profile): what a player's posted Frontier days brought.
   "shared-days": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "reward-waiting": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
@@ -412,6 +412,7 @@ export const LAB_SHARE_TALLIES: Partial<Record<keyof typeof LAB_SCREENS, ShareTa
 /** The Realms the linked wallet holds on each screen that reads them (the relay's held-Realms answer). */
 export const LAB_HELD_REALMS: Partial<Record<keyof typeof LAB_SCREENS, { realmId: number; map: null }[]>> = {
   "realm-held": [{ realmId: 4786, map: null }],
+  "realm-invited": [{ realmId: 2, map: null }],
   "realm-vault": [538, 4490, 5012, 3, 8, 10, 1].map((realmId) => ({ realmId, map: null })),
 };
 
@@ -484,7 +485,7 @@ export const LAB_SEAL_CODE = "SEAL2345";
 export const LAB_SHARE_CODE = "MRGHT234";
 export const LAB_INVITE = { kind: "aspect", moment: 1, name: "Dana", order: 13, members: 39 } as const;
 export const labJoinedShare = (screen: LabScreen) =>
-  screen === "preseason-invited-pick"
+  screen === "preseason-invited-pick" || screen === "realm-invited"
     ? ({ kind: "aspect", chainId: null, gameId: null, moment: LAB_INVITE.moment, name: LAB_INVITE.name } as const)
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
@@ -933,74 +934,28 @@ export const labCodeExpiry = () => Math.floor(Date.now() / 1000) + 300;
 /** How long the lab's awaited season is from starting: two hours, so the doorway's chip reads its clock time and the wait. */
 export const LAB_SEASON_WAIT = 2 * 3600 + 4 * 60;
 
-/**
- * The doorway into Frontier: the map booting under the player's realm, the entry held for a sign-in before the realm
- * is known, and the realm step with the entry's own chip: the season's start awaited, a Blitz roster filling.
- */
 export const LAB_DOORWAYS = {
-  map: {
-    view: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", modelShare: 0.57 }),
-    realm: { name: "Stolsli", emblem: orderEmblem(2), aspect: orderAspect(2) },
-  },
-  spectator: {
-    view: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 0.62 }),
-    realm: { name: "Stolsli", emblem: orderEmblem(2), aspect: orderAspect(2) },
-  },
-  "sign-in": {
-    view: doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
-    realm: null,
-  },
-  waiting: {
-    view: doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "no-seat": {
-    view: doorwayView({ source: "entry", phase: "no-seat", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  preparing: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "map-failed": {
-    view: doorwayView({ source: "boot", phase: "error", audience: "player", failedScene: "map", realmCanOpen: true }),
-    realm: { name: "Stolsli", emblem: orderEmblem(1) },
-  },
-  devices: {
-    view: doorwayView({
-      source: "boot",
-      phase: "reconnect_required",
-      audience: "player",
-      accountError: DEVICE_LIMIT_REACHED,
-    }),
-    realm: null,
-  },
-  ended: {
-    view: doorwayView({ source: "boot", phase: "ready", audience: "player", ended: true }),
-    realm: null,
-  },
-  // The Realm step: choose your home, then Create your realm.
-  home: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  aspect: {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "aspect-realm": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "aspect-kept": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-  "realm-side": {
-    view: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
-    realm: null,
-  },
-} satisfies Record<string, { view: DoorwayView; realm: DoorwayRealm | null }>;
+  map: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "player", modelShare: 0.57 }),
+  spectator: doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator", modelShare: 0.62 }),
+  "sign-in": doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
+  waiting: doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
+  "no-seat": doorwayView({ source: "entry", phase: "no-seat", audience: "player", signedIn: true }),
+  preparing: doorwayView({ source: "entry", phase: "settlement", audience: "player", signedIn: true }),
+  "map-failed": doorwayView({
+    source: "boot",
+    phase: "error",
+    audience: "player",
+    failedScene: "map",
+    realmCanOpen: true,
+  }),
+  devices: doorwayView({
+    source: "boot",
+    phase: "reconnect_required",
+    audience: "player",
+    accountError: DEVICE_LIMIT_REACHED,
+  }),
+  ended: doorwayView({ source: "boot", phase: "ready", audience: "player", ended: true }),
+} satisfies Record<string, DoorwayView>;
 
 const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 

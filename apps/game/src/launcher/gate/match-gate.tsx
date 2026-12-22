@@ -8,7 +8,15 @@ import { leaveLand, walkIntoMatch } from "../standing";
 
 type Crossing = "waiting" | "open" | "crossed";
 
-const useCrossing = create<{ crossing: Crossing }>()(() => ({ crossing: "waiting" }));
+const useCrossing = create<{ crossing: Crossing; asking: boolean }>()(() => ({ crossing: "waiting", asking: false }));
+
+export const useGateAsks = (asking: boolean): boolean => {
+  useLayoutEffect(() => {
+    useCrossing.setState({ asking });
+    return () => useCrossing.setState({ asking: false });
+  }, [asking]);
+  return useCrossing((state) => state.asking) && asking;
+};
 
 export const openMatchGate = (): void =>
   useCrossing.setState(({ crossing }) => (crossing === "waiting" ? { crossing: "open" } : { crossing }));
@@ -16,6 +24,7 @@ export const openMatchGate = (): void =>
 export const MatchGate = () => {
   const [mounted, setMounted] = useState(false);
   const crossing = useCrossing((state) => state.crossing);
+  const asking = useCrossing((state) => state.asking);
   useLayoutEffect(() => {
     useCrossing.setState({ crossing: "waiting" });
     setMounted(true);
@@ -36,5 +45,5 @@ export const MatchGate = () => {
     void leaveLand();
     presentUncovered("entered");
   }, [mounted, crossing]);
-  return mounted && crossing !== "crossed" ? <PlacePage name="gate" /> : null;
+  return mounted && !asking && crossing !== "crossed" ? <PlacePage name="gate" /> : null;
 };

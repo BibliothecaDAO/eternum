@@ -1,0 +1,110 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { advanceLoadingProgress } from "@/game-entry/loading-progress";
+import { DEVICES_PATH } from "@/shell/profile/settings-route";
+import { useWallClockSeconds } from "@/shell/use-now";
+import { button, read } from "@/three/ui/ui-kit";
+import type { UiBox } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { words } from "@/ui/design-system/kit/words";
+import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
+
+import { ISLANDS_PATH } from "../places-route";
+import { type SmallWindow, smallWindow } from "../windows/small-window";
+import { useSmallWindow } from "../windows/window-slot";
+
+export interface GateWays {
+  retry: () => void;
+  openRealm?: () => void;
+  signIn: () => void;
+  watch?: () => void;
+  results: (() => void) | null;
+  devices: () => void;
+  leave: () => void;
+}
+
+const { doorway } = words;
+const big = (
+  word: string,
+  icon: Parameters<typeof iconUrl>[0],
+  press: () => void,
+  kind: "primary" | "secondary",
+): UiBox => button(word, press, { kind, iconUrl: iconUrl(icon) });
+
+export const gateHold = (
+  { blocker, spectating }: Pick<DoorwayView, "blocker" | "spectating">,
+  opensLine: string | null,
+  ways: GateWays,
+): SmallWindow | null => {
+  const hold = (title: string, line: string | null, ...actions: UiBox[]) =>
+    smallWindow({ title, close: ways.leave, body: () => [line !== null && read(line)], actions });
+  const retry = (kind: "primary" | "secondary") => big(words.tryAgain, "refresh", ways.retry, kind);
+  switch (blocker?.kind) {
+    case "sign-in":
+      return hold(words.app.signIn, doorway.signInToPlay, big(words.app.signIn, "person", ways.signIn, "primary"));
+    case "waiting":
+      return hold(doorway.notStarted, opensLine, big(words.back, "play", ways.leave, "primary"));
+    case "no-seat":
+      return hold(doorway.entering, doorway.noSeat, big(words.app.watch, "eye", ways.watch ?? ways.leave, "primary"));
+    case "retry":
+      return blocker.openRealm && ways.openRealm
+        ? hold(
+            doorway.entering,
+            blocker.line,
+            retry("secondary"),
+            big(doorway.openRealm, "realm", ways.openRealm, "primary"),
+          )
+        : hold(doorway.entering, blocker.line, retry("primary"));
+    case "refused":
+      return hold(doorway.entering, blocker.line, big(words.back, "play", ways.leave, "primary"));
+    case "devices":
+      return hold(
+        doorway.entering,
+        doorway.deviceLimit,
+        big(doorway.removeDevice, "lock", ways.devices, "secondary"),
+        retry("primary"),
+      );
+  }
+  if (spectating !== "results") return null;
+  return hold(doorway.ended, null, big(words.app.results, "victory", ways.results ?? ways.leave, "primary"));
+};
+
+const Shown = ({ window }: { window: SmallWindow }) => {
+  useSmallWindow(window);
+  return null;
+};
+
+interface GateHoldProps extends Pick<GateWays, "retry" | "openRealm" | "signIn" | "watch"> {
+  view: DoorwayView;
+  opensAt: number | null;
+  results: string | null;
+}
+
+export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => {
+  const navigate = useNavigate();
+  const now = useWallClockSeconds();
+  useEffect(() => {
+    advanceLoadingProgress(view.percent);
+  }, [view.percent]);
+  const window = gateHold(view, opensAt === null ? null : clockLine("starts", opensAt, now), {
+    ...ways,
+    results: results === null ? null : () => navigate(results),
+    devices: () => navigate(DEVICES_PATH),
+    leave: () => navigate(ISLANDS_PATH),
+  });
+  return window && <Shown window={window} />;
+};
+
+export const AnotherRealm = ({ found, enter }: { found: () => void; enter: () => void }) => {
+  useSmallWindow(
+    smallWindow({
+      title: doorway.entering,
+      close: enter,
+      body: () => [],
+      actions: [button(words.homeStep.settleAnother, found), button(words.app.enter, enter, { kind: "primary" })],
+    }),
+  );
+  return null;
+};

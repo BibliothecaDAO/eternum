@@ -9,7 +9,7 @@ import "./index.css";
 import "./ui/design-system/kit/hud-sheet.css";
 import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { PlacePage } from "./launcher/place-page";
-import { ISLANDS_PATH } from "./launcher/places-route";
+import { ISLANDS_PATH, NEXT_SEASON_PATH } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
@@ -62,6 +62,7 @@ export const appRoutes = (
     <Route element={<AppShell />}>
       <Route index element={<PlacePage name="home" />} />
       <Route path={ISLANDS_PATH.slice(1)} element={<PlacePage name="islands" />} />
+      <Route path={NEXT_SEASON_PATH.slice(1)} element={<PlacePage name="before" />} />
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}
