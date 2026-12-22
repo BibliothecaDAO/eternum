@@ -284,6 +284,7 @@ pub mod MapLogic {
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
+            home: u64,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
@@ -301,7 +302,7 @@ pub mod MapLogic {
             let slot = crate::logic::expeditions::site_slot(key);
             assert!(crate::logic::guards::guard(slot) == Default::default(), "guards already initialized");
             let count = crate::logic::boon_effects::foes_sent(
-                crate::logic::expeditions::site_home(key),
+                crate::resources::ResourceKey { game_id: key.game_id, entity_id: home },
                 crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
                 guard.count,
             );

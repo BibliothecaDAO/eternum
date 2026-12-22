@@ -51,12 +51,6 @@ pub fn write_site_troops(key: crate::resources::ResourceKey, troops: u128) {
     crate::logic::guards::GuardState::save(site_slot(key), guard);
 }
 
-pub fn site_home(key: crate::resources::ResourceKey) -> crate::resources::ResourceKey {
-    crate::resources::ResourceKey {
-        game_id: key.game_id, entity_id: crate::entity_ids::namespace(key.entity_id).into(),
-    }
-}
-
 pub fn site_slot(key: crate::resources::ResourceKey) -> crate::guards::GuardKey {
     crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 }
 }
