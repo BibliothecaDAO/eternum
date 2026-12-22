@@ -1,11 +1,3 @@
-/**
- * The proof commands' one run (prove-play, prove-shell): a browser session driven the way a player drives the real
- * client, each press made by the browser as a pointer makes it, and one meaning of a pass. A step is `led` when it
- * reached what it was pressed for, `unavailable` when what it needs is not there (a service down, a row the live data
- * does not hold), and `failed` otherwise; a run is complete only when every record became ready and every step led.
- * Each run writes its own directory, named by its start, and its record whatever happens, and the command exits 1 when
- * the run is incomplete.
- */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,7 +9,7 @@ import { runAgentBrowser } from "./lib/agent-browser.mjs";
  * object, a string, null) and agent-browser prints it as JSON, read here once: a string stays a string, and nothing in
  * a page's answer is read a second time.
  */
-export const commandsOf = (run) => ({
+const commandsOf = (run) => ({
   run,
   evaluate: (js) => JSON.parse(run("eval", js)),
   url: () => run("get", "url").split("\n").pop().trim(),
@@ -87,9 +79,6 @@ export const problemsOf = (records, where) =>
     // A step judged by its own check (a game's steps, prove-play-game.mjs) carries its verdict as its problem.
     ...(record.problem ? [{ ...where(record), problem: record.problem }] : []),
     ...(record.checks ?? []).flatMap((check) => (check.ok ? [] : [{ ...where(record), problem: check.check, check }])),
-    ...(record.restored && !record.restored.ok
-      ? [{ ...where(record), problem: "not put back", restored: record.restored }]
-      : []),
     ...record.presses
       .flat()
       .flatMap((step) => (step.status === "led" ? [] : [{ ...where(record), problem: step.status, step }])),

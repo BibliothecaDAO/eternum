@@ -8,24 +8,6 @@ export const PROOF_SIZES = {
   desktop: { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 };
 
-const playtestSize = (width, height) => ({
-  name: `${width}x${height}`,
-  width,
-  height,
-  scale: 1,
-  phone: width < 1024,
-});
-
-export const PLAYTEST_SIZES = [
-  playtestSize(360, 800),
-  playtestSize(390, 844),
-  playtestSize(768, 1024),
-  playtestSize(1280, 720),
-  playtestSize(1440, 900),
-  playtestSize(1920, 1080),
-  playtestSize(2560, 1440),
-];
-
 export const holdSize = (devTools, size) =>
   Promise.all([
     devTools.send("Emulation.setDeviceMetricsOverride", {
@@ -40,16 +22,6 @@ export const holdSize = (devTools, size) =>
 export const shootPage = async (devTools, out, name) => {
   const shot = join(out, `${name}.png`);
   const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(shot, Buffer.from(data, "base64"));
-  return shot;
-};
-
-export const shootBox = async (devTools, out, name, box) => {
-  const shot = join(out, `${name}.png`);
-  const { data } = await devTools.send("Page.captureScreenshot", {
-    format: "png",
-    clip: { ...box, scale: 1 },
-  });
   writeFileSync(shot, Buffer.from(data, "base64"));
   return shot;
 };

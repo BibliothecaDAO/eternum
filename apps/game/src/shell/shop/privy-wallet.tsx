@@ -58,6 +58,15 @@ export const usePickedWallet = (chains: OtherWalletChains, onClosed: () => void)
 
 const remembersAWallet = (appId: string) => localStorage.getItem(`privy:${appId}:active-wallet-connection`) !== null;
 
+const ETHEREUM_ONLY: OtherWalletChains = { ethereum: true, solana: false };
+
+export const useConnectedEthereum = () => {
+  const { ready } = useWallets();
+  const { wallet } = useActiveWallet();
+  const pick = useWalletPicker(ETHEREUM_ONLY);
+  return { wallet: wallet?.type === "ethereum" ? wallet : null, ready, pick };
+};
+
 export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   const { ready } = usePrivy();
   const { ready: approvedAreBack } = useWallets();

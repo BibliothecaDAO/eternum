@@ -22,6 +22,7 @@ const SIGNED_OUT = {
   socialSignInUrl: unauthorized,
   approveDeviceChange: unauthorized,
   readDefaultWallet: unauthorized,
+  readWalletStanding: unauthorized,
   createDefaultWallet: unauthorized,
   buildDefaultWalletCall: unauthorized,
   executeDefaultWalletCall: unauthorized,

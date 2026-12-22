@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { forgetRememberedWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
 import { deleteIdentityAccount } from "@/hooks/context/identity-session";
+import { useWalletStanding } from "@/hooks/context/wallet-standing";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 
 import { useEmailCode } from "@/shell/profile/email-code";
@@ -31,6 +32,7 @@ const useLeftInWallet = (): LeftInWallet => {
 export const useAccountDeletion = (email: string, confirming: boolean) => {
   const navigate = useNavigate();
   const left = useLeftInWallet();
+  const { standing } = useWalletStanding();
   const entry = useEmailCode(
     confirming ? email : null,
     async (code) => {
@@ -40,5 +42,5 @@ export const useAccountDeletion = (email: string, confirming: boolean) => {
     },
     (cause) => failureSentence("delete", cause),
   );
-  return { left, entry, openWallet: () => navigate(WALLET_PATH) };
+  return { left, hasBackup: Boolean(standing?.backup), entry, openWallet: () => navigate(WALLET_PATH) };
 };

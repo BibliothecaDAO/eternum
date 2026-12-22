@@ -1,15 +1,15 @@
 ---
-title: Payout wallet
-description: Link the wallet your Frontier rewards go to
+title: Realms wallet
+description: Your Realms wallet and how your Frontier prizes arrive
 ---
 
 import { Shot } from "@/components/Media";
 import { PAYOUT_WALLET } from "@/utils/payout-wallet";
 
-# Payout wallet
+# Realms wallet
 
-Your payout wallet is the Starknet wallet linked to your Realms account. You can play Frontier without one. Link a
-wallet when you want to:
+Your **Realms wallet** is where your Frontier prizes arrive in LORDS. You can play Frontier without setting one up
+first. Set up your Realms wallet (or link your own Starknet wallet) when you want to:
 
 - receive your Frontier season rewards in LORDS when the season ends;
 - create your Frontier realm with a **Realm NFT** held in your wallet, for its daily quest bonus and its Order's Aspect;
@@ -17,10 +17,10 @@ wallet when you want to:
 
 ## Your Realms wallet
 
-Every account can create a Realms wallet in one tap. Open **You → Wallet → Payout wallet** and tap **Create my wallet**.
-Your device makes a passkey unlocked with your face, fingerprint, or screen lock, and that passkey owns the wallet. It
-becomes your payout wallet immediately. If you signed in more than ten minutes ago, you also type the six-digit code
-sent to your email. Every wallet change asks for this code.
+Every account can create a Realms wallet in one tap. Open **You → Wallet** and tap **Create Realms wallet**. Your device
+makes a passkey unlocked with your face, fingerprint, or screen lock, and that passkey owns the wallet. It receives your
+prizes immediately. If you signed in more than ten minutes ago, you also type the six-digit code sent to your email.
+Every wallet change asks for this code.
 
 There is no seed phrase. The passkey syncs to your other devices through your phone's or computer's password manager
 (iCloud Keychain, Google Password Manager).
@@ -28,15 +28,15 @@ There is no seed phrase. The passkey syncs to your other devices through your ph
 {PAYOUT_WALLET.sendNeeds}, so Realms cannot send on its own. Realms can start a recovery, which gives the wallet to a
 new passkey after 7 days unless you cancel it with your passkey.
 
-Your LORDS show under **You → Wallet → Payout wallet**, with **Send**. Paste an address (an exchange deposit address or
-your own wallet), choose the amount, tap **Review**, then **Confirm with your passkey**. Realms pays the network fee, up
-to {PAYOUT_WALLET.sendsPerDay} sends and conversions in total per UTC day. **Max** sends your whole balance.
+Your LORDS show under **You → Wallet**, with **Send**. Paste an address (an exchange deposit address or your own
+wallet), choose the amount, tap **Review**, then **Confirm with your passkey**. Realms pays the network fee, up to
+{PAYOUT_WALLET.sendsPerDay} sends and conversions in total per UTC day. **Max** sends your whole balance.
 
 ### If you lose your passkey
 
-Open **You → Wallet → Payout wallet**, **Lost your passkey?** on any device you can sign in on. Create a new passkey
-there and enter the code sent to your email. Recovery starts immediately and sends you an email. After 7 days, your new
-passkey owns the Realms wallet and everything in it at the same address.
+Open **You → Wallet**, **Lost your passkey?** on any device you can sign in on. Create a new passkey there and enter the
+code sent to your email. Recovery starts immediately and sends you an email. After 7 days, your new passkey owns the
+Realms wallet and everything in it at the same address.
 
 Until then, your current passkey can stop recovery. The wallet shows **Recovery in progress** with the day it ends. Tap
 **Not you? Cancel it** and confirm with your current passkey to stop it. If someone gets into your email, you have 7
@@ -48,23 +48,24 @@ You can delete your account in **You → Settings**. {PAYOUT_WALLET.afterDeletio
 
 ## Linking a wallet you have
 
-Open **You → Wallet → Payout wallet**. Every **Link wallet** button (on the **You** tab or on season payout in Frontier)
-takes you there and brings you back once it is linked.
+Open **You → Wallet**. Every **Link wallet** button (on the **You** tab or on season payout in Frontier) takes you there
+and brings you back once it is linked.
 
-Tap **I have a wallet** to connect {PAYOUT_WALLET.wallets} (Ready was formerly Argent). Linking takes two steps. First
-sign a message in your wallet, then enter the six-digit code sent to your email. Your Realms wallet keeps what it holds,
-and its Send button stays available, after you link another wallet.
+Tap **Link Starknet wallet** to connect {PAYOUT_WALLET.wallets} (Ready was formerly Argent). Linking takes two steps.
+First sign a message in your wallet, then enter the six-digit code sent to your email. Your Realms wallet keeps what it
+holds, and its Send button stays available, after you link another wallet.
 
 Want a wallet other than your Realms wallet? On a computer, tap **{PAYOUT_WALLET.walletToGet.button}** to open its site.
-{PAYOUT_WALLET.walletToGet.name}: {PAYOUT_WALLET.walletToGet.about} Install it, then link it with **I have a wallet**.
+{PAYOUT_WALLET.walletToGet.name}: {PAYOUT_WALLET.walletToGet.about} Install it, then link it with **Link Starknet
+wallet**.
 
-Ready closed its email wallet. If your payout wallet is a Ready email wallet, prizes are still paid to it. To open it
+Ready closed its email wallet. If your linked wallet is a Ready email wallet, prizes are still paid to it. To open it
 again, ask [Ready's support](https://help.ready.co).
 
 <Shot
   frame="panel"
   name="account/payout-wallet"
-  caption="You, Wallet, Payout wallet: Create my wallet, or I have a wallet."
+  caption="You → Wallet: Create Realms wallet, or Link Starknet wallet."
 />
 
 ## Replacing or unlinking
