@@ -3,6 +3,7 @@ import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
 import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
+import { MAP_DISC_SIZE as DISC } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -19,7 +20,6 @@ import { type MapPlate, plateTint, plateTroopMeaning, type PlateTroops } from "@
 import { plateRows, type PlateSegment } from "@/three/map-plates/map-plate-rows";
 import { combatOfStack, type TokenReading, tokenReading, tokenWords } from "./token-reading";
 
-const DISC = 30;
 const MARK = 18;
 const COMBAT = { size: 20, right: 5, down: -1 } as const;
 const STACK_COMBAT = { size: 14, icon: 10, out: 4 } as const;
@@ -34,9 +34,9 @@ const ROW_GAP = 6;
 const PLATE_PAD = 8;
 const PAINTING = 20;
 
-const plateSide = ({ relation, watched }: MapPlate): "own" | "foe" | undefined => {
-  if (watched || relation === "ally") return undefined;
-  return relation === "own" ? "own" : "foe";
+const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | undefined => {
+  if (watched) return undefined;
+  return relation === "own" || relation === "ally" ? relation : "foe";
 };
 
 export const mapLabelDrawing = (gameMode: GameModeId): MapLabelDrawing => {
