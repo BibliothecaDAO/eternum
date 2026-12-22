@@ -2019,6 +2019,17 @@ const PURCHASES_WORDS = {
   day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
 } as const;
 
+const HALL_WORDS = {
+  title: "Great Hall",
+  tabs: { you: YOU, wins: "Wins", wallet: "Wallet", friends: "Friends" },
+  tabsLabel: "Great Hall sections",
+  inTheRace: "in the race",
+  thisSeason: `Your ${REALM} this season`,
+  online: "Online",
+  sendLords: `Send ${sharedWords.lords}`,
+  noRealm: `No ${REALM} this season`,
+} as const;
+
 const PROFILE_WORDS = {
   settings: "Settings",
   overviewTab: "Profile",
@@ -3368,6 +3379,7 @@ const en = {
   season: SEASON_WORDS,
   purchases: PURCHASES_WORDS,
   profile: PROFILE_WORDS,
+  hall: HALL_WORDS,
   accountDeletion: ACCOUNT_DELETION_WORDS,
   wallet: WALLET_WORDS,
   value: VALUE_WORDS,

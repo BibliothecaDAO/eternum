@@ -11,7 +11,10 @@ import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 
 import { useStandingPrompt } from "../standing-prompts";
 
-const PARTNER_MARKS = { "clash-of-coins": "brand-clash-of-coins" } as const satisfies Record<Partner, IconMeaning>;
+export const PARTNER_MARKS = { "clash-of-coins": "brand-clash-of-coins" } as const satisfies Record<
+  Partner,
+  IconMeaning
+>;
 
 const PartnerWalletProof = lazyComponent(() => import("./partner-wallet-proof"), "default");
 
