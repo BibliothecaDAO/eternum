@@ -8,7 +8,6 @@ import type { IdentityEnv } from "./env";
 import { messageOf } from "./error-message";
 import { identityL2Configuration } from "./l2";
 import { checkLayerswapRoutesWhenDue, routeCheckWorldOf } from "./layerswap-routes";
-import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
 import {
   deliverQueuedWelcomePacks,
   deliverSeals,
@@ -19,8 +18,7 @@ import {
 import { settleShareInvites, shareWorldOf } from "./shares";
 import { grantStarknetWallets, starknetWalletGrantWorldOf } from "./starknet-wallet-grants";
 import { convertShopPayments, shopConversionWorldOf } from "./shop-conversion";
-import { raceEndedAt } from "./player-accounts";
-import type { NamedGame } from "./shop-game";
+import { tellBackupStarts } from "./wallet-backup-watch";
 import { deliverWalletNotices } from "./wallet-changes";
 import { resendWalletNotices } from "./wallet-notices";
 import { finishRecoveries } from "./wallet-recovery";
@@ -33,8 +31,8 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "settle shop payments": () => settleFragmentPayments(fragmentPaymentWorldOf(env)),
   "supervise shard notifiers": () => superviseNotifiers(env.DB, env.SHARD_NOTIFIER),
   "finish wallet recoveries": () => finishWalletRecoveries(env),
-  "deliver wallet notices": () =>
-    Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL))),
+  "tell backup wallet starts": () => tellBackupStarts({ ...walletChainServicesOf(env), db: env.DB, now: Date.now }),
+  "deliver wallet notices": () => Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env))),
   "deliver recovery pushes": () => deliverRecoveryPushes(env),
   "check wallet recoveries": () => checkRecoveriesWhenDue(recoveryCheckWorldOf(env)),
   "finish account deletions": () => finishAccountDeletions(env),
@@ -43,8 +41,6 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "deliver queued Welcome Packs": () => deliverQueuedWelcomePacks(sealCodeWorldOf(env, fetch)),
   "grant Starknet wallets": () => grantStarknetWallets(starknetWalletGrantWorldOf(env, fetch)),
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
-  "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
-  "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
   "convert shop payments": () => convertShopPaymentsOf(env),
   "check Layerswap routes": () => checkLayerswapRoutesWhenDue(routeCheckWorldOf(env)),
 });
@@ -53,14 +49,6 @@ const convertShopPaymentsOf = async (env: IdentityEnv) => {
   const world = shopConversionWorldOf(env);
   if (world) await convertShopPayments(world);
 };
-
-const nowSeconds = () => Math.floor(Date.now() / 1000);
-
-const leaderWorldOf = (env: IdentityEnv) => ({
-  ...shareWorldOf(env, fetch),
-  raceEndedAt: (season: NamedGame) => raceEndedAt(env, fetch, season),
-  now: nowSeconds,
-});
 
 export async function runCronSteps(steps: CronSteps): Promise<void> {
   const failed: string[] = [];

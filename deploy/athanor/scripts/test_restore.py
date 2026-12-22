@@ -182,6 +182,18 @@ class RestoreTest(unittest.TestCase):
         self.assert_kept()
         self.assertEqual(self.box.serving, {})
 
+    def test_a_good_chain_whose_node_needs_more_memory_than_a_restore_test_gets_is_kept(self):
+        self.standing(whole=True, served=False)
+        run = self.box.do_run
+
+        def killed_for_memory_when_limited(arguments):
+            return "" if "--memory" in arguments else run(arguments)
+
+        with patch.object(self.box, "do_run", killed_for_memory_when_limited), \
+                self.assertRaisesRegex(backup.RestoreRefused, "deploy again instead"):
+            self.restore()
+        self.assert_kept()
+
     def test_a_good_chain_whose_node_misses_answers_is_kept(self):
         self.standing(whole=True, served=False)
         answer, asked = self.box.do_exec, []
@@ -267,6 +279,55 @@ class RestoreTest(unittest.TestCase):
         self.restore()
         self.assert_restored()
         self.assertEqual([path.read_text() for path in self.root.glob("run/data.set-aside-*/vrf-key.json")].count("old key"), 1)
+
+
+class RestoredChainTest(unittest.TestCase):
+    """restore_chain on a copied chain; only Docker is faked, the node by what it answers and when it exits."""
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.box = Box(self.root)
+        self.head = {"block_number": 7, "block_hash": "0x7", "new_root": "0x70"}
+        for name in ("data", "chain"):
+            (self.root / name).mkdir()
+            (self.root / name / "whole").write_text("chain")
+            backup.archive(self.root / name, self.root / f"{name}.tar.zst")
+        self.started = []
+        self.enterContext(patch.object(backup, "docker", self.docker))
+        self.enterContext(patch.object(backup.time, "sleep"))
+
+    def docker(self, arguments, check=True):
+        if arguments[0] == "run":
+            self.started.append(arguments)
+        return self.box.docker(arguments, check)
+
+    def restored(self, answers_before_it_exits):
+        answers = []
+
+        def node(arguments):
+            if len(answers) == answers_before_it_exits:
+                raise subprocess.CalledProcessError(7, arguments)
+            answers.append(arguments)
+            request = json.loads(arguments[arguments.index("-d") + 1])
+            block = request["method"] == "starknet_getBlockWithTxHashes"
+            return json.dumps({"result": self.head if block else 7 + len(answers)})
+
+        record = {"images": {"madara": "image"}, "chain": {"head": self.head, "args": ["--base-path=/data"]}}
+        with patch.object(self.box, "do_exec", node):
+            return backup.restore_chain(PROJECT, record, self.root, self.root / "scratch")
+
+    def test_a_copy_whose_node_makes_blocks_and_holds_the_captured_head_matches(self):
+        self.assertEqual(self.restored(100), {"restored": self.head, "captured": self.head, "matches": True})
+
+    def test_a_node_that_refuses_the_copy_does_not_match_even_when_it_answered_first(self):
+        for answers in (0, 1):
+            with self.subTest(answers=answers):
+                self.assertEqual(self.restored(answers), {"restored": None, "captured": self.head, "matches": False})
+
+    def test_the_restored_node_cannot_take_the_memory_of_the_one_that_serves(self):
+        self.restored(100)
+        limits = [self.started[0][self.started[0].index(flag) + 1] for flag in ("--memory", "--memory-swap")]
+        self.assertEqual(limits, [backup.RESTORE_TEST_MEMORY] * 2)
 
 
 class RestoreCommandTest(unittest.TestCase):

@@ -19,6 +19,14 @@ import { PaymasterRefusedError, SponsoredFeeTooHighError, walletExecutionOf } fr
 import { isWalletConvert, type WalletCall } from "./wallet-convert";
 import type { BuiltExecution, GasPayer, Paymaster } from "./paymaster";
 import type { WalletExecution } from "@realms-world/guardian";
+import {
+  backupChangeOf,
+  isBackupProven,
+  queueBackupNotice,
+  refusalOfBackup,
+  type BackupChange,
+  type BackupServices,
+} from "./wallet-backup";
 import { claimCancel, isCancel, isSignedByOwner, recordCancel, recoveringWallet, releaseCancel } from "./wallet-cancel";
 import { coSignerOf, pendingReplacement, withCurrentCoSigner, type CoSignerServices } from "./wallet-co-signer";
 import { changeWallet, deliverWalletNotices, linkFirstWallet, spendSignInCode } from "./wallet-changes";
@@ -47,6 +55,8 @@ interface DefaultWalletOptions {
   sponsoredTokens: readonly string[];
   isDeployed(address: string): Promise<boolean>;
   readEscape(address: string): Promise<WalletEscape>;
+  readBackup: BackupServices["readBackup"];
+  backupPage: BackupServices["backupPage"];
   checkCode(context: AuthContext, email: string, otp: string): Promise<unknown>;
   sendNotice: SendWalletNotice;
 }
@@ -71,7 +81,14 @@ const BuildBody = z
   .strict();
 type AskedCalls = z.infer<typeof BuildBody>["calls"];
 const ExecuteBody = z
-  .object({ typedData: z.record(z.string(), z.unknown()), ownerSignature: Felt.array().max(400) })
+  .object({
+    typedData: z.record(z.string(), z.unknown()),
+    ownerSignature: Felt.array().max(400),
+    backupProof: z
+      .string()
+      .regex(/^0x[0-9a-fA-F]{130}$/)
+      .optional(),
+  })
   .strict();
 
 interface SignedInContext {
@@ -88,6 +105,12 @@ const viewOf = (row: DefaultWalletRow) => ({
 });
 
 const TRANSFER_SELECTOR = BigInt(hash.getSelectorFromName("transfer"));
+
+interface WalletStep {
+  kind: SponsoredKind | null;
+  leaving?: number;
+  backup?: BackupChange;
+}
 
 const payerOf = (step: SponsoredKind | null): GasPayer => (step ? "sponsor" : "wallet");
 
@@ -181,15 +204,17 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     const pending = await pendingReplacement(options, row);
     return pending !== null && callsMatch(calls, [coSignerReplacement(row.address, pending.from, pending.to)], null);
   };
-  const sponsoredStepOf = async (row: DefaultWalletRow, calls: WalletCall[]): Promise<SponsoredKind | null> => {
+  const stepOf = async (row: DefaultWalletRow, calls: WalletCall[]): Promise<WalletStep> => {
     const [only, ...others] = calls;
     const single = only !== undefined && others.length === 0;
     if (!calls.some((call) => BigInt(call.to) === BigInt(row.address)))
       return (single && BigInt(only.selector) === TRANSFER_SELECTOR && sponsoredTokens.has(BigInt(only.to))) ||
         isWalletConvert(calls, sponsoredTokens)
-        ? "send"
-        : null;
-    if (await isReplacement(row, calls)) return "replacement";
+        ? { kind: "send" }
+        : { kind: null };
+    if (await isReplacement(row, calls)) return { kind: "replacement" };
+    const backup = await backupChangeOf(options, row, calls);
+    if (backup) return { kind: "backup", backup, leaving: backup.kind === "backup-added" ? 1 : 0 };
     throw new APIError("FORBIDDEN", { message: "WALLET_SELF_CALL" });
   };
 
@@ -198,12 +223,18 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     row: DefaultWalletRow,
     execution: NonNullable<ReturnType<typeof walletExecutionOf>>,
     ownerSignature: string[],
+    backup: string | undefined,
   ) => {
     const publicKey = await coSignerOf(options, row);
     return defaultWalletSignature(ownerSignature, {
       publicKey,
-      ...(await options.guardian.signWalletExecution(options.chainId, row.address, execution, publicKey)),
+      ...(await options.guardian.signWalletExecution(options.chainId, row.address, execution, publicKey, backup)),
     });
+  };
+
+  const requirePasskey = (row: DefaultWalletRow, execution: WalletExecution, ownerSignature: string[]) => {
+    if (!isSignedByOwner(row, options.chainId, execution, ownerSignature))
+      throw new APIError("FORBIDDEN", { message: "NOT_SIGNED_BY_PASSKEY" });
   };
 
   const submit = async (
@@ -212,8 +243,9 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     execution: WalletExecution,
     ownerSignature: string[],
     payer: GasPayer,
+    backup?: string,
   ) => {
-    const signature = await cosigned(row, execution, ownerSignature).catch((error: unknown) => {
+    const signature = await cosigned(row, execution, ownerSignature, backup).catch((error: unknown) => {
       throw refused("default_wallet_cosign_failed", error);
     });
     try {
@@ -227,10 +259,65 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
 
   const buildSend = async (ctx: SignedInContext, asked: AskedCalls, calls: WalletCall[]) => {
     const row = await requireWallet(ctx);
-    const step = await sponsoredStepOf(row, calls);
-    requireSponsor(step);
-    if (step && (await freeSponsoredSteps(options.db, row.realms_id, step)) < 1) throw stepsSpent(step);
-    return options.paymaster.build(row.address, asked, await pendingDeployment(row), payerOf(step));
+    const { kind, leaving = 0, backup } = await stepOf(row, calls);
+    requireSponsor(kind);
+    if (backup) await requireBackupAllowed(row, backup);
+    if (kind && (await freeSponsoredSteps(options.db, row.realms_id, kind)) <= leaving) throw stepsSpent(kind);
+    return options.paymaster.build(row.address, asked, await pendingDeployment(row), payerOf(kind));
+  };
+
+  const requireBackupAllowed = async (row: DefaultWalletRow, { kind }: BackupChange) => {
+    const refusal = kind === "backup-added" ? await refusalOfBackup(options, row) : null;
+    if (refusal) throw new APIError("CONFLICT", { message: refusal });
+  };
+
+  const requireBackupProven = async (row: DefaultWalletRow, { kind, backup }: BackupChange, proof?: string) => {
+    if (kind === "backup-added" && !(await isBackupProven(row, backup, proof)))
+      throw new APIError("FORBIDDEN", { message: "BACKUP_NOT_PROVEN" });
+  };
+
+  const sendSigned = async (ctx: SignedInContext, execution: WalletExecution, body: z.infer<typeof ExecuteBody>) => {
+    const row = await requireWallet(ctx);
+    const { kind, leaving, backup } = await stepOf(row, execution.calls);
+    requirePasskey(row, execution, body.ownerSignature);
+    requireSponsor(kind);
+    if (backup) {
+      await requireBackupAllowed(row, backup);
+      await requireBackupProven(row, backup, body.backupProof);
+    }
+    if (kind && !(await countSponsoredStep(options.db, row.realms_id, execution.nonce, kind, leaving)))
+      throw stepsSpent(kind);
+    const typedData = body.typedData as unknown as BuiltExecution;
+    const send = () => submit(row, typedData, execution, body.ownerSignature, payerOf(kind), backup?.backup);
+    return backup ? sendWithNotice(ctx, row, backup, execution.nonce, send) : send();
+  };
+
+  const sendWithNotice = async (
+    ctx: SignedInContext,
+    row: DefaultWalletRow,
+    change: BackupChange,
+    nonce: string,
+    send: () => Promise<string>,
+  ) => {
+    const drop = await queueBackupNotice(options.db, row, change, ctx.context.session.user.email, nonce);
+    const transactionHash = await send().catch(async (error: unknown) => {
+      if (!isUncertain(error)) await drop();
+      throw error;
+    });
+    await Effect.runPromise(deliverWalletNotices(options.db, options.sendNotice));
+    return transactionHash;
+  };
+
+  const readStanding = async (recorded: DefaultWalletRow) => {
+    const row = await withCurrentCoSigner(options, recorded);
+    const [backup, escape, coSignerReplacement, coSigned, deployed] = await Promise.all([
+      options.readBackup(row.address),
+      options.readEscape(row.address),
+      pendingReplacement(options, row),
+      coSignerOf(options, row).then((key) => options.isCoSigner(row.address, key)),
+      options.isDeployed(row.address),
+    ]);
+    return { backup, backupPage: options.backupPage, escape, coSignerReplacement, takenOver: deployed && !coSigned };
   };
 
   const recoveringWalletOf = async (address: string, signed?: (row: DefaultWalletRow) => boolean) => {
@@ -272,11 +359,21 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         { method: "GET", use: [sessionMiddleware] },
         async (ctx) => {
           const row = await readDefaultWallet(options.db, realmsIdOf(ctx));
-          if (!row) return ctx.json({ wallet: null });
-          const current = await withCurrentCoSigner(options, row);
-          return ctx.json({
-            wallet: { ...viewOf(current), coSignerReplacement: await pendingReplacement(options, current) },
-          });
+          return ctx.json({ wallet: row ? viewOf(row) : null });
+        },
+      ),
+      readDefaultWalletStanding: createAuthEndpoint(
+        "/wallet/default/standing",
+        { method: "GET", use: [sessionMiddleware] },
+        async (ctx) => {
+          const row = await readDefaultWallet(options.db, realmsIdOf(ctx));
+          if (!row) throw new APIError("NOT_FOUND", { message: "NO_DEFAULT_WALLET" });
+          try {
+            return ctx.json(await readStanding(row));
+          } catch (error) {
+            console.error("default_wallet_standing_unread", { error: error instanceof Error ? error.message : error });
+            throw new APIError("SERVICE_UNAVAILABLE", { message: "WALLET_STANDING_UNREAD" });
+          }
         },
       ),
       createDefaultWallet: createAuthEndpoint(
@@ -320,14 +417,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
           if (!execution) throw new APIError("BAD_REQUEST", { message: "NOT_AN_OUTSIDE_EXECUTION" });
           if (isCancel(execution.calls))
             return ctx.json({ transactionHash: await sendCancel(typedData, execution, ctx.body.ownerSignature) });
-          const row = await requireWallet(await signedIn(ctx));
-          const step = await sponsoredStepOf(row, execution.calls);
-          requireSponsor(step);
-          if (step && !(await countSponsoredStep(options.db, row.realms_id, execution.nonce, step)))
-            throw stepsSpent(step);
-          return ctx.json({
-            transactionHash: await submit(row, typedData, execution, ctx.body.ownerSignature, payerOf(step)),
-          });
+          return ctx.json({ transactionHash: await sendSigned(await signedIn(ctx), execution, ctx.body) });
         },
       ),
       startWalletRecovery: createAuthEndpoint(
@@ -380,6 +470,7 @@ const SPONSOR_REFUSALS = {
   recovery: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
   send: { unavailable: "SEND_UNAVAILABLE", spent: "SEND_CAP_REACHED" },
   replacement: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
+  backup: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
 } satisfies Record<SponsoredKind, { unavailable: string; spent: string }>;
 
 const stepsSpent = (step: SponsoredKind) =>
@@ -397,5 +488,8 @@ const refused = (event: string, error: unknown) => {
  */
 const uncertain = (error: unknown) => {
   console.error("default_wallet_execute_uncertain", { error: error instanceof Error ? error.message : error });
-  return new APIError("SERVICE_UNAVAILABLE", { message: "SEND_UNCERTAIN" });
+  return new APIError("SERVICE_UNAVAILABLE", { message: SEND_UNCERTAIN });
 };
+
+const SEND_UNCERTAIN = "SEND_UNCERTAIN";
+const isUncertain = (error: unknown) => error instanceof APIError && error.body?.message === SEND_UNCERTAIN;
