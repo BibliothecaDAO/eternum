@@ -9,6 +9,8 @@ import { readAccountGifts } from "./account-gifts";
 
 const AT = { chainId: "0x1", gameId: 7, account: 0xa1n };
 
+const creditId = (index: number) => `0x${(index + 1).toString(16)}`;
+
 it("reveals every pack that is sold once it arrives", () => {
   const sold = nonEmpty(
     Object.entries(nativeOffers).flatMap(([packId, { cents }]) => (cents === null ? [] : [packId])),
@@ -17,13 +19,13 @@ it("reveals every pack that is sold once it arrives", () => {
   store.applyFacts(
     sold.map((packId, index) => ({
       model: "PackCredit",
-      key: `0x${index + 1}`,
-      value: { game_id: AT.gameId, id: `0x${index + 1}`, account: "0xa1", pack_id: packId },
+      key: creditId(index),
+      value: { game_id: AT.gameId, id: creditId(index), account: "0xa1", pack_id: packId },
     })),
   );
   const sent = sold.map(
     (_, index): SentGift => ({
-      credit: creditKeyOf(BigInt(index + 1)),
+      credit: creditKeyOf(BigInt(creditId(index))),
       chainId: AT.chainId,
       gameId: AT.gameId,
       reason: null,
