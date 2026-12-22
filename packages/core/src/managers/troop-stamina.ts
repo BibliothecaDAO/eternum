@@ -1,6 +1,8 @@
 export { exploreStaminaCost, revealsAtScoutCost } from "../utils/explore-stamina";
 import { readStaminaEffects } from "../client/views/stamina";
-import { expeditionDepth, readExpeditionRules } from "../utils/expeditions";
+import { expeditionDepth, liveHomeArmies, readExpeditionRules } from "../utils/expeditions";
+import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
+import { safeInteger } from "../utils/safe-integer";
 export { SLOT_MODELS, STAMINA_MODELS } from "../client/views/stamina";
 import { currentArmy } from "../utils/deep";
 import { entityMapOccupancy } from "../utils/tile";
@@ -11,6 +13,7 @@ import {
   troopOfResource,
   troopTierIndex,
   troopTypeIndex,
+  TROOP_TYPES,
   TroopTier,
   TroopType,
   type Troops,
@@ -346,29 +349,72 @@ export interface TroopSlot {
   effects?: StaminaEffects;
 }
 
-export function armySlots(
-  store: NativeFactStore,
-  home: { game_id: number; entity_id: number | bigint },
-  category: TroopType,
-): number | undefined {
+type Home = { game_id: number; entity_id: number | bigint };
+
+function armySlots(store: NativeFactStore, home: Home, category: TroopType): number | undefined {
+  const castle = leadsByCastle(store, home.game_id);
+  if (castle === undefined) return undefined;
+  return castle ? castleCap(store, home) : buildingSlots(store, home, category);
+}
+
+interface ArmyCap {
+  most: number;
+  inUse: number;
+}
+
+export function armyCap(store: NativeFactStore, home: Home, floorSeconds?: number): ArmyCap | undefined {
+  const castle = leadsByCastle(store, home.game_id);
+  if (castle === undefined) return undefined;
+  const most = castle ? castleCap(store, home) : totalSlots(store, home);
+  if (most === undefined) return undefined;
+  const inUse = liveHomeArmies(store, safeInteger(home.entity_id), home.game_id, floorSeconds).length;
+  return { most, inUse };
+}
+
+const leadsByCastle = (store: NativeFactStore, gameId: number): boolean | undefined => {
+  const game = store.get("GameRegistry", { game_id: gameId });
+  return game && nativeGameModeOfFamily(game.family) === "frontier";
+};
+
+const homeStructure = (store: NativeFactStore, home: Home) =>
+  store.get("Structure", { game_id: home.game_id, entity_id: BigInt(home.entity_id) });
+
+const castleCap = (store: NativeFactStore, home: Home): number | undefined => {
+  const structure = homeStructure(store, home);
+  const rules = store.get("SliceRules", { game_id: home.game_id });
+  if (!structure || !rules) return undefined;
+  if (structure.base.category !== StructureType.Realm) return 0;
+  const limits = rules.troop_limit_config;
+  const level = structure.base.level;
+  const armies = [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies][level];
+  if (armies === undefined) throw new Error(`No army cap for castle level ${level}`);
+  return Number(armies);
+};
+
+const totalSlots = (store: NativeFactStore, home: Home): number | undefined => {
+  const kinds = TROOP_TYPES.map((category) => buildingSlots(store, home, category));
+  return kinds.includes(undefined) ? undefined : kinds.reduce<number>((total, slots) => total + slots!, 0);
+};
+
+const buildingSlots = (store: NativeFactStore, home: Home, category: TroopType): number | undefined => {
+  const structure = homeStructure(store, home);
   const limits = store.get("ArmySlotRules", { game_id: home.game_id });
-  const structure = store.get("Structure", { game_id: home.game_id, entity_id: BigInt(home.entity_id) });
-  if (!limits || !structure) return undefined;
+  if (!structure) return undefined;
   if (structure.base.category !== StructureType.Realm) return 0;
   const result = store.requireOrAbsent("StructureBuildings", {
     game_id: home.game_id,
     entity_id: BigInt(home.entity_id),
   });
-  if (!result.known) return undefined;
+  if (!limits || !result.known) return undefined;
   const buildings = result.known;
   const counts = [buildings.packed_counts_1, buildings.packed_counts_2, buildings.packed_counts_3];
   const built = troopBuildings(category).reduce((total, building) => total + getBuildingCount(building, counts), 0);
   return Math.min(limits.most, limits.first + built);
-}
+};
 
 export function troopSlots(
   store: NativeFactStore,
-  home: { game_id: number; entity_id: number | bigint },
+  home: Home,
   category: TroopType,
   floorSeconds?: number,
 ): TroopSlot[] | undefined {

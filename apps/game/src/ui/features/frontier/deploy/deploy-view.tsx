@@ -1,7 +1,7 @@
 import "./deploy-view.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { type TroopType, formatExact, formatWait } from "@bibliothecadao/types";
+import { type TroopType, formatExact, formatWait, sharedWords } from "@bibliothecadao/types";
 import {
   HudButton,
   HudLine,
@@ -36,6 +36,7 @@ export const DeployView = ({
   onCount,
   start,
   slots,
+  atCap,
   troopsWait,
   wheatCost,
   tile,
@@ -59,6 +60,7 @@ export const DeployView = ({
   onCount: (count: number) => void;
   start: SlotStart | undefined;
   slots: { open: SlotStart[] | undefined; onPick: (slot: number) => void };
+  atCap: boolean;
   troopsWait: number | undefined;
   wheatCost: number | undefined;
   tile: "open" | "none" | undefined;
@@ -94,6 +96,7 @@ export const DeployView = ({
           <DeploySlots open={slots.open} picked={start?.slot} onPick={slots.onPick} />
         </div>
       )}
+      {atCap && <HudNotice tone="bad" line={sharedWords.revert.armyLimit} />}
       {troopsAtHome === 0 ? (
         troopsWait === undefined ? (
           <>

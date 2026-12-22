@@ -953,10 +953,7 @@ const LAB_GIFTS = {
       line: "gift-1-1",
     },
   ],
-  seasonOne: [
-    { kind: "fragments", amount: 150, reason: SEASON_ONE_CARRY.label, line: "gift-1-1" },
-    { kind: "seal", reason: SEASON_ONE_CARRY.label, line: "gift-1-2" },
-  ],
+  seasonOne: [{ kind: "fragments", amount: 150, reason: SEASON_ONE_CARRY.label, line: "gift-1-1" }],
 } satisfies Record<string, readonly AccountGift[]>;
 
 /** Every state the HUD lab draws, by the name in its address: the HUD room lists them. */
@@ -1261,6 +1258,7 @@ const LabDeploySheet = ({
       onCount={setCount}
       start={start}
       slots={{ open, onPick: setSlot }}
+      atCap={open.length === 0}
       troopsWait={undefined}
       wheatCost={count * 2}
       tile="open"

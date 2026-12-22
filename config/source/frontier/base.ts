@@ -103,8 +103,6 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
       cityArmies: 3,
       kingdomArmies: 4,
       empireArmies: 5,
-      armySlotsFirst: 1,
-      armySlotsMost: 5,
       settlementGuardSlots: 0,
       cityGuardSlots: 0,
       kingdomGuardSlots: 0,

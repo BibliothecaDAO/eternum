@@ -47,7 +47,7 @@ import {
   spawnRing,
 } from "@bibliothecadao/eternum";
 import { nativeRuleConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { Direction, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import { Direction, RealmLevels, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
 import { frontierDay } from "./deploy-fixture";
 import { DeploySheet } from "./deploy-sheet";
 import { troopFigures, troopTraits } from "./troop-figures";
@@ -151,7 +151,7 @@ const deployButton = (host: HTMLElement) =>
 
 describe("the Deploy sheet", () => {
   it("offers the open slots by starting stamina, most first and chosen when none was named, and sends the slot pressed", async () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "TroopSlot",
@@ -198,7 +198,7 @@ describe("the Deploy sheet", () => {
 
   it("offers the open slots on a phone as numbered pips, the chosen one framed as a picked army", () => {
     layout.current = "phone";
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const { host, root } = render(store, row);
     try {
       expect(slotsOffered(host)).toEqual([
@@ -223,7 +223,7 @@ describe("the Deploy sheet", () => {
       // Owner, 30 October 2026: "when a single slot is available for army deploy it should be picked by default by the
       // client of course."
       layout.current = screen;
-      const { store, row } = frontierDay();
+      const { store, row } = frontierDay(RealmLevels.City);
       // Army 1 holds the first slot already; Army 2 takes the second: only the third is open.
       store.applyFacts([
         {
@@ -265,7 +265,7 @@ describe("the Deploy sheet", () => {
   );
 
   it("keeps deploy tiles minimal with corner combat mark, name, count, and unit-details tip without inline trait clutter", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const staminaRules = store.require("SliceRules", { game_id: 1 }).troop_stamina_config;
     const figures = {
       archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
@@ -313,7 +313,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("opens on the slot the Armies card's Deploy named", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     openArmyDeployment({ structureId: 7, isExplorer: true, slot: 2 });
     const { host, root } = render(store, row);
     try {
@@ -329,7 +329,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("drops the slot the Armies card named for another troop once the player picks Scouts, and offers the Scouts' own", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
     store.applyFacts([
       { model: "ProductionRecipe", key: "0xc1", value: wire({ ...recipe, resource_type: ResourcesIds.Paladin }) },
@@ -348,7 +348,11 @@ describe("the Deploy sheet", () => {
     const { host, root } = render(store, row);
     try {
       click(host.querySelector(`button[aria-label="${sharedWords.frontierTroopNames[TroopType.Paladin].other}"]`)!);
-      expect(slotsOffered(host)).toEqual([["Army 1", "true"]]);
+      expect(slotsOffered(host)).toEqual([
+        ["Army 1", "true"],
+        ["Army 2", "false"],
+        ["Army 3", "false"],
+      ]);
       expect(field(host)).not.toBeNull();
       expect(deployButton(host)).toBeDefined();
     } finally {
@@ -358,7 +362,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("stops offering Deploy when the chosen slot becomes occupied without selecting another slot", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const { host, root } = render(store, row);
     try {
       click(host.querySelector('button[aria-label="Army 3"]')!);
@@ -388,8 +392,24 @@ describe("the Deploy sheet", () => {
     }
   });
 
+  it("offers no slot and no Deploy once the castle leads all the armies it can, and says so in the game's words", () => {
+    const limits = frontierDay(RealmLevels.City).store.require("SliceRules", { game_id: 1 }).troop_limit_config;
+    const armies = Array.from({ length: limits.city_armies }, (_, index) => TROOP_TYPES[index % TROOP_TYPES.length]!);
+    const { store, row } = frontierDay(RealmLevels.City, armies);
+    clock.tick = 350;
+    const { host, root } = render(store, row);
+    try {
+      expect(slotsOffered(host)).toEqual([]);
+      expect(deployButton(host)).toBeUndefined();
+      expect(host.querySelector('[role="alert"]')?.textContent).toBe(sharedWords.revert.armyLimit);
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it("opens at full stack, takes a count on its size row, and deploys the count set", async () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
@@ -440,7 +460,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("deploys once for two presses, closes as the army leaves and holds the deploy in flight until its own outcome", async () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     let settle: (outcome: unknown) => void = () => {};
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
@@ -475,7 +495,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("caps the count where the wheat runs out and names the wheat only at that cap, never below it", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "ResourceBalance",
@@ -506,7 +526,7 @@ describe("the Deploy sheet", () => {
     ["nine Wheat deploys four troops", 9, "4", "8Deploy 4"],
     ["four and a half Wheat deploys two", 4.5, "2", null],
   ])("prices Max on the whole batch at the recipe cost: %s", (_case, wheat, most, price) => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "RealmKnowledge",
@@ -528,7 +548,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("says at Max, in a quiet line under the slider, that the wheat caps the count, and keeps Max at the most as the farms fill", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "ResourceBalance",
@@ -575,7 +595,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("keeps the count the player typed, dragged or took with Max as the farms fill, even one equal to Max", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "ResourceBalance",
@@ -620,7 +640,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("with wheat short of one troop, is at its cap at 0: says what one needs against what is held, Deploy stays off, and Get Wheat goes to the realm", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([
       {
         model: "ResourceBalance",
@@ -665,7 +685,7 @@ describe("the Deploy sheet", () => {
       number: "7",
     },
   ])("names the stamina the new army starts on, its slot's: $case", ({ facts, number }) => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts(facts as never);
     const { host, root } = render(store, row);
     click(host.querySelector('button[aria-label="Army 2"]')!);
@@ -676,7 +696,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("raises a fresh slot's maximum by the realm's trained Logistics (an uncommon Supply yard), not its start", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const maximum = () => {
       const { host, root } = render(store, row);
       click(host.querySelector('button[aria-label="Army 2"]')!);
@@ -694,7 +714,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("brings the map up once as it opens off it (the Realm board's dock), where the tile is picked; not on the map", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     place.map = false;
     const offMap = render(store, row);
     offMap.draw();
@@ -710,7 +730,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("with no troops at home and none being made, takes away Deploy and offers Build with the Barracks' mark", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     store.applyFacts([noTroops] as never);
     const { host, root } = render(store, row);
     expect(deployButton(host)).toBeUndefined();
@@ -724,7 +744,7 @@ describe("the Deploy sheet", () => {
   });
 
   it.each(TROOP_TYPES)("counts down to the next trained troop and offers Deploy when it arrives (%s)", (type) => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const resource = getTroopResourceId(type, TroopTier.T1);
     const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: 26 });
     store.applyFacts([
@@ -770,7 +790,7 @@ describe("the Deploy sheet", () => {
 
   it("draws no map or tile line of its own: it shows its order on the map, the first open tile until one is picked there", async () => {
     ring.taken = 0;
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
@@ -804,7 +824,7 @@ describe("the Deploy sheet", () => {
   });
 
   it("opens aimed at the tile an order on the map names (a hold beside the realm), and takes a new aim while open", () => {
-    const { store, row } = frontierDay();
+    const { store, row } = frontierDay(RealmLevels.City);
     const order = (direction: Direction) => openArmyDeployment({ structureId: 7, isExplorer: true, direction });
     const map = shownOnMap();
     order(Direction.WEST);

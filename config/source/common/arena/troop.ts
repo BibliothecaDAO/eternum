@@ -54,8 +54,6 @@ export const arenaTroopConfig: ConfigPatch = {
       cityArmies: 3,
       kingdomArmies: 5,
       empireArmies: 8,
-      armySlotsFirst: 1,
-      armySlotsMost: 5,
       settlementGuardSlots: 1,
       cityGuardSlots: 2,
       kingdomGuardSlots: 3,

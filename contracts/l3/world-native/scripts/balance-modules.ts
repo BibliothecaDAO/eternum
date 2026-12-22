@@ -76,7 +76,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     resources: resourcesModule(definition.resources),
     structures: blitzStructuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertBlitzSwitches),
-    troops: troopsModule(definition.troops),
+    troops: blitzTroopsModule(definition.troops),
     settlement: blitzSettlementModule(definition.settlement),
     points: blitzPointsModule(
       blitzPointRules(),
@@ -387,10 +387,12 @@ function number(name: string, type: string, value: CairoValue): string {
 }
 
 function troopsModule(troops: PresetDefinition["troops"]): string {
-  return [
-    record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers),
-    record("ARMY_SLOTS", "crate::rules::ArmySlotRules", troops.army_slots),
-  ].join("\n\n");
+  return record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers);
+}
+
+function blitzTroopsModule(troops: PresetDefinition["troops"]): string {
+  if (!troops.army_slots) throw new Error("Blitz's release must have army slots");
+  return [troopsModule(troops), record("ARMY_SLOTS", "crate::rules::ArmySlotRules", troops.army_slots)].join("\n\n");
 }
 
 function rulesModule(

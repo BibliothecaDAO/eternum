@@ -439,8 +439,6 @@
       "cityArmies": 3,
       "kingdomArmies": 5,
       "empireArmies": 8,
-      "armySlotsFirst": 1,
-      "armySlotsMost": 5,
       "settlementGuardSlots": 1,
       "cityGuardSlots": 2,
       "kingdomGuardSlots": 3,
@@ -454,6 +452,10 @@
       "t1TierStrength": 1,
       "t2TierStrength": 1,
       "t3TierStrength": 1,
+      "armySlots": {
+        "first": 1,
+        "most": 5
+      },
       "settlementDeploymentCap": 1500,
       "cityDeploymentCap": 7500,
       "kingdomDeploymentCap": 22500,
