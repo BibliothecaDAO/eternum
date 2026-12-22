@@ -9,7 +9,6 @@ fn typed_commands() -> Array<Command> {
         Command::BuyItem(
             crate::fragments::BuyItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, quantity: 1 },
         ),
-        Command::SpendGlory(crate::fragments::SpendGlory { home: 999999, amount: 1 }),
         Command::UseItem(
             crate::fragments::UseItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, explorer_id: 999999 },
         ),
