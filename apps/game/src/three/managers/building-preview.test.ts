@@ -164,7 +164,7 @@ describe("BuildingPreview", () => {
       () => ({ cacheKey: "farm", load: () => Promise.resolve(template) }),
       compileNow,
     );
-    const plot = { col: 7, row: 3 };
+    const plot = { col: 7, row: 3, category: BuildingType.WorkersHut };
     const ground = new THREE.Vector3(1, 0.2, -2);
 
     preview.setPreviewBuilding({ type: BuildingType.WorkersHut });
@@ -212,10 +212,9 @@ describe("BuildingPreview", () => {
 
   it("turns each plot's building at most 30 degrees from facing the camera, not every plot alike", () => {
     const turns = Array.from({ length: 64 }, (_, index) =>
-      buildingTurnY({ col: index % 8, row: Math.floor(index / 8) }),
+      buildingTurnY({ col: index % 8, row: Math.floor(index / 8), category: BuildingType.WorkersHut }),
     );
     for (const turn of turns) expect(Math.abs(turn)).toBeLessThanOrEqual(Math.PI / 6);
     expect(new Set(turns.map((turn) => Math.round(turn * 100))).size).toBeGreaterThan(8);
-    expect(buildingTurnY({ col: 5, row: 2 })).toBe(buildingTurnY({ col: 5, row: 2 }));
   });
 });

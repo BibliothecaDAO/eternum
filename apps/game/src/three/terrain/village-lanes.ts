@@ -11,6 +11,7 @@ interface VillageLaneInput {
   readonly castle: HexCell;
   readonly built: readonly HexCell[];
   readonly paved: readonly HexCell[];
+  readonly wild: readonly HexCell[];
   readonly gate: Corner;
 }
 
@@ -24,9 +25,10 @@ export const VILLAGE_PATH_REACH = VILLAGE_PATH.halfWidth + VILLAGE_PATH.swing;
 export const VILLAGE_GATE_ROAD = { halfWidth: 0.17, length: 4 } as const;
 
 const SHARED_EDGE_COST = 0.35;
+const WILD_EDGE_COST = 8;
 
-export function villageCells({ board, castle, built, paved, gate }: VillageLaneInput): TerrainVillageCell[] {
-  const graph = cornerGraph(board);
+export function villageCells({ board, castle, built, paved, wild, gate }: VillageLaneInput): TerrainVillageCell[] {
+  const graph = cornerGraph(board, wild);
   const onLane = new Set<string>();
   const laneEdges = new Set<string>();
   frame(castle, onLane, laneEdges);
@@ -52,6 +54,15 @@ export function villageCells({ board, castle, built, paved, gate }: VillageLaneI
     }, 0);
     return { col: cell.col, row: cell.row, lanes, paved: pavedKeys.has(keyOfCell(cell)) };
   });
+}
+
+function edgesOf(cells: readonly HexCell[]): Set<string> {
+  return new Set(
+    cells.flatMap((cell) => {
+      const ring = cornersOf(cell).map(keyOf);
+      return ring.map((corner, edge) => edgeKey(corner, ring[(edge + 1) % ring.length]!));
+    }),
+  );
 }
 
 function edgesWithin(cells: readonly HexCell[]): Set<string> {
@@ -80,7 +91,8 @@ function frame(cell: HexCell, onLane: Set<string>, laneEdges: Set<string>): void
   });
 }
 
-function cornerGraph(board: readonly HexCell[]) {
+function cornerGraph(board: readonly HexCell[], wild: readonly HexCell[]) {
+  const closed = edgesWithin(wild);
   const corners = new Map<string, Corner>();
   const neighbours = new Map<string, Set<string>>();
   for (const cell of board) {
@@ -88,6 +100,7 @@ function cornerGraph(board: readonly HexCell[]) {
     ring.forEach((corner, index) => {
       const next = ring[(index + 1) % ring.length]!;
       corners.set(keyOf(corner), corner);
+      if (closed.has(edgeKey(keyOf(corner), keyOf(next)))) return;
       for (const [from, to] of [
         [corner, next],
         [next, corner],
@@ -98,7 +111,7 @@ function cornerGraph(board: readonly HexCell[]) {
       }
     });
   }
-  return { corners, neighbours };
+  return { corners, neighbours, besideWild: edgesOf(wild) };
 }
 
 function joinLane(
@@ -123,14 +136,18 @@ function joinLane(
       return;
     }
     for (const next of graph.neighbours.get(current) ?? []) {
-      const stepCost = laneEdges.has(edgeKey(current, next)) ? SHARED_EDGE_COST : 1;
-      const candidate = cost.get(current)! + stepCost;
+      const candidate = cost.get(current)! + stepCost(graph, laneEdges, edgeKey(current, next));
       if (candidate >= (cost.get(next) ?? Number.POSITIVE_INFINITY)) continue;
       cost.set(next, candidate);
       previous.set(next, current);
       if (!open.includes(next)) open.push(next);
     }
   }
+}
+
+function stepCost(graph: ReturnType<typeof cornerGraph>, laneEdges: ReadonlySet<string>, edge: string): number {
+  if (laneEdges.has(edge)) return SHARED_EDGE_COST;
+  return graph.besideWild.has(edge) ? WILD_EDGE_COST : 1;
 }
 
 function nearestCorner(graph: ReturnType<typeof cornerGraph>, at: Corner): Corner {

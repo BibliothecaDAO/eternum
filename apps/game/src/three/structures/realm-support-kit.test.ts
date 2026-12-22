@@ -2,7 +2,7 @@ import { Box3, Mesh, type Material } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, expect, it } from "vitest";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
-import { realmSupportLabEntries, REALM_SUPPORT_PATHS, resolveProceduralRealmSupportKit } from "./realm-support-kit";
+import { REALM_SUPPORT_PATHS, resolveProceduralRealmSupportKit } from "./realm-support-kit";
 import { trianglesOf } from "../test-utils/triangles";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
@@ -12,10 +12,9 @@ function insideUnitHex(x: number, z: number): boolean {
 }
 
 describe("realm-support-kit", () => {
-  it("resolves all 8 procedural realm support building paths and rejects GLBs", () => {
+  it("resolves all 11 procedural realm support building paths and rejects GLBs", () => {
     const entries = Object.entries(REALM_SUPPORT_PATHS);
-    expect(entries).toHaveLength(8);
-    expect(realmSupportLabEntries().map((entry) => entry.id)).toEqual(entries.map(([id]) => id));
+    expect(entries).toHaveLength(11);
     for (const [id, path] of entries) {
       const gltf = resolveProceduralRealmSupportKit(path);
       expect(gltf).not.toBeNull();
@@ -34,7 +33,7 @@ describe("realm-support-kit", () => {
     expect(resolveProceduralRealmSupportKit("procedural:realm-support:unknown")).toBeNull();
   });
 
-  it("builds all 8 buildings inside the unit pointy hex with grounded bases, finite normals, 1-2 draws, and zero textures", () => {
+  it("builds all 11 buildings inside the unit pointy hex with grounded bases, finite normals, 1-2 draws, and zero textures", () => {
     for (const [id, path] of Object.entries(REALM_SUPPORT_PATHS)) {
       const gltf = resolveProceduralRealmSupportKit(path)!;
       const meshes: Mesh[] = [];

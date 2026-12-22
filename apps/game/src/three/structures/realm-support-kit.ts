@@ -1,4 +1,3 @@
-import { buildingName, BuildingType, structureName, StructureType } from "@bibliothecadao/types";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -23,21 +22,22 @@ import {
   type AnimatedKitParts,
   assembleAnimatedSupportBuildingGltf,
   clothMotion,
+  wheatMotion,
 } from "./building-motion-material";
 import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
 
-const REALM_SUPPORT_KIT_IDS = [
-  "storeroom",
-  "storehouse-2",
-  "storehouse-3",
-  "rations-depot",
-  "archer-range",
-  "supply-yard",
-  "scouts-lodge",
-  "camp",
-] as const;
-
-type RealmSupportKitId = (typeof REALM_SUPPORT_KIT_IDS)[number];
+type RealmSupportKitId =
+  | "storeroom"
+  | "storehouse-2"
+  | "storehouse-3"
+  | "rations-depot"
+  | "archer-range"
+  | "supply-yard"
+  | "scouts-lodge"
+  | "camp"
+  | "labor-store"
+  | "wheat-store"
+  | "troop-store";
 
 const REALM_SUPPORT_KIT_PREFIX = "procedural:realm-support:";
 
@@ -50,34 +50,10 @@ export const REALM_SUPPORT_PATHS = {
   "supply-yard": `${REALM_SUPPORT_KIT_PREFIX}supply-yard`,
   "scouts-lodge": `${REALM_SUPPORT_KIT_PREFIX}scouts-lodge`,
   camp: `${REALM_SUPPORT_KIT_PREFIX}camp`,
+  "labor-store": `${REALM_SUPPORT_KIT_PREFIX}labor-store`,
+  "wheat-store": `${REALM_SUPPORT_KIT_PREFIX}wheat-store`,
+  "troop-store": `${REALM_SUPPORT_KIT_PREFIX}troop-store`,
 } as const satisfies Record<RealmSupportKitId, string>;
-
-interface RealmSupportLabEntry {
-  readonly id: RealmSupportKitId;
-  readonly label: string;
-  readonly group: "training" | "sites";
-  readonly path: string;
-}
-
-const REALM_SUPPORT_LAB_META = {
-  storeroom: { label: () => buildingName(BuildingType.Storehouse, true), group: "training" },
-  "storehouse-2": { label: () => `${buildingName(BuildingType.Storehouse, true)} II`, group: "training" },
-  "storehouse-3": { label: () => `${buildingName(BuildingType.Storehouse, true)} III`, group: "training" },
-  "rations-depot": { label: () => buildingName(BuildingType.RationsDepot, true), group: "training" },
-  "archer-range": { label: () => buildingName(BuildingType.ResourceArcherT1, true), group: "training" },
-  "supply-yard": { label: () => buildingName(BuildingType.SupplyYard, true), group: "training" },
-  "scouts-lodge": { label: () => buildingName(BuildingType.ScoutsLodge, true), group: "training" },
-  camp: { label: () => structureName(StructureType.Camp), group: "sites" },
-} as const satisfies Record<RealmSupportKitId, { readonly label: () => string; readonly group: "training" | "sites" }>;
-
-export function realmSupportLabEntries(): readonly RealmSupportLabEntry[] {
-  return REALM_SUPPORT_KIT_IDS.map((id) => ({
-    id,
-    label: REALM_SUPPORT_LAB_META[id].label(),
-    group: REALM_SUPPORT_LAB_META[id].group,
-    path: REALM_SUPPORT_PATHS[id],
-  }));
-}
 
 const PALETTE = {
   stone: "#cfc6b4",
@@ -110,6 +86,10 @@ const PALETTE = {
   crateDark: "#785330",
   sack: "#d4c39c",
   hearthDark: "#241914",
+  straw: "#e0bb62",
+  strawShade: "#bf9243",
+  strawLight: "#efd283",
+  grain: "#f0b93a",
   ember: "#ff9a36",
   amberGlow: "#ffc65c",
   lanternGlow: "#ffe296",
@@ -126,6 +106,9 @@ const BUILDERS = {
   "supply-yard": buildSupplyYard,
   "scouts-lodge": buildScoutsLodge,
   camp: buildConscriptionCamp,
+  "labor-store": buildLaborStore,
+  "wheat-store": buildWheatStore,
+  "troop-store": buildTroopStore,
 } as const satisfies Record<RealmSupportKitId, (parts: AnimatedKitParts) => void>;
 
 function parseRealmSupportKitPath(path: string): RealmSupportKitId | null {
@@ -142,6 +125,9 @@ const FRONT_FACING_IDS = new Set<RealmSupportKitId>([
   "supply-yard",
   "scouts-lodge",
   "camp",
+  "labor-store",
+  "wheat-store",
+  "troop-store",
 ]);
 
 function createRealmSupportKit(id: RealmSupportKitId): GLTF {
@@ -405,6 +391,215 @@ function buildConscriptionCamp(parts: AnimatedKitParts): void {
   addWeaponRack(parts.masonry, -0.26, 0.4);
   addWoodBarrel(parts.masonry, 0.26, 0.38, 0.056, 0.13);
   addCornerFieldstones(parts.masonry, 0, 0, 0.6, 0.54, 6);
+}
+
+function buildLaborStore(parts: AnimatedKitParts): void {
+  addVaultedShed(parts.masonry, { x: 0, z: -0.12, width: 0.8, wallHeight: 0.3, depth: 0.6, rise: 0.32 });
+  addArchedDoor(parts.masonry, 0, 0, 0.2, 0.34, 0.24, PALETTE.timberDark, PALETTE.stoneLight);
+  addHammerSign(parts.masonry, 0, 0.72, 0.2);
+  addLogPile(parts.masonry, -0.4, 0.36);
+  addCrateStack(parts.masonry, 0.34, 0, 0.32);
+  addWoodBarrel(parts.masonry, 0.2, 0.38, 0.058, 0.13);
+  addHoistGantry(parts.masonry, 0.42, 0.34, 0.1, 0.24, true);
+  addLanternSconce(parts, -0.22, 0.2, 0.22);
+  addCornerFieldstones(parts.masonry, 0, -0.04, 0.6, 0.5, 6);
+}
+
+function buildWheatStore(parts: AnimatedKitParts): void {
+  addGranaryDrum(parts.masonry, 0, -0.1);
+  addGrainChute(parts.masonry, 0, 0.28);
+  addOpenGrainSack(parts.masonry, -0.24, 0.36, 0.085);
+  addOpenGrainSack(parts.masonry, -0.38, 0.24, 0.078);
+  addOpenGrainSack(parts.masonry, 0.26, 0.36, 0.08);
+  addWheatSheaf(parts.masonry, 0.42, 0.2);
+  addWheatSheaf(parts.masonry, 0.5, 0.04);
+  addWheatSheaf(parts.masonry, -0.52, 0.06);
+  addWindowGlow(parts, 0, 0.45, 0.265, 0.1, 0.1);
+  addCornerFieldstones(parts.masonry, 0, -0.04, 0.6, 0.52, 6);
+}
+
+function buildTroopStore(parts: AnimatedKitParts): void {
+  const peak = addWarPavilion(parts.masonry, 0, -0.1);
+  addWarCrest(parts.masonry, 0, 0.46, 0.43);
+  addFlutteringPennant(parts.masonry, {
+    x: 0,
+    y: peak,
+    z: -0.1,
+    poleHeight: 0.3,
+    clothColor: PALETTE.canvas,
+    level: null,
+  });
+  addWeaponRack(parts.masonry, -0.4, 0.42);
+  addWeaponRack(parts.masonry, 0.4, 0.42);
+  addStandingShield(parts.masonry, -0.2, 0.44, PALETTE.crimson);
+  addStandingShield(parts.masonry, 0.2, 0.44, PALETTE.slateLight);
+  addLanternSconce(parts, -0.15, 0.24, 0.38);
+  addLanternSconce(parts, 0.15, 0.24, 0.38);
+  addCornerFieldstones(parts.masonry, 0, -0.04, 0.62, 0.54, 6);
+}
+
+function addVaultedShed(
+  parts: AnimatedKitPart[],
+  shed: { x: number; z: number; width: number; wallHeight: number; depth: number; rise: number },
+): void {
+  const { x, z, width, wallHeight, depth, rise } = shed;
+  const vault = (radius: number, length: number) =>
+    new CylinderGeometry(radius, radius, length, 14, 1, false, Math.PI / 2, Math.PI)
+      .rotateX(Math.PI / 2)
+      .scale(1, rise / (width / 2), 1);
+  parts.push(piece(cutStoneBlock(width + 0.04, 0.07, depth + 0.04), PALETTE.rubbleDark, x, 0.035, z));
+  parts.push(piece(cutStoneBlock(width, wallHeight, depth), PALETTE.plaster, x, wallHeight / 2, z));
+  parts.push(piece(vault(width / 2, depth), PALETTE.plasterShade, x, wallHeight, z));
+  parts.push(piece(vault(width / 2 + 0.05, depth - 0.06), PALETTE.forest, x, wallHeight, z));
+  for (const bandZ of [-(depth / 2 - 0.02), depth / 2 - 0.02]) {
+    parts.push(piece(vault(width / 2 + 0.07, 0.05), PALETTE.timberLight, x, wallHeight, z + bandZ));
+  }
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      parts.push(
+        piece(
+          new BoxGeometry(0.06, wallHeight, 0.06),
+          PALETTE.timber,
+          x + (side * width) / 2,
+          wallHeight / 2,
+          z + (end * depth) / 2,
+        ),
+      );
+    }
+  }
+}
+
+function addHammerSign(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  const place = (geometry: BufferGeometry, color: string, along: number) =>
+    parts.push(piece(geometry.translate(0, along, 0).rotateZ(-0.5).rotateX(-0.45), color, x, y, z));
+  place(new BoxGeometry(0.075, 0.5, 0.065), PALETTE.timberLight, 0);
+  place(new BoxGeometry(0.38, 0.19, 0.14), PALETTE.silver, 0.25);
+  place(new BoxGeometry(0.09, 0.21, 0.16), PALETTE.gold, 0.25);
+}
+
+function addLogPile(parts: AnimatedKitPart[], x: number, z: number): void {
+  for (let row = 0; row < 3; row++) {
+    for (let column = 0; column < 3 - row; column++) {
+      const log = new CylinderGeometry(0.045, 0.045, 0.26, 8).rotateX(Math.PI / 2);
+      parts.push(piece(log, PALETTE.timberLight, x + (column - (2 - row) / 2) * 0.092, 0.045 + row * 0.078, z));
+    }
+  }
+}
+
+function addGranaryDrum(parts: AnimatedKitPart[], x: number, z: number): void {
+  const floor = 0.1;
+  const eaves = 0.68;
+  for (let leg = 0; leg < 6; leg++) {
+    const angle = ((leg + 0.5) * Math.PI) / 3;
+    const legX = x + Math.sin(angle) * 0.3;
+    const legZ = z + Math.cos(angle) * 0.3;
+    parts.push(piece(new CylinderGeometry(0.05, 0.07, floor, 6), PALETTE.stoneShade, legX, floor / 2, legZ));
+  }
+  parts.push(piece(new CylinderGeometry(0.42, 0.42, 0.04, 16), PALETTE.timberDark, x, floor + 0.02, z));
+  parts.push(
+    piece(new CylinderGeometry(0.38, 0.35, eaves - floor, 16), PALETTE.timberLight, x, (floor + eaves) / 2, z),
+  );
+  for (const bandY of [0.24, 0.42, 0.6]) {
+    parts.push(piece(new CylinderGeometry(0.392, 0.386, 0.045, 16), PALETTE.iron, x, bandY, z));
+  }
+  addThatchTier(parts, x, z, { y: eaves - 0.04, height: 0.2, foot: 0.49, top: 0.34, color: PALETTE.strawShade });
+  addThatchTier(parts, x, z, { y: eaves + 0.12, height: 0.2, foot: 0.39, top: 0.22, color: PALETTE.straw });
+  addThatchTier(parts, x, z, { y: eaves + 0.28, height: 0.25, foot: 0.27, top: 0.03, color: PALETTE.strawLight });
+  parts.push(mattePiece(new CylinderGeometry(0.07, 0.035, 0.11, 8), PALETTE.straw, x, eaves + 0.56, z));
+  parts.push(piece(new CylinderGeometry(0.042, 0.042, 0.03, 8), PALETTE.timberDark, x, eaves + 0.51, z));
+}
+
+function addThatchTier(
+  parts: AnimatedKitPart[],
+  x: number,
+  z: number,
+  tier: { y: number; height: number; foot: number; top: number; color: string },
+): void {
+  const bundles = 18;
+  const width = (Math.PI * 2) / bundles;
+  for (let bundle = 0; bundle < bundles; bundle++) {
+    const lift = bundle % 2 === 0 ? 0 : 0.012;
+    const thatch = new CylinderGeometry(
+      tier.top + lift,
+      tier.foot + lift * 2,
+      tier.height,
+      1,
+      1,
+      false,
+      bundle * width,
+      width,
+    );
+    parts.push(mattePiece(thatch, tier.color, x, tier.y + tier.height / 2 - lift, z));
+  }
+}
+
+function addGrainChute(parts: AnimatedKitPart[], x: number, z: number): void {
+  const top = new Vector3(x, 0.26, z - 0.02);
+  const foot = new Vector3(x, 0.12, z + 0.18);
+  parts.push(piece(beamBetween(top, foot, 0.12), PALETTE.timberDark));
+  parts.push(mattePiece(beamBetween(top.clone().setY(0.28), foot.clone().setY(0.15), 0.09), PALETTE.grain, 0, 0, 0));
+  parts.push(mattePiece(new ConeGeometry(0.15, 0.13, 10), PALETTE.grain, x, 0.065, z + 0.21));
+}
+
+function addOpenGrainSack(parts: AnimatedKitPart[], x: number, z: number, radius: number): void {
+  parts.push(piece(new CylinderGeometry(radius * 0.86, radius, radius * 1.8, 9), PALETTE.canvas, x, radius * 0.9, z));
+  parts.push(mattePiece(new ConeGeometry(radius * 0.8, radius * 0.7, 9), PALETTE.grain, x, radius * 2.1, z));
+}
+
+function addWheatSheaf(parts: AnimatedKitPart[], x: number, z: number): void {
+  parts.push(mattePiece(new CylinderGeometry(0.035, 0.07, 0.13, 8), PALETTE.strawShade, x, 0.065, z));
+  parts.push(piece(new CylinderGeometry(0.044, 0.044, 0.025, 8), PALETTE.timberDark, x, 0.135, z));
+  parts.push({
+    ...mattePiece(new CylinderGeometry(0.095, 0.035, 0.16, 8), PALETTE.strawLight, x, 0.22, z),
+    motion: wheatMotion(0.02, 0.13),
+  });
+}
+
+function addWarPavilion(parts: AnimatedKitPart[], x: number, z: number): number {
+  const eaves = 0.36;
+  const shoulder = eaves + 0.22;
+  const peak = shoulder + 0.42;
+  const slopes = [
+    { foot: 0.52, footY: eaves, top: 0.27, topY: shoulder },
+    { foot: 0.27, footY: shoulder, top: 0.025, topY: peak },
+  ];
+  parts.push(piece(new CylinderGeometry(0.43, 0.46, eaves, 8), PALETTE.canvas, x, eaves / 2, z));
+  parts.push(piece(new CylinderGeometry(0.525, 0.515, 0.075, 8), PALETTE.canvas, x, eaves - 0.03, z));
+  for (const { foot, footY, top, topY } of slopes) {
+    const cloth = new CylinderGeometry(top, foot, topY - footY, 8);
+    parts.push(piece(cloth, PALETTE.crimson, x, (footY + topY) / 2, z));
+    for (let seam = 0; seam < 8; seam++) {
+      const angle = (seam * Math.PI) / 4;
+      const at = (radius: number, y: number) =>
+        new Vector3(x + Math.sin(angle) * radius, y, z + Math.cos(angle) * radius);
+      parts.push(mattePiece(beamBetween(at(foot, footY), at(top, topY), 0.03), PALETTE.strawLight, 0, 0, 0));
+    }
+  }
+  return peak;
+}
+
+function addWarCrest(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  const lean = -0.7;
+  const place = (geometry: BufferGeometry, color: string) => parts.push(piece(geometry.rotateX(lean), color, x, y, z));
+  for (const side of [-1, 1]) {
+    place(new BoxGeometry(0.05, 0.64, 0.02).translate(0, 0.03, 0).rotateZ(side * 0.8), PALETTE.silver);
+    place(new BoxGeometry(0.13, 0.03, 0.035).translate(0, -0.2, 0).rotateZ(side * 0.8), PALETTE.gold);
+  }
+  place(new CylinderGeometry(0.15, 0.15, 0.03, 14).rotateX(Math.PI / 2).translate(0, 0, 0.02), PALETTE.gold);
+  place(new CylinderGeometry(0.125, 0.125, 0.045, 14).rotateX(Math.PI / 2).translate(0, 0, 0.022), PALETTE.slate);
+  place(new CylinderGeometry(0.045, 0.045, 0.075, 10).rotateX(Math.PI / 2).translate(0, 0, 0.024), PALETTE.goldBright);
+}
+
+function addStandingShield(parts: AnimatedKitPart[], x: number, z: number, color: string): void {
+  const disc = (radius: number, thickness: number) =>
+    new CylinderGeometry(radius, radius, thickness, 12).rotateX(Math.PI / 2 - 0.3);
+  parts.push(piece(disc(0.1, 0.02), PALETTE.gold, x, 0.1, z));
+  parts.push(piece(disc(0.08, 0.034), color, x, 0.1, z));
+  parts.push(piece(disc(0.028, 0.055), PALETTE.goldBright, x, 0.1, z));
+}
+
+function mattePiece(geometry: BufferGeometry, color: string, x: number, y: number, z: number): AnimatedKitPart {
+  return { ...piece(geometry, color, x, y, z), matte: true };
 }
 
 function addStoneHall(
