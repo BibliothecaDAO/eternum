@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -82,7 +81,6 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
       undefended: false,
     });
     expect(tokenReading(realm)).toMatchObject({ strength: { tier: 3, count: 1154 }, stamina: null, undefended: false });
-    // A site's token tells its guard, never what it holds (owner, 2026-10-20: "dont display the rift essence").
     expect(tokenReading(rift)).toEqual({
       icon: "rift",
       strength: { tier: 2, count: 300 },
@@ -142,7 +140,6 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     expect(wordsOf(token(army))).toEqual(["T3", "1,400"]);
     expect(wordsOf(token(rift))).toEqual(["T2", "300"]);
     expect(wordsOf(token({ ...rift, icon: "camp", holding: { amount: 650, unit: "Labor" } }))).toEqual(["T2", "300"]);
-    // An undefended structure: a dashed ring, nothing under it.
     expect(dashesOf({ ...realm, guards: [] })).toHaveLength(1);
     expect(dashesOf(realm)).toEqual([]);
     expect(wordsOf(token({ ...realm, guards: [] }))).toEqual([]);
