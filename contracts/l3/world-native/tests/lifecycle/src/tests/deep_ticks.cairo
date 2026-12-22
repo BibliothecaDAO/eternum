@@ -238,10 +238,10 @@ fn a_late_move_pays_every_tick_the_guard_survives_but_not_the_one_that_kills_it(
     let mover = deployed(visitor, game_id, 2, 1000);
     let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
     let boundary = (FIXTURE_START / interval + 3) * interval;
-    advance(visitor, mover, 3, boundary);
+    advance(visitor, mover, 0, boundary);
     assert_eq!((holder(d, held), garrisoned(d, held)), (0, 0));
     assert_eq!(balance(d, home, crate::resources::LABOR) - labor_before, 2 * rules.pay);
-    advance(visitor, mover, 0, boundary + interval);
+    advance(visitor, mover, 3, boundary + interval);
     assert_eq!(balance(d, home, crate::resources::LABOR) - labor_before, 2 * rules.pay);
     assert_eq!(
         interact_with_state(d.games, || crate::state::read().deep.paid_tick.read(game_id)),

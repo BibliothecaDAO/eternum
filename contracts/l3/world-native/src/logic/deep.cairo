@@ -26,7 +26,7 @@ pub fn assert_step(_game_id: u32, origin: Coord, destination: Coord) {
 }
 
 pub fn poison_at(game_id: u32, day: u64, coord: Coord) -> u128 {
-    let size = deep_sites::size_on(game_id, day);
+    let size = deep_sites::day_record(game_id, day).expect('Deep is settling, try again').size;
     let distance = deep::from_heart(coord, crate::logic::settlement::spacing());
     deep_rules::ring_rules(size, deep::ring_at(distance, deep_rules::rules(), size)).poison
 }

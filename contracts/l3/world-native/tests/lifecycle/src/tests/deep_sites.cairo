@@ -35,7 +35,7 @@ pub fn ring_of(d: Deployment, target: ResourceKey) -> crate::deep::DeepRingRules
     )
 }
 
-fn resize(d: Deployment, key: ExplorerKey, count: u128) {
+pub fn resize(d: Deployment, key: ExplorerKey, count: u128) {
     let before = army(d, key).troops.count;
     size_army(d, key, count);
     interact_with_state(

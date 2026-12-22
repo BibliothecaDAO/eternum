@@ -2004,6 +2004,8 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
     let army = deployed(d, game_id, 1, 1500);
     let home = super::army_activity::army(d, army).owner;
     let site = site_at(d, game_id, 0);
+    let poison = interact_with_state(d.games, || crate::logic::deep_rules::ring_rules(1, 0).poison);
+    super::deep_sites::resize(d, army, 7 * poison / crate::rules::RESOURCE_PRECISION + 100);
     let held = super::deep_sites::seize(d, army, site, 0);
     let end = START + 7 * TICK;
     let cost = measured(d, game_id, nudge(home), end);
