@@ -1,4 +1,4 @@
-import { beastOfModel, TroopTier } from "@bibliothecadao/types";
+import { TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
   DirectionalLight,
@@ -9,21 +9,17 @@ import {
   Matrix4,
   Mesh,
   type Object3D,
-  type PerspectiveCamera,
   Scene,
   Texture,
   Vector3,
 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import type { Lens } from "@/three/map-finish";
-import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
-import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
-import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
-import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
@@ -31,29 +27,42 @@ import { createStructureModel } from "@/three/structures/structure-model-factory
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import { gltfLoader } from "@/three/utils/gltf-loader";
+import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 
-import type { CameraPose } from "./camera-pose";
+import type { Pose } from "./camera-walk";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
+import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
 const SHADOW_HALF = { least: 6, most: 20 };
 const SHADOW_MAP = 2048;
 const TUFT_RELIEF = 0.007;
 
-export interface LandHost {
-  camera: PerspectiveCamera;
-  compile: PipelineCompiler;
-  phone: boolean;
-}
+type LandModels = ReadonlyMap<string, GLTF>;
 
-export interface Land {
-  scene: Scene;
-  update(delta: number, pose: CameraPose): void;
-  lens(pose: CameraPose): Lens;
-  release(): void;
-}
+export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose): PlaceFiles => {
+  let loading: Promise<LandModels> | null = null;
+  const load = () => (loading ??= loadModels(set).catch(forgetFailure));
+  const forgetFailure = (error: unknown): never => {
+    loading = null;
+    throw error;
+  };
+  return {
+    load: async () => void (await load()),
+    async build(building) {
+      const models = await load();
+      loading = null;
+      return buildLand(building, set, models, stand);
+    },
+  };
+};
+
+const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {
+  const paths = [...new Set(pieces.filter(({ building }) => !building).map(({ path }) => path))];
+  return new Map(await Promise.all(paths.map(async (path) => [path, await gltfLoader.loadAsync(path)] as const)));
+};
 
 type StandingModel = {
   group: Group;
@@ -63,7 +72,12 @@ type StandingModel = {
   dispose(): void;
 };
 
-export async function buildLand({ camera, compile, phone }: LandHost, set: LandSet): Promise<Land> {
+async function buildLand(
+  { compile, screen, breathe, isWanted }: PlaceBuilding,
+  set: LandSet,
+  models: LandModels,
+  stand: (screen: PlaceScreen) => Pose,
+): Promise<Place> {
   const mood = MOODS[set.mood];
   const scene = new Scene();
   const terrain = new ProceduralTerrain({
@@ -76,13 +90,14 @@ export async function buildLand({ camera, compile, phone }: LandHost, set: LandS
   };
   const sky = new MoodSky(scene, mood);
   const updates: ((delta: number) => void)[] = [];
-  const releases: (() => void)[] = [];
+  const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
-  const release = () => {
+  const dispose = () => {
     for (const giveBack of releases) giveBack();
     releaseMeshes(scene);
     terrain.dispose();
     lights.sun.shadow.dispose();
+    sky.dispose();
     scene.clear();
   };
 
@@ -119,9 +134,9 @@ export async function buildLand({ camera, compile, phone }: LandHost, set: LandS
     scene.add(model);
   };
   const standPiece = async (piece: Piece) => {
-    const gltf = await gltfLoader.loadAsync(piece.path);
-    if (piece.building) return standBuilding(gltf.scene, piece);
-    releases.push(() => releaseMeshes(gltf.scene));
+    if (piece.building) return standBuilding((await gltfLoader.loadAsync(piece.path)).scene, piece);
+    const gltf = models.get(piece.path);
+    if (!gltf) throw new Error(`The land was built before ${piece.path} was loaded`);
     const model = createStructureModel(gltf, piece.path, 1, piece.path);
     if (model instanceof SettlementModel) {
       if (piece.order) model.setOrderAt(0, piece.order);
@@ -136,20 +151,6 @@ export async function buildLand({ camera, compile, phone }: LandHost, set: LandS
   };
   const standSpire = ({ layer, ...at }: LandSet["spires"][number]) =>
     standModel(new SpireModel(createSpireKit(layer), 1), at);
-
-  const effects = new RiggedBeastEffects(scene, camera);
-  releases.push(() => effects.dispose());
-  const standBeast = async ({ species, yaw = 0, scale = 1, ...at }: LandSet["beasts"][number]) => {
-    const template = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
-    const actor = new RiggedBeastActor(template, species, { castShadow: true });
-    actor.setPlacement(spotOf(at), yaw, beastOfModel(species).scale * scale);
-    scene.add(actor.root);
-    updates.push((delta) => actor.update(delta, effects, true));
-    releases.push(() => {
-      actor.dispose();
-      releaseMeshes(template.scene);
-    });
-  };
 
   const troops = new ClipTroopArmyLayer(scene, compile);
   releases.push(() => troops.dispose());
@@ -181,37 +182,42 @@ export async function buildLand({ camera, compile, phone }: LandHost, set: LandS
     configureWorldSunShadows(lights.sun, true, SHADOW_MAP);
     scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
-    await Promise.all([
-      standTroops(),
-      ...set.pieces.map(standPiece),
-      ...set.towers.map(standTower),
-      ...set.spires.map(standSpire),
-      ...set.beasts.map(standBeast),
-      set.dress({
-        add: (object) => void scene.add(object),
-        each: (update) => void updates.push(update),
-        heightAt: surfaceAt,
-        toSun: sunWay(mood),
-        phone,
-      }),
-    ]);
+    const pieces: readonly (() => Promise<void>)[] = [
+      ...set.pieces.map((piece) => () => standPiece(piece)),
+      ...set.towers.map((tower) => () => standTower(tower)),
+      ...set.spires.map((spire) => () => standSpire(spire)),
+      standTroops,
+      () =>
+        set.dress({
+          add: (object) => void scene.add(object),
+          each: (update) => void updates.push(update),
+          heightAt: surfaceAt,
+          toSun: sunWay(mood),
+          phone: screen().phone,
+        }),
+    ];
+    for (const standOne of pieces) {
+      if (!isWanted()) break;
+      await standOne();
+      await breathe();
+    }
   } catch (error) {
-    release();
+    dispose();
     throw error;
   }
 
   return {
     scene,
-    update(delta, { target, distance }) {
+    stand,
+    advance(delta, { target, distance }) {
       for (const update of updates) update(delta);
-      effects.update(delta);
       terrain.update(delta);
       lights.sun.target.position.set(...target);
       spreadShadow(lights.sun, distance);
       sky.dress(lights, delta);
     },
     lens: ({ distance }) => ({ focus: distance, depth: distance * 0.45, bokeh: 0, grade: mood.grade }),
-    release,
+    dispose,
   };
 }
 
@@ -231,4 +237,5 @@ function releaseMeshes(root: Object3D): void {
       material.dispose();
     }
   });
+  releaseDrawnObject(root);
 }

@@ -4,7 +4,8 @@ import { Vector3 } from "three";
 import { SIDE_HEX } from "@/tokens";
 
 import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
-import type { CameraPose } from "./camera-pose";
+import type { Pose } from "./camera-walk";
+import { landPlace } from "./land";
 import {
   type LandSet,
   type Piece,
@@ -61,10 +62,10 @@ const nearRoad = (x: number, z: number) =>
     }),
   );
 
-export const HOME_POSES = {
+const HOME_POSES = {
   desktop: { target: [0.15, 0.95, 0], distance: 11.8, tilt: 79, turn: 7, fov: 38 },
   phone: { target: [0.05, 0.75, 0], distance: 11.9, tilt: 78, turn: 4, fov: 49 },
-} as const satisfies Record<string, CameraPose>;
+} as const satisfies Record<string, Pose>;
 
 const HOME_CASTLE = { path: realmCastle(2), order: 6, scale: 1.9 };
 const guard = (id: number, category: TroopType, nudge: Spot): Troop => ({
@@ -85,7 +86,7 @@ const BANNERS = [
   [1.36, 1.82, -0.1],
 ] as const;
 
-export const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CASTLE, guarded = true): LandSet => ({
+const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CASTLE, guarded = true): LandSet => ({
   key: "launcher-home",
   mood: "gold",
   bounds: { col: [-26, 26], row: [-26, 22] },
@@ -105,7 +106,6 @@ export const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CA
     ...(guarded ? [{ path: "/models/units/ship.glb", hex: [-6, -3] as const, yaw: 0.7, scale: 1.5 }] : []),
   ],
   troops: guarded ? GUARDS : [],
-  beasts: [],
   towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
   spires: [],
   async dress({ add, heightAt, toSun, phone }) {
@@ -161,3 +161,5 @@ export const homeLand = (keep: Pick<Piece, "path" | "order" | "scale"> = HOME_CA
     }
   },
 });
+
+export const homePlace = landPlace(homeLand(), ({ phone }) => HOME_POSES[phone ? "phone" : "desktop"]);

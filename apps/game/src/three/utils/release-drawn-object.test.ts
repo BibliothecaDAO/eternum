@@ -5,8 +5,11 @@ import {
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
+  Bone,
   Scene,
   ShadowMaterial,
+  Skeleton,
+  SkinnedMesh,
 } from "three";
 import RenderObject from "three/src/renderers/common/RenderObject.js";
 import { describe, expect, it, vi } from "vitest";
@@ -64,5 +67,18 @@ describe("releaseDrawnObject", () => {
       expect(renderObject.onDispose).toHaveBeenCalledOnce();
       expect(held(renderObject)).toBe(false);
     }
+  });
+
+  it("frees the bones a skinned figure uploaded, so an army that left keeps nothing on the graphics card", () => {
+    const figure = new SkinnedMesh(new BoxGeometry(), material);
+    figure.bind(new Skeleton([new Bone()]));
+    figure.skeleton.computeBoneTexture();
+    const freed = vi.fn();
+    figure.skeleton.boneTexture!.addEventListener("dispose", freed);
+
+    releaseDrawnObject(new Group().add(figure));
+
+    expect(freed).toHaveBeenCalledOnce();
+    expect(figure.skeleton.boneTexture).toBeNull();
   });
 });

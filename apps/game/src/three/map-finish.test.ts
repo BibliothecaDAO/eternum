@@ -73,4 +73,35 @@ describe("the map's finish", () => {
     expect(renderer.render).toHaveBeenCalledWith(shot.scene, shot.camera);
     expect(offscreen.released()).toEqual([1, 1]);
   });
+
+  it("grades a launcher's picture with no blur pass until the lens blurs, and releases each picture it replaces", () => {
+    const offscreen = watchOffscreen();
+    const renderer = screenRenderer();
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
+    const land = { scene: new Scene(), camera: new PerspectiveCamera() };
+    const grade = {
+      bloom: 0.5,
+      threshold: 0.9,
+      contrast: 1.1,
+      saturation: 1,
+      shadows: [1, 1, 1],
+      lights: [1, 1, 1],
+      vignette: 0.4,
+    } as const;
+
+    finish.setLens({ ...LENS, bokeh: 0, grade });
+    finish.render(land.scene, land.camera);
+    finish.setLens({ ...LENS, bokeh: 0, grade: { ...grade, bloom: 0.2 } });
+    finish.render(land.scene, land.camera);
+    expect(offscreen.piped()).toBe(2);
+    expect(offscreen.released()).toEqual([0, 0]);
+
+    finish.setLens({ ...LENS, grade });
+    finish.render(land.scene, land.camera);
+    expect(offscreen.released()).toEqual([1, 0]);
+
+    finish.dispose();
+    expect(offscreen.released()).toEqual([2, 1]);
+    expect(renderer.render).not.toHaveBeenCalled();
+  });
 });
