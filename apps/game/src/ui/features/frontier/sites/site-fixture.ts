@@ -17,7 +17,7 @@ import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fi
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import frontierConfig from "../../../../../../../config/generated/frontier.madara.json";
-import { depthRulesFact } from "@/testing/frontier/depth-rules";
+import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
 import { frontierDay } from "../deploy/deploy-fixture";
 import type { SiteAttack } from "./site-card-plan";
 

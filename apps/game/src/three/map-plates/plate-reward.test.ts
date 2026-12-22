@@ -3,7 +3,7 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { depthRulesFact } from "@/testing/frontier/depth-rules";
+import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";

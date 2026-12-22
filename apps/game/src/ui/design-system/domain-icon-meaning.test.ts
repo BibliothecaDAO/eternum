@@ -10,7 +10,6 @@ import {
   StructureType,
   TroopTier,
   TroopType,
-  RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
 } from "@bibliothecadao/types";
 import { campBeside, guardSiteWith, SITE } from "@/ui/features/frontier/sites/site-fixture";

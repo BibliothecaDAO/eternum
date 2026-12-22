@@ -19,7 +19,7 @@ import { Mesh, Vector3 } from "three";
 import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
 import { FRONTIER_BEASTS, frontierBeast, frontierSiteComposition } from "./frontier-beast";
-import { RING_GUARDS } from "@/testing/frontier/depth-rules";
+import { RING_GUARDS } from "@/ui/features/frontier/sites/depth-rules-fixture";
 import { readFrontierBeast, readStandingFrontierBeast } from "@bibliothecadao/eternum";
 
 const scaled = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;

@@ -2,7 +2,7 @@ import { dayOf, expeditionSpireTile, readExpeditionRules } from "@bibliothecadao
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
-import { depthRulesFact } from "@/testing/frontier/depth-rules";
+import { depthRulesFact } from "@/ui/features/frontier/sites/depth-rules-fixture";
 import { campBeside } from "./sites/site-fixture";
 
 /** The fixture realm's army, and the second of day 0 the fixture is read at. */
