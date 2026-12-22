@@ -89,7 +89,7 @@ pub fn leave_effects(
     drain(ref defender, defender_drained);
 }
 
-fn drain(ref troops: Troops, stamina: u64) {
+pub fn drain(ref troops: Troops, stamina: u64) {
     if stamina != 0 {
         let held = troops.stamina.inline().amount;
         troops.stamina.set_amount(held - core::cmp::min(held, stamina));

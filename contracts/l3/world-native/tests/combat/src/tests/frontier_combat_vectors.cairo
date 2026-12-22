@@ -1,9 +1,16 @@
 use core::dict::Felt252DictTrait;
 use snforge_std::fs::{FileTrait, read_txt};
+use crate::boss_powers::{Power, PowerEffects, after_exchange, drained, strength};
 use crate::combat::{CombatContext, TroopsTrait};
+use crate::logic::expedition_rules::boss_power_rules;
+use crate::logic::family_combat::drain;
 use crate::rules::{TroopDamageConfig, TroopStaminaConfig};
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{Stamina, TroopBoosts, TroopTier, TroopType, Troops};
+use crate::veil_boss::VEIL_BOSS_KINDS;
+
+const ATTACKER: u64 = 1;
+const DEFENDER: u64 = 2;
 
 #[derive(Copy, Drop, Serde)]
 struct Side {
@@ -13,6 +20,12 @@ struct Side {
     stamina: u64,
     fixture_tick: u64,
     damage_bonus_percent: u16,
+    power: u8,
+    points: u8,
+    charm: u8,
+    shield: u128,
+    hits_in_a_row: u8,
+    army: bool,
 }
 
 #[derive(Copy, Drop, Serde)]
@@ -36,14 +49,20 @@ struct Outcome {
     defender_loss: u128,
     attacker_stamina_after: u64,
     defender_stamina_after: u64,
+    attacker_shield_after: u128,
+    defender_shield_after: u128,
+    attacker_charm_after: u8,
+    defender_charm_after: u8,
+    attacker_hits_after: u8,
+    defender_hits_after: u8,
 }
 fn check_vectors(record: bool) {
-    let input = read_txt(@FileTrait::new("../fixtures/frontier-combat-v3.txt"));
+    let input = read_txt(@FileTrait::new("../fixtures/frontier-combat-v4.txt"));
     let mut fields = input.span();
     let version: u32 = Serde::deserialize(ref fields).unwrap();
     let count: u32 = Serde::deserialize(ref fields).unwrap();
-    assert_eq!(version, 3);
-    assert_eq!(count, 220);
+    assert_eq!(version, 4);
+    assert_eq!(count, 318);
     let damage: TroopDamageConfig = Serde::deserialize(ref fields).unwrap();
     let stamina: TroopStaminaConfig = Serde::deserialize(ref fields).unwrap();
     let tick_interval: u64 = Serde::deserialize(ref fields).unwrap();
@@ -71,12 +90,18 @@ fn check_vectors(record: bool) {
         }
         if record {
             println!(
-                "FRONTIER_EXCHANGE {} {} {} {} {}",
+                "FRONTIER_EXCHANGE {} {} {} {} {} {} {} {} {} {} {}",
                 id,
                 actual.attacker_loss,
                 actual.defender_loss,
                 actual.attacker_stamina_after,
                 actual.defender_stamina_after,
+                actual.attacker_shield_after,
+                actual.defender_shield_after,
+                actual.attacker_charm_after,
+                actual.defender_charm_after,
+                actual.attacker_hits_after,
+                actual.defender_hits_after,
             );
         } else {
             assert_eq!(actual, exchange.expected, "combat vector {} differs", id);
@@ -92,7 +117,10 @@ fn resolve_exchange(
 ) -> Outcome {
     let mut attacker = troops(exchange.attacker, exchange.current_tick, tick_interval);
     let mut defender = troops(exchange.defender, exchange.current_tick, tick_interval);
-    attacker
+    let rules = boss_power_rules();
+    let (attacker_power, attacker_effects) = powers(exchange.attacker, DEFENDER);
+    let (defender_power, defender_effects) = powers(exchange.defender, ATTACKER);
+    let (attacker_struck, defender_struck) = attacker
         .attack_with_context(
             ref defender,
             CombatContext {
@@ -102,6 +130,8 @@ fn resolve_exchange(
                 attacker_is_structure_guard: exchange.attacker_is_structure_guard,
                 defender_is_structure_guard: exchange.defender_is_structure_guard,
                 ambush: exchange.ambush,
+                attacker_strength: strength(attacker_power, attacker_effects, DEFENDER, rules),
+                defender_strength: strength(defender_power, defender_effects, ATTACKER, rules),
                 ..Default::default(),
             },
             stamina,
@@ -109,12 +139,48 @@ fn resolve_exchange(
             tick_interval,
             tick_interval.try_into().unwrap(),
         );
+    let attacker_after = after_exchange(
+        attacker_effects, attacker_power, attacker_struck, DEFENDER, defender_power, defender_struck, 0, rules,
+    );
+    let defender_after = after_exchange(
+        defender_effects, defender_power, defender_struck, ATTACKER, attacker_power, attacker_struck, 0, rules,
+    );
+    if exchange.attacker.army && attacker_struck.hit {
+        drain(ref attacker, drained(defender_power, rules));
+    }
+    if exchange.defender.army && defender_struck.hit {
+        drain(ref defender, drained(attacker_power, rules));
+    }
     Outcome {
         attacker_loss: exchange.attacker.count - attacker.count,
         defender_loss: exchange.defender.count - defender.count,
         attacker_stamina_after: attacker.stamina.inline().amount,
         defender_stamina_after: defender.stamina.inline().amount,
+        attacker_shield_after: attacker_after.shield,
+        defender_shield_after: defender_after.shield,
+        attacker_charm_after: attacker_after.charm,
+        defender_charm_after: defender_after.charm,
+        attacker_hits_after: attacker_after.inferno_hits,
+        defender_hits_after: defender_after.inferno_hits,
     }
+}
+fn powers(side: Side, foe: u64) -> (Option<Power>, PowerEffects) {
+    let power = if side.power == 0 {
+        None
+    } else {
+        Some(Power { kind: *VEIL_BOSS_KINDS.span().at((side.power - 1).into()), points: side.points })
+    };
+    let inferno_foe = if side.hits_in_a_row == 0 {
+        0
+    } else {
+        foe
+    };
+    (
+        power,
+        PowerEffects {
+            charm: side.charm, shield: side.shield, inferno_foe, inferno_hits: side.hits_in_a_row, ..Default::default(),
+        },
+    )
 }
 fn troops(side: Side, tick: u64, tick_seconds: u64) -> Troops {
     assert!(side.damage_bonus_percent <= 40, "unexpected Battle level");

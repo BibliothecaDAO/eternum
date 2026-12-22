@@ -4,6 +4,7 @@ import { expeditionDepth, liveHomeArmies, readExpeditionRules } from "../utils/e
 import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
 import { safeInteger } from "../utils/safe-integer";
 export { SLOT_MODELS, STAMINA_MODELS } from "../client/views/stamina";
+import { isPoisoned } from "../utils/boss-powers";
 import { currentArmy } from "../utils/deep";
 import { entityMapOccupancy } from "../utils/tile";
 import {
@@ -460,7 +461,7 @@ function realmSlotToday(
   const row = result.known;
   if (!row || row.day !== day) return { slot, explorerId: 0n, bar: "full", oaths: 0 };
   if (row.explorer_id === 0n) return emptiedSlot(store, home, slot, day, row.stamina, row.oaths);
-  const dead = isPoisonedDeadDeepArmy(store, home.game_id, row.explorer_id, floorSeconds);
+  const dead = isDeadOfPoison(store, home.game_id, row.explorer_id, floorSeconds);
   if (dead === undefined) return undefined;
   if (!dead) return { slot, explorerId: row.explorer_id, bar: row.stamina };
   const { oaths } = store.require("ArmyProgress", { game_id: home.game_id, explorer_id: row.explorer_id });
@@ -529,8 +530,7 @@ function troopSlotsOf(
       continue;
     }
     const dead =
-      result.known.explorer_id !== 0n &&
-      isPoisonedDeadDeepArmy(store, home.game_id, result.known.explorer_id, floorSeconds);
+      result.known.explorer_id !== 0n && isDeadOfPoison(store, home.game_id, result.known.explorer_id, floorSeconds);
     if (dead === undefined) return undefined;
     if (result.known.explorer_id !== 0n && !dead) {
       slots.push({ slot, explorerId: result.known.explorer_id, bar: result.known.stamina });
@@ -592,18 +592,18 @@ const slotDay = (store: NativeFactStore, gameId: number): bigint | undefined => 
   return BigInt(scope.known.expedition.day);
 };
 
-function isPoisonedDeadDeepArmy(
+function isDeadOfPoison(
   store: NativeFactStore,
   gameId: number,
   explorerId: bigint,
   floorSeconds?: number,
 ): boolean | undefined {
   const key = { game_id: gameId, explorer_id: explorerId };
-  if (!store.get("DeepArmy", key)) return false;
+  if (!isPoisoned(store, key)) return false;
   const army = store.get("ExplorerTroops", key);
   if (
     !army ||
-    !store.get("DeepRules", { game_id: gameId }) ||
+    (store.get("DeepArmy", key) && !store.get("DeepRules", { game_id: gameId })) ||
     !store.get("SliceRules", { game_id: gameId }) ||
     !store.get("ArmyDay", key) ||
     !store.get("ArmyProgress", key)
